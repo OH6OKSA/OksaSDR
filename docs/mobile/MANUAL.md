@@ -60,8 +60,8 @@ silent may have its slice muted: tap the speaker on the info panel.
 - **A TX slice**: one slice carries the red **TX** tag; press and hold a
   slice for *Make TX slice*. The FTx band buttons set it themselves.
 - **The radio's microphone input on PC** (this device): the app sets it
-  when it connects. If another program switched it back, Controls → TX →
-  **Use this device's microphone**.
+  when it connects. If another program switched it back, Controls → Audio
+  (or TX) → **Microphone** → *This device*.
 - **RF power**: Controls → TX. Try low power or a dummy load first.
 - When transmit is not possible, the reason shows above PTT
   ([7](#7-transmitting-ptt-key-and-tune)).
@@ -1592,15 +1592,17 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   *This device* (the default) or *The radio*, which plays receive audio on
   the radio's own speaker, headphones and line out instead, e.g. with a
   headset on the radio; switched at once, without reconnecting, and
-  remembered. The microphone does not switch with it, as the radio's mic
-  input is shared by every station on it: for the radio's microphone too,
-  TX tab › **Use the radio's microphone**, then key with the app's PTT
-  (the button, Space or a Bluetooth PTT button: it keys the radio and the
-  radio's own microphone is heard; thanks Christoph Steinert DM5HF), the
-  radio's PTT or VOX. FT8 / FT4, RADE and the text modes send this
-  device's audio and need this device's microphone input (**Use this
-  device's microphone**); a voice macro takes it for its own time and gives
-  the radio's back after it. **Audio output**
+  remembered. **Microphone**, just under it, says where you talk:
+  *This device* or *The radio* (a headset or microphone on the radio); it
+  follows Sound from when you switch that, so a headset on the radio is one
+  choice, and it can also be chosen on its own (here or on the TX tab). The
+  radio's mic input is shared by every station on the radio, so it changes
+  only when you choose. With *The radio* the app's PTT (the button, Space
+  or a Bluetooth PTT button) keys the radio and the radio's own microphone
+  is heard, as with the radio's PTT or VOX; the line by PTT says so (thanks
+  Christoph Steinert DM5HF). FT8 / FT4, RADE and the text modes send this
+  device's audio and need *This device*; a voice macro takes it for its
+  own time and gives the radio's back after it. **Audio output**
   (with the sound on this device):
   *Auto* (the default) plays through a Bluetooth headset, with its
   microphone, when one is connected, else through the device's speaker
@@ -1636,10 +1638,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   microphone, and **DEXP** (the downward expander, on/off and level) with the
   radio's own microphone input only, as it does nothing with this device's
   microphone, the AM **carrier** level in
-  AM/SAM/DSB, monitor (MON), **Mic level**, microphone choice (when the
-  radio's mic input is not this device, **Use this device's microphone**
-  sets it, and the line by PTT says that PTT keys the radio with its own
-  microphone), **DAX**
+  AM/SAM/DSB, monitor (MON), **Microphone** (*This device* / *The radio*,
+  the same choice as under Audio, above Mic level), **Mic level** (this
+  device's gain, or the radio's mic level with its own microphone), **DAX**
   (on: the radio sends the audio of a digital-mode program on a computer
   instead of the microphone; left on after FT8, the microphone goes
   nowhere), **PTT**
@@ -1689,7 +1690,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
     audio; thanks Christoph Steinert DM5HF). Either way **Listen** plays a recording to you without
     transmitting, so you can check it before naming it. Features that need
     SmartSDR+ appear only when the radio reports the subscription.
-    With **Use the radio's microphone** (a headset on the radio, VOX) the
+    With **Microphone** › *The radio* (a headset on the radio, VOX) the
     voice macros still go out (since build 204; Christoph Steinert DM5HF,
     POTA with a Heil headset): the radio's voice keyer as it is, and the
     app's own recordings with the radio's mic input switched to this
@@ -3269,7 +3270,7 @@ Notices and refusals pop up in the middle of the display; tap one, or wait
 | *Host unreachable* or *timed out* to a home-network address (iPhone, iPad, Mac) | iOS keeps the app off the home network until it may use it (Local Network permission); the error then names where | Settings › Privacy & Security › Local Network › OksaSDR on; also check the address and that this device is on the radio's network or VPN |
 | *No free slice for the transmit side of a split* | All the radio's slices are in use | Close a slice (press and hold its chip, or Stations…) |
 | *Set the radio's callsign first* / *The DX cluster needs a callsign* | FT8 / FT4, or the DX cluster, needs a callsign | Setup → Radio → Callsign (the DX cluster can also take one under Spots) |
-| *The radio takes transmit audio from its … input* | PTT would send the radio's own microphone | Controls → TX → **Use this device's microphone** |
+| *The radio takes transmit audio from its … input* | FT8 / FT4, RADE or a text mode needs this device's microphone | Controls → Audio or TX → **Microphone** → *This device* |
 | *The 3D view was too slow …* / *The app stopped while the 3D view was on …* | The app went back to the 2D waterfall | View → 3D to try again |
 | Amp: *not reached: Connection refused* or *timed out* | Nothing answers at the amplifier's address and port from this device | Check the address (Radio Setup › Amp) and the port (8080 unless changed on the amplifier); away from home the VPN must be up; on an iPhone, iPad or Mac allow Local Network for OksaSDR |
 | Amp: *Not an RF-KIT amplifier* | Something else answered at that address (a router, another web page) | Check the amplifier's address and port |

@@ -3921,7 +3921,7 @@ QString MobileEngine::transmitUnavailableReason() const
     }
     const QString mic = m_session.radioModel().transmitModel().micSelection();
     if (mic != kDeviceMicSelection) {
-        return tr("The radio takes transmit audio from its %1 input. Switch it to this device's microphone to transmit from here.")
+        return tr("The radio takes transmit audio from its %1 input: Microphone › This device (Audio or TX tab) to send from here.")
             .arg(mic);
     }
     return {};
@@ -5281,10 +5281,6 @@ void MobileEngine::setAudioOnRadio(bool radio)
     if (m_connected) {
         // As the desktop's PC audio button: the remote_audio_rx stream
         // decides where the radio plays (stream: here; none: its own outputs).
-        // The microphone is not switched with it: the radio's mic input is
-        // shared by every station on it (multiFLEX; seen on the FLEX, another
-        // station's input changed with ours), so it changes only on the
-        // user's word (TX tab › Use the radio's microphone).
         if (radio) {
             stopAudio();
             rm.removeRxAudioStream();
@@ -5293,6 +5289,19 @@ void MobileEngine::setAudioOnRadio(bool radio)
             rm.createRxAudioStream();
         }
         applyTxAudioCapabilities(true, m_caps);
+        // Roadmap 245 (the user, 2026-11-29): the microphone follows the
+        // sound on this tap, so a headset on the radio is one choice. The
+        // radio's mic input is shared by every station on it (multiFLEX), so
+        // it changes only here, on the user's own tap (Sound from is set
+        // only from Controls › Audio), and Microphone just below it shows
+        // and changes it on its own.
+        if (radio && canUseRadioMicrophone()) {
+            qCInfo(lcMobile) << "audio: the microphone follows: the radio's";
+            useRadioMicrophone();
+        } else if (!radio && canUseDeviceMicrophone()) {
+            qCInfo(lcMobile) << "audio: the microphone follows: this device's";
+            useDeviceMicrophone();
+        }
     }
     emit audioRouteChanged();
 }
@@ -5338,7 +5347,7 @@ void MobileEngine::setPtt(bool down, const QString& reason)
         return;
     }
     if (radioMic && radeActive()) {
-        const QString why = tr("RADE sends this device's microphone: TX tab › Use this device's microphone to talk in RADE.");
+        const QString why = tr("RADE sends this device's microphone: Microphone › This device (Audio or TX tab) to talk in RADE.");
         qCInfo(lcMobile).noquote() << "PTT press ignored:" << why;
         setLastError(why);
         return;

@@ -379,6 +379,30 @@ ColumnLayout {
         }
     }
 
+    // Roadmap 245: the same choice as Audio›Microphone, always shown (the
+    // Use … microphone buttons showed only now and then).
+    RowLayout {
+        visible: Engine.canUseDeviceMicrophone || Engine.canUseRadioMicrophone
+        Layout.fillWidth: true
+        Label { text: qsTr("Microphone"); color: Theme.textDim; font.pixelSize: Theme.px(15) }
+        AppButton {
+            objectName: "txMicDevice"
+            text: qsTr("This device")
+            checked: Engine.usingDeviceMicrophone
+            focusPolicy: Qt.NoFocus
+            Layout.fillWidth: true
+            onClicked: Engine.useDeviceMicrophone()
+        }
+        AppButton {
+            objectName: "useRadioMic"
+            text: qsTr("The radio")
+            checked: !Engine.usingDeviceMicrophone
+            focusPolicy: Qt.NoFocus
+            Layout.fillWidth: true
+            onClicked: Engine.useRadioMicrophone()
+        }
+    }
+
     // ---- Microphone: one level, the one that acts. With this device's
     // microphone that is the app's own gain (the radio has no gain stage
     // for its PC input, so its mic level does nothing there); with a
@@ -412,20 +436,6 @@ ColumnLayout {
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
-    }
-    AppButton {
-        Layout.fillWidth: true
-        visible: Engine.canUseDeviceMicrophone
-        text: qsTr("Use this device's microphone")
-        onClicked: Engine.useDeviceMicrophone()
-    }
-    // The way back: the radio's own microphone input (a headset on the radio).
-    AppButton {
-        objectName: "useRadioMic"
-        Layout.fillWidth: true
-        visible: Engine.canUseRadioMicrophone && Engine.audioOnRadio
-        text: qsTr("Use the radio's microphone")
-        onClicked: Engine.useRadioMicrophone()
     }
 
     // DAX: the radio transmits the audio a program on a computer sends
