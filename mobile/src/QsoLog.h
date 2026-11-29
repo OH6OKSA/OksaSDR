@@ -97,6 +97,12 @@ public:
     // it to mirror (empty: none). An import writes in a worker, then
     // addWritten() puts the entries in the log on the log's thread.
     static bool writeText(const QString& path, const QString& mirror, const QString& adif, bool* mirrorOk = nullptr);
+    // A fresh log (roadmap 244): the file at path moved to archive (empty:
+    // removed), or the file in swapIn moved to path in its place; then path
+    // holds the ADIF header (or swapIn's contacts) and is copied to mirror.
+    // Under the file lock, from any thread.
+    static bool startFile(const QString& path, const QString& mirror, const QString& archive,
+                          const QString& swapIn = QString());
     void addWritten(const QList<QsoEntry>& entries, const QList<QVariantMap>& newest, bool mirrorOk);
 
     // Contacts with this call; and with it on this band and mode group

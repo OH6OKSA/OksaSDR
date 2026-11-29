@@ -424,19 +424,75 @@ public:
             // touches disagree there shows in these numbers).
             const QPointF global = press->points().first().globalPosition();
             const QRect screen = window->screen() ? window->screen()->geometry() : QRect();
-            qCInfo(lcMobile).noquote() << QStringLiteral("keyboard: a press at %1,%2 let the field go: %3 (on the screen %4,%5; the window at %6,%7 of %8x%9)")
+            qCInfo(lcMobile).noquote() << QStringLiteral("keyboard: a press at %1,%2 let the field go%10: %3 (on the screen %4,%5; the window at %6,%7 of %8x%9)")
                                               .arg(qRound(at.x())).arg(qRound(at.y()))
                                               .arg(chain.isEmpty() ? QStringLiteral("nothing under it") : chain.join(QStringLiteral(" < ")))
                                               .arg(qRound(global.x())).arg(qRound(global.y()))
-                                              .arg(window->x()).arg(window->y()).arg(screen.width()).arg(screen.height());
-            field->setFocus(false);
-            // And the on-screen keyboard goes (roadmap 142, Robin Bishop
-            // G5OUT's iPhone: an iPhone's keyboard has no key to hide it,
-            // and Return in the Log tab's call logs the contact).
-            QGuiApplication::inputMethod()->hide();
+                                              .arg(window->x()).arg(window->y()).arg(screen.width()).arg(screen.height())
+                                              .arg(deferRelease() ? QStringLiteral(" in a moment, unless its text changes") : QString());
+            // Roadmap 247 (Ranjith Unnikrishnan's iPhone, build 224: a key
+            // copied to the clipboard never pasted): the system's edit menu
+            // (Paste, Copy, Select All) lies over the page, and the tap on
+            // its Paste came here as a press outside the field, which let
+            // the field go before the text arrived ("0 key and 1 input-method
+            // events reached it"). The field goes a moment later instead,
+            // and stays when its text changed meanwhile (the paste landed);
+            // while the system asks "Allow Paste" the app is inactive, and
+            // the wait goes on until it is back.
+            if (deferRelease()) {
+                releaseLater(field, field->property("text").toString(), 0);
+            } else {
+                releaseNow(field);
+            }
         }
         return false;
     }
+
+private:
+    // The phones' and tablets' edit menus; a desktop releases at once (its
+    // context menu is a window of its own). OKSASDR_DEFER_FOCUS_RELEASE=MS
+    // tests the deferred path on a desktop, waiting MS (100 or more).
+    static int testDelayMs()
+    {
+        static const int ms = qEnvironmentVariableIntValue("OKSASDR_DEFER_FOCUS_RELEASE");
+        return ms >= 100 ? ms : 0;
+    }
+    static bool deferRelease()
+    {
+#if defined(Q_OS_IOS) || defined(Q_OS_ANDROID)
+        return true;
+#else
+        return testDelayMs() > 0;
+#endif
+    }
+    static void releaseNow(QQuickItem* field)
+    {
+        field->setFocus(false);
+        // And the on-screen keyboard goes (roadmap 142, Robin Bishop
+        // G5OUT's iPhone: an iPhone's keyboard has no key to hide it,
+        // and Return in the Log tab's call logs the contact).
+        QGuiApplication::inputMethod()->hide();
+    }
+    void releaseLater(QQuickItem* field, const QString& textAtPress, int waited)
+    {
+        QTimer::singleShot(testDelayMs() > 0 ? testDelayMs() : kReleaseDelayMs, this, [this, guard = QPointer<QQuickItem>(field), textAtPress, waited] {
+            QQuickItem* f = guard.data();
+            if (!f || !f->hasActiveFocus()) {
+                return;   // gone, or let go meanwhile (another field took it)
+            }
+            if (QGuiApplication::applicationState() != Qt::ApplicationActive && waited < kMaxInactiveWaits) {
+                releaseLater(f, textAtPress, waited + 1);   // the system's "Allow Paste" is up
+                return;
+            }
+            if (f->property("text").toString() != textAtPress) {
+                qCInfo(lcMobile) << "keyboard: the field keeps its focus: its text changed after the press (a paste)";
+                return;
+            }
+            releaseNow(f);
+        });
+    }
+    static constexpr int kReleaseDelayMs = 300;
+    static constexpr int kMaxInactiveWaits = 200;   // 60 s at most for the system's question
 };
 
 // The developer link's press marks ("pressmarks on" in a plan): each press
@@ -1116,23 +1172,8 @@ MobileEngine::MobileEngine(QObject* parent)
     // contacts no longer holds the start (worked-before marks follow when
     // it is in).
     m_qsoLog = std::make_unique<QsoLog>(QsoLog::defaultPath(), false);
-    {
-        const QString path = m_qsoLog->path();
-        QThread* reader = QThread::create([this, path] {
-            QElapsedTimer timer;
-            timer.start();
-            QsoLog::Loaded loaded = QsoLog::read(path);
-            const qint64 ms = timer.elapsed();
-            QMetaObject::invokeMethod(this, [this, loaded = std::move(loaded), ms]() mutable {
-                m_qsoLog->adopt(std::move(loaded));
-                qCInfo(lcMobile) << "QSO log:" << m_qsoLog->count() << "contacts in" << m_qsoLog->path() << "read in"
-                                 << ms << "ms";
-                emit qsoLogChanged();
-            }, Qt::QueuedConnection);
-        });
-        connect(reader, &QThread::finished, reader, &QObject::deleteLater);
-        reader->start();
-    }
+    readQsoLog();
+    readPastLogs();  // roadmap 244
     m_qsoLog->setMirrorPath(QsoLog::defaultMirrorPath());
 #ifdef Q_OS_ANDROID
     // Android 9 and 10 write the shared Documents copy only with storage
@@ -1149,6 +1190,7 @@ MobileEngine::MobileEngine(QObject* parent)
 #endif
     setupDigi();
     setupOnlineLog();
+    loadLastSlice();  // roadmap 242
     setupParkSpots();
     setupUpdateCheck();
     // The own layouts (roadmap 113), written now when the app leaves the front.
@@ -1413,6 +1455,12 @@ MobileEngine::MobileEngine(QObject* parent)
         // amplifier's own screen can be opened to press its Tune.
         if (state != Qt::ApplicationActive) {
             stopTransmit(QStringLiteral("application inactive"), true);
+            // Roadmap 242: the system may end the app in the background
+            // without a disconnect (Ranjith's iPhone): the slice as it is
+            // now is kept for the next start.
+            if (m_connected && m_sliceNow.mhz > 0.0 && state != Qt::ApplicationInactive) {
+                saveLastSlice(m_sliceNow);
+            }
         }
         update3DGuard();
         qCInfo(lcMobile) << "app state:" << state;
@@ -1871,7 +1919,19 @@ MobileEngine::~MobileEngine()
     if (m_discovery) {
         m_discovery->stop();
     }
+    // Roadmap 242: the slice for the next start.
+    if (m_connected && m_sliceNow.mhz > 0.0) {
+        saveLastSlice(m_sliceNow);
+    }
     m_disconnectWhy = QStringLiteral("the app closing");
+    // Roadmap 197: the closing disconnect is the operator's, so a SmartLink
+    // session's drop handler starts no reconnect in the app's last moment
+    // (the log said "connection state connecting" after it), and no retry
+    // or network-change timer fires while everything is taken down.
+    m_wanUserDisconnect = true;
+    m_wanReconnectTimer.stop();
+    m_connectReadyTimer.stop();
+    m_networkChangeTimer.stop();
     m_session.radioModel().disconnectFromRadio();
     AudioEngine* audio = m_audio;
     QMetaObject::invokeMethod(audio, [audio] {
@@ -3038,8 +3098,10 @@ void MobileEngine::wireTransmit()
             m_lastRadioMic = mic;
         }
         defaultMicToDevice();
-        if (m_session.radioModel().transmitModel().micSelection() != kDeviceMicSelection) {
-            releasePtt(QStringLiteral("mic input left this device"));
+        // Keyed with one mic input and it changed (roadmap 246: PTT keys with
+        // the radio's own microphone too): let go.
+        if (m_pttHeld && m_session.radioModel().transmitModel().micSelection() != m_pttMicSelection) {
+            releasePtt(QStringLiteral("mic input changed while keyed"));
         }
         emit transmitStateChanged();
     });
@@ -3870,6 +3932,39 @@ bool MobileEngine::canUseDeviceMicrophone() const
         && tm.micInputList().contains(kDeviceMicSelection);
 }
 
+bool MobileEngine::radioMicPttReady() const
+{
+    if (!m_connected || !m_caps.canTransmit) {
+        return false;
+    }
+    // No slice transmits: the radio's interlock refuses the key, and the
+    // reason line says so.
+    const QList<SliceModel*> slices = m_session.radioModel().slices();
+    if (!slices.isEmpty()
+        && std::none_of(slices.cbegin(), slices.cend(), [](SliceModel* s) { return s->isTxSlice(); })) {
+        return false;
+    }
+    const QString mic = m_session.radioModel().transmitModel().micSelection();
+    return !mic.isEmpty() && mic != kDeviceMicSelection;
+}
+
+bool MobileEngine::pttAvailable() const
+{
+    return transmitAvailable() || radioMicPttReady();
+}
+
+QString MobileEngine::pttLine() const
+{
+    if (transmitAvailable()) {
+        return {};
+    }
+    if (radioMicPttReady()) {
+        return tr("PTT keys the radio with its %1 input; nothing is sent from this device.")
+            .arg(m_session.radioModel().transmitModel().micSelection());
+    }
+    return transmitUnavailableReason();
+}
+
 QString MobileEngine::transmitUnavailableReason() const
 {
     if (!m_connected) {
@@ -3887,7 +3982,7 @@ QString MobileEngine::transmitUnavailableReason() const
     }
     const QString mic = m_session.radioModel().transmitModel().micSelection();
     if (mic != kDeviceMicSelection) {
-        return tr("The radio takes transmit audio from its %1 input. Switch it to this device's microphone to transmit from here.")
+        return tr("The radio takes transmit audio from its %1 input: Microphone › This device (Audio or TX tab) to send from here.")
             .arg(mic);
     }
     return {};
@@ -5247,10 +5342,6 @@ void MobileEngine::setAudioOnRadio(bool radio)
     if (m_connected) {
         // As the desktop's PC audio button: the remote_audio_rx stream
         // decides where the radio plays (stream: here; none: its own outputs).
-        // The microphone is not switched with it: the radio's mic input is
-        // shared by every station on it (multiFLEX; seen on the FLEX, another
-        // station's input changed with ours), so it changes only on the
-        // user's word (TX tab › Use the radio's microphone).
         if (radio) {
             stopAudio();
             rm.removeRxAudioStream();
@@ -5259,6 +5350,19 @@ void MobileEngine::setAudioOnRadio(bool radio)
             rm.createRxAudioStream();
         }
         applyTxAudioCapabilities(true, m_caps);
+        // Roadmap 245 (the user, 2026-11-29): the microphone follows the
+        // sound on this tap, so a headset on the radio is one choice. The
+        // radio's mic input is shared by every station on it (multiFLEX), so
+        // it changes only here, on the user's own tap (Sound from is set
+        // only from Controls › Audio), and Microphone just below it shows
+        // and changes it on its own.
+        if (radio && canUseRadioMicrophone()) {
+            qCInfo(lcMobile) << "audio: the microphone follows: the radio's";
+            useRadioMicrophone();
+        } else if (!radio && canUseDeviceMicrophone()) {
+            qCInfo(lcMobile) << "audio: the microphone follows: this device's";
+            useDeviceMicrophone();
+        }
     }
     emit audioRouteChanged();
 }
@@ -5293,8 +5397,20 @@ void MobileEngine::setPtt(bool down, const QString& reason)
         armHold(true);
         return;
     }
-    if (!transmitAvailable()) {
+    // Roadmap 246 (Christoph Steinert DM5HF: a headset on the Flex, keyed with
+    // the Space key or a Bluetooth PTT button): with the radio's own mic input
+    // the press keys the radio and sends nothing from this device. FT8 / FT4,
+    // the text modes and voice macros send this device's audio and keep
+    // needing its microphone.
+    const bool radioMic = !transmitAvailable() && !m_digiKeying && !m_macroKeying && radioMicPttReady();
+    if (!transmitAvailable() && !radioMic) {
         qCInfo(lcMobile) << "PTT press ignored:" << transmitUnavailableReason();
+        return;
+    }
+    if (radioMic && radeActive()) {
+        const QString why = tr("RADE sends this device's microphone: Microphone › This device (Audio or TX tab) to talk in RADE.");
+        qCInfo(lcMobile).noquote() << "PTT press ignored:" << why;
+        setLastError(why);
         return;
     }
     // Voice PTT on a TX slice in DIGU / DIGL: the radio refuses it ("You
@@ -5313,6 +5429,30 @@ void MobileEngine::setPtt(bool down, const QString& reason)
             }
         }
     }
+    TransmitModel& tm = m_session.radioModel().transmitModel();
+    if (radioMic) {
+        // Only the key: the radio's own microphone is heard, nothing opens
+        // here and receive plays on.
+        qCInfo(lcMobile).noquote() << QStringLiteral("PTT: mic input %1 (the radio's own microphone): keying only")
+                                          .arg(tm.micSelection());
+        m_pttInput = m_session.radioModel().localTxController()->capture(TxController::Activity::Mox);
+        m_pttHeld = true;
+        m_pttMicSelection = tm.micSelection();
+        if (!m_pttInput.start()) {
+            m_pttHeld = false;
+            m_pttInput.stop();
+            qCWarning(lcMobile) << "PTT start refused by the TX controller";
+            if (QDateTime::currentMSecsSinceEpoch() - m_lastInterlockMs > 1000) {
+                setLastError(tr("The radio did not accept the transmit request."));
+            }
+            return;
+        }
+        m_pttPeakW = 0.0;
+        m_pttPressedMs = QDateTime::currentMSecsSinceEpoch();
+        ++m_pttGen;
+        qCInfo(lcMobile) << "PTT keyed (the radio's microphone)";
+        return;
+    }
     // The microphone opens first, so its audio is flowing when the radio
     // keys: opened after keying, the first ~0.6 s went out as silence or the
     // capture's start-up noise.
@@ -5327,7 +5467,6 @@ void MobileEngine::setPtt(bool down, const QString& reason)
     // from the DAX stream and ignores this device's (no modulation, nothing
     // in the monitor). It is left on by digital-mode software on a PC; with
     // this device's microphone the operator means it to be heard.
-    TransmitModel& tm = m_session.radioModel().transmitModel();
     qCInfo(lcMobile).noquote() << QStringLiteral("PTT: mic input %1, DAX transmit %2")
                                       .arg(tm.micSelection(), tm.daxOn() ? QStringLiteral("on") : QStringLiteral("off"));
     if (tm.micSelection() == kDeviceMicSelection && tm.daxOn() && !radeActive()) {
@@ -5345,6 +5484,7 @@ void MobileEngine::setPtt(bool down, const QString& reason)
     startDeviceMicrophoneCapture();
     m_pttInput = m_session.radioModel().localTxController()->capture(TxController::Activity::Mox);
     m_pttHeld = true;
+    m_pttMicSelection = tm.micSelection();
     if (!m_pttInput.start()) {
         m_pttHeld = false;
         m_pttInput.stop();
@@ -8255,6 +8395,226 @@ void MobileEngine::haptic(const QString& kind)
                                                       : mobile::Haptic::Step);
 }
 
+void MobileEngine::readQsoLog()
+{
+    const QString path = m_qsoLog->path();
+    QsoLog* log = m_qsoLog.get();
+    QThread* reader = QThread::create([this, path, log] {
+        QElapsedTimer timer;
+        timer.start();
+        QsoLog::Loaded loaded = QsoLog::read(path);
+        const qint64 ms = timer.elapsed();
+        QMetaObject::invokeMethod(this, [this, loaded = std::move(loaded), ms, log]() mutable {
+            // A log replaced meanwhile (roadmap 244) takes no read of another.
+            if (m_qsoLog.get() != log) {
+                return;
+            }
+            m_qsoLog->adopt(std::move(loaded));
+            qCInfo(lcMobile) << "QSO log:" << m_qsoLog->count() << "contacts in" << m_qsoLog->path() << "read in"
+                             << ms << "ms";
+            m_wkDirty = true;
+            emit qsoLogChanged();
+        }, Qt::QueuedConnection);
+    });
+    connect(reader, &QThread::finished, reader, &QObject::deleteLater);
+    reader->start();
+}
+
+QString MobileEngine::logsDir() const
+{
+    return QDir(QFileInfo(m_qsoLog->path()).absolutePath()).filePath(QStringLiteral("Logs"));
+}
+
+QString MobileEngine::qsoLogName() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileLogName")).toString();
+}
+
+// The logs filed away: each file's contacts (for worked before) and a row
+// for the list, read in a worker (an old log can hold tens of thousands).
+void MobileEngine::readPastLogs()
+{
+    const QString dir = logsDir();
+    const int generation = ++m_pastGeneration;
+    QThread* reader = QThread::create([this, dir, generation] {
+        QList<QsoEntry> entries;
+        QVariantList rows;
+        const QFileInfoList files = QDir(dir).entryInfoList({QStringLiteral("*.adi")}, QDir::Files, QDir::Time);
+        for (const QFileInfo& f : files) {
+            const QsoLog::Loaded loaded = QsoLog::read(f.absoluteFilePath());
+            rows.append(QVariantMap{{QStringLiteral("name"), f.completeBaseName()},
+                                    {QStringLiteral("file"), f.absoluteFilePath()},
+                                    {QStringLiteral("count"), int(loaded.entries.size())},
+                                    {QStringLiteral("modified"), f.lastModified().toString(QStringLiteral("yyyy-MM-dd"))}});
+            entries.append(loaded.entries);
+        }
+        QMetaObject::invokeMethod(this, [this, entries = std::move(entries), rows = std::move(rows), generation]() mutable {
+            if (generation != m_pastGeneration) {
+                return;
+            }
+            m_pastKnown = std::move(entries);
+            m_pastLogs = std::move(rows);
+            if (!m_pastLogs.isEmpty()) {
+                qCInfo(lcMobile) << "QSO logs filed away:" << m_pastLogs.size() << "with" << m_pastKnown.size() << "contacts";
+            }
+            m_wkDirty = true;
+            emit qsoLogFilesChanged();
+            emit qsoLogChanged();
+        }, Qt::QueuedConnection);
+    });
+    connect(reader, &QThread::finished, reader, &QObject::deleteLater);
+    reader->start();
+}
+
+QString MobileEngine::newLogName() const
+{
+    // The own park and the day (the user's pick for 244), the day alone
+    // without a park.
+    const QString day = QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd"));
+    const QString park = myRef().trimmed().toUpper();
+    return park.isEmpty() ? day : park + QLatin1Char(' ') + day;
+}
+
+// A file name of the log's name: no path or reserved characters, and not
+// one already filed ("K-4521 2026-11-29 (2).adi").
+QString MobileEngine::archivePathFor(const QString& name) const
+{
+    QString base = name.trimmed();
+    static const QRegularExpression bad(QStringLiteral("[\\\\/:*?\"<>|\\x00-\\x1f]"));
+    base.replace(bad, QStringLiteral("-"));
+    while (base.startsWith(QLatin1Char('.'))) {
+        base.remove(0, 1);
+    }
+    if (base.isEmpty()) {
+        base = tr("Log until %1").arg(QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd")));
+    }
+    base = base.left(80);
+    const QDir dir(logsDir());
+    QString path = dir.filePath(base + QStringLiteral(".adi"));
+    for (int n = 2; QFile::exists(path) && n < 1000; ++n) {
+        path = dir.filePath(QStringLiteral("%1 (%2).adi").arg(base).arg(n));
+    }
+    return path;
+}
+
+// Not while the log is read at the start, an import or an edit writes it.
+bool MobileEngine::qsoLogSwitchable()
+{
+    if (!m_qsoLog->isLoaded() || m_importing || m_qsoChanges > 0) {
+        setLastError(tr("The log is busy (being read or written); try again in a moment."));
+        return false;
+    }
+    return true;
+}
+
+bool MobileEngine::startNewLog(const QString& name, const QUrl& importFrom)
+{
+    if (!qsoLogSwitchable()) {
+        return false;
+    }
+    const QString newName = name.trimmed().isEmpty() ? newLogName() : name.trimmed();
+    const QString path = m_qsoLog->path();
+    const QString mirror = m_qsoLog->mirrorPath();
+    const qsizetype count = m_qsoLog->count();
+    // The log in use filed away under its own name (or "Log until <day>"),
+    // an empty one simply renamed (its file stays as it is).
+    const QString archive = count > 0 ? archivePathFor(qsoLogName()) : QString();
+    const QList<QsoEntry> filed = m_qsoLog->entries();
+    if (count > 0) {
+        if (!QsoLog::startFile(path, mirror, archive)) {
+            qCWarning(lcMobile) << "new log: the log file could not be moved to" << archive;
+            setLastError(tr("A new log could not be started: the log file could not be moved."));
+            return false;
+        }
+        m_qsoLog = std::make_unique<QsoLog>(path, true);
+        m_qsoLog->setMirrorPath(mirror);
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileLogName"), newName);
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "new log:" << newName << "- the log in use"
+                               << (count > 0 ? QStringLiteral("(%1 contacts) filed as %2").arg(count).arg(QFileInfo(archive).fileName())
+                                             : QStringLiteral("was empty"));
+    if (count > 0) {
+        m_pastKnown.append(filed);
+        m_pastLogs.prepend(QVariantMap{{QStringLiteral("name"), QFileInfo(archive).completeBaseName()},
+                                       {QStringLiteral("file"), archive},
+                                       {QStringLiteral("count"), int(count)},
+                                       {QStringLiteral("modified"), QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd"))}});
+        ++m_pastGeneration;  // a list read under way is older than this
+        emit qsoLogFilesChanged();
+    }
+    m_wkDirty = true;
+    emit qsoLogChanged();
+    // A shared ADIF file chosen for the new log: its QSOs are the log's.
+    if (importFrom.isValid() && !importFrom.isEmpty()) {
+        importAdif(importFrom);
+    }
+    return true;
+}
+
+bool MobileEngine::openLogFile(const QString& file)
+{
+    const QFileInfo chosen(file);
+    if (!chosen.exists() || QDir(chosen.absolutePath()).canonicalPath() != QDir(logsDir()).canonicalPath()) {
+        setLastError(tr("That log is no longer there."));
+        readPastLogs();
+        return false;
+    }
+    if (!qsoLogSwitchable()) {
+        return false;
+    }
+    const QString path = m_qsoLog->path();
+    const QString mirror = m_qsoLog->mirrorPath();
+    const qsizetype count = m_qsoLog->count();
+    // The chosen log moved out first, so the name of the one in use can be
+    // filed under a name the chosen one had.
+    const QString held = QDir(QFileInfo(path).absolutePath()).filePath(QStringLiteral(".opening.adi"));
+    QFile::remove(held);
+    if (!QFile::rename(chosen.absoluteFilePath(), held)) {
+        setLastError(tr("That log could not be opened."));
+        return false;
+    }
+    const QString archive = count > 0 ? archivePathFor(qsoLogName()) : QString();
+    if (!QsoLog::startFile(path, mirror, archive, held)) {
+        QFile::rename(held, chosen.absoluteFilePath());
+        qCWarning(lcMobile) << "open log: the log file could not be swapped for" << chosen.fileName();
+        setLastError(tr("That log could not be opened."));
+        return false;
+    }
+    m_qsoLog = std::make_unique<QsoLog>(path, false);
+    m_qsoLog->setMirrorPath(mirror);
+    readQsoLog();
+    AppSettings::instance().setValue(QStringLiteral("MobileLogName"), chosen.completeBaseName());
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "open log:" << chosen.completeBaseName() << "- the log in use"
+                               << (count > 0 ? QStringLiteral("(%1 contacts) filed as %2").arg(count).arg(QFileInfo(archive).fileName())
+                                             : QStringLiteral("was empty"));
+    readPastLogs();
+    m_wkDirty = true;
+    emit qsoLogChanged();
+    return true;
+}
+
+bool MobileEngine::shareLogFile(const QString& file)
+{
+    const QFileInfo f(file);
+    if (!f.exists() || QDir(f.absolutePath()).canonicalPath() != QDir(logsDir()).canonicalPath()) {
+        setLastError(tr("That log is no longer there."));
+        readPastLogs();
+        return false;
+    }
+    const QString dir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("share"));
+    QDir().mkpath(dir);
+    const QString path = QDir(dir).filePath(f.fileName());
+    QFile::remove(path);
+    if (!QFile::copy(f.absoluteFilePath(), path)) {
+        setLastError(tr("The log could not be prepared for sharing."));
+        return false;
+    }
+    qCInfo(lcMobile).noquote() << "share filed log:" << f.completeBaseName();
+    return shareFile(tr("OksaSDR log %1 (ADIF)").arg(f.completeBaseName()), path, QStringLiteral("text/plain"));
+}
+
 bool MobileEngine::shareQsoLog()
 {
     if (m_qsoLog->count() == 0 || !QFile::exists(m_qsoLog->path())) {
@@ -8323,7 +8683,7 @@ QVariantMap MobileEngine::workedInfo(const QString& call) const
     // each contact once: one this app sent there, or two of them hold, is
     // the same call, band and mode within 15 minutes.
     const QString c = call.trimmed().toUpper();
-    if ((!m_knownQsos.isEmpty() || !m_qrzKnown.isEmpty() || !m_fileKnown.isEmpty()) && !c.isEmpty()) {
+    if ((!m_knownQsos.isEmpty() || !m_qrzKnown.isEmpty() || !m_fileKnown.isEmpty() || !m_pastKnown.isEmpty()) && !c.isEmpty()) {
         QList<QsoEntry> counted;
         for (const QsoEntry& e : m_qsoLog->entries()) {
             if (e.call == c) {
@@ -8331,7 +8691,10 @@ QVariantMap MobileEngine::workedInfo(const QString& call) const
             }
         }
         const QString group = QsoLog::modeGroup(mode);
-        for (const QList<QsoEntry>* list : {&m_knownQsos, &m_qrzKnown, &m_fileKnown}) {
+        // The logs filed away by New log (roadmap 244) count as worked
+        // before, but not as dupes: a new log is a new activation.
+        for (const QList<QsoEntry>* list : {&m_pastKnown, &m_knownQsos, &m_qrzKnown, &m_fileKnown}) {
+            const bool past = list == &m_pastKnown;
             for (const QsoEntry& k : *list) {
                 if (k.call != c
                     || std::any_of(counted.cbegin(), counted.cend(), [&k](const QsoEntry& e) { return KnownLog::sameContact(e, k); })) {
@@ -8339,7 +8702,7 @@ QVariantMap MobileEngine::workedInfo(const QString& call) const
                 }
                 counted.append(k);
                 ++worked;
-                if (k.band == band.toLower() && QsoLog::modeGroup(k.mode) == group) {
+                if (!past && k.band == band.toLower() && QsoLog::modeGroup(k.mode) == group) {
                     dupe = true;
                 }
             }
@@ -9881,9 +10244,6 @@ void MobileEngine::noteSessionEnd()
     qCInfo(lcMobile).noquote() << "disconnect:" << cause << (asked ? "(asked)" : "(not asked)")
                                << (m_session.radioModel().isWan() ? "over SmartLink" : "on the network")
                                << "app state" << int(QGuiApplication::applicationState());
-    // Roadmap 235: lost without the operator asking (the app's own
-    // reconnect after a network change counts as not asked by them).
-    m_lostSliceUnasked = !asked || m_disconnectWhy.startsWith(QLatin1String("the app: "));
     m_disconnectWhy.clear();
     m_lastLinkError.clear();
     const QString shown = asked ? QString() : cause;
@@ -11170,13 +11530,17 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         // Where the slice was, for a slice made again after a reconnect.
         if (m_sliceNow.mhz > 0.0) {
             m_lostSlice = m_sliceNow;
-            m_lostSliceAge.start();
+            m_lostSliceAtMs = QDateTime::currentMSecsSinceEpoch();
         }
         if (m_testLostSlice.mhz > 0.0) {
             m_lostSlice = std::exchange(m_testLostSlice, SliceState{});
             m_lostSlice.radio = m_sliceNow.radio;
+            m_lostSliceAtMs = QDateTime::currentMSecsSinceEpoch();
             qCInfo(lcMobile).noquote() << "slice recovery (test): the lost session's slice taken as" << QString::number(m_lostSlice.mhz, 'f', 6)
                                        << m_lostSlice.mode;
+        }
+        if (m_lostSlice.mhz > 0.0) {
+            saveLastSlice(m_lostSlice);
         }
     }
     m_micDefaulted = false;
@@ -11247,21 +11611,21 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         // brought its callsign.
         QTimer::singleShot(4000, this, [this] { updatePskFeed(); });
         noteSavedRadioName();
-        // Roadmap 235: after a loss the operator did not ask for (a phone
-        // call, the network), the slice goes back where it was, also on a
-        // connect made by hand: the radio's own memory gave another band
-        // (Ranjith Unnikrishnan: 40 m SSB before a call, 15 m CW after it).
-        if (m_lostSliceUnasked && !lostSliceWanted()) {
-            qCInfo(lcMobile).noquote() << "slice recovery: the last session was lost without being asked to, but its slice is not put back:"
-                                       << (m_lostSlice.mhz <= 0.0 ? QStringLiteral("none kept")
-                                           : m_lostSlice.radio != sliceRadioId() ? QStringLiteral("another radio (or none known)")
-                                                                                                    : QStringLiteral("too long ago"));
-        }
-        if (m_lostSliceUnasked && lostSliceWanted()) {
+        // Roadmap 235 / 242: the slice goes back where it was when the last
+        // session on this radio ended (within 2 h): after a loss (a phone
+        // call, the network), after the operator's own Disconnect, and after
+        // the app was ended (kept in the settings). The radio's own memory
+        // gave another band (Ranjith Unnikrishnan: 40 m SSB before a call,
+        // 15 m CW after it, and 21.0755 CW at each new session).
+        if (lostSliceWanted()) {
             m_restoreLostSlice = true;
-            qCInfo(lcMobile).noquote() << "slice recovery: the last session was lost without being asked to,"
-                                       << QString::number(m_lostSliceAge.elapsed() / 1000) << "s ago; its slice goes back to"
+            qCInfo(lcMobile).noquote() << "slice recovery: the last session on this radio ended"
+                                       << QString::number(lostSliceAgeMs() / 1000) << "s ago; its slice goes back to"
                                        << QString::number(m_lostSlice.mhz, 'f', 6) << m_lostSlice.mode;
+        } else if (m_lostSlice.mhz > 0.0) {
+            qCInfo(lcMobile).noquote() << "slice recovery: the last session's slice is not put back:"
+                                       << (m_lostSlice.radio != sliceRadioId() ? QStringLiteral("another radio (or none known)")
+                                                                               : QStringLiteral("too long ago"));
         }
         selectActiveSlice();
         // A slice RADE left muted when the app last went away.
@@ -11479,15 +11843,45 @@ QString MobileEngine::sliceRadioId() const
     return !serial.isEmpty() ? serial : m_lastTarget.isEmpty() ? QString() : QStringLiteral("address ") + m_lastTarget;
 }
 
+qint64 MobileEngine::lostSliceAgeMs() const
+{
+    return m_lostSliceAtMs > 0 ? QDateTime::currentMSecsSinceEpoch() - m_lostSliceAtMs : -1;
+}
+
 bool MobileEngine::lostSliceWanted() const
 {
-    if (m_lostSlice.mhz <= 0.0 || !m_lostSliceAge.isValid() || m_lostSlice.radio.isEmpty()
+    if (m_lostSlice.mhz <= 0.0 || m_lostSliceAtMs <= 0 || m_lostSlice.radio.isEmpty()
         || m_lostSlice.radio != sliceRadioId()) {
         return false;
     }
-    // A slice the app makes again after any reconnect (not long after), and
-    // the radio's own after a loss nobody asked for (roadmap 235).
-    return m_lostSliceAge.elapsed() < 10 * 60 * 1000 || (m_lostSliceUnasked && m_lostSliceAge.elapsed() < kLostSliceUnaskedMs);
+    // A clock set back gives a negative age: not put back then.
+    const qint64 age = lostSliceAgeMs();
+    return age >= 0 && age < kLostSliceKeepMs;
+}
+
+void MobileEngine::saveLastSlice(const SliceState& slice)
+{
+    if (slice.mhz <= 0.0 || slice.radio.isEmpty()) {
+        return;
+    }
+    const qint64 at = m_lostSliceAtMs > 0 && &slice == &m_lostSlice ? m_lostSliceAtMs : QDateTime::currentMSecsSinceEpoch();
+    const QString value = QStringList{QString::number(slice.mhz, 'f', 6), slice.mode, QString::number(slice.lo),
+                                      QString::number(slice.hi), slice.radio, QString::number(at)}
+                              .join(QLatin1Char('|'));
+    AppSettings::instance().setValue(QStringLiteral("MobileLastSlice"), value);
+    AppSettings::instance().save();
+}
+
+void MobileEngine::loadLastSlice()
+{
+    const QStringList v = AppSettings::instance().value(QStringLiteral("MobileLastSlice")).toString().split(QLatin1Char('|'));
+    if (v.size() != 6 || v.at(0).toDouble() <= 0.0 || v.at(4).isEmpty() || v.at(5).toLongLong() <= 0) {
+        return;
+    }
+    m_lostSlice = {v.at(0).toDouble(), v.at(1), v.at(2).toInt(), v.at(3).toInt(), v.at(4)};
+    m_lostSliceAtMs = v.at(5).toLongLong();
+    qCInfo(lcMobile).noquote() << "slice recovery: the last session's slice from the settings:" << QString::number(m_lostSlice.mhz, 'f', 6)
+                               << m_lostSlice.mode << QString::number(lostSliceAgeMs() / 60000) << "min ago";
 }
 
 void MobileEngine::testLostSlice(double mhz, const QString& mode)
@@ -11511,7 +11905,7 @@ void MobileEngine::testSliceRecovery()
     }
     // As when a session ends: the slice as it was kept, then no slice.
     m_lostSlice = m_sliceNow;
-    m_lostSliceAge.start();
+    m_lostSliceAtMs = QDateTime::currentMSecsSinceEpoch();
     qCInfo(lcMobile) << "slice recovery (test): removing this app's slice and pan";
     m_sliceRecoveryTried = true;
     m_sliceRecoveryPending = true;
@@ -11548,8 +11942,6 @@ void MobileEngine::bindSlice(SliceModel* slice)
     m_slice = slice;
     if (slice && std::exchange(m_restoreLostSlice, false)) {
         const SliceState lost = m_lostSlice;
-        // Put back once: a later connect goes by how that session ends.
-        m_lostSliceUnasked = false;
         const bool there = std::abs(slice->frequency() - lost.mhz) < 1e-6 && slice->mode() == lost.mode
             && (lost.hi <= lost.lo || (slice->filterLow() == lost.lo && slice->filterHigh() == lost.hi));
         if (there) {

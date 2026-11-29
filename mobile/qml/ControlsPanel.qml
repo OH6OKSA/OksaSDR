@@ -343,8 +343,8 @@ ColumnLayout {
 
     Label {
         Layout.fillWidth: true
-        visible: !Engine.transmitAvailable
-        text: Engine.transmitUnavailableReason
+        visible: Engine.pttLine !== ""
+        text: Engine.pttLine
         color: Theme.textDim
         font.pixelSize: 12
         wrapMode: Text.Wrap
@@ -443,8 +443,46 @@ ColumnLayout {
                 visible: Engine.audioRouteSelectable
                 Layout.fillWidth: true
                 text: Engine.audioOnRadio
-                      ? qsTr("The radio plays on its own speaker, headphones and line out; nothing plays here. For its microphone too: TX tab › Use the radio's microphone (shared with any other station on the radio), then key with the radio's PTT or VOX.")
+                      ? qsTr("The radio plays on its own speaker, headphones and line out; nothing plays here.")
                       : qsTr("The radio's own speaker and headphones stay quiet while this device plays. The radio: for a headset or speaker on the radio.")
+                color: Theme.textDim
+                font.pixelSize: 12
+                wrapMode: Text.Wrap
+            }
+            // Roadmap 245 (Christoph Steinert DM5HF; the user: both choices in about
+            // the same place): the microphone right under where the sound plays.
+            Label {
+                visible: Engine.canUseDeviceMicrophone || Engine.canUseRadioMicrophone
+                text: qsTr("Microphone")
+                color: Theme.textDim
+                Layout.topMargin: Theme.spacing / 2
+            }
+            RowLayout {
+                visible: Engine.canUseDeviceMicrophone || Engine.canUseRadioMicrophone
+                Layout.fillWidth: true
+                AppButton {
+                    objectName: "micDevice"
+                    text: qsTr("This device")
+                    checked: Engine.usingDeviceMicrophone
+                    focusPolicy: Qt.NoFocus
+                    Layout.fillWidth: true
+                    onClicked: Engine.useDeviceMicrophone()
+                }
+                AppButton {
+                    objectName: "micRadio"
+                    text: qsTr("The radio")
+                    checked: !Engine.usingDeviceMicrophone
+                    focusPolicy: Qt.NoFocus
+                    Layout.fillWidth: true
+                    onClicked: Engine.useRadioMicrophone()
+                }
+            }
+            Label {
+                visible: Engine.canUseDeviceMicrophone || Engine.canUseRadioMicrophone
+                Layout.fillWidth: true
+                text: Engine.usingDeviceMicrophone
+                      ? qsTr("PTT sends this device's microphone. The radio: a headset or microphone on the radio (its input is shared with any other station on it).")
+                      : qsTr("PTT, the radio's PTT and VOX send the radio's own microphone. FT8 / FT4, RADE and the text modes need this device's.")
                 color: Theme.textDim
                 font.pixelSize: 12
                 wrapMode: Text.Wrap

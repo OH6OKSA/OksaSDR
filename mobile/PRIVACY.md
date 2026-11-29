@@ -205,7 +205,9 @@ your device, except as part of the normal connection to your radio.
 - **Your QSO log** (the Log tab and FT8 / FT4 contacts) is an ADIF file on
   the device: in the app's folder in Files on iPhone and iPad, in
   Documents › OksaSDR on Android and on a computer. It leaves the device
-  only when you share or move it yourself.
+  only when you share or move it yourself. The logs that **New log…**
+  files away are ADIF files in a Logs folder beside it (on Android in the
+  app's own storage), kept the same way until you delete them.
 - **Sign-ins**: the SmartLink sign-in (one per account signed in), the
   QRZ.com password and the Wavelog / Cloudlog API key are kept in
   the device's secure store (Keychain on Apple devices, the desktop's
@@ -215,7 +217,10 @@ your device, except as part of the normal connection to your radio.
   kept in the app's own storage, for the Connect page. So is the radio you
   connected to last (the way it was reached, its serial number or address
   and its name), for *At start › Last radio*; it stays on this device and
-  an App setup does not carry it.
+  an App setup does not carry it. The same holds for where your slice was
+  when the last session ended (frequency, mode, filter, the radio's serial
+  number or address, and the time), which puts the slice back at the next
+  connect to that radio within two hours.
 - The in-app diagnostic log (what the app did: connections, commands sent
   to the radio, errors) is also written to a file in the app's own
   storage as it runs, so that after a crash the next start can show the

@@ -60,8 +60,8 @@ silent may have its slice muted: tap the speaker on the info panel.
 - **A TX slice**: one slice carries the red **TX** tag; press and hold a
   slice for *Make TX slice*. The FTx band buttons set it themselves.
 - **The radio's microphone input on PC** (this device): the app sets it
-  when it connects. If another program switched it back, Controls → TX →
-  **Use this device's microphone**.
+  when it connects. If another program switched it back, Controls → Audio
+  (or TX) → **Microphone** → *This device*.
 - **RF power**: Controls → TX. Try low power or a dummy load first.
 - When transmit is not possible, the reason shows above PTT
   ([7](#7-transmitting-ptt-key-and-tune)).
@@ -484,9 +484,12 @@ The first page lists the ways to reach a radio:
   build 224 / Android beta 124; reported by Ranjith Unnikrishnan: 40 m
   SSB before a call, 15 m CW after it). This holds for the app's own
   reconnect and for a connect you make by hand afterwards, within two
-  hours, on the same radio, as long as the session ended without your
-  Disconnect; after your own Disconnect the radio's memory decides, as
-  before. The eye in the password field
+  hours, on the same radio. Since build 225 / Android beta 125 it holds
+  also after your own Disconnect and after the app was closed or ended
+  by the system in the background (the slice is kept in the app's
+  settings): the next connect to the same radio within two hours puts
+  the slice back where you left it, instead of the radio's memory
+  (Ranjith again: 15 m CW at every new session). The eye in the password field
   shows what you typed (dots again when you leave the field); the QRZ.com
   password and the Wavelog / Cloudlog API key have the same eye.
   **Forgot password?** under the password field (since build 215 /
@@ -1534,9 +1537,10 @@ and PTT works while the drawer is open (since build 212 / Android beta 118: unti
 then a press on it only closed the drawer; every other tap outside the drawer
 still closes it and does nothing more). In an own layout this holds where the
 drawer does not lie over the PTT block.
-When transmit is not possible (no TX slice, the radio's mic input not
-this device, a refusal), the reason shows above PTT and under the
-controls; on a phone the power and SWR show beside PTT while you
+When transmit is not possible (no TX slice, a refusal), the reason shows
+above PTT and under the controls; with the radio's own microphone input in
+use the same line says so, as PTT then keys the radio and sends nothing
+from this device; on a phone the power and SWR show beside PTT while you
 transmit.
 
 Safety: transmit goes through AetherSDR's TX controller. The transmitter
@@ -1591,10 +1595,17 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   *This device* (the default) or *The radio*, which plays receive audio on
   the radio's own speaker, headphones and line out instead, e.g. with a
   headset on the radio; switched at once, without reconnecting, and
-  remembered. The microphone does not switch with it, as the radio's mic
-  input is shared by every station on it: for the radio's microphone too,
-  TX tab › **Use the radio's microphone**, then key with the radio's PTT
-  or VOX (the app's PTT sends this device's microphone). **Audio output**
+  remembered. **Microphone**, just under it, says where you talk:
+  *This device* or *The radio* (a headset or microphone on the radio); it
+  follows Sound from when you switch that, so a headset on the radio is one
+  choice, and it can also be chosen on its own (here or on the TX tab). The
+  radio's mic input is shared by every station on the radio, so it changes
+  only when you choose. With *The radio* the app's PTT (the button, Space
+  or a Bluetooth PTT button) keys the radio and the radio's own microphone
+  is heard, as with the radio's PTT or VOX; the line by PTT says so (thanks
+  Christoph Steinert DM5HF). FT8 / FT4, RADE and the text modes send this
+  device's audio and need *This device*; a voice macro takes it for its
+  own time and gives the radio's back after it. **Audio output**
   (with the sound on this device):
   *Auto* (the default) plays through a Bluetooth headset, with its
   microphone, when one is connected, else through the device's speaker
@@ -1630,9 +1641,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   microphone, and **DEXP** (the downward expander, on/off and level) with the
   radio's own microphone input only, as it does nothing with this device's
   microphone, the AM **carrier** level in
-  AM/SAM/DSB, monitor (MON), **Mic level**, microphone choice (when the
-  radio's mic input is not this device, **Use this device's microphone**
-  sets it and the line beside it says why PTT waits), **DAX**
+  AM/SAM/DSB, monitor (MON), **Microphone** (*This device* / *The radio*,
+  the same choice as under Audio, above Mic level), **Mic level** (this
+  device's gain, or the radio's mic level with its own microphone), **DAX**
   (on: the radio sends the audio of a digital-mode program on a computer
   instead of the microphone; left on after FT8, the microphone goes
   nowhere), **PTT**
@@ -1682,7 +1693,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
     audio; thanks Christoph Steinert DM5HF). Either way **Listen** plays a recording to you without
     transmitting, so you can check it before naming it. Features that need
     SmartSDR+ appear only when the radio reports the subscription.
-    With **Use the radio's microphone** (a headset on the radio, VOX) the
+    With **Microphone** › *The radio* (a headset on the radio, VOX) the
     voice macros still go out (since build 204; Christoph Steinert DM5HF,
     POTA with a Heil headset): the radio's voice keyer as it is, and the
     app's own recordings with the radio's mic input switched to this
@@ -1973,6 +1984,18 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   account, Wavelog / Cloudlog, the QRZ.com Logbook, the shared ADIF file,
   Logger32 and the logging program. They are set once, so they moved out
   of the Log tab (the user's request, build 184).
+  **New log…** beside it (since build 225 / Android beta 125, asked by
+  Christoph Steinert DM5HF: one log per POTA activation) starts a fresh
+  log: it asks first, with a name offered from your own park (*My park*)
+  and the day, e.g. *K-4521 2026-11-29*, which you can change. The Log tab
+  then starts from 0 contacts and shows the name before the count
+  (*Log K-4521 2026-11-29: 14 contacts*); the run count starts again too.
+  The log so far is kept, not deleted: it is filed under **Setup ›
+  Logging › Logs**, where each filed log can be shared as an ADIF file or
+  opened again, and worked before (the Log tab's card and the FT8 / FT4
+  colours) still counts its contacts, though not as dupes, since a new
+  log is a new activation. The shared ADIF file and the logbooks are not
+  changed by it; for a new shared file per activation see below.
   **Import contacts (ADIF)** adds the contacts of
   an ADIF file (from another logbook, or another device's OksaSDR log) to
   this log, so worked-before colours and New call count them too;
@@ -2038,7 +2061,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   in its place: when the file is away (a cloud file not yet on the device),
   the QSOs, edits and deletions wait in their order and the QSOs of its
   last read still count. **Change** picks
-  another file, **Remove** forgets it (the file stays).
+  another file, **Remove** forgets it (the file stays). When you choose
+  another file (since build 225 / Android beta 125), the app asks
+  *Start a new log with this file?*: **New log** starts a fresh log as
+  **New log…** on the Log tab does, named after the file and holding its
+  QSOs, so the Log tab follows the file (an empty file gives 0 contacts;
+  a QSO you log goes to both, as before); **Keep the log** only changes
+  the file.
   **Logger32**: with your PC's address (e.g. `192.168.1.10`, or
   `192.168.1.10:52001` for another port than Logger32's 52001), *Save*
   checks that Logger32 answers there; from then on every QSO you log also
@@ -2977,7 +3006,14 @@ tab holds.
   Cloudlog, the QRZ.com Logbook, the shared ADIF file, Logger32 and the
   logging program, as described under [Controls › Log](#8-controls)), and
   at the top **Share the log (ADIF)** with the log file's place (from the
-  Log tab since build 202). **After logging** (since build 206):
+  Log tab since build 202). **Logs** (since build 225 / Android beta 125,
+  shown once the Log tab's **New log…** has filed a log away): the log in
+  use with its name and count, and under it each filed log with
+  **Share** (the share sheet with it as an `.adi` file) and **Open**
+  (it becomes the log in use again, and the one in use is filed in its
+  place, so nothing is lost). The files are in a *Logs* folder beside the
+  log file (on iPhone and iPad in Files › On My iPhone / iPad ›
+  OksaSDR › Logs). **After logging** (since build 206):
   *Keyboard away* (the default) takes the keyboard from the call field
   after Log (Enter, or the on-screen keyboard's Done, logs; on Android it
   was Next, a Tab into the next field, until beta 117), so Space is PTT again; *Back to the call* keeps the cursor
@@ -3262,7 +3298,7 @@ Notices and refusals pop up in the middle of the display; tap one, or wait
 | *Host unreachable* or *timed out* to a home-network address (iPhone, iPad, Mac) | iOS keeps the app off the home network until it may use it (Local Network permission); the error then names where | Settings › Privacy & Security › Local Network › OksaSDR on; also check the address and that this device is on the radio's network or VPN |
 | *No free slice for the transmit side of a split* | All the radio's slices are in use | Close a slice (press and hold its chip, or Stations…) |
 | *Set the radio's callsign first* / *The DX cluster needs a callsign* | FT8 / FT4, or the DX cluster, needs a callsign | Setup → Radio → Callsign (the DX cluster can also take one under Spots) |
-| *The radio takes transmit audio from its … input* | PTT would send the radio's own microphone | Controls → TX → **Use this device's microphone** |
+| *The radio takes transmit audio from its … input* | FT8 / FT4, RADE or a text mode needs this device's microphone | Controls → Audio or TX → **Microphone** → *This device* |
 | *The 3D view was too slow …* / *The app stopped while the 3D view was on …* | The app went back to the 2D waterfall | View → 3D to try again |
 | Amp: *not reached: Connection refused* or *timed out* | Nothing answers at the amplifier's address and port from this device | Check the address (Radio Setup › Amp) and the port (8080 unless changed on the amplifier); away from home the VPN must be up; on an iPhone, iPad or Mac allow Local Network for OksaSDR |
 | Amp: *Not an RF-KIT amplifier* | Something else answered at that address (a router, another web page) | Check the amplifier's address and port |

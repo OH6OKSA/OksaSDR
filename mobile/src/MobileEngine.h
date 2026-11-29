@@ -305,6 +305,11 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool radioStepButtons READ radioStepButtons WRITE setRadioStepButtons NOTIFY tuneRowsChanged)
     Q_PROPERTY(bool transmitAvailable READ transmitAvailable NOTIFY transmitStateChanged)
     Q_PROPERTY(QString transmitUnavailableReason READ transmitUnavailableReason NOTIFY transmitStateChanged)
+    // Roadmap 246 (Christoph Steinert DM5HF): voice PTT also with the radio's
+    // own microphone input, and the line shown by PTT when it is not this
+    // device's (empty when this device's microphone is in use).
+    Q_PROPERTY(bool pttAvailable READ pttAvailable NOTIFY transmitStateChanged)
+    Q_PROPERTY(QString pttLine READ pttLine NOTIFY transmitStateChanged)
     Q_PROPERTY(bool canUseDeviceMicrophone READ canUseDeviceMicrophone NOTIFY transmitStateChanged)
     // Receive audio on the radio's own outputs (speaker, headphones, line out)
     // instead of this device: the desktop's PC audio off (Dennis KM6DF: a
@@ -468,6 +473,10 @@ class MobileEngine : public QObject {
     // Dial frequencies of the protocol on each band: band, mhz.
     Q_PROPERTY(QVariantList digiFrequencies READ digiFrequencies NOTIFY digiChanged)
     Q_PROPERTY(int qsoCount READ qsoCount NOTIFY qsoLogChanged)
+    // Roadmap 244: the log in use by name (empty: never named), and the
+    // logs filed away by New log (name, file, count, modified).
+    Q_PROPERTY(QString qsoLogName READ qsoLogName NOTIFY qsoLogChanged)
+    Q_PROPERTY(QVariantList qsoLogFiles READ qsoLogFiles NOTIFY qsoLogFilesChanged)
     // The Log tab: after logging, the cursor back in the call field (off: the
     // keyboard goes, so Space is PTT again; roadmap 141).
     Q_PROPERTY(bool logBackToCall READ logBackToCall WRITE setLogBackToCall NOTIFY logBackToCallChanged)
@@ -1263,6 +1272,13 @@ public:
     // input is this device (mic_selection=PC); the reason says which is missing.
     bool transmitAvailable() const;
     QString transmitUnavailableReason() const;
+    // Voice PTT: this device's microphone (transmitAvailable), or the
+    // radio's own mic input keyed from here (roadmap 246: "xmit 1" only, no
+    // audio sent from this device). FT8 / FT4, the text modes and RADE still
+    // need this device's microphone.
+    bool pttAvailable() const;
+    bool radioMicPttReady() const;
+    QString pttLine() const;
     bool canUseDeviceMicrophone() const;
     bool transmitting() const;
     bool nr() const;
@@ -1719,6 +1735,17 @@ public:
     // ("OksaSDR-log-<date>.adi"): mail, Files, AirDrop, a logbook app, or
     // TQSL for LoTW. False when there is nothing to share.
     Q_INVOKABLE bool shareQsoLog();
+    // Roadmap 244 (Christoph Steinert DM5HF: one log per activation): a
+    // new log named name, the one in use filed away under Logs (kept,
+    // still counted as worked before); with importFrom (a shared ADIF
+    // file just chosen) its QSOs start the new log. A log filed away
+    // opened again (the one in use filed in its place) or shared.
+    Q_INVOKABLE QString newLogName() const;
+    Q_INVOKABLE bool startNewLog(const QString& name, const QUrl& importFrom = QUrl());
+    Q_INVOKABLE bool openLogFile(const QString& file);
+    Q_INVOKABLE bool shareLogFile(const QString& file);
+    QString qsoLogName() const;
+    QVariantList qsoLogFiles() const { return m_pastLogs; }
     // A tap felt in the hand (Haptics.h): "step" for a step button or − / +,
     // "press" and "release" for PTT.
     Q_INVOKABLE void haptic(const QString& kind);
@@ -2540,6 +2567,10 @@ signals:
     void rfGainChanged();
     void memoriesChanged();
     void qsoLogChanged();
+    void qsoLogFilesChanged();
+    // Another shared ADIF file chosen (roadmap 244): Setup › Logging asks
+    // whether a new log starts with it.
+    void sharedAdifChosen(const QUrl& url, const QString& name);
     void logBackToCallChanged();
     void adifImported(const QVariantMap& result);
     void digiChanged();
@@ -2878,6 +2909,16 @@ private:
     bool m_micCheckOpen{false};          // the microphone is held open: for them or for VOX
     bool m_voxMicOpen{false};            // ... and it is VOX that holds it (roadmap 19)
     std::unique_ptr<QsoLog> m_qsoLog;
+    // Roadmap 244: the logs filed away (Logs beside the log file): their
+    // contacts for worked before, and the list for Setup › Logging.
+    QList<QsoEntry> m_pastKnown;
+    QVariantList m_pastLogs;
+    int m_pastGeneration{0};
+    QString logsDir() const;
+    void readQsoLog();
+    void readPastLogs();
+    bool qsoLogSwitchable();
+    QString archivePathFor(const QString& name) const;
 
     // ---- FT8 / FT4 (MobileEngineDigi.cpp) ----
     void setupDigi();
@@ -3722,6 +3763,7 @@ private:
     double m_mainFanMaxRpm{0.0};
     double m_mainFanSeenRpm{0.0};   // the fastest seen while connected (the scale grows with it)
     bool m_pttHeld{false};
+    QString m_pttMicSelection;   // the radio's mic input when PTT keyed (roadmap 246)
     int m_pttKey{0};
     quint32 m_pttKeyScan{0};
     // The modifiers held with m_pttKey, or the whole combination when
@@ -3808,17 +3850,24 @@ private:
     };
     SliceState m_sliceNow;
     SliceState m_lostSlice;
-    QElapsedTimer m_lostSliceAge;
+    // When the session with that slice ended (ms since the epoch), kept in
+    // the settings with the slice (roadmap 242: an app ended by the system
+    // in the background put it back too).
+    qint64 m_lostSliceAtMs{0};
     bool m_restoreLostSlice{false};
     // The slice to put back is one the app made (a slice recovery): no wait.
     bool m_restoreMadeSlice{false};
-    // Roadmap 235: the session that ended was lost without the operator
-    // asking (a call, the network, the radio), and how long the slice it
-    // had is put back after such a loss, also on a connect made by hand.
-    bool m_lostSliceUnasked{false};
-    static constexpr qint64 kLostSliceUnaskedMs = 2 * 60 * 60 * 1000;
+    // Roadmap 235 / 242: how long after a session ended its slice is put
+    // back on the next connect to that radio: after a loss (a call, the
+    // network), after the operator's own Disconnect and after an app start.
+    static constexpr qint64 kLostSliceKeepMs = 2 * 60 * 60 * 1000;
     // Whether the lost session's slice is to be put back on this radio now.
     bool lostSliceWanted() const;
+    qint64 lostSliceAgeMs() const;
+    // The slice as a session ended (or the app went away while connected)
+    // into the settings, and back from them at the start (roadmap 242).
+    void saveLastSlice(const SliceState& slice);
+    void loadLastSlice();
     QString sliceRadioId() const;
     // Tests: the slice the session has when it is lost next (losttest).
     SliceState m_testLostSlice;

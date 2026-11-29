@@ -508,17 +508,27 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing
+        // The log's name before its count (roadmap 244: one log per
+        // activation, named by New log…).
+        // A long name gives way (elided in its middle), never the run.
         Label {
-            text: Engine.qsoCount > 0 ? qsTr("Log: %n contact(s)", "", Engine.qsoCount) : qsTr("No contacts logged yet.")
+            objectName: "logCount"
+            Layout.fillWidth: true
+            text: Engine.qsoLogName !== ""
+                  ? (Engine.qsoCount > 0 ? qsTr("Log %1: %n contact(s)", "", Engine.qsoCount).arg(Engine.qsoLogName)
+                                         : qsTr("Log %1: no contacts yet.").arg(Engine.qsoLogName))
+                  : (Engine.qsoCount > 0 ? qsTr("Log: %n contact(s)", "", Engine.qsoCount) : qsTr("No contacts logged yet."))
             color: Theme.textDim
             font.pixelSize: Theme.px(14)
+            elide: Text.ElideMiddle
         }
         // The run's count and rate in green while one is going (roadmap
         // 141, Christoph Steinert DM5HF): contacts back to a gap of an hour.
         Label {
+            id: logRun
             objectName: "logRun"
             visible: (logTab.run.count || 0) > 0
-            Layout.fillWidth: true
+            Layout.maximumWidth: implicitWidth
             horizontalAlignment: Text.AlignRight
             text: (logTab.run.perHour || 0) > 0
                   ? qsTr("%n this session · %1 / h", "", logTab.run.count || 0).arg(logTab.run.perHour)
@@ -557,7 +567,15 @@ ColumnLayout {
             focusPolicy: Qt.NoFocus
             onClicked: Engine.openSetup(10)
         }
+        // Roadmap 244: a fresh log for the next activation.
+        AppButton {
+            objectName: "logNew"
+            text: qsTr("New log…")
+            focusPolicy: Qt.NoFocus
+            onClicked: newLogDialog.ask()
+        }
     }
+    NewLogDialog { id: newLogDialog }
     // An edit or deletion being written (roadmap 130): the list follows
     // when it is done, and no contact opens meanwhile.
     Label {

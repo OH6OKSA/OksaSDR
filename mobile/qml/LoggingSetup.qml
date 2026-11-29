@@ -29,6 +29,15 @@ ColumnLayout {
         importResult.text = qsTr("Importing…")
         Engine.importAdif(url)
     }
+    // Another shared ADIF file chosen: the question whether a new log starts
+    // with it (roadmap 244: one file per activation), on the page shown.
+    Connections {
+        target: Engine
+        function onSharedAdifChosen(url, name) {
+            if (loggingSetup.visible) sharedNewLog.askForFile(url, name)
+        }
+    }
+    NewLogDialog { id: sharedNewLog }
     // Android's own picker (roadmap 129: QML's FileDialog there dropped a
     // file from Google Drive, OneDrive and the like) answers here, as the
     // dialogs below do elsewhere.
@@ -58,6 +67,65 @@ ColumnLayout {
     Label {
         Layout.fillWidth: true
         text: qsTr("Log file: %1").arg(Engine.qsoLogLocation)
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
+
+    // ---- Logs (roadmap 244): the log in use and those New log… filed
+    // away, each to share or to open again ----
+    Label {
+        visible: Engine.qsoLogFiles.length > 0
+        text: qsTr("Logs")
+        Accessible.role: Accessible.Heading
+        color: Theme.textDim
+        font.pixelSize: Theme.px(14)
+        Layout.topMargin: Theme.spacing
+    }
+    Label {
+        objectName: "logsInUse"
+        visible: Engine.qsoLogFiles.length > 0
+        Layout.fillWidth: true
+        text: qsTr("%1 · %n contact(s) · in use", "", Engine.qsoCount)
+              .arg(Engine.qsoLogName !== "" ? Engine.qsoLogName : qsTr("This device's log"))
+        color: Theme.text
+        font.pixelSize: Theme.px(15)
+        wrapMode: Text.Wrap
+    }
+    Repeater {
+        model: Engine.qsoLogFiles
+        delegate: RowLayout {
+            required property var modelData
+            required property int index
+            Layout.fillWidth: true
+            Label {
+                objectName: "logsFiled" + index
+                Layout.fillWidth: true
+                text: qsTr("%1 · %n contact(s)", "", modelData.count || 0).arg(modelData.name)
+                color: Theme.text
+                font.pixelSize: Theme.px(15)
+                wrapMode: Text.Wrap
+            }
+            AppButton {
+                objectName: "logsShare" + index
+                text: qsTr("Share")
+                Accessible.name: qsTr("Share %1").arg(modelData.name)
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.shareLogFile(modelData.file)
+            }
+            AppButton {
+                objectName: "logsOpen" + index
+                text: qsTr("Open")
+                Accessible.name: qsTr("Open %1").arg(modelData.name)
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.openLogFile(modelData.file)
+            }
+        }
+    }
+    Label {
+        visible: Engine.qsoLogFiles.length > 0
+        Layout.fillWidth: true
+        text: qsTr("New log… on the Log tab files the log in use away here. Open makes a log the one in use again (the one in use is filed in its place); worked before counts them all, and the files are in the Logs folder beside the log file.")
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap

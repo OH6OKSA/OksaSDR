@@ -1,6 +1,6 @@
 # OksaSDR
 
-**A FlexRadio client for iPad, iPhone, Mac, Android and Linux, built on the [AetherSDR](https://github.com/aethersdr/AetherSDR) engine.**
+**One app for the whole station: a FlexRadio client for iPad, iPhone, Mac, Android and Linux, built on the [AetherSDR](https://github.com/aethersdr/AetherSDR) engine.**
 
 [![Mobile iOS build](https://github.com/OH6OKSA/OksaSDR/actions/workflows/mobile-ios.yml/badge.svg?branch=mobile/oksasdr)](https://github.com/OH6OKSA/OksaSDR/actions/workflows/mobile-ios.yml)
 [![Mobile Android build](https://github.com/OH6OKSA/OksaSDR/actions/workflows/mobile-android.yml/badge.svg?branch=mobile/oksasdr)](https://github.com/OH6OKSA/OksaSDR/actions/workflows/mobile-android.yml)
@@ -15,7 +15,12 @@ SmartLink (or your own VPN), it is a complete station control surface.
 
 **One app for the whole station.** This is what makes OksaSDR different:
 the radio, the digital modes, the log and the spots are in one app on a
-phone, tablet or Mac, with no other program beside it.
+phone, tablet, Mac or Linux desktop, with no other program beside it.
+On a desktop, a FlexRadio program such as the AetherSDR desktop app works
+together with WSJT-X for FT8 and a logging program of your own. That works,
+but it means several programs, virtual audio channels and settings between
+them, each one more thing that can break; one app that does it all is
+simpler on a PC too, and on a phone or tablet it is the only way.
 
 - **FT8 and FT4** decoding and calling, Answer CQ / Keep CQ, Hound for
   DXpeditions, new-DXCC colours and PSK Reporter: no WSJT-X.
@@ -28,7 +33,9 @@ phone, tablet or Mac, with no other program beside it.
   Beacon Network's skimmers and PSK Reporter's digital reports (build
   204), each once, from near you; alerts for a call you hunt or a DXCC
   you need, whose Tune sets the radio for the spot's mode (FT8 / FT4 into
-  FTx); and *Heard me*, who hears your CQ: no cluster client.
+  FTx), with a list to pick from when several come; a tap on a spot tunes
+  and answers the station in FT8, FT4, CW, RTTY and PSK; and *Heard me*,
+  who hears your CQ: no cluster client.
 - **Voice keyer** (also with a headset on the radio's microphone),
   **MIDI controllers** (CTR2), **amplifiers and tuners**
   (Elecraft KPA1500, KPA500 / KAT500, RF-KIT RF2K-S, 4O3A Power Genius
@@ -369,7 +376,10 @@ radio interface, with no computer running alongside.
   back in the call field after Log if you choose, and
   the log as an ADIF file in Files (iPhone, iPad) or Documents (Android,
   computer): share it to your logbook or LoTW, or import contacts from
-  another logbook. Every QSO can also go straight to your **Wavelog** or
+  another logbook. **New log…** starts a fresh log for each activation,
+  named by your park and the day; the earlier logs stay under Setup ›
+  Logging › Logs to share or open again, and still count as worked
+  before. Every QSO can also go straight to your **Wavelog** or
   **Cloudlog** logbook, queued while offline, and your **Wavelog** logbook
   can be read back so worked before, dupes, New call / DXCC and the FTx
   colours know every QSO in it, in every mode. The **QRZ.com Logbook** both

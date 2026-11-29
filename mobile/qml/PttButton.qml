@@ -49,7 +49,7 @@ AppButton {
         const s = Engine.txArmedSeconds
         return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
     }
-    enabled: (keyMode ? Engine.cwKeyAvailable : Engine.transmitAvailable) || Engine.tuning || pressed || skirt.pressed
+    enabled: (keyMode ? Engine.cwKeyAvailable : Engine.pttAvailable) || Engine.tuning || pressed || skirt.pressed
     text: Engine.tuning ? qsTr("TUNE") : txStandby ? qsTr("SB")
           : keyMode ? (Engine.cwKeyDown ? qsTr("KEY ●") : qsTr("KEY"))
           : Engine.pttLatched ? qsTr("TX ■") : Engine.transmitting ? qsTr("TX") : qsTr("PTT")
