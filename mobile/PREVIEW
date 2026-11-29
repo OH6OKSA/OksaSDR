@@ -1,0 +1,21 @@
+# With this file in the tree, a push builds as a preview: TestFlight's
+# internal group only (What to Test set, no external group, no beta review)
+# and the Android APK as the run artifact only. Removed when the user
+# releases the build to the testers (mobile-release.yml).
+
+iOS build 225 and Android beta 125 as a preview (the user, 2026-11-29
+about 15:30: "242, 244 mukaan ja push"). To everyone only on the user's
+word (PuJu) after the tries on the devices.
+
+In it: roadmap 197 (no SmartLink reconnect while the app closes), 245
+(Microphone under Sound from and on the TX tab; Sound from › The radio
+takes the radio's microphone), 246 (the app's PTT with the radio's own
+microphone), 247 (a paste from the edit menu lands in the field: never
+run on a device), 242 (the slice back after your own Disconnect and an
+app restart: run on the FLEX over the LAN only) and 244 (New log, Setup ›
+Logging › Logs, the shared file's question: run on the demo radio only).
+
+To try first on the devices: 247 on the iPhone (a key pasted into
+Setup › Logging's Wavelog key field, also with iOS's "Allow Paste"),
+244 (New log, Open, Share from Logs, a shared file chosen), 242 over
+SmartLink (Disconnect / close the app / connect: the slice where it was).

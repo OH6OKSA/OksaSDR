@@ -376,7 +376,10 @@ radio interface, with no computer running alongside.
   back in the call field after Log if you choose, and
   the log as an ADIF file in Files (iPhone, iPad) or Documents (Android,
   computer): share it to your logbook or LoTW, or import contacts from
-  another logbook. Every QSO can also go straight to your **Wavelog** or
+  another logbook. **New log…** starts a fresh log for each activation,
+  named by your park and the day; the earlier logs stay under Setup ›
+  Logging › Logs to share or open again, and still count as worked
+  before. Every QSO can also go straight to your **Wavelog** or
   **Cloudlog** logbook, queued while offline, and your **Wavelog** logbook
   can be read back so worked before, dupes, New call / DXCC and the FTx
   colours know every QSO in it, in every mode. The **QRZ.com Logbook** both
