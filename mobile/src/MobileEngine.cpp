@@ -1871,6 +1871,14 @@ MobileEngine::~MobileEngine()
         m_discovery->stop();
     }
     m_disconnectWhy = QStringLiteral("the app closing");
+    // Roadmap 197: the closing disconnect is the operator's, so a SmartLink
+    // session's drop handler starts no reconnect in the app's last moment
+    // (the log said "connection state connecting" after it), and no retry
+    // or network-change timer fires while everything is taken down.
+    m_wanUserDisconnect = true;
+    m_wanReconnectTimer.stop();
+    m_connectReadyTimer.stop();
+    m_networkChangeTimer.stop();
     m_session.radioModel().disconnectFromRadio();
     AudioEngine* audio = m_audio;
     QMetaObject::invokeMethod(audio, [audio] {
