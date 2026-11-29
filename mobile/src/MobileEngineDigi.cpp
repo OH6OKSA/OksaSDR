@@ -561,6 +561,10 @@ void MobileEngine::rebuildWorked()
     for (const QsoEntry& q : m_fileKnown) {
         add(q);
     }
+    // The logs filed away by New log (roadmap 244): worked before still.
+    for (const QsoEntry& q : m_pastKnown) {
+        add(q);
+    }
     m_wkDirty = false;
 }
 
@@ -573,7 +577,7 @@ QString MobileEngine::workedAudit(const QString& call, const QString& band, cons
         .arg(info.value(QStringLiteral("worked")).toInt())
         .arg(info.value(QStringLiteral("dupe")).toBool() ? QStringLiteral("yes") : QStringLiteral("no"))
         .arg(m_qsoLog->count())
-        .arg(m_knownQsos.size() + m_qrzKnown.size() + m_fileKnown.size());
+        .arg(m_knownQsos.size() + m_qrzKnown.size() + m_fileKnown.size() + m_pastKnown.size());
 }
 
 QString MobileEngine::digiHighlight(const QString& call, bool cq, bool toMe, const QString& band, const QString& modeKey)

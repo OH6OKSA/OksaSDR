@@ -1172,23 +1172,8 @@ MobileEngine::MobileEngine(QObject* parent)
     // contacts no longer holds the start (worked-before marks follow when
     // it is in).
     m_qsoLog = std::make_unique<QsoLog>(QsoLog::defaultPath(), false);
-    {
-        const QString path = m_qsoLog->path();
-        QThread* reader = QThread::create([this, path] {
-            QElapsedTimer timer;
-            timer.start();
-            QsoLog::Loaded loaded = QsoLog::read(path);
-            const qint64 ms = timer.elapsed();
-            QMetaObject::invokeMethod(this, [this, loaded = std::move(loaded), ms]() mutable {
-                m_qsoLog->adopt(std::move(loaded));
-                qCInfo(lcMobile) << "QSO log:" << m_qsoLog->count() << "contacts in" << m_qsoLog->path() << "read in"
-                                 << ms << "ms";
-                emit qsoLogChanged();
-            }, Qt::QueuedConnection);
-        });
-        connect(reader, &QThread::finished, reader, &QObject::deleteLater);
-        reader->start();
-    }
+    readQsoLog();
+    readPastLogs();  // roadmap 244
     m_qsoLog->setMirrorPath(QsoLog::defaultMirrorPath());
 #ifdef Q_OS_ANDROID
     // Android 9 and 10 write the shared Documents copy only with storage
@@ -8409,6 +8394,226 @@ void MobileEngine::haptic(const QString& kind)
                                                       : mobile::Haptic::Step);
 }
 
+void MobileEngine::readQsoLog()
+{
+    const QString path = m_qsoLog->path();
+    QsoLog* log = m_qsoLog.get();
+    QThread* reader = QThread::create([this, path, log] {
+        QElapsedTimer timer;
+        timer.start();
+        QsoLog::Loaded loaded = QsoLog::read(path);
+        const qint64 ms = timer.elapsed();
+        QMetaObject::invokeMethod(this, [this, loaded = std::move(loaded), ms, log]() mutable {
+            // A log replaced meanwhile (roadmap 244) takes no read of another.
+            if (m_qsoLog.get() != log) {
+                return;
+            }
+            m_qsoLog->adopt(std::move(loaded));
+            qCInfo(lcMobile) << "QSO log:" << m_qsoLog->count() << "contacts in" << m_qsoLog->path() << "read in"
+                             << ms << "ms";
+            m_wkDirty = true;
+            emit qsoLogChanged();
+        }, Qt::QueuedConnection);
+    });
+    connect(reader, &QThread::finished, reader, &QObject::deleteLater);
+    reader->start();
+}
+
+QString MobileEngine::logsDir() const
+{
+    return QDir(QFileInfo(m_qsoLog->path()).absolutePath()).filePath(QStringLiteral("Logs"));
+}
+
+QString MobileEngine::qsoLogName() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileLogName")).toString();
+}
+
+// The logs filed away: each file's contacts (for worked before) and a row
+// for the list, read in a worker (an old log can hold tens of thousands).
+void MobileEngine::readPastLogs()
+{
+    const QString dir = logsDir();
+    const int generation = ++m_pastGeneration;
+    QThread* reader = QThread::create([this, dir, generation] {
+        QList<QsoEntry> entries;
+        QVariantList rows;
+        const QFileInfoList files = QDir(dir).entryInfoList({QStringLiteral("*.adi")}, QDir::Files, QDir::Time);
+        for (const QFileInfo& f : files) {
+            const QsoLog::Loaded loaded = QsoLog::read(f.absoluteFilePath());
+            rows.append(QVariantMap{{QStringLiteral("name"), f.completeBaseName()},
+                                    {QStringLiteral("file"), f.absoluteFilePath()},
+                                    {QStringLiteral("count"), int(loaded.entries.size())},
+                                    {QStringLiteral("modified"), f.lastModified().toString(QStringLiteral("yyyy-MM-dd"))}});
+            entries.append(loaded.entries);
+        }
+        QMetaObject::invokeMethod(this, [this, entries = std::move(entries), rows = std::move(rows), generation]() mutable {
+            if (generation != m_pastGeneration) {
+                return;
+            }
+            m_pastKnown = std::move(entries);
+            m_pastLogs = std::move(rows);
+            if (!m_pastLogs.isEmpty()) {
+                qCInfo(lcMobile) << "QSO logs filed away:" << m_pastLogs.size() << "with" << m_pastKnown.size() << "contacts";
+            }
+            m_wkDirty = true;
+            emit qsoLogFilesChanged();
+            emit qsoLogChanged();
+        }, Qt::QueuedConnection);
+    });
+    connect(reader, &QThread::finished, reader, &QObject::deleteLater);
+    reader->start();
+}
+
+QString MobileEngine::newLogName() const
+{
+    // The own park and the day (the user's pick for 244), the day alone
+    // without a park.
+    const QString day = QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd"));
+    const QString park = myRef().trimmed().toUpper();
+    return park.isEmpty() ? day : park + QLatin1Char(' ') + day;
+}
+
+// A file name of the log's name: no path or reserved characters, and not
+// one already filed ("K-4521 2026-11-29 (2).adi").
+QString MobileEngine::archivePathFor(const QString& name) const
+{
+    QString base = name.trimmed();
+    static const QRegularExpression bad(QStringLiteral("[\\\\/:*?\"<>|\\x00-\\x1f]"));
+    base.replace(bad, QStringLiteral("-"));
+    while (base.startsWith(QLatin1Char('.'))) {
+        base.remove(0, 1);
+    }
+    if (base.isEmpty()) {
+        base = tr("Log until %1").arg(QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd")));
+    }
+    base = base.left(80);
+    const QDir dir(logsDir());
+    QString path = dir.filePath(base + QStringLiteral(".adi"));
+    for (int n = 2; QFile::exists(path) && n < 1000; ++n) {
+        path = dir.filePath(QStringLiteral("%1 (%2).adi").arg(base).arg(n));
+    }
+    return path;
+}
+
+// Not while the log is read at the start, an import or an edit writes it.
+bool MobileEngine::qsoLogSwitchable()
+{
+    if (!m_qsoLog->isLoaded() || m_importing || m_qsoChanges > 0) {
+        setLastError(tr("The log is busy (being read or written); try again in a moment."));
+        return false;
+    }
+    return true;
+}
+
+bool MobileEngine::startNewLog(const QString& name, const QUrl& importFrom)
+{
+    if (!qsoLogSwitchable()) {
+        return false;
+    }
+    const QString newName = name.trimmed().isEmpty() ? newLogName() : name.trimmed();
+    const QString path = m_qsoLog->path();
+    const QString mirror = m_qsoLog->mirrorPath();
+    const qsizetype count = m_qsoLog->count();
+    // The log in use filed away under its own name (or "Log until <day>"),
+    // an empty one simply renamed (its file stays as it is).
+    const QString archive = count > 0 ? archivePathFor(qsoLogName()) : QString();
+    const QList<QsoEntry> filed = m_qsoLog->entries();
+    if (count > 0) {
+        if (!QsoLog::startFile(path, mirror, archive)) {
+            qCWarning(lcMobile) << "new log: the log file could not be moved to" << archive;
+            setLastError(tr("A new log could not be started: the log file could not be moved."));
+            return false;
+        }
+        m_qsoLog = std::make_unique<QsoLog>(path, true);
+        m_qsoLog->setMirrorPath(mirror);
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileLogName"), newName);
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "new log:" << newName << "- the log in use"
+                               << (count > 0 ? QStringLiteral("(%1 contacts) filed as %2").arg(count).arg(QFileInfo(archive).fileName())
+                                             : QStringLiteral("was empty"));
+    if (count > 0) {
+        m_pastKnown.append(filed);
+        m_pastLogs.prepend(QVariantMap{{QStringLiteral("name"), QFileInfo(archive).completeBaseName()},
+                                       {QStringLiteral("file"), archive},
+                                       {QStringLiteral("count"), int(count)},
+                                       {QStringLiteral("modified"), QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd"))}});
+        ++m_pastGeneration;  // a list read under way is older than this
+        emit qsoLogFilesChanged();
+    }
+    m_wkDirty = true;
+    emit qsoLogChanged();
+    // A shared ADIF file chosen for the new log: its QSOs are the log's.
+    if (importFrom.isValid() && !importFrom.isEmpty()) {
+        importAdif(importFrom);
+    }
+    return true;
+}
+
+bool MobileEngine::openLogFile(const QString& file)
+{
+    const QFileInfo chosen(file);
+    if (!chosen.exists() || QDir(chosen.absolutePath()).canonicalPath() != QDir(logsDir()).canonicalPath()) {
+        setLastError(tr("That log is no longer there."));
+        readPastLogs();
+        return false;
+    }
+    if (!qsoLogSwitchable()) {
+        return false;
+    }
+    const QString path = m_qsoLog->path();
+    const QString mirror = m_qsoLog->mirrorPath();
+    const qsizetype count = m_qsoLog->count();
+    // The chosen log moved out first, so the name of the one in use can be
+    // filed under a name the chosen one had.
+    const QString held = QDir(QFileInfo(path).absolutePath()).filePath(QStringLiteral(".opening.adi"));
+    QFile::remove(held);
+    if (!QFile::rename(chosen.absoluteFilePath(), held)) {
+        setLastError(tr("That log could not be opened."));
+        return false;
+    }
+    const QString archive = count > 0 ? archivePathFor(qsoLogName()) : QString();
+    if (!QsoLog::startFile(path, mirror, archive, held)) {
+        QFile::rename(held, chosen.absoluteFilePath());
+        qCWarning(lcMobile) << "open log: the log file could not be swapped for" << chosen.fileName();
+        setLastError(tr("That log could not be opened."));
+        return false;
+    }
+    m_qsoLog = std::make_unique<QsoLog>(path, false);
+    m_qsoLog->setMirrorPath(mirror);
+    readQsoLog();
+    AppSettings::instance().setValue(QStringLiteral("MobileLogName"), chosen.completeBaseName());
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "open log:" << chosen.completeBaseName() << "- the log in use"
+                               << (count > 0 ? QStringLiteral("(%1 contacts) filed as %2").arg(count).arg(QFileInfo(archive).fileName())
+                                             : QStringLiteral("was empty"));
+    readPastLogs();
+    m_wkDirty = true;
+    emit qsoLogChanged();
+    return true;
+}
+
+bool MobileEngine::shareLogFile(const QString& file)
+{
+    const QFileInfo f(file);
+    if (!f.exists() || QDir(f.absolutePath()).canonicalPath() != QDir(logsDir()).canonicalPath()) {
+        setLastError(tr("That log is no longer there."));
+        readPastLogs();
+        return false;
+    }
+    const QString dir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("share"));
+    QDir().mkpath(dir);
+    const QString path = QDir(dir).filePath(f.fileName());
+    QFile::remove(path);
+    if (!QFile::copy(f.absoluteFilePath(), path)) {
+        setLastError(tr("The log could not be prepared for sharing."));
+        return false;
+    }
+    qCInfo(lcMobile).noquote() << "share filed log:" << f.completeBaseName();
+    return shareFile(tr("OksaSDR log %1 (ADIF)").arg(f.completeBaseName()), path, QStringLiteral("text/plain"));
+}
+
 bool MobileEngine::shareQsoLog()
 {
     if (m_qsoLog->count() == 0 || !QFile::exists(m_qsoLog->path())) {
@@ -8477,7 +8682,7 @@ QVariantMap MobileEngine::workedInfo(const QString& call) const
     // each contact once: one this app sent there, or two of them hold, is
     // the same call, band and mode within 15 minutes.
     const QString c = call.trimmed().toUpper();
-    if ((!m_knownQsos.isEmpty() || !m_qrzKnown.isEmpty() || !m_fileKnown.isEmpty()) && !c.isEmpty()) {
+    if ((!m_knownQsos.isEmpty() || !m_qrzKnown.isEmpty() || !m_fileKnown.isEmpty() || !m_pastKnown.isEmpty()) && !c.isEmpty()) {
         QList<QsoEntry> counted;
         for (const QsoEntry& e : m_qsoLog->entries()) {
             if (e.call == c) {
@@ -8485,7 +8690,10 @@ QVariantMap MobileEngine::workedInfo(const QString& call) const
             }
         }
         const QString group = QsoLog::modeGroup(mode);
-        for (const QList<QsoEntry>* list : {&m_knownQsos, &m_qrzKnown, &m_fileKnown}) {
+        // The logs filed away by New log (roadmap 244) count as worked
+        // before, but not as dupes: a new log is a new activation.
+        for (const QList<QsoEntry>* list : {&m_pastKnown, &m_knownQsos, &m_qrzKnown, &m_fileKnown}) {
+            const bool past = list == &m_pastKnown;
             for (const QsoEntry& k : *list) {
                 if (k.call != c
                     || std::any_of(counted.cbegin(), counted.cend(), [&k](const QsoEntry& e) { return KnownLog::sameContact(e, k); })) {
@@ -8493,7 +8701,7 @@ QVariantMap MobileEngine::workedInfo(const QString& call) const
                 }
                 counted.append(k);
                 ++worked;
-                if (k.band == band.toLower() && QsoLog::modeGroup(k.mode) == group) {
+                if (!past && k.band == band.toLower() && QsoLog::modeGroup(k.mode) == group) {
                     dupe = true;
                 }
             }

@@ -473,6 +473,10 @@ class MobileEngine : public QObject {
     // Dial frequencies of the protocol on each band: band, mhz.
     Q_PROPERTY(QVariantList digiFrequencies READ digiFrequencies NOTIFY digiChanged)
     Q_PROPERTY(int qsoCount READ qsoCount NOTIFY qsoLogChanged)
+    // Roadmap 244: the log in use by name (empty: never named), and the
+    // logs filed away by New log (name, file, count, modified).
+    Q_PROPERTY(QString qsoLogName READ qsoLogName NOTIFY qsoLogChanged)
+    Q_PROPERTY(QVariantList qsoLogFiles READ qsoLogFiles NOTIFY qsoLogFilesChanged)
     // The Log tab: after logging, the cursor back in the call field (off: the
     // keyboard goes, so Space is PTT again; roadmap 141).
     Q_PROPERTY(bool logBackToCall READ logBackToCall WRITE setLogBackToCall NOTIFY logBackToCallChanged)
@@ -1731,6 +1735,17 @@ public:
     // ("OksaSDR-log-<date>.adi"): mail, Files, AirDrop, a logbook app, or
     // TQSL for LoTW. False when there is nothing to share.
     Q_INVOKABLE bool shareQsoLog();
+    // Roadmap 244 (Christoph Steinert DM5HF: one log per activation): a
+    // new log named name, the one in use filed away under Logs (kept,
+    // still counted as worked before); with importFrom (a shared ADIF
+    // file just chosen) its QSOs start the new log. A log filed away
+    // opened again (the one in use filed in its place) or shared.
+    Q_INVOKABLE QString newLogName() const;
+    Q_INVOKABLE bool startNewLog(const QString& name, const QUrl& importFrom = QUrl());
+    Q_INVOKABLE bool openLogFile(const QString& file);
+    Q_INVOKABLE bool shareLogFile(const QString& file);
+    QString qsoLogName() const;
+    QVariantList qsoLogFiles() const { return m_pastLogs; }
     // A tap felt in the hand (Haptics.h): "step" for a step button or − / +,
     // "press" and "release" for PTT.
     Q_INVOKABLE void haptic(const QString& kind);
@@ -2552,6 +2567,10 @@ signals:
     void rfGainChanged();
     void memoriesChanged();
     void qsoLogChanged();
+    void qsoLogFilesChanged();
+    // Another shared ADIF file chosen (roadmap 244): Setup › Logging asks
+    // whether a new log starts with it.
+    void sharedAdifChosen(const QUrl& url, const QString& name);
     void logBackToCallChanged();
     void adifImported(const QVariantMap& result);
     void digiChanged();
@@ -2890,6 +2909,16 @@ private:
     bool m_micCheckOpen{false};          // the microphone is held open: for them or for VOX
     bool m_voxMicOpen{false};            // ... and it is VOX that holds it (roadmap 19)
     std::unique_ptr<QsoLog> m_qsoLog;
+    // Roadmap 244: the logs filed away (Logs beside the log file): their
+    // contacts for worked before, and the list for Setup › Logging.
+    QList<QsoEntry> m_pastKnown;
+    QVariantList m_pastLogs;
+    int m_pastGeneration{0};
+    QString logsDir() const;
+    void readQsoLog();
+    void readPastLogs();
+    bool qsoLogSwitchable();
+    QString archivePathFor(const QString& name) const;
 
     // ---- FT8 / FT4 (MobileEngineDigi.cpp) ----
     void setupDigi();

@@ -76,6 +76,8 @@ bool deviceBound(const QString& key)
         QStringLiteral("MobileLastRadio"),
         // The slice as the last session ended (roadmap 242): this moment's.
         QStringLiteral("MobileLastSlice"),
+        // The name of the log in use on this device (roadmap 244).
+        QStringLiteral("MobileLogName"),
     };
     return exact.contains(key) || key.contains(QLatin1String("Migrated"))
         // A recording's sample rate belongs to the sound file on the device.

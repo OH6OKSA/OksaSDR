@@ -187,6 +187,58 @@ bool QsoLog::appendAll(const QList<QVariantMap>& records)
     return true;
 }
 
+namespace {
+const char* const kAdifHeader = "OksaSDR log\n<ADIF_VER:5>3.1.4 <PROGRAMID:7>OksaSDR <EOH>\n";
+
+// A file moved within the same storage: a rename, else a copy and a remove.
+bool moveFile(const QString& from, const QString& to)
+{
+    if (QFile::rename(from, to)) {
+        return true;
+    }
+    return QFile::copy(from, to) && QFile::remove(from);
+}
+} // namespace
+
+bool QsoLog::startFile(const QString& path, const QString& mirror, const QString& archive, const QString& swapIn)
+{
+    QMutexLocker lock(&fileMutex());
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    if (QFile::exists(path)) {
+        if (!archive.isEmpty()) {
+            QDir().mkpath(QFileInfo(archive).absolutePath());
+            if (QFile::exists(archive) || !moveFile(path, archive)) {
+                return false;
+            }
+        } else {
+            // Only a log without a contact goes without a copy: a file with
+            // a record in it is never removed (whatever its read made of it).
+            QFile file(path);
+            if (!file.open(QIODevice::ReadOnly) || file.readAll().toUpper().contains("<EOR>")) {
+                return false;
+            }
+            file.close();
+            if (!QFile::remove(path)) {
+                return false;
+            }
+        }
+    }
+    if (!swapIn.isEmpty()) {
+        if (!moveFile(swapIn, path)) {
+            return false;
+        }
+    } else {
+        // The header written at once: a missing file would bring an older
+        // log of the app's data folder back (defaultPath()'s one-time copy).
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text) || file.write(kAdifHeader) < 0) {
+            return false;
+        }
+    }
+    copyMirror(path, mirror);
+    return true;
+}
+
 bool QsoLog::writeText(const QString& path, const QString& mirror, const QString& adif, bool* mirrorOk)
 {
     if (adif.isEmpty()) {
@@ -202,7 +254,7 @@ bool QsoLog::writeText(const QString& path, const QString& mirror, const QString
     QTextStream out(&file);
     out.setEncoding(QStringConverter::Utf8);
     if (fresh) {
-        out << "OksaSDR log\n<ADIF_VER:5>3.1.4 <PROGRAMID:7>OksaSDR <EOH>\n";
+        out << kAdifHeader;
     }
     out << adif;
     out.flush();

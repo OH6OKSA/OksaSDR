@@ -202,7 +202,9 @@ your device, except as part of the normal connection to your radio.
 - **Your QSO log** (the Log tab and FT8 / FT4 contacts) is an ADIF file on
   the device: in the app's folder in Files on iPhone and iPad, in
   Documents › OksaSDR on Android and on a computer. It leaves the device
-  only when you share or move it yourself.
+  only when you share or move it yourself. The logs that **New log…**
+  files away are ADIF files in a Logs folder beside it (on Android in the
+  app's own storage), kept the same way until you delete them.
 - **Sign-ins**: the SmartLink sign-in (one per account signed in), the
   QRZ.com password and the Wavelog / Cloudlog API key are kept in
   the device's secure store (Keychain on Apple devices, the desktop's

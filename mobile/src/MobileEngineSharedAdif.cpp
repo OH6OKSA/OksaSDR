@@ -287,7 +287,8 @@ void MobileEngine::setSharedAdif(const QUrl& url)
     if (u.isEmpty()) {
         return;
     }
-    if (!m_sharedAdifUrl.isEmpty() && m_sharedAdifUrl != u) {
+    const bool another = m_sharedAdifUrl != u;
+    if (!m_sharedAdifUrl.isEmpty() && another) {
         clearSharedAdif();
     }
     bool writable = true;
@@ -303,6 +304,9 @@ void MobileEngine::setSharedAdif(const QUrl& url)
     AppSettings::instance().save();
     qCInfo(lcMobile).noquote() << "shared ADIF:" << displayName(u) << (writable ? "(read and write)" : "(read only)");
     sharedAdifRead();
+    if (another) {
+        emit sharedAdifChosen(url, displayName(u));
+    }
 }
 
 void MobileEngine::clearSharedAdif()

@@ -1984,6 +1984,18 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   account, Wavelog / Cloudlog, the QRZ.com Logbook, the shared ADIF file,
   Logger32 and the logging program. They are set once, so they moved out
   of the Log tab (the user's request, build 184).
+  **New log…** beside it (since build 225 / Android beta 125, asked by
+  Christoph Steinert DM5HF: one log per POTA activation) starts a fresh
+  log: it asks first, with a name offered from your own park (*My park*)
+  and the day, e.g. *K-4521 2026-11-29*, which you can change. The Log tab
+  then starts from 0 contacts and shows the name before the count
+  (*Log K-4521 2026-11-29: 14 contacts*); the run count starts again too.
+  The log so far is kept, not deleted: it is filed under **Setup ›
+  Logging › Logs**, where each filed log can be shared as an ADIF file or
+  opened again, and worked before (the Log tab's card and the FT8 / FT4
+  colours) still counts its contacts, though not as dupes, since a new
+  log is a new activation. The shared ADIF file and the logbooks are not
+  changed by it; for a new shared file per activation see below.
   **Import contacts (ADIF)** adds the contacts of
   an ADIF file (from another logbook, or another device's OksaSDR log) to
   this log, so worked-before colours and New call count them too;
@@ -2049,7 +2061,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   in its place: when the file is away (a cloud file not yet on the device),
   the QSOs, edits and deletions wait in their order and the QSOs of its
   last read still count. **Change** picks
-  another file, **Remove** forgets it (the file stays).
+  another file, **Remove** forgets it (the file stays). When you choose
+  another file (since build 225 / Android beta 125), the app asks
+  *Start a new log with this file?*: **New log** starts a fresh log as
+  **New log…** on the Log tab does, named after the file and holding its
+  QSOs, so the Log tab follows the file (an empty file gives 0 contacts;
+  a QSO you log goes to both, as before); **Keep the log** only changes
+  the file.
   **Logger32**: with your PC's address (e.g. `192.168.1.10`, or
   `192.168.1.10:52001` for another port than Logger32's 52001), *Save*
   checks that Logger32 answers there; from then on every QSO you log also
@@ -2988,7 +3006,14 @@ tab holds.
   Cloudlog, the QRZ.com Logbook, the shared ADIF file, Logger32 and the
   logging program, as described under [Controls › Log](#8-controls)), and
   at the top **Share the log (ADIF)** with the log file's place (from the
-  Log tab since build 202). **After logging** (since build 206):
+  Log tab since build 202). **Logs** (since build 225 / Android beta 125,
+  shown once the Log tab's **New log…** has filed a log away): the log in
+  use with its name and count, and under it each filed log with
+  **Share** (the share sheet with it as an `.adi` file) and **Open**
+  (it becomes the log in use again, and the one in use is filed in its
+  place, so nothing is lost). The files are in a *Logs* folder beside the
+  log file (on iPhone and iPad in Files › On My iPhone / iPad ›
+  OksaSDR › Logs). **After logging** (since build 206):
   *Keyboard away* (the default) takes the keyboard from the call field
   after Log (Enter, or the on-screen keyboard's Done, logs; on Android it
   was Next, a Tab into the next field, until beta 117), so Space is PTT again; *Back to the call* keeps the cursor
