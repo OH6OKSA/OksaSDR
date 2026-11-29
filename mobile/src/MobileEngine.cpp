@@ -424,19 +424,75 @@ public:
             // touches disagree there shows in these numbers).
             const QPointF global = press->points().first().globalPosition();
             const QRect screen = window->screen() ? window->screen()->geometry() : QRect();
-            qCInfo(lcMobile).noquote() << QStringLiteral("keyboard: a press at %1,%2 let the field go: %3 (on the screen %4,%5; the window at %6,%7 of %8x%9)")
+            qCInfo(lcMobile).noquote() << QStringLiteral("keyboard: a press at %1,%2 let the field go%10: %3 (on the screen %4,%5; the window at %6,%7 of %8x%9)")
                                               .arg(qRound(at.x())).arg(qRound(at.y()))
                                               .arg(chain.isEmpty() ? QStringLiteral("nothing under it") : chain.join(QStringLiteral(" < ")))
                                               .arg(qRound(global.x())).arg(qRound(global.y()))
-                                              .arg(window->x()).arg(window->y()).arg(screen.width()).arg(screen.height());
-            field->setFocus(false);
-            // And the on-screen keyboard goes (roadmap 142, Robin Bishop
-            // G5OUT's iPhone: an iPhone's keyboard has no key to hide it,
-            // and Return in the Log tab's call logs the contact).
-            QGuiApplication::inputMethod()->hide();
+                                              .arg(window->x()).arg(window->y()).arg(screen.width()).arg(screen.height())
+                                              .arg(deferRelease() ? QStringLiteral(" in a moment, unless its text changes") : QString());
+            // Roadmap 247 (Ranjith Unnikrishnan's iPhone, build 224: a key
+            // copied to the clipboard never pasted): the system's edit menu
+            // (Paste, Copy, Select All) lies over the page, and the tap on
+            // its Paste came here as a press outside the field, which let
+            // the field go before the text arrived ("0 key and 1 input-method
+            // events reached it"). The field goes a moment later instead,
+            // and stays when its text changed meanwhile (the paste landed);
+            // while the system asks "Allow Paste" the app is inactive, and
+            // the wait goes on until it is back.
+            if (deferRelease()) {
+                releaseLater(field, field->property("text").toString(), 0);
+            } else {
+                releaseNow(field);
+            }
         }
         return false;
     }
+
+private:
+    // The phones' and tablets' edit menus; a desktop releases at once (its
+    // context menu is a window of its own). OKSASDR_DEFER_FOCUS_RELEASE=MS
+    // tests the deferred path on a desktop, waiting MS (100 or more).
+    static int testDelayMs()
+    {
+        static const int ms = qEnvironmentVariableIntValue("OKSASDR_DEFER_FOCUS_RELEASE");
+        return ms >= 100 ? ms : 0;
+    }
+    static bool deferRelease()
+    {
+#if defined(Q_OS_IOS) || defined(Q_OS_ANDROID)
+        return true;
+#else
+        return testDelayMs() > 0;
+#endif
+    }
+    static void releaseNow(QQuickItem* field)
+    {
+        field->setFocus(false);
+        // And the on-screen keyboard goes (roadmap 142, Robin Bishop
+        // G5OUT's iPhone: an iPhone's keyboard has no key to hide it,
+        // and Return in the Log tab's call logs the contact).
+        QGuiApplication::inputMethod()->hide();
+    }
+    void releaseLater(QQuickItem* field, const QString& textAtPress, int waited)
+    {
+        QTimer::singleShot(testDelayMs() > 0 ? testDelayMs() : kReleaseDelayMs, this, [this, guard = QPointer<QQuickItem>(field), textAtPress, waited] {
+            QQuickItem* f = guard.data();
+            if (!f || !f->hasActiveFocus()) {
+                return;   // gone, or let go meanwhile (another field took it)
+            }
+            if (QGuiApplication::applicationState() != Qt::ApplicationActive && waited < kMaxInactiveWaits) {
+                releaseLater(f, textAtPress, waited + 1);   // the system's "Allow Paste" is up
+                return;
+            }
+            if (f->property("text").toString() != textAtPress) {
+                qCInfo(lcMobile) << "keyboard: the field keeps its focus: its text changed after the press (a paste)";
+                return;
+            }
+            releaseNow(f);
+        });
+    }
+    static constexpr int kReleaseDelayMs = 300;
+    static constexpr int kMaxInactiveWaits = 200;   // 60 s at most for the system's question
 };
 
 // The developer link's press marks ("pressmarks on" in a plan): each press
