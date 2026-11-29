@@ -1534,9 +1534,10 @@ and PTT works while the drawer is open (since build 212 / Android beta 118: unti
 then a press on it only closed the drawer; every other tap outside the drawer
 still closes it and does nothing more). In an own layout this holds where the
 drawer does not lie over the PTT block.
-When transmit is not possible (no TX slice, the radio's mic input not
-this device, a refusal), the reason shows above PTT and under the
-controls; on a phone the power and SWR show beside PTT while you
+When transmit is not possible (no TX slice, a refusal), the reason shows
+above PTT and under the controls; with the radio's own microphone input in
+use the same line says so, as PTT then keys the radio and sends nothing
+from this device; on a phone the power and SWR show beside PTT while you
 transmit.
 
 Safety: transmit goes through AetherSDR's TX controller. The transmitter
@@ -1593,8 +1594,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   headset on the radio; switched at once, without reconnecting, and
   remembered. The microphone does not switch with it, as the radio's mic
   input is shared by every station on it: for the radio's microphone too,
-  TX tab › **Use the radio's microphone**, then key with the radio's PTT
-  or VOX (the app's PTT sends this device's microphone). **Audio output**
+  TX tab › **Use the radio's microphone**, then key with the app's PTT
+  (the button, Space or a Bluetooth PTT button: it keys the radio and the
+  radio's own microphone is heard; thanks Christoph Steinert DM5HF), the
+  radio's PTT or VOX. FT8 / FT4, RADE and the text modes send this
+  device's audio and need this device's microphone input (**Use this
+  device's microphone**); a voice macro takes it for its own time and gives
+  the radio's back after it. **Audio output**
   (with the sound on this device):
   *Auto* (the default) plays through a Bluetooth headset, with its
   microphone, when one is connected, else through the device's speaker
@@ -1632,7 +1638,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   microphone, the AM **carrier** level in
   AM/SAM/DSB, monitor (MON), **Mic level**, microphone choice (when the
   radio's mic input is not this device, **Use this device's microphone**
-  sets it and the line beside it says why PTT waits), **DAX**
+  sets it, and the line by PTT says that PTT keys the radio with its own
+  microphone), **DAX**
   (on: the radio sends the audio of a digital-mode program on a computer
   instead of the microphone; left on after FT8, the microphone goes
   nowhere), **PTT**

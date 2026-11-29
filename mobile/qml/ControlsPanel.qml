@@ -343,8 +343,8 @@ ColumnLayout {
 
     Label {
         Layout.fillWidth: true
-        visible: !Engine.transmitAvailable
-        text: Engine.transmitUnavailableReason
+        visible: Engine.pttLine !== ""
+        text: Engine.pttLine
         color: Theme.textDim
         font.pixelSize: 12
         wrapMode: Text.Wrap

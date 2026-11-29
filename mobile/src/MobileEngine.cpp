@@ -3037,8 +3037,10 @@ void MobileEngine::wireTransmit()
             m_lastRadioMic = mic;
         }
         defaultMicToDevice();
-        if (m_session.radioModel().transmitModel().micSelection() != kDeviceMicSelection) {
-            releasePtt(QStringLiteral("mic input left this device"));
+        // Keyed with one mic input and it changed (roadmap 246: PTT keys with
+        // the radio's own microphone too): let go.
+        if (m_pttHeld && m_session.radioModel().transmitModel().micSelection() != m_pttMicSelection) {
+            releasePtt(QStringLiteral("mic input changed while keyed"));
         }
         emit transmitStateChanged();
     });
@@ -3867,6 +3869,39 @@ bool MobileEngine::canUseDeviceMicrophone() const
     const TransmitModel& tm = m_session.radioModel().transmitModel();
     return m_connected && m_caps.canTransmit && tm.micSelection() != kDeviceMicSelection
         && tm.micInputList().contains(kDeviceMicSelection);
+}
+
+bool MobileEngine::radioMicPttReady() const
+{
+    if (!m_connected || !m_caps.canTransmit) {
+        return false;
+    }
+    // No slice transmits: the radio's interlock refuses the key, and the
+    // reason line says so.
+    const QList<SliceModel*> slices = m_session.radioModel().slices();
+    if (!slices.isEmpty()
+        && std::none_of(slices.cbegin(), slices.cend(), [](SliceModel* s) { return s->isTxSlice(); })) {
+        return false;
+    }
+    const QString mic = m_session.radioModel().transmitModel().micSelection();
+    return !mic.isEmpty() && mic != kDeviceMicSelection;
+}
+
+bool MobileEngine::pttAvailable() const
+{
+    return transmitAvailable() || radioMicPttReady();
+}
+
+QString MobileEngine::pttLine() const
+{
+    if (transmitAvailable()) {
+        return {};
+    }
+    if (radioMicPttReady()) {
+        return tr("PTT keys the radio with its %1 input; nothing is sent from this device.")
+            .arg(m_session.radioModel().transmitModel().micSelection());
+    }
+    return transmitUnavailableReason();
 }
 
 QString MobileEngine::transmitUnavailableReason() const
@@ -5292,8 +5327,20 @@ void MobileEngine::setPtt(bool down, const QString& reason)
         armHold(true);
         return;
     }
-    if (!transmitAvailable()) {
+    // Roadmap 246 (Christoph Steinert DM5HF: a headset on the Flex, keyed with
+    // the Space key or a Bluetooth PTT button): with the radio's own mic input
+    // the press keys the radio and sends nothing from this device. FT8 / FT4,
+    // the text modes and voice macros send this device's audio and keep
+    // needing its microphone.
+    const bool radioMic = !transmitAvailable() && !m_digiKeying && !m_macroKeying && radioMicPttReady();
+    if (!transmitAvailable() && !radioMic) {
         qCInfo(lcMobile) << "PTT press ignored:" << transmitUnavailableReason();
+        return;
+    }
+    if (radioMic && radeActive()) {
+        const QString why = tr("RADE sends this device's microphone: TX tab › Use this device's microphone to talk in RADE.");
+        qCInfo(lcMobile).noquote() << "PTT press ignored:" << why;
+        setLastError(why);
         return;
     }
     // Voice PTT on a TX slice in DIGU / DIGL: the radio refuses it ("You
@@ -5312,6 +5359,30 @@ void MobileEngine::setPtt(bool down, const QString& reason)
             }
         }
     }
+    TransmitModel& tm = m_session.radioModel().transmitModel();
+    if (radioMic) {
+        // Only the key: the radio's own microphone is heard, nothing opens
+        // here and receive plays on.
+        qCInfo(lcMobile).noquote() << QStringLiteral("PTT: mic input %1 (the radio's own microphone): keying only")
+                                          .arg(tm.micSelection());
+        m_pttInput = m_session.radioModel().localTxController()->capture(TxController::Activity::Mox);
+        m_pttHeld = true;
+        m_pttMicSelection = tm.micSelection();
+        if (!m_pttInput.start()) {
+            m_pttHeld = false;
+            m_pttInput.stop();
+            qCWarning(lcMobile) << "PTT start refused by the TX controller";
+            if (QDateTime::currentMSecsSinceEpoch() - m_lastInterlockMs > 1000) {
+                setLastError(tr("The radio did not accept the transmit request."));
+            }
+            return;
+        }
+        m_pttPeakW = 0.0;
+        m_pttPressedMs = QDateTime::currentMSecsSinceEpoch();
+        ++m_pttGen;
+        qCInfo(lcMobile) << "PTT keyed (the radio's microphone)";
+        return;
+    }
     // The microphone opens first, so its audio is flowing when the radio
     // keys: opened after keying, the first ~0.6 s went out as silence or the
     // capture's start-up noise.
@@ -5326,7 +5397,6 @@ void MobileEngine::setPtt(bool down, const QString& reason)
     // from the DAX stream and ignores this device's (no modulation, nothing
     // in the monitor). It is left on by digital-mode software on a PC; with
     // this device's microphone the operator means it to be heard.
-    TransmitModel& tm = m_session.radioModel().transmitModel();
     qCInfo(lcMobile).noquote() << QStringLiteral("PTT: mic input %1, DAX transmit %2")
                                       .arg(tm.micSelection(), tm.daxOn() ? QStringLiteral("on") : QStringLiteral("off"));
     if (tm.micSelection() == kDeviceMicSelection && tm.daxOn() && !radeActive()) {
@@ -5344,6 +5414,7 @@ void MobileEngine::setPtt(bool down, const QString& reason)
     startDeviceMicrophoneCapture();
     m_pttInput = m_session.radioModel().localTxController()->capture(TxController::Activity::Mox);
     m_pttHeld = true;
+    m_pttMicSelection = tm.micSelection();
     if (!m_pttInput.start()) {
         m_pttHeld = false;
         m_pttInput.stop();

@@ -305,6 +305,11 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool radioStepButtons READ radioStepButtons WRITE setRadioStepButtons NOTIFY tuneRowsChanged)
     Q_PROPERTY(bool transmitAvailable READ transmitAvailable NOTIFY transmitStateChanged)
     Q_PROPERTY(QString transmitUnavailableReason READ transmitUnavailableReason NOTIFY transmitStateChanged)
+    // Roadmap 246 (Christoph Steinert DM5HF): voice PTT also with the radio's
+    // own microphone input, and the line shown by PTT when it is not this
+    // device's (empty when this device's microphone is in use).
+    Q_PROPERTY(bool pttAvailable READ pttAvailable NOTIFY transmitStateChanged)
+    Q_PROPERTY(QString pttLine READ pttLine NOTIFY transmitStateChanged)
     Q_PROPERTY(bool canUseDeviceMicrophone READ canUseDeviceMicrophone NOTIFY transmitStateChanged)
     // Receive audio on the radio's own outputs (speaker, headphones, line out)
     // instead of this device: the desktop's PC audio off (Dennis KM6DF: a
@@ -1263,6 +1268,13 @@ public:
     // input is this device (mic_selection=PC); the reason says which is missing.
     bool transmitAvailable() const;
     QString transmitUnavailableReason() const;
+    // Voice PTT: this device's microphone (transmitAvailable), or the
+    // radio's own mic input keyed from here (roadmap 246: "xmit 1" only, no
+    // audio sent from this device). FT8 / FT4, the text modes and RADE still
+    // need this device's microphone.
+    bool pttAvailable() const;
+    bool radioMicPttReady() const;
+    QString pttLine() const;
     bool canUseDeviceMicrophone() const;
     bool transmitting() const;
     bool nr() const;
@@ -3722,6 +3734,7 @@ private:
     double m_mainFanMaxRpm{0.0};
     double m_mainFanSeenRpm{0.0};   // the fastest seen while connected (the scale grows with it)
     bool m_pttHeld{false};
+    QString m_pttMicSelection;   // the radio's mic input when PTT keyed (roadmap 246)
     int m_pttKey{0};
     quint32 m_pttKeyScan{0};
     // The modifiers held with m_pttKey, or the whole combination when
