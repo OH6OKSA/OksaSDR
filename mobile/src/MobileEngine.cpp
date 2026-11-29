@@ -1205,6 +1205,7 @@ MobileEngine::MobileEngine(QObject* parent)
 #endif
     setupDigi();
     setupOnlineLog();
+    loadLastSlice();  // roadmap 242
     setupParkSpots();
     setupUpdateCheck();
     // The own layouts (roadmap 113), written now when the app leaves the front.
@@ -1469,6 +1470,12 @@ MobileEngine::MobileEngine(QObject* parent)
         // amplifier's own screen can be opened to press its Tune.
         if (state != Qt::ApplicationActive) {
             stopTransmit(QStringLiteral("application inactive"), true);
+            // Roadmap 242: the system may end the app in the background
+            // without a disconnect (Ranjith's iPhone): the slice as it is
+            // now is kept for the next start.
+            if (m_connected && m_sliceNow.mhz > 0.0 && state != Qt::ApplicationInactive) {
+                saveLastSlice(m_sliceNow);
+            }
         }
         update3DGuard();
         qCInfo(lcMobile) << "app state:" << state;
@@ -1925,6 +1932,10 @@ MobileEngine::~MobileEngine()
     setKeepScreenAwake(false);
     if (m_discovery) {
         m_discovery->stop();
+    }
+    // Roadmap 242: the slice for the next start.
+    if (m_connected && m_sliceNow.mhz > 0.0) {
+        saveLastSlice(m_sliceNow);
     }
     m_disconnectWhy = QStringLiteral("the app closing");
     // Roadmap 197: the closing disconnect is the operator's, so a SmartLink
@@ -10024,9 +10035,6 @@ void MobileEngine::noteSessionEnd()
     qCInfo(lcMobile).noquote() << "disconnect:" << cause << (asked ? "(asked)" : "(not asked)")
                                << (m_session.radioModel().isWan() ? "over SmartLink" : "on the network")
                                << "app state" << int(QGuiApplication::applicationState());
-    // Roadmap 235: lost without the operator asking (the app's own
-    // reconnect after a network change counts as not asked by them).
-    m_lostSliceUnasked = !asked || m_disconnectWhy.startsWith(QLatin1String("the app: "));
     m_disconnectWhy.clear();
     m_lastLinkError.clear();
     const QString shown = asked ? QString() : cause;
@@ -11313,13 +11321,17 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         // Where the slice was, for a slice made again after a reconnect.
         if (m_sliceNow.mhz > 0.0) {
             m_lostSlice = m_sliceNow;
-            m_lostSliceAge.start();
+            m_lostSliceAtMs = QDateTime::currentMSecsSinceEpoch();
         }
         if (m_testLostSlice.mhz > 0.0) {
             m_lostSlice = std::exchange(m_testLostSlice, SliceState{});
             m_lostSlice.radio = m_sliceNow.radio;
+            m_lostSliceAtMs = QDateTime::currentMSecsSinceEpoch();
             qCInfo(lcMobile).noquote() << "slice recovery (test): the lost session's slice taken as" << QString::number(m_lostSlice.mhz, 'f', 6)
                                        << m_lostSlice.mode;
+        }
+        if (m_lostSlice.mhz > 0.0) {
+            saveLastSlice(m_lostSlice);
         }
     }
     m_micDefaulted = false;
@@ -11390,21 +11402,21 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         // brought its callsign.
         QTimer::singleShot(4000, this, [this] { updatePskFeed(); });
         noteSavedRadioName();
-        // Roadmap 235: after a loss the operator did not ask for (a phone
-        // call, the network), the slice goes back where it was, also on a
-        // connect made by hand: the radio's own memory gave another band
-        // (Ranjith Unnikrishnan: 40 m SSB before a call, 15 m CW after it).
-        if (m_lostSliceUnasked && !lostSliceWanted()) {
-            qCInfo(lcMobile).noquote() << "slice recovery: the last session was lost without being asked to, but its slice is not put back:"
-                                       << (m_lostSlice.mhz <= 0.0 ? QStringLiteral("none kept")
-                                           : m_lostSlice.radio != sliceRadioId() ? QStringLiteral("another radio (or none known)")
-                                                                                                    : QStringLiteral("too long ago"));
-        }
-        if (m_lostSliceUnasked && lostSliceWanted()) {
+        // Roadmap 235 / 242: the slice goes back where it was when the last
+        // session on this radio ended (within 2 h): after a loss (a phone
+        // call, the network), after the operator's own Disconnect, and after
+        // the app was ended (kept in the settings). The radio's own memory
+        // gave another band (Ranjith Unnikrishnan: 40 m SSB before a call,
+        // 15 m CW after it, and 21.0755 CW at each new session).
+        if (lostSliceWanted()) {
             m_restoreLostSlice = true;
-            qCInfo(lcMobile).noquote() << "slice recovery: the last session was lost without being asked to,"
-                                       << QString::number(m_lostSliceAge.elapsed() / 1000) << "s ago; its slice goes back to"
+            qCInfo(lcMobile).noquote() << "slice recovery: the last session on this radio ended"
+                                       << QString::number(lostSliceAgeMs() / 1000) << "s ago; its slice goes back to"
                                        << QString::number(m_lostSlice.mhz, 'f', 6) << m_lostSlice.mode;
+        } else if (m_lostSlice.mhz > 0.0) {
+            qCInfo(lcMobile).noquote() << "slice recovery: the last session's slice is not put back:"
+                                       << (m_lostSlice.radio != sliceRadioId() ? QStringLiteral("another radio (or none known)")
+                                                                               : QStringLiteral("too long ago"));
         }
         selectActiveSlice();
         // A slice RADE left muted when the app last went away.
@@ -11622,15 +11634,45 @@ QString MobileEngine::sliceRadioId() const
     return !serial.isEmpty() ? serial : m_lastTarget.isEmpty() ? QString() : QStringLiteral("address ") + m_lastTarget;
 }
 
+qint64 MobileEngine::lostSliceAgeMs() const
+{
+    return m_lostSliceAtMs > 0 ? QDateTime::currentMSecsSinceEpoch() - m_lostSliceAtMs : -1;
+}
+
 bool MobileEngine::lostSliceWanted() const
 {
-    if (m_lostSlice.mhz <= 0.0 || !m_lostSliceAge.isValid() || m_lostSlice.radio.isEmpty()
+    if (m_lostSlice.mhz <= 0.0 || m_lostSliceAtMs <= 0 || m_lostSlice.radio.isEmpty()
         || m_lostSlice.radio != sliceRadioId()) {
         return false;
     }
-    // A slice the app makes again after any reconnect (not long after), and
-    // the radio's own after a loss nobody asked for (roadmap 235).
-    return m_lostSliceAge.elapsed() < 10 * 60 * 1000 || (m_lostSliceUnasked && m_lostSliceAge.elapsed() < kLostSliceUnaskedMs);
+    // A clock set back gives a negative age: not put back then.
+    const qint64 age = lostSliceAgeMs();
+    return age >= 0 && age < kLostSliceKeepMs;
+}
+
+void MobileEngine::saveLastSlice(const SliceState& slice)
+{
+    if (slice.mhz <= 0.0 || slice.radio.isEmpty()) {
+        return;
+    }
+    const qint64 at = m_lostSliceAtMs > 0 && &slice == &m_lostSlice ? m_lostSliceAtMs : QDateTime::currentMSecsSinceEpoch();
+    const QString value = QStringList{QString::number(slice.mhz, 'f', 6), slice.mode, QString::number(slice.lo),
+                                      QString::number(slice.hi), slice.radio, QString::number(at)}
+                              .join(QLatin1Char('|'));
+    AppSettings::instance().setValue(QStringLiteral("MobileLastSlice"), value);
+    AppSettings::instance().save();
+}
+
+void MobileEngine::loadLastSlice()
+{
+    const QStringList v = AppSettings::instance().value(QStringLiteral("MobileLastSlice")).toString().split(QLatin1Char('|'));
+    if (v.size() != 6 || v.at(0).toDouble() <= 0.0 || v.at(4).isEmpty() || v.at(5).toLongLong() <= 0) {
+        return;
+    }
+    m_lostSlice = {v.at(0).toDouble(), v.at(1), v.at(2).toInt(), v.at(3).toInt(), v.at(4)};
+    m_lostSliceAtMs = v.at(5).toLongLong();
+    qCInfo(lcMobile).noquote() << "slice recovery: the last session's slice from the settings:" << QString::number(m_lostSlice.mhz, 'f', 6)
+                               << m_lostSlice.mode << QString::number(lostSliceAgeMs() / 60000) << "min ago";
 }
 
 void MobileEngine::testLostSlice(double mhz, const QString& mode)
@@ -11654,7 +11696,7 @@ void MobileEngine::testSliceRecovery()
     }
     // As when a session ends: the slice as it was kept, then no slice.
     m_lostSlice = m_sliceNow;
-    m_lostSliceAge.start();
+    m_lostSliceAtMs = QDateTime::currentMSecsSinceEpoch();
     qCInfo(lcMobile) << "slice recovery (test): removing this app's slice and pan";
     m_sliceRecoveryTried = true;
     m_sliceRecoveryPending = true;
@@ -11691,8 +11733,6 @@ void MobileEngine::bindSlice(SliceModel* slice)
     m_slice = slice;
     if (slice && std::exchange(m_restoreLostSlice, false)) {
         const SliceState lost = m_lostSlice;
-        // Put back once: a later connect goes by how that session ends.
-        m_lostSliceUnasked = false;
         const bool there = std::abs(slice->frequency() - lost.mhz) < 1e-6 && slice->mode() == lost.mode
             && (lost.hi <= lost.lo || (slice->filterLow() == lost.lo && slice->filterHigh() == lost.hi));
         if (there) {

@@ -212,7 +212,10 @@ your device, except as part of the normal connection to your radio.
   kept in the app's own storage, for the Connect page. So is the radio you
   connected to last (the way it was reached, its serial number or address
   and its name), for *At start › Last radio*; it stays on this device and
-  an App setup does not carry it.
+  an App setup does not carry it. The same holds for where your slice was
+  when the last session ended (frequency, mode, filter, the radio's serial
+  number or address, and the time), which puts the slice back at the next
+  connect to that radio within two hours.
 - The in-app diagnostic log (what the app did: connections, commands sent
   to the radio, errors) is also written to a file in the app's own
   storage as it runs, so that after a crash the next start can show the

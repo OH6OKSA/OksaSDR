@@ -3821,17 +3821,24 @@ private:
     };
     SliceState m_sliceNow;
     SliceState m_lostSlice;
-    QElapsedTimer m_lostSliceAge;
+    // When the session with that slice ended (ms since the epoch), kept in
+    // the settings with the slice (roadmap 242: an app ended by the system
+    // in the background put it back too).
+    qint64 m_lostSliceAtMs{0};
     bool m_restoreLostSlice{false};
     // The slice to put back is one the app made (a slice recovery): no wait.
     bool m_restoreMadeSlice{false};
-    // Roadmap 235: the session that ended was lost without the operator
-    // asking (a call, the network, the radio), and how long the slice it
-    // had is put back after such a loss, also on a connect made by hand.
-    bool m_lostSliceUnasked{false};
-    static constexpr qint64 kLostSliceUnaskedMs = 2 * 60 * 60 * 1000;
+    // Roadmap 235 / 242: how long after a session ended its slice is put
+    // back on the next connect to that radio: after a loss (a call, the
+    // network), after the operator's own Disconnect and after an app start.
+    static constexpr qint64 kLostSliceKeepMs = 2 * 60 * 60 * 1000;
     // Whether the lost session's slice is to be put back on this radio now.
     bool lostSliceWanted() const;
+    qint64 lostSliceAgeMs() const;
+    // The slice as a session ended (or the app went away while connected)
+    // into the settings, and back from them at the start (roadmap 242).
+    void saveLastSlice(const SliceState& slice);
+    void loadLastSlice();
     QString sliceRadioId() const;
     // Tests: the slice the session has when it is lost next (losttest).
     SliceState m_testLostSlice;

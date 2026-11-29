@@ -484,9 +484,12 @@ The first page lists the ways to reach a radio:
   build 224 / Android beta 124; reported by Ranjith Unnikrishnan: 40 m
   SSB before a call, 15 m CW after it). This holds for the app's own
   reconnect and for a connect you make by hand afterwards, within two
-  hours, on the same radio, as long as the session ended without your
-  Disconnect; after your own Disconnect the radio's memory decides, as
-  before. The eye in the password field
+  hours, on the same radio. Since build 225 / Android beta 125 it holds
+  also after your own Disconnect and after the app was closed or ended
+  by the system in the background (the slice is kept in the app's
+  settings): the next connect to the same radio within two hours puts
+  the slice back where you left it, instead of the radio's memory
+  (Ranjith again: 15 m CW at every new session). The eye in the password field
   shows what you typed (dots again when you leave the field); the QRZ.com
   password and the Wavelog / Cloudlog API key have the same eye.
   **Forgot password?** under the password field (since build 215 /
