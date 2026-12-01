@@ -1271,9 +1271,9 @@ Power meter. Two fit side by side, four make 2 × 2.
   the spots the radio holds, from this app's DX cluster connection, its
   POTA and WWFF park spots and any other program on the radio. Tap one to
   tune to it (the mode follows the spot, as on the desktop, and the view
-  centres on the filter); an FT8 or FT4 spot's tap also calls the station
-  (below, under *Spot alerts*). Close ones stack in up to four
-  rows; zoom in to see more. In View, *Spots* shows or hides them,
+  centres on the filter); an FT8 or FT4 spot's tap also calls the station,
+  and a CW, RTTY or PSK spot's tap answers it (below, under *Spot
+  alerts*). Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
   *DX cluster* connects the app to a cluster of your choice and *Park
   spots* brings in the POTA and WWFF activators.
 - **Notches (TNF)** — **press and hold** on the display where a notch
