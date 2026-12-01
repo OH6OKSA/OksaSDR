@@ -188,6 +188,11 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    letters as you type. The **Macros** button by PTT opens the memories
    over the display, with the call being worked; **Repeat** there sends a
    memory again every few seconds until KEY, Stop or any key.
+4. **Prosigns** are typed as one character each, in the CW tab's text, in
+   Live and in the memories; the radio's keyer sends them as one sign, as
+   SmartSDR's CWX does: `=` BT, `+` AR, `(` KN, `&` BK, `$` SK. Give `+`
+   a space before it or put it at the end of a word: a `+` right in front
+   of a word makes that word faster instead (and `-` slower).
 
 ### AM and SAM
 
