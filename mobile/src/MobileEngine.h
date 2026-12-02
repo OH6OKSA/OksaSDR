@@ -3579,6 +3579,12 @@ private:
     bool m_repeatSending{false};  // armed slot on the air; its end schedules the next
     bool m_macroKeying{false};
     QTimer m_repeatTimer;
+    // A repeating CW memory's text has left the radio's queue while the
+    // radio still transmits (its last character, then the break-in delay):
+    // the gap starts when the radio unkeys (roadmap 176), or after this
+    // fallback if no unkey is reported.
+    bool m_repeatAwaitUnkey{false};
+    QTimer m_repeatUnkeyFallback;
     bool m_radeMetersShown{false};  // the meter choices last offered SNR
     // Listening to one of the app's own clips on this device: the clip as
     // 24 kHz stereo float, fed into the receive output in real time.
