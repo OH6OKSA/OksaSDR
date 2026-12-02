@@ -1717,6 +1717,12 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // voiceclip ID SECONDS: a test tone as voice slot ID's clip (143).
         m_engine.setTestVoiceClip(args.value(0).toInt(), args.value(1).toDouble());
         *delayMs = 300;
+    } else if (command == QLatin1String("memrecall")) {
+        // memrecall N: the radio's memory N recalled as its row in the
+        // Memories list is (roadmap 194's test: the FM keys only for an FM
+        // memory). It moves the slice: put it back after.
+        m_engine.recallMemory(arg.toInt());
+        *delayMs = 2500;
     } else if (command == QLatin1String("micdefault")) {
         // micdefault on|off: the connect's mic input to PC, which a plan
         // otherwise leaves alone (roadmap 253's tests: what Disconnect and
