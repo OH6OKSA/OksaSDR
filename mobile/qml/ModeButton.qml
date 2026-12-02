@@ -15,7 +15,10 @@ Item {
     // target's spare height, so the row keeps its width.
     readonly property bool compact: fontSize < 24
     implicitWidth: row.implicitWidth + (planBadge.visible && !compact ? planBadge.width + 6 : 0)
-    implicitHeight: Math.max(row.implicitHeight, Theme.touchTarget)
+    // A finger's height by default; beside a phone's frequency (272) the
+    // row is as tall as the digits, which is enough.
+    property real minHeight: Theme.touchTarget
+    implicitHeight: Math.max(row.implicitHeight, minHeight)
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Mode %1").arg(Engine.mode)
     Accessible.onPressAction: chooser.open()

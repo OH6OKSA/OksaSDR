@@ -35,6 +35,10 @@ Page {
     // flow along the lines, wrapping only where the room ends; the two-row
     // phone header left half of each row empty there.
     readonly property bool flowHeader: !landscape && width >= 480
+    // The 343 pt phone is the design; a wider phone upright scales it in
+    // proportion to its width (roadmap 272, the user's rule: the smallest
+    // design the best, larger ones scale it).
+    readonly property real designScale: Math.max(1, width / 343)
     // Landscape with B/S off: the waterfall's corner buttons sit in the
     // step row below it (Evgeny R0ACS).
     readonly property bool panButtonsBelow: landscape && !Engine.tuneRowsShown
@@ -189,7 +193,7 @@ Page {
                 Label {
                     text: page.formatMhz(Engine.frequencyMhz)
                     color: Theme.text
-                    font.pixelSize: 30
+                    font.pixelSize: page.landscape ? 30 : Math.round(30 * page.designScale)
                     font.family: "monospace"
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Frequency %1 kHz").arg((Engine.frequencyMhz * 1000).toFixed(3))
@@ -197,12 +201,18 @@ Page {
                     Accessible.onPressAction: freqDialog.open()
                     TapHandler { onTapped: freqDialog.open() }
                 }
-                ModeButton { fontSize: 18 }
-                // Landscape: the step first, then the slice at a glance and
-                // in reach (one row).
+                // Upright the row is as tall as the frequency's digits (272):
+                // big enough to hit, so the mode and the step need no
+                // finger margin of their own around them.
+                ModeButton {
+                    fontSize: page.landscape ? 18 : Math.round(18 * page.designScale)
+                    minHeight: page.landscape ? Theme.touchTarget : 0
+                }
+                // The step: upright after the mode; on its side first, then
+                // the slice at a glance and in reach (one row).
                 StepButton {
-                    visible: page.landscape
-                    fontSize: 13
+                    fontSize: page.landscape ? 13 : Math.round(13 * page.designScale)
+                    heightScale: page.landscape ? 0.8 : 0
                     Layout.leftMargin: Theme.spacing / 2
                 }
                 // Clipped rather than widening the page when the line runs
@@ -220,46 +230,36 @@ Page {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                 }
-                // Portrait: the room right of the mode takes the always-on
-                // settings, left-aligned: the step, then antennas, filter
-                // width and AGC. The row under the frequency has the slice,
-                // speaker and lock, then the optional SPLIT and DSP flags.
-                ColumnLayout {
-                    visible: !page.landscape
-                    spacing: 0
-                    // No margin on the narrowest phones, or AGC meets the edge.
-                    Layout.leftMargin: page.width < 400 ? 0 : Theme.spacing
-                    // 36 px each (24 were hard to hit; a full 44 cost the
-                    // spectrum too much room).
-                    StepButton {
-                        Layout.alignment: Qt.AlignLeft
-                        fontSize: 13
-                        heightScale: 0.82
-                    }
-                    // The core settings: antennas, filter width, AGC.
-                    InfoPanel {
-                        Layout.alignment: Qt.AlignLeft
-                        singleLine: true
-                        showStep: false
-                        showIdentity: false
-                        showControls: false
-                        showOptions: false
-                        rowScale: 0.82
-                        fontScale: page.width < 400 ? 0.88 : 1.0
-                    }
-                }
                 Item { Layout.fillWidth: true }
             }
-            // Tight under the frequency row: no gap, a lower row (still a
-            // finger's height for its targets: 40 px).
+            // Upright, tight under the frequency row: row 2 (272): the antennas, filter width and AGC, then
+            // SPLIT and the DSP flags; small targets, a finger's height.
             InfoPanel {
                 visible: !page.landscape && !page.flowHeader
                 showStep: false
-                showCore: false
+                showIdentity: false
+                showControls: false
                 singleLine: true
-                rowScale: 0.91
+                rowScale: 0.66
+                fontScale: page.designScale
                 Layout.fillWidth: true
                 Layout.topMargin: -Theme.spacing / 2
+            }
+            // Row 3: the slice letter and TX, speaker, lock, record and play.
+            RowLayout {
+                visible: !page.landscape && !page.flowHeader
+                Layout.fillWidth: true
+                Layout.topMargin: -Theme.spacing / 2
+                spacing: 4
+                InfoPanel {
+                    showStep: false
+                    showCore: false
+                    showOptions: false
+                    singleLine: true
+                    rowScale: 0.66
+                    fontScale: page.designScale
+                }
+                Item { Layout.fillWidth: true }
             }
             Flow {
                 id: headerFlow
