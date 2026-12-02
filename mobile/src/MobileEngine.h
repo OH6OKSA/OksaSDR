@@ -2647,6 +2647,8 @@ private:
     void bindSlice(SliceModel* slice);
     void bindPan(PanadapterModel* pan);
     void defaultMicToDevice();
+    QString micBeforeAppKey() const;
+    void restoreRadioMicOnLeave(const QString& why);
     QString meterChoice(const char* key, const char* fallback) const;
     int displayInt(const char* key, int fallback) const;
     void setDisplayInt(const char* key, int value);
@@ -2816,6 +2818,10 @@ private:
     QStringList m_busyThreads;
     // The radio's microphone input seen last before PC (for The radio's mic).
     QString m_lastRadioMic;
+    // Roadmap 253: the input the radio had when this app set PC at connect,
+    // put back when the operator leaves (also kept per radio in the settings,
+    // for a session the system ended without its Disconnect).
+    QString m_micBeforeApp;
     // The FTx partner last handed to the Log tab (only a new one is, so a
     // call typed there meanwhile is not overwritten every decode).
     QString m_digiDxLogged;

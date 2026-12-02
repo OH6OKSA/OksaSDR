@@ -1717,6 +1717,12 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // voiceclip ID SECONDS: a test tone as voice slot ID's clip (143).
         m_engine.setTestVoiceClip(args.value(0).toInt(), args.value(1).toDouble());
         *delayMs = 300;
+    } else if (command == QLatin1String("micdefault")) {
+        // micdefault on|off: the connect's mic input to PC, which a plan
+        // otherwise leaves alone (roadmap 253's tests: what Disconnect and
+        // the app's closing put back). Before the connect, as a first line.
+        m_engine.setMicDefaultEnabled(arg == QLatin1String("on"));
+        *delayMs = 0;
     } else if (command == QLatin1String("micinput")) {
         // micinput MIC|BAL|LINE|ACC|PC: the radio's mic input (143's tests).
         m_engine.setTestMicInput(arg);

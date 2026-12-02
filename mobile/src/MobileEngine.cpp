@@ -1923,6 +1923,7 @@ MobileEngine::~MobileEngine()
         saveLastSlice(m_sliceNow);
     }
     m_disconnectWhy = QStringLiteral("the app closing");
+    restoreRadioMicOnLeave(QStringLiteral("the app closing"));
     // Roadmap 197: the closing disconnect is the operator's, so a SmartLink
     // session's drop handler starts no reconnect in the app's last moment
     // (the log said "connection state connecting" after it), and no retry
@@ -2117,6 +2118,7 @@ void MobileEngine::disconnectRadio(const QString& why)
     }
     stopTransmit(QStringLiteral("operator disconnect"));
     restoreDvkMic(QStringLiteral("disconnect"));
+    restoreRadioMicOnLeave(QStringLiteral("disconnect"));
     // RADE's unmute must reach the radio before the link goes, or the radio
     // keeps the slice muted for this app.
     stopRadeBeforeLeaving("disconnect");
@@ -5259,7 +5261,25 @@ void MobileEngine::defaultMicToDevice()
     // On a phone or tablet the only microphone is the device itself, so each
     // connection starts with the radio's mic input on PC. Once per
     // connection: a later change made elsewhere is respected.
-    if (!m_micDefaultEnabled || m_micDefaulted || !canUseDeviceMicrophone()) {
+    if (!m_micDefaultEnabled || m_micDefaulted) {
+        return;
+    }
+    // Found on PC, the connect's work is done: an input picked later is the
+    // operator's (it was switched back to PC before). Roadmap 253: PC may be
+    // what an earlier session left when the system ended it without its
+    // Disconnect; the input the radio had before is kept per radio.
+    if (m_connected && m_session.radioModel().transmitModel().micSelection() == kDeviceMicSelection) {
+        const QString key = micBeforeAppKey();
+        if (!key.isEmpty()) {
+            m_micBeforeApp = AppSettings::instance().value(key).toString();
+        }
+        m_micDefaulted = true;
+        qCInfo(lcMobile).noquote() << "mic input found on PC"
+                                   << (m_micBeforeApp.isEmpty() ? QStringLiteral("(nothing to put back at Disconnect)")
+                                                                : QStringLiteral("(%1 back at Disconnect, kept from an earlier session)").arg(m_micBeforeApp));
+        return;
+    }
+    if (!canUseDeviceMicrophone()) {
         return;
     }
     // With the audio on the radio its own microphone is the one in use.
@@ -5268,9 +5288,48 @@ void MobileEngine::defaultMicToDevice()
         return;
     }
     m_micDefaulted = true;
-    qCInfo(lcMobile) << "mic input" << m_session.radioModel().transmitModel().micSelection()
-                     << "-> PC (this device)";
+    // Roadmap 253: what the radio had, so leaving puts it back.
+    const QString was = m_session.radioModel().transmitModel().micSelection();
+    m_micBeforeApp = was;
+    const QString key = micBeforeAppKey();
+    if (!key.isEmpty()) {
+        AppSettings::instance().setValue(key, was);
+        AppSettings::instance().save();
+    }
+    qCInfo(lcMobile).noquote() << "mic input" << was << "-> PC (this device;" << was << "back at Disconnect)";
     useDeviceMicrophone();
+}
+
+QString MobileEngine::micBeforeAppKey() const
+{
+    // The radio's serial, or the address it was connected to by.
+    const QString radio = sliceRadioId();
+    return radio.isEmpty() ? QString() : QStringLiteral("MobileMicBeforeApp_") + radio;
+}
+
+void MobileEngine::restoreRadioMicOnLeave(const QString& why)
+{
+    // Roadmap 253 (Tommy Pierson W6TPR): after the app had left, the radio's
+    // own microphone sent nothing until the radio was reset, as the input the
+    // app set to PC stayed PC. Put back at the operator's Disconnect and when
+    // the app closes, if still PC; not after a lost link (the app comes back
+    // and wants PC again). An input changed meanwhile is the operator's.
+    if (!m_connected || m_micBeforeApp.isEmpty()) {
+        return;
+    }
+    TransmitModel& tm = m_session.radioModel().transmitModel();
+    const QString back = std::exchange(m_micBeforeApp, QString());
+    if (tm.micSelection() == kDeviceMicSelection && tm.micInputList().contains(back)) {
+        qCInfo(lcMobile).noquote() << "mic input back to" << back << "(" + why + ")";
+        tm.setMicSelection(back);
+    } else {
+        qCInfo(lcMobile).noquote() << "mic input left as" << tm.micSelection() << "(" + why + "; it was" << back + ")";
+    }
+    const QString key = micBeforeAppKey();
+    if (!key.isEmpty()) {
+        AppSettings::instance().remove(key);
+        AppSettings::instance().save();
+    }
 }
 
 void MobileEngine::useDeviceMicrophone()
