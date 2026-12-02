@@ -33,6 +33,12 @@ Item {
     // the screen reader's way, which would read every probe as a second
     // panel.
     property bool measureOnly: false
+    // Its three parts, for an own layout's blocks (roadmap 268): the first
+    // row (slice, core, controls), where the controls start (the speaker),
+    // and the SPLIT / DSP row.
+    readonly property Item mainRowItem: mainRow
+    readonly property Item controlsItem: controlsStart
+    readonly property Item optionsItem: optionsRow
 
     readonly property var activeSlice: {
         for (const s of Engine.slices) {
@@ -146,6 +152,7 @@ Item {
         // Always on: the step (where shown), slice letter and TX, antennas,
         // filter width, AGC, speaker, lock.
         Row {
+            id: mainRow
             visible: info.showStep || info.showIdentity || info.showCore || info.showControls
             spacing: 0
             // Tuning step (the desktop's STEP): tap to choose from the
@@ -250,6 +257,7 @@ Item {
             // missed that a new slice plays at 50); written on the icon, the
             // number was cramped and 100 did not fit.
             Item {
+                id: controlsStart
                 visible: info.showControls
                 implicitWidth: (info.singleLine ? 10 : 12) + speaker.width + 3 + volumeText.implicitWidth
                 implicitHeight: info.rowH
@@ -444,6 +452,7 @@ Item {
 
         // Optional: SPLIT and the DSP flags.
         Row {
+            id: optionsRow
             visible: info.showOptions
             spacing: 0
             // Split, as the SPLIT badge of the SmartSDR/AetherSDR slice

@@ -738,9 +738,10 @@ the editor. **Edit** edits the layout in use; with Classic in use it reads
 to put Setup and the rest behind **⋯**, **⋯ → Edit layout** does the same.
 
 The screen is made of blocks: *Frequency*, *Mode*, *Step size*, *Info
-line*, *Bands*, *Meter 1*, *Slices*, *Meter 2*, *Display*, *Steps*,
+line* (the slice, antennas, filter width and AGC), *Speaker and icons*
+(volume, lock, record, play), *SPLIT and DSP*, *Bands*, *Meter 1*, *Slices*, *Meter 2*, *Display*, *Steps*,
 *Controls*, *Macros*, *PTT*, and the waterfall's buttons *Zoom − +*, *Band
-button*, *B/S* and *+ Slice / + Pan* (thanks Larry Averbeck W9FLA for the
+button*, *B/S* and *+ Slice* and *+ Pan* (thanks Larry Averbeck W9FLA for the
 meters and slices apart). Nothing lies over the waterfall: its buttons are
 the last four blocks, each moved or left out on its own (a pinch zooms
 too, so − + may go), which a new layout places where Classic has them, on PTT's
@@ -755,8 +756,8 @@ meter style set in View, as on Classic; a tap chooses what it shows.
 Layouts made with build 197 had the meters and the slices in one block:
 the first time such a layout shows, it is split into the three at the
 places they had. Layouts made before build 228 had − + Band and + Slice /
-+ Pan on the display's corners (and no B/S): the first time such a layout shows, they
-become the two blocks on PTT's row, in the room Classic gives them there
++ Pan on the display's corners (and no B/S), and the whole info line in one block: the first time such a layout shows, they
+become blocks on PTT's row, in the room Classic gives them there
 (where the row has no free room, PTT gives it; the display keeps its size).
 
 ![Editing a layout: the Steps block selected, with its handles and the arrange bar](manual/layout-edit.jpg)

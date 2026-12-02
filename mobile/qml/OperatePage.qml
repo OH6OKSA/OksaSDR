@@ -23,7 +23,8 @@ Page {
         slices: qsTr("Slices"), meter1: qsTr("Meter 1"), meter2: qsTr("Meter 2"),
         display: qsTr("Display"), steps: qsTr("Steps"),
         controls: qsTr("Controls"), macros: qsTr("Macros"), ptt: qsTr("PTT"),
-        zoom: qsTr("Zoom − +"), band: qsTr("Band button"), bs: qsTr("B/S"), add: qsTr("+ Slice / + Pan")
+        zoom: qsTr("Zoom − +"), band: qsTr("Band button"), bs: qsTr("B/S"), addslice: qsTr("+ Slice"), addpan: qsTr("+ Pan"),
+        infoicons: qsTr("Speaker and icons"), infoflags: qsTr("SPLIT and DSP")
     })
     readonly property var closedBlocks: {
         const out = []
@@ -542,7 +543,7 @@ Page {
         // Each orientation is a surface of its own: build 197's slice row
         // is split there too when first shown, and 268's buttons too.
         Qt.callLater(migrateSlices)
-        Qt.callLater(migratePanButtons)
+        Qt.callLater(migratePanButtons); Qt.callLater(migrateInfo)
     }
     Connections {
         target: page.ws
@@ -556,6 +557,15 @@ Page {
         }
         const p = item.mapToItem(grid, 0, 0)
         return { x: p.x / grid.width, y: p.y / grid.height, w: item.width / grid.width, h: item.height / grid.height }
+    }
+    // `r` cut to `bounds`; null where nothing of it is left.
+    function clipRect(r, bounds) {
+        if (!r || !bounds) return r
+        const x = Math.max(r.x, bounds.x)
+        const y = Math.max(r.y, bounds.y)
+        const w = Math.min(r.x + r.w, bounds.x + bounds.w) - x
+        const h = Math.min(r.y + r.h, bounds.y + bounds.h) - y
+        return w > 0 && h > 0 ? { x: x, y: y, w: w, h: h } : null
     }
     function unionRect(a, b) {
         if (!a) return b
@@ -574,7 +584,21 @@ Page {
         add("frequency", classicRect(freqLabel))
         add("mode", classicRect(classicMode))
         add("stepsize", classicRect(classicStep))
-        add("info", classicRect(page.infoUnder ? infoUnderPanel : infoBeside))
+        // The info line as three blocks (268): the first row up to the
+        // speaker, the speaker and icons, and the SPLIT / DSP row, each
+        // kept inside what Classic shows (its line may be clipped).
+        const ip = page.infoUnder ? infoUnderPanel : infoBeside
+        const whole = classicRect(ip)
+        const main = classicRect(ip.mainRowItem)
+        const ctl = classicRect(ip.controlsItem)
+        const opt = classicRect(ip.optionsItem)
+        if (whole && main && ctl) {
+            add("info", clipRect({ x: main.x, y: main.y, w: ctl.x - main.x, h: main.h }, whole))
+            add("infoicons", clipRect({ x: ctl.x, y: main.y, w: main.x + main.w - ctl.x, h: main.h }, whole))
+            add("infoflags", opt ? clipRect(opt, whole) : null)
+        } else {
+            add("info", whole)
+        }
         add("bands", classicRect(bandRow))
         // The slice row as three blocks (roadmap 117): its meters where they
         // are, the chips' column the row's full height.
@@ -609,7 +633,8 @@ Page {
         add("zoom", unionRect(at.zoomOut || null, at.zoomIn || null))
         add("band", at.band || null)
         add("bs", at.bs || null)
-        add("add", unionRect(at.slice || null, at.pan || null))
+        add("addslice", at.slice || null)
+        add("addpan", at.pan || null)
         return list
     }
 
@@ -913,6 +938,8 @@ Page {
                 anchors.fill: parent
                 formatMhz: page.formatMhz
                 onTapped: freqDialog.open()
+                refFont: freqLabel.font.pixelSize
+                refHeight: freqLabel.implicitHeight
             }
         }
         CanvasBlock {
@@ -926,6 +953,7 @@ Page {
             ModeBlock {
                 id: modeBlock
                 anchors.fill: parent
+                ref: ({ font: classicMode.fontSize, w: classicMode.implicitWidth, h: classicMode.implicitHeight })
             }
         }
         CanvasBlock {
@@ -939,6 +967,7 @@ Page {
             StepSizeBlock {
                 id: stepSizeBlock
                 anchors.fill: parent
+                ref: ({ font: classicStep.fontSize, w: classicStep.implicitWidth, h: classicStep.implicitHeight })
             }
         }
         CanvasBlock {
@@ -949,9 +978,45 @@ Page {
             minW: 160
             minH: 30
             fits: (w, h) => infoBlock.fits(w, h)
+            // The slice, antennas, filter width and AGC; the speaker and
+            // icons and SPLIT / DSP are blocks of their own (roadmap 268).
             InfoBlock {
                 id: infoBlock
                 anchors.fill: parent
+                showControls: false
+                showOptions: false
+            }
+        }
+        CanvasBlock {
+            id: blockInfoIcons
+            block: "infoicons"
+            canvas: canvasArea
+            title: page.blockTitles.infoicons
+            minW: 80
+            minH: 30
+            fits: (w, h) => infoIconsBlock.fits(w, h)
+            InfoBlock {
+                id: infoIconsBlock
+                anchors.fill: parent
+                showIdentity: false
+                showCore: false
+                showOptions: false
+            }
+        }
+        CanvasBlock {
+            id: blockInfoFlags
+            block: "infoflags"
+            canvas: canvasArea
+            title: page.blockTitles.infoflags
+            minW: 80
+            minH: 30
+            fits: (w, h) => infoFlagsBlock.fits(w, h)
+            InfoBlock {
+                id: infoFlagsBlock
+                anchors.fill: parent
+                showIdentity: false
+                showCore: false
+                showControls: false
             }
         }
         CanvasBlock {
@@ -1110,17 +1175,31 @@ Page {
             }
         }
         CanvasBlock {
-            id: blockAdd
-            block: "add"
+            id: blockAddSlice
+            block: "addslice"
             canvas: canvasArea
-            title: page.blockTitles.add
-            minW: 100
+            title: page.blockTitles.addslice
+            minW: 60
             minH: 36
             RowLayout {
                 anchors.fill: parent
-                spacing: Theme.spacing / 2
                 Repeater {
-                    model: ["slice", "pan"]
+                    model: ["slice"]
+                    delegate: panRowButton
+                }
+            }
+        }
+        CanvasBlock {
+            id: blockAddPan
+            block: "addpan"
+            canvas: canvasArea
+            title: page.blockTitles.addpan
+            minW: 60
+            minH: 36
+            RowLayout {
+                anchors.fill: parent
+                Repeater {
+                    model: ["pan"]
                     delegate: panRowButton
                 }
             }
@@ -1185,7 +1264,7 @@ Page {
             sliceProbe.active = false
         }
     }
-    onCanvasOnChanged: { Qt.callLater(migrateSlices); Qt.callLater(migratePanButtons); Qt.callLater(applyTuneRows, false) }
+    onCanvasOnChanged: { Qt.callLater(migrateSlices); Qt.callLater(migratePanButtons); Qt.callLater(migrateInfo); Qt.callLater(applyTuneRows, false) }
     // B/S in an own layout (268), as on Classic: the Bands and Steps blocks
     // hidden, their room given to the blocks beside them (the display
     // grows), and back where they were at the next press. Only a press
@@ -1214,7 +1293,7 @@ Page {
     }
     Connections {
         target: page.ws
-        function onChanged() { Qt.callLater(page.migrateSlices); Qt.callLater(page.migratePanButtons) }
+        function onChanged() { Qt.callLater(page.migrateSlices); Qt.callLater(page.migratePanButtons); Qt.callLater(page.migrateInfo) }
     }
     // ── Layouts made before build 228: the display's buttons (268) ─────
     // Their − + Band and + Slice / + Pan were on the waterfall's corners;
@@ -1223,9 +1302,46 @@ Page {
     // PTT (a layout made from Classic left that room empty). Where the
     // row has no such room, PTT gives it (narrower; the waterfall is not
     // touched). A hidden PTT hides them too (+ Add brings them).
+    // Layouts made before build 228 had the whole info line in one block:
+    // the first time each orientation shows, it becomes the three (268),
+    // in the room the line had: two rows as drawn there (the slice and
+    // core settings, then the speaker and icons, over SPLIT / DSP), or
+    // one line split in the parts' proportions.
+    function migrateInfo() {
+        if (!canvasOn || canvasArea.width <= 0 || canvasArea.height <= 0) return
+        const old = canvasArea.itemFor("info")
+        if (!old || canvasArea.itemFor("infoicons") || canvasArea.itemFor("infoflags")) return
+        const mr = infoProbe.mainRowItem
+        const cs = infoProbe.controlsItem
+        const orow = infoProbe.optionsItem
+        const pw = infoProbe.implicitWidth
+        const ph = infoProbe.implicitHeight
+        if (!mr || !cs || !orow || !(pw > 0) || !(ph > 0) || !(mr.width > 0)) return
+        const cw = canvasArea.width
+        const ch = canvasArea.height
+        const ctlX = cs.mapToItem(mr, 0, 0).x
+        const parts = []
+        if (old.h * ch >= ph * 0.8) {
+            const sc = Math.min(1, old.w * cw * 0.97 / pw, old.h * ch / ph)
+            const rowH = old.h / 2
+            const a = Math.min(old.w, ctlX * sc / cw)
+            const b = Math.min(old.w, mr.width * sc / cw)
+            parts.push({ block: "info", x: old.x, y: old.y, w: a, h: rowH })
+            parts.push({ block: "infoicons", x: old.x + a, y: old.y, w: Math.max(0, b - a), h: rowH })
+            parts.push({ block: "infoflags", x: old.x, y: old.y + rowH, w: Math.min(old.w, Math.max(orow.width * sc / cw, old.w * 0.5)), h: rowH })
+        } else {
+            const total = mr.width + orow.width
+            const a = old.w * ctlX / total
+            const b = old.w * (mr.width - ctlX) / total
+            parts.push({ block: "info", x: old.x, y: old.y, w: a, h: old.h })
+            parts.push({ block: "infoicons", x: old.x + a, y: old.y, w: b, h: old.h })
+            parts.push({ block: "infoflags", x: old.x + a + b, y: old.y, w: old.w - a - b, h: old.h })
+        }
+        page.ws.splitBlock(page.orientation, "info", parts)
+    }
     function migratePanButtons() {
         if (!canvasOn || canvasArea.width <= 0 || canvasArea.height <= 0) return
-        if (canvasArea.itemFor("zoom") || canvasArea.itemFor("add")) return
+        if (canvasArea.itemFor("zoom") || canvasArea.itemFor("addslice")) return
         const p = canvasArea.itemFor("ptt")
         if (!p || !(p.w > 0) || !(p.h > 0)) return
         const gap = 6 / canvasArea.width
@@ -1274,7 +1390,12 @@ Page {
                                      : [["zoom", 0, 2], ["band", 2, 1], ["bs", 3, 1]]
         for (const o of order) parts.push(Object.assign({ block: o[0] }, slot(o[1], o[2])))
         if (px !== p.x || pw !== p.w) parts.push({ block: "ptt", x: px, y: p.y, w: pw, h: p.h })
-        parts.push({ block: "add", x: two.x, y: two.y, w: two.w, h: two.h })
+        // + Slice and + Pan, each half of theirs (+ Pan first on the left,
+        // as Classic's row has them there).
+        const half = (two.w - gap) / 2
+        const firstTwo = two.x < four.x ? "addpan" : "addslice"
+        parts.push({ block: firstTwo, x: two.x, y: two.y, w: half, h: two.h })
+        parts.push({ block: firstTwo === "addpan" ? "addslice" : "addpan", x: two.x + half + gap, y: two.y, w: half, h: two.h })
         page.ws.splitBlock(page.orientation, "ptt", parts)
     }
 
