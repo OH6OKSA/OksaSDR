@@ -7757,6 +7757,23 @@ void MobileEngine::setCwSpeed(int wpm)
     m_session.radioModel().cwxModel().setSpeed(wpm);
 }
 
+int MobileEngine::cwFarnsworthWpm() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileCwFarnsworthWpm"), 0).toInt();
+}
+
+void MobileEngine::setCwFarnsworthWpm(int wpm)
+{
+    wpm = wpm <= 0 ? 0 : std::clamp(wpm, 3, 60);
+    if (wpm == cwFarnsworthWpm()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileCwFarnsworthWpm"), wpm);
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "CW Farnsworth:" << (wpm > 0 ? QStringLiteral("%1 WPM overall").arg(wpm) : QStringLiteral("off"));
+    emit cwChanged();
+}
+
 bool MobileEngine::spotTapAnswers() const
 {
     // Answer by default, as since build 224 (the user, 2026-12-02: "252 answer").
@@ -7774,6 +7791,62 @@ void MobileEngine::setSpotTapAnswers(bool answers)
     qCInfo(lcMobile) << "a tap on a CW, RTTY or PSK spot:" << (answers ? "tunes and answers" : "tunes");
     emit spotTapAnswersChanged();
 }
+
+namespace {
+// Roadmap 256: Farnsworth spacing for a CWX text. The radio's keyer has one
+// speed and keeps every space it is sent, each 4 dots on top of the 3-dot
+// letter gap (measured on a FLEX-6600M: 1, 2 and 3 spaces gave 447, 722
+// and 996 ms at 18 WPM). So the gaps the ARRL's Farnsworth timing asks for
+// (letter gap 3 ta / 19, word gap 7 ta / 19, ta = (60 c - 37.2 s) / (s c))
+// are made of spaces, their count per gap chosen so the average comes out
+// right (in 4-dot steps): timed by the radio, steady over any link. A word
+// with a +/- speed modifier goes as it is (spaced, the modifier would end
+// after its first letter).
+QString farnsworthSpaced(const QString& text, int charWpm, int overallWpm)
+{
+    if (overallWpm <= 0 || overallWpm >= charWpm) {
+        return text;
+    }
+    const double c = charWpm;
+    const double s = overallWpm;
+    const double dot = 1.2 / c;
+    const double ta = (60.0 * c - 37.2 * s) / (s * c);
+    const double perLetterGap = (3.0 * ta / 19.0 / dot - 3.0) / 4.0;   // spaces wanted
+    const double perWordGap = (7.0 * ta / 19.0 / dot - 3.0) / 4.0;
+    double errLetter = 0.0;
+    double errWord = 0.0;
+    QString out;
+    const QStringList words = text.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    for (int w = 0; w < words.size(); ++w) {
+        if (w > 0) {
+            errWord += perWordGap;
+            const int n = std::max(1, int(std::floor(errWord + 0.5)));
+            errWord -= n;
+            out += QString(n, QLatin1Char(' '));
+        }
+        const QString& word = words.at(w);
+        int start = 0;
+        while (start < word.size() && (word.at(start) == QLatin1Char('+') || word.at(start) == QLatin1Char('-'))
+               && start + 1 < word.size()) {
+            ++start;   // a speed modifier stays in front of its first letter
+        }
+        if (start > 0) {
+            out += word;   // its letters spaced would end the modifier's word after one letter
+            continue;
+        }
+        for (int i = 0; i < word.size(); ++i) {
+            if (i > 0) {
+                errLetter += perLetterGap;
+                const int n = std::max(0, int(std::floor(errLetter + 0.5)));
+                errLetter -= n;
+                out += QString(n, QLatin1Char(' '));
+            }
+            out += word.at(i);
+        }
+    }
+    return out;
+}
+} // namespace
 
 void MobileEngine::repairCwPitch(int hz)
 {
@@ -11120,7 +11193,14 @@ bool MobileEngine::sendCwx(const QString& text)
         return false;
     }
     m_cwxInput = rm.localTxController()->capture(TxController::Activity::Cwx);
-    if (!m_cwxInput.send(trimmed)) {
+    // The keyer's CWX speed is what the letters go at (it follows Speed).
+    const int letterWpm = rm.cwxModel().speed() > 0 ? rm.cwxModel().speed() : cwSpeed();
+    const QString spaced = farnsworthSpaced(trimmed, letterWpm, cwFarnsworthWpm());
+    if (spaced != trimmed) {
+        qCInfo(lcMobile).noquote() << "CWX Farnsworth" << letterWpm << "/" << cwFarnsworthWpm() << "WPM:"
+                                   << trimmed.size() << "->" << spaced.size() << "characters";
+    }
+    if (!m_cwxInput.send(spaced)) {
         setLastError(tr("The radio did not accept the CW text."));
         return false;
     }

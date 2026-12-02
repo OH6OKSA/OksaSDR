@@ -726,6 +726,10 @@ class MobileEngine : public QObject {
     Q_PROPERTY(int cwIambicMode READ cwIambicMode WRITE setCwIambicMode NOTIFY cwChanged)
     Q_PROPERTY(bool cwSwapPaddles READ cwSwapPaddles WRITE setCwSwapPaddles NOTIFY cwChanged)
     Q_PROPERTY(int cwSpeed READ cwSpeed WRITE setCwSpeed NOTIFY cwChanged)
+    // Roadmap 256 (Ian Gilchrist VK1HF, CQ QRS): Farnsworth for sent CW
+    // text: the letters at Speed and the gaps for this overall speed (0 off,
+    // or at Speed and above), made of spaces the radio times itself.
+    Q_PROPERTY(int cwFarnsworthWpm READ cwFarnsworthWpm WRITE setCwFarnsworthWpm NOTIFY cwChanged)
     // Roadmap 252 (Sebastian Schumann DG5CST): a tap on a CW, RTTY or PSK
     // spot also sends the answer (true) or only tunes and sets the call.
     Q_PROPERTY(bool spotTapAnswers READ spotTapAnswers WRITE setSpotTapAnswers NOTIFY spotTapAnswersChanged)
@@ -1406,6 +1410,8 @@ public:
     Q_INVOKABLE void logUi(const QString& what);
     int cwSpeed() const;
     void setCwSpeed(int wpm);
+    int cwFarnsworthWpm() const;
+    void setCwFarnsworthWpm(int wpm);
     bool spotTapAnswers() const;
     void setSpotTapAnswers(bool answers);
     int cwPitch() const;
