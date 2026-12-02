@@ -2,10 +2,32 @@
 
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
+#import <objc/runtime.h>
 
 #include <utility>
 
 static std::function<bool(double, double)> s_keeps;
+
+// Qt's own -[QIOSTapRecognizer setEnabled:] (deferTapRecognizerDisable).
+static IMP s_tapSetEnabled = nullptr;
+
+static void oksaTapSetEnabled(id self, SEL cmd, BOOL enabled)
+{
+    auto original = reinterpret_cast<void (*)(id, SEL, BOOL)>(s_tapSetEnabled);
+    // Enabling, and the disabling in Qt's init (no view yet: the enabling
+    // right after it must find the recognizer off), as Qt does them.
+    if (enabled || ((UIGestureRecognizer*)self).view == nil) {
+        original(self, cmd, enabled);
+        return;
+    }
+    // After the blocks already on the main queue: one the tap's end left
+    // there still reads the recognizer's view, which disabling clears. The
+    // block holds the recognizer (Qt releases its own reference right after
+    // this call).
+    dispatch_async(dispatch_get_main_queue(), ^{
+        original(self, cmd, NO);
+    });
+}
 
 // Qt's gesture has no delegate of its own (Qt 6.12: QIOSKeyboardListener
 // adopts the protocol and sets none). This one only says which touches the
@@ -60,6 +82,26 @@ int guardKeyboardFromPresses(std::function<bool(double x, double y)> keeps)
         }
     }
     return asking;
+}
+
+bool deferTapRecognizerDisable()
+{
+    if (s_tapSetEnabled) {
+        return true;
+    }
+    Class tap = NSClassFromString(@"QIOSTapRecognizer");
+    if (!tap) {
+        return false;
+    }
+    // Only Qt's own method: replacing the one it inherits would change
+    // every gesture recognizer in the app.
+    Method own = class_getInstanceMethod(tap, @selector(setEnabled:));
+    Method inherited = class_getInstanceMethod(class_getSuperclass(tap), @selector(setEnabled:));
+    if (!own || own == inherited) {
+        return false;
+    }
+    s_tapSetEnabled = method_setImplementation(own, reinterpret_cast<IMP>(oksaTapSetEnabled));
+    return s_tapSetEnabled != nullptr;
 }
 
 } // namespace AetherSDR::mobile

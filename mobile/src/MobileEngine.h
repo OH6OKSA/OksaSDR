@@ -726,6 +726,13 @@ class MobileEngine : public QObject {
     Q_PROPERTY(int cwIambicMode READ cwIambicMode WRITE setCwIambicMode NOTIFY cwChanged)
     Q_PROPERTY(bool cwSwapPaddles READ cwSwapPaddles WRITE setCwSwapPaddles NOTIFY cwChanged)
     Q_PROPERTY(int cwSpeed READ cwSpeed WRITE setCwSpeed NOTIFY cwChanged)
+    // Roadmap 256 (Ian Gilchrist VK1HF, CQ QRS): Farnsworth for sent CW
+    // text: the letters at Speed and the gaps for this overall speed (0 off,
+    // or at Speed and above), made of spaces the radio times itself.
+    Q_PROPERTY(int cwFarnsworthWpm READ cwFarnsworthWpm WRITE setCwFarnsworthWpm NOTIFY cwChanged)
+    // Roadmap 252 (Sebastian Schumann DG5CST): a tap on a CW, RTTY or PSK
+    // spot also sends the answer (true) or only tunes and sets the call.
+    Q_PROPERTY(bool spotTapAnswers READ spotTapAnswers WRITE setSpotTapAnswers NOTIFY spotTapAnswersChanged)
     Q_PROPERTY(int cwPitch READ cwPitch WRITE setCwPitch NOTIFY cwChanged)
     Q_PROPERTY(bool cwBreakIn READ cwBreakIn WRITE setCwBreakIn NOTIFY cwChanged)
     // The radio's CW sidetone and its level (mon_gain_cw), apart from the
@@ -1403,6 +1410,10 @@ public:
     Q_INVOKABLE void logUi(const QString& what);
     int cwSpeed() const;
     void setCwSpeed(int wpm);
+    int cwFarnsworthWpm() const;
+    void setCwFarnsworthWpm(int wpm);
+    bool spotTapAnswers() const;
+    void setSpotTapAnswers(bool answers);
     int cwPitch() const;
     void setCwPitch(int hz);
     bool cwBreakIn() const;
@@ -2556,6 +2567,7 @@ signals:
     // page opens it.
     void stationsRequested();
     void cwChanged();
+    void spotTapAnswersChanged();
     void cwKeyDownChanged();
     void cwDecoderChanged();
     void rttyDecoderChanged();
@@ -2647,6 +2659,8 @@ private:
     void bindSlice(SliceModel* slice);
     void bindPan(PanadapterModel* pan);
     void defaultMicToDevice();
+    QString micBeforeAppKey() const;
+    void restoreRadioMicOnLeave(const QString& why);
     QString meterChoice(const char* key, const char* fallback) const;
     int displayInt(const char* key, int fallback) const;
     void setDisplayInt(const char* key, int value);
@@ -2816,6 +2830,10 @@ private:
     QStringList m_busyThreads;
     // The radio's microphone input seen last before PC (for The radio's mic).
     QString m_lastRadioMic;
+    // Roadmap 253: the input the radio had when this app set PC at connect,
+    // put back when the operator leaves (also kept per radio in the settings,
+    // for a session the system ended without its Disconnect).
+    QString m_micBeforeApp;
     // The FTx partner last handed to the Log tab (only a new one is, so a
     // call typed there meanwhile is not overwritten every decode).
     QString m_digiDxLogged;

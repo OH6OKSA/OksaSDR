@@ -2461,8 +2461,10 @@ private:
     qint64        m_lastMultiFlexClientConnectMs{0};
     qint64        m_multiFlexPingGraceUntilMs{0};
     // Normal: disconnect after 5 unanswered pings (~5 s).
-    // Poor: allow 15 (~15 s) — adaptive throttle has already cut UDP load, so
-    // brief TCP stalls are more likely to be transient congestion than a dead link.
+    // Poor, and SmartLink (WAN) from the start: allow 15 (~15 s) — adaptive
+    // throttle has already cut UDP load, and a remote path stalls for a few
+    // seconds more often than it dies, so brief TCP stalls are more likely to
+    // be transient congestion than a dead link.
     static constexpr int PING_MISS_DISCONNECT      = 5;
     static constexpr int PING_MISS_DISCONNECT_POOR = 15;
     static constexpr qint64 MULTIFLEX_CLIENT_CONNECT_PING_GRACE_MS = 5000;

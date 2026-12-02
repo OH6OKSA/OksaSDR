@@ -8410,7 +8410,11 @@ void RadioModel::startNetworkMonitor()
             return;
         }
         ++m_pingMissCount;
-        const int missThreshold = (m_netState == NetState::Poor)
+        // Over SmartLink the longer wait from the start (OksaSDR roadmap 254,
+        // Charles Reiche on a flight over Starlink: 11 sessions ended in ten
+        // minutes by stalls of a few seconds, each back in about 10 s); on
+        // the radio's own network a dead link still goes after 5 s.
+        const int missThreshold = (m_netState == NetState::Poor || isWan())
                                       ? PING_MISS_DISCONNECT_POOR
                                       : PING_MISS_DISCONNECT;
         if (m_pingMissCount >= missThreshold) {

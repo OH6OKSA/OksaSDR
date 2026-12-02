@@ -19,4 +19,17 @@ namespace AetherSDR::mobile {
 // now ask; 0 where there is none (Android, desktop) or none was found.
 int guardKeyboardFromPresses(std::function<bool(double x, double y)> keeps);
 
+// iOS (roadmap 260, Ranjith Unnikrishnan's iPad, build 225: SIGSEGV at 0x18
+// in Qt 6.12's -[QIOSTapRecognizer touchesEnded:withEvent:] block): when a tap
+// in a text field's area ends with the cursor unmoved, Qt's tap recognizer
+// leaves "show the edit menu" to the next pass of the main queue, and that
+// block reads the recognizer's view. If the text focus leaves the field in
+// between (a control taking the focus at the touch's release, or Done), Qt
+// disables the recognizer at once, which clears the view, and the block
+// dereferences nothing. With this the recognizer is disabled one main-queue
+// pass later, after any block it has left there. Call once at start. Returns
+// false where there is nothing to change (Android, desktop) or Qt's class
+// or its own setEnabled: was not found (then nothing was changed).
+bool deferTapRecognizerDisable();
+
 } // namespace AetherSDR::mobile

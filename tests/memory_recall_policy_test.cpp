@@ -63,6 +63,17 @@ int main()
                      == "slice set 2 fm_tone_value=123.0",
                  "tone value can be fixed up even when tone mode is absent");
 
+    // Roadmap 194: the FM keys only for an FM memory.
+    AetherSDR::MemoryEntry hf = up;
+    hf.mode = "LSB";
+    ok &= expect(AetherSDR::buildMemoryRecallSliceFixupCommand(3, hf).isEmpty(),
+                 "an LSB memory sends no repeater or tone keys");
+    AetherSDR::MemoryEntry nfm = up;
+    nfm.mode = "nfm";
+    ok &= expect(AetherSDR::buildMemoryRecallSliceFixupCommand(3, nfm)
+                     == AetherSDR::buildMemoryRecallSliceFixupCommand(3, up),
+                 "an NFM memory keeps its repeater and tone keys");
+
     AetherSDR::MemoryEntry empty;
     ok &= expect(AetherSDR::buildMemoryRecallRetuneCommand(2, empty).isEmpty(),
                  "memory without frequency does not emit retune command");

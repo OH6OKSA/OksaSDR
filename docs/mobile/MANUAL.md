@@ -188,6 +188,14 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    letters as you type. The **Macros** button by PTT opens the memories
    over the display, with the call being worked; **Repeat** there sends a
    memory again every few seconds until KEY, Stop or any key.
+4. **Prosigns** are typed as one character each, in the CW tab's text, in
+   Live and in the memories; the radio's keyer sends them as one sign, as
+   SmartSDR's CWX does: `=` BT, `+` AR, `(` KN, `&` BK, `$` SK. Give `+`
+   a space before it or put it at the end of a word: a `+` right in front
+   of a word makes that word faster instead (and `-` slower). Since build
+   226 the CW tab has a key for each under the text, **BT AR KN BK SK**,
+   and the memory editor too (thanks Ian Gilchrist VK1HF): a key puts its
+   character at the cursor, and with **Live** on sends the prosign at once.
 
 ### AM and SAM
 
@@ -470,7 +478,8 @@ The first page lists the ways to reach a radio:
   beside it to stop. A session that ended without your own Disconnect
   says why on this page (since build 204): *The connection ended: the
   radio closed the connection.*, *…: no answer from the radio to 5
-  pings.* and the like, and every end goes into the log with its cause
+  pings.* (15 over SmartLink since build 226, so a remote path that stalls
+  for a few seconds keeps the session; thanks Charles Reiche) and the like, and every end goes into the log with its cause
   (*disconnect: the ⋯ menu's Disconnect (asked)*), so a report tells a
   dropped session from a tap on Disconnect. This works with the app in the background too (the
   radio's audio playing on, the screen off or another app in front): on
@@ -1266,9 +1275,9 @@ Power meter. Two fit side by side, four make 2 × 2.
   the spots the radio holds, from this app's DX cluster connection, its
   POTA and WWFF park spots and any other program on the radio. Tap one to
   tune to it (the mode follows the spot, as on the desktop, and the view
-  centres on the filter); an FT8 or FT4 spot's tap also calls the station
-  (below, under *Spot alerts*). Close ones stack in up to four
-  rows; zoom in to see more. In View, *Spots* shows or hides them,
+  centres on the filter); an FT8 or FT4 spot's tap also calls the station,
+  and a CW, RTTY or PSK spot's tap answers it (below, under *Spot
+  alerts*). Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
   *DX cluster* connects the app to a cluster of your choice and *Park
   spots* brings in the POTA and WWFF activators.
 - **Notches (TNF)** — **press and hold** on the display where a notch
@@ -1600,7 +1609,12 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   follows Sound from when you switch that, so a headset on the radio is one
   choice, and it can also be chosen on its own (here or on the TX tab). The
   radio's mic input is shared by every station on the radio, so it changes
-  only when you choose. With *The radio* the app's PTT (the button, Space
+  only when you choose. At the connect the app sets it to PC for this
+  device's microphone; since build 226 the input the radio had (MIC, for
+  example) goes back at your **Disconnect** and when the app closes, also
+  after the phone ended the app in the background, so the radio's own
+  microphone works again after the app; one you chose meanwhile stays
+  (thanks Tommy Pierson W6TPR). With *The radio* the app's PTT (the button, Space
   or a Bluetooth PTT button) keys the radio and the radio's own microphone
   is heard, as with the radio's PTT or VOX; the line by PTT says so (thanks
   Christoph Steinert DM5HF). FT8 / FT4, RADE and the text modes send this
@@ -1758,6 +1772,14 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
     or *Paddles*) and **Paddles on a keyboard** are, above the radio's
     Iambic A / B and Swap paddles (see [KEY](#7-transmitting-ptt-key-and-tune);
     in the CW tab until build 200).
+  - **Farnsworth** (since build 226; thanks Ian Gilchrist VK1HF and CQ QRS),
+    under Speed: an overall speed below Speed. The letters go at Speed and
+    the gaps between them are longer, made of spaces in the radio's CW text
+    that the radio times itself (4 dots each), so they hold over SmartLink
+    and mobile data too. For text sent with **Send** and the memories, not
+    for **Live** typing; the slider's right end (Speed) is *Off*. Measured
+    on a FLEX-6600M: letters at 18 WPM with Farnsworth 10 came out at about
+    11 WPM overall for a short text, each gap within 21 ms of its timing.
   - Speed, pitch, **Sidetone** (*On* and its level 0–100: the radio's CW
     sidetone, on this device too, apart from the receive volume),
     **Break-in** (QSK), the **Decoder** and **Autotune**:
@@ -3243,7 +3265,11 @@ tab holds.
     three and a half in PSK, after the autotune) its answer goes out: CW
     memory **M2** (by default your own call, the answer to a CQ), in RTTY
     and PSK the Digi tab's **Answer** macro (F2 unless renamed). With
-    transmit locked (SB) the tap only tunes and sets the call. Tested on
+    transmit locked (SB) the tap only tunes and sets the call. Setup ›
+    Spots › **A tap on a spot** (since build 226; thanks Sebastian
+    Schumann DG5CST) chooses *Answer* (the default) or *Tune*: the tap
+    then tunes and sets the call worked, and sends nothing; an FT8 or FT4
+    spot calls the station either way. Tested on
     the air at 10 W in CW and RTTY. The
     mode is the spot's own, else a digital mode named anywhere in its
     comment (*CQ RTTY test*, *TNX FT8*, *BPSK31*), else its comment's

@@ -1783,6 +1783,10 @@ MobileEngine::MobileEngine(QObject* parent)
         // text field: it is on the window only once Qt has put it there, so
         // it is looked for again each time the keyboard comes up.
 #ifdef Q_OS_IOS
+        // Roadmap 260: Qt's text tap recognizer let go after its pending
+        // block (KeyboardGuard.h).
+        qCInfo(lcMobile) << "keyboard: Qt's text tap recognizer disabled after its pending tap:"
+                         << (deferTapRecognizerDisable() ? "yes" : "no (Qt's class or method not found, unchanged)");
         connect(QGuiApplication::inputMethod(), &QInputMethod::visibleChanged, this, [this] {
             if (QGuiApplication::inputMethod()->isVisible()) {
                 guardKeyboard();
@@ -1924,6 +1928,7 @@ MobileEngine::~MobileEngine()
         saveLastSlice(m_sliceNow);
     }
     m_disconnectWhy = QStringLiteral("the app closing");
+    restoreRadioMicOnLeave(QStringLiteral("the app closing"));
     // Roadmap 197: the closing disconnect is the operator's, so a SmartLink
     // session's drop handler starts no reconnect in the app's last moment
     // (the log said "connection state connecting" after it), and no retry
@@ -2118,6 +2123,7 @@ void MobileEngine::disconnectRadio(const QString& why)
     }
     stopTransmit(QStringLiteral("operator disconnect"));
     restoreDvkMic(QStringLiteral("disconnect"));
+    restoreRadioMicOnLeave(QStringLiteral("disconnect"));
     // RADE's unmute must reach the radio before the link goes, or the radio
     // keeps the slice muted for this app.
     stopRadeBeforeLeaving("disconnect");
@@ -5260,7 +5266,25 @@ void MobileEngine::defaultMicToDevice()
     // On a phone or tablet the only microphone is the device itself, so each
     // connection starts with the radio's mic input on PC. Once per
     // connection: a later change made elsewhere is respected.
-    if (!m_micDefaultEnabled || m_micDefaulted || !canUseDeviceMicrophone()) {
+    if (!m_micDefaultEnabled || m_micDefaulted) {
+        return;
+    }
+    // Found on PC, the connect's work is done: an input picked later is the
+    // operator's (it was switched back to PC before). Roadmap 253: PC may be
+    // what an earlier session left when the system ended it without its
+    // Disconnect; the input the radio had before is kept per radio.
+    if (m_connected && m_session.radioModel().transmitModel().micSelection() == kDeviceMicSelection) {
+        const QString key = micBeforeAppKey();
+        if (!key.isEmpty()) {
+            m_micBeforeApp = AppSettings::instance().value(key).toString();
+        }
+        m_micDefaulted = true;
+        qCInfo(lcMobile).noquote() << "mic input found on PC"
+                                   << (m_micBeforeApp.isEmpty() ? QStringLiteral("(nothing to put back at Disconnect)")
+                                                                : QStringLiteral("(%1 back at Disconnect, kept from an earlier session)").arg(m_micBeforeApp));
+        return;
+    }
+    if (!canUseDeviceMicrophone()) {
         return;
     }
     // With the audio on the radio its own microphone is the one in use.
@@ -5269,9 +5293,48 @@ void MobileEngine::defaultMicToDevice()
         return;
     }
     m_micDefaulted = true;
-    qCInfo(lcMobile) << "mic input" << m_session.radioModel().transmitModel().micSelection()
-                     << "-> PC (this device)";
+    // Roadmap 253: what the radio had, so leaving puts it back.
+    const QString was = m_session.radioModel().transmitModel().micSelection();
+    m_micBeforeApp = was;
+    const QString key = micBeforeAppKey();
+    if (!key.isEmpty()) {
+        AppSettings::instance().setValue(key, was);
+        AppSettings::instance().save();
+    }
+    qCInfo(lcMobile).noquote() << "mic input" << was << "-> PC (this device;" << was << "back at Disconnect)";
     useDeviceMicrophone();
+}
+
+QString MobileEngine::micBeforeAppKey() const
+{
+    // The radio's serial, or the address it was connected to by.
+    const QString radio = sliceRadioId();
+    return radio.isEmpty() ? QString() : QStringLiteral("MobileMicBeforeApp_") + radio;
+}
+
+void MobileEngine::restoreRadioMicOnLeave(const QString& why)
+{
+    // Roadmap 253 (Tommy Pierson W6TPR): after the app had left, the radio's
+    // own microphone sent nothing until the radio was reset, as the input the
+    // app set to PC stayed PC. Put back at the operator's Disconnect and when
+    // the app closes, if still PC; not after a lost link (the app comes back
+    // and wants PC again). An input changed meanwhile is the operator's.
+    if (!m_connected || m_micBeforeApp.isEmpty()) {
+        return;
+    }
+    TransmitModel& tm = m_session.radioModel().transmitModel();
+    const QString back = std::exchange(m_micBeforeApp, QString());
+    if (tm.micSelection() == kDeviceMicSelection && tm.micInputList().contains(back)) {
+        qCInfo(lcMobile).noquote() << "mic input back to" << back << "(" + why + ")";
+        tm.setMicSelection(back);
+    } else {
+        qCInfo(lcMobile).noquote() << "mic input left as" << tm.micSelection() << "(" + why + "; it was" << back + ")";
+    }
+    const QString key = micBeforeAppKey();
+    if (!key.isEmpty()) {
+        AppSettings::instance().remove(key);
+        AppSettings::instance().save();
+    }
 }
 
 void MobileEngine::useDeviceMicrophone()
@@ -7694,6 +7757,97 @@ void MobileEngine::setCwSpeed(int wpm)
     m_session.radioModel().transmitModel().setCwSpeed(wpm);
     m_session.radioModel().cwxModel().setSpeed(wpm);
 }
+
+int MobileEngine::cwFarnsworthWpm() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileCwFarnsworthWpm"), 0).toInt();
+}
+
+void MobileEngine::setCwFarnsworthWpm(int wpm)
+{
+    wpm = wpm <= 0 ? 0 : std::clamp(wpm, 3, 60);
+    if (wpm == cwFarnsworthWpm()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileCwFarnsworthWpm"), wpm);
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "CW Farnsworth:" << (wpm > 0 ? QStringLiteral("%1 WPM overall").arg(wpm) : QStringLiteral("off"));
+    emit cwChanged();
+}
+
+bool MobileEngine::spotTapAnswers() const
+{
+    // Answer by default, as since build 224 (the user, 2026-12-02: "252 answer").
+    return AppSettings::instance().value(QStringLiteral("MobileSpotTapAnswers"), QStringLiteral("True")).toString()
+           == QLatin1String("True");
+}
+
+void MobileEngine::setSpotTapAnswers(bool answers)
+{
+    if (answers == spotTapAnswers()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileSpotTapAnswers"), answers ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "a tap on a CW, RTTY or PSK spot:" << (answers ? "tunes and answers" : "tunes");
+    emit spotTapAnswersChanged();
+}
+
+namespace {
+// Roadmap 256: Farnsworth spacing for a CWX text. The radio's keyer has one
+// speed and keeps every space it is sent, each 4 dots on top of the 3-dot
+// letter gap (measured on a FLEX-6600M: 1, 2 and 3 spaces gave 447, 722
+// and 996 ms at 18 WPM). So the gaps the ARRL's Farnsworth timing asks for
+// (letter gap 3 ta / 19, word gap 7 ta / 19, ta = (60 c - 37.2 s) / (s c))
+// are made of spaces, their count per gap chosen so the average comes out
+// right (in 4-dot steps): timed by the radio, steady over any link. A word
+// with a +/- speed modifier goes as it is (spaced, the modifier would end
+// after its first letter).
+QString farnsworthSpaced(const QString& text, int charWpm, int overallWpm)
+{
+    if (overallWpm <= 0 || overallWpm >= charWpm) {
+        return text;
+    }
+    const double c = charWpm;
+    const double s = overallWpm;
+    const double dot = 1.2 / c;
+    const double ta = (60.0 * c - 37.2 * s) / (s * c);
+    const double perLetterGap = (3.0 * ta / 19.0 / dot - 3.0) / 4.0;   // spaces wanted
+    const double perWordGap = (7.0 * ta / 19.0 / dot - 3.0) / 4.0;
+    double errLetter = 0.0;
+    double errWord = 0.0;
+    QString out;
+    const QStringList words = text.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    for (int w = 0; w < words.size(); ++w) {
+        if (w > 0) {
+            errWord += perWordGap;
+            const int n = std::max(1, int(std::floor(errWord + 0.5)));
+            errWord -= n;
+            out += QString(n, QLatin1Char(' '));
+        }
+        const QString& word = words.at(w);
+        int start = 0;
+        while (start < word.size() && (word.at(start) == QLatin1Char('+') || word.at(start) == QLatin1Char('-'))
+               && start + 1 < word.size()) {
+            ++start;   // a speed modifier stays in front of its first letter
+        }
+        if (start > 0) {
+            out += word;   // its letters spaced would end the modifier's word after one letter
+            continue;
+        }
+        for (int i = 0; i < word.size(); ++i) {
+            if (i > 0) {
+                errLetter += perLetterGap;
+                const int n = std::max(0, int(std::floor(errLetter + 0.5)));
+                errLetter -= n;
+                out += QString(n, QLatin1Char(' '));
+            }
+            out += word.at(i);
+        }
+    }
+    return out;
+}
+} // namespace
 
 void MobileEngine::repairCwPitch(int hz)
 {
@@ -10190,6 +10344,12 @@ void MobileEngine::answerSpot(const QString& call, bool cw, int delayMs)
     }
     setWorkedCall(c);
     const int seq = ++m_spotAnswerSeq;
+    // Roadmap 252: the tap only tunes (and sets the call) unless Setup ›
+    // Spots says it answers.
+    if (!spotTapAnswers()) {
+        qCInfo(lcMobile).noquote() << "spot answer:" << c << "is the call worked; a tap tunes only (Setup › Spots)";
+        return;
+    }
     if (txLocked() && !m_txBlocked) {
         qCInfo(lcMobile).noquote() << "spot answer:" << c << "is the call worked; transmit locked (SB), nothing sent";
         return;
@@ -11034,7 +11194,14 @@ bool MobileEngine::sendCwx(const QString& text)
         return false;
     }
     m_cwxInput = rm.localTxController()->capture(TxController::Activity::Cwx);
-    if (!m_cwxInput.send(trimmed)) {
+    // The keyer's CWX speed is what the letters go at (it follows Speed).
+    const int letterWpm = rm.cwxModel().speed() > 0 ? rm.cwxModel().speed() : cwSpeed();
+    const QString spaced = farnsworthSpaced(trimmed, letterWpm, cwFarnsworthWpm());
+    if (spaced != trimmed) {
+        qCInfo(lcMobile).noquote() << "CWX Farnsworth" << letterWpm << "/" << cwFarnsworthWpm() << "WPM:"
+                                   << trimmed.size() << "->" << spaced.size() << "characters";
+    }
+    if (!m_cwxInput.send(spaced)) {
         setLastError(tr("The radio did not accept the CW text."));
         return false;
     }

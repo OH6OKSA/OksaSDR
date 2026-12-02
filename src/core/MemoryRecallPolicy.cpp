@@ -40,6 +40,16 @@ QString buildMemoryRecallRetuneCommand(int sliceId, const MemoryEntry& memory)
 
 QString buildMemoryRecallSliceFixupCommand(int sliceId, const MemoryEntry& memory)
 {
+    // The repeater and tone keys belong to the FM modes. Outside them the
+    // radio answers 50000061 to three of them (it takes them all the same)
+    // and nothing is gained (OksaSDR roadmap 194, measured on a FLEX-6600M):
+    // a memory of another mode sends none. A memory without a mode keeps
+    // them, as before.
+    const QString mode = memory.mode.trimmed().toUpper();
+    if (!mode.isEmpty() && mode != QLatin1String("FM") && mode != QLatin1String("NFM")
+        && mode != QLatin1String("DFM"))
+        return {};
+
     QStringList fields;
 
     const QString direction = normalizedRepeaterDirection(memory.offsetDir);

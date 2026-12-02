@@ -134,6 +134,7 @@ ColumnLayout {
         }
         TextField {
             id: cwxText
+            objectName: "cwxText"
             Accessible.name: qsTr("CW text to send")
             property string sentText: ""
             Layout.fillWidth: true
@@ -183,6 +184,7 @@ ColumnLayout {
         }
         AppButton {
             id: liveButton
+            objectName: "cwxLive"
             text: qsTr("Live")
             checkable: true
             Layout.fillWidth: !cwxRow.oneRow
@@ -193,6 +195,7 @@ ColumnLayout {
         }
         AppButton {
             id: send
+            objectName: "cwxSend"
             visible: !liveButton.checked
             text: qsTr("Send")
             enabled: cwxText.text.length > 0
@@ -210,6 +213,12 @@ ColumnLayout {
         }
     }
 
+    ProsignKeys {
+        visible: Engine.cwxAvailable
+        target: cwxText
+        live: liveButton.checked
+    }
+
     Label { text: qsTr("Speed  %1 WPM").arg(Engine.cwSpeed); color: Theme.textDim; font.pixelSize: Theme.px(15) }
     FineSlider {
         accessibleName: qsTr("CW speed")
@@ -220,6 +229,27 @@ ColumnLayout {
         stepSize: 1
         value: Engine.cwSpeed
         onMoved: (v) => Engine.cwSpeed = Math.round(v)
+    }
+    // Roadmap 256: Farnsworth for sent text: the letters at Speed, the gaps
+    // for this overall speed; the right end (Speed) is off.
+    readonly property bool farnsworthOn: Engine.cwFarnsworthWpm > 0 && Engine.cwFarnsworthWpm < Engine.cwSpeed
+    Label {
+        visible: Engine.cwxAvailable
+        text: farnsworthOn ? qsTr("Farnsworth  %1 WPM overall").arg(Engine.cwFarnsworthWpm) : qsTr("Farnsworth  Off")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(15)
+    }
+    FineSlider {
+        visible: Engine.cwxAvailable
+        objectName: "cwFarnsworth"
+        accessibleName: qsTr("CW Farnsworth overall speed")
+        valueText: farnsworthOn ? qsTr("%1 WPM").arg(Engine.cwFarnsworthWpm) : qsTr("Off")
+        Layout.fillWidth: true
+        from: 3
+        to: Math.max(4, Engine.cwSpeed)
+        stepSize: 1
+        value: farnsworthOn ? Engine.cwFarnsworthWpm : Engine.cwSpeed
+        onMoved: (v) => Engine.cwFarnsworthWpm = Math.round(v) >= Engine.cwSpeed ? 0 : Math.round(v)
     }
     Label { text: qsTr("Pitch  %1 Hz").arg(Engine.cwPitch); color: Theme.textDim; font.pixelSize: Theme.px(15) }
     FineSlider {

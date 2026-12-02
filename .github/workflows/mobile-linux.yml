@@ -177,17 +177,37 @@ jobs:
       - name: Configure (AETHER_MOBILE, Linux desktop)
         run: |
           set -o pipefail
+          # Named and numbered as the release it goes on (the user,
+          # 2026-12-01: "puhumme android- ja Linux versiosta 125 mutta
+          # tiedoston nimet eivät ole sen nimisiä"): release.env's TAG
+          # android-beta-N makes the app show (N) as on Android, and its
+          # ASSET OksaSDR-android-betaN[-hl2].apk names the AppImage
+          # OksaSDR-linux-betaN[-hl2]-x86_64.AppImage. Without release.env
+          # the run's own number, as before (L<run>).
+          shown="L${{ github.run_number }}"
+          image="OksaSDR-L${{ github.run_number }}-x86_64.AppImage"
+          if [ -f mobile/android/release.env ]; then
+            # shellcheck disable=SC1091
+            . mobile/android/release.env
+            n="${TAG##*-}"
+            case "$n" in ''|*[!0-9]*) ;; *) shown="$n" ;; esac
+            case "${ASSET:-}" in
+              OksaSDR-android-*.apk) linux="${ASSET/android/linux}"; image="${linux%.apk}-x86_64.AppImage" ;;
+            esac
+          fi
+          echo "OKSA_SHOWN=$shown" >> "$GITHUB_ENV"
+          echo "OKSA_APPIMAGE=$image" >> "$GITHUB_ENV"
           cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX=/usr \
             -DAETHER_USE_PINNED_QT=OFF \
             -DAETHER_MOBILE=ON \
             -DREQUIRE_KEYCHAIN=ON \
-            -DAETHER_MOBILE_BUILD_NUMBER="L${{ github.run_number }}" \
+            -DAETHER_MOBILE_BUILD_NUMBER="$shown" \
             -DCMAKE_PREFIX_PATH="$QT_ROOT" 2>&1 | tee configure.log
           grep -q "OksaSDR: secrets in the Secret Service" configure.log \
             || { echo "ERROR: built without qtkeychain: the secrets would go to a file"; exit 1; }
-          echo "Shows build (L${{ github.run_number }})." >> "$GITHUB_STEP_SUMMARY"
+          echo "Shows build ($shown); Linux run ${{ github.run_number }}; $image." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build
         run: |
@@ -235,7 +255,7 @@ jobs:
           set -euo pipefail
           export QMAKE="$QT_ROOT/bin/qmake"
           export LD_LIBRARY_PATH="$PWD/third_party/qtkeychain/lib:$QT_ROOT/lib:${LD_LIBRARY_PATH:-}"
-          export LDAI_OUTPUT="OksaSDR-L${{ github.run_number }}-x86_64.AppImage"
+          export LDAI_OUTPUT="$OKSA_APPIMAGE"
           # libsecret is loaded by qtkeychain at run time (QLibrary), so no
           # dependency walk finds it; the user's own libsecret does not load
           # beside the glib bundled here (Arch's: "undefined symbol:
@@ -293,7 +313,7 @@ jobs:
           if grep -E 'is not installed|failed to load component|QQmlApplicationEngine failed|module .* not found' run.log; then
             echo "ERROR: QML did not load"; exit 1
           fi
-          grep -q 'OksaSDR .*(build L' run.log || { echo "ERROR: no start line in the log"; exit 1; }
+          grep -q "OksaSDR .*(build $OKSA_SHOWN" run.log || { echo "ERROR: no start line in the log"; exit 1; }
           # No Secret Service runs here, so the store says so; "Unknown error"
           # instead means libsecret itself did not load.
           if grep 'secure store: no Secret Service ( Unknown error' run.log; then
