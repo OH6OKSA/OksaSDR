@@ -771,6 +771,29 @@ Page {
         anchorItem: page.landscape ? stepRow : page.pttWide ? wideRow : pttRow
     }
 
+    // A text field in the controls drawer or the macros panel that lets go
+    // gives the keys back to the page, not to the drawer's own focus scope
+    // (OperatePage.keysBackFromDrawers; a phone with a hardware keyboard
+    // has Space as PTT too).
+    Connections {
+        target: page.Window.window
+        function onActiveFocusItemChanged() { Qt.callLater(page.keysBackFromDrawers) }
+    }
+    function keysBackFromDrawers() {
+        const w = page.Window.window
+        if (!w || page.leaving || page.activeFocus)
+            return
+        const f = w.activeFocusItem
+        if (!f || f.cursorRectangle !== undefined)
+            return
+        for (let p = f; p; p = p.parent) {
+            if (p === controlsDrawer.contentItem || p === macrosPanel.contentItem) {
+                page.forceActiveFocus()
+                return
+            }
+        }
+    }
+
     // Controls slide in over the waterfall: from the right in landscape, from
     // the bottom in portrait. No dimming, so the waterfall stays visible; a
     // tap outside or a swipe back closes it. Edge swipes do not open it
