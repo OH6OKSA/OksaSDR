@@ -124,6 +124,19 @@ MODEL_NAMES = {
     "iPad17_1": "iPad Pro 11 (M5)", "iPad17_2": "iPad Pro 11 (M5)", "iPad17_3": "iPad Pro 13 (M5)",
     "iPad17_4": "iPad Pro 13 (M5)", "Mac14_2": "MacBook Air (M2)",
     "Mac17_4": "MacBook Air 15 (M5)", "Mac18_5": "Mac mini (M6)",
+    # Added 2026-12-02 for the testers' devices that showed only an identifier
+    # (EveryMac's identifier lists; iPad19_2 was marked provisional there).
+    "iPhone11_8": "iPhone XR", "iPhone18_5": "iPhone 17e", "iPhone19_2": "iPhone 18 Pro",
+    "iPhone19_3": "iPhone 18 Pro Max", "iPhone19_4": "iPhone Duo",
+    "iPad8_3": "iPad Pro 11 (1st gen)", "iPad11_1": "iPad mini 5", "iPad11_7": "iPad (8th gen)",
+    "iPad16_10": "iPad Air 13 (M4)", "iPad19_2": "iPad mini (A20 Pro)",
+    "MacBookAir10_1": "MacBook Air (M1)", "Macmini9_1": "Mac mini (M1)",
+    "MacBookPro18_2": "MacBook Pro 16 (M1 Max)", "Mac14_12": "Mac mini (M2 Pro)",
+    "Mac14_15": "MacBook Air 15 (M2)", "Mac15_6": "MacBook Pro 14 (M3 Pro)",
+    "Mac15_12": "MacBook Air 13 (M3)", "Mac15_13": "MacBook Air 15 (M3)",
+    "Mac16_1": "MacBook Pro 14 (M4)", "Mac16_9": "Mac Studio (M4 Max)", "Mac16_10": "Mac mini (M4)",
+    "Mac16_11": "Mac mini (M4 Pro)", "Mac16_12": "MacBook Air 13 (M4)", "Mac16_13": "MacBook Air 15 (M4)",
+    "Mac17_6": "MacBook Pro 16 (M5 Max)",
 }
 
 
