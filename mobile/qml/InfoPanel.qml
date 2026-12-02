@@ -25,6 +25,8 @@ Item {
     property bool showCore: true
     property bool showControls: true
     property bool showOptions: true
+    // TUNE, ATU and MEM at the first row's end (265): a tablet's Classic.
+    property bool showTune: false
     // Row height as a share of the default (a compact beside-the-frequency line).
     property real rowScale: 1.0
     // Type size as a share of the default (the narrowest phones).
@@ -33,12 +35,13 @@ Item {
     // the screen reader's way, which would read every probe as a second
     // panel.
     property bool measureOnly: false
-    // Its three parts, for an own layout's blocks (roadmap 268): the first
-    // row (slice, core, controls), where the controls start (the speaker),
-    // and the SPLIT / DSP row.
-    readonly property Item mainRowItem: mainRow
-    readonly property Item controlsItem: controlsStart
+    // Its parts, for an own layout's blocks (268) and Classic's measure:
+    // the antennas / filter / AGC, SPLIT and DSP, the slice letter and TX
+    // with the speaker, lock, record and play, and the tune buttons.
+    readonly property Item coreItem: coreGroup
     readonly property Item optionsItem: optionsRow
+    readonly property Item iconsItem: iconsGroup
+    readonly property Item tuneItem: tuneSlot
 
     readonly property var activeSlice: {
         for (const s of Engine.slices) {
@@ -73,13 +76,14 @@ Item {
         Engine.dspKeys.length   // re-evaluate on DSP changes
         const keys = Engine.dspKeys
         const out = []
-        // Every DSP the radio and mode offer, lit when on. On one line
-        // (phones) the rarer ones only while on: there is no room for all.
+        // NB, NR, ANF (APF in CW) and BC always, the rarer ones only while
+        // on, on every device (the user, 2026-12-02: the same flags
+        // everywhere); a tap opens the chooser with them all.
         const base = ["NB", "NR", "ANF", "APF", "BC"]
         for (const k of ["NB", "NR", "ANF", "NRL", "ANFL", "ANFT", "NRS", "RNN", "NRF", "APF", "BC"]) {
             if (keys.indexOf(k) < 0) continue
             const on = Engine.dspOn(k)
-            if (info.singleLine && !on && base.indexOf(k) < 0) continue
+            if (!on && base.indexOf(k) < 0) continue
             out.push({ text: k, on: on, idle: k === "BC" && !Engine.beatCancelAvailable })
         }
         if (Engine.cwMode) out.push({ text: "QSK", on: Engine.cwBreakIn })
@@ -149,11 +153,12 @@ Item {
         rowSpacing: 0
         verticalItemAlignment: Grid.AlignVCenter
 
-        // Always on: the step (where shown), slice letter and TX, antennas,
-        // filter width, AGC, speaker, lock.
+        // First row (272, the same order on every device): the step where
+        // shown, the antennas, filter width and AGC, then SPLIT and the
+        // DSP flags.
         Row {
             id: mainRow
-            visible: info.showStep || info.showIdentity || info.showCore || info.showControls
+            visible: info.showStep || info.showCore || info.showOptions
             spacing: 0
             // Tuning step (the desktop's STEP): tap to choose from the
             // radio's list. Tap-tune, the arrows and Pencil use it.
@@ -168,340 +173,373 @@ Item {
                 pad: Math.round((info.singleLine ? 6 : 12) * info.fontScale)
                 onTapped: stepChooser.open()
             }
+            // The antennas, filter width and AGC.
             Row {
-                visible: info.showIdentity
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 4
-                rightPadding: info.gap
-                Accessible.role: Accessible.StaticText
-                Accessible.name: !info.activeSlice ? qsTr("No slice")
-                                 : info.activeSlice.tx ? qsTr("Slice %1, the transmit slice").arg(info.activeSlice.letter)
-                                 : qsTr("Slice %1").arg(info.activeSlice.letter)
-                Accessible.ignored: info.measureOnly
-                Rectangle {
-                    width: letterText.implicitWidth + 10
-                    height: letterText.implicitHeight + 4
-                    radius: 4
-                    color: Theme.sliceTag
-                    Text {
-                        id: letterText
-                        Accessible.ignored: true
-                        anchors.centerIn: parent
-                        text: info.activeSlice ? info.activeSlice.letter : "–"
-                        font.pixelSize: info.fontPx
-                        font.bold: true
-                        color: "#ffffff"
-                    }
-                }
-                Rectangle {
-                    visible: !!info.activeSlice && info.activeSlice.tx
-                    width: txTagText.implicitWidth + 10
-                    height: txTagText.implicitHeight + 4
-                    radius: 4
-                    color: Theme.transmitTag
-                    Text {
-                        id: txTagText
-                        Accessible.ignored: true
-                        anchors.centerIn: parent
-                        text: "TX"
-                        font.pixelSize: info.fontPx
-                        font.bold: true
-                        color: "#ffffff"
-                    }
-                }
-            }
-            Hit {
-                visible: (info.showCore) && (Engine.rxAntenna.length > 0)
-                text: Engine.rxAntenna
-                accessibleName: qsTr("Receive antenna %1").arg(text)
-                color: info.rxColor
-                fontPx: info.fontPx
-                rowH: info.rowH
-                pad: Math.round((info.singleLine ? 6 : 12) * info.fontScale)
-                onTapped: rxChooser.open()
-            }
-            Hit {
-                visible: (info.showCore) && (Engine.txAntenna.length > 0 && Engine.txAntennas.length > 0)
-                text: Engine.txAntenna
-                accessibleName: qsTr("Transmit antenna %1").arg(text)
-                color: Theme.transmit
-                fontPx: info.fontPx
-                rowH: info.rowH
-                pad: Math.round((info.singleLine ? 6 : 12) * info.fontScale)
-                onTapped: txChooser.open()
-            }
-            Hit {
-                visible: (info.showCore) && (Engine.filterPresets.length > 0)
-                text: info.widthLabel(Engine.filterWidth)
-                accessibleName: qsTr("Filter width %1 Hz").arg(Engine.filterWidth)
-                color: info.rxColor
-                fontPx: info.fontPx
-                rowH: info.rowH
-                pad: Math.round((info.singleLine ? 6 : 12) * info.fontScale)
-                onTapped: filterChooser.open()
-            }
-            Hit {
+                id: coreGroup
                 visible: info.showCore
-                text: info.agcText
-                accessibleName: info.agcThresholdAuto && Engine.agcMode.toLowerCase() !== "off"
-                                ? qsTr("AGC %1, AGC-T automatic").arg(Engine.agcMode)
-                                : qsTr("AGC %1").arg(Engine.agcMode)
-                color: info.rxColor
-                fontPx: info.fontPx
-                rowH: info.rowH
-                pad: Math.round((info.singleLine ? 6 : 12) * info.fontScale)
-                onTapped: agcChooser.open()
-            }
-            // Speaker: tap for the volume (AF gain) and mute. The slice's
-            // volume beside it, as a phone shows its battery charge (testers
-            // missed that a new slice plays at 50); written on the icon, the
-            // number was cramped and 100 did not fit.
-            Item {
-                id: controlsStart
-                visible: info.showControls
-                implicitWidth: (info.singleLine ? 10 : 12) + speaker.width + 3 + volumeText.implicitWidth
-                implicitHeight: info.rowH
-                Accessible.role: Accessible.Button
-                Accessible.name: Engine.muted ? qsTr("Volume %1, muted").arg(volumeText.text) : qsTr("Volume %1").arg(volumeText.text)
-                Accessible.ignored: info.measureOnly
-                Accessible.onPressAction: volumePopup.open()
-                Canvas {
-                    id: speaker
-                    x: (parent.width - width - 3 - volumeText.implicitWidth) / 2
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.round(info.fontPx * 1.4)
-                    height: Math.round(info.fontPx * 1.2)
-                    property bool muted: Engine.muted
-                    onMutedChanged: requestPaint()
-                    onPaint: {
-                        const ctx = getContext("2d")
-                        ctx.reset()
-                        const w = width, h = height
-                        ctx.fillStyle = muted ? Theme.transmit : info.rxColor
-                        ctx.strokeStyle = ctx.fillStyle
-                        ctx.beginPath()
-                        ctx.moveTo(0, h * 0.35); ctx.lineTo(w * 0.22, h * 0.35); ctx.lineTo(w * 0.5, h * 0.08)
-                        ctx.lineTo(w * 0.5, h * 0.92); ctx.lineTo(w * 0.22, h * 0.65); ctx.lineTo(0, h * 0.65)
-                        ctx.closePath(); ctx.fill()
-                        ctx.lineWidth = Math.max(1.5, h * 0.1)
-                        if (muted) {
-                            ctx.beginPath(); ctx.moveTo(w * 0.62, h * 0.3); ctx.lineTo(w * 0.95, h * 0.7); ctx.stroke()
-                            ctx.beginPath(); ctx.moveTo(w * 0.95, h * 0.3); ctx.lineTo(w * 0.62, h * 0.7); ctx.stroke()
-                        } else {
-                            ctx.beginPath(); ctx.arc(w * 0.5, h / 2, w * 0.25, -0.8, 0.8); ctx.stroke()
-                            ctx.beginPath(); ctx.arc(w * 0.5, h / 2, w * 0.45, -0.8, 0.8); ctx.stroke()
-                        }
-                    }
+                spacing: 0
+                Hit {
+                    visible: (info.showCore) && (Engine.rxAntenna.length > 0)
+                    text: Engine.rxAntenna
+                    accessibleName: qsTr("Receive antenna %1").arg(text)
+                    color: info.rxColor
+                    fontPx: info.fontPx
+                    rowH: info.rowH
+                    pad: Math.round((info.singleLine ? 6 : 12) * info.fontScale)
+                    onTapped: rxChooser.open()
                 }
-                Label {
-                    id: volumeText
-                    Accessible.ignored: true
-                    anchors.left: speaker.right
-                    anchors.leftMargin: 3
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Math.round(Math.max(0, Math.min(100, Engine.afGain)))
-                    color: speaker.muted ? Theme.transmit : info.rxColor
-                    font.pixelSize: Math.round(info.fontPx * 0.8)
-                    font.bold: true
+                Hit {
+                    visible: (info.showCore) && (Engine.txAntenna.length > 0 && Engine.txAntennas.length > 0)
+                    text: Engine.txAntenna
+                    accessibleName: qsTr("Transmit antenna %1").arg(text)
+                    color: Theme.transmit
+                    fontPx: info.fontPx
+                    rowH: info.rowH
+                    pad: Math.round((info.singleLine ? 6 : 12) * info.fontScale)
+                    onTapped: txChooser.open()
                 }
-                MouseArea { anchors.fill: parent; onClicked: volumePopup.open() }
-            }
-            // Tuning lock: tap to lock; flashes when a tune is refused.
-            Item {
-                visible: info.showControls
-                implicitWidth: info.singleLine ? Math.max(info.iconW, lockIcon.width + 12)
-                                               : Math.max(info.rowH * 0.9, lockIcon.width + 12)
-                implicitHeight: info.rowH
-                Accessible.role: Accessible.Button
-                Accessible.name: Engine.locked ? qsTr("Tuning lock, on") : qsTr("Tuning lock, off")
-                Accessible.ignored: info.measureOnly
-                Accessible.onPressAction: Engine.locked = !Engine.locked
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 6
-                    color: Theme.warning
-                    opacity: 0
-                    NumberAnimation on opacity { id: lockFlashAnim; from: 0.8; to: 0; duration: 500; running: false }
+                Hit {
+                    visible: (info.showCore) && (Engine.filterPresets.length > 0)
+                    text: info.widthLabel(Engine.filterWidth)
+                    accessibleName: qsTr("Filter width %1 Hz").arg(Engine.filterWidth)
+                    color: info.rxColor
+                    fontPx: info.fontPx
+                    rowH: info.rowH
+                    pad: Math.round((info.singleLine ? 6 : 12) * info.fontScale)
+                    onTapped: filterChooser.open()
                 }
-                Canvas {
-                    id: lockIcon
-                    anchors.centerIn: parent
-                    width: Math.round(info.fontPx * 1.0)
-                    height: Math.round(info.fontPx * 1.25)
-                    property bool locked: Engine.locked
-                    onLockedChanged: requestPaint()
-                    onPaint: {
-                        const ctx = getContext("2d")
-                        ctx.reset()
-                        const w = width, h = height
-                        const col = locked ? Theme.warning : info.rxColor
-                        ctx.strokeStyle = col
-                        ctx.fillStyle = col
-                        const lw = Math.max(1.5, w * 0.13)
-                        ctx.lineWidth = lw
-                        const bodyTop = h * 0.48
-                        if (locked) {
-                            ctx.fillRect(0, bodyTop, w, h - bodyTop)
-                        } else {
-                            ctx.strokeRect(lw / 2, bodyTop, w - lw, h - bodyTop - lw / 2)
-                        }
-                        // Shackle: closed over the body, or swung open.
-                        const r = w * 0.3
-                        const cx = locked ? w / 2 : w * 0.72
-                        ctx.beginPath()
-                        ctx.moveTo(cx - r, locked ? bodyTop : h * 0.36)
-                        ctx.lineTo(cx - r, h * 0.3)
-                        ctx.arc(cx, h * 0.3, r, Math.PI, 0, false)
-                        ctx.lineTo(cx + r, bodyTop)
-                        ctx.stroke()
-                    }
-                }
-                MouseArea { anchors.fill: parent; onClicked: Engine.locked = !Engine.locked }
-                Connections {
-                    target: Engine
-                    function onTuneBlocked() { lockFlashAnim.restart() }
+                Hit {
+                    visible: info.showCore
+                    text: info.agcText
+                    accessibleName: info.agcThresholdAuto && Engine.agcMode.toLowerCase() !== "off"
+                                    ? qsTr("AGC %1, AGC-T automatic").arg(Engine.agcMode)
+                                    : qsTr("AGC %1").arg(Engine.agcMode)
+                    color: info.rxColor
+                    fontPx: info.fontPx
+                    rowH: info.rowH
+                    pad: Math.round((info.singleLine ? 6 : 12) * info.fontScale)
+                    onTapped: agcChooser.open()
                 }
             }
-            // The radio's quick record and playback (SmartSDR's REC / PLAY):
-            // a dot that records the slice's receive audio (red while it
-            // does), and a triangle that plays it back (lit once there is a
-            // recording); played while transmitting, it goes on the air.
-            Item {
-                objectName: "recordHit"
-                Accessible.ignored: info.measureOnly
-                visible: info.showControls
-                implicitWidth: info.singleLine ? Math.max(info.iconW, recIcon.width + 12) : recIcon.width + 16
-                implicitHeight: info.rowH
-                Accessible.role: Accessible.Button
-                Accessible.name: Engine.recordOn ? qsTr("Stop recording") : qsTr("Record")
-                Accessible.onPressAction: Engine.toggleRecord()
-                Canvas {
-                    id: recIcon
-                    anchors.centerIn: parent
-                    width: Math.round(info.fontPx * 0.9)
-                    height: width
-                    property bool on: Engine.recordOn
-                    property color col: on ? Theme.transmit : info.rxColor
-                    onColChanged: requestPaint()
-                    onPaint: {
-                        const ctx = getContext("2d")
-                        ctx.reset()
-                        const lw = Math.max(1.5, width * 0.13)
-                        ctx.beginPath()
-                        ctx.arc(width / 2, height / 2, width / 2 - lw / 2, 0, Math.PI * 2)
-                        if (on) {
-                            ctx.fillStyle = col
-                            ctx.fill()
-                        } else {
-                            ctx.strokeStyle = col
-                            ctx.lineWidth = lw
-                            ctx.stroke()
+            // SPLIT and the DSP flags.
+            Row {
+                id: optionsRow
+                visible: info.showOptions
+                spacing: 0
+                // Split, as the SPLIT badge of the SmartSDR/AetherSDR slice
+                // flag: tap for a TX slice beside this one, tap again to end it.
+                Hit {
+                    objectName: "splitHit"
+                    visible: (info.showOptions) && (Engine.splitAvailable)
+                    text: "SPLIT"
+                    accessibleName: Engine.splitActive ? qsTr("Split, on") : qsTr("Split, off")
+                    color: Engine.splitActive ? Theme.warning : info.dim
+                    fontPx: info.fontPx
+                    rowH: info.rowH
+                    pad: Math.round((info.singleLine ? 6 : 12) * info.fontScale)
+                    onTapped: Engine.toggleSplit()
+                    // Press and hold: split up 1, 5 or 10 kHz (the desktop's Split Up).
+                    onHeld: splitChooser.open()
+                }
+                // DSP flags: tap for the filter/DSP chooser.
+                Item {
+                    implicitWidth: flagRow.implicitWidth + (info.singleLine ? 6 : 12)
+                    implicitHeight: info.rowH
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("DSP: %1").arg(info.flags.map(f => f.on ? qsTr("%1 on").arg(f.text) : qsTr("%1 off").arg(f.text)).join(", "))
+                    Accessible.ignored: info.measureOnly
+                    Accessible.onPressAction: filterChooser.open()
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 6
+                        color: Theme.light ? "#000000" : "#ffffff"
+                        opacity: flagArea.pressed ? 0.15 : 0
+                    }
+                    Row {
+                        id: flagRow
+                        anchors.centerIn: parent
+                        spacing: info.gap
+                        Repeater {
+                            model: info.flags
+                            delegate: Text {
+                                required property var modelData
+                                Accessible.ignored: true
+                                text: modelData.text
+                                font.pixelSize: info.fontPx
+                                font.bold: modelData.on
+                                color: modelData.on ? Theme.text : info.dim
+                                opacity: modelData.idle ? 0.4 : 1
+                            }
                         }
                     }
-                    SequentialAnimation on opacity {
-                        running: recIcon.on
-                        loops: Animation.Infinite
-                        onRunningChanged: if (!running) recIcon.opacity = 1
-                        NumberAnimation { to: 0.35; duration: 600 }
-                        NumberAnimation { to: 1; duration: 600 }
-                    }
+                    MouseArea { id: flagArea; anchors.fill: parent; onClicked: filterChooser.open() }
                 }
-                MouseArea { anchors.fill: parent; onClicked: Engine.toggleRecord() }
-            }
-            Item {
-                objectName: "playHit"
-                Accessible.ignored: info.measureOnly
-                visible: info.showControls
-                implicitWidth: info.singleLine ? Math.max(info.iconW, playIcon.width + 12) : playIcon.width + 16
-                implicitHeight: info.rowH
-                Accessible.role: Accessible.Button
-                Accessible.name: Engine.playOn ? qsTr("Stop playback") : qsTr("Play the recording")
-                Accessible.onPressAction: Engine.togglePlay()
-                Canvas {
-                    id: playIcon
-                    anchors.centerIn: parent
-                    width: Math.round(info.fontPx * 0.9)
-                    height: width
-                    property bool on: Engine.playOn
-                    property color col: on ? Theme.accent : Engine.playAvailable ? info.rxColor : info.dim
-                    onColChanged: requestPaint()
-                    onOnChanged: requestPaint()
-                    onPaint: {
-                        const ctx = getContext("2d")
-                        ctx.reset()
-                        const lw = Math.max(1.5, width * 0.13)
-                        ctx.beginPath()
-                        ctx.moveTo(lw, lw)
-                        ctx.lineTo(width - lw / 2, height / 2)
-                        ctx.lineTo(lw, height - lw)
-                        ctx.closePath()
-                        ctx.lineJoin = "round"
-                        if (on) {
-                            ctx.fillStyle = col
-                            ctx.fill()
-                        } else {
-                            ctx.strokeStyle = col
-                            ctx.lineWidth = lw
-                            ctx.stroke()
-                        }
-                    }
-                }
-                MouseArea { anchors.fill: parent; onClicked: Engine.togglePlay() }
             }
         }
-
-        // Optional: SPLIT and the DSP flags.
+        // Second row: the slice letter and TX, speaker, lock, record and
+        // play, then TUNE, ATU and MEM.
         Row {
-            id: optionsRow
-            visible: info.showOptions
+            id: secondRow
+            visible: info.showIdentity || info.showControls || info.showTune
             spacing: 0
-            // Split, as the SPLIT badge of the SmartSDR/AetherSDR slice
-            // flag: tap for a TX slice beside this one, tap again to end it.
-            Hit {
-                objectName: "splitHit"
-                visible: (info.showOptions) && (Engine.splitAvailable)
-                text: "SPLIT"
-                accessibleName: Engine.splitActive ? qsTr("Split, on") : qsTr("Split, off")
-                color: Engine.splitActive ? Theme.warning : info.dim
-                fontPx: info.fontPx
-                rowH: info.rowH
-                pad: Math.round((info.singleLine ? 6 : 12) * info.fontScale)
-                onTapped: Engine.toggleSplit()
-                // Press and hold: split up 1, 5 or 10 kHz (the desktop's Split Up).
-                onHeld: splitChooser.open()
-            }
-            // DSP flags: tap for the filter/DSP chooser.
-            Item {
-                implicitWidth: flagRow.implicitWidth + (info.singleLine ? 6 : 12)
-                implicitHeight: info.rowH
-                Accessible.role: Accessible.Button
-                Accessible.name: qsTr("DSP: %1").arg(info.flags.map(f => f.on ? qsTr("%1 on").arg(f.text) : qsTr("%1 off").arg(f.text)).join(", "))
-                Accessible.ignored: info.measureOnly
-                Accessible.onPressAction: filterChooser.open()
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 6
-                    color: Theme.light ? "#000000" : "#ffffff"
-                    opacity: flagArea.pressed ? 0.15 : 0
-                }
+            Row {
+                id: iconsGroup
+                visible: info.showIdentity || info.showControls
+                spacing: 0
                 Row {
-                    id: flagRow
-                    anchors.centerIn: parent
-                    spacing: info.gap
-                    Repeater {
-                        model: info.flags
-                        delegate: Text {
-                            required property var modelData
+                    visible: info.showIdentity
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+                    rightPadding: info.gap
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: !info.activeSlice ? qsTr("No slice")
+                                     : info.activeSlice.tx ? qsTr("Slice %1, the transmit slice").arg(info.activeSlice.letter)
+                                     : qsTr("Slice %1").arg(info.activeSlice.letter)
+                    Accessible.ignored: info.measureOnly
+                    Rectangle {
+                        width: letterText.implicitWidth + 10
+                        height: letterText.implicitHeight + 4
+                        radius: 4
+                        color: Theme.sliceTag
+                        Text {
+                            id: letterText
                             Accessible.ignored: true
-                            text: modelData.text
+                            anchors.centerIn: parent
+                            text: info.activeSlice ? info.activeSlice.letter : "–"
                             font.pixelSize: info.fontPx
-                            font.bold: modelData.on
-                            color: modelData.on ? Theme.text : info.dim
-                            opacity: modelData.idle ? 0.4 : 1
+                            font.bold: true
+                            color: "#ffffff"
+                        }
+                    }
+                    Rectangle {
+                        visible: !!info.activeSlice && info.activeSlice.tx
+                        width: txTagText.implicitWidth + 10
+                        height: txTagText.implicitHeight + 4
+                        radius: 4
+                        color: Theme.transmitTag
+                        Text {
+                            id: txTagText
+                            Accessible.ignored: true
+                            anchors.centerIn: parent
+                            text: "TX"
+                            font.pixelSize: info.fontPx
+                            font.bold: true
+                            color: "#ffffff"
                         }
                     }
                 }
-                MouseArea { id: flagArea; anchors.fill: parent; onClicked: filterChooser.open() }
+                // Speaker: tap for the volume (AF gain) and mute. The slice's
+                // volume beside it, as a phone shows its battery charge (testers
+                // missed that a new slice plays at 50); written on the icon, the
+                // number was cramped and 100 did not fit.
+                Item {
+                    id: controlsStart
+                    visible: info.showControls
+                    implicitWidth: (info.singleLine ? 10 : 12) + speaker.width + 3 + volumeText.implicitWidth
+                    implicitHeight: info.rowH
+                    Accessible.role: Accessible.Button
+                    Accessible.name: Engine.muted ? qsTr("Volume %1, muted").arg(volumeText.text) : qsTr("Volume %1").arg(volumeText.text)
+                    Accessible.ignored: info.measureOnly
+                    Accessible.onPressAction: volumePopup.open()
+                    Canvas {
+                        id: speaker
+                        x: (parent.width - width - 3 - volumeText.implicitWidth) / 2
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.round(info.fontPx * 1.4)
+                        height: Math.round(info.fontPx * 1.2)
+                        property bool muted: Engine.muted
+                        onMutedChanged: requestPaint()
+                        onPaint: {
+                            const ctx = getContext("2d")
+                            ctx.reset()
+                            const w = width, h = height
+                            ctx.fillStyle = muted ? Theme.transmit : info.rxColor
+                            ctx.strokeStyle = ctx.fillStyle
+                            ctx.beginPath()
+                            ctx.moveTo(0, h * 0.35); ctx.lineTo(w * 0.22, h * 0.35); ctx.lineTo(w * 0.5, h * 0.08)
+                            ctx.lineTo(w * 0.5, h * 0.92); ctx.lineTo(w * 0.22, h * 0.65); ctx.lineTo(0, h * 0.65)
+                            ctx.closePath(); ctx.fill()
+                            ctx.lineWidth = Math.max(1.5, h * 0.1)
+                            if (muted) {
+                                ctx.beginPath(); ctx.moveTo(w * 0.62, h * 0.3); ctx.lineTo(w * 0.95, h * 0.7); ctx.stroke()
+                                ctx.beginPath(); ctx.moveTo(w * 0.95, h * 0.3); ctx.lineTo(w * 0.62, h * 0.7); ctx.stroke()
+                            } else {
+                                ctx.beginPath(); ctx.arc(w * 0.5, h / 2, w * 0.25, -0.8, 0.8); ctx.stroke()
+                                ctx.beginPath(); ctx.arc(w * 0.5, h / 2, w * 0.45, -0.8, 0.8); ctx.stroke()
+                            }
+                        }
+                    }
+                    Label {
+                        id: volumeText
+                        Accessible.ignored: true
+                        anchors.left: speaker.right
+                        anchors.leftMargin: 3
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Math.round(Math.max(0, Math.min(100, Engine.afGain)))
+                        color: speaker.muted ? Theme.transmit : info.rxColor
+                        font.pixelSize: Math.round(info.fontPx * 0.8)
+                        font.bold: true
+                    }
+                    MouseArea { anchors.fill: parent; onClicked: volumePopup.open() }
+                }
+                // Tuning lock: tap to lock; flashes when a tune is refused.
+                Item {
+                    visible: info.showControls
+                    implicitWidth: info.singleLine ? Math.max(info.iconW, lockIcon.width + 12)
+                                                   : Math.max(info.rowH * 0.9, lockIcon.width + 12)
+                    implicitHeight: info.rowH
+                    Accessible.role: Accessible.Button
+                    Accessible.name: Engine.locked ? qsTr("Tuning lock, on") : qsTr("Tuning lock, off")
+                    Accessible.ignored: info.measureOnly
+                    Accessible.onPressAction: Engine.locked = !Engine.locked
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 6
+                        color: Theme.warning
+                        opacity: 0
+                        NumberAnimation on opacity { id: lockFlashAnim; from: 0.8; to: 0; duration: 500; running: false }
+                    }
+                    Canvas {
+                        id: lockIcon
+                        anchors.centerIn: parent
+                        width: Math.round(info.fontPx * 1.0)
+                        height: Math.round(info.fontPx * 1.25)
+                        property bool locked: Engine.locked
+                        onLockedChanged: requestPaint()
+                        onPaint: {
+                            const ctx = getContext("2d")
+                            ctx.reset()
+                            const w = width, h = height
+                            const col = locked ? Theme.warning : info.rxColor
+                            ctx.strokeStyle = col
+                            ctx.fillStyle = col
+                            const lw = Math.max(1.5, w * 0.13)
+                            ctx.lineWidth = lw
+                            const bodyTop = h * 0.48
+                            if (locked) {
+                                ctx.fillRect(0, bodyTop, w, h - bodyTop)
+                            } else {
+                                ctx.strokeRect(lw / 2, bodyTop, w - lw, h - bodyTop - lw / 2)
+                            }
+                            // Shackle: closed over the body, or swung open.
+                            const r = w * 0.3
+                            const cx = locked ? w / 2 : w * 0.72
+                            ctx.beginPath()
+                            ctx.moveTo(cx - r, locked ? bodyTop : h * 0.36)
+                            ctx.lineTo(cx - r, h * 0.3)
+                            ctx.arc(cx, h * 0.3, r, Math.PI, 0, false)
+                            ctx.lineTo(cx + r, bodyTop)
+                            ctx.stroke()
+                        }
+                    }
+                    MouseArea { anchors.fill: parent; onClicked: Engine.locked = !Engine.locked }
+                    Connections {
+                        target: Engine
+                        function onTuneBlocked() { lockFlashAnim.restart() }
+                    }
+                }
+                // The radio's quick record and playback (SmartSDR's REC / PLAY):
+                // a dot that records the slice's receive audio (red while it
+                // does), and a triangle that plays it back (lit once there is a
+                // recording); played while transmitting, it goes on the air.
+                Item {
+                    objectName: "recordHit"
+                    Accessible.ignored: info.measureOnly
+                    visible: info.showControls
+                    implicitWidth: info.singleLine ? Math.max(info.iconW, recIcon.width + 12) : recIcon.width + 16
+                    implicitHeight: info.rowH
+                    Accessible.role: Accessible.Button
+                    Accessible.name: Engine.recordOn ? qsTr("Stop recording") : qsTr("Record")
+                    Accessible.onPressAction: Engine.toggleRecord()
+                    Canvas {
+                        id: recIcon
+                        anchors.centerIn: parent
+                        width: Math.round(info.fontPx * 0.9)
+                        height: width
+                        property bool on: Engine.recordOn
+                        property color col: on ? Theme.transmit : info.rxColor
+                        onColChanged: requestPaint()
+                        onPaint: {
+                            const ctx = getContext("2d")
+                            ctx.reset()
+                            const lw = Math.max(1.5, width * 0.13)
+                            ctx.beginPath()
+                            ctx.arc(width / 2, height / 2, width / 2 - lw / 2, 0, Math.PI * 2)
+                            if (on) {
+                                ctx.fillStyle = col
+                                ctx.fill()
+                            } else {
+                                ctx.strokeStyle = col
+                                ctx.lineWidth = lw
+                                ctx.stroke()
+                            }
+                        }
+                        SequentialAnimation on opacity {
+                            running: recIcon.on
+                            loops: Animation.Infinite
+                            onRunningChanged: if (!running) recIcon.opacity = 1
+                            NumberAnimation { to: 0.35; duration: 600 }
+                            NumberAnimation { to: 1; duration: 600 }
+                        }
+                    }
+                    MouseArea { anchors.fill: parent; onClicked: Engine.toggleRecord() }
+                }
+                Item {
+                    objectName: "playHit"
+                    Accessible.ignored: info.measureOnly
+                    visible: info.showControls
+                    implicitWidth: info.singleLine ? Math.max(info.iconW, playIcon.width + 12) : playIcon.width + 16
+                    implicitHeight: info.rowH
+                    Accessible.role: Accessible.Button
+                    Accessible.name: Engine.playOn ? qsTr("Stop playback") : qsTr("Play the recording")
+                    Accessible.onPressAction: Engine.togglePlay()
+                    Canvas {
+                        id: playIcon
+                        anchors.centerIn: parent
+                        width: Math.round(info.fontPx * 0.9)
+                        height: width
+                        property bool on: Engine.playOn
+                        property color col: on ? Theme.accent : Engine.playAvailable ? info.rxColor : info.dim
+                        onColChanged: requestPaint()
+                        onOnChanged: requestPaint()
+                        onPaint: {
+                            const ctx = getContext("2d")
+                            ctx.reset()
+                            const lw = Math.max(1.5, width * 0.13)
+                            ctx.beginPath()
+                            ctx.moveTo(lw, lw)
+                            ctx.lineTo(width - lw / 2, height / 2)
+                            ctx.lineTo(lw, height - lw)
+                            ctx.closePath()
+                            ctx.lineJoin = "round"
+                            if (on) {
+                                ctx.fillStyle = col
+                                ctx.fill()
+                            } else {
+                                ctx.strokeStyle = col
+                                ctx.lineWidth = lw
+                                ctx.stroke()
+                            }
+                        }
+                    }
+                    MouseArea { anchors.fill: parent; onClicked: Engine.togglePlay() }
+                }
+            }
+            // TUNE, ATU and MEM at the row's end (265), where the page asks
+            // for them (a tablet's or a Mac's Classic; a phone gives them
+            // its third top row's end).
+            Item {
+                id: tuneSlot
+                visible: info.showTune
+                implicitWidth: tuneGroup.implicitWidth + (info.singleLine ? 6 : 12)
+                implicitHeight: info.rowH
+                TuneGroup {
+                    id: tuneGroup
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    fontScale: info.fontScale * 1.15
+                    chipHeight: Math.round(info.rowH * 0.8)
+                }
             }
         }
     }

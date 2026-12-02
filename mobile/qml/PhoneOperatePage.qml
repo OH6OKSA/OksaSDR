@@ -308,16 +308,23 @@ Page {
                     StepButton { id: flowStep; anchors.verticalCenter: parent.verticalCenter; fontSize: 13; heightScale: 0.91 }
                 }
                 Repeater {
-                    // The slice's groups, each its own piece: the slice and
-                    // TX, antennas / width / AGC, speaker / lock / record,
-                    // then SPLIT and the DSP flags.
-                    model: ["identity", "core", "controls", "options"]
+                    // The slice's groups, each its own piece, in Classic's
+                    // order on every device (272): antennas / width / AGC,
+                    // SPLIT and the DSP flags, the slice and TX, speaker /
+                    // lock / record / play, then TUNE, ATU and MEM (265).
+                    model: ["core", "options", "identity", "controls", "tune"]
                     delegate: Item {
                         required property string modelData
-                        width: flowInfo.implicitWidth + headerFlow.gap
+                        width: (modelData === "tune" ? flowTune.implicitWidth : flowInfo.implicitWidth) + headerFlow.gap
                         height: headerFlow.lineH
+                        TuneGroup {
+                            id: flowTune
+                            visible: modelData === "tune"
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
                         InfoPanel {
                             id: flowInfo
+                            visible: modelData !== "tune"
                             anchors.verticalCenter: parent.verticalCenter
                             singleLine: true
                             rowScale: 0.91

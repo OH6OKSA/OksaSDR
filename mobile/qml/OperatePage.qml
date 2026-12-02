@@ -19,12 +19,12 @@ Page {
     readonly property bool canvasOn: ws.canvas && !measuringClassic && (ws.revision, ws.hasArrangement(orientation))
     readonly property bool canvasControls: canvasOn && blockControls.shown
     readonly property var blockTitles: ({
-        frequency: qsTr("Frequency"), mode: qsTr("Mode"), stepsize: qsTr("Step size"), info: qsTr("Info line"), bands: qsTr("Bands"),
+        frequency: qsTr("Frequency"), mode: qsTr("Mode"), stepsize: qsTr("Step size"), info: qsTr("Antennas and AGC"), bands: qsTr("Bands"),
         slices: qsTr("Slices"), meter1: qsTr("Meter 1"), meter2: qsTr("Meter 2"),
         display: qsTr("Display"), steps: qsTr("Steps"),
         controls: qsTr("Controls"), macros: qsTr("Macros"), ptt: qsTr("PTT"),
-        zoom: qsTr("Zoom − +"), band: qsTr("Band button"), bs: qsTr("B/S"), addslice: qsTr("+ Slice"), addpan: qsTr("+ Pan"),
-        infoicons: qsTr("Speaker and icons"), infoflags: qsTr("SPLIT and DSP")
+        zoom: qsTr("Zoom − +"), tune: qsTr("TUNE, ATU, MEM"), band: qsTr("Band button"), bs: qsTr("B/S"), addslice: qsTr("+ Slice"), addpan: qsTr("+ Pan"),
+        infoicons: qsTr("Slice and icons"), infoflags: qsTr("SPLIT and DSP")
     })
     readonly property var closedBlocks: {
         const out = []
@@ -109,12 +109,14 @@ Page {
         enabled: false
         InfoPanel {
             id: infoProbe
+            showTune: true
             objectName: "infoProbe"
             measureOnly: true
             showStep: false
         }
         InfoPanel {
             id: infoProbe70
+            showTune: true
             objectName: "infoProbe70"
             measureOnly: true
             showStep: false
@@ -122,6 +124,7 @@ Page {
         }
         InfoPanel {
             id: infoProbeFit
+            showTune: true
             objectName: "infoProbeFit"
             measureOnly: true
             showStep: false
@@ -589,13 +592,12 @@ Page {
         // kept inside what Classic shows (its line may be clipped).
         const ip = page.infoUnder ? infoUnderPanel : infoBeside
         const whole = classicRect(ip)
-        const main = classicRect(ip.mainRowItem)
-        const ctl = classicRect(ip.controlsItem)
-        const opt = classicRect(ip.optionsItem)
-        if (whole && main && ctl) {
-            add("info", clipRect({ x: main.x, y: main.y, w: ctl.x - main.x, h: main.h }, whole))
-            add("infoicons", clipRect({ x: ctl.x, y: main.y, w: main.x + main.w - ctl.x, h: main.h }, whole))
-            add("infoflags", opt ? clipRect(opt, whole) : null)
+        const core = classicRect(ip.coreItem)
+        if (whole && core) {
+            add("info", clipRect(core, whole))
+            add("infoflags", clipRect(classicRect(ip.optionsItem), whole))
+            add("infoicons", clipRect(classicRect(ip.iconsItem), whole))
+            add("tune", clipRect(classicRect(ip.tuneItem), whole))
         } else {
             add("info", whole)
         }
@@ -724,6 +726,7 @@ Page {
                 // two (rounding): a row wider than the column widened the page.
                 InfoPanel {
                     id: infoBeside
+                    showTune: true
                     visible: !page.infoUnder
                     showStep: false
                     fontScale: page.infoScale
@@ -737,6 +740,7 @@ Page {
             // out of room.
             InfoPanel {
                 id: infoUnderPanel
+                showTune: true
                 visible: page.infoUnder
                 showStep: false
                 singleLine: true
@@ -978,11 +982,13 @@ Page {
             minW: 160
             minH: 30
             fits: (w, h) => infoBlock.fits(w, h)
-            // The slice, antennas, filter width and AGC; the speaker and
-            // icons and SPLIT / DSP are blocks of their own (roadmap 268).
+            // The antennas, filter width and AGC; SPLIT / DSP, the slice
+            // with its icons and the tune buttons are blocks of their own,
+            // as Classic's info line groups them (268, 272).
             InfoBlock {
                 id: infoBlock
                 anchors.fill: parent
+                showIdentity: false
                 showControls: false
                 showOptions: false
             }
@@ -998,9 +1004,23 @@ Page {
             InfoBlock {
                 id: infoIconsBlock
                 anchors.fill: parent
-                showIdentity: false
                 showCore: false
                 showOptions: false
+            }
+        }
+        // TUNE, ATU and MEM as one block (265): moved together.
+        CanvasBlock {
+            id: blockTune
+            block: "tune"
+            canvas: canvasArea
+            title: page.blockTitles.tune
+            minW: 90
+            minH: 26
+            TuneGroup {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                chipHeight: Math.max(22, Math.min(parent.height, Theme.touchTarget))
+                fontScale: Math.max(0.8, Math.min(1.6, parent.height / (Theme.touchTarget * 0.6)))
             }
         }
         CanvasBlock {
@@ -1311,31 +1331,37 @@ Page {
         if (!canvasOn || canvasArea.width <= 0 || canvasArea.height <= 0) return
         const old = canvasArea.itemFor("info")
         if (!old || canvasArea.itemFor("infoicons") || canvasArea.itemFor("infoflags")) return
-        const mr = infoProbe.mainRowItem
-        const cs = infoProbe.controlsItem
-        const orow = infoProbe.optionsItem
         const pw = infoProbe.implicitWidth
         const ph = infoProbe.implicitHeight
-        if (!mr || !cs || !orow || !(pw > 0) || !(ph > 0) || !(mr.width > 0)) return
+        if (!(pw > 0) || !(ph > 0) || !infoProbe.coreItem) return
         const cw = canvasArea.width
         const ch = canvasArea.height
-        const ctlX = cs.mapToItem(mr, 0, 0).x
         const parts = []
         if (old.h * ch >= ph * 0.8) {
+            // Two rows as Classic draws them now: each part where it lies
+            // in Classic's line, scaled into the old block.
             const sc = Math.min(1, old.w * cw * 0.97 / pw, old.h * ch / ph)
-            const rowH = old.h / 2
-            const a = Math.min(old.w, ctlX * sc / cw)
-            const b = Math.min(old.w, mr.width * sc / cw)
-            parts.push({ block: "info", x: old.x, y: old.y, w: a, h: rowH })
-            parts.push({ block: "infoicons", x: old.x + a, y: old.y, w: Math.max(0, b - a), h: rowH })
-            parts.push({ block: "infoflags", x: old.x, y: old.y + rowH, w: Math.min(old.w, Math.max(orow.width * sc / cw, old.w * 0.5)), h: rowH })
+            const at = (block, it) => {
+                if (!it || !it.visible || !(it.width > 0)) return
+                const q = it.mapToItem(infoProbe, 0, 0)
+                parts.push({ block: block, x: old.x + q.x * sc / cw, y: old.y + q.y * sc / ch,
+                             w: Math.max(4 / cw, it.width * sc / cw), h: Math.max(4 / ch, it.height * sc / ch) })
+            }
+            at("info", infoProbe.coreItem)
+            at("infoflags", infoProbe.optionsItem)
+            at("infoicons", infoProbe.iconsItem)
+            at("tune", infoProbe.tuneItem)
         } else {
-            const total = mr.width + orow.width
-            const a = old.w * ctlX / total
-            const b = old.w * (mr.width - ctlX) / total
-            parts.push({ block: "info", x: old.x, y: old.y, w: a, h: old.h })
-            parts.push({ block: "infoicons", x: old.x + a, y: old.y, w: b, h: old.h })
-            parts.push({ block: "infoflags", x: old.x + a + b, y: old.y, w: old.w - a - b, h: old.h })
+            // One line: the parts side by side in the line's order.
+            const ws = [infoProbe.coreItem, infoProbe.optionsItem, infoProbe.iconsItem, infoProbe.tuneItem].map(it => it && it.visible ? it.width : 0)
+            const total = ws.reduce((a, b) => a + b, 0)
+            if (!(total > 0)) return
+            let x = old.x
+            ;["info", "infoflags", "infoicons", "tune"].forEach((block, k) => {
+                const w = old.w * ws[k] / total
+                if (w > 0) parts.push({ block: block, x: x, y: old.y, w: w, h: old.h })
+                x += w
+            })
         }
         page.ws.splitBlock(page.orientation, "info", parts)
     }

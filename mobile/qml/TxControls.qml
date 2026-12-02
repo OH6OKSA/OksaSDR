@@ -121,51 +121,10 @@ ColumnLayout {
         }
     }
 
-    // ---- Tune and ATU (both transmit; routed like PTT) ----
-    RowLayout {
-        Layout.fillWidth: true
-        AppButton {
-            id: tuneButton
-            objectName: "txTune"
-            text: Engine.tuning ? qsTr("TUNE ●") : Engine.txLocked ? qsTr("TUNE · SB") : qsTr("TUNE")
-            // The dot and "SB" in words, as PttButton says them.
-            Accessible.name: Engine.tuning ? qsTr("Tune, transmitting") : Engine.txLocked ? qsTr("Tune, transmit locked, standby") : qsTr("Tune")
-            // Roadmap 229: arming the lock is on a hold only.
-            Accessible.description: Engine.txLocked && !Engine.tuning ? qsTr("hold for a second to arm transmit") : ""
-            enabled: Engine.tuneAvailable || Engine.tuning
-            Layout.fillWidth: true
-            focusPolicy: Qt.NoFocus
-            // Transmit lock in standby: held for a second, it arms (a held
-            // press skips clicked, so unlocked it acts as a tap).
-            onPressAndHold: Engine.txLocked ? Engine.armTransmit() : Engine.toggleTune()
-            background: Rectangle {
-                implicitHeight: Theme.touchTarget
-                radius: Theme.radius
-                color: Engine.tuning ? Theme.transmit : tuneButton.down ? Theme.buttonFaceDown : Theme.buttonFace
-                opacity: tuneButton.enabled ? 1.0 : 0.5
-            }
-            onClicked: Engine.toggleTune()
-        }
-        AppButton {
-            text: Engine.atuTuned ? qsTr("ATU ✓") : qsTr("ATU")
-            Accessible.name: Engine.atuTuned ? qsTr("ATU, tuned") : qsTr("ATU")
-            visible: Engine.hasTuner
-            enabled: Engine.tuneAvailable
-            Layout.fillWidth: true
-            focusPolicy: Qt.NoFocus
-            onClicked: Engine.atuPressed()
-        }
-        AppButton {
-            text: qsTr("MEM")
-            visible: Engine.hasTunerMemories
-            checked: Engine.atuMemories
-            Layout.preferredWidth: 56
-            leftPadding: 2
-            rightPadding: 2
-            focusPolicy: Qt.NoFocus
-            onClicked: Engine.atuMemories = !Engine.atuMemories
-        }
-    }
+    // ---- Tune and ATU ----
+    // TUNE, ATU and MEM are on the main page now (265: the top's slice row
+    // on every device, a block in own layouts); here their state and the
+    // tune power.
     Label {
         visible: Engine.hasTuner && Engine.atuStatusText.length > 0
         text: qsTr("ATU: %1").arg(Engine.atuStatusText)
