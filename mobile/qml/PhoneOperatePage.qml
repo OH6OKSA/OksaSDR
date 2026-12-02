@@ -245,7 +245,8 @@ Page {
                 Layout.fillWidth: true
                 Layout.topMargin: -Theme.spacing / 2
             }
-            // Row 3: the slice letter and TX, speaker, lock, record and play.
+            // Row 3: the slice letter and TX, speaker, lock, record and play,
+            // then TUNE, ATU and MEM at the row's end (265).
             RowLayout {
                 visible: !page.landscape && !page.flowHeader
                 Layout.fillWidth: true
@@ -258,8 +259,14 @@ Page {
                     singleLine: true
                     rowScale: 0.66
                     fontScale: page.designScale
+                    // The icons' slots a little narrower, so the tune
+                    // buttons fit on a 343 pt phone at 115 % text.
+                    iconW: Math.round(Theme.touchTarget * 0.66 * page.designScale)
                 }
                 Item { Layout.fillWidth: true }
+                TuneGroup {
+                    fontScale: page.designScale
+                }
             }
             Flow {
                 id: headerFlow

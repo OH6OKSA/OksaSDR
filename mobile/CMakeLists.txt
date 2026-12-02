@@ -235,6 +235,7 @@ qt_add_qml_module(aether-mobile
         qml/StepSizeBlock.qml
         qml/ModeBlock.qml
         qml/InfoBlock.qml
+        qml/TuneGroup.qml
         qml/ButtonGridBlock.qml
         qml/SliceChip.qml
         qml/SlicesBlock.qml
