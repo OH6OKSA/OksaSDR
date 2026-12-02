@@ -20,6 +20,7 @@
 
 #include <QAccessible>
 #include <QLoggingCategory>
+#include <QPointer>
 #include <QQuickWindow>
 #include <QTimer>
 
@@ -157,10 +158,13 @@ void MobileEngine::followPopups(QQuickItem* overlay)
                 }
                 // The order they opened in, for Esc (closeTopPopup).
                 m_shownPopups.removeAll(popup);
+                m_popupItems.insert(popup, item);
                 if (!item->isVisible()) {
+                    confineScreenReader();
                     return;
                 }
                 m_shownPopups.append(popup);
+                confineScreenReader();
                 const QVariant follows = popup->property("screenReaderFollows");
                 if (!(follows.isValid() ? follows.toBool() : popup->property("modal").toBool())) {
                     return;
@@ -175,6 +179,62 @@ void MobileEngine::followPopups(QQuickItem* overlay)
     };
     watchChildren();
     connect(overlay, &QQuickItem::childrenChanged, this, watchChildren);
+}
+
+// The screen reader stays inside what is open (roadmap 226; Justin Mann
+// AI5OS, issue #9: with the band chooser open VoiceOver still read and
+// operated the page under it, the chooser's own buttons last). While a
+// followed popup is open (modal, or screenReaderFollows), every other
+// accessible element of the window -- the page, and a drawer or dialog
+// under it -- is made ignored, so only the top popup's content is read and
+// swiped through; they come back when it closes, the next one down then
+// being the top. Only elements that were not ignored are touched and only
+// they are given back (the app's ignored bindings are constants). Done only
+// while a screen reader runs: nothing changes for anyone else.
+void MobileEngine::confineScreenReader()
+{
+    for (const QPointer<QObject>& attached : std::as_const(m_readerHidden)) {
+        if (attached) {
+            attached->setProperty("ignored", false);
+        }
+    }
+    m_readerHidden.clear();
+    if (!QAccessible::isActive()) {
+        return;
+    }
+    QQuickItem* top = nullptr;
+    for (qsizetype i = m_shownPopups.size() - 1; i >= 0 && !top; --i) {
+        QObject* popup = m_shownPopups.at(i);
+        if (!popup || !popup->property("visible").toBool()) {
+            continue;
+        }
+        const QVariant follows = popup->property("screenReaderFollows");
+        if (!(follows.isValid() ? follows.toBool() : popup->property("modal").toBool())) {
+            continue;
+        }
+        top = m_popupItems.value(popup);
+    }
+    if (!top || !top->window()) {
+        return;
+    }
+    std::function<void(QQuickItem*)> hide = [&](QQuickItem* item) {
+        if (item == top) {
+            return;
+        }
+        for (QObject* child : item->children()) {
+            if (child->inherits("QQuickAccessibleAttached") && !child->property("ignored").toBool()) {
+                child->setProperty("ignored", true);
+                m_readerHidden.append(child);
+                break;
+            }
+        }
+        for (QQuickItem* child : item->childItems()) {
+            hide(child);
+        }
+    };
+    hide(top->window()->contentItem());
+    qCInfo(lcMobile).noquote() << "screen reader: kept inside" << top->parent()->metaObject()->className()
+                               << top->parent()->objectName() << "(" << m_readerHidden.size() << "elements behind it left out)";
 }
 
 // Esc closes what was opened last. The page keeps the keyboard while a
