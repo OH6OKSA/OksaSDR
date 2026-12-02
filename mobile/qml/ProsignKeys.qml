@@ -4,7 +4,9 @@ import QtQuick.Layouts
 
 // Roadmap 255 (b), Ian Gilchrist VK1HF: the prosigns as keys, so they need
 // not be remembered. The radio's keyer sends each from one character
-// (= BT, + AR, ( KN, & BK, $ SK). With live typing on, a key sends its
+// (= BT, + AR, ( KN, & BK, > SK). SK is > since early 2025: FlexRadio
+// moved CWX to the WinKeyer table, where $ is SX (...-..-, heard as V U:
+// Ian on the air, beta 127) and > is SK (...-.-). With live typing on, a key sends its
 // prosign at once; otherwise its character goes into the text at the
 // cursor. The keys keep the text field's focus and keyboard.
 RowLayout {
@@ -14,7 +16,7 @@ RowLayout {
     spacing: Theme.spacing / 2
     Repeater {
         model: [{ name: "BT", ch: "=" }, { name: "AR", ch: "+" }, { name: "KN", ch: "(" },
-                { name: "BK", ch: "&" }, { name: "SK", ch: "$" }]
+                { name: "BK", ch: "&" }, { name: "SK", ch: ">" }]
         delegate: AppButton {
             required property var modelData
             objectName: "prosign_" + modelData.name
