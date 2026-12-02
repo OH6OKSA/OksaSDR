@@ -369,7 +369,7 @@ void ShotPlan::logLayout()
             }
             if (type == QLatin1String("OperatePage") || type == QLatin1String("PhoneOperatePage")) {
                 QStringList props;
-                for (const char* name : {"landscape", "flowHeader", "infoUnder", "infoScale", "controlsFull"}) {
+                for (const char* name : {"landscape", "infoBeside", "infoUnder", "infoScale", "controlsFull"}) {
                     const QVariant v = o->property(name);
                     if (v.isValid()) {
                         props << QStringLiteral("%1=%2").arg(QLatin1String(name),
