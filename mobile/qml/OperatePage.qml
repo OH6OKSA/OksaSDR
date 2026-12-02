@@ -1216,6 +1216,32 @@ Page {
         maxWidth: Math.min(page.canvasOn ? canvasArea.width : page.leftWidth, 720)
     }
 
+    // A text field in the controls drawer or the macros panel that lets go
+    // (a press beside it, Done, Return) leaves the keys with the drawer's
+    // own focus scope (the Log tab's Loader), not with the page: Space was
+    // no PTT until a control of the page was pressed (the user's iPad with
+    // a Magic Keyboard, build 226). Whatever in them takes the keys and is
+    // no text field gives them back to the page; a field, a dialog or a
+    // list opened from them is in a popup of its own and keeps them.
+    Connections {
+        target: page.Window.window
+        function onActiveFocusItemChanged() { Qt.callLater(page.keysBackFromDrawers) }
+    }
+    function keysBackFromDrawers() {
+        const w = page.Window.window
+        if (!w || page.leaving || page.activeFocus)
+            return
+        const f = w.activeFocusItem
+        if (!f || f.cursorRectangle !== undefined)
+            return
+        for (let p = f; p; p = p.parent) {
+            if (p === controlsDrawer.contentItem || p === macrosPanel.contentItem) {
+                page.forceActiveFocus()
+                return
+            }
+        }
+    }
+
     // With the panel hidden, controls slide in from the right over the
     // waterfall (no dimming; tap outside or swipe back to close). Edge swipes
     // do not open it, so a PTT press near the edge never becomes a drag.

@@ -885,6 +885,15 @@ MobileEngine::MobileEngine(QObject* parent)
     });
     m_repeatTimer.setSingleShot(true);
     connect(&m_repeatTimer, &QTimer::timeout, this, &MobileEngine::fireMacroRepeat);
+    m_repeatUnkeyFallback.setSingleShot(true);
+    m_repeatUnkeyFallback.setInterval(5000);
+    connect(&m_repeatUnkeyFallback, &QTimer::timeout, this, [this] {
+        if (m_repeatAwaitUnkey) {
+            m_repeatAwaitUnkey = false;
+            qCInfo(lcMobile) << "macro repeat: no unkey reported 5 s after the CW text left the queue; the gap starts now";
+            scheduleMacroRepeat();
+        }
+    });
     setupDxCluster();
     setupFreeDv();
     setupAgcAuto();
@@ -4925,6 +4934,8 @@ void MobileEngine::cancelMacroRepeat(const QString& reason)
     }
     qCInfo(lcMobile).noquote() << QStringLiteral("macro repeat of %1 ended: %2").arg(macroRepeatSlot(), reason);
     m_repeatTimer.stop();
+    m_repeatAwaitUnkey = false;
+    m_repeatUnkeyFallback.stop();
     m_repeatKind.clear();
     m_repeatIndex = -1;
     m_repeatDueAt = 0;
@@ -6985,10 +6996,26 @@ void MobileEngine::wireCw()
             cancelMacroRepeat(QStringLiteral("CW text cleared"));
         }
     });
-    // A repeating CW memory's text drained from the radio's keyer: the gap
-    // starts (queue=0 can also come by itself, so only after our send).
+    // A repeating CW memory's text drained from the radio's keyer (queue=0
+    // can also come by itself, so only after our send). The radio is still
+    // keyed then: its last character and the break-in delay follow, so the
+    // gap is timed from the unkey, as Ian Gilchrist VK1HF's own build did
+    // (roadmap 176): a long memory had a gap shorter than set by that much.
     connect(&rm.cwxModel(), &CwxModel::queueEmpty, this, [this] {
         if (m_repeatSending && m_repeatKind == QLatin1String("cw")) {
+            if (m_session.radioModel().isRadioTransmitting()) {
+                m_repeatAwaitUnkey = true;
+                m_repeatUnkeyFallback.start();
+            } else {
+                scheduleMacroRepeat();
+            }
+        }
+    });
+    connect(&rm, &RadioModel::radioTransmittingChanged, this, [this](bool transmitting) {
+        if (!transmitting && m_repeatAwaitUnkey) {
+            m_repeatAwaitUnkey = false;
+            m_repeatUnkeyFallback.stop();
+            qCInfo(lcMobile) << "macro repeat: the radio unkeyed after the CW memory; the gap starts";
             scheduleMacroRepeat();
         }
     });

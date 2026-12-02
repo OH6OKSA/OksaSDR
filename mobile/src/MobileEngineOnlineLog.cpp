@@ -107,7 +107,9 @@ void MobileEngine::onlineLogCheck()
         const QString body = QString::fromUtf8(reply->readAll());
         if (reply->error() != QNetworkReply::NoError) {
             m_onlineLogStatusKind = QStringLiteral("failed");
-            m_onlineLogStatus = tr("No answer from the logbook: %1").arg(reply->errorString());
+            // Qt's error text can name the address, which holds the API key here:
+            // the key comes out of it (the line is shown and logged).
+            m_onlineLogStatus = tr("No answer from the logbook: %1").arg(reply->errorString().replace(m_onlineLogKey, QStringLiteral("…")));
         } else if (!body.contains(QLatin1String("<status>Valid</status>"), Qt::CaseInsensitive)) {
             m_onlineLogStatusKind = QStringLiteral("failed");
             m_onlineLogStatus = tr("The logbook does not accept this API key.");
@@ -118,7 +120,9 @@ void MobileEngine::onlineLogCheck()
             } else {
                 m_onlineLogStatusKind = QStringLiteral("ok");
                 m_onlineLogStatus = tr("Key accepted: each QSO goes to the logbook too.");
-                onlineLogFlush();
+                // The station ID next, before anything is sent: a wrong one
+                // is refused only at the first QSO otherwise.
+                onlineLogCheckStation();
             }
             // Reading needs no write right. A cache from another address is
             // read again from the start.
@@ -128,6 +132,61 @@ void MobileEngine::onlineLogCheck()
             }
         }
         qCInfo(lcMobile).noquote() << "online log:" << m_onlineLogStatus;
+        emit onlineLogChanged();
+    });
+}
+
+// Roadmap 250 (a), Ranjith's log of 2026-11-29: the key checked Valid with
+// rw rights and every QSO then came back 401, because the Station ID was not
+// one of the key owner's stations (Wavelog answers 401 for that too). Both
+// Wavelog and Cloudlog list the key's stations at /api/station_info/<key>;
+// the saved ID is looked up there, and the stations are named when it is
+// not one of them. A logbook without that call (or any other answer) leaves
+// the check to the first QSO, as before.
+void MobileEngine::onlineLogCheckStation()
+{
+    QNetworkRequest req(QUrl(onlineLogBase() + QStringLiteral("/api/station_info/") + m_onlineLogKey));
+    req.setTransferTimeout(15000);
+    QNetworkReply* reply = m_onlineLogNet->get(req);
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        reply->deleteLater();
+        const QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
+        const QString wanted = AppSettings::instance().value(QStringLiteral("MobileOnlineLogStation"), QStringLiteral("1")).toString().trimmed();
+        if (reply->error() != QNetworkReply::NoError || !doc.isArray()) {
+            // The HTTP status only: Qt's error text names the address, and
+            // the API key is part of it here.
+            qCInfo(lcMobile).noquote() << "online log: the station list not read (HTTP"
+                                       << reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()
+                                       << "): the first QSO tells";
+            onlineLogFlush();
+            return;
+        }
+        QStringList stations;
+        QString found;
+        for (const QJsonValue& v : doc.array()) {
+            const QJsonObject s = v.toObject();
+            const QString id = s.value(QStringLiteral("station_id")).toVariant().toString();
+            const QString name = s.value(QStringLiteral("station_profile_name")).toString();
+            const QString call = s.value(QStringLiteral("station_callsign")).toString();
+            const QString label = call.isEmpty() || call == name ? name : QStringLiteral("%1, %2").arg(name, call);
+            stations << QStringLiteral("%1 (%2)").arg(id, label);
+            if (id == wanted) {
+                found = label;
+            }
+        }
+        if (!found.isEmpty()) {
+            m_onlineLogStatusKind = QStringLiteral("ok");
+            m_onlineLogStatus = tr("Key accepted: each QSO goes to the logbook too, station %1 (%2).").arg(wanted, found);
+            qCInfo(lcMobile).noquote() << "online log:" << m_onlineLogStatus;
+            emit onlineLogChanged();
+            onlineLogFlush();
+            return;
+        }
+        m_onlineLogStatusKind = QStringLiteral("failed");
+        m_onlineLogStatus = stations.isEmpty()
+            ? tr("The logbook has no station for this API key: make a station location there first.")
+            : tr("Station ID %1 is not one of this key's stations. Its stations: %2.").arg(wanted.isEmpty() ? QStringLiteral("–") : wanted, stations.join(QStringLiteral(", ")));
+        qCWarning(lcMobile).noquote() << "online log:" << m_onlineLogStatus;
         emit onlineLogChanged();
     });
 }
@@ -251,8 +310,25 @@ void MobileEngine::onlineLogFlush()
         } else if (http == 401 || http == 403) {
             // The key: nothing is dropped, the queue waits for a good one.
             m_onlineLogStatusKind = QStringLiteral("failed");
-            // Wavelog answers 401 for a wrong station ID too.
-            m_onlineLogStatus = tr("The logbook refused the API key or the station ID: %1 QSO(s) wait").arg(m_onlineLogPending.size());
+            // Wavelog answers 401 for a wrong station ID too, and says which
+            // in the answer's "reason" (roadmap 250 a: "missing or wrong api
+            // key", "API key does not have write permissions", "station id
+            // does not belong to the API key owner."): said in its words,
+            // with the setting to look at.
+            const QString reason = answer.value(QStringLiteral("reason")).toString().trimmed();
+            QString look;
+            if (reason.contains(QLatin1String("station"), Qt::CaseInsensitive)) {
+                look = tr("check the Station ID");
+            } else if (reason.contains(QLatin1String("write"), Qt::CaseInsensitive)) {
+                look = tr("make a read & write key");
+            } else if (reason.contains(QLatin1String("key"), Qt::CaseInsensitive)) {
+                look = tr("check the API key");
+            }
+            m_onlineLogStatus = reason.isEmpty()
+                ? tr("The logbook refused the API key or the station ID: %1 QSO(s) wait").arg(m_onlineLogPending.size())
+                : look.isEmpty()
+                ? tr("The logbook refused the QSO: \"%1\". %2 QSO(s) wait").arg(reason).arg(m_onlineLogPending.size())
+                : tr("The logbook refused the QSO: \"%1\" (%2). %3 QSO(s) wait").arg(reason, look).arg(m_onlineLogPending.size());
             qCWarning(lcMobile).noquote() << "online log:" << m_onlineLogStatus;
         } else if (reply->error() == QNetworkReply::NoError || http == 400) {
             // This record refused (a bad or duplicate QSO): out of the
@@ -345,7 +421,7 @@ void MobileEngine::onlineLogFetch(bool full)
         const int http = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
         if (reply->error() != QNetworkReply::NoError && http == 0) {
-            onlineLogFetchDone(fetch, tr("Logbook not reached (%1).").arg(reply->errorString()));
+            onlineLogFetchDone(fetch, tr("Logbook not reached (%1).").arg(reply->errorString().replace(m_onlineLogKey, QStringLiteral("…"))));
             return;
         }
         if (http == 401 || http == 403) {

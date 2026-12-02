@@ -85,7 +85,10 @@ these services:
   and shown publicly there, as FreeDV does.
 - **Wavelog or Cloudlog**, only if you enter your logbook's address and API
   key in Radio Setup › Logging: each QSO you log is sent to that logbook (your own
-  server, or the one you use) with its ADIF fields. QSOs that could not be
+  server, or the one you use) with its ADIF fields. When you save, the app
+  checks the key and reads the key's station locations from that logbook
+  (their number, name and callsign) to check the station ID; they are only
+  shown in Radio Setup and not kept. QSOs that could not be
   sent wait on the device until they can. With *Worked before from the
   logbook* on, the app also reads your QSOs back from that Wavelog
   logbook (its station locations and each QSO's call, band, mode, date,

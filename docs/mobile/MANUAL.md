@@ -1527,7 +1527,9 @@ the value types it); SPLIT again (or XIT off there) ends it.
 
   **Repeat** (voice keyer and CW memories; thanks Robin Bishop): with the
   switch on, the slot you tap next is sent again after each send, the gap
-  set with − / + (2-60 s, 5 s at first, remembered), until PTT, KEY or the
+  set with − / + (2-60 s, 5 s at first, remembered; for a CW memory timed
+  from the moment the radio stops transmitting, after its break-in delay,
+  since build 227, thanks Ian Gilchrist VK1HF), until PTT, KEY or the
   paddles, **Stop**, any key on a keyboard, typed CW text or another slot
   (which then repeats instead). While it repeats the panel's title says
   which and when (*F2 again in 4 s*), the slot has an amber frame, and the
@@ -2039,8 +2041,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   **API key** (Wavelog: *API* › *Legacy API Keys (API v1)*, starting
   `wl…`; Cloudlog: *API Keys*) and the **station ID** (the number of your
   station location there), *Save* checks the key and says whether the
-  logbook accepted it; from then on every QSO you log, by hand or from FT8 /
-  FT4, also goes to the logbook. QSOs that cannot be sent (offline, server
+  logbook accepted it, and (since build 227) whether the station ID is one
+  of the key's stations: the line names it (*station 3 (Home, OH6OKSA)*),
+  or lists the key's stations when it is not one of them; from then on every
+  QSO you log, by hand or from FT8 / FT4, also goes to the logbook. A QSO
+  the logbook refuses shows the logbook's own reason with the setting to
+  look at (*"station id does not belong to the API key owner." (check the
+  Station ID)*; thanks Ranjith Unnikrishnan). QSOs that cannot be sent (offline, server
   away) wait on the device and go with the next QSO or start; the line
   under the fields says how many wait. Clear the address to stop.
   **Worked before from the logbook** (Wavelog 1.8 or newer; *On*) reads
@@ -3385,7 +3392,9 @@ PTT too, so a low press no longer puts the keyboard away (since build 214
 full size and slides up with the field, as there is too little room
 above the keyboard.) A tap anywhere outside the text
 field does the same. Either way the open controls or Setup stay open, and
-with a hardware keyboard Space keys PTT again.
+with a hardware keyboard Space keys PTT again, also when the field was in
+the Controls drawer (since build 227; before it Space keyed nothing there
+until a control of the page was pressed).
 
 With a Magic Keyboard, trackpad or any hardware keyboard (also a
 Bluetooth keyboard on a phone, or Android's DeX):
