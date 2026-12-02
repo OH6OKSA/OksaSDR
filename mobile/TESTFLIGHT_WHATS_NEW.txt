@@ -9,17 +9,14 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- CW: keys for the prosigns BT AR KN BK SK under the CW text and in the memory editor (thanks Ian VK1HF).
-- CW: Farnsworth under Speed: the letters at your speed, longer gaps for a slower overall speed, timed by the radio (thanks Ian VK1HF).
-- Setup › Spots › A tap on a spot: Answer (as before) or Tune only (thanks Sebastian DG5CST).
-- The radio's own mic input (MIC, for example) goes back at your Disconnect and when the app closes, so the radio's microphone works again after the app (thanks Tommy W6TPR).
-- SmartLink: a stall of a few seconds no longer ends the session; the app waits about 15 s for the radio (thanks Charles).
-- iPad: a crash on a tap beside a text field with the keyboard up should be gone; not yet seen on a device (thanks Ranjith).
+- Space is PTT again after you leave a field in the Controls drawer (a tap beside it, or Done) with a hardware keyboard.
+- CW memory Repeat: the gap now counts from when the radio stops sending (thanks Ian VK1HF).
+- Wavelog / Cloudlog: Save checks the station ID against the key's stations, and a refused QSO says the logbook's own reason (thanks Ranjith).
 
-RECENT (builds 94–225)
+RECENT (builds 94–226)
+- 226: CW prosign keys and Farnsworth; Setup › Spots › A tap on a spot; the radio's mic input back at Disconnect; SmartLink rides out short stalls; the iPad text-field crash fixed.
 - 225: New log… for each activation; the slice back after your Disconnect; Microphone under Sound from; PTT with the radio's microphone; Paste in fields.
 - 224: a late FT8 / FT4 reply turns the message on the air; the slice back after a lost connection; VoiceOver (thanks Justin AI5OS).
-- 223: a tap on an FT8 / FT4 spot calls the station; spot alerts above Controls.
 
 PLEASE TRY
 - Receive on a few bands with zoom, Band and the 3D view.
@@ -32,9 +29,9 @@ PLEASE TRY
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - VOX with a headset on this device: Controls > TX > VOX on, speak, and the radio keys by its VOX level and delay. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: the CW tab's prosign keys, and Farnsworth with a slower overall speed, at low power. [TX]
-- New: with the radio's own microphone in use, connect and Disconnect: it should work again after the app.
-- New on the iPad: tap beside a text field with the keyboard up (Setup › Logging), then Done.
+- New: with a Magic Keyboard, type in a Log field in the Controls drawer, tap beside it or Done, then Space keys PTT. [TX]
+- New: CW memory Repeat with a gap of a few seconds, at low power. [TX]
+- New: Setup › Logging with Wavelog / Cloudlog: Save, and read the line under the fields.
 - A button as PTT (Setup > Transmit > PTT key > Learn), held and with PTT Tap on / off, at low power. [TX]
 
 REPORTING A PROBLEM
