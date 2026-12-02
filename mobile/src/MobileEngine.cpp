@@ -7757,6 +7757,24 @@ void MobileEngine::setCwSpeed(int wpm)
     m_session.radioModel().cwxModel().setSpeed(wpm);
 }
 
+bool MobileEngine::spotTapAnswers() const
+{
+    // Answer by default, as since build 224 (the user, 2026-12-02: "252 answer").
+    return AppSettings::instance().value(QStringLiteral("MobileSpotTapAnswers"), QStringLiteral("True")).toString()
+           == QLatin1String("True");
+}
+
+void MobileEngine::setSpotTapAnswers(bool answers)
+{
+    if (answers == spotTapAnswers()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileSpotTapAnswers"), answers ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "a tap on a CW, RTTY or PSK spot:" << (answers ? "tunes and answers" : "tunes");
+    emit spotTapAnswersChanged();
+}
+
 void MobileEngine::repairCwPitch(int hz)
 {
     // A radio that reports a CW pitch under 100 Hz (0 seen on a FLEX-6600,
@@ -10252,6 +10270,12 @@ void MobileEngine::answerSpot(const QString& call, bool cw, int delayMs)
     }
     setWorkedCall(c);
     const int seq = ++m_spotAnswerSeq;
+    // Roadmap 252: the tap only tunes (and sets the call) unless Setup ›
+    // Spots says it answers.
+    if (!spotTapAnswers()) {
+        qCInfo(lcMobile).noquote() << "spot answer:" << c << "is the call worked; a tap tunes only (Setup › Spots)";
+        return;
+    }
     if (txLocked() && !m_txBlocked) {
         qCInfo(lcMobile).noquote() << "spot answer:" << c << "is the call worked; transmit locked (SB), nothing sent";
         return;

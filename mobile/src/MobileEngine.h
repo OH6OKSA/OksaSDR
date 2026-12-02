@@ -726,6 +726,9 @@ class MobileEngine : public QObject {
     Q_PROPERTY(int cwIambicMode READ cwIambicMode WRITE setCwIambicMode NOTIFY cwChanged)
     Q_PROPERTY(bool cwSwapPaddles READ cwSwapPaddles WRITE setCwSwapPaddles NOTIFY cwChanged)
     Q_PROPERTY(int cwSpeed READ cwSpeed WRITE setCwSpeed NOTIFY cwChanged)
+    // Roadmap 252 (Sebastian Schumann DG5CST): a tap on a CW, RTTY or PSK
+    // spot also sends the answer (true) or only tunes and sets the call.
+    Q_PROPERTY(bool spotTapAnswers READ spotTapAnswers WRITE setSpotTapAnswers NOTIFY spotTapAnswersChanged)
     Q_PROPERTY(int cwPitch READ cwPitch WRITE setCwPitch NOTIFY cwChanged)
     Q_PROPERTY(bool cwBreakIn READ cwBreakIn WRITE setCwBreakIn NOTIFY cwChanged)
     // The radio's CW sidetone and its level (mon_gain_cw), apart from the
@@ -1403,6 +1406,8 @@ public:
     Q_INVOKABLE void logUi(const QString& what);
     int cwSpeed() const;
     void setCwSpeed(int wpm);
+    bool spotTapAnswers() const;
+    void setSpotTapAnswers(bool answers);
     int cwPitch() const;
     void setCwPitch(int hz);
     bool cwBreakIn() const;
@@ -2556,6 +2561,7 @@ signals:
     // page opens it.
     void stationsRequested();
     void cwChanged();
+    void spotTapAnswersChanged();
     void cwKeyDownChanged();
     void cwDecoderChanged();
     void rttyDecoderChanged();

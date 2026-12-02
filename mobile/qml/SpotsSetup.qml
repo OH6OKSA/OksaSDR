@@ -253,4 +253,33 @@ ColumnLayout {
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
     }
+
+    // Roadmap 252 (Sebastian Schumann DG5CST): a tap on a CW, RTTY or PSK
+    // spot tunes and sets the call worked; Answer (the default, as since
+    // build 224) also sends the answer.
+    Label { text: qsTr("A tap on a spot"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16); Layout.topMargin: Theme.spacing }
+    RowLayout {
+        Layout.fillWidth: true
+        Label { text: qsTr("CW, RTTY and PSK"); color: Theme.textDim; font.pixelSize: Theme.px(14); Layout.fillWidth: true; wrapMode: Text.WordWrap }
+        Repeater {
+            model: [{ answers: false, label: qsTr("Tune") }, { answers: true, label: qsTr("Answer") }]
+            delegate: AppButton {
+                required property var modelData
+                objectName: "spotTap_" + (modelData.answers ? "answer" : "tune")
+                Accessible.name: qsTr("%1: %2").arg(qsTr("A tap on a spot")).arg(text)
+                text: modelData.label
+                checked: Engine.spotTapAnswers === modelData.answers
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.spotTapAnswers = modelData.answers
+            }
+        }
+    }
+    Label {
+        objectName: "spotTapHint"
+        Layout.fillWidth: true
+        text: qsTr("Tune: the tap tunes to the station and makes its call the one worked ({HIS}, the Log tab's Call). Answer: once on the station it also sends your answer: CW memory M2, in RTTY and PSK the Answer macro. The transmit lock (SB) keeps it to Tune. An FT8 or FT4 spot calls the station either way.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
 }
