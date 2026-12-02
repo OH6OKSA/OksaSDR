@@ -22,7 +22,8 @@ Page {
         frequency: qsTr("Frequency"), mode: qsTr("Mode"), stepsize: qsTr("Step size"), info: qsTr("Info line"), bands: qsTr("Bands"),
         slices: qsTr("Slices"), meter1: qsTr("Meter 1"), meter2: qsTr("Meter 2"),
         display: qsTr("Display"), steps: qsTr("Steps"),
-        controls: qsTr("Controls"), macros: qsTr("Macros"), ptt: qsTr("PTT")
+        controls: qsTr("Controls"), macros: qsTr("Macros"), ptt: qsTr("PTT"),
+        zoom: qsTr("Zoom and Band"), add: qsTr("+ Slice / + Pan")
     })
     readonly property var closedBlocks: {
         const out = []
@@ -527,8 +528,9 @@ Page {
     onOrientationChanged: {
         if (layoutEditing) stopEditing()
         // Each orientation is a surface of its own: build 197's slice row
-        // is split there too when first shown.
+        // is split there too when first shown, and 268's buttons too.
         Qt.callLater(migrateSlices)
+        Qt.callLater(migratePanButtons)
     }
     Connections {
         target: page.ws
@@ -582,6 +584,18 @@ Page {
                       || (macrosPanel.available ? { x: 0, y: rowY, w: macrosW, h: pttH } : null))
         add("ptt", classicRect(pttSlot) || { x: macrosPanel.available ? macrosW + 0.005 : 0, y: rowY,
                                              w: leftW - (macrosPanel.available ? macrosW + 0.005 : 0), h: pttH })
+        // Roadmap 268: the display's buttons as two blocks of their own,
+        // where Classic has them on the PTT row (− + Band, + Slice / + Pan),
+        // so an own layout has no buttons over the waterfall either.
+        const group = (rep) => {
+            let r = null
+            for (let i = 0; i < rep.count; ++i) r = unionRect(r, classicRect(rep.itemAt(i)))
+            return r
+        }
+        const left = group(pttRowLeft)
+        const right = group(pttRowRight)
+        add("zoom", Engine.displayButtonsRight ? right : left)
+        add("add", Engine.displayButtonsRight ? left : right)
         return list
     }
 
@@ -817,6 +831,7 @@ Page {
             // − + Band B/S beside Macros (+ Slice / + Pan with View › Display
             // buttons › Right, as on the waterfall).
             Repeater {
+                id: pttRowLeft
                 model: page.panButtonsBelow ? (Engine.displayButtonsRight ? ["pan", "slice"] : ["zoomOut", "zoomIn", "band", "bs"]) : []
                 delegate: panRowButton
             }
@@ -849,6 +864,7 @@ Page {
             }
             // + Slice / + Pan on PTT's other side.
             Repeater {
+                id: pttRowRight
                 model: page.panButtonsBelow ? (Engine.displayButtonsRight ? ["bs", "band", "zoomOut", "zoomIn"] : ["slice", "pan"]) : []
                 delegate: panRowButton
             }
@@ -1028,6 +1044,48 @@ Page {
             minW: 100
             minH: 40
         }
+        // The display's buttons (roadmap 268): − + Band, and + Slice / + Pan,
+        // each a block of its own as on Classic's PTT row, nothing over the
+        // waterfall. B/S is not here: an own layout shows or hides the Bands
+        // and Steps blocks itself.
+        CanvasBlock {
+            id: blockZoom
+            block: "zoom"
+            canvas: canvasArea
+            title: page.blockTitles.zoom
+            minW: 120
+            minH: 36
+            RowLayout {
+                anchors.fill: parent
+                spacing: Theme.spacing / 2
+                // Together at Classic's side (View › Display buttons), the
+                // rest of the block empty: not spread apart.
+                Item { Layout.fillWidth: true; visible: Engine.displayButtonsRight }
+                Repeater {
+                    model: ["zoomOut", "zoomIn", "band"]
+                    delegate: panRowButton
+                }
+                Item { Layout.fillWidth: true; visible: !Engine.displayButtonsRight }
+            }
+        }
+        CanvasBlock {
+            id: blockAdd
+            block: "add"
+            canvas: canvasArea
+            title: page.blockTitles.add
+            minW: 100
+            minH: 36
+            RowLayout {
+                anchors.fill: parent
+                spacing: Theme.spacing / 2
+                Item { Layout.fillWidth: true; visible: !Engine.displayButtonsRight }
+                Repeater {
+                    model: ["slice", "pan"]
+                    delegate: panRowButton
+                }
+                Item { Layout.fillWidth: true; visible: Engine.displayButtonsRight }
+            }
+        }
     }
 
     // ── Build 197's layouts: the slice row split into three (117) ───────
@@ -1088,10 +1146,60 @@ Page {
             sliceProbe.active = false
         }
     }
-    onCanvasOnChanged: Qt.callLater(migrateSlices)
+    onCanvasOnChanged: { Qt.callLater(migrateSlices); Qt.callLater(migratePanButtons) }
     Connections {
         target: page.ws
-        function onChanged() { Qt.callLater(page.migrateSlices) }
+        function onChanged() { Qt.callLater(page.migrateSlices); Qt.callLater(page.migratePanButtons) }
+    }
+    // ── Layouts made before build 228: the display's buttons (268) ─────
+    // Their − + Band and + Slice / + Pan were on the waterfall's corners;
+    // now blocks of their own, where Classic has them: the free room on
+    // PTT's row, − + Band before Macros / PTT and + Slice / + Pan after
+    // PTT (a layout made from Classic left that room empty). Where the
+    // row has no such room, PTT gives it (narrower; the waterfall is not
+    // touched). A hidden PTT hides them too (+ Add brings them).
+    function migratePanButtons() {
+        if (!canvasOn || canvasArea.width <= 0 || canvasArea.height <= 0) return
+        if (canvasArea.itemFor("zoom") || canvasArea.itemFor("add")) return
+        const p = canvasArea.itemFor("ptt")
+        if (!p || !(p.w > 0) || !(p.h > 0)) return
+        const gap = 6 / canvasArea.width
+        const zoomMin = 150 / canvasArea.width
+        const addMin = 120 / canvasArea.width
+        // The row's ends: the display's above it, else the page's.
+        const d = canvasArea.itemFor("display")
+        const rowL = d && !d.closed ? Math.min(d.x, p.x) : 0
+        const rowR = d && !d.closed ? Math.max(d.x + d.w, p.x + p.w) : 1
+        const m = canvasArea.itemFor("macros")
+        const sameRow = m && !m.closed && Math.abs(m.y - p.y) < p.h / 2
+        const leftEnd = sameRow && m.x < p.x ? m.x : p.x
+        const rightStart = sameRow && m.x > p.x ? m.x + m.w : p.x + p.w
+        const free = (block, r) => r.w > 0 && !canvasArea.overlapsAny(block, r)
+        let zoom = { block: "zoom", x: rowL, y: p.y, w: leftEnd - gap - rowL, h: p.h }
+        let add = { block: "add", x: rightStart + gap, y: p.y, w: rowR - rightStart - gap, h: p.h }
+        const parts = []
+        let pw = p.w
+        let px = p.x
+        if (!(zoom.w >= zoomMin && free("zoom", zoom))) {
+            const w = Math.min(p.w * 0.3, 210 / canvasArea.width)
+            zoom = { block: "zoom", x: px, y: p.y, w: w, h: p.h }
+            px += w + gap
+            pw -= w + gap
+        }
+        if (!(add.w >= addMin && free("add", add))) {
+            const w = Math.min(p.w * 0.2, 150 / canvasArea.width)
+            pw -= w + gap
+            add = { block: "add", x: px + pw + gap, y: p.y, w: w, h: p.h }
+        }
+        // View › Display buttons › Right: − + Band on PTT's right, as on Classic.
+        if (Engine.displayButtonsRight) {
+            zoom.block = "add"
+            add.block = "zoom"
+        }
+        parts.push(zoom)
+        if (px !== p.x || pw !== p.w) parts.push({ block: "ptt", x: px, y: p.y, w: pw, h: p.h })
+        parts.push(add)
+        page.ws.splitBlock(page.orientation, "ptt", parts)
     }
 
     // ── The parts that are one instance in either arrangement ──────────
@@ -1159,7 +1267,9 @@ Page {
         // what shows) and Band picks when the Bands block is hidden.
         bandPicker: page.canvasOn ? !blockBands.shown : !page.tuneRowsOnPage
         tuneRowsToggle: !page.canvasOn
-        buttonsBelow: page.panButtonsBelow
+        // An own layout carries them in its Zoom and + Slice / + Pan blocks
+        // (roadmap 268): none over the waterfall there either.
+        buttonsBelow: page.panButtonsBelow || page.canvasOn
     }
     ControlsPanel {
         id: pinnedControls
