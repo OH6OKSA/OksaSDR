@@ -23,7 +23,7 @@ Page {
         slices: qsTr("Slices"), meter1: qsTr("Meter 1"), meter2: qsTr("Meter 2"),
         display: qsTr("Display"), steps: qsTr("Steps"),
         controls: qsTr("Controls"), macros: qsTr("Macros"), ptt: qsTr("PTT"),
-        zoom: qsTr("Zoom, Band and B/S"), add: qsTr("+ Slice / + Pan")
+        zoom: qsTr("Zoom − +"), band: qsTr("Band button"), bs: qsTr("B/S"), add: qsTr("+ Slice / + Pan")
     })
     readonly property var closedBlocks: {
         const out = []
@@ -599,15 +599,17 @@ Page {
         // Roadmap 268: the display's buttons as two blocks of their own,
         // where Classic has them on the PTT row (− + Band, + Slice / + Pan),
         // so an own layout has no buttons over the waterfall either.
-        const group = (rep) => {
-            let r = null
-            for (let i = 0; i < rep.count; ++i) r = unionRect(r, classicRect(rep.itemAt(i)))
-            return r
+        const at = {}
+        for (const rep of [pttRowLeft, pttRowRight]) {
+            for (let i = 0; i < rep.count; ++i) {
+                const b = rep.itemAt(i)
+                if (b) at[b.modelData] = classicRect(b)
+            }
         }
-        const left = group(pttRowLeft)
-        const right = group(pttRowRight)
-        add("zoom", Engine.displayButtonsRight ? right : left)
-        add("add", Engine.displayButtonsRight ? left : right)
+        add("zoom", unionRect(at.zoomOut || null, at.zoomIn || null))
+        add("band", at.band || null)
+        add("bs", at.bs || null)
+        add("add", unionRect(at.slice || null, at.pan || null))
         return list
     }
 
@@ -1056,21 +1058,53 @@ Page {
             minW: 100
             minH: 40
         }
-        // The display's buttons (roadmap 268): − + Band B/S, and + Slice /
-        // + Pan, each a block of its own as on Classic's PTT row, nothing
-        // over the waterfall; a layout from Classic looks as Classic.
+        // The display's buttons (roadmap 268): − +, Band, B/S and + Slice /
+        // + Pan, each a block of its own where Classic's PTT row has them
+        // (nothing over the waterfall; a layout from Classic looks as
+        // Classic), so each can be moved or left out on its own (the user:
+        // pinch zooms, − + may go).
         CanvasBlock {
             id: blockZoom
             block: "zoom"
             canvas: canvasArea
             title: page.blockTitles.zoom
-            minW: 120
+            minW: 90
             minH: 36
             RowLayout {
                 anchors.fill: parent
                 spacing: Theme.spacing / 2
                 Repeater {
-                    model: ["zoomOut", "zoomIn", "band", "bs"]
+                    model: ["zoomOut", "zoomIn"]
+                    delegate: panRowButton
+                }
+            }
+        }
+        CanvasBlock {
+            id: blockBand
+            block: "band"
+            canvas: canvasArea
+            title: page.blockTitles.band
+            minW: 44
+            minH: 36
+            RowLayout {
+                anchors.fill: parent
+                Repeater {
+                    model: ["band"]
+                    delegate: panRowButton
+                }
+            }
+        }
+        CanvasBlock {
+            id: blockBs
+            block: "bs"
+            canvas: canvasArea
+            title: page.blockTitles.bs
+            minW: 44
+            minH: 36
+            RowLayout {
+                anchors.fill: parent
+                Repeater {
+                    model: ["bs"]
                     delegate: panRowButton
                 }
             }
@@ -1222,14 +1256,25 @@ Page {
             pw -= w + gap
             add = { block: "add", x: px + pw + gap, y: p.y, w: w, h: p.h }
         }
-        // View › Display buttons › Right: − + Band on PTT's right, as on Classic.
-        if (Engine.displayButtonsRight) {
-            zoom.block = "add"
-            add.block = "zoom"
+        // − + Band B/S in the room Classic gives the four, + Slice / + Pan
+        // in the other (View › Display buttons › Right: the four on PTT's
+        // right, in Classic's order B/S Band − +).
+        // The four take the wider room (a layout made under the other
+        // setting), in Classic's order for the side they land on.
+        let four = Engine.displayButtonsRight ? add : zoom
+        let two = Engine.displayButtonsRight ? zoom : add
+        if (two.w > four.w) {
+            const t = four
+            four = two
+            two = t
         }
-        parts.push(zoom)
+        const unit = (four.w - 3 * gap) / 4
+        const slot = (i, n) => ({ x: four.x + i * (unit + gap), y: four.y, w: n * unit + (n - 1) * gap, h: four.h })
+        const order = four.x > two.x ? [["bs", 0, 1], ["band", 1, 1], ["zoom", 2, 2]]
+                                     : [["zoom", 0, 2], ["band", 2, 1], ["bs", 3, 1]]
+        for (const o of order) parts.push(Object.assign({ block: o[0] }, slot(o[1], o[2])))
         if (px !== p.x || pw !== p.w) parts.push({ block: "ptt", x: px, y: p.y, w: pw, h: p.h })
-        parts.push(add)
+        parts.push({ block: "add", x: two.x, y: two.y, w: two.w, h: two.h })
         page.ws.splitBlock(page.orientation, "ptt", parts)
     }
 

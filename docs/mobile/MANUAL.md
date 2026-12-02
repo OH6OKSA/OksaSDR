@@ -739,10 +739,11 @@ to put Setup and the rest behind **⋯**, **⋯ → Edit layout** does the same.
 
 The screen is made of blocks: *Frequency*, *Mode*, *Step size*, *Info
 line*, *Bands*, *Meter 1*, *Slices*, *Meter 2*, *Display*, *Steps*,
-*Controls*, *Macros*, *PTT*, *Zoom, Band and B/S* (the waterfall's − + Band
-B/S) and *+ Slice / + Pan* (thanks Larry Averbeck W9FLA for the meters and
-slices apart). Nothing lies over the waterfall: its buttons are the last
-two blocks, which a new layout places where Classic has them, on PTT's
+*Controls*, *Macros*, *PTT*, and the waterfall's buttons *Zoom − +*, *Band
+button*, *B/S* and *+ Slice / + Pan* (thanks Larry Averbeck W9FLA for the
+meters and slices apart). Nothing lies over the waterfall: its buttons are
+the last four blocks, each moved or left out on its own (a pinch zooms
+too, so − + may go), which a new layout places where Classic has them, on PTT's
 row, so a new layout starts exactly as Classic looks. **B/S** acts as on
 Classic: it hides the *Bands* and *Steps* blocks and gives their room to
 the blocks beside them (the display grows); the next press puts them back
