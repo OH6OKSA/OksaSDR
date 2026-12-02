@@ -207,6 +207,7 @@ qt_add_qml_module(aether-mobile
         qml/DisplayControls.qml
         qml/SpotsControls.qml
         qml/CwMemoryEditor.qml
+        qml/ProsignKeys.qml
         qml/TextMacroEditor.qml
         qml/DvkSlotMenu.qml
         qml/ModeButton.qml

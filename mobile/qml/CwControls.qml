@@ -134,6 +134,7 @@ ColumnLayout {
         }
         TextField {
             id: cwxText
+            objectName: "cwxText"
             Accessible.name: qsTr("CW text to send")
             property string sentText: ""
             Layout.fillWidth: true
@@ -183,6 +184,7 @@ ColumnLayout {
         }
         AppButton {
             id: liveButton
+            objectName: "cwxLive"
             text: qsTr("Live")
             checkable: true
             Layout.fillWidth: !cwxRow.oneRow
@@ -193,6 +195,7 @@ ColumnLayout {
         }
         AppButton {
             id: send
+            objectName: "cwxSend"
             visible: !liveButton.checked
             text: qsTr("Send")
             enabled: cwxText.text.length > 0
@@ -208,6 +211,12 @@ ColumnLayout {
             Layout.fillWidth: !cwxRow.oneRow
             onClicked: Engine.stopCwx()
         }
+    }
+
+    ProsignKeys {
+        visible: Engine.cwxAvailable
+        target: cwxText
+        live: liveButton.checked
     }
 
     Label { text: qsTr("Speed  %1 WPM").arg(Engine.cwSpeed); color: Theme.textDim; font.pixelSize: Theme.px(15) }
