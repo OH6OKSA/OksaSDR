@@ -123,6 +123,8 @@ private:
     // that answers with an unexpected shape logs once per connection rather
     // than four times a second.
     QSet<QString> m_warnedPaths;
+    // The refusal last logged per polled path (267): logged once until it changes.
+    QHash<QString, QString> m_refusedLogged;
 
     QString m_lastHost;
     quint16 m_lastPort{Rfkit::kDefaultPort};

@@ -193,10 +193,15 @@ int main(int argc, char** argv)
     // Qt's warning for reading a reply that never opened (a timed-out or
     // refused request), counted over the whole run.
     static int s_closedReads = 0;
+    // "GET /tuner refused" lines logged (roadmap 267: once per answer).
+    static int s_tunerRefusals = 0;
     static QtMessageHandler s_default = nullptr;
     s_default = qInstallMessageHandler([](QtMsgType type, const QMessageLogContext& context, const QString& text) {
         if (text.startsWith(QLatin1String("QIODevice::read (QNetworkReply"))) {
             ++s_closedReads;
+        }
+        if (text.contains(QLatin1String("/tuner")) && text.contains(QLatin1String("refused"))) {
+            ++s_tunerRefusals;
         }
         s_default(type, context, text);
     });
@@ -669,6 +674,28 @@ int main(int argc, char** argv)
     }
 
     report("a reply that never opened (refused, timed out) is never read: no \"device not open\"", s_closedReads == 0);
+
+    // ── A poll the amplifier keeps refusing is logged once (267) ──────────
+    {
+        StubAmp amp;
+        amp.routes["GET /tuner"] = {503, R"({"status":"error","reason":"not available"})"};
+        RfkitConnection conn;
+        QSignalSpy connectedSpy(&conn, &RfkitConnection::connected);
+        s_tunerRefusals = 0;
+        conn.connectNetwork(QStringLiteral("127.0.0.1"), amp.port());
+        spin([&] { return connectedSpy.count() > 0; });
+        report("a refused poll keeps being polled",
+               spin([&] { return amp.count("GET /tuner") >= 3; }, 15000));
+        report("and is logged once, not at every poll", s_tunerRefusals == 1);
+        amp.routes["GET /tuner"] = {200, R"({"mode":"AUTO","setup":"CL"})"};
+        const int answered = amp.count("GET /tuner");
+        spin([&] { return amp.count("GET /tuner") >= answered + 2; }, 15000);
+        amp.routes["GET /tuner"] = {503, R"({"status":"error","reason":"not available"})"};
+        const int refusedAgain = amp.count("GET /tuner");
+        spin([&] { return amp.count("GET /tuner") >= refusedAgain + 3; }, 15000);
+        report("refused again after an answer, it is logged once more", s_tunerRefusals == 2);
+        conn.disconnect();
+    }
 
     std::printf("\n%d RF-KIT connection test(s) failed.\n", g_failed);
     return g_failed == 0 ? 0 : 1;

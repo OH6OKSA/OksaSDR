@@ -143,6 +143,7 @@ void RfkitConnection::resetSession()
     m_deadlineTimer.stop();
     m_queue.clear();
     m_inFlight = false;
+    m_refusedLogged.clear();
     if (m_reply) {
         QNetworkReply* reply = m_reply;
         m_reply = nullptr;
@@ -278,8 +279,20 @@ void RfkitConnection::onReplyFinished(QNetworkReply* reply, const Request& reque
         case Request::Method::Put:  method = "PUT"; break;
         case Request::Method::Post: method = "POST"; break;
         }
-        qCWarning(lcTuner).noquote() << "RfkitConnection:" << method
-                                     << request.path << "refused:" << http << reason;
+        // A poll the amplifier keeps refusing (an RF2K-S without the tuner
+        // answered GET /tuner 503 every 2 s, roadmap 267) is logged once per
+        // answer, again when it changes or after it was answered; a command
+        // the user gave is logged every time.
+        const QString answer = QStringLiteral("%1 %2").arg(http).arg(reason);
+        const bool every = request.command || request.probe;
+        if (every || m_refusedLogged.value(request.path) != answer) {
+            qCWarning(lcTuner).noquote() << "RfkitConnection:" << method
+                                         << request.path << "refused:" << http << reason
+                                         << (every ? QString() : QStringLiteral("(logged once until it changes)"));
+            if (!every) {
+                m_refusedLogged.insert(request.path, answer);
+            }
+        }
         if (request.probe) {
             // Answering the handshake with an error status means this is not
             // an RF-KIT (or not one reachable on this port).
@@ -297,6 +310,7 @@ void RfkitConnection::onReplyFinished(QNetworkReply* reply, const Request& reque
         pump();
         return;
     }
+    m_refusedLogged.remove(request.path);
 
     if (request.probe) {
         const auto info = Rfkit::parseInfo(body);
