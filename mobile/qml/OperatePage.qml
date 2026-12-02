@@ -23,7 +23,7 @@ Page {
         slices: qsTr("Slices"), meter1: qsTr("Meter 1"), meter2: qsTr("Meter 2"),
         display: qsTr("Display"), steps: qsTr("Steps"),
         controls: qsTr("Controls"), macros: qsTr("Macros"), ptt: qsTr("PTT"),
-        zoom: qsTr("Zoom and Band"), add: qsTr("+ Slice / + Pan")
+        zoom: qsTr("Zoom, Band and B/S"), add: qsTr("+ Slice / + Pan")
     })
     readonly property var closedBlocks: {
         const out = []
@@ -1044,10 +1044,9 @@ Page {
             minW: 100
             minH: 40
         }
-        // The display's buttons (roadmap 268): − + Band, and + Slice / + Pan,
-        // each a block of its own as on Classic's PTT row, nothing over the
-        // waterfall. B/S is not here: an own layout shows or hides the Bands
-        // and Steps blocks itself.
+        // The display's buttons (roadmap 268): − + Band B/S, and + Slice /
+        // + Pan, each a block of its own as on Classic's PTT row, nothing
+        // over the waterfall; a layout from Classic looks as Classic.
         CanvasBlock {
             id: blockZoom
             block: "zoom"
@@ -1058,14 +1057,10 @@ Page {
             RowLayout {
                 anchors.fill: parent
                 spacing: Theme.spacing / 2
-                // Together at Classic's side (View › Display buttons), the
-                // rest of the block empty: not spread apart.
-                Item { Layout.fillWidth: true; visible: Engine.displayButtonsRight }
                 Repeater {
-                    model: ["zoomOut", "zoomIn", "band"]
+                    model: ["zoomOut", "zoomIn", "band", "bs"]
                     delegate: panRowButton
                 }
-                Item { Layout.fillWidth: true; visible: !Engine.displayButtonsRight }
             }
         }
         CanvasBlock {
@@ -1078,12 +1073,10 @@ Page {
             RowLayout {
                 anchors.fill: parent
                 spacing: Theme.spacing / 2
-                Item { Layout.fillWidth: true; visible: !Engine.displayButtonsRight }
                 Repeater {
                     model: ["slice", "pan"]
                     delegate: panRowButton
                 }
-                Item { Layout.fillWidth: true; visible: Engine.displayButtonsRight }
             }
         }
     }
@@ -1146,7 +1139,33 @@ Page {
             sliceProbe.active = false
         }
     }
-    onCanvasOnChanged: { Qt.callLater(migrateSlices); Qt.callLater(migratePanButtons) }
+    onCanvasOnChanged: { Qt.callLater(migrateSlices); Qt.callLater(migratePanButtons); Qt.callLater(applyTuneRows, false) }
+    // B/S in an own layout (268), as on Classic: the Bands and Steps blocks
+    // hidden, their room given to the blocks beside them (the display
+    // grows), and back where they were at the next press. Only a press
+    // shows them: a block hidden with × stays hidden until then.
+    function applyTuneRows(pressed) {
+        if (!canvasOn || layoutEditing) return
+        let changed = false
+        // Back in the opposite order: each block's restore finds the blocks
+        // grown for it as it left them (one grown again since keeps its size).
+        for (const b of Engine.tuneRowsShown ? ["steps", "bands"] : ["bands", "steps"]) {
+            const it = canvasArea.itemFor(b)
+            if (!it) continue
+            if (!Engine.tuneRowsShown && !it.closed) {
+                ws.hideAndFill(orientation, b, 24 / Math.max(1, canvasArea.width), 24 / Math.max(1, canvasArea.height))
+                changed = true
+            } else if (Engine.tuneRowsShown && it.closed && pressed) {
+                ws.showAndRestore(orientation, b)
+                changed = true
+            }
+        }
+        if (changed) ws.flush()
+    }
+    Connections {
+        target: Engine
+        function onTuneRowsShownChanged() { page.applyTuneRows(true) }
+    }
     Connections {
         target: page.ws
         function onChanged() { Qt.callLater(page.migrateSlices); Qt.callLater(page.migratePanButtons) }

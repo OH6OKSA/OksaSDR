@@ -739,10 +739,14 @@ to put Setup and the rest behind **⋯**, **⋯ → Edit layout** does the same.
 
 The screen is made of blocks: *Frequency*, *Mode*, *Step size*, *Info
 line*, *Bands*, *Meter 1*, *Slices*, *Meter 2*, *Display*, *Steps*,
-*Controls*, *Macros*, *PTT*, *Zoom and Band* (the waterfall's − + Band) and
-*+ Slice / + Pan* (thanks Larry Averbeck W9FLA for the meters and slices
-apart). Nothing lies over the waterfall: its buttons are the last two
-blocks, which a new layout places where Classic has them, on PTT's row. *Slices* shows the slices in one line where its width
+*Controls*, *Macros*, *PTT*, *Zoom, Band and B/S* (the waterfall's − + Band
+B/S) and *+ Slice / + Pan* (thanks Larry Averbeck W9FLA for the meters and
+slices apart). Nothing lies over the waterfall: its buttons are the last
+two blocks, which a new layout places where Classic has them, on PTT's
+row, so a new layout starts exactly as Classic looks. **B/S** acts as on
+Classic: it hides the *Bands* and *Steps* blocks and gives their room to
+the blocks beside them (the display grows); the next press puts them back
+where they were. *Slices* shows the slices in one line where its width
 allows, else in as many rows as its height holds, else in one line you
 scroll sideways; it never draws outside its block. A meter's face grows
 with its block (a large S meter needs only a large block) and follows the
@@ -750,7 +754,7 @@ meter style set in View, as on Classic; a tap chooses what it shows.
 Layouts made with build 197 had the meters and the slices in one block:
 the first time such a layout shows, it is split into the three at the
 places they had. Layouts made before build 228 had − + Band and + Slice /
-+ Pan on the display's corners: the first time such a layout shows, they
++ Pan on the display's corners (and no B/S): the first time such a layout shows, they
 become the two blocks on PTT's row, in the room Classic gives them there
 (where the row has no free room, PTT gives it; the display keeps its size).
 
