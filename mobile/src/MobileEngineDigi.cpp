@@ -336,6 +336,27 @@ void MobileEngine::syncDigiAudio()
         auto d = std::make_shared<DigiDecoder>();
         d->slice = slice;
         d->band = QsoLog::bandOf(slice->frequency());
+        // A decoder started afresh on another band (a band button restarts
+        // decoding: roadmap 271, Ranjith VU2OY; the frequency watch below
+        // never sees that change): this slice's decodes from other bands go
+        // from the list, as when the band changes under a running decoder.
+        {
+            const QString band = d->band;
+            const qsizetype before = m_digiDecodes.size();
+            m_digiDecodes.erase(std::remove_if(m_digiDecodes.begin(), m_digiDecodes.end(),
+                                               [id, &band](const QVariant& v) {
+                                                   const QVariantMap m = v.toMap();
+                                                   return m.value(QStringLiteral("sliceId")).toInt() == id
+                                                          && m.value(QStringLiteral("band")).toString() != band;
+                                               }),
+                                m_digiDecodes.end());
+            if (m_digiDecodes.size() != before) {
+                qCInfo(lcMobile).noquote() << QStringLiteral("digi: slice %1 decoding on %2: %3 decodes from another band cleared")
+                                                  .arg(slice->letter(), band.isEmpty() ? QStringLiteral("no band") : band)
+                                                  .arg(before - m_digiDecodes.size());
+                emit digiDecodesChanged();
+            }
+        }
         // Another band: the decodes this slice heard on the old one go from
         // the list (the user: they are from the old band), and the slot being
         // heard is dropped, so audio from the old band is not decoded under
