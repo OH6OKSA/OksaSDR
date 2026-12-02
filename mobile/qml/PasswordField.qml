@@ -7,15 +7,26 @@ import QtQuick.Controls
 TextField {
     id: field
     property bool revealed: false
+    // "Paste" beside the eye (266: the logbook keys; on a Mac no paste
+    // reached the field otherwise).
+    property bool pasteButton: false
     echoMode: revealed ? TextInput.Normal : TextInput.Password
     inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
-    rightPadding: eye.width
+    readonly property real pasteWidth: pasteButton ? pasteHit.width : 0
+    rightPadding: eye.width + pasteWidth
     onActiveFocusChanged: {
         if (!activeFocus) {
             revealed = false
         }
     }
 
+    PasteHit {
+        id: pasteHit
+        objectName: field.objectName.length > 0 ? field.objectName + "Paste" : ""
+        visible: field.pasteButton && field.enabled
+        anchors.right: eye.left
+        anchors.top: parent.top
+    }
     Item {
         id: eye
         anchors.right: parent.right

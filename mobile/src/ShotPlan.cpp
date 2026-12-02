@@ -6,6 +6,7 @@
 
 #include <QAccessible>
 #include <QCoreApplication>
+#include <QClipboard>
 #include <QGuiApplication>
 #include <QDir>
 #include <QFile>
@@ -1058,6 +1059,12 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             m_engine.setRadioSetup(arg.left(eq), arg.mid(eq + 1));
         }
         *delayMs = 1000;
+    } else if (command == QLatin1String("clipboard")) {
+        // clipboard TEXT: the clipboard's text, as if copied in another app
+        // (roadmap 266's Paste in the logbook fields).
+        QGuiApplication::clipboard()->setText(args.join(QLatin1Char(' ')));
+        qInfo().noquote() << "shot-plan: clipboard set," << args.join(QLatin1Char(' ')).size() << "characters";
+        *delayMs = 100;
     } else if (command == QLatin1String("radiostatus")) {
         // A radio status line for a device the test radio lacks (a PGXL).
         m_engine.injectRadioStatus(args.join(QLatin1Char(' ')));
