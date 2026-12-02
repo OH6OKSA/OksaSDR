@@ -107,7 +107,9 @@ void MobileEngine::onlineLogCheck()
         const QString body = QString::fromUtf8(reply->readAll());
         if (reply->error() != QNetworkReply::NoError) {
             m_onlineLogStatusKind = QStringLiteral("failed");
-            m_onlineLogStatus = tr("No answer from the logbook: %1").arg(reply->errorString());
+            // Qt's error text can name the address, which holds the API key here:
+            // the key comes out of it (the line is shown and logged).
+            m_onlineLogStatus = tr("No answer from the logbook: %1").arg(reply->errorString().replace(m_onlineLogKey, QStringLiteral("…")));
         } else if (!body.contains(QLatin1String("<status>Valid</status>"), Qt::CaseInsensitive)) {
             m_onlineLogStatusKind = QStringLiteral("failed");
             m_onlineLogStatus = tr("The logbook does not accept this API key.");
@@ -151,7 +153,11 @@ void MobileEngine::onlineLogCheckStation()
         const QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
         const QString wanted = AppSettings::instance().value(QStringLiteral("MobileOnlineLogStation"), QStringLiteral("1")).toString().trimmed();
         if (reply->error() != QNetworkReply::NoError || !doc.isArray()) {
-            qCInfo(lcMobile).noquote() << "online log: the station list not read (" << reply->errorString() << "): the first QSO tells";
+            // The HTTP status only: Qt's error text names the address, and
+            // the API key is part of it here.
+            qCInfo(lcMobile).noquote() << "online log: the station list not read (HTTP"
+                                       << reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()
+                                       << "): the first QSO tells";
             onlineLogFlush();
             return;
         }
@@ -415,7 +421,7 @@ void MobileEngine::onlineLogFetch(bool full)
         const int http = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
         if (reply->error() != QNetworkReply::NoError && http == 0) {
-            onlineLogFetchDone(fetch, tr("Logbook not reached (%1).").arg(reply->errorString()));
+            onlineLogFetchDone(fetch, tr("Logbook not reached (%1).").arg(reply->errorString().replace(m_onlineLogKey, QStringLiteral("…"))));
             return;
         }
         if (http == 401 || http == 403) {
