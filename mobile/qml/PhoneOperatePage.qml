@@ -30,15 +30,14 @@ Page {
     // window on a foldable's inner screen, beta 43) got it, its header line
     // did not fit and pushed the page, PTT with it, off the right edge.
     readonly property bool landscape: width > height * 1.3
-    // Portrait wider than a phone (480 dp and up: a split window on a
-    // foldable's inner screen): the frequency row and the slice's flags
-    // flow along the lines, wrapping only where the room ends; the two-row
-    // phone header left half of each row empty there.
-    readonly property bool flowHeader: !landscape && width >= 480
+    // The top's groups (2) and (3) beside the frequency on its side (272);
+    // a near-square split window is too narrow for that and stacks them.
+    readonly property bool infoBeside: landscape
     // The 343 pt phone is the design; a wider phone upright scales it in
     // proportion to its width (roadmap 272, the user's rule: the smallest
-    // design the best, larger ones scale it).
-    readonly property real designScale: Math.max(1, width / 343)
+    // design the best, larger ones scale it), by its height too (a short
+    // split window does not grow it). Beside, the type stays.
+    readonly property real headerScale: infoBeside ? 1 : Math.max(1, Math.min(width / 343, height / 764))
     // Landscape with B/S off: the waterfall's corner buttons sit in the
     // step row below it (Evgeny R0ACS).
     readonly property bool panButtonsBelow: landscape && !Engine.tuneRowsShown
@@ -187,13 +186,20 @@ Page {
             Layout.fillHeight: true
             spacing: Theme.spacing / 2
 
+            // The top in three groups, the same on every device (272): (1) the
+            // frequency, the mode and STEP; (2) the antennas, filter width and
+            // AGC, SPLIT and the DSP flags; (3) the slice letter and TX,
+            // speaker, lock, record and play, then TUNE, ATU and MEM (265).
+            // On its side (2) and (3) stand beside (1), one over the other, as
+            // on a tablet; else under it. The groups are never mixed into one
+            // line.
             RowLayout {
-                visible: !page.flowHeader
                 Layout.fillWidth: true
+                spacing: Theme.spacing / 2
                 Label {
                     text: page.formatMhz(Engine.frequencyMhz)
                     color: Theme.text
-                    font.pixelSize: page.landscape ? 30 : Math.round(30 * page.designScale)
+                    font.pixelSize: Math.round(30 * page.headerScale)
                     font.family: "monospace"
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Frequency %1 kHz").arg((Engine.frequencyMhz * 1000).toFixed(3))
@@ -201,54 +207,66 @@ Page {
                     Accessible.onPressAction: freqDialog.open()
                     TapHandler { onTapped: freqDialog.open() }
                 }
-                // Upright the row is as tall as the frequency's digits (272):
+                // The row as tall as the digits (or the two rows beside):
                 // big enough to hit, so the mode and the step need no
-                // finger margin of their own around them.
+                // finger margin of their own.
                 ModeButton {
-                    fontSize: page.landscape ? 18 : Math.round(18 * page.designScale)
-                    minHeight: page.landscape ? Theme.touchTarget : 0
+                    fontSize: Math.round(18 * page.headerScale)
+                    minHeight: 0
                 }
-                // The step: upright after the mode; on its side first, then
-                // the slice at a glance and in reach (one row).
                 StepButton {
-                    fontSize: page.landscape ? 13 : Math.round(13 * page.designScale)
-                    heightScale: page.landscape ? 0.8 : 0
+                    fontSize: Math.round(13 * page.headerScale)
+                    heightScale: 0
                     Layout.leftMargin: Theme.spacing / 2
                 }
-                // Clipped rather than widening the page when the line runs
-                // out of room (the rarer flags go first, at the right).
-                InfoPanel {
-                    visible: page.landscape
-                    singleLine: true
-                    showStep: false
-                    clip: true
-                    // The row is a full touch target tall here; the wider
-                    // icons only where the line has room for them, so a small
-                    // phone on its side (667, the iPhone Duo's outer 678)
-                    // keeps the DSP flags it showed before.
-                    iconW: page.width >= 780 ? Math.round(Theme.touchTarget * 0.82) : 0
+                ColumnLayout {
+                    visible: page.infoBeside
+                    spacing: 0
+                    Layout.leftMargin: Theme.spacing / 2
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
+                    InfoPanel {
+                        showStep: false
+                        showIdentity: false
+                        showControls: false
+                        singleLine: true
+                        rowScale: 0.66
+                        clip: true
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                    }
+                    RowLayout {
+                        spacing: 4
+                        Layout.fillWidth: true
+                        InfoPanel {
+                            showStep: false
+                            showCore: false
+                            showOptions: false
+                            singleLine: true
+                            rowScale: 0.66
+                            iconW: Math.round(Theme.touchTarget * 0.66)
+                        }
+                        // At the row's end, as upright.
+                        Item { Layout.fillWidth: true }
+                        TuneGroup {}
+                    }
                 }
-                Item { Layout.fillWidth: true }
+                Item { Layout.fillWidth: true; visible: !page.infoBeside }
             }
-            // Upright, tight under the frequency row: row 2 (272): the antennas, filter width and AGC, then
-            // SPLIT and the DSP flags; small targets, a finger's height.
+            // Upright, tight under the frequency row: (2) and (3).
             InfoPanel {
-                visible: !page.landscape && !page.flowHeader
+                visible: !page.infoBeside
                 showStep: false
                 showIdentity: false
                 showControls: false
                 singleLine: true
                 rowScale: 0.66
-                fontScale: page.designScale
+                fontScale: page.headerScale
                 Layout.fillWidth: true
                 Layout.topMargin: -Theme.spacing / 2
             }
-            // Row 3: the slice letter and TX, speaker, lock, record and play,
-            // then TUNE, ATU and MEM at the row's end (265).
             RowLayout {
-                visible: !page.landscape && !page.flowHeader
+                visible: !page.infoBeside
                 Layout.fillWidth: true
                 Layout.topMargin: -Theme.spacing / 2
                 spacing: 4
@@ -258,83 +276,14 @@ Page {
                     showOptions: false
                     singleLine: true
                     rowScale: 0.66
-                    fontScale: page.designScale
+                    fontScale: page.headerScale
                     // The icons' slots a little narrower, so the tune
                     // buttons fit on a 343 pt phone at 115 % text.
-                    iconW: Math.round(Theme.touchTarget * 0.66 * page.designScale)
+                    iconW: Math.round(Theme.touchTarget * 0.66 * page.headerScale)
                 }
                 Item { Layout.fillWidth: true }
                 TuneGroup {
-                    fontScale: page.designScale
-                }
-            }
-            Flow {
-                id: headerFlow
-                visible: page.flowHeader
-                Layout.fillWidth: true
-                // No gap between the lines (the user: too loose); the gap
-                // between items is each item's own right margin.
-                spacing: 0
-                // Every item centred on one line height, as low as the
-                // phone header's flag row, so the flags sit level with the
-                // frequency.
-                readonly property real lineH: Math.round(Theme.touchTarget * 0.91)
-                readonly property real gap: Theme.spacing / 2
-                Item {
-                    width: flowFreq.implicitWidth + headerFlow.gap
-                    height: headerFlow.lineH
-                    Label {
-                        id: flowFreq
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: page.formatMhz(Engine.frequencyMhz)
-                        color: Theme.text
-                        font.pixelSize: 30
-                        font.family: "monospace"
-                        Accessible.role: Accessible.Button
-                        Accessible.name: qsTr("Frequency %1 kHz").arg((Engine.frequencyMhz * 1000).toFixed(3))
-                        Accessible.description: qsTr("Opens frequency entry")
-                        Accessible.onPressAction: freqDialog.open()
-                        TapHandler { onTapped: freqDialog.open() }
-                    }
-                }
-                Item {
-                    width: flowMode.implicitWidth + headerFlow.gap
-                    height: headerFlow.lineH
-                    ModeButton { id: flowMode; anchors.verticalCenter: parent.verticalCenter; fontSize: 18 }
-                }
-                Item {
-                    width: flowStep.implicitWidth + headerFlow.gap
-                    height: headerFlow.lineH
-                    StepButton { id: flowStep; anchors.verticalCenter: parent.verticalCenter; fontSize: 13; heightScale: 0.91 }
-                }
-                Repeater {
-                    // The slice's groups, each its own piece, in Classic's
-                    // order on every device (272): antennas / width / AGC,
-                    // SPLIT and the DSP flags, the slice and TX, speaker /
-                    // lock / record / play, then TUNE, ATU and MEM (265).
-                    model: ["core", "options", "identity", "controls", "tune"]
-                    delegate: Item {
-                        required property string modelData
-                        width: (modelData === "tune" ? flowTune.implicitWidth : flowInfo.implicitWidth) + headerFlow.gap
-                        height: headerFlow.lineH
-                        TuneGroup {
-                            id: flowTune
-                            visible: modelData === "tune"
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        InfoPanel {
-                            id: flowInfo
-                            visible: modelData !== "tune"
-                            anchors.verticalCenter: parent.verticalCenter
-                            singleLine: true
-                            rowScale: 0.91
-                            showStep: false
-                            showIdentity: modelData === "identity"
-                            showCore: modelData === "core"
-                            showControls: modelData === "controls"
-                            showOptions: modelData === "options"
-                        }
-                    }
+                    fontScale: page.headerScale
                 }
             }
 
