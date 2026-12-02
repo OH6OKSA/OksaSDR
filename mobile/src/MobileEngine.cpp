@@ -1783,6 +1783,10 @@ MobileEngine::MobileEngine(QObject* parent)
         // text field: it is on the window only once Qt has put it there, so
         // it is looked for again each time the keyboard comes up.
 #ifdef Q_OS_IOS
+        // Roadmap 260: Qt's text tap recognizer let go after its pending
+        // block (KeyboardGuard.h).
+        qCInfo(lcMobile) << "keyboard: Qt's text tap recognizer disabled after its pending tap:"
+                         << (deferTapRecognizerDisable() ? "yes" : "no (Qt's class or method not found, unchanged)");
         connect(QGuiApplication::inputMethod(), &QInputMethod::visibleChanged, this, [this] {
             if (QGuiApplication::inputMethod()->isVisible()) {
                 guardKeyboard();
