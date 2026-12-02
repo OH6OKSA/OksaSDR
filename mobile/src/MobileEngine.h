@@ -2946,6 +2946,7 @@ private:
     void onlineLogQueue(const QString& adif);
     void onlineLogFlush();
     void onlineLogCheck();  // the API key, shown on the Log tab
+    void onlineLogCheckStation();  // the station ID among the key's stations (roadmap 250 a)
     QString onlineLogBase() const;
     class QNetworkAccessManager* m_onlineLogNet{nullptr};
     QString m_onlineLogKey;  // from the secure store, or set this session
