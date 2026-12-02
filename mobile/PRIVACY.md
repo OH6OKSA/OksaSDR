@@ -217,7 +217,9 @@ your device, except as part of the normal connection to your radio.
   an App setup does not carry it. The same holds for where your slice was
   when the last session ended (frequency, mode, filter, the radio's serial
   number or address, and the time), which puts the slice back at the next
-  connect to that radio within two hours.
+  connect to that radio within two hours. And the radio's microphone input
+  the app found at the connect (with the radio's serial number or address),
+  which the app puts back when you disconnect; it is cleared once put back.
 - The in-app diagnostic log (what the app did: connections, commands sent
   to the radio, errors) is also written to a file in the app's own
   storage as it runs, so that after a crash the next start can show the
