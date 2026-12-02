@@ -506,14 +506,26 @@ Page {
     // this orientation of the active one (its first edit, or Reset).
     function measureClassic(newLayout) {
         seedTimer.newLayout = newLayout
+        seedTimer.waits = 0
         measuringClassic = true
         seedTimer.restart()
     }
     Timer {
         id: seedTimer
         property bool newLayout: false
+        property int waits: 0
         interval: 80
         onTriggered: {
+            // Classic measured as it shows with the drawers shut (268): New
+            // is pressed in the Controls drawer, which closes with a slide;
+            // upright where the drawer covers the page (stacked), Classic
+            // hides its PTT row under it, and a layout measured then lost
+            // the row's buttons and the step row (an 800 x 1280 tablet).
+            if ((controlsDrawer.visible || macrosPanel.visible) && waits < 25) {
+                ++waits
+                restart()
+                return
+            }
             const blocks = page.classicBlocks()
             if (newLayout) {
                 page.ws.createLayout(page.orientation, blocks)
