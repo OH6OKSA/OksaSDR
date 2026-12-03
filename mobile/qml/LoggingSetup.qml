@@ -300,6 +300,14 @@ ColumnLayout {
         font.pixelSize: Theme.px(15)
         text: Engine.onlineLog.url || ""
         inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+        // "Paste" inside it (266).
+        rightPadding: urlPaste.width
+        PasteHit {
+            id: urlPaste
+            objectName: "onlineLogUrlPaste"
+            anchors.right: parent.right
+            anchors.top: parent.top
+        }
     }
     // One row where the key's hint fits beside the station ID and Save, else
     // the key over them (a narrow panel cut it to "API key (sa…").
@@ -307,11 +315,13 @@ ColumnLayout {
         id: onlineKeyRow
         Layout.fillWidth: true
         readonly property bool oneRow: width - 90 - onlineSave.implicitWidth - 2 * columnSpacing
-                                       >= onlineKeyHint.advanceWidth + 40 + 24
+                                       >= onlineKeyHint.advanceWidth + 40 + 24 + onlineKeyField.pasteWidth
         columns: oneRow ? 3 : 2
         TextMetrics { id: onlineKeyHint; font: onlineKeyField.font; text: qsTr("API key (read & write)") }
         PasswordField {
             id: onlineKeyField
+            pasteButton: true
+            objectName: "onlineLogKey"
             Accessible.name: qsTr("API key")
             // Qt gives a password field no name, only its placeholder: the
             // service said with it (roadmap 233, issue 17: both keys were
@@ -420,6 +430,7 @@ ColumnLayout {
         Layout.fillWidth: true
         PasswordField {
             id: qrzLogKeyField
+            pasteButton: true
             Accessible.name: qsTr("QRZ.com Logbook API key")
             // Qt gives a password field no name, only its placeholder: the
             // service said with it (roadmap 233, issue 17: both keys were

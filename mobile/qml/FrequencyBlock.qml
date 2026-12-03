@@ -18,8 +18,19 @@ Item {
         font.family: "monospace"
         text: "00.000.000"
     }
+    // Classic's type and line height (268): a block the size Classic gives
+    // the frequency shows it as Classic does, and scales from there.
+    property real refFont: 0
+    property real refHeight: 0
     // The line about 1.28 times the type.
     function fontFor(w, h) {
+        if (refFont > 0 && refHeight > 0) {
+            const tenDigits = digits.advanceWidth / 100 * refFont
+            const sc = Math.min((w + 1) / tenDigits, (h + 1) / refHeight)
+            // Within 4 % of Classic's size: Classic's type exactly (a rounded
+            // half pixel made it a size larger).
+            return Math.min(120, refFont * (Math.abs(sc - 1) < 0.04 ? 1 : sc))
+        }
         return Math.min(h * 0.78, 120, (w - 8) / (digits.advanceWidth / 100))
     }
     function fits(w, h) { return fontFor(w, h) >= 22 }
@@ -28,7 +39,7 @@ Item {
     Label {
         objectName: "blockFrequency"
         anchors.left: parent.left
-        anchors.leftMargin: 4
+        anchors.leftMargin: fb.refFont > 0 ? 0 : 4
         anchors.verticalCenter: parent.verticalCenter
         text: fb.formatMhz ? fb.formatMhz(Engine.frequencyMhz) : ""
         color: Theme.text

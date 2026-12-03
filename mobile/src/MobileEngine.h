@@ -3402,6 +3402,11 @@ private:
     void restoreDvkMic(const QString& why);
     // The popups shown, in the order they opened (followPopups), for Esc.
     QList<QPointer<QObject>> m_shownPopups;
+    // Each followed popup's item (its QQuickPopupItem), and the Accessible
+    // attached objects made ignored while one is open (roadmap 226).
+    QHash<QObject*, QPointer<QQuickItem>> m_popupItems;
+    QList<QPointer<QObject>> m_readerHidden;
+    void confineScreenReader();
 public:
     // Tests (shot plans): a test tone as voice slot ID's clip, and the
     // radio's mic input set directly.

@@ -9,14 +9,16 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- Space is PTT again after you leave a field in the Controls drawer (a tap beside it, or Done) with a hardware keyboard.
-- CW memory Repeat: the gap now counts from when the radio stops sending (thanks Ian VK1HF).
-- Wavelog / Cloudlog: Save checks the station ID against the key's stations, and a refused QSO says the logbook's own reason (thanks Ranjith).
+- The top of the main page is the same on a phone, a tablet and a Mac: the antennas, width, AGC, SPLIT and DSP in one row; the slice, speaker, lock, record, play and TUNE, ATU, MEM in the next. On a phone the frequency row is as tall as its digits, so the waterfall gets more room.
+- TUNE, ATU and MEM on the main page, no longer in Controls › TX (thanks Tommy W6TPR).
+- Own layouts start exactly as Classic, with the waterfall's buttons, the info line's groups and TUNE, ATU, MEM as blocks of their own.
+- Paste inside the logbook address and key fields, also on a Mac (thanks Ranjith).
+- FT8: the old band's decodes leave the list when you change band with the band buttons (thanks Ranjith).
 
-RECENT (builds 94–226)
+RECENT (builds 94–227)
+- 227: Space is PTT again after the Controls drawer; CW repeat gap from the unkey; Wavelog checks the station ID.
 - 226: CW prosign keys and Farnsworth; Setup › Spots › A tap on a spot; the radio's mic input back at Disconnect; SmartLink rides out short stalls; the iPad text-field crash fixed.
 - 225: New log… for each activation; the slice back after your Disconnect; Microphone under Sound from; PTT with the radio's microphone; Paste in fields.
-- 224: a late FT8 / FT4 reply turns the message on the air; the slice back after a lost connection; VoiceOver (thanks Justin AI5OS).
 
 PLEASE TRY
 - Receive on a few bands with zoom, Band and the 3D view.
@@ -29,9 +31,9 @@ PLEASE TRY
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - VOX with a headset on this device: Controls > TX > VOX on, speak, and the radio keys by its VOX level and delay. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: with a Magic Keyboard, type in a Log field in the Controls drawer, tap beside it or Done, then Space keys PTT. [TX]
-- New: CW memory Repeat with a gap of a few seconds, at low power. [TX]
-- New: Setup › Logging with Wavelog / Cloudlog: Save, and read the line under the fields.
+- New: TUNE, ATU and MEM at the top of the main page, at low tune power; ATU shows a tick once tuned. [TX]
+- New: Edit a copy of Classic in Controls › View › Layout: it should look exactly as Classic; move or hide a block.
+- New: Setup › Logging: Paste inside the logbook address and key fields.
 - A button as PTT (Setup > Transmit > PTT key > Learn), held and with PTT Tap on / off, at low power. [TX]
 
 REPORTING A PROBLEM

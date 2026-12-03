@@ -10,7 +10,18 @@ Item {
 
     // The button's width is about 6.5 times its type ("STEP 1 kHz"), its
     // height about twice it.
-    function fontFor(w, h) { return Math.min(h * 0.5, (w - 12) / 6.8, 28) }
+    // Classic's font and size (268): the size Classic gives it shows it as
+    // Classic does, and scales from there.
+    property var ref: null
+    function fontFor(w, h) {
+        if (ref && ref.font > 0 && ref.w > 0 && ref.h > 0)
+        {
+            const sc = Math.min((w + 1) / ref.w, (h + 1) / ref.h)
+            // Within 4 % of Classic's size: Classic's font exactly.
+            return Math.min(28, ref.font * (Math.abs(sc - 1) < 0.04 ? 1 : sc))
+        }
+        return Math.min(h * 0.5, (w - 12) / 6.8, 28)
+    }
     function fits(w, h) { return fontFor(w, h) >= 12 }
 
     StepButton {
