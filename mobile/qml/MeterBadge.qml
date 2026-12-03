@@ -20,7 +20,11 @@ Rectangle {
     property bool analogRoom: true
     // An analog face keeps its proportions (about 1.6 : 1, as on a tablet):
     // where the width runs out it gets lower, not squarer.
-    readonly property real faceHeight: Math.min(dialHeight, (maxWidth - 8) / 1.6)
+    // Roadmap 291: where the row is higher anyway (two slice chips one over
+    // the other), the face grows into that height, down to square.
+    property real fillHeight: 0
+    readonly property real faceHeight: Math.max(Math.min(dialHeight, (maxWidth - 8) / 1.6),
+                                                Math.min(fillHeight, dialHeight, maxWidth - 8))
     implicitWidth: meterView.analog ? Math.min(maxWidth, meterView.analogFitWidth + 8)
                             : barMaxWidth
     implicitHeight: meterView.implicitHeight + 8
@@ -29,7 +33,7 @@ Rectangle {
     MeterView {
         id: meterView
         compact: true
-        analogAllowed: badge.analogRoom && badge.faceHeight >= 46
+        analogAllowed: badge.analogRoom && badge.faceHeight >= 44
         slimHeight: badge.barHeight
         faceHeight: badge.faceHeight
         anchors.fill: parent

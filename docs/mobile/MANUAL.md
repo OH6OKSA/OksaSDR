@@ -1197,8 +1197,14 @@ red on the S meter, five values with the alarm range in red on the others —
 and the reading's name and value above it. A low bar (iPhone landscape)
 keeps the ticks and leaves out the numbers. Bar meters take the width the
 slice buttons leave free: in landscape they reach up to the slice buttons,
-and in portrait with one slice open they use the second slice column's room.
-An analog meter keeps its size, as a wider face would also grow taller.
+and with one or two slices open they use the second slice column's room.
+An analog meter takes that room too (since build 234; thanks Ian Gilchrist
+VK1HF): the slice row is as high as the meters with one slice, and stays
+so; a second slice goes under the first in lower buttons, so the meters
+keep their size, and from the third slice on the meters get narrower but
+keep the row's height (a narrow face swings its needle less, so it still
+fills the height). On a narrow face the scale's numbers that would touch
+are left out, their ticks kept, and the reading shows without its unit.
 
 ![Meters while transmitting](manual/tx-meters.jpg)
 
@@ -1291,10 +1297,13 @@ transmit slice carries a red **TX** tag with the set power in it (thanks
 Evgeny R0ACS): *TX 100 W* on a 100 W radio, *TX 29 %* on an Aurora (a
 share of its 500 W PA), and *AMP* after it while an amplifier is in
 Operate, as the radio's power is then its drive. Where the chip is narrow
-(two slices on a phone) the tag shows *100 W* alone, and narrower still
-(two bars at both meters) *TX* over the power in small type. A tap on the tag
+(three or four slices on a phone) the tag shows *100 W* alone, and narrower
+still *TX* over the power in small type. A tap on the tag
 opens the RF power slider under it, the TX tab's; the power out is on the
-Power meter. Two fit side by side, four make 2 × 2.
+Power meter. The second slice goes under the first, the third and fourth
+beside them (since build 234): from the second slice on the buttons are
+lower, two in the height of the meters (down to 20 points on a phone on its
+side), so the row never grows when a slice opens.
 
 - Tap a slice to make it the active one (tuning, info panel and controls
   follow it).
