@@ -162,6 +162,9 @@ Page {
                 Layout.fillWidth: true
                 // Smaller to fit beside the version and the buttons: with a
                 // large system text size it ran over the version (Ian VK1HF).
+                // The title and the version on one baseline (roadmap 279): a
+                // title shrunk to fit is drawn at the top of its box, and the
+                // version, centred in the row, sat lower than it.
                 Label {
                     text: qsTr("OksaSDR")
                     color: Theme.text
@@ -169,9 +172,17 @@ Page {
                     font.bold: true
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 16
+                    // Shrunk, in the middle of its box (the row's), not at its top.
+                    verticalAlignment: Text.AlignVCenter
                     Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignBaseline
                 }
-                Label { text: "v" + Engine.appVersion; color: Theme.textDim; font.pixelSize: Theme.px(13) }
+                Label {
+                    text: "v" + Engine.appVersion
+                    color: Theme.textDim
+                    font.pixelSize: Theme.px(13)
+                    Layout.alignment: Qt.AlignBaseline
+                }
                 AppButton { text: qsTr("Manual"); onClicked: Qt.openUrlExternally(Engine.manualUrl) }
                 AppButton { text: qsTr("Log"); onClicked: logPage.open() }
             }
