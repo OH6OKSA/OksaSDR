@@ -44,6 +44,15 @@ QtObject {
     // transmit red and the slice blue, for 4.5:1 against white (the
     // usability review: 3.9 and 4.1).
     readonly property color transmitTag: "#cf3a3f"
+    // A device's state filled into its meter name (amplifier 202, tuner 284),
+    // in the colours amplifiers' lamps use (the user, 2026-12-03): Operate
+    // (a tuner in line) red with white text, Standby green and a fault orange
+    // with dark text, Bypass blue with white (4.6 : 1; 3.6 : 1 on the dark
+    // meter). The same in both themes.
+    readonly property color stateOperate: transmitTag
+    readonly property color stateStandby: "#00cc66"
+    readonly property color stateFault: "#ff9800"
+    readonly property color stateBypass: "#1976d2"
     // Red as text on the dark panels (a meter's value in the red, the network
     // page's loss and CPU): the transmit red there was 4.10 and 3.41 against
     // the surfaces; this is 5.80 and 4.83 (roadmap 230, Justin Mann AI5OS's

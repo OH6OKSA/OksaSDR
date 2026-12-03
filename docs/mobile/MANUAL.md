@@ -1222,11 +1222,14 @@ colours amplifiers' own lamps use: **red** Operate, **green** Standby,
 **orange** a fault (*Amp !* on a small phone); where the meter has room
 the state's word is in it too (*Amp Power OPER*), and a screen reader says
 it. A tap on that name (the rest of the meter still chooses what it shows)
-opens the amplifier's modes: **Standby** / **Operate** (the present one in
-its colour; the other asks first, the question in the title), **Reset
-fault** (orange) beside **Amp tab ›** after a fault, and with Control off (Radio
-Setup › Amp) only *Read only* and **Amp tab ›** (since build 230 / Android
-beta 129). It follows the amplifier the meters read: an RF2K-S, KPA1500,
+opens the amplifier's modes: its model and mode (*KPA1500: OPERATE*) with
+**Amp tab ›** beside them, after a fault the fault with **Reset fault**
+(orange) beside it, and **Standby** / **Operate** (the present one in its
+colour; the other asks first, the question in the title and **No** /
+**Yes** in the buttons' place); with Control off (Radio Setup › Amp)
+*Read only* in their place (since build 230 / Android beta 129; Amp tab
+and Reset fault share the title's and the fault's rows since build 231 /
+beta 130, one row fewer). It follows the amplifier the meters read: an RF2K-S, KPA1500,
 KPA500 or Power Genius XL (a PGXL's alert is its fault; it has no **Reset
 fault** here). Build 230 / beta 129 coloured an RF2K-S's alone (thanks
 Sergio LU7YS); every one since build 231 / Android beta 130.
