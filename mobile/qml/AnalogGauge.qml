@@ -232,11 +232,24 @@ Item {
     Text {
         id: nameText
         Accessible.ignored: true
+        visible: !ampChip.visible
         x: 2; y: 0
         text: gauge.kind === "S" && gauge.live ? gauge.parts[0] : gauge.shortName
         color: gauge.lightFace ? Theme.accent : "#3fb6ff"
         font.pixelSize: gauge.headerFont
         font.bold: true
+    }
+    // An amplifier reading's name filled with the amplifier's state; a tap
+    // on it opens the amplifier's modes (roadmap 202).
+    AmpStateChip {
+        id: ampChip
+        visible: gauge.kind.indexOf("Amp ") === 0 && mode !== ""
+        x: 2
+        y: nameText.y + (nameText.height - height) / 2
+        name: gauge.shortName
+        fontPx: gauge.headerFont
+        lightFace: gauge.lightFace
+        roomWidth: gauge.width - valueMetrics.advanceWidth - 24
     }
     Text {
         Accessible.ignored: true

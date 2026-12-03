@@ -237,6 +237,7 @@ qt_add_qml_module(aether-mobile
         qml/ModeBlock.qml
         qml/InfoBlock.qml
         qml/TuneGroup.qml
+        qml/AmpStateChip.qml
         qml/PasteHit.qml
         qml/ButtonGridBlock.qml
         qml/SliceChip.qml

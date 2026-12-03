@@ -1216,6 +1216,16 @@ through it, 0-2000 W) and *SWR* (red from 2.5, – below 5 W), so the four
 meters can follow the amplifier and the tuner without the Amp tab open. A
 KAT500 (with no Tuner Genius XL) adds **Tuner** *SWR*, the last it
 measured, while the radio transmits.
+An amplifier reading's name is filled with the amplifier's state, in the
+colours amplifiers' own lamps use: **red** Operate, **green** Standby,
+**orange** a fault (*Amp !* on a small phone); where the meter has room
+the state's word is in it too (*Amp Power OPER*), and a screen reader says
+it. A tap on that name (the rest of the meter still chooses what it shows)
+opens the amplifier's modes: **Standby** / **Operate** (the present one in
+its colour; the other asks first, the question in the title), **Reset
+fault** (orange) beside **Amp tab ›** after a fault, and with Control off (Radio
+Setup › Amp) only *Read only* and **Amp tab ›** (since build 230 / Android
+beta 129).
 While [RADE](#8-controls) runs, receive also offers **SNR** (thanks Scott
 L Stanford), the RADE decoder's own on 0-20 dB, *–* until it is synced;
 a meter showing it goes back to its usual reading when RADE is off and

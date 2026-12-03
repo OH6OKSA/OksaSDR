@@ -160,6 +160,7 @@ Item {
     Text {
         id: nameText
         Accessible.ignored: true
+        visible: !ampChip.visible
         x: 0
         height: gauge.headerHeight
         verticalAlignment: Text.AlignVCenter
@@ -167,6 +168,18 @@ Item {
         color: gauge.lightFace ? Theme.accent : "#3fb6ff"
         font.pixelSize: gauge.headerFont
         font.bold: true
+    }
+    // An amplifier reading's name filled with the amplifier's state; a tap
+    // on it opens the amplifier's modes (roadmap 202).
+    AmpStateChip {
+        id: ampChip
+        visible: gauge.kind.indexOf("Amp ") === 0 && mode !== ""
+        x: 0
+        y: (gauge.headerHeight - height) / 2
+        name: gauge.shortName
+        fontPx: gauge.headerFont
+        lightFace: gauge.lightFace
+        roomWidth: gauge.width - gauge.headerRightInset - valueMetrics.advanceWidth - 12
     }
     Text {
         Accessible.ignored: true
