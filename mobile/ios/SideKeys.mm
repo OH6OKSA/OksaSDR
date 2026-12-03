@@ -2,6 +2,7 @@
 
 #import <Foundation/Foundation.h>
 #import <GameController/GameController.h>
+#import <MediaPlayer/MediaPlayer.h>
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 
@@ -354,12 +355,60 @@ void startUlanziKeys(std::function<void(int, bool)> callback)
     s_ulanziCallback = std::move(callback);
 }
 
+// The dial's three top keys (roadmap 286). iPadOS keeps them as media keys,
+// so they come as the system's media commands: previous, play / pause (as
+// one key), next. They reach the app iOS counts as playing, which OksaSDR is
+// while its receive plays (its session does not mix). Only in front, as on
+// Android: from the lock screen or Control Center they run nothing (MOX is
+// among the functions a key can have). A command is a press with no
+// release, so it goes on as both, and a held function (PTT) cannot be one.
+static id s_mediaTargets[5] = {nil, nil, nil, nil, nil};
+
+static MPRemoteCommandHandlerStatus mediaKey(int linuxKey)
+{
+    if (!s_ulanziOn || !s_ulanziCallback
+        || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) {
+        return MPRemoteCommandHandlerStatusCommandFailed;
+    }
+    ulanzi(linuxKey, true);
+    ulanzi(linuxKey, false);
+    return MPRemoteCommandHandlerStatusSuccess;
+}
+
+static void setMediaKeys(bool on)
+{
+    MPRemoteCommandCenter* center = [MPRemoteCommandCenter sharedCommandCenter];
+    MPRemoteCommand* commands[5] = {center.previousTrackCommand, center.togglePlayPauseCommand,
+                                    center.playCommand, center.pauseCommand, center.nextTrackCommand};
+    const int keys[5] = {165, 164, 164, 164, 163};  // KEY_PREVIOUSSONG, KEY_PLAYPAUSE, KEY_NEXTSONG
+    for (int i = 0; i < 5; ++i) {
+        if (on && !s_mediaTargets[i]) {
+            const int key = keys[i];
+            s_mediaTargets[i] = [[commands[i] addTargetWithHandler:^MPRemoteCommandHandlerStatus(MPRemoteCommandEvent*) {
+                return mediaKey(key);
+            }] retain];
+            commands[i].enabled = YES;
+        } else if (!on && s_mediaTargets[i]) {
+            [commands[i] removeTarget:s_mediaTargets[i]];
+            [s_mediaTargets[i] release];
+            s_mediaTargets[i] = nil;
+            commands[i].enabled = NO;
+        }
+    }
+    // What iOS shows for the app that plays: the app's name.
+    [MPNowPlayingInfoCenter defaultCenter].nowPlayingInfo = on ? @{MPMediaItemPropertyTitle: @"OksaSDR",
+                                                                  MPMediaItemPropertyArtist: @"Receive"}
+                                                              : nil;
+    qCInfo(lcKeyboard) << "Ulanzi Dial: top keys through the media commands" << (on ? "on" : "off");
+}
+
 void setUlanziKeysOn(bool on)
 {
     if (!on) {
         ulanzi(-1, false);
     }
     s_ulanziOn = on;
+    setMediaKeys(on);
 }
 
 

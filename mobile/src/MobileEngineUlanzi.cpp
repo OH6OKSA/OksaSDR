@@ -20,8 +20,10 @@
 //    this is on, so the phone's own volume buttons and a headset keep
 //    theirs; the dial going (or the app leaving the screen) sends -1.
 //  - iPad, iPhone and the iPad app on a Mac: the system keeps the knob and
-//    the top keys (the volume and the media keys), so only the side keys
-//    come, through GameController (SideKeys.mm): Control and V / C / Y / Z.
+//    the top keys (the volume and the media keys), so the side keys come
+//    through GameController (SideKeys.mm): Control and V / C / Y / Z, and
+//    (roadmap 286) the top keys as iOS's media commands (previous, play /
+//    pause, next), while the app is in front and plays receive.
 //    GCKeyboard is every keyboard as one, so a Control+V typed on another
 //    keyboard counts too while this is on, and Control is no CW paddle then.
 //  - Elsewhere: the render tool's "ulanzi KEY VALUE", for the tests.
@@ -58,11 +60,24 @@ const QString kUlanziMapKey = QStringLiteral("MobileUlanziMap");
 const QString kKnob = QStringLiteral("KNOB");
 const QString kVfoParam = QStringLiteral("rx.tuneKnob");
 
+// The three top keys' defaults (roadmap 286; the user, 2026-12-03, on an
+// iPad where the knob stays the volume): ⏮ / ⏭ a step down / up, ⏯ MOX
+// (which keys only with Transmit from the controller on).
+const QList<std::pair<QString, QString>> kTopKeyDefaults = {
+    {QStringLiteral("KEY_PREVIOUSSONG"), QStringLiteral("rx.tuneStepDown")},
+    {QStringLiteral("KEY_PLAYPAUSE"), QStringLiteral("tx.mox")},
+    {QStringLiteral("KEY_NEXTSONG"), QStringLiteral("rx.tuneStepUp")}};
+const QString kTopKeysGivenKey = QStringLiteral("MobileUlanziTopKeysGiven");
+
 // Until the operator learns otherwise: the knob tunes, its press steps
-// larger. No transmit function by default.
+// larger, the top keys as above.
 QHash<QString, QString> defaultMap()
 {
-    return {{kKnob, kVfoParam}, {QStringLiteral("KEY_MUTE"), QStringLiteral("rx.stepUp")}};
+    QHash<QString, QString> map{{kKnob, kVfoParam}, {QStringLiteral("KEY_MUTE"), QStringLiteral("rx.stepUp")}};
+    for (const auto& [key, id] : kTopKeyDefaults) {
+        map.insert(key, id);
+    }
+    return map;
 }
 
 #ifdef Q_OS_ANDROID
@@ -107,6 +122,27 @@ void MobileEngine::setupUlanzi()
             if (m_midi && m_midi->findParam(id)) {
                 m_ulanziMap.insert(it.key(), id);
             }
+        }
+    }
+    // A dial learned before roadmap 286 gets the top keys' defaults once,
+    // where neither the key nor the function has a binding yet.
+    if (AppSettings::instance().value(kTopKeysGivenKey).toString() != QLatin1String("1")) {
+        bool added = false;
+        for (const auto& [key, id] : kTopKeyDefaults) {
+            const bool idTaken = std::any_of(m_ulanziMap.cbegin(), m_ulanziMap.cend(), [&id](const QString& v) { return v == id; });
+            // Not into a dial cleared on purpose (saved as "none").
+            if (!saved.isEmpty() && !saved.contains(QStringLiteral("none")) && !m_ulanziMap.contains(key) && !idTaken
+                && m_midi && m_midi->findParam(id)) {
+                m_ulanziMap.insert(key, id);
+                added = true;
+            }
+        }
+        AppSettings::instance().setValue(kTopKeysGivenKey, QStringLiteral("1"));
+        if (added) {
+            qCInfo(lcMobile) << "Ulanzi Dial: the top keys' defaults added (step down, MOX, step up)";
+            ulanziSave();
+        } else {
+            AppSettings::instance().save();
         }
     }
 #ifdef Q_OS_ANDROID

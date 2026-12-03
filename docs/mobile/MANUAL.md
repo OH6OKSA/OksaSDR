@@ -3181,7 +3181,8 @@ tab holds.
     macOS (*.map*, as Lynovation ships for the CTR2) or an AetherSDR
     profile (*.xml*) and replaces the functions; the result names what has
     no function here. The functions: the VFO knob, step larger / smaller,
-    up / down 1 MHz, zoom in / out, split, band up / down and each band,
+    tune down / up a step (one detent of the VFO knob, for keys; since
+    build 231 / Android beta 130), up / down 1 MHz, zoom in / out, split, band up / down and each band,
     mode next / previous and each mode, filter wider / narrower, slice
     volume, mute, AGC-T, NB, NR, ANF, RF power, CW speed, MOX, TUNE, ATU,
     Tuner Genius XL Tune, PTT (hold), the CW paddles (dit, dah) and the
@@ -3210,8 +3211,11 @@ tab holds.
     controller for **Learn**: tap Learn by a function and press a key of
     the dial, or turn its knob for the VFO knob or a level (slice volume,
     AGC-T, RF power, CW speed, a step a detent). Until you learn otherwise
-    the knob tunes by the step and its press is *Step larger*; nothing
-    transmits by default. A key held for **PTT (hold)**, a paddle or the
+    the knob tunes by the step and its press is *Step larger*, and the top
+    keys ⏮ / ⏭ tune down / up a step and ⏯ is **MOX** (since build 231 /
+    Android beta 130; a dial learned before gets them once where the key
+    and the function are free). MOX transmits only with **Transmit from
+    the controller** on. A key held for **PTT (hold)**, a paddle or the
     straight key is let go when the dial goes. **Last message** names the
     dial's control (*Dial Ctrl+V*), and a learn says what it did (*Dial
     Ctrl+C runs PTT (hold).*, or which function it was taken from).
@@ -3222,10 +3226,17 @@ tab holds.
       volume buttons, a headset and other keyboards, which keep theirs; the
       line names it when connected (*Connected: Ulanzi Dial Keyboard.*).
       Away from the screen the dial's keys are the phone's again.
-    - On an **iPad or iPhone** only the four side keys come (iPadOS keeps
-      the knob and the top keys as the volume and the media keys). While
-      the dial is on, Control is its keys' (not a CW paddle), and
-      Control+V, C, Y or Z from another keyboard counts as the dial too.
+    - On an **iPad or iPhone** the four side keys come, and since build
+      231 the three top keys too, as the system's media keys, while
+      OksaSDR is on the screen and plays receive (asked by the developer's
+      own iPad). A top key is a press without a hold, so it cannot be
+      **PTT (hold)**; and iOS does not tell a headset's play / pause
+      from the dial's ⏯, so with ⏯ as MOX a tap on such a headset keys
+      too (with Transmit from the controller on): learn ⏯ another
+      function if you use one. The knob and its press stay the iPad's
+      volume and mute (iPadOS keeps them). While the dial is on, Control
+      is its keys' (not a CW paddle), and Control+V, C, Y or Z from
+      another keyboard counts as the dial too.
     - On a **Mac** use Ulanzi Studio to give the dial the app's keys
       (below); the switch is not shown there.
 
