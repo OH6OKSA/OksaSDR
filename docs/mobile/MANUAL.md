@@ -243,6 +243,12 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    filters them (CQ, CQ POTA, New, New DXCC, New call). Worked before
    counts the Log tab's log, and your Wavelog or QRZ.com logbook with
    **Worked before from the logbook** on, or a **Shared ADIF file** (Log tab).
+   Where the station's grid is known (from its CQ or first call, or an
+   earlier decode of the same call), the row ends in the bearing from your
+   grid, for turning the antenna, and the distance too where the row has
+   room (*298°* or *298° 6245 km*); the message keeps its room, so a long
+   row on a narrow phone shows neither. A screen reader says both (since
+   build 230 / Android beta 129; thanks Ranjith VU2OY).
 3. **Answer**: tap a decode. The app calls, runs the QSO (report, R-report,
    RR73, 73) and logs it. A tap on the station's **spot** in the display
    calls it too (since build 223 / Android beta 123): at once when it was
