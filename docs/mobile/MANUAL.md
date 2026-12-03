@@ -463,8 +463,9 @@ The first page lists the ways to reach a radio. A tap on **OksaSDR** at
 the top opens the project's page (what the app is, this manual, the
 downloads; since build 230 / Android beta 129).
 
-- **On this network** — FlexRadios found on the local network (on an
-  iPhone or iPad, connect by IP address for now). Tap a radio's card, or its
+- **On this network** — FlexRadios found on the local network, on every
+  device (an iPhone or iPad too: build 230 carries Apple's Multicast
+  Networking permission). Tap a radio's card, or its
   **Connect ›**, to connect. On a phone, and in any
   narrow window, a card gives the radio's name its first row (two lines
   when it needs them) and **Connect ›** sits under it, so a long name is

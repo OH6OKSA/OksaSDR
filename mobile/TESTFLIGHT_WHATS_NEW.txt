@@ -3,19 +3,23 @@ OksaSDR (formerly "AetherSDR Mobile")
 Welcome, and thank you for testing! OksaSDR is one app for the whole station: the FlexRadio, FT8/FT4, RTTY, PSK, CW, a voice keyer, RADE, the log, spots and DX alerts, with no other programs beside it. Built on the AetherSDR engine, it talks to your radio directly: on your home network, over SmartLink, or over your own VPN.
 
 GETTING STARTED
-- Connect: enter your radio's IP address and tap Connect, or sign in to SmartLink on the Connect page.
+- Connect: at home tap your radio under On this network, or enter its IP address, or sign in to SmartLink on the Connect page.
 - Start with receive: check the spectrum, waterfall and audio.
 - [TX] = transmits. Test at low power or into a dummy load first. The app sets the radio's mic input to PC (this device's microphone) when it connects, and puts the radio's own back at Disconnect.
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- An iPhone or iPad should now find your FlexRadio on its own network: the radio shows under On this network on the Connect page, as on Android. Apple granted the multicast permission this needs. IP address and SmartLink work as before.
+- An iPhone or iPad finds your FlexRadio on its own network: it shows under On this network on the Connect page, as on Android (Apple granted the multicast permission).
+- Amplifier meters: the name shows the state, red Operate, green Standby, orange fault. Tap it for Standby / Operate, Reset and the Amp tab.
+- FT8 / FT4: a decode row ends in the station's bearing (and distance where there is room), for turning the antenna (thanks Ranjith).
+- Setup > Logging: pick the Wavelog / Cloudlog station from the logbook's own list (thanks Ranjith).
+- Better contrast for low vision; a lit button that is on has a light edge (thanks Justin).
+- Connect page: tap OksaSDR for the project's page; Demo is beside Check the connection (thanks Ian).
 
 RECENT (builds 94–228)
 - 228: The top of the main page the same on every device; TUNE, ATU, MEM on the main page; own layouts start as Classic; Paste in the logbook fields; FT8 decodes cleared at a band change.
 - 227: Space is PTT again after the Controls drawer; CW repeat gap from the unkey; Wavelog checks the station ID.
 - 226: CW prosign keys and Farnsworth; Setup › Spots › A tap on a spot; the radio's mic input back at Disconnect; SmartLink rides out short stalls; the iPad text-field crash fixed.
-- 225: New log… for each activation; the slice back after your Disconnect; Microphone under Sound from; PTT with the radio's microphone; Paste in fields.
 
 PLEASE TRY
 - Receive on a few bands with zoom, Band and the 3D view.
@@ -26,11 +30,11 @@ PLEASE TRY
 - FT8 / FT4 on the FTx tab: decode, drag the red TX band to a free frequency, answer a CQ at low power and check the log. [TX]
 - The FreeDV tab: pick a RADE station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
-- VOX with a headset on this device: Controls > TX > VOX on, speak, and the radio keys by its VOX level and delay. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: at home, the Connect page's On this network should list your radio; tap it to connect. If it does not, send the log (Log, Send to the developer).
+- New: at home, On this network on the Connect page should list your radio; tap it to connect. If not, send the log (Log, Send to the developer).
+- New: with an amplifier, tap Amp on a meter: Standby / Operate asks first. [TX]
+- New: FT8 decodes show the bearing at the end of a row with a grid.
 - TUNE, ATU and MEM at the top of the main page, at low tune power; ATU shows a tick once tuned. [TX]
-- A button as PTT (Setup > Transmit > PTT key > Learn), held and with PTT Tap on / off, at low power. [TX]
 
 REPORTING A PROBLEM
 Right after it happens, open Log in the top row and tap Send to the developer: a mail to oh6oksa@gmail.com opens with the log attached. Add your radio model and what you were doing. Screenshots or a screen recording help a lot.

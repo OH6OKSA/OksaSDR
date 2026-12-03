@@ -136,8 +136,10 @@ The workflow uploads only from the branch it names (`mobile/oksasdr`; change
 it for your fork). After Apple finishes processing a build (usually 5–30
 minutes), add testers in App Store Connect → TestFlight. Testers install
 the TestFlight app and accept the invitation; each enters their own radio's
-IP address in the app or signs in to SmartLink. LAN discovery on iOS needs
-Apple's multicast entitlement; without it, connect by IP address.
+IP address in the app or signs in to SmartLink; on the radio's own network
+it is listed under *On this network*. The iOS build carries Apple's Multicast
+Networking entitlement (mobile/ios/OksaSDR.entitlements; the workflow signs
+the archived app with it before the export, mobile/tools/ios-entitlements.sh).
 
 ## Android
 
