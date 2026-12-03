@@ -2729,6 +2729,7 @@ private:
     RadioSession m_session;
     RadioListModel m_radios;
     std::unique_ptr<RadioDiscoverySource> m_discovery;
+    bool m_discoveryAway{false}; // in the background since the last listen (roadmap 292)
     QThread* m_audioThread{nullptr};
     AudioEngine* m_audio{nullptr};
     BandPlanManager m_bandPlan;

@@ -9,6 +9,7 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
+- iPhone / iPad at home: after OksaSDR was in the background, the radio could drop off On this network and not come back, and a SmartLink connection from home then showed spots but no signals. The app now looks for the radio again when it comes back to the front (thanks, Peter W2JV).
 - iPhone / iPad: with OksaSDR in the background, the radio's sound no longer comes back in the middle of another app's recording (dictation, a voice message): it returns when iOS says the other app is done, or when you open OksaSDR.
 
 RECENT (builds 94–233)

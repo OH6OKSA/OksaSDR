@@ -1473,6 +1473,19 @@ MobileEngine::MobileEngine(QObject* parent)
         }
         update3DGuard();
         qCInfo(lcMobile) << "app state:" << state;
+        // Roadmap 292 (Peter W2JV, build 233): back from the background the
+        // discovery socket iOS took away heard nothing more; the radio left
+        // On this network for good and the app went over SmartLink, which
+        // from the same home network brought no spectrum. Listen anew.
+        if (state == Qt::ApplicationSuspended || state == Qt::ApplicationHidden) {
+            m_discoveryAway = true;
+        } else if (state == Qt::ApplicationActive && m_discoveryAway) {
+            m_discoveryAway = false;
+            if (m_discovery) {
+                qCInfo(lcMobile) << "discovery: listening again (back from the background)";
+                m_discovery->refresh();
+            }
+        }
         if (state == Qt::ApplicationActive && m_rxRetryTimer.isActive()) {
             retryReceiveOpen("the app came to the front");
         }
