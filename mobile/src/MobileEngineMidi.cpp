@@ -274,6 +274,11 @@ void MobileEngine::registerMidiFunctions()
     };
     reg("rx.stepUp", tr("Step larger"), tuning, P::Trigger, 0, 1, [stepTo](float) { stepTo(1); });
     reg("rx.stepDown", tr("Step smaller"), tuning, P::Trigger, 0, 1, [stepTo](float) { stepTo(-1); });
+    // A step down / up, as one detent of the VFO knob: for keys that stand
+    // in for a knob (roadmap 286: the Ulanzi Dial's top keys, where an iPad
+    // keeps its knob as the volume).
+    reg("rx.tuneStepDown", tr("Tune down a step"), tuning, P::Trigger, 0, 1, [this](float) { midiTune(-1); });
+    reg("rx.tuneStepUp", tr("Tune up a step"), tuning, P::Trigger, 0, 1, [this](float) { midiTune(1); });
     const auto megahertz = [this](double by) {
         if (m_slice) {
             tuneTo(m_slice->frequency() + by);

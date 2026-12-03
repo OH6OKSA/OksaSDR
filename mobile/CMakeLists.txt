@@ -108,7 +108,7 @@ if(IOS)
                                          ios/DeviceId.mm ios/MidiPairing.mm ios/VoiceInput.mm ios/LocalNotify.mm
                                          src/VoskSpeech.h src/VoskSpeech.cpp
                                          src/SignedEntitlements.h src/SignedEntitlements.cpp)
-    target_link_libraries(aether-mobile PRIVATE "-framework Security" "-framework AVFAudio" "-framework GameController"
+    target_link_libraries(aether-mobile PRIVATE "-framework Security" "-framework AVFAudio" "-framework GameController" "-framework MediaPlayer"
                                                 "-framework MessageUI" "-framework CoreAudioKit" "-framework Speech"
                                                 "-framework UserNotifications")
     # Vosk for logging by voice (roadmap 81): Alphacephei's iOS libvosk
@@ -238,6 +238,7 @@ qt_add_qml_module(aether-mobile
         qml/InfoBlock.qml
         qml/TuneGroup.qml
         qml/AmpStateChip.qml
+        qml/TunerStateChip.qml
         qml/PasteHit.qml
         qml/ButtonGridBlock.qml
         qml/SliceChip.qml

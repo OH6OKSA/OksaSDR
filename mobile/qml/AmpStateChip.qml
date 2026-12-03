@@ -20,11 +20,27 @@ Rectangle {
     // How wide the chip may be: the header's room beside the value.
     property real roomWidth: 200
     property bool lightFace: false
-    readonly property var a: Engine.amp
-    readonly property bool reading: !!a && a.state === "connected"
+    // The amplifier the meters read, in MeterView.qml's order: an RF2K-S set
+    // up in Radio Setup, else a KPA1500, else a KPA500, else a PGXL the radio
+    // reports. Not the RF2K-S alone: Sergio LU7YS's KPA500 left the name
+    // uncoloured in Operate and Standby alike (build 230, 2026-12-03).
+    readonly property string ampKind: !!Engine.amp.set ? "rf2k" : !!Engine.kpa.set ? "kpa"
+                                    : !!Engine.kpa500.set ? "kpa500" : !!Engine.pgxl.present ? "pgxl" : "rf2k"
+    readonly property var a: ampKind === "kpa" ? Engine.kpa : ampKind === "kpa500" ? Engine.kpa500
+                           : ampKind === "pgxl" ? Engine.pgxl : Engine.amp
+    // As the meter's own reading is live (MeterView.ampLive).
+    readonly property bool reading: !!a && (ampKind === "pgxl" ? !!a.metersLive : a.state === "connected")
+    // OPERATE / STANDBY / POWER OFF as the Amp tab shows it; a PGXL reports
+    // a yes / no.
+    readonly property string operateWord: !a ? "" : ampKind === "pgxl" ? (a.operate ? "OPERATE" : "STANDBY")
+                                                                     : (a.operate || "")
+    // A fault's text: an RF2K-S's error or interface error, a KPA1500's or
+    // KPA500's fault code, a PGXL's alert.
+    readonly property string faultText: !a ? "" : ampKind === "pgxl" ? (a.alert || "")
+                                                                  : (a.fault || a.ifaceError || "")
     readonly property string mode: !reading ? ""
-        : (a.fault || a.ifaceError) ? "FAULT" : a.operate === "OPERATE" ? "OPERATE"
-        : a.operate === "STANDBY" ? "STANDBY" : ""   // a KPA500 / KPA1500 switched off ("POWER OFF"): no state colour
+        : faultText.length > 0 ? "FAULT" : operateWord === "OPERATE" ? "OPERATE"
+        : operateWord === "STANDBY" ? "STANDBY" : ""   // a KPA500 / KPA1500 switched off ("POWER OFF"): no state colour
     readonly property string word: mode === "OPERATE" ? qsTr("OPER") : mode === "STANDBY" ? qsTr("STBY")
                                   : mode === "FAULT" ? qsTr("FAULT") : ""
     TextMetrics { id: fullMetrics; font: label.font; text: chip.name + " " + chip.word }
@@ -39,8 +55,8 @@ Rectangle {
     // is 3.3 : 1 or more against its ground; on a light one the chip's word
     // carries it (no dark edge: it made the fault's colour look brown, the user
     // 2026-12-03).
-    color: mode === "OPERATE" ? Theme.transmitTag : mode === "STANDBY" ? "#00cc66"
-         : mode === "FAULT" ? "#ff9800" : "transparent"   // orange in both themes (the user, 2026-12-03: B)
+    color: mode === "OPERATE" ? Theme.stateOperate : mode === "STANDBY" ? Theme.stateStandby
+         : mode === "FAULT" ? Theme.stateFault : "transparent"   // orange in both themes (the user, 2026-12-03: B)
 
     Text {
         id: label
@@ -79,44 +95,79 @@ Rectangle {
         property string asking: ""
         onClosed: asking = ""
         function send(what) {
-            const kpa = chip.a.model === "KPA1500", kpa500 = chip.a.model === "KPA500"
+            const k = chip.ampKind
             if (what === "reset") {
-                kpa500 ? Engine.kpa500ClearFault() : kpa ? Engine.kpaClearFault() : Engine.ampResetError()
+                k === "kpa500" ? Engine.kpa500ClearFault() : k === "kpa" ? Engine.kpaClearFault() : Engine.ampResetError()
             } else {
                 const on = what === "operate"
-                kpa500 ? Engine.kpa500SetOperate(on) : kpa ? Engine.kpaSetOperate(on) : Engine.ampSetOperate(on)
+                k === "kpa500" ? Engine.kpa500SetOperate(on) : k === "kpa" ? Engine.kpaSetOperate(on)
+                    : k === "pgxl" ? Engine.pgxlSetOperate(on) : Engine.ampSetOperate(on)
             }
             close()
         }
         contentItem: ColumnLayout {
             spacing: Theme.spacing / 2
-            Label {
+            // The title (or the question while one waits) and the Amp tab in
+            // its row's free room (roadmap 285: no row of its own).
+            RowLayout {
                 Layout.fillWidth: true
-                // As the Amp tab names it ("RF2K-S Shack"), with its mode; while
-                // a change waits for its Yes, the question in its place.
-                text: modes.asking === "operate" ? qsTr("Put the amplifier in OPERATE?")
-                    : modes.asking === "standby" ? qsTr("Put the amplifier in STANDBY?")
-                    : modes.asking === "reset" ? qsTr("Reset the amplifier's fault?")
-                    : chip.a ? qsTr("%1: %2").arg((chip.a.device || chip.a.model || "RF2K-S") + (chip.a.name ? " " + chip.a.name : ""))
-                                             .arg(chip.a.operate || "–") : qsTr("Amplifier")
-                wrapMode: Text.WordWrap
-                Accessible.role: Accessible.Heading
-                color: Theme.text
-                font.pixelSize: Theme.px(16)
-                font.bold: true
+                Label {
+                    Layout.fillWidth: true
+                    // The model ("KPA1500", "RF2K-S Shack") and its mode: one
+                    // line beside Amp tab on the smallest phone (the maker's
+                    // name wrapped it to two).
+                    text: modes.asking === "operate" ? qsTr("Put the amplifier in OPERATE?")
+                        : modes.asking === "standby" ? qsTr("Put the amplifier in STANDBY?")
+                        : modes.asking === "reset" ? qsTr("Reset the amplifier's fault?")
+                        : chip.a ? qsTr("%1: %2").arg((chip.ampKind === "rf2k" ? (chip.a.device || "RF2K-S")
+                                                       : chip.ampKind === "pgxl" ? "PGXL" : chip.a.model)
+                                                      + (chip.a.name ? " " + chip.a.name : ""))
+                                                 .arg(chip.operateWord || "–") : qsTr("Amplifier")
+                    wrapMode: Text.WordWrap
+                    Accessible.role: Accessible.Heading
+                    color: Theme.text
+                    font.pixelSize: Theme.px(16)
+                    font.bold: true
+                }
+                AppButton {
+                    objectName: "ampModesTab"
+                    visible: modes.asking === ""
+                    text: qsTr("Amp tab ›")
+                    onClicked: {
+                        modes.close()
+                        Engine.controlsSectionRequested("Amp", true)
+                    }
+                }
             }
-            Label {
+            // The fault and, with control, Reset fault beside it (a PGXL has
+            // no reset of its own here: its alert clears itself).
+            RowLayout {
                 Layout.fillWidth: true
-                visible: chip.mode === "FAULT"
-                text: chip.a ? (chip.a.fault || chip.a.ifaceError || "") : ""
-                color: Theme.warning
-                font.pixelSize: Theme.px(14)
-                wrapMode: Text.WordWrap
+                visible: chip.mode === "FAULT" && modes.asking === ""
+                Label {
+                    Layout.fillWidth: true
+                    text: chip.faultText
+                    color: Theme.warning
+                    font.pixelSize: Theme.px(14)
+                    wrapMode: Text.WordWrap
+                }
+                AppButton {
+                    objectName: "ampModesReset"
+                    visible: modes.control && chip.ampKind !== "pgxl"
+                    text: qsTr("Reset fault")
+                    // The fault's orange, as the chip: a look, not a state
+                    // (primary: a screen reader is not told it is selected).
+                    primary: true
+                    checked: true
+                    faceOn: Theme.stateFault
+                    textOn: "#101010"
+                    enabled: modes.canCommand
+                    onClicked: modes.asking = "reset"
+                }
             }
-            // One row: Standby / Operate as the Amp tab's pair (the other one
-            // asks first, its question in the title and No / Yes in this
-            // row's place); read only, the reason in their place. No rows
-            // added for a state (the user, 2026-12-03).
+            // Standby / Operate as the Amp tab's pair (the other one asks
+            // first, its question in the title and No / Yes in this row's
+            // place); read only, the reason in their place.
             RowLayout {
                 Layout.fillWidth: true
                 visible: modes.control
@@ -125,11 +176,10 @@ Rectangle {
                     visible: modes.asking === ""
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
-                    // The chip's colours: the mode it is in, at a glance.
-                    faceOn: "#00cc66"
+                    faceOn: Theme.stateStandby
                     textOn: "#101010"
                     text: qsTr("Standby")
-                    checked: chip.a && chip.a.operate === "STANDBY"
+                    checked: chip.operateWord === "STANDBY"
                     enabled: modes.canCommand
                     onClicked: if (!checked) modes.asking = "standby"
                 }
@@ -138,10 +188,10 @@ Rectangle {
                     visible: modes.asking === ""
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
-                    faceOn: Theme.transmitTag
+                    faceOn: Theme.stateOperate
                     textOn: "white"
                     text: qsTr("Operate")
-                    checked: chip.a && chip.a.operate === "OPERATE"
+                    checked: chip.operateWord === "OPERATE"
                     enabled: modes.canCommand
                     onClicked: if (!checked) modes.asking = "operate"
                 }
@@ -172,36 +222,6 @@ Rectangle {
                 color: Theme.textDim
                 font.pixelSize: Theme.px(14)
                 wrapMode: Text.WordWrap
-            }
-            // Reset (after a fault, with control) and the Amp tab share a row:
-            // two halves, not a row more.
-            RowLayout {
-                Layout.fillWidth: true
-                AppButton {
-                    objectName: "ampModesReset"
-                    visible: chip.mode === "FAULT" && modes.control && modes.asking === ""
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    text: qsTr("Reset fault")
-                    // The fault's orange, as the chip: a look, not a state
-                    // (primary: a screen reader is not told it is selected).
-                    primary: true
-                    checked: true
-                    faceOn: "#ff9800"
-                    textOn: "#101010"
-                    enabled: modes.canCommand
-                    onClicked: modes.asking = "reset"
-                }
-                AppButton {
-                    objectName: "ampModesTab"
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    text: qsTr("Amp tab ›")
-                    onClicked: {
-                        modes.close()
-                        Engine.controlsSectionRequested("Amp", true)
-                    }
-                }
             }
         }
     }

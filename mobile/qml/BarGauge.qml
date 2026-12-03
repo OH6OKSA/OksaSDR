@@ -160,7 +160,7 @@ Item {
     Text {
         id: nameText
         Accessible.ignored: true
-        visible: !ampChip.visible
+        visible: !ampChip.visible && !tunerChip.visible
         x: 0
         height: gauge.headerHeight
         verticalAlignment: Text.AlignVCenter
@@ -174,6 +174,17 @@ Item {
     AmpStateChip {
         id: ampChip
         visible: gauge.kind.indexOf("Amp ") === 0 && mode !== ""
+        x: 0
+        y: (gauge.headerHeight - height) / 2
+        name: gauge.shortName
+        fontPx: gauge.headerFont
+        lightFace: gauge.lightFace
+        roomWidth: gauge.width - gauge.headerRightInset - valueMetrics.advanceWidth - 12
+    }
+    // A Tuner reading's name filled with the tuner's state (roadmap 284).
+    TunerStateChip {
+        id: tunerChip
+        visible: gauge.kind.indexOf("Tuner ") === 0 && mode !== ""
         x: 0
         y: (gauge.headerHeight - height) / 2
         name: gauge.shortName

@@ -265,7 +265,13 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
 6. **Halt TX** stops at once. Pick a clear TX frequency by dragging the red
    TX band on the display or with **Free**; **TX level** sets the drive
    (0 dB = the TX tab's power); **Report to PSK Reporter** (Setup › FTx)
-   shows where you are heard.
+   shows where you are heard. **Keep TX on the TX slice** (Setup › FTx,
+   since build 231 / Android beta 130; asked by Alexander DL5VZ for
+   QO-100) is for a station that receives on one slice and transmits on
+   another (a satellite's down- and upconverter, a transverter): an answer
+   to a station heard on the receive slice goes out from the TX slice, and
+   the Digi tab's band buttons leave TX where it is. The TX slice's tag
+   shows a lock while it is on.
 7. FT4 the same with **FT4**. PTT is hidden while decoding (the app keys
    the radio itself); voice PTT does not key in DIGU / DIGL. Details:
    [FTx](#8-controls).
@@ -466,7 +472,10 @@ downloads; since build 230 / Android beta 129).
 - **On this network** — FlexRadios found on the local network, on every
   device (an iPhone or iPad too: build 230 carries Apple's Multicast
   Networking permission). Tap a radio's card, or its
-  **Connect ›**, to connect. On a phone, and in any
+  **Connect ›**, to connect: *Connecting…* and **Cancel** open right under
+  the card you tapped, and a connect that fails says why there (on every
+  list of this page: this network, SmartLink and the saved radios; since
+  build 231 / Android beta 130, before at the top of the page). On a phone, and in any
   narrow window, a card gives the radio's name its first row (two lines
   when it needs them) and **Connect ›** sits under it, so a long name is
   whole (since build 214 / Android beta 119). **Connect ›** keeps its own
@@ -1216,17 +1225,37 @@ Current on 0-70 A. A Tuner Genius XL adds **Tuner**: *Power* (the power
 through it, 0-2000 W) and *SWR* (red from 2.5, – below 5 W), so the four
 meters can follow the amplifier and the tuner without the Amp tab open. A
 KAT500 (with no Tuner Genius XL) adds **Tuner** *SWR*, the last it
-measured, while the radio transmits.
+measured, while the radio transmits. An RF2K-S or KPA1500 with neither
+adds **Tuner** *SWR* for its own ATU: the amplifier's SWR (it reports no
+other, so the same as *Amp SWR*), with the ATU's state on its name (since
+build 231 / Android beta 130).
 An amplifier reading's name is filled with the amplifier's state, in the
 colours amplifiers' own lamps use: **red** Operate, **green** Standby,
 **orange** a fault (*Amp !* on a small phone); where the meter has room
 the state's word is in it too (*Amp Power OPER*), and a screen reader says
 it. A tap on that name (the rest of the meter still chooses what it shows)
-opens the amplifier's modes: **Standby** / **Operate** (the present one in
-its colour; the other asks first, the question in the title), **Reset
-fault** (orange) beside **Amp tab ›** after a fault, and with Control off (Radio
-Setup › Amp) only *Read only* and **Amp tab ›** (since build 230 / Android
-beta 129).
+opens the amplifier's modes: its model and mode (*KPA1500: OPERATE*) with
+**Amp tab ›** beside them, after a fault the fault with **Reset fault**
+(orange) beside it, and **Standby** / **Operate** (the present one in its
+colour; the other asks first, the question in the title and **No** /
+**Yes** in the buttons' place); with Control off (Radio Setup › Amp)
+*Read only* in their place (since build 230 / Android beta 129; Amp tab
+and Reset fault share the title's and the fault's rows since build 231 /
+beta 130, one row fewer). It follows the amplifier the meters read: an RF2K-S, KPA1500,
+KPA500 or Power Genius XL (a PGXL's alert is its fault; it has no **Reset
+fault** here). Build 230 / beta 129 coloured an RF2K-S's alone (thanks
+Sergio LU7YS); every one since build 231 / Android beta 130.
+A **Tuner** reading's name is filled with the tuner's state the same way:
+**red** in line (a Tuner Genius XL's Operate, a KAT500's Auto or Manual)
+and while it tunes, **green** Standby, **blue** Bypass, **orange** a fault,
+the word where the meter has room (*Tuner SWR BYP*). A tap on it opens
+the tuner's modes: a Tuner Genius XL's **Standby** / **Bypass** /
+**Operate**, a KAT500's **Auto** / **Manual** / **Bypass** (after its
+fault **Reset fault** beside the fault), a KPA1500's ATU **In line** /
+**Bypass** (*Tuner IN*, *Tuner BYP*), each asked first, with Control on
+(Radio Setup › Amp), and **Amp tab ›**; an RF2K-S's tuner (Auto, Manual,
+Bypass, tuning) is shown read only, as its interface cannot set it (since
+build 231 / Android beta 130).
 While [RADE](#8-controls) runs, receive also offers **SNR** (thanks Scott
 L Stanford), the RADE decoder's own on 0-20 dB, *–* until it is synced;
 a meter showing it goes back to its usual reading when RADE is off and
@@ -1261,6 +1290,17 @@ Power meter. Two fit side by side, four make 2 × 2.
 - Press and hold for **Make TX slice** and **Close slice**. A slice closed
   alone on its panadapter takes the panadapter with it, so the radio's
   panadapters stay free for your other devices (the last one stays).
+- **Follow another slice** (press and hold, **Follow B at −500.000 kHz**,
+  since build 231 / Android beta 130; asked by Alexander DL5VZ for
+  QO-100, as on the Maestro): the slice keeps the offset it has now from
+  B and moves with it as B is tuned, so a transmit slice on the
+  upconverter's frequency stays matched to the receive slice on the
+  downconverter's. **Stop following slice B** ends it, as closing either
+  slice or disconnecting does. The chip then takes two lines on every
+  device: the letter and frequency on top, *←B* and the TX tag under them.
+  With **Keep TX on the TX slice** (Setup › FTx) the TX tag carries a lock,
+  on the same second line. A tap on the tag of the active slice opens the
+  power slider; on another slice's two-line chip the first tap selects it.
 - **+ Slice** and **+ Pan** (bottom right of the waterfall; in the PTT row
   on a tablet, a Mac and Linux) add a slice or a
   panadapter: **+ Slice** another receiver on the band this panadapter shows,
@@ -3161,7 +3201,8 @@ tab holds.
     macOS (*.map*, as Lynovation ships for the CTR2) or an AetherSDR
     profile (*.xml*) and replaces the functions; the result names what has
     no function here. The functions: the VFO knob, step larger / smaller,
-    up / down 1 MHz, zoom in / out, split, band up / down and each band,
+    tune down / up a step (one detent of the VFO knob, for keys; since
+    build 231 / Android beta 130), up / down 1 MHz, zoom in / out, split, band up / down and each band,
     mode next / previous and each mode, filter wider / narrower, slice
     volume, mute, AGC-T, NB, NR, ANF, RF power, CW speed, MOX, TUNE, ATU,
     Tuner Genius XL Tune, PTT (hold), the CW paddles (dit, dah) and the
@@ -3190,8 +3231,11 @@ tab holds.
     controller for **Learn**: tap Learn by a function and press a key of
     the dial, or turn its knob for the VFO knob or a level (slice volume,
     AGC-T, RF power, CW speed, a step a detent). Until you learn otherwise
-    the knob tunes by the step and its press is *Step larger*; nothing
-    transmits by default. A key held for **PTT (hold)**, a paddle or the
+    the knob tunes by the step and its press is *Step larger*, and the top
+    keys ⏮ / ⏭ tune down / up a step and ⏯ is **MOX** (since build 231 /
+    Android beta 130; a dial learned before gets them once where the key
+    and the function are free). MOX transmits only with **Transmit from
+    the controller** on. A key held for **PTT (hold)**, a paddle or the
     straight key is let go when the dial goes. **Last message** names the
     dial's control (*Dial Ctrl+V*), and a learn says what it did (*Dial
     Ctrl+C runs PTT (hold).*, or which function it was taken from).
@@ -3202,10 +3246,17 @@ tab holds.
       volume buttons, a headset and other keyboards, which keep theirs; the
       line names it when connected (*Connected: Ulanzi Dial Keyboard.*).
       Away from the screen the dial's keys are the phone's again.
-    - On an **iPad or iPhone** only the four side keys come (iPadOS keeps
-      the knob and the top keys as the volume and the media keys). While
-      the dial is on, Control is its keys' (not a CW paddle), and
-      Control+V, C, Y or Z from another keyboard counts as the dial too.
+    - On an **iPad or iPhone** the four side keys come, and since build
+      231 the three top keys too, as the system's media keys, while
+      OksaSDR is on the screen and plays receive (asked by the developer's
+      own iPad). A top key is a press without a hold, so it cannot be
+      **PTT (hold)**; and iOS does not tell a headset's play / pause
+      from the dial's ⏯, so with ⏯ as MOX a tap on such a headset keys
+      too (with Transmit from the controller on): learn ⏯ another
+      function if you use one. The knob and its press stay the iPad's
+      volume and mute (iPadOS keeps them). While the dial is on, Control
+      is its keys' (not a CW paddle), and Control+V, C, Y or Z from
+      another keyboard counts as the dial too.
     - On a **Mac** use Ulanzi Studio to give the dial the app's keys
       (below); the switch is not shown there.
 
@@ -3399,7 +3450,7 @@ Notices and refusals pop up in the middle of the display; tap one, or wait
 | *The radio's CW pitch was 0 Hz …* | The radio had a CW pitch of 0 stored for this app, so CW at zero beat was silent | Nothing: the app set 600 Hz; change it under Controls → CW → Pitch |
 | *Microphone access is off …* | The device does not let the app use the microphone | Allow it in the device's settings (Settings › OksaSDR › Microphone) |
 | Bluetooth headphones silent now and then, or Bluetooth media silent (Android) | The headphones are connected to another phone, tablet or computer at the same time, with media audio on there too: that device takes the music link, for example for a message's sound | Disconnect the headphones from the other device, or switch its media audio off for them in that device's Bluetooth settings; on this phone, check that the headphones' media audio (on some phones just Audio) is on in Android's Bluetooth settings |
-| Receive stays silent after a call, an alarm or another app's sound, with the app in the background (iPhone, iPad) | iOS does not let the app take its microphone's audio session back in the background | Since build 221 the app takes a playing-only session there instead, so receive should come back by itself when the other sound ends and nothing else plays (the microphone's session returns when the app is in front); if it stays silent, open the app, and send the log |
+| Receive stays silent after a call, an alarm, Siri, dictation or another app's sound, with the app in the background (iPhone, iPad) | iOS does not let the app take its microphone's audio session back in the background | The app takes a playing-only session there instead, one that mixes with other sound (since build 231; the one of build 221 did not mix and iOS refused it), trying again for a few seconds while nothing else plays, so receive should come back by itself when the other sound ends (the microphone's session returns when the app is in front); if it stays silent, open the app, and send the log |
 | *Host unreachable* or *timed out* to a home-network address (iPhone, iPad, Mac) | iOS keeps the app off the home network until it may use it (Local Network permission); the error then names where | Settings › Privacy & Security › Local Network › OksaSDR on; also check the address and that this device is on the radio's network or VPN |
 | *No free slice for the transmit side of a split* | All the radio's slices are in use | Close a slice (press and hold its chip, or Stations…) |
 | *Set the radio's callsign first* / *The DX cluster needs a callsign* | FT8 / FT4, or the DX cluster, needs a callsign | Setup → Radio → Callsign (the DX cluster can also take one under Spots) |

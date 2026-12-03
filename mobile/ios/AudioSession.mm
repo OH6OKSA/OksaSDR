@@ -84,14 +84,17 @@ void activate()
 // A playing-only session for the background (roadmap 215): no microphone, so
 // iOS lets it start there. It plays where iOS routes media (a Bluetooth
 // device's media link, else the speaker): the options of the play-and-record
-// session do not exist for it. True if it took.
+// session do not exist for it. Mixable (roadmap 283): on the user's iPad a
+// session that does not mix was refused in the background ('!int', '!pla')
+// after another app's sound ended, and a mixable one may start there
+// without taking anything from anyone. True if it took.
 bool activatePlaybackOnly()
 {
     AVAudioSession* session = [AVAudioSession sharedInstance];
     NSError* error = nil;
     if (![session setCategory:AVAudioSessionCategoryPlayback
                          mode:AVAudioSessionModeDefault
-                      options:static_cast<AVAudioSessionCategoryOptions>(0)
+                      options:AVAudioSessionCategoryOptionMixWithOthers
                         error:&error]) {
         qCWarning(lcAudioSession) << "playing-only session: setCategory failed:"
                                   << QString::fromNSString(error.localizedDescription)
@@ -107,9 +110,61 @@ bool activatePlaybackOnly()
     }
     g_active = true;
     g_playbackOnly = true;
-    qCInfo(lcAudioSession) << "playing-only session active in the background (play-and-record again when the app is in front), route"
+    qCInfo(lcAudioSession) << "playing-only session (mixable) active in the background (play-and-record again when the app is in front), route"
                            << QString::fromNSString(session.currentRoute.outputs.firstObject.portType);
     return true;
+}
+
+// Roadmap 283: the other app may still hold the audio hardware a moment
+// after iOS says its interruption is over (on the user's iPad both sessions
+// were refused 35 ms after the end), so the playing-only session is tried a
+// few more times, at 0.5, 1, 2 and 4 s, inside a background task that keeps
+// the app running meanwhile. Each try first checks that the app is still in
+// the background (in front, DidBecomeActive takes play-and-record) and that
+// no other app has started a sound, which is never taken away.
+UIBackgroundTaskIdentifier g_resumeTask = UIBackgroundTaskInvalid;
+
+void endResumeTask()
+{
+    if (g_resumeTask != UIBackgroundTaskInvalid) {
+        [UIApplication.sharedApplication endBackgroundTask:g_resumeTask];
+        g_resumeTask = UIBackgroundTaskInvalid;
+    }
+}
+
+void retryResumeInBackground(int attempt)
+{
+    static const double kDelays[] = {0.5, 1.0, 2.0, 4.0};
+    if (attempt >= 4) {
+        qCWarning(lcAudioSession) << "receive not resumed in the background after 4 tries: the app is opened again from its icon";
+        endResumeTask();
+        return;
+    }
+    if (g_resumeTask == UIBackgroundTaskInvalid) {
+        g_resumeTask = [UIApplication.sharedApplication beginBackgroundTaskWithName:@"OksaSDR receive resume"
+                                                                  expirationHandler:^{ endResumeTask(); }];
+    }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, static_cast<int64_t>(kDelays[attempt] * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        if (g_active || UIApplication.sharedApplication.applicationState != UIApplicationStateBackground) {
+            endResumeTask();
+            return;
+        }
+        if ([[AVAudioSession sharedInstance] isOtherAudioPlaying]) {
+            qCInfo(lcAudioSession) << "resume try" << attempt + 1 << ": another app's sound plays, left to it";
+            endResumeTask();
+            return;
+        }
+        if (activatePlaybackOnly()) {
+            qCInfo(lcAudioSession) << "receive resumed in the background on try" << attempt + 1;
+            if (g_reactivated) {
+                g_reactivated();
+            }
+            endResumeTask();
+            return;
+        }
+        retryResumeInBackground(attempt + 1);
+    });
 }
 
 } // namespace
@@ -196,7 +251,11 @@ void configureAudioSession()
                             qCInfo(lcAudioSession) << "interruption ended in the background: iOS says resume"
                                                    << resume << ", other audio playing" << other;
                             if (resume || !other) {
-                                activatePlaybackOnly();
+                                // Not yet taken (roadmap 283): a few more
+                                // tries while nothing else plays.
+                                if (!activatePlaybackOnly()) {
+                                    retryResumeInBackground(0);
+                                }
                             }
                         }
                         if (g_active && g_reactivated) {

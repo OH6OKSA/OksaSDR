@@ -424,6 +424,9 @@ class MobileEngine : public QObject {
     // Report decoded stations to PSK Reporter (off by default); the status
     // line under it: what was sent, or why nothing can be.
     Q_PROPERTY(bool pskReporter READ pskReporter WRITE setPskReporter NOTIFY digiChanged)
+    // Roadmap 281: an FTx answer and the Digi tab's bands keep TX on the TX
+    // slice (a QO-100 or transverter station receiving on another slice).
+    Q_PROPERTY(bool ftxKeepTx READ ftxKeepTx WRITE setFtxKeepTx NOTIFY digiChanged)
     Q_PROPERTY(QString pskReporterStatus READ pskReporterStatus NOTIFY digiChanged)
     Q_PROPERTY(QString digiCqParity READ digiCqParity WRITE setDigiCqParity NOTIFY digiChanged)
     // A directed CQ (Kurt DL5EAG): "CQ DX CALL GRID"; "" a plain CQ. The
@@ -1558,6 +1561,8 @@ public:
     void setDigiTxLevelDb(int db);
     bool digiAutoCq() const { return m_digiAutoCq; }
     bool pskReporter() const { return m_pskReporterOn; }
+    bool ftxKeepTx() const;
+    void setFtxKeepTx(bool on);
     void setPskReporter(bool on);
     QString pskReporterStatus() const;
     void setDigiAutoCq(bool on);
@@ -2436,6 +2441,10 @@ public:
     bool splitAvailable() const;
     Q_INVOKABLE void removeSlice(int sliceId);
     Q_INVOKABLE void makeTxSlice(int sliceId);
+    // Roadmap 282 (Alexander DL5VZ, QO-100; as the Maestro's): the follower
+    // slice keeps the offset it has now from the leader as the leader is
+    // tuned. A leader of -1 ends it.
+    Q_INVOKABLE void setSliceFollow(int followerId, int leaderId);
     // A new panadapter (with its own slice, created by the radio's defaults).
     Q_INVOKABLE void addPanadapter();
     Q_INVOKABLE void setAudioOutputId(const QString& id);
@@ -2856,6 +2865,12 @@ private:
     int m_calRun{0};
     int m_splitRxId{-1};
     int m_splitTxId{-1};
+    // Roadmap 282: the slice that follows another, by a fixed offset.
+    int m_followId{-1};
+    int m_followLeadId{-1};
+    double m_followOffsetMhz{0.0};
+    QMetaObject::Connection m_followConn;
+    QMetaObject::Connection m_followGoneConn;
     bool m_splitPending{false};
     // Roadmap 92: a slice going to another band than the other slices on its
     // panadapter gets a panadapter of its own first (the radio gives a slice

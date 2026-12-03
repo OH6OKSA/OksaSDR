@@ -113,6 +113,15 @@ Item {
         // A KAT500 (no Tuner Genius XL): its SWR, the last it measured, while
         // the radio transmits.
         case "Tuner SWR": {
+            // An RF2K-S's or KPA1500's own ATU (roadmap 285): the
+            // amplifier's SWR as Amp SWR reads it (it reports no other).
+            if (!Engine.tgxl.present && !Engine.kat500.set) {
+                const t = Engine.amp.set ? Engine.amp : Engine.kpa
+                const tf = t.fwd !== undefined ? t.fwd : 0
+                const tlive = t.state === "connected" && t.swr !== undefined && tf >= 1
+                return { v: tlive ? Math.max(1, t.swr) : 1, min: 1, max: 3, live: tlive,
+                         text: "SWR " + (tlive ? Number(t.swr).toFixed(2) : "–"), red: 2 }
+            }
             if (!Engine.tgxl.present) {
                 const k = Engine.kat500
                 const live = k.state === "connected" && Engine.radioTransmitting && k.swr !== undefined
