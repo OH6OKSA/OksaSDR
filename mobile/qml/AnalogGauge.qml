@@ -232,7 +232,7 @@ Item {
     Text {
         id: nameText
         Accessible.ignored: true
-        visible: !ampChip.visible
+        visible: !ampChip.visible && !tunerChip.visible
         x: 2; y: 0
         text: gauge.kind === "S" && gauge.live ? gauge.parts[0] : gauge.shortName
         color: gauge.lightFace ? Theme.accent : "#3fb6ff"
@@ -244,6 +244,17 @@ Item {
     AmpStateChip {
         id: ampChip
         visible: gauge.kind.indexOf("Amp ") === 0 && mode !== ""
+        x: 2
+        y: nameText.y + (nameText.height - height) / 2
+        name: gauge.shortName
+        fontPx: gauge.headerFont
+        lightFace: gauge.lightFace
+        roomWidth: gauge.width - valueMetrics.advanceWidth - 24
+    }
+    // A Tuner reading's name filled with the tuner's state (roadmap 284).
+    TunerStateChip {
+        id: tunerChip
+        visible: gauge.kind.indexOf("Tuner ") === 0 && mode !== ""
         x: 2
         y: nameText.y + (nameText.height - height) / 2
         name: gauge.shortName

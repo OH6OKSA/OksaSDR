@@ -1233,6 +1233,15 @@ beta 130, one row fewer). It follows the amplifier the meters read: an RF2K-S, K
 KPA500 or Power Genius XL (a PGXL's alert is its fault; it has no **Reset
 fault** here). Build 230 / beta 129 coloured an RF2K-S's alone (thanks
 Sergio LU7YS); every one since build 231 / Android beta 130.
+A **Tuner** reading's name is filled with the tuner's state the same way:
+**red** in line (a Tuner Genius XL's Operate, a KAT500's Auto or Manual)
+and while it tunes, **green** Standby, **blue** Bypass, **orange** a fault,
+the word where the meter has room (*Tuner SWR BYP*). A tap on it opens
+the tuner's modes: a Tuner Genius XL's **Standby** / **Bypass** /
+**Operate**, a KAT500's **Auto** / **Manual** / **Bypass** (after its
+fault **Reset fault** beside the fault), each asked first, with Control
+on (Radio Setup › Amp), and **Amp tab ›** (since build 231 / Android beta
+130).
 While [RADE](#8-controls) runs, receive also offers **SNR** (thanks Scott
 L Stanford), the RADE decoder's own on 0-20 dB, *–* until it is synced;
 a meter showing it goes back to its usual reading when RADE is off and
