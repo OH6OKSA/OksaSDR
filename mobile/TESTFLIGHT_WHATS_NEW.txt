@@ -11,12 +11,12 @@ GETTING STARTED
 NEW IN THIS BUILD
 - Receive should come back by itself after Siri, dictation, a call or another app's sound ends while OksaSDR is in the background, so the radio is not dropped (it stayed silent on an iPad with build 230).
 - The amplifier's state colour on a meter's Amp name now works with a KPA500, KPA1500 and Power Genius XL too; build 230 coloured only an RF2K-S's (thanks Sergio LU7YS).
+- The Tuner meters show the tuner's state in colour too (a Tuner Genius XL, a KAT500, and now a KPA1500's or RF2K-S's own ATU on a new Tuner SWR meter): red in line, green Standby, blue Bypass, orange a fault. Tap the name for its modes. The amplifier popup has one row fewer.
 
 RECENT (builds 94–230)
 - 230: iPhone and iPad find the radio on their own network; amplifier state on the meters; FT8 bearing; Wavelog station list; better contrast; Connect page links.
 - 228: The top of the main page the same on every device; TUNE, ATU, MEM on the main page; own layouts start as Classic; Paste in the logbook fields; FT8 decodes cleared at a band change.
 - 227: Space is PTT again after the Controls drawer; CW repeat gap from the unkey; Wavelog checks the station ID.
-- 226: CW prosign keys and Farnsworth; Setup › Spots › A tap on a spot; the radio's mic input back at Disconnect; SmartLink rides out short stalls; the iPad text-field crash fixed.
 
 PLEASE TRY
 - Receive on a few bands with zoom, Band and the 3D view.
@@ -30,8 +30,8 @@ PLEASE TRY
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
 - New: with receive playing and OksaSDR in the background, use Siri or dictation, then wait: the sound should come back by itself.
 - New: with a KPA500, KPA1500 or PGXL, put Amp Power on a meter: its name should be green in Standby and red in Operate.
+- New: with a tuner (TGXL, KAT500, or a KPA1500's ATU), put Tuner SWR on a meter and tap its name: Bypass should turn it blue.
 - At home, On this network on the Connect page should list your radio; tap it to connect.
-- TUNE, ATU and MEM at the top of the main page, at low tune power; ATU shows a tick once tuned. [TX]
 
 REPORTING A PROBLEM
 Right after it happens, open Log in the top row and tap Send to the developer: a mail to oh6oksa@gmail.com opens with the log attached. Add your radio model and what you were doing. Screenshots or a screen recording help a lot.

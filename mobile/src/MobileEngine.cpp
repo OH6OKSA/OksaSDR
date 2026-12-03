@@ -4190,6 +4190,11 @@ QStringList MobileEngine::meterKindsFor(const QString& side, bool tx) const
         kinds << QStringLiteral("Tuner power") << QStringLiteral("Tuner SWR");
     } else if (m_kat500Set) {
         kinds << QStringLiteral("Tuner SWR");
+    } else if (m_ampSet || m_kpaSet) {
+        // An RF2K-S's or a KPA1500's own ATU (roadmap 285; the user,
+        // 2026-12-03): the amplifier's SWR, the only one it reports, under
+        // Tuner, so the name can carry the ATU's state.
+        kinds << QStringLiteral("Tuner SWR");
     }
     return kinds;
 }

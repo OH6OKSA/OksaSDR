@@ -8,9 +8,11 @@ import AetherMobile
 // ampillakin"): in line red (a Tuner Genius XL's Operate, a KAT500's Auto or
 // Manual), Standby green, tuning red with its word, a fault orange, and
 // Bypass a colour of its own. The tuner the meters read: a TGXL the radio
-// reports, else a KAT500 (MeterView.qml). A tap on it opens the tuner's own
-// modes (TGXL: Standby / Bypass / Operate; KAT500: Auto / Manual / Bypass),
-// each asked first, with Control on (Radio Setup › Amp), and the Amp tab.
+// reports, else a KAT500, else an amplifier's own ATU (roadmap 285: an
+// RF2K-S's, read only, its API cannot set it; a KPA1500's In line /
+// Bypass). A tap on it opens the tuner's own modes (TGXL: Standby / Bypass /
+// Operate; KAT500: Auto / Manual / Bypass; KPA1500: In line / Bypass), each
+// asked first, with Control on (Radio Setup › Amp), and the Amp tab.
 Rectangle {
     id: chip
     objectName: "tunerStateChip"
@@ -18,21 +20,33 @@ Rectangle {
     property real fontPx: 12
     property real roomWidth: 200
     property bool lightFace: false
-    readonly property bool tgxl: !!Engine.tgxl.present
-    readonly property var t: tgxl ? Engine.tgxl : Engine.kat500
-    readonly property bool reading: tgxl ? true : (!!t && t.state === "connected" && t.power === true)
-    readonly property string faultText: !t ? "" : tgxl ? (t.alert || "") : (t.fault || "")
+    // In MeterView's order for "Tuner SWR".
+    readonly property string tunerKind: !!Engine.tgxl.present ? "tgxl" : !!Engine.kat500.set ? "kat500"
+                                      : !!Engine.amp.set ? "rf2k" : !!Engine.kpa.set ? "kpa" : ""
+    readonly property bool tgxl: tunerKind === "tgxl"
+    readonly property var t: tunerKind === "tgxl" ? Engine.tgxl : tunerKind === "kat500" ? Engine.kat500
+                           : tunerKind === "rf2k" ? Engine.amp : tunerKind === "kpa" ? Engine.kpa : null
+    readonly property bool reading: !t ? false : tgxl ? true
+        : tunerKind === "kat500" ? (t.state === "connected" && t.power === true) : t.state === "connected"
+    // An amplifier's fault stays on its Amp name.
+    readonly property string faultText: !t ? "" : tgxl ? (t.alert || "") : tunerKind === "kat500" ? (t.fault || "") : ""
     // OPERATE / BYPASS / STANDBY / TUNING (TGXL), AUTO / MANUAL / BYPASS /
-    // TUNING (KAT500): the word the popup's title shows.
+    // TUNING (KAT500, an RF2K-S's tuner; OFF gives no colour), IN LINE /
+    // BYPASS / TUNING (a KPA1500's ATU): the word the popup's title shows.
     readonly property string stateWord: !t ? "" : tgxl
         ? (t.tuning ? "TUNING" : !t.operate ? "STANDBY" : t.bypass ? "BYPASS" : "OPERATE")
-        : (t.tuning ? "TUNING" : (t.mode === "BYPASS" || t.bypassed === true) ? "BYPASS" : (t.mode || ""))
+        : tunerKind === "kat500"
+        ? (t.tuning ? "TUNING" : (t.mode === "BYPASS" || t.bypassed === true) ? "BYPASS" : (t.mode || ""))
+        : tunerKind === "rf2k"
+        ? (["AUTO", "MANUAL", "BYPASS", "TUNING"].indexOf(t.tuner) >= 0 ? t.tuner : "")
+        : (t.tuning ? "TUNING" : t.atu === "INLINE" ? "IN LINE" : t.atu === "BYPASS" ? "BYPASS" : "")
     readonly property string mode: !reading || stateWord === "" ? ""
         : faultText.length > 0 ? "FAULT" : stateWord === "STANDBY" ? "STANDBY"
         : stateWord === "BYPASS" ? "BYPASS" : stateWord === "TUNING" ? "TUNING" : "INLINE"
     readonly property string word: mode === "FAULT" ? qsTr("FAULT") : mode === "STANDBY" ? qsTr("STBY")
         : mode === "BYPASS" ? qsTr("BYP") : mode === "TUNING" ? qsTr("TUNE")
-        : stateWord === "OPERATE" ? qsTr("OPER") : stateWord === "AUTO" ? qsTr("AUTO") : stateWord === "MANUAL" ? qsTr("MAN") : ""
+        : stateWord === "OPERATE" ? qsTr("OPER") : stateWord === "AUTO" ? qsTr("AUTO") : stateWord === "MANUAL" ? qsTr("MAN")
+        : stateWord === "IN LINE" ? qsTr("IN") : ""
     TextMetrics { id: fullMetrics; font: label.font; text: chip.name + " " + chip.word }
     readonly property string shown: word.length > 0 && fullMetrics.advanceWidth + 10 <= roomWidth
                                     ? name + " " + word : mode === "FAULT" ? name + " !" : name
@@ -73,13 +87,17 @@ Rectangle {
         modal: true
         padding: Theme.spacing
         background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
-        readonly property bool control: !!chip.t && !!chip.t.control
+        // An RF2K-S's tuner is read only (its API cannot set it).
+        readonly property bool control: !!chip.t && !!chip.t.control && chip.tunerKind !== "rf2k"
         readonly property bool canCommand: control && chip.reading && !Engine.radioTransmitting && !chip.t.pending
-                                           && !chip.t.tuning && (chip.tgxl || (!chip.t.tune && !chip.t.busy))
+                                           && !chip.t.tuning && (chip.tunerKind !== "kat500" || (!chip.t.tune && !chip.t.busy))
         property string asking: ""
         onClosed: asking = ""
         // The modes as the Amp tab lists them, in its order.
-        readonly property var choices: chip.tgxl
+        readonly property var choices: chip.tunerKind === "kpa"
+            ? [{ id: "inline", text: qsTr("In line"), on: chip.stateWord === "IN LINE", face: Theme.stateOperate, ink: "white" },
+               { id: "bypass", text: qsTr("Bypass"), on: chip.stateWord === "BYPASS", face: Theme.stateBypass, ink: "white" }]
+            : chip.tgxl
             ? [{ id: "standby", text: qsTr("Standby"), on: chip.stateWord === "STANDBY", face: Theme.stateStandby, ink: "#101010" },
                { id: "bypass", text: qsTr("Bypass"), on: chip.stateWord === "BYPASS", face: Theme.stateBypass, ink: "white" },
                { id: "operate", text: qsTr("Operate"), on: chip.stateWord === "OPERATE", face: Theme.stateOperate, ink: "white" }]
@@ -88,13 +106,17 @@ Rectangle {
                { id: "bypass", text: qsTr("Bypass"), on: chip.stateWord === "BYPASS", face: Theme.stateBypass, ink: "white" }]
         function question(what) {
             return what === "reset" ? qsTr("Clear the tuner's fault?")
+                : chip.tunerKind === "kpa" ? (what === "inline" ? qsTr("Put the amplifier's ATU in line?")
+                                                                : qsTr("Bypass the amplifier's ATU?"))
                 : chip.tgxl ? (what === "bypass" ? qsTr("Bypass the Tuner Genius XL?")
                                : what === "standby" ? qsTr("Put the Tuner Genius XL in STANDBY?")
                                : qsTr("Put the Tuner Genius XL in OPERATE?"))
                 : qsTr("Put the tuner in %1?").arg(what.toUpperCase())
         }
         function send(what) {
-            if (chip.tgxl) {
+            if (chip.tunerKind === "kpa") {
+                Engine.kpaSetAtu(what === "inline")
+            } else if (chip.tgxl) {
                 if (what === "standby") Engine.tgxlSetOperate(false)
                 else { Engine.tgxlSetOperate(true); Engine.tgxlSetBypass(what === "bypass") }
             } else if (what === "reset") {
@@ -113,7 +135,10 @@ Rectangle {
                 Label {
                     Layout.fillWidth: true
                     text: modes.asking !== "" ? modes.question(modes.asking)
-                        : qsTr("%1: %2").arg(chip.tgxl ? "TGXL" : "KAT500").arg(chip.stateWord || "–")
+                        : qsTr("%1: %2").arg(chip.tgxl ? "TGXL" : chip.tunerKind === "kat500" ? "KAT500"
+                                             : chip.tunerKind === "kpa" ? qsTr("KPA1500 ATU")
+                                             : qsTr("%1 tuner").arg(chip.t && chip.t.device ? chip.t.device : "RF2K-S"))
+                                        .arg(chip.stateWord || "–")
                     wrapMode: Text.WordWrap
                     Accessible.role: Accessible.Heading
                     color: Theme.text
@@ -143,7 +168,7 @@ Rectangle {
                 }
                 AppButton {
                     objectName: "tunerModesReset"
-                    visible: !chip.tgxl && modes.control
+                    visible: chip.tunerKind === "kat500" && modes.control
                     text: qsTr("Reset fault")
                     primary: true
                     checked: true
@@ -194,7 +219,8 @@ Rectangle {
                 Layout.preferredHeight: Theme.touchTarget
                 visible: !modes.control
                 verticalAlignment: Text.AlignVCenter
-                text: qsTr("Read only: Control is in Radio Setup › Amp.")
+                text: chip.tunerKind === "rf2k" ? qsTr("Read only: the RF2K-S's tuner is set on the amplifier.")
+                                                : qsTr("Read only: Control is in Radio Setup › Amp.")
                 color: Theme.textDim
                 font.pixelSize: Theme.px(14)
                 wrapMode: Text.WordWrap

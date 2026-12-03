@@ -1216,7 +1216,10 @@ Current on 0-70 A. A Tuner Genius XL adds **Tuner**: *Power* (the power
 through it, 0-2000 W) and *SWR* (red from 2.5, – below 5 W), so the four
 meters can follow the amplifier and the tuner without the Amp tab open. A
 KAT500 (with no Tuner Genius XL) adds **Tuner** *SWR*, the last it
-measured, while the radio transmits.
+measured, while the radio transmits. An RF2K-S or KPA1500 with neither
+adds **Tuner** *SWR* for its own ATU: the amplifier's SWR (it reports no
+other, so the same as *Amp SWR*), with the ATU's state on its name (since
+build 231 / Android beta 130).
 An amplifier reading's name is filled with the amplifier's state, in the
 colours amplifiers' own lamps use: **red** Operate, **green** Standby,
 **orange** a fault (*Amp !* on a small phone); where the meter has room
@@ -1239,9 +1242,11 @@ and while it tunes, **green** Standby, **blue** Bypass, **orange** a fault,
 the word where the meter has room (*Tuner SWR BYP*). A tap on it opens
 the tuner's modes: a Tuner Genius XL's **Standby** / **Bypass** /
 **Operate**, a KAT500's **Auto** / **Manual** / **Bypass** (after its
-fault **Reset fault** beside the fault), each asked first, with Control
-on (Radio Setup › Amp), and **Amp tab ›** (since build 231 / Android beta
-130).
+fault **Reset fault** beside the fault), a KPA1500's ATU **In line** /
+**Bypass** (*Tuner IN*, *Tuner BYP*), each asked first, with Control on
+(Radio Setup › Amp), and **Amp tab ›**; an RF2K-S's tuner (Auto, Manual,
+Bypass, tuning) is shown read only, as its interface cannot set it (since
+build 231 / Android beta 130).
 While [RADE](#8-controls) runs, receive also offers **SNR** (thanks Scott
 L Stanford), the RADE decoder's own on 0-20 dB, *–* until it is synced;
 a meter showing it goes back to its usual reading when RADE is off and
