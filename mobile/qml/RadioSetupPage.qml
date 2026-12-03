@@ -2241,8 +2241,8 @@ Popup {
                             text: midiTab.m.onMac
                                   ? qsTr("A Ulanzi Dial on a Mac: map its knob and keys to the app's keys in Ulanzi Studio (the arrows tune, F1–F12, Space for PTT).")
                                   : (midiTab.m.dialKeys === "side"
-                                     ? qsTr("A Ulanzi Dial (D100H) paired as a Bluetooth keyboard: on, its four side keys are learned below as buttons. Its knob and top keys stay the iPad's volume and media keys. While on, Control is the dial's (no CW paddle), and Control+V, C, Y or Z from any keyboard counts as the dial.")
-                                     : qsTr("A Ulanzi Dial (D100H) paired as a Bluetooth keyboard: on, its knob, press, top and side keys are learned below as a controller's, while the app is on the screen; the phone's own volume buttons keep theirs. Until learned otherwise the knob tunes and its press steps larger."))
+                                     ? qsTr("A Ulanzi Dial (D100H) paired as a Bluetooth keyboard: on, its four side keys are learned below as buttons, and its three top keys while the app is on the screen and plays receive (a press, no hold; until learned otherwise ⏮ and ⏭ tune a step and ⏯ is MOX). Its knob stays the iPad's volume. While on, Control is the dial's (no CW paddle), and Control+V, C, Y or Z from any keyboard counts as the dial.")
+                                     : qsTr("A Ulanzi Dial (D100H) paired as a Bluetooth keyboard: on, its knob, press, top and side keys are learned below as a controller's, while the app is on the screen; the phone's own volume buttons keep theirs. Until learned otherwise the knob tunes, its press steps larger, ⏮ and ⏭ tune a step and ⏯ is MOX."))
                                   + (midiTab.m.dialDevice ? " " + qsTr("Connected: %1.").arg(midiTab.m.dialDevice) : "")
                             color: Theme.textDim
                             font.pixelSize: Theme.px(12)
