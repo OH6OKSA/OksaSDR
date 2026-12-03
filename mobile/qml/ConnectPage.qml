@@ -11,6 +11,11 @@ Page {
     // + Account pressed: the sign-in form for another SmartLink account,
     // the signed-in one kept until it succeeds.
     property bool addingAccount: false
+    // Roadmap 288: the radio row a connect started from ("lan:2",
+    // "smartlink:0", "favourite:1", "saved:ADDRESS"), "" for none known.
+    property string connectFrom: ""
+    readonly property bool statusShown: Engine.connectionState !== "idle" || Engine.lastError.length > 0
+                                        || Engine.disconnectCause.length > 0 || Engine.startConnectWaiting.length > 0
     Connections {
         target: Engine
         function onSmartLinkChanged() {
@@ -202,39 +207,51 @@ Page {
 
             // Cancel beside Connecting…: a connect (or a dropped session's
             // retry) that does not come through no longer holds the page.
-            RowLayout {
-                Layout.fillWidth: true
-                // Roadmap 138: a session that ended without the operator's
-                // Disconnect says why (the radio, SmartLink, the network).
-                readonly property string ended: Engine.disconnectCause.length > 0
-                                                ? qsTr("The connection ended: %1.").arg(Engine.disconnectCause) : ""
-                // Roadmap 189: at a start with "connect to the radio used
-                // last" chosen, the wait for that radio shows here, with
-                // the same Cancel.
-                readonly property bool waiting: Engine.connectionState === "idle" && Engine.startConnectWaiting.length > 0
-                visible: Engine.connectionState !== "idle" || Engine.lastError.length > 0 || ended.length > 0 || waiting
-                spacing: 12
-                Label {
-                    objectName: "connectStatus"
+            // Roadmap 288 (the user, 2026-12-03): Connecting…, its Cancel and a
+            // failed connect's reason open under the radio row tapped
+            // (page.connectFrom), where the eye is; here at the top only when
+            // no row is known (a start's wait, a session from elsewhere).
+            Component {
+                id: connectStatusComp
+                RowLayout {
                     Layout.fillWidth: true
-                    text: parent.waiting ? qsTr("Waiting for %1…").arg(Engine.startConnectWaiting)
-                          : Engine.connectionState === "connecting"
-                          ? (parent.ended.length > 0 ? qsTr("Connecting again… (%1)").arg(Engine.disconnectCause) : qsTr("Connecting…"))
-                          // The link's own error for a session that was up: said
-                          // as its end ("The connection ended: ...").
-                          : Engine.lastError.length > 0 && Engine.lastError !== Engine.disconnectCause ? Engine.lastError
-                          : parent.ended.length > 0 ? parent.ended : Engine.lastError
-                    color: Engine.connectionState === "connecting" || parent.waiting ? Theme.textDim : Theme.warning
-                    font.pixelSize: Theme.px(17)
-                    wrapMode: Text.Wrap
+                    // Roadmap 138: a session that ended without the operator's
+                    // Disconnect says why (the radio, SmartLink, the network).
+                    readonly property string ended: Engine.disconnectCause.length > 0
+                                                    ? qsTr("The connection ended: %1.").arg(Engine.disconnectCause) : ""
+                    // Roadmap 189: at a start with "connect to the radio used
+                    // last" chosen, the wait for that radio shows here, with
+                    // the same Cancel.
+                    readonly property bool waiting: Engine.connectionState === "idle" && Engine.startConnectWaiting.length > 0
+                    spacing: 12
+                    Label {
+                        objectName: "connectStatus"
+                        Layout.fillWidth: true
+                        text: parent.waiting ? qsTr("Waiting for %1…").arg(Engine.startConnectWaiting)
+                              : Engine.connectionState === "connecting"
+                              ? (parent.ended.length > 0 ? qsTr("Connecting again… (%1)").arg(Engine.disconnectCause) : qsTr("Connecting…"))
+                              // The link's own error for a session that was up: said
+                              // as its end ("The connection ended: ...").
+                              : Engine.lastError.length > 0 && Engine.lastError !== Engine.disconnectCause ? Engine.lastError
+                              : parent.ended.length > 0 ? parent.ended : Engine.lastError
+                        color: Engine.connectionState === "connecting" || parent.waiting ? Theme.textDim : Theme.warning
+                        font.pixelSize: Theme.px(17)
+                        wrapMode: Text.Wrap
+                    }
+                    AppButton {
+                        objectName: "cancelConnect"
+                        visible: Engine.connectionState === "connecting" || parent.waiting
+                        text: qsTr("Cancel")
+                        focusPolicy: Qt.NoFocus
+                        onClicked: parent.waiting ? Engine.cancelStartConnect() : Engine.disconnectRadio("Cancel on the connect page")
+                    }
                 }
-                AppButton {
-                    objectName: "cancelConnect"
-                    visible: Engine.connectionState === "connecting" || parent.waiting
-                    text: qsTr("Cancel")
-                    focusPolicy: Qt.NoFocus
-                    onClicked: parent.waiting ? Engine.cancelStartConnect() : Engine.disconnectRadio("Cancel on the connect page")
-                }
+            }
+            Loader {
+                Layout.fillWidth: true
+                active: page.connectFrom === "" && page.statusShown
+                visible: active
+                sourceComponent: connectStatusComp
             }
             // The connection doctor: what blocks the connection, step by step
             // (MobileEngineDoctor.cpp). Offered after a failed connect, and
@@ -247,7 +264,10 @@ Page {
                 Layout.fillWidth: true
                 AppButton {
                     objectName: "checkConnection"
-                    visible: Engine.connectionState === "idle" && Engine.startConnectWaiting.length === 0
+                    // Shown while a connect runs too, only not pressable: the
+                    // row keeps its place, and Demo is not left alone on it
+                    // (roadmap 288).
+                    enabled: Engine.connectionState === "idle" && Engine.startConnectWaiting.length === 0
                     text: Engine.lastError.length > 0 ? qsTr("Why? Check the connection") : qsTr("Check the connection")
                     focusPolicy: Qt.NoFocus
                     Layout.preferredHeight: Theme.touchTarget
@@ -282,8 +302,8 @@ Page {
             }
             Repeater {
                 model: Engine.radios
-                delegate: RadioRow {
-                    stacked: page.stackCards
+                delegate: ColumnLayout {
+                    id: lanRow
                     required property int index
                     required property string name
                     required property string nickname
@@ -293,11 +313,23 @@ Page {
                     required property string transport
                     required property bool inUse
                     visible: transport !== "sim" || Engine.showDemoRadio
-                    title: (nickname.length > 0 ? nickname + " — " : "") + (model.length > 0 ? model : name)
-                    subtitle: transport === "sim"
-                              ? qsTr("Built-in demo radio (receive only)")
-                              : address + "   v" + version + (inUse ? qsTr("   in use") : "")
-                    onClicked: Engine.connectToRadio(index)
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing / 2
+                    RadioRow {
+                        Layout.fillWidth: true
+                        stacked: page.stackCards
+                        title: (lanRow.nickname.length > 0 ? lanRow.nickname + " — " : "") + (lanRow.model.length > 0 ? lanRow.model : lanRow.name)
+                        subtitle: lanRow.transport === "sim"
+                                  ? qsTr("Built-in demo radio (receive only)")
+                                  : lanRow.address + "   v" + lanRow.version + (lanRow.inUse ? qsTr("   in use") : "")
+                        onClicked: { page.connectFrom = "lan:" + lanRow.index; Engine.connectToRadio(lanRow.index) }
+                    }
+                    Loader {
+                        Layout.fillWidth: true
+                        active: page.connectFrom === "lan:" + lanRow.index && page.statusShown
+                        visible: active
+                        sourceComponent: connectStatusComp
+                    }
                 }
             }
 
@@ -326,32 +358,42 @@ Page {
                     // another's; ✕ takes one off the list.
                     Repeater {
                         model: page.addingAccount ? [] : Engine.smartLinkFavourites
-                        delegate: RowLayout {
+                        delegate: ColumnLayout {
                             id: favRow
                             required property int index
                             required property var modelData
                             Layout.fillWidth: true
-                            spacing: Theme.spacing
-                            RadioRow {
-                                objectName: "smartLinkFavourite" + favRow.index
-                                stacked: page.stackCards
-                                title: "★ " + favRow.modelData.name
-                                spokenTitle: qsTr("Favourite %1").arg(favRow.modelData.name)
-                                subtitle: favRow.modelData.account
-                                          + (favRow.modelData.online ? "" : favRow.modelData.active && Engine.smartLinkState === "signedIn"
-                                                                            ? qsTr("   not online") : "")
-                                enabled: Engine.connectionState === "idle" && favRow.modelData.canConnect
-                                onClicked: Engine.connectSmartLinkFavourite(favRow.index)
+                            spacing: Theme.spacing / 2
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: Theme.spacing
+                                RadioRow {
+                                    objectName: "smartLinkFavourite" + favRow.index
+                                    stacked: page.stackCards
+                                    title: "★ " + favRow.modelData.name
+                                    spokenTitle: qsTr("Favourite %1").arg(favRow.modelData.name)
+                                    subtitle: favRow.modelData.account
+                                              + (favRow.modelData.online ? "" : favRow.modelData.active && Engine.smartLinkState === "signedIn"
+                                                                                ? qsTr("   not online") : "")
+                                    enabled: Engine.connectionState === "idle" && favRow.modelData.canConnect
+                                    onClicked: { page.connectFrom = "favourite:" + favRow.index; Engine.connectSmartLinkFavourite(favRow.index) }
+                                }
+                                AppButton {
+                                    objectName: "smartLinkFavouriteRemove" + favRow.index
+                                    text: "✕"
+                                    font.pixelSize: Theme.px(20)
+                                    Accessible.name: qsTr("Remove %1 from the favourites").arg(favRow.modelData.name)
+                                    Layout.preferredWidth: Theme.touchTarget
+                                    Layout.fillHeight: true
+                                    focusPolicy: Qt.NoFocus
+                                    onClicked: Engine.removeSmartLinkFavourite(favRow.index)
+                                }
                             }
-                            AppButton {
-                                objectName: "smartLinkFavouriteRemove" + favRow.index
-                                text: "✕"
-                                font.pixelSize: Theme.px(20)
-                                Accessible.name: qsTr("Remove %1 from the favourites").arg(favRow.modelData.name)
-                                Layout.preferredWidth: Theme.touchTarget
-                                Layout.fillHeight: true
-                                focusPolicy: Qt.NoFocus
-                                onClicked: Engine.removeSmartLinkFavourite(favRow.index)
+                            Loader {
+                                Layout.fillWidth: true
+                                active: page.connectFrom === "favourite:" + favRow.index && page.statusShown
+                                visible: active
+                                sourceComponent: connectStatusComp
                             }
                         }
                     }
@@ -545,32 +587,42 @@ Page {
                         }
                         Repeater {
                             model: Engine.smartLinkRadios
-                            delegate: RowLayout {
+                            delegate: ColumnLayout {
                                 id: wanRow
                                 required property int index
                                 required property var modelData
                                 Layout.fillWidth: true
-                                spacing: Theme.spacing
-                                RadioRow {
-                                    objectName: "smartLinkRadio" + wanRow.index
-                                    stacked: page.stackCards
-                                    title: (wanRow.modelData.nickname.length > 0 ? wanRow.modelData.nickname + " — " : "") + wanRow.modelData.model
-                                    subtitle: wanRow.modelData.status + (wanRow.modelData.reachable ? "" : qsTr("   not reachable"))
-                                    enabled: Engine.connectionState === "idle" && wanRow.modelData.reachable
-                                    onClicked: Engine.connectSmartLinkRadio(wanRow.index)
+                                spacing: Theme.spacing / 2
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Theme.spacing
+                                    RadioRow {
+                                        objectName: "smartLinkRadio" + wanRow.index
+                                        stacked: page.stackCards
+                                        title: (wanRow.modelData.nickname.length > 0 ? wanRow.modelData.nickname + " — " : "") + wanRow.modelData.model
+                                        subtitle: wanRow.modelData.status + (wanRow.modelData.reachable ? "" : qsTr("   not reachable"))
+                                        enabled: Engine.connectionState === "idle" && wanRow.modelData.reachable
+                                        onClicked: { page.connectFrom = "smartlink:" + wanRow.index; Engine.connectSmartLinkRadio(wanRow.index) }
+                                    }
+                                    // ☆ makes it a favourite, ★ takes it off.
+                                    AppButton {
+                                        objectName: "smartLinkFavouriteToggle" + wanRow.index
+                                        text: wanRow.modelData.favourite ? "★" : "☆"
+                                        checked: wanRow.modelData.favourite
+                                        font.pixelSize: Theme.px(22)
+                                        Accessible.name: wanRow.modelData.favourite ? qsTr("Remove from the favourites")
+                                                                                    : qsTr("Add to the favourites")
+                                        Layout.preferredWidth: Theme.touchTarget
+                                        Layout.fillHeight: true
+                                        focusPolicy: Qt.NoFocus
+                                        onClicked: Engine.toggleSmartLinkFavourite(wanRow.index)
+                                    }
                                 }
-                                // ☆ makes it a favourite, ★ takes it off.
-                                AppButton {
-                                    objectName: "smartLinkFavouriteToggle" + wanRow.index
-                                    text: wanRow.modelData.favourite ? "★" : "☆"
-                                    checked: wanRow.modelData.favourite
-                                    font.pixelSize: Theme.px(22)
-                                    Accessible.name: wanRow.modelData.favourite ? qsTr("Remove from the favourites")
-                                                                                : qsTr("Add to the favourites")
-                                    Layout.preferredWidth: Theme.touchTarget
-                                    Layout.fillHeight: true
-                                    focusPolicy: Qt.NoFocus
-                                    onClicked: Engine.toggleSmartLinkFavourite(wanRow.index)
+                                Loader {
+                                    Layout.fillWidth: true
+                                    active: page.connectFrom === "smartlink:" + wanRow.index && page.statusShown
+                                    visible: active
+                                    sourceComponent: connectStatusComp
                                 }
                             }
                         }
@@ -592,7 +644,7 @@ Page {
             // ✎ names, changes or removes one.
             Repeater {
                 model: Engine.savedRadios
-                delegate: RowLayout {
+                delegate: ColumnLayout {
                     id: savedRow
                     required property int index
                     required property var modelData
@@ -600,29 +652,39 @@ Page {
                     readonly property string userName: modelData.name || ""
                     readonly property string radioName: modelData.radio || ""
                     Layout.fillWidth: true
-                    spacing: Theme.spacing
-                    RadioRow {
-                        objectName: "savedRadio" + savedRow.index
-                        stacked: page.stackCards
-                        title: savedRow.userName || savedRow.radioName || savedRow.address
-                        // The user's name over the radio's own, then the
-                        // address on a line of its own.
-                        readonly property bool named: savedRow.userName.length > 0 && savedRow.radioName.length > 0
-                        readonly property string addressLine: [title === savedRow.address ? "" : savedRow.address,
-                                   savedRow.modelData.last ? qsTr("last used") : ""].filter(t => t.length > 0).join("  ·  ")
-                        subtitle: named ? savedRow.radioName : addressLine
-                        detail: named ? addressLine : ""
-                        onClicked: Engine.connectToAddress(savedRow.address)
+                    spacing: Theme.spacing / 2
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing
+                        RadioRow {
+                            objectName: "savedRadio" + savedRow.index
+                            stacked: page.stackCards
+                            title: savedRow.userName || savedRow.radioName || savedRow.address
+                            // The user's name over the radio's own, then the
+                            // address on a line of its own.
+                            readonly property bool named: savedRow.userName.length > 0 && savedRow.radioName.length > 0
+                            readonly property string addressLine: [title === savedRow.address ? "" : savedRow.address,
+                                       savedRow.modelData.last ? qsTr("last used") : ""].filter(t => t.length > 0).join("  ·  ")
+                            subtitle: named ? savedRow.radioName : addressLine
+                            detail: named ? addressLine : ""
+                            onClicked: { page.connectFrom = "saved:" + savedRow.address; Engine.connectToAddress(savedRow.address) }
+                        }
+                        AppButton {
+                            objectName: "savedRadioEdit" + savedRow.index
+                            text: "✎"
+                            font.pixelSize: Theme.px(22)
+                            Accessible.name: qsTr("Edit %1").arg(savedRow.address)
+                            Layout.preferredWidth: Theme.touchTarget
+                            Layout.fillHeight: true
+                            enabled: Engine.connectionState === "idle"
+                            onClicked: radioEditor.edit(savedRow.index, savedRow.modelData)
+                        }
                     }
-                    AppButton {
-                        objectName: "savedRadioEdit" + savedRow.index
-                        text: "✎"
-                        font.pixelSize: Theme.px(22)
-                        Accessible.name: qsTr("Edit %1").arg(savedRow.address)
-                        Layout.preferredWidth: Theme.touchTarget
-                        Layout.fillHeight: true
-                        enabled: Engine.connectionState === "idle"
-                        onClicked: radioEditor.edit(savedRow.index, savedRow.modelData)
+                    Loader {
+                        Layout.fillWidth: true
+                        active: page.connectFrom === "saved:" + savedRow.address && page.statusShown
+                        visible: active
+                        sourceComponent: connectStatusComp
                     }
                 }
             }
@@ -655,7 +717,7 @@ Page {
         // A new radio connects (and joins the list); a saved one's new
         // address goes back to its editor.
         property bool forEditor: false
-        onConnectRequested: (address) => forEditor ? (radioEditor.address = address) : Engine.connectToAddress(address)
+        onConnectRequested: (address) => forEditor ? (radioEditor.address = address) : (page.connectFrom = "saved:" + address, Engine.connectToAddress(address))
     }
     // Forgot password? asks before anything is sent (roadmap 157).
     Dialog {

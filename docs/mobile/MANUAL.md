@@ -466,7 +466,10 @@ downloads; since build 230 / Android beta 129).
 - **On this network** — FlexRadios found on the local network, on every
   device (an iPhone or iPad too: build 230 carries Apple's Multicast
   Networking permission). Tap a radio's card, or its
-  **Connect ›**, to connect. On a phone, and in any
+  **Connect ›**, to connect: *Connecting…* and **Cancel** open right under
+  the card you tapped, and a connect that fails says why there (on every
+  list of this page: this network, SmartLink and the saved radios; since
+  build 231 / Android beta 130, before at the top of the page). On a phone, and in any
   narrow window, a card gives the radio's name its first row (two lines
   when it needs them) and **Connect ›** sits under it, so a long name is
   whole (since build 214 / Android beta 119). **Connect ›** keeps its own
