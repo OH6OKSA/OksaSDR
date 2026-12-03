@@ -1,0 +1,21 @@
+# With this file in the tree, a push builds as a preview: TestFlight's
+# internal group only (What to Test set, no external group, no beta review)
+# and the Android APK as the run artifact only. Removed when the user
+# releases the build to the testers (mobile-release.yml).
+
+iOS build 229 as a preview (the user, 2026-12-03 about 09.00: "push pre
+view"). Android and Linux unchanged (no new beta). To everyone only on the
+user's word (PuJu) after the try on the iPad.
+
+In it: roadmap 165, Multicast Networking (Apple granted it 2026-12-03): an
+iPhone or iPad should find the radio on its own network. Never seen on a
+device; the CI signs the archived app with the entitlement before the
+export and prints the uploaded build's entitlements.
+
+To try first: the iPad on the home network with the Developer link on.
+The start log should say "signing: Multicast Networking on"; then
+mobile/tools/discovery-announce.py --to 192.168.1.255 192.168.0.40 30
+from this PC, and the Connect page's On this network should list the
+radio and its card connect. Build 228 first, as the control (nothing
+listed). Then the manual, README and mobile/README.md lose "connect by IP
+address for now" in the release.

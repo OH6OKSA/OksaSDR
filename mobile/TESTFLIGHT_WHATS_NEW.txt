@@ -9,13 +9,10 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- The top of the main page is the same on a phone, a tablet and a Mac: the antennas, width, AGC, SPLIT and DSP in one row; the slice, speaker, lock, record, play and TUNE, ATU, MEM in the next. On a phone the frequency row is as tall as its digits, so the waterfall gets more room.
-- TUNE, ATU and MEM on the main page, no longer in Controls › TX (thanks Tommy W6TPR).
-- Own layouts start exactly as Classic, with the waterfall's buttons, the info line's groups and TUNE, ATU, MEM as blocks of their own.
-- Paste inside the logbook address and key fields, also on a Mac (thanks Ranjith).
-- FT8: the old band's decodes leave the list when you change band with the band buttons (thanks Ranjith).
+- An iPhone or iPad should now find your FlexRadio on its own network: the radio shows under On this network on the Connect page, as on Android. Apple granted the multicast permission this needs. IP address and SmartLink work as before.
 
-RECENT (builds 94–227)
+RECENT (builds 94–228)
+- 228: The top of the main page the same on every device; TUNE, ATU, MEM on the main page; own layouts start as Classic; Paste in the logbook fields; FT8 decodes cleared at a band change.
 - 227: Space is PTT again after the Controls drawer; CW repeat gap from the unkey; Wavelog checks the station ID.
 - 226: CW prosign keys and Farnsworth; Setup › Spots › A tap on a spot; the radio's mic input back at Disconnect; SmartLink rides out short stalls; the iPad text-field crash fixed.
 - 225: New log… for each activation; the slice back after your Disconnect; Microphone under Sound from; PTT with the radio's microphone; Paste in fields.
@@ -31,9 +28,8 @@ PLEASE TRY
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - VOX with a headset on this device: Controls > TX > VOX on, speak, and the radio keys by its VOX level and delay. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: TUNE, ATU and MEM at the top of the main page, at low tune power; ATU shows a tick once tuned. [TX]
-- New: Edit a copy of Classic in Controls › View › Layout: it should look exactly as Classic; move or hide a block.
-- New: Setup › Logging: Paste inside the logbook address and key fields.
+- New: at home, the Connect page's On this network should list your radio; tap it to connect. If it does not, send the log (Log, Send to the developer).
+- TUNE, ATU and MEM at the top of the main page, at low tune power; ATU shows a tick once tuned. [TX]
 - A button as PTT (Setup > Transmit > PTT key > Learn), held and with PTT Tap on / off, at low power. [TX]
 
 REPORTING A PROBLEM
