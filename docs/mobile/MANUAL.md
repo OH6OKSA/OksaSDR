@@ -464,9 +464,10 @@ The first page lists the ways to reach a radio:
   size when the device's text size is large, so the line beside it (the
   radio's state or address) stays whole (since build 215 / Android beta
   120). *OksaSDR Demo* is a built-in receive-only demo radio for trying
-  the app without a radio; **Demo** on the heading's line hides it
-  (*Hidden*) or shows it again (*Shown*), remembered (thanks Ian Gilchrist
-  VK1HF).
+  the app without a radio; **Demo**, at the right of **Check the
+  connection**'s row, shows it (lit) or hides it, remembered (thanks Ian
+  Gilchrist VK1HF; since build 230 there, so the network's heading line
+  holds only its heading).
 - **SmartLink (remote)** — sign in with your FlexRadio SmartLink account
   to use your radio from anywhere. The sign-in is kept on this device only
   (the iOS Keychain; on Android, encrypted under a key in the Android

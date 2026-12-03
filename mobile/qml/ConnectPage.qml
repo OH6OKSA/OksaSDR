@@ -215,46 +215,46 @@ Page {
             // The connection doctor: what blocks the connection, step by step
             // (MobileEngineDoctor.cpp). Offered after a failed connect, and
             // always for the last radio tried.
-            AppButton {
-                objectName: "checkConnection"
-                visible: Engine.connectionState === "idle" && Engine.startConnectWaiting.length === 0
-                text: Engine.lastError.length > 0 ? qsTr("Why? Check the connection") : qsTr("Check the connection")
-                focusPolicy: Qt.NoFocus
-                Layout.preferredHeight: Theme.touchTarget
-                onClicked: {
-                    Engine.checkConnection()
-                    connectionCheck.open()
+            // The demo radio's switch at the right of this row (roadmap 277,
+            // the user 2026-12-03: the room beside Check the connection was
+            // free; the top row was too tight on a phone and the network's
+            // heading line keeps only its heading).
+            RowLayout {
+                Layout.fillWidth: true
+                AppButton {
+                    objectName: "checkConnection"
+                    visible: Engine.connectionState === "idle" && Engine.startConnectWaiting.length === 0
+                    text: Engine.lastError.length > 0 ? qsTr("Why? Check the connection") : qsTr("Check the connection")
+                    focusPolicy: Qt.NoFocus
+                    Layout.preferredHeight: Theme.touchTarget
+                    onClicked: {
+                        Engine.checkConnection()
+                        connectionCheck.open()
+                    }
+                }
+                Item { Layout.fillWidth: true }
+                // Lit while the demo radio is listed under On this network.
+                AppButton {
+                    objectName: "demoRadioShown"
+                    text: qsTr("Demo")
+                    checked: Engine.showDemoRadio
+                    Accessible.name: Engine.showDemoRadio ? qsTr("Demo radio, shown") : qsTr("Demo radio, hidden")
+                    focusPolicy: Qt.NoFocus
+                    Layout.preferredHeight: Theme.touchTarget
+                    onClicked: Engine.showDemoRadio = !Engine.showDemoRadio
                 }
             }
 
             // ---- This network ----
-            // The demo radio's switch on the heading's line (Ian Gilchrist
-            // VK1HF), so hiding it adds no row.
-            RowLayout {
+            // The demo radio's switch is on Check the connection's row (277).
+            Label {
+                text: Engine.lanRadioCount > 0 || (Engine.showDemoRadio && Engine.radios.count > 0)
+                      ? qsTr("On this network") : qsTr("Searching this network…")
+                Accessible.role: Accessible.Heading
+                color: Theme.textDim
+                font.pixelSize: Theme.px(17)
+                wrapMode: Text.Wrap
                 Layout.fillWidth: true
-                Label {
-                    text: Engine.lanRadioCount > 0 || (Engine.showDemoRadio && Engine.radios.count > 0)
-                          ? qsTr("On this network") : qsTr("Searching this network…")
-                    Accessible.role: Accessible.Heading
-                    color: Theme.textDim
-                    font.pixelSize: Theme.px(17)
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
-                }
-                Label {
-                    text: qsTr("Demo")
-                    color: Theme.textDim
-                    font.pixelSize: Theme.px(14)
-                }
-                AppButton {
-                    objectName: "demoRadioShown"
-                    text: Engine.showDemoRadio ? qsTr("Shown") : qsTr("Hidden")
-                    checked: Engine.showDemoRadio
-                    leftPadding: 10
-                    rightPadding: 10
-                    focusPolicy: Qt.NoFocus
-                    onClicked: Engine.showDemoRadio = !Engine.showDemoRadio
-                }
             }
             Repeater {
                 model: Engine.radios
