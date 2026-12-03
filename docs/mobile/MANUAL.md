@@ -266,7 +266,7 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    TX band on the display or with **Free**; **TX level** sets the drive
    (0 dB = the TX tab's power); **Report to PSK Reporter** (Setup › FTx)
    shows where you are heard. **Keep TX on the TX slice** (Setup › FTx,
-   since build 231 / Android beta 130; asked by Alexander DL5VZ for
+   since build 233 / Android beta 130; asked by Alexander DL5VZ for
    QO-100) is for a station that receives on one slice and transmits on
    another (a satellite's down- and upconverter, a transverter): an answer
    to a station heard on the receive slice goes out from the TX slice, and
@@ -475,7 +475,7 @@ downloads; since build 230 / Android beta 129).
   **Connect ›**, to connect: *Connecting…* and **Cancel** open right under
   the card you tapped, and a connect that fails says why there (on every
   list of this page: this network, SmartLink and the saved radios; since
-  build 231 / Android beta 130, before at the top of the page). On a phone, and in any
+  build 233 / Android beta 130, before at the top of the page). On a phone, and in any
   narrow window, a card gives the radio's name its first row (two lines
   when it needs them) and **Connect ›** sits under it, so a long name is
   whole (since build 214 / Android beta 119). **Connect ›** keeps its own
@@ -1228,7 +1228,7 @@ KAT500 (with no Tuner Genius XL) adds **Tuner** *SWR*, the last it
 measured, while the radio transmits. An RF2K-S or KPA1500 with neither
 adds **Tuner** *SWR* for its own ATU: the amplifier's SWR (it reports no
 other, so the same as *Amp SWR*), with the ATU's state on its name (since
-build 231 / Android beta 130).
+build 233 / Android beta 130).
 An amplifier reading's name is filled with the amplifier's state, in the
 colours amplifiers' own lamps use: **red** Operate, **green** Standby,
 **orange** a fault (*Amp !* on a small phone); where the meter has room
@@ -1240,11 +1240,11 @@ opens the amplifier's modes: its model and mode (*KPA1500: OPERATE*) with
 colour; the other asks first, the question in the title and **No** /
 **Yes** in the buttons' place); with Control off (Radio Setup › Amp)
 *Read only* in their place (since build 230 / Android beta 129; Amp tab
-and Reset fault share the title's and the fault's rows since build 231 /
+and Reset fault share the title's and the fault's rows since build 233 /
 beta 130, one row fewer). It follows the amplifier the meters read: an RF2K-S, KPA1500,
 KPA500 or Power Genius XL (a PGXL's alert is its fault; it has no **Reset
 fault** here). Build 230 / beta 129 coloured an RF2K-S's alone (thanks
-Sergio LU7YS); every one since build 231 / Android beta 130.
+Sergio LU7YS); every one since build 233 / Android beta 130.
 A **Tuner** reading's name is filled with the tuner's state the same way:
 **red** in line (a Tuner Genius XL's Operate, a KAT500's Auto or Manual)
 and while it tunes, **green** Standby, **blue** Bypass, **orange** a fault,
@@ -1255,7 +1255,7 @@ fault **Reset fault** beside the fault), a KPA1500's ATU **In line** /
 **Bypass** (*Tuner IN*, *Tuner BYP*), each asked first, with Control on
 (Radio Setup › Amp), and **Amp tab ›**; an RF2K-S's tuner (Auto, Manual,
 Bypass, tuning) is shown read only, as its interface cannot set it (since
-build 231 / Android beta 130).
+build 233 / Android beta 130).
 While [RADE](#8-controls) runs, receive also offers **SNR** (thanks Scott
 L Stanford), the RADE decoder's own on 0-20 dB, *–* until it is synced;
 a meter showing it goes back to its usual reading when RADE is off and
@@ -1291,7 +1291,7 @@ Power meter. Two fit side by side, four make 2 × 2.
   alone on its panadapter takes the panadapter with it, so the radio's
   panadapters stay free for your other devices (the last one stays).
 - **Follow another slice** (press and hold, **Follow B at −500.000 kHz**,
-  since build 231 / Android beta 130; asked by Alexander DL5VZ for
+  since build 233 / Android beta 130; asked by Alexander DL5VZ for
   QO-100, as on the Maestro): the slice keeps the offset it has now from
   B and moves with it as B is tuned, so a transmit slice on the
   upconverter's frequency stays matched to the receive slice on the
@@ -3202,7 +3202,7 @@ tab holds.
     profile (*.xml*) and replaces the functions; the result names what has
     no function here. The functions: the VFO knob, step larger / smaller,
     tune down / up a step (one detent of the VFO knob, for keys; since
-    build 231 / Android beta 130), up / down 1 MHz, zoom in / out, split, band up / down and each band,
+    build 233 / Android beta 130), up / down 1 MHz, zoom in / out, split, band up / down and each band,
     mode next / previous and each mode, filter wider / narrower, slice
     volume, mute, AGC-T, NB, NR, ANF, RF power, CW speed, MOX, TUNE, ATU,
     Tuner Genius XL Tune, PTT (hold), the CW paddles (dit, dah) and the
@@ -3232,7 +3232,7 @@ tab holds.
     the dial, or turn its knob for the VFO knob or a level (slice volume,
     AGC-T, RF power, CW speed, a step a detent). Until you learn otherwise
     the knob tunes by the step and its press is *Step larger*, and the top
-    keys ⏮ / ⏭ tune down / up a step and ⏯ is **MOX** (since build 231 /
+    keys ⏮ / ⏭ tune down / up a step and ⏯ is **MOX** (since build 233 /
     Android beta 130; a dial learned before gets them once where the key
     and the function are free). MOX transmits only with **Transmit from
     the controller** on. A key held for **PTT (hold)**, a paddle or the
@@ -3450,7 +3450,7 @@ Notices and refusals pop up in the middle of the display; tap one, or wait
 | *The radio's CW pitch was 0 Hz …* | The radio had a CW pitch of 0 stored for this app, so CW at zero beat was silent | Nothing: the app set 600 Hz; change it under Controls → CW → Pitch |
 | *Microphone access is off …* | The device does not let the app use the microphone | Allow it in the device's settings (Settings › OksaSDR › Microphone) |
 | Bluetooth headphones silent now and then, or Bluetooth media silent (Android) | The headphones are connected to another phone, tablet or computer at the same time, with media audio on there too: that device takes the music link, for example for a message's sound | Disconnect the headphones from the other device, or switch its media audio off for them in that device's Bluetooth settings; on this phone, check that the headphones' media audio (on some phones just Audio) is on in Android's Bluetooth settings |
-| Receive stays silent after a call, an alarm, Siri, dictation or another app's sound, with the app in the background (iPhone, iPad) | iOS does not let the app take its microphone's audio session back in the background | The app takes a playing-only session there instead, one that mixes with other sound (since build 231; the one of build 221 did not mix and iOS refused it), trying again for a few seconds while nothing else plays, so receive should come back by itself when the other sound ends (the microphone's session returns when the app is in front); if it stays silent, open the app, and send the log |
+| Receive stays silent after a call, an alarm, Siri, dictation or another app's sound, with the app in the background (iPhone, iPad) | iOS does not let the app take its microphone's audio session back in the background | The app takes a playing-only session there instead, one that mixes with other sound (since build 233; the one of build 221 did not mix and iOS refused it), trying again for a few seconds while nothing else plays, so receive should come back by itself when the other sound ends (the microphone's session returns when the app is in front); if it stays silent, open the app, and send the log |
 | *Host unreachable* or *timed out* to a home-network address (iPhone, iPad, Mac) | iOS keeps the app off the home network until it may use it (Local Network permission); the error then names where | Settings › Privacy & Security › Local Network › OksaSDR on; also check the address and that this device is on the radio's network or VPN |
 | *No free slice for the transmit side of a split* | All the radio's slices are in use | Close a slice (press and hold its chip, or Stations…) |
 | *Set the radio's callsign first* / *The DX cluster needs a callsign* | FT8 / FT4, or the DX cluster, needs a callsign | Setup → Radio → Callsign (the DX cluster can also take one under Spots) |
