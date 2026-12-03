@@ -2100,8 +2100,12 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   station location there), *Save* checks the key and says whether the
   logbook accepted it, and (since build 227) whether the station ID is one
   of the key's stations: the line names it (*station 3 (Home, OH6OKSA)*),
-  or lists the key's stations when it is not one of them; from then on every
-  QSO you log, by hand or from FT8 / FT4, also goes to the logbook. A QSO
+  or lists the key's stations when it is not one of them. Once the key is
+  saved, **▾** inside the station ID field lists the logbook's own stations
+  (number, name, call, grid, the logbook's active one said): a tap saves
+  that one and checks it, so the number need not be looked up and typed
+  (since build 230 / Android beta 129; thanks Ranjith VU2OY). From then on
+  every QSO you log, by hand or from FT8 / FT4, also goes to the logbook. A QSO
   the logbook refuses shows the logbook's own reason with the setting to
   look at (*"station id does not belong to the API key owner." (check the
   Station ID)*; thanks Ranjith Unnikrishnan). QSOs that cannot be sent (offline, server

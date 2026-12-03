@@ -163,6 +163,7 @@ void MobileEngine::onlineLogCheckStation()
         }
         QStringList stations;
         QString found;
+        m_onlineLogStations.clear();
         for (const QJsonValue& v : doc.array()) {
             const QJsonObject s = v.toObject();
             const QString id = s.value(QStringLiteral("station_id")).toVariant().toString();
@@ -170,6 +171,15 @@ void MobileEngine::onlineLogCheckStation()
             const QString call = s.value(QStringLiteral("station_callsign")).toString();
             const QString label = call.isEmpty() || call == name ? name : QStringLiteral("%1, %2").arg(name, call);
             stations << QStringLiteral("%1 (%2)").arg(id, label);
+            // Kept for the chooser (250 b): what the logbook calls it, its
+            // call and grid, and whether it is the logbook's active one.
+            const QJsonValue active = s.value(QStringLiteral("station_active"));
+            m_onlineLogStations.append(QVariantMap{
+                {QStringLiteral("id"), id},
+                {QStringLiteral("name"), name},
+                {QStringLiteral("call"), call},
+                {QStringLiteral("grid"), s.value(QStringLiteral("station_gridsquare")).toString()},
+                {QStringLiteral("active"), active.isBool() ? active.toBool() : active.toVariant().toString() == QLatin1String("1")}});
             if (id == wanted) {
                 found = label;
             }
@@ -189,6 +199,20 @@ void MobileEngine::onlineLogCheckStation()
         qCWarning(lcMobile).noquote() << "online log:" << m_onlineLogStatus;
         emit onlineLogChanged();
     });
+}
+
+void MobileEngine::setOnlineLogStation(const QString& stationId)
+{
+    if (stationId.trimmed().isEmpty() || m_onlineLogKey.isEmpty() || onlineLogBase().isEmpty()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileOnlineLogStation"), stationId.trimmed());
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "online log: station" << stationId.trimmed() << "picked from the logbook's list";
+    emit onlineLogChanged();
+    // Checked as a saved one is: the status names it, and the QSOs that
+    // waited for a right station go now.
+    onlineLogCheckStation();
 }
 
 QString MobileEngine::onlineLogBase() const
@@ -216,6 +240,7 @@ QVariantMap MobileEngine::onlineLog() const
             {QStringLiteral("pending"), m_onlineLogPending.size()},
             {QStringLiteral("status"), m_onlineLogStatus},
             {QStringLiteral("statusKind"), m_onlineLogStatusKind},
+            {QStringLiteral("stations"), m_onlineLogStations},
             {QStringLiteral("read"), onlineLogReadOn()},
             {QStringLiteral("reading"), m_knownReading},
             {QStringLiteral("known"), int(m_knownQsos.size())},
@@ -238,6 +263,7 @@ void MobileEngine::setOnlineLog(const QString& url, const QString& key, const QS
         AppSettings::instance().save();
         m_onlineLogStatus.clear();
         m_onlineLogStatusKind.clear();
+        m_onlineLogStations.clear();
         onlineLogForget();
         emit onlineLogChanged();
         return;

@@ -1645,6 +1645,9 @@ public:
     // Saves the logbook (an empty url turns it off; an empty key keeps the
     // saved one), checks the key and sends what is queued.
     Q_INVOKABLE void setOnlineLog(const QString& url, const QString& key, const QString& stationId);
+    // One of the logbook's own stations picked from the list (roadmap 250 b):
+    // saved as the Station ID at once and checked as a typed one is.
+    Q_INVOKABLE void setOnlineLogStation(const QString& stationId);
     QVariantMap onlineLog() const;
     // Reading the logbook back (Wavelog 1.8 and newer): its QSOs, from every
     // station location, count as worked before. On reads it all, then at
@@ -2954,6 +2957,9 @@ private:
     bool m_onlineLogSending{false};
     QString m_onlineLogStatus;
     QString m_onlineLogStatusKind;
+    // The key's stations as the logbook lists them (roadmap 250 b): maps of
+    // id, name, call, grid and active, for Setup › Logging's chooser.
+    QVariantList m_onlineLogStations;
     // The logbook read back (MobileEngineOnlineLog.cpp): its contacts, apart
     // from the app's own log (KnownLog), and the read in progress.
     struct KnownFetch;
