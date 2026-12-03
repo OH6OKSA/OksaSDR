@@ -190,7 +190,9 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    memory again every few seconds until KEY, Stop or any key.
 4. **Prosigns** are typed as one character each, in the CW tab's text, in
    Live and in the memories; the radio's keyer sends them as one sign, as
-   SmartSDR's CWX does: `=` BT, `+` AR, `(` KN, `&` BK, `$` SK. Give `+`
+   SmartSDR's CWX does: `=` BT, `+` AR, `(` KN, `&` BK, `>` SK (since
+   build 228; before it the SK key put `$`, which the radio sends as SX and
+   sounds as V U: FlexRadio moved CWX to the WinKeyer table in 2025). Give `+`
    a space before it or put it at the end of a word: a `+` right in front
    of a word makes that word faster instead (and `-` slower). Since build
    226 the CW tab has a key for each under the text, **BT AR KN BK SK**,
@@ -432,7 +434,8 @@ the one last chosen), on HF (below 30 MHz).
   armed (OA) for five minutes after your last transmission.
 - **Macros** by PTT: the mode's memories or macros over the display
   ([7](#7-transmitting-ptt-key-and-tune)).
-- **TUNE** and the **ATU** (TX tab) at the tune power; **Split**
+- **TUNE**, **ATU** and **MEM** on the info panel's second row (since build
+  228 / Android beta 128; no longer on the TX tab) at the tune power; **Split**
   ([6](#6-split)); memories (Mem tab), spots and the DX cluster on the
   display; **REC** / **PLAY** of the slice in the info panel's row; the
   **Log** tab for every contact.
@@ -500,7 +503,11 @@ The first page lists the ways to reach a radio:
   the slice back where you left it, instead of the radio's memory
   (Ranjith again: 15 m CW at every new session). The eye in the password field
   shows what you typed (dots again when you leave the field); the QRZ.com
-  password and the Wavelog / Cloudlog API key have the same eye.
+  password and the Wavelog / Cloudlog API key have the same eye. The
+  logbook address and the Wavelog / Cloudlog and QRZ.com Logbook API key
+  fields have **Paste** inside them (since build 228 / Android beta 128):
+  the clipboard's text in with one tap, also on a Mac, where the iPad
+  app's fields took no paste (thanks Ranjith Unnikrishnan VU2OY).
   **Forgot password?** under the password field (since build 215 /
   Android beta 120; asked by Bob Manley WB3BOB): type your SmartLink
   e-mail, tap it and answer *Yes*, and FlexRadio's sign-in service mails a
@@ -717,8 +724,12 @@ kHz, the mode, the step, the antennas, filter width, AGC, volume, the
 lock, the meters with their reading, each slice, PTT, the sliders and
 fields. A double tap acts as a tap (hold PTT with a double tap and hold);
 a swipe up or down on a slider moves it one step, sent at once.
-Tuning with the screen reader, and dialogs and panels that keep the
-screen reader inside them, are still to come.
+A chooser, a panel, a dialog or the Controls drawer keeps the screen
+reader inside it while it is open (since build 228 / Android beta 128;
+thanks Justin Mann AI5OS): what lies under it is left out until it
+closes, so a swipe goes through its own choices only, and the band
+chooser, for example, reads its bands and not the page. Tuning with the
+screen reader is still to come.
 
 ### Own layouts
 
@@ -737,9 +748,10 @@ the editor. **Edit** edits the layout in use; with Classic in use it reads
 **Edit a copy** and makes a new layout to edit. In a window narrow enough
 to put Setup and the rest behind **⋯**, **⋯ → Edit layout** does the same.
 
-The screen is made of blocks: *Frequency*, *Mode*, *Step size*, *Info
-line* (the slice, antennas, filter width and AGC), *Speaker and icons*
-(volume, lock, record, play), *SPLIT and DSP*, *Bands*, *Meter 1*, *Slices*, *Meter 2*, *Display*, *Steps*,
+The screen is made of blocks: *Frequency*, *Mode*, *Step size*, *Antennas
+and AGC* (the antennas, filter width and AGC), *SPLIT and DSP*, *Slice and
+icons* (the slice letter and TX, volume, lock, record, play), *TUNE, ATU,
+MEM* (the three together), *Bands*, *Meter 1*, *Slices*, *Meter 2*, *Display*, *Steps*,
 *Controls*, *Macros*, *PTT*, and the waterfall's buttons *Zoom − +*, *Band
 button*, *B/S* and *+ Slice* and *+ Pan* (thanks Larry Averbeck W9FLA for the
 meters and slices apart). Nothing lies over the waterfall: its buttons are
@@ -980,17 +992,28 @@ is a touch target with its choices behind it:
 | Triangle | Play: dim until something is recorded, filled while playing | Play the recording back; with PTT held during playback it goes on the air (the radio's quick record, as SmartSDR's REC / PLAY) |
 | **SPLIT** | Split on (amber) or off (grey); shown while the radio can transmit and has a slice free for it (always with split by XIT) | Start or end [split](#6-split); hold to pick the offset |
 | **QSK** | In CW modes: break-in on (bright) or off | — |
-| **NB NR ANF NRL …** | Every DSP the radio offers, bright when on (on an iPhone the rarer ones only while on) | Filters and DSP |
+| **NB NR ANF BC** | The DSP flags, bright when on: NB, NR, ANF (APF in CW) and BC always, the rarer ones (NRL, ANFL, ANFT …) only while on, on every device | Filters and DSP (all of them) |
+| **TUNE** | Grey; red with ● while it sends the tune carrier (*TUNE · SB* in transmit-lock standby) | Send the carrier at the tune power; tap again to stop (in standby hold a second to arm) |
+| **ATU** | **ATU ✓** once the radio's tuner has tuned | Start the tuner's cycle (it transmits briefly at the tune power) |
+| **MEM** | Lit while the tuner's memories are on | Turn the tuner's memories on or off (shown only where the radio has them) |
 
 The speaker opens every slice's volume, mute and pan:
 
 ![Volume, mute and pan of every slice](manual/volume.jpg)
 
-The settings that are always there come first; split and the DSP flags
-follow on a second row. On an iPhone in portrait STEP and the antennas, width and AGC sit beside the
-frequency and the rest under it; in landscape it is one row, STEP first.
-Every word and icon in it is a finger-sized target, taller and wider than
-it looks.
+The panel is the same on every device, only scaled (since build 228 /
+Android beta 128; the user's rule, as one operator may use a phone, a
+tablet and a Mac): its first row has the antennas, filter width and AGC,
+then SPLIT and the DSP flags; its second row the slice letter and TX, the
+speaker, lock, record and play, then TUNE, ATU and MEM (thanks Tommy
+Pierson W6TPR, who asked for the tuner on the main page for band hopping
+with a multiband antenna). On a tablet and a Mac the two rows stand beside
+the frequency, mode and STEP. On a phone upright the frequency, the mode
+and STEP are one row, as tall as the digits, and the two rows follow under
+it; on its side they stand beside the frequency, one over the other. The
+groups are never mixed into one line. Every small word and icon is a
+finger-sized target (about 32 pt on a phone), taller and wider than it
+looks; the big digits need no margin of their own.
 
 **Filters and DSP** — the mode's eight filter widths (the active one lit;
 choosing one closes the window) and the radio's DSP: NR, NB, ANF, APF (CW),
@@ -1517,8 +1540,13 @@ the value types it); SPLIT again (or XIT off there) ends it.
   plays on this device as you key (at the radio's CW pitch and the CW
   tab's Sidetone level, when its Sidetone is on), without the round trip
   to the radio.
-- **TUNE** (Controls → TX) sends a carrier at the tune power; while it is on,
-  the big button reads TUNE and pressing it stops the carrier.
+- **TUNE** (on the info panel's second row, since build 228 / Android beta
+  128) sends a carrier at the tune power; while it is on, the button is red
+  (*TUNE ●*), the big button reads TUNE, and pressing either stops the
+  carrier. **ATU** beside it starts the radio's tuner (**ATU ✓** once tuned)
+  and **MEM** turns its memories on and off. The radio keeps its ATU
+  memories per antenna port and frequency, so with several antennas behind
+  one port (a switch) leave MEM off and press ATU after a band change.
 - **Macros** — the button beside Controls in a phone's PTT row (beside
   PTT on a tablet, before the controls button at the end of a phone's
   landscape row) opens the macros of the mode you are in over the
@@ -1662,8 +1690,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   (transmit below) or *+* (above), the **Shift** (0.6, 1.6, 5.0 or 7.6 MHz,
   or type any) and **Tone**: *CTCSS* on transmit with its tone. The radio
   transmits on the shifted frequency and sends the tone; receive stays on
-  the frequency shown. Then TUNE and the
-  ATU (tune, bypass, memories), tune power, RF power, **Digital max** (the
+  the frequency shown. Then the ATU's state and the tune power (TUNE, ATU
+  and MEM themselves are on the info panel since build 228), RF power, **Digital max** (the
   highest RF power in the digital modes: below), speech processor (PROC
   NOR/DX/DX+), **VOX** (on/off, level and delay) in voice modes with either
   microphone, and **DEXP** (the downward expander, on/off and level) with the
