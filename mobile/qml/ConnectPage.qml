@@ -162,6 +162,9 @@ Page {
                 Layout.fillWidth: true
                 // Smaller to fit beside the version and the buttons: with a
                 // large system text size it ran over the version (Ian VK1HF).
+                // The title and the version on one baseline (roadmap 279): a
+                // title shrunk to fit is drawn at the top of its box, and the
+                // version, centred in the row, sat lower than it.
                 Label {
                     text: qsTr("OksaSDR")
                     color: Theme.text
@@ -169,9 +172,30 @@ Page {
                     font.bold: true
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 16
+                    // Shrunk, in the middle of its box (the row's), not at its top.
+                    verticalAlignment: Text.AlignVCenter
                     Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignBaseline
+                    // A tap on the name opens the project's page (roadmap 276 A,
+                    // Ian Gilchrist VK1HF): what OksaSDR is, the manual, the
+                    // downloads. Only the name is the target, not the free room
+                    // beside it.
+                    Accessible.role: Accessible.Link
+                    objectName: "connectTitleLink"
+                    Accessible.name: qsTr("OksaSDR, the project's page")
+                    Accessible.onPressAction: Qt.openUrlExternally("https://github.com/OH6OKSA/OksaSDR#readme")
+                    Item {
+                        width: parent.contentWidth
+                        height: parent.height
+                        TapHandler { onTapped: Qt.openUrlExternally("https://github.com/OH6OKSA/OksaSDR#readme") }
+                    }
                 }
-                Label { text: "v" + Engine.appVersion; color: Theme.textDim; font.pixelSize: Theme.px(13) }
+                Label {
+                    text: "v" + Engine.appVersion
+                    color: Theme.textDim
+                    font.pixelSize: Theme.px(13)
+                    Layout.alignment: Qt.AlignBaseline
+                }
                 AppButton { text: qsTr("Manual"); onClicked: Qt.openUrlExternally(Engine.manualUrl) }
                 AppButton { text: qsTr("Log"); onClicked: logPage.open() }
             }
@@ -215,46 +239,46 @@ Page {
             // The connection doctor: what blocks the connection, step by step
             // (MobileEngineDoctor.cpp). Offered after a failed connect, and
             // always for the last radio tried.
-            AppButton {
-                objectName: "checkConnection"
-                visible: Engine.connectionState === "idle" && Engine.startConnectWaiting.length === 0
-                text: Engine.lastError.length > 0 ? qsTr("Why? Check the connection") : qsTr("Check the connection")
-                focusPolicy: Qt.NoFocus
-                Layout.preferredHeight: Theme.touchTarget
-                onClicked: {
-                    Engine.checkConnection()
-                    connectionCheck.open()
+            // The demo radio's switch at the right of this row (roadmap 277,
+            // the user 2026-12-03: the room beside Check the connection was
+            // free; the top row was too tight on a phone and the network's
+            // heading line keeps only its heading).
+            RowLayout {
+                Layout.fillWidth: true
+                AppButton {
+                    objectName: "checkConnection"
+                    visible: Engine.connectionState === "idle" && Engine.startConnectWaiting.length === 0
+                    text: Engine.lastError.length > 0 ? qsTr("Why? Check the connection") : qsTr("Check the connection")
+                    focusPolicy: Qt.NoFocus
+                    Layout.preferredHeight: Theme.touchTarget
+                    onClicked: {
+                        Engine.checkConnection()
+                        connectionCheck.open()
+                    }
+                }
+                Item { Layout.fillWidth: true }
+                // Lit while the demo radio is listed under On this network.
+                AppButton {
+                    objectName: "demoRadioShown"
+                    text: qsTr("Demo")
+                    checked: Engine.showDemoRadio
+                    Accessible.name: Engine.showDemoRadio ? qsTr("Demo radio, shown") : qsTr("Demo radio, hidden")
+                    focusPolicy: Qt.NoFocus
+                    Layout.preferredHeight: Theme.touchTarget
+                    onClicked: Engine.showDemoRadio = !Engine.showDemoRadio
                 }
             }
 
             // ---- This network ----
-            // The demo radio's switch on the heading's line (Ian Gilchrist
-            // VK1HF), so hiding it adds no row.
-            RowLayout {
+            // The demo radio's switch is on Check the connection's row (277).
+            Label {
+                text: Engine.lanRadioCount > 0 || (Engine.showDemoRadio && Engine.radios.count > 0)
+                      ? qsTr("On this network") : qsTr("Searching this network…")
+                Accessible.role: Accessible.Heading
+                color: Theme.textDim
+                font.pixelSize: Theme.px(17)
+                wrapMode: Text.Wrap
                 Layout.fillWidth: true
-                Label {
-                    text: Engine.lanRadioCount > 0 || (Engine.showDemoRadio && Engine.radios.count > 0)
-                          ? qsTr("On this network") : qsTr("Searching this network…")
-                    Accessible.role: Accessible.Heading
-                    color: Theme.textDim
-                    font.pixelSize: Theme.px(17)
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
-                }
-                Label {
-                    text: qsTr("Demo")
-                    color: Theme.textDim
-                    font.pixelSize: Theme.px(14)
-                }
-                AppButton {
-                    objectName: "demoRadioShown"
-                    text: Engine.showDemoRadio ? qsTr("Shown") : qsTr("Hidden")
-                    checked: Engine.showDemoRadio
-                    leftPadding: 10
-                    rightPadding: 10
-                    focusPolicy: Qt.NoFocus
-                    onClicked: Engine.showDemoRadio = !Engine.showDemoRadio
-                }
             }
             Repeater {
                 model: Engine.radios

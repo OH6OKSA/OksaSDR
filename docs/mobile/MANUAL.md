@@ -243,6 +243,12 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    filters them (CQ, CQ POTA, New, New DXCC, New call). Worked before
    counts the Log tab's log, and your Wavelog or QRZ.com logbook with
    **Worked before from the logbook** on, or a **Shared ADIF file** (Log tab).
+   Where the station's grid is known (from its CQ or first call, or an
+   earlier decode of the same call), the row ends in the bearing from your
+   grid, for turning the antenna, and the distance too where the row has
+   room (*298°* or *298° 6245 km*); the message keeps its room, so a long
+   row on a narrow phone shows neither. A screen reader says both (since
+   build 230 / Android beta 129; thanks Ranjith VU2OY).
 3. **Answer**: tap a decode. The app calls, runs the QSO (report, R-report,
    RR73, 73) and logs it. A tap on the station's **spot** in the display
    calls it too (since build 223 / Android beta 123): at once when it was
@@ -453,10 +459,13 @@ the one last chosen), on HF (below 30 MHz).
 
 ![Connection page](manual/connect.jpg)
 
-The first page lists the ways to reach a radio:
+The first page lists the ways to reach a radio. A tap on **OksaSDR** at
+the top opens the project's page (what the app is, this manual, the
+downloads; since build 230 / Android beta 129).
 
-- **On this network** — FlexRadios found on the local network (on an
-  iPhone or iPad, connect by IP address for now). Tap a radio's card, or its
+- **On this network** — FlexRadios found on the local network, on every
+  device (an iPhone or iPad too: build 230 carries Apple's Multicast
+  Networking permission). Tap a radio's card, or its
   **Connect ›**, to connect. On a phone, and in any
   narrow window, a card gives the radio's name its first row (two lines
   when it needs them) and **Connect ›** sits under it, so a long name is
@@ -464,9 +473,10 @@ The first page lists the ways to reach a radio:
   size when the device's text size is large, so the line beside it (the
   radio's state or address) stays whole (since build 215 / Android beta
   120). *OksaSDR Demo* is a built-in receive-only demo radio for trying
-  the app without a radio; **Demo** on the heading's line hides it
-  (*Hidden*) or shows it again (*Shown*), remembered (thanks Ian Gilchrist
-  VK1HF).
+  the app without a radio; **Demo**, at the right of **Check the
+  connection**'s row, shows it (lit) or hides it, remembered (thanks Ian
+  Gilchrist VK1HF; since build 230 there, so the network's heading line
+  holds only its heading).
 - **SmartLink (remote)** — sign in with your FlexRadio SmartLink account
   to use your radio from anywhere. The sign-in is kept on this device only
   (the iOS Keychain; on Android, encrypted under a key in the Android
@@ -730,6 +740,14 @@ thanks Justin Mann AI5OS): what lies under it is left out until it
 closes, so a swipe goes through its own choices only, and the band
 chooser, for example, reads its bands and not the page. Tuning with the
 screen reader is still to come.
+
+**Contrast.** The colours meet WCAG AA (since build 230 / Android beta
+129; thanks Justin Mann AI5OS): with the dark theme's blue-lit buttons a
+button that is on also has a light edge, so on and off differ by more
+than the colour; a mode the band plan does not use keeps its button and
+only its label is dim; red values on the panels, the network badge's
+colours, the peak mark on light meters and the OA time on a red PTT read
+at 4.5 : 1 or better.
 
 ### Own layouts
 
@@ -1199,6 +1217,16 @@ through it, 0-2000 W) and *SWR* (red from 2.5, – below 5 W), so the four
 meters can follow the amplifier and the tuner without the Amp tab open. A
 KAT500 (with no Tuner Genius XL) adds **Tuner** *SWR*, the last it
 measured, while the radio transmits.
+An amplifier reading's name is filled with the amplifier's state, in the
+colours amplifiers' own lamps use: **red** Operate, **green** Standby,
+**orange** a fault (*Amp !* on a small phone); where the meter has room
+the state's word is in it too (*Amp Power OPER*), and a screen reader says
+it. A tap on that name (the rest of the meter still chooses what it shows)
+opens the amplifier's modes: **Standby** / **Operate** (the present one in
+its colour; the other asks first, the question in the title), **Reset
+fault** (orange) beside **Amp tab ›** after a fault, and with Control off (Radio
+Setup › Amp) only *Read only* and **Amp tab ›** (since build 230 / Android
+beta 129).
 While [RADE](#8-controls) runs, receive also offers **SNR** (thanks Scott
 L Stanford), the RADE decoder's own on 0-20 dB, *–* until it is synced;
 a meter showing it goes back to its usual reading when RADE is off and
@@ -2083,8 +2111,12 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   station location there), *Save* checks the key and says whether the
   logbook accepted it, and (since build 227) whether the station ID is one
   of the key's stations: the line names it (*station 3 (Home, OH6OKSA)*),
-  or lists the key's stations when it is not one of them; from then on every
-  QSO you log, by hand or from FT8 / FT4, also goes to the logbook. A QSO
+  or lists the key's stations when it is not one of them. Once the key is
+  saved, **▾** inside the station ID field lists the logbook's own stations
+  (number, name, call, grid, the logbook's active one said): a tap saves
+  that one and checks it, so the number need not be looked up and typed
+  (since build 230 / Android beta 129; thanks Ranjith VU2OY). From then on
+  every QSO you log, by hand or from FT8 / FT4, also goes to the logbook. A QSO
   the logbook refuses shows the logbook's own reason with the setting to
   look at (*"station id does not belong to the API key owner." (check the
   Station ID)*; thanks Ranjith Unnikrishnan). QSOs that cannot be sent (offline, server

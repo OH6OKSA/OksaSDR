@@ -106,7 +106,8 @@ if(IOS)
     target_sources(aether-mobile PRIVATE ios/ScreenAwake.mm ios/SecureStore.mm ios/AudioSession.mm ios/ShareText.mm
                                          ios/SideKeys.mm ios/Haptics.mm ios/TextScale.mm ios/KeyboardGuard.mm
                                          ios/DeviceId.mm ios/MidiPairing.mm ios/VoiceInput.mm ios/LocalNotify.mm
-                                         src/VoskSpeech.h src/VoskSpeech.cpp)
+                                         src/VoskSpeech.h src/VoskSpeech.cpp
+                                         src/SignedEntitlements.h src/SignedEntitlements.cpp)
     target_link_libraries(aether-mobile PRIVATE "-framework Security" "-framework AVFAudio" "-framework GameController"
                                                 "-framework MessageUI" "-framework CoreAudioKit" "-framework Speech"
                                                 "-framework UserNotifications")
@@ -236,6 +237,7 @@ qt_add_qml_module(aether-mobile
         qml/ModeBlock.qml
         qml/InfoBlock.qml
         qml/TuneGroup.qml
+        qml/AmpStateChip.qml
         qml/PasteHit.qml
         qml/ButtonGridBlock.qml
         qml/SliceChip.qml
@@ -456,6 +458,12 @@ if(IOS)
         XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon"
         XCODE_ATTRIBUTE_CURRENT_PROJECT_VERSION "${AETHER_MOBILE_BUILD_NUMBER}"
         XCODE_ATTRIBUTE_MARKETING_VERSION "${PROJECT_VERSION}"
+        # Multicast Networking, for finding a radio by its discovery
+        # broadcasts (roadmap 165). The CI archives unsigned and signs the
+        # archived app with this file before the export
+        # (mobile/tools/ios-entitlements.sh); a signed Xcode build reads it
+        # from here.
+        XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CMAKE_CURRENT_SOURCE_DIR}/ios/OksaSDR.entitlements"
     )
     if(AETHER_MOBILE_TEAM_ID)
         set_target_properties(aether-mobile PROPERTIES

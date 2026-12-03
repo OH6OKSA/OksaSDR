@@ -180,7 +180,7 @@ Item {
         width: gauge.radius + 3
         height: Math.max(1, 1.0 * gauge.unit)
         antialiasing: true
-        color: gauge.lightFace ? "#c77c00" : "#f0b429"
+        color: gauge.lightFace ? "#8a5500" : "#f0b429"   // 4.67 : 1 on a light track (roadmap 230)
         opacity: 0.8
         transformOrigin: Item.Left
         rotation: gauge.angleOf(Math.max(gauge.min, Math.min(gauge.max, gauge.peak))) * 180 / Math.PI
@@ -232,11 +232,24 @@ Item {
     Text {
         id: nameText
         Accessible.ignored: true
+        visible: !ampChip.visible
         x: 2; y: 0
         text: gauge.kind === "S" && gauge.live ? gauge.parts[0] : gauge.shortName
         color: gauge.lightFace ? Theme.accent : "#3fb6ff"
         font.pixelSize: gauge.headerFont
         font.bold: true
+    }
+    // An amplifier reading's name filled with the amplifier's state; a tap
+    // on it opens the amplifier's modes (roadmap 202).
+    AmpStateChip {
+        id: ampChip
+        visible: gauge.kind.indexOf("Amp ") === 0 && mode !== ""
+        x: 2
+        y: nameText.y + (nameText.height - height) / 2
+        name: gauge.shortName
+        fontPx: gauge.headerFont
+        lightFace: gauge.lightFace
+        roomWidth: gauge.width - valueMetrics.advanceWidth - 24
     }
     Text {
         Accessible.ignored: true
@@ -258,7 +271,7 @@ Item {
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideLeft
         text: valueMetrics.advanceWidth <= room ? gauge.valueText : gauge.valueShort
-        color: gauge.live && gauge.value >= gauge.red ? Theme.transmit : Theme.text
+        color: gauge.live && gauge.value >= gauge.red ? Theme.transmitText : Theme.text
         font.pixelSize: gauge.headerFont
         font.bold: true
     }

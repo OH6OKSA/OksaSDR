@@ -778,6 +778,51 @@ ColumnLayout {
         wrapMode: Text.WordWrap
     }
 
+    // The bearing from this station (and the distance where the row has room
+    // for it) at the end of a decode row whose station's grid is known: from
+    // the message (a CQ, a first call) or from an earlier decode of the same
+    // call (roadmap 249, Ranjith VU2OY, GitHub issue 22: which way to turn
+    // the antenna for a call seen in the decodes). The message keeps its
+    // room: the bearing shows only where the row has room left.
+    function gridLatLon(g) {
+        g = (g || "").toUpperCase()
+        if (!/^[A-R]{2}[0-9]{2}/.test(g)) return null
+        let lon = (g.charCodeAt(0) - 65) * 20 - 180 + (g.charCodeAt(2) - 48) * 2
+        let lat = (g.charCodeAt(1) - 65) * 10 - 90 + (g.charCodeAt(3) - 48)
+        if (g.length >= 6 && /^[A-X]{2}$/.test(g.substring(4, 6))) {
+            lon += (g.charCodeAt(4) - 65) * 5 / 60 + 2.5 / 60
+            lat += (g.charCodeAt(5) - 65) * 2.5 / 60 + 1.25 / 60
+        } else {
+            lon += 1; lat += 0.5
+        }
+        return { lat: lat, lon: lon }
+    }
+    readonly property var heardGrids: {
+        const m = {}
+        for (const d of Engine.digiDecodes) {
+            const w = (d.text || "").trim().split(/\s+/)
+            const g = w[w.length - 1]
+            if (w.length >= 3 && /^[A-R]{2}[0-9]{2}$/.test(g) && g !== "RR73")
+                m[w[w.length - 2]] = g
+        }
+        return m
+    }
+    function bearingFor(text) {
+        const w = (text || "").trim().split(/\s+/)
+        if (w.length < 2) return ""
+        const sender = w.length >= 3 ? w[w.length - 2] : w[1]
+        let g = w[w.length - 1]
+        if (!(/^[A-R]{2}[0-9]{2}$/.test(g) && g !== "RR73")) g = digi.heardGrids[w[1]] || ""
+        const a = gridLatLon(Engine.myGrid), b = gridLatLon(g)
+        if (!a || !b) return ""
+        const r = Math.PI / 180
+        const f1 = a.lat * r, f2 = b.lat * r, dl = (b.lon - a.lon) * r
+        const brg = (Math.atan2(Math.sin(dl) * Math.cos(f2),
+                                Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl)) / r + 360) % 360
+        const km = 6371 * Math.acos(Math.min(1, Math.sin(f1) * Math.sin(f2) + Math.cos(f1) * Math.cos(f2) * Math.cos(dl)))
+        return Math.round(brg) + "°|" + Math.round(km) + " km"
+    }
+
     // Decodes from every DIGU slice, newest first: slice, UTC, SNR, DT,
     // audio Hz, message. A tap answers (TX and the display move to that
     // slice).
@@ -802,6 +847,7 @@ ColumnLayout {
         Accessible.name: [row.text,
                           row.snr === "" || row.snr === undefined ? "" : qsTr("%1 dB").arg((row.snr >= 0 ? "+" : "") + row.snr),
                           qsTr("%1 Hz").arg(row.freq),
+                          rowContent.bd.length < 2 ? "" : qsTr("bearing %1, %2").arg(rowContent.bd[0]).arg(rowContent.bd[1]),
                           digi.hlWords(row.hl)].filter(t => t && t.length > 0).join(", ")
         Accessible.description: qsTr("Answers this station: transmits in the next slot")
         background: Rectangle {
@@ -826,19 +872,42 @@ ColumnLayout {
             PauseAnimation { duration: 170 }
             NumberAnimation { target: flash; property: "opacity"; to: 0; duration: 200 }
         }
-        contentItem: Label {
-            id: decodeText
-            // FT4's slots are 7.5 s: its time with the seconds, as WSJT-X's.
-            text: "%1 %2 %3 %4 %5  %6".arg(row.slice || " ")
-                                      .arg(row.protocol === "FT4" ? row.utc : row.utc.substring(0, 4))
-                                      .arg(row.snr === "" ? "   " : ((row.snr >= 0 ? "+" : "") + row.snr))
-                                      .arg(row.dt === "" ? "   " : row.dt)
-                                      .arg(row.freq)
-                                      .arg(row.text)
-            color: parent.lit ? "#101010" : row.hl === "b4" ? Theme.textDim : Theme.text
-            font.family: "monospace"
-            font.pixelSize: Theme.px(13)
-            elide: Text.ElideRight
+        contentItem: Item {
+            id: rowContent
+            implicitHeight: decodeText.implicitHeight
+            readonly property var bd: digi.bearingFor(row.text).split("|")
+            readonly property real room: width - decodeText.implicitWidth - 12
+            readonly property string tail: bd.length < 2 ? ""
+                : room >= bothMetrics.advanceWidth ? bd[0] + " " + bd[1]
+                : room >= brgMetrics.advanceWidth ? bd[0] : ""
+            TextMetrics { id: bothMetrics; font: decodeText.font; text: rowContent.bd.length < 2 ? "" : rowContent.bd[0] + " " + rowContent.bd[1] }
+            TextMetrics { id: brgMetrics; font: decodeText.font; text: rowContent.bd.length < 2 ? "" : rowContent.bd[0] }
+            Label {
+                id: decodeText
+                anchors.left: parent.left
+                anchors.right: brg.visible ? brg.left : parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                // FT4's slots are 7.5 s: its time with the seconds, as WSJT-X's.
+                text: "%1 %2 %3 %4 %5  %6".arg(row.slice || " ")
+                                          .arg(row.protocol === "FT4" ? row.utc : row.utc.substring(0, 4))
+                                          .arg(row.snr === "" ? "   " : ((row.snr >= 0 ? "+" : "") + row.snr))
+                                          .arg(row.dt === "" ? "   " : row.dt)
+                                          .arg(row.freq)
+                                          .arg(row.text)
+                color: lit ? "#101010" : row.hl === "b4" ? Theme.textDim : Theme.text
+                font.family: "monospace"
+                font.pixelSize: Theme.px(13)
+                elide: Text.ElideRight
+            }
+            Label {
+                id: brg
+                visible: rowContent.tail.length > 0
+                anchors.right: parent.right
+                anchors.baseline: decodeText.baseline
+                text: rowContent.tail
+                color: lit ? "#3a3a3a" : Theme.textDim
+                font: decodeText.font
+            }
         }
         onClicked: {
             digi.flashKey = key

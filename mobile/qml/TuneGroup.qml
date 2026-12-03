@@ -28,6 +28,9 @@ Row {
         implicitHeight: tg.chipHeight
         radius: 4
         color: lit ? litColor : (chipTap.pressed ? Theme.buttonFaceDown : Theme.buttonFace)
+        // Lit as a checked button: the lit style's edge (roadmap 230).
+        border.width: lit && litColor === Theme.buttonFaceOn ? Theme.litEdgeWidth : 0
+        border.color: Theme.litEdge
         opacity: active ? 1.0 : 0.5
         Accessible.role: Accessible.Button
         Accessible.onPressAction: if (chip.active) chip.tapped()

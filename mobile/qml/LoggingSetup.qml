@@ -314,7 +314,7 @@ ColumnLayout {
     GridLayout {
         id: onlineKeyRow
         Layout.fillWidth: true
-        readonly property bool oneRow: width - 90 - onlineSave.implicitWidth - 2 * columnSpacing
+        readonly property bool oneRow: width - onlineStationField.Layout.preferredWidth - onlineSave.implicitWidth - 2 * columnSpacing
                                        >= onlineKeyHint.advanceWidth + 40 + 24 + onlineKeyField.pasteWidth
         columns: oneRow ? 3 : 2
         TextMetrics { id: onlineKeyHint; font: onlineKeyField.font; text: qsTr("API key (read & write)") }
@@ -335,20 +335,91 @@ ColumnLayout {
         TextField {
             id: onlineStationField
             Accessible.name: qsTr("Station ID")
-            Layout.preferredWidth: 90
+            // Wide enough for its number and, once the logbook has listed its
+            // stations, the ▾ that picks one (roadmap 250 b).
+            Layout.preferredWidth: 90 + (stationPick.visible ? stationPick.width : 0)
             Layout.fillWidth: !onlineKeyRow.oneRow
             placeholderText: qsTr("Station ID")
             font.pixelSize: Theme.px(15)
             text: Engine.onlineLog.stationId || ""
             inputMethodHints: Qt.ImhDigitsOnly
+            rightPadding: stationPick.visible ? stationPick.width : leftPadding
+            // ▾ inside the field: the logbook's own stations to pick from
+            // (Wavelog / Cloudlog list them for the key), so the number need
+            // not be looked up and typed (roadmap 250 b, Ranjith VU2OY: every
+            // QSO came back 401 for a station ID that was not his).
+            Item {
+                id: stationPick
+                objectName: "onlineLogStationPick"
+                visible: (Engine.onlineLog.stations || []).length > 0
+                anchors.right: parent.right
+                anchors.top: parent.top
+                width: Math.max(32, pickArrow.implicitWidth + 16)   // a finger's width at least
+                height: parent.height
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Choose the station")
+                Accessible.description: qsTr("The logbook's stations for this API key")
+                Accessible.onPressAction: stationChooser.open()
+                Label {
+                    id: pickArrow
+                    anchors.centerIn: parent
+                    text: "▾"
+                    color: Theme.accent
+                    font.pixelSize: Math.round(onlineStationField.font.pixelSize * 1.1)
+                    Accessible.ignored: true
+                }
+                TapHandler { onTapped: stationChooser.open() }
+            }
         }
         AppButton {
             id: onlineSave
+            objectName: "onlineLogSave"
             text: qsTr("Save")
             focusPolicy: Qt.NoFocus
             onClicked: {
                 Engine.setOnlineLog(onlineUrlField.text, onlineKeyField.text, onlineStationField.text)
                 onlineKeyField.text = ""
+            }
+        }
+    }
+    // The logbook's stations (roadmap 250 b): its number, its name there, the
+    // call and grid it logs with; the logbook's active one said. A tap saves
+    // it as the Station ID and checks it, as Save does.
+    Popup {
+        id: stationChooser
+        objectName: "onlineLogStationChooser"
+        parent: Overlay.overlay
+        modal: true
+        anchors.centerIn: parent
+        width: Math.min(parent ? parent.width - 2 * Theme.spacing : 360, 420)
+        padding: Theme.spacing
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+        contentItem: ColumnLayout {
+            spacing: Theme.spacing / 2
+            Label {
+                text: qsTr("Station in the logbook")
+                Accessible.role: Accessible.Heading
+                color: Theme.textDim
+                font.pixelSize: Theme.px(14)
+            }
+            Repeater {
+                model: Engine.onlineLog.stations || []
+                delegate: AppButton {
+                    required property var modelData
+                    objectName: "onlineLogStation" + modelData.id
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Theme.touchTarget
+                    checked: modelData.id === (Engine.onlineLog.stationId || "")
+                    text: [modelData.id, modelData.name,
+                           modelData.call && modelData.call !== modelData.name ? modelData.call : "",
+                           modelData.grid || "",
+                           modelData.active ? qsTr("active") : ""].filter(t => t && t.length > 0).join(" · ")
+                    focusPolicy: Qt.NoFocus
+                    onClicked: {
+                        Engine.setOnlineLogStation(modelData.id)
+                        stationChooser.close()
+                    }
+                }
             }
         }
     }

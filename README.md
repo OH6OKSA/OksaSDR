@@ -525,7 +525,7 @@ landscape and Android pictures are taken from the devices.</sub>
 | Radio Setup › RX, Network and the rest of SmartSDR's Radio Setup (build 151) | 🧪 Each setting written from the page and set back on the FLEX-6600M (4.3.16); calibration, the reference, a static address and the restart only to their question so far; multiFLEX, binaural and the low-latency digital filters shown only (that firmware refuses their commands) |
 | PSK31 / PSK63 | ✅ PSK31 decoded live (LZ1AEY's CQ on 14.071) and a PSK31 QSO at 25 W with F6FPU near Lyon, answering our first CQ (2026-11-02); the decoder tested to -12 dB SNR, AFC and a neighbour 100 Hz away |
 | CW decoder | ✅ Decodes a strong signal cleanly and weak stations' calls (8–45 WPM, Sens filter against noise) |
-| LAN discovery on iOS | ⏳ Needs Apple's multicast entitlement. Connect by IP for now. |
+| LAN discovery on iOS | ✅ The radio listed under On this network (the developer's iPad, iOS 27, builds 228 and 229, 2026-12-03, a radio's announcements on the home network); build 230 carries Apple's Multicast Networking entitlement |
 | LAN discovery on Android | ✅ The radio found on its own network (the developer, Android 16, beta 118, 2026-11-24) |
 
 **Next:** see the [roadmap](mobile/ROADMAP.md).

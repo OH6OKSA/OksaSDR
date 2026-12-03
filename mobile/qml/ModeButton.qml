@@ -102,7 +102,8 @@ Item {
                                                            || Engine.bandPlanModes.indexOf(modelData) >= 0
                         text: modelData
                         checked: Engine.mode === modelData
-                        opacity: planAllows ? 1.0 : 0.4
+                        // Dim label, not the whole button at 40 % (roadmap 230).
+                        muted: !planAllows
                         focusPolicy: Qt.NoFocus
                         Accessible.description: planAllows ? "" : qsTr("Not used here by the band plan")
                         Layout.preferredWidth: Math.max(Theme.buttonWidth * 0.9, 64)

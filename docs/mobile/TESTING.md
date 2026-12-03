@@ -16,7 +16,8 @@ and what happens after you join.
   Auroras should work. If yours is one of those, say so: reports on new
   models are especially welcome.
 - **A way for the device to reach the radio**, any of these:
-  - the same home network (enter the radio's IP address in the app);
+  - the same home network (the radio is listed on the Connect page, or
+    enter its IP address);
   - **SmartLink**, from anywhere (sign in with your FlexRadio account);
   - your own VPN (WireGuard, OpenVPN, Tailscale, …).
 - For transmit tests, a **dummy load** or low power, at least at first.
