@@ -119,7 +119,7 @@ Popup {
             label: qsTr("Recent loss (%1 s)").arg(dialog.d.lossWindowS || 0)
             value: qsTr("%1 %  (%2 / %3)").arg((dialog.d.lossPercent || 0).toFixed(2))
                        .arg(dialog.d.lossDrops || 0).arg(dialog.d.lossPackets || 0)
-            valueColor: (dialog.d.lossPercent || 0) >= 2 ? Theme.transmit
+            valueColor: (dialog.d.lossPercent || 0) >= 2 ? Theme.transmitText
                       : (dialog.d.lossPercent || 0) >= 0.5 ? Theme.warning : Theme.text
         }
         Row2 {
@@ -153,7 +153,7 @@ Popup {
         Row2 {
             label: qsTr("App CPU, all %1 cores").arg(Engine.cpuCores)
             value: Math.round(Engine.cpuPercent) + " %"
-            valueColor: Engine.cpuPercent >= 80 ? Theme.transmit : Engine.cpuPercent >= 50 ? Theme.warning : Theme.text
+            valueColor: Engine.cpuPercent >= 80 ? Theme.transmitText : Engine.cpuPercent >= 50 ? Theme.warning : Theme.text
         }
         // All threads summed, one core = 100 %: 102 % is about one core's
         // worth of work, not one core full. The busiest thread tells that.

@@ -180,7 +180,7 @@ Item {
         width: gauge.radius + 3
         height: Math.max(1, 1.0 * gauge.unit)
         antialiasing: true
-        color: gauge.lightFace ? "#c77c00" : "#f0b429"
+        color: gauge.lightFace ? "#8a5500" : "#f0b429"   // 4.67 : 1 on a light track (roadmap 230)
         opacity: 0.8
         transformOrigin: Item.Left
         rotation: gauge.angleOf(Math.max(gauge.min, Math.min(gauge.max, gauge.peak))) * 180 / Math.PI
@@ -258,7 +258,7 @@ Item {
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideLeft
         text: valueMetrics.advanceWidth <= room ? gauge.valueText : gauge.valueShort
-        color: gauge.live && gauge.value >= gauge.red ? Theme.transmit : Theme.text
+        color: gauge.live && gauge.value >= gauge.red ? Theme.transmitText : Theme.text
         font.pixelSize: gauge.headerFont
         font.bold: true
     }

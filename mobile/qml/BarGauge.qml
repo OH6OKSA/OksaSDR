@@ -120,7 +120,7 @@ Item {
         y: gauge.barY - 2
         x: Math.max(0, Math.min(gauge.width - width, gauge.xOf(gauge.peak) - width / 2))
         radius: 1
-        color: gauge.lightFace ? "#c77c00" : "#f0b429"
+        color: gauge.lightFace ? "#8a5500" : "#f0b429"   // 4.67 : 1 on a light track (roadmap 230)
     }
 
     // Header: the S unit or the meter's name (left, blue), the value alone
@@ -180,7 +180,7 @@ Item {
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideLeft
         text: valueMetrics.advanceWidth <= room ? gauge.valueText : gauge.valueShort
-        color: gauge.live && gauge.value >= gauge.red ? Theme.transmit : Theme.text
+        color: gauge.live && gauge.value >= gauge.red ? Theme.transmitText : Theme.text
         font.pixelSize: gauge.headerFont
         font.bold: true
     }

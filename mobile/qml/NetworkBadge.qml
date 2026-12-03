@@ -18,9 +18,13 @@ Row {
     Accessible.name: badge.rttMs > 0 ? qsTr("Network %1, %2 ms").arg(badge.quality).arg(badge.rttMs)
                                      : qsTr("Network %1").arg(badge.quality)
     readonly property color dotColor: quality === "Excellent" || quality === "Very Good" ? (Theme.light ? Theme.good : "#00cc66")
-                                    : quality === "Good" ? "#00b4d8"
-                                    : quality === "Fair" ? "#cc9900"
-                                    : quality === "Poor" ? "#cc3333" : "#8aa8c0"
+                                    // On white (the light theme) darker shades, and on the
+                                    // dark one a lighter Poor: 4.5 : 1 for the text that
+                                    // takes this colour (roadmap 230).
+                                    : quality === "Good" ? (Theme.light ? "#007f99" : "#00b4d8")
+                                    : quality === "Fair" ? (Theme.light ? "#8a6400" : "#cc9900")
+                                    : quality === "Poor" ? (Theme.light ? Theme.transmit : "#ff6666")
+                                    : (Theme.light ? Theme.textDim : "#8aa8c0")
     Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: 10; height: 10; radius: 5
@@ -49,7 +53,7 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
         leftPadding: 6
         text: "CPU " + Math.round(Engine.cpuPercent) + " %"
-        color: Engine.cpuPercent >= 80 ? (Theme.light ? Theme.transmit : "#cc3333") : Engine.cpuPercent >= 50 ? (Theme.light ? Theme.warning : "#cc9900") : (Theme.light ? Theme.textDim : "#8aa8c0")
+        color: Engine.cpuPercent >= 80 ? (Theme.light ? Theme.transmit : "#ff6666") : Engine.cpuPercent >= 50 ? (Theme.light ? Theme.warning : "#cc9900") : (Theme.light ? Theme.textDim : "#8aa8c0")
         font.pixelSize: 12
     }
     // The app's memory (phones: the number alone, beside the CPU).

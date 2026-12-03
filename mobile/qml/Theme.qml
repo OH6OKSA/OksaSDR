@@ -44,6 +44,20 @@ QtObject {
     // transmit red and the slice blue, for 4.5:1 against white (the
     // usability review: 3.9 and 4.1).
     readonly property color transmitTag: "#cf3a3f"
+    // Red as text on the dark panels (a meter's value in the red, the network
+    // page's loss and CPU): the transmit red there was 4.10 and 3.41 against
+    // the surfaces; this is 5.80 and 4.83 (roadmap 230, Justin Mann AI5OS's
+    // accessibility audit, GitHub issue 14).
+    readonly property color transmitText: light ? transmit : "#ff6b6f"
+    // The lit button style's checked edge: on and off were told by the face
+    // colour alone (2.35 : 1 between the faces); the edge is 6.24 : 1 against
+    // an unchecked face (230).
+    readonly property int litEdgeWidth: buttonStyle === "lit" && !light ? 2 : 0
+    readonly property color litEdge: "#7fc3ff"
+    // A button's label for a choice that is offered but not suggested (a mode
+    // the band plan does not use): dim, yet 4.5 : 1 on its face, where the
+    // whole button at 40 % was 1.7-3.2 (230).
+    readonly property color buttonTextMuted: light ? "#4c5966" : darkButtons ? "#9aa6b2" : "#5a5a5a"
     readonly property color sliceTag: "#2a72c2"
     readonly property color pttReady: "#7a1f22"
     readonly property color warning: light ? "#8a4d00" : dark.warning

@@ -104,6 +104,18 @@ AppButton {
                 text: ptt.txStandby ? qsTr("hold to arm") : qsTr("OA %1").arg(ptt.armedLeft())
                 font.pixelSize: Math.max(11, ptt.fontPx * 0.4)
                 color: ptt.txStandby ? Theme.textDim : "white"
+                // While transmitting the face is the transmit red, on which this
+                // small white text was 3.91 : 1: a darker red behind the time
+                // alone makes it 6.50 (roadmap 230).
+                Rectangle {
+                    z: -1
+                    visible: (Engine.transmitting || Engine.cwKeyDown) && !ptt.txStandby
+                    anchors.centerIn: parent
+                    width: parent.implicitWidth + 8
+                    height: parent.implicitHeight + 2
+                    radius: 3
+                    color: "#b3262b"
+                }
             }
         }
     }

@@ -740,6 +740,14 @@ closes, so a swipe goes through its own choices only, and the band
 chooser, for example, reads its bands and not the page. Tuning with the
 screen reader is still to come.
 
+**Contrast.** The colours meet WCAG AA (since build 230 / Android beta
+129; thanks Justin Mann AI5OS): with the dark theme's blue-lit buttons a
+button that is on also has a light edge, so on and off differ by more
+than the colour; a mode the band plan does not use keeps its button and
+only its label is dim; red values on the panels, the network badge's
+colours, the peak mark on light meters and the OA time on a red PTT read
+at 4.5 : 1 or better.
+
 ### Own layouts
 
 On an iPad, a Mac, an Android tablet or a foldable's inner screen (any

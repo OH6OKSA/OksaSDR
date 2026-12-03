@@ -17,6 +17,9 @@ Button {
     // Lit only to stand out (the confirm button of a dialog, the worked
     // call to clear): checked is then a look, not a state, and is not said.
     property bool primary: false
+    // A choice offered but not suggested (a mode the band plan does not use):
+    // its label dim, the face as the others (roadmap 230).
+    property bool muted: false
 
     // What a screen reader says of the state: Qt gives a button's checked
     // to VoiceOver and TalkBack only when the button is checkable, and a
@@ -36,7 +39,7 @@ Button {
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
-        color: control.checked ? Theme.buttonTextOn : Theme.buttonText
+        color: control.checked ? Theme.buttonTextOn : control.muted ? Theme.buttonTextMuted : Theme.buttonText
         opacity: control.enabled ? 1.0 : 0.4
     }
 
@@ -47,7 +50,9 @@ Button {
         color: control.checked ? (control.down ? Theme.buttonFaceOnDown : Theme.buttonFaceOn)
              : control.down ? Theme.buttonFaceDown : Theme.buttonFace
         opacity: control.enabled ? 1.0 : 0.5
-        border.width: control.warn ? 2 : 0
-        border.color: Theme.warning
+        // A checked button in the lit style has a light edge (roadmap 230):
+        // on and off differ by more than the face colour.
+        border.width: control.warn ? 2 : control.checked ? Theme.litEdgeWidth : 0
+        border.color: control.warn ? Theme.warning : Theme.litEdge
     }
 }
