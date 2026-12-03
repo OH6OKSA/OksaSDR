@@ -21,6 +21,9 @@ Rectangle {
     // A low screen on its side (a phone): the step beside Exit, so PTT keeps
     // a height to press and read.
     readonly property bool lowLandscape: landscape && height < 480
+    // Roadmap 289 (Peter W2JV): tuned with a VFO knob in place of − and +
+    // (Controls › View; the user, 2026-12-04: the knob alone).
+    readonly property bool knob: Engine.bigKnob
     // The page's formatter (14.074.000).
     property var formatMhz: (mhz) => mhz.toFixed(6)
     // The page's safe area, given by the page.
@@ -460,10 +463,11 @@ Rectangle {
         }
         // Landscape: − at the left, the rest in the middle, + at the right.
         TuneButton {
-            visible: big.landscape
+            visible: big.landscape && !big.knob
             direction: -1
             Layout.horizontalStretchFactor: 1
         }
+
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -498,10 +502,21 @@ Rectangle {
                 Layout.fillHeight: true
                 // The rest of the height: − and + as PTT, Step two fifths of
                 // them, large enough for a big hand in the car (the user).
-                Layout.verticalStretchFactor: 5
+                // The knob a little more, so it is large on a small phone.
+                Layout.verticalStretchFactor: big.knob ? 6 : 5
                 spacing: Theme.spacing
-                TuneButton { direction: -1 }
-                TuneButton { direction: 1 }
+                // Big buttons is either − and + or the knob alone (the user,
+                // 2026-12-04).
+                TuneButton { direction: -1; visible: !big.knob }
+                Item { visible: big.knob; Layout.fillWidth: true }
+                VfoKnob {
+                    visible: big.knob
+                    Layout.fillHeight: true
+                    Layout.preferredWidth: Math.min(height, parent.width)
+                    Layout.maximumWidth: Math.min(height, parent.width)
+                }
+                Item { visible: big.knob; Layout.fillWidth: true }
+                TuneButton { direction: 1; visible: !big.knob }
             }
             RowLayout {
                 visible: !big.lowLandscape
@@ -525,7 +540,7 @@ Rectangle {
                 objectName: "bigPtt"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.verticalStretchFactor: 5
+                Layout.verticalStretchFactor: big.knob && !big.landscape ? 4 : 5
                 Layout.preferredHeight: Theme.touchTarget * 2
                 Layout.minimumHeight: Theme.touchTarget
                 // Large enough to read on a tablet's large button too, and
@@ -534,8 +549,14 @@ Rectangle {
             }
         }
         TuneButton {
-            visible: big.landscape
+            visible: big.landscape && !big.knob
             direction: 1
+            Layout.horizontalStretchFactor: 1
+        }
+        VfoKnob {
+            visible: big.landscape && big.knob
+            Layout.fillHeight: true
+            Layout.preferredWidth: height
             Layout.horizontalStretchFactor: 1
         }
     }

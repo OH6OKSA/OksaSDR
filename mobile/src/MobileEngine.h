@@ -359,6 +359,8 @@ class MobileEngine : public QObject {
     // Big buttons (roadmap 55): the operating page covered by a few large
     // controls (tune down / up by the step, the step, PTT); this session only.
     Q_PROPERTY(bool bigButtons READ bigButtons WRITE setBigButtons NOTIFY bigButtonsChanged)
+    // Big buttons tune with a VFO knob instead of − and + (roadmap 289).
+    Q_PROPERTY(bool bigKnob READ bigKnob WRITE setBigKnob NOTIFY bigButtonsChanged)
     // The built-in demo radio on the Connect page (Ian Gilchrist VK1HF):
     // shown unless hidden; and the radios on this network besides it.
     Q_PROPERTY(bool showDemoRadio READ showDemoRadio WRITE setShowDemoRadio NOTIFY showDemoRadioChanged)
@@ -1985,6 +1987,8 @@ public:
     void setDigitalMax(int power);
     QString digitalMaxNote() const { return m_digitalMaxNote; }
     bool bigButtons() const { return m_bigButtons; }
+    bool bigKnob() const;
+    void setBigKnob(bool on);
     void setBigButtons(bool on);
     bool showDemoRadio() const;
     void setShowDemoRadio(bool on);

@@ -12583,6 +12583,24 @@ void MobileEngine::setBigButtons(bool on)
     emit bigButtonsChanged();
 }
 
+// Roadmap 289 (Peter W2JV): Big buttons with a VFO knob in place of − and +,
+// stored on this device.
+bool MobileEngine::bigKnob() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileBigKnob")).toString() == QLatin1String("1");
+}
+
+void MobileEngine::setBigKnob(bool on)
+{
+    if (on == bigKnob()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileBigKnob"), on ? QStringLiteral("1") : QStringLiteral("0"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "Big buttons tune with" << (on ? "the VFO knob" : "- and +");
+    emit bigButtonsChanged();
+}
+
 void MobileEngine::setMuted(bool muted)
 {
     if (m_slice) {

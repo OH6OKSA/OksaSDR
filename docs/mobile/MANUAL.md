@@ -781,7 +781,10 @@ icons* (the slice letter and TX, volume, lock, record, play), *TUNE, ATU,
 MEM* (the three together), *Bands*, *Meter 1*, *Slices*, *Meter 2*, *Display*, *Steps*,
 *Controls*, *Macros*, *PTT*, and the waterfall's buttons *Zoom − +*, *Band
 button*, *B/S* and *+ Slice* and *+ Pan* (thanks Larry Averbeck W9FLA for the
-meters and slices apart). Nothing lies over the waterfall: its buttons are
+meters and slices apart). *VFO knob* (since build 234) is not on Classic:
+**+ Add › VFO knob** puts it on the screen (a layout made before gets it
+under + Add too); turned as in Big buttons, a step a click, as large as
+its block. Nothing lies over the waterfall: its buttons are
 the last four blocks, each moved or left out on its own (a pinch zooms
 too, so − + may go), which a new layout places where Classic has them, on PTT's
 row, so a new layout starts exactly as Classic looks. **B/S** acts as on
@@ -904,7 +907,13 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
 - **Two meters** as bars with their readings large (S and the supply
   voltage, Power and SWR while transmitting). A tap on one chooses what it
   shows, in receive and in transmit, apart from the main screen's meters.
-- **−** and **+** tune one step a tap (held, they repeat). **Step** is one
+- **−** and **+** tune one step a tap (held, they repeat). Or a **VFO
+  knob** in their place (since build 234; asked by Peter Portanova W2JV):
+  **View › Tune with: VFO knob** (under the Big buttons button; **− and
+  +** brings them back). Turn it with one finger around its middle: 20
+  clicks a turn, each click one step of the tuning step below, clockwise
+  up, with a tick on a phone that has one; the dimple turns with your
+  finger. A screen reader's swipe up / down tunes a step. **Step** is one
   bar of two halves (asked by Michael Walker): the left half (▼) takes the
   next smaller step, the right half (▲) the next larger one, the step
   shown across the middle; at the smallest or largest step its half is
@@ -913,12 +922,14 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   voice modes, KEY in CW, the transmit lock; TUNE shows on it while tuning).
 
 On its side the top row and the meters run across the whole width, − and
-+ at the sides of the frequency and PTT; on a low phone **Step** sits in
-the top row. A keyboard's Space and a Bluetooth PTT button key there too,
++ at the sides of the frequency and PTT (the knob at the right of them);
+on a low phone **Step** sits in the top row. A keyboard's Space and a Bluetooth PTT button key there too,
 and the arrows tune. With a MIDI controller's knob ([Radio Setup ›
 MIDI](#9-radio-setup)) the tuning needs no look at the screen.
 
 ![Big buttons](manual/big-buttons.jpg)
+
+![Big buttons with the VFO knob](manual/big-buttons-knob.jpg)
 
 ![Big buttons' log](manual/big-buttons-log.jpg)
 

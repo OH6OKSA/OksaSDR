@@ -26,9 +26,37 @@ ColumnLayout {
         focusPolicy: Qt.NoFocus
         onClicked: Engine.bigButtons = !Engine.bigButtons
     }
+    // Roadmap 289: Big buttons tune with − and + or with a VFO knob.
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Theme.spacing / 2
+        Label {
+            text: qsTr("Tune with")
+            color: Theme.text
+            font.pixelSize: Theme.px(14)
+        }
+        AppButton {
+            objectName: "bigTunePlusMinus"
+            Layout.fillWidth: true
+            text: qsTr("− and +")
+            checked: !Engine.bigKnob
+            focusPolicy: Qt.NoFocus
+            Accessible.name: qsTr("Big buttons tune with minus and plus")
+            onClicked: Engine.bigKnob = false
+        }
+        AppButton {
+            objectName: "bigTuneKnob"
+            Layout.fillWidth: true
+            text: qsTr("VFO knob")
+            checked: Engine.bigKnob
+            focusPolicy: Qt.NoFocus
+            Accessible.name: qsTr("Big buttons tune with a VFO knob")
+            onClicked: Engine.bigKnob = true
+        }
+    }
     Label {
         Layout.fillWidth: true
-        text: qsTr("Large − and + by the tuning step, the step and PTT on one screen: in the car (mounted, used as the law allows), with gloves or at a glance. Hold Exit to leave.")
+        text: qsTr("Large − and + (or a VFO knob: turn it with one finger, a step a click) by the tuning step, the step and PTT on one screen: in the car (mounted, used as the law allows), with gloves or at a glance. Hold Exit to leave.")
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
