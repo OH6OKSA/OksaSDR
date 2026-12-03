@@ -20,11 +20,27 @@ Rectangle {
     // How wide the chip may be: the header's room beside the value.
     property real roomWidth: 200
     property bool lightFace: false
-    readonly property var a: Engine.amp
-    readonly property bool reading: !!a && a.state === "connected"
+    // The amplifier the meters read, in MeterView.qml's order: an RF2K-S set
+    // up in Radio Setup, else a KPA1500, else a KPA500, else a PGXL the radio
+    // reports. Not the RF2K-S alone: Sergio LU7YS's KPA500 left the name
+    // uncoloured in Operate and Standby alike (build 230, 2026-12-03).
+    readonly property string ampKind: !!Engine.amp.set ? "rf2k" : !!Engine.kpa.set ? "kpa"
+                                    : !!Engine.kpa500.set ? "kpa500" : !!Engine.pgxl.present ? "pgxl" : "rf2k"
+    readonly property var a: ampKind === "kpa" ? Engine.kpa : ampKind === "kpa500" ? Engine.kpa500
+                           : ampKind === "pgxl" ? Engine.pgxl : Engine.amp
+    // As the meter's own reading is live (MeterView.ampLive).
+    readonly property bool reading: !!a && (ampKind === "pgxl" ? !!a.metersLive : a.state === "connected")
+    // OPERATE / STANDBY / POWER OFF as the Amp tab shows it; a PGXL reports
+    // a yes / no.
+    readonly property string operateWord: !a ? "" : ampKind === "pgxl" ? (a.operate ? "OPERATE" : "STANDBY")
+                                                                     : (a.operate || "")
+    // A fault's text: an RF2K-S's error or interface error, a KPA1500's or
+    // KPA500's fault code, a PGXL's alert.
+    readonly property string faultText: !a ? "" : ampKind === "pgxl" ? (a.alert || "")
+                                                                  : (a.fault || a.ifaceError || "")
     readonly property string mode: !reading ? ""
-        : (a.fault || a.ifaceError) ? "FAULT" : a.operate === "OPERATE" ? "OPERATE"
-        : a.operate === "STANDBY" ? "STANDBY" : ""   // a KPA500 / KPA1500 switched off ("POWER OFF"): no state colour
+        : faultText.length > 0 ? "FAULT" : operateWord === "OPERATE" ? "OPERATE"
+        : operateWord === "STANDBY" ? "STANDBY" : ""   // a KPA500 / KPA1500 switched off ("POWER OFF"): no state colour
     readonly property string word: mode === "OPERATE" ? qsTr("OPER") : mode === "STANDBY" ? qsTr("STBY")
                                   : mode === "FAULT" ? qsTr("FAULT") : ""
     TextMetrics { id: fullMetrics; font: label.font; text: chip.name + " " + chip.word }
@@ -79,12 +95,13 @@ Rectangle {
         property string asking: ""
         onClosed: asking = ""
         function send(what) {
-            const kpa = chip.a.model === "KPA1500", kpa500 = chip.a.model === "KPA500"
+            const k = chip.ampKind
             if (what === "reset") {
-                kpa500 ? Engine.kpa500ClearFault() : kpa ? Engine.kpaClearFault() : Engine.ampResetError()
+                k === "kpa500" ? Engine.kpa500ClearFault() : k === "kpa" ? Engine.kpaClearFault() : Engine.ampResetError()
             } else {
                 const on = what === "operate"
-                kpa500 ? Engine.kpa500SetOperate(on) : kpa ? Engine.kpaSetOperate(on) : Engine.ampSetOperate(on)
+                k === "kpa500" ? Engine.kpa500SetOperate(on) : k === "kpa" ? Engine.kpaSetOperate(on)
+                    : k === "pgxl" ? Engine.pgxlSetOperate(on) : Engine.ampSetOperate(on)
             }
             close()
         }
@@ -97,8 +114,9 @@ Rectangle {
                 text: modes.asking === "operate" ? qsTr("Put the amplifier in OPERATE?")
                     : modes.asking === "standby" ? qsTr("Put the amplifier in STANDBY?")
                     : modes.asking === "reset" ? qsTr("Reset the amplifier's fault?")
-                    : chip.a ? qsTr("%1: %2").arg((chip.a.device || chip.a.model || "RF2K-S") + (chip.a.name ? " " + chip.a.name : ""))
-                                             .arg(chip.a.operate || "–") : qsTr("Amplifier")
+                    : chip.a ? qsTr("%1: %2").arg((chip.a.device || chip.a.model || (chip.ampKind === "pgxl" ? "PGXL" : "RF2K-S"))
+                                                  + (chip.a.name ? " " + chip.a.name : ""))
+                                             .arg(chip.operateWord || "–") : qsTr("Amplifier")
                 wrapMode: Text.WordWrap
                 Accessible.role: Accessible.Heading
                 color: Theme.text
@@ -108,7 +126,7 @@ Rectangle {
             Label {
                 Layout.fillWidth: true
                 visible: chip.mode === "FAULT"
-                text: chip.a ? (chip.a.fault || chip.a.ifaceError || "") : ""
+                text: chip.faultText
                 color: Theme.warning
                 font.pixelSize: Theme.px(14)
                 wrapMode: Text.WordWrap
@@ -129,7 +147,7 @@ Rectangle {
                     faceOn: "#00cc66"
                     textOn: "#101010"
                     text: qsTr("Standby")
-                    checked: chip.a && chip.a.operate === "STANDBY"
+                    checked: chip.operateWord === "STANDBY"
                     enabled: modes.canCommand
                     onClicked: if (!checked) modes.asking = "standby"
                 }
@@ -141,7 +159,7 @@ Rectangle {
                     faceOn: Theme.transmitTag
                     textOn: "white"
                     text: qsTr("Operate")
-                    checked: chip.a && chip.a.operate === "OPERATE"
+                    checked: chip.operateWord === "OPERATE"
                     enabled: modes.canCommand
                     onClicked: if (!checked) modes.asking = "operate"
                 }
@@ -179,7 +197,9 @@ Rectangle {
                 Layout.fillWidth: true
                 AppButton {
                     objectName: "ampModesReset"
-                    visible: chip.mode === "FAULT" && modes.control && modes.asking === ""
+                    // A PGXL has no reset of its own here (its alert clears
+                    // itself; the Amp tab shows it).
+                    visible: chip.mode === "FAULT" && modes.control && modes.asking === "" && chip.ampKind !== "pgxl"
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     text: qsTr("Reset fault")

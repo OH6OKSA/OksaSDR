@@ -1226,7 +1226,10 @@ opens the amplifier's modes: **Standby** / **Operate** (the present one in
 its colour; the other asks first, the question in the title), **Reset
 fault** (orange) beside **Amp tab ›** after a fault, and with Control off (Radio
 Setup › Amp) only *Read only* and **Amp tab ›** (since build 230 / Android
-beta 129).
+beta 129). It follows the amplifier the meters read: an RF2K-S, KPA1500,
+KPA500 or Power Genius XL (a PGXL's alert is its fault; it has no **Reset
+fault** here). Build 230 / beta 129 coloured an RF2K-S's alone (thanks
+Sergio LU7YS); every one since build 231 / Android beta 130.
 While [RADE](#8-controls) runs, receive also offers **SNR** (thanks Scott
 L Stanford), the RADE decoder's own on 0-20 dB, *–* until it is synced;
 a meter showing it goes back to its usual reading when RADE is off and
