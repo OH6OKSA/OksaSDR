@@ -12,6 +12,9 @@
 #if defined(Q_OS_IOS)
 #include "SignedEntitlements.h"
 #endif
+// The app's own channel: the log buffer (the Log page, a log sent to the
+// developer, the developer link) keeps aether.mobile lines, not qInfo()'s.
+Q_DECLARE_LOGGING_CATEGORY(lcMobile)
 #include "TextScale.h"
 #include "CallsignSpeech.h"
 #include "TrackpadScrollPhases.h"
@@ -369,7 +372,7 @@ int main(int argc, char* argv[])
     // empty "On this network" could not tell that from the network's fault.
     {
         const QByteArray entitlements = AetherSDR::mobile::ownSignedEntitlements();
-        qInfo().noquote() << (entitlements.isEmpty()
+        qCInfo(lcMobile).noquote() << (entitlements.isEmpty()
             ? QStringLiteral("signing: no entitlements read from the app's signature")
             : AetherSDR::mobile::entitlementOn(entitlements, "com.apple.developer.networking.multicast")
                 ? QStringLiteral("signing: Multicast Networking on (a radio on this network can be found)")
