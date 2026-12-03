@@ -39,7 +39,9 @@ simpler on a PC too, and on a phone or tablet it is the only way.
 - **Voice keyer** (also with a headset on the radio's microphone),
   **MIDI controllers** (CTR2), **amplifiers and tuners**
   (Elecraft KPA1500, KPA500 / KAT500, RF-KIT RF2K-S, 4O3A Power Genius
-  and Tuner Genius).
+  and Tuner Genius) with their states in colour on the meters and their
+  modes a tap away, and QO-100 or transverter stations (TX kept on its
+  slice, a slice that follows another).
 
 > OksaSDR is maintained by Niko Oksa, OH6OKSA, and was called *AetherSDR
 > Mobile* until build 74. It is **not** an official AetherSDR app: the
