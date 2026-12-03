@@ -904,6 +904,28 @@ void MobileEngine::setDigiProtocol(const QString& protocol)
     emit slicesChanged();
 }
 
+// Roadmap 281 (Alexander DL5VZ, QO-100): with this on, FTx never moves TX
+// by itself: an answer to a station heard on another slice is sent from the
+// TX slice (at this app's TX audio offset, as any answer), and a band
+// picked on the Digi tab leaves TX where it is. The operator still moves TX
+// by hand (Make TX slice, split). The TX slice's tag shows a lock.
+bool MobileEngine::ftxKeepTx() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileFtxKeepTx")).toString() == QLatin1String("1");
+}
+
+void MobileEngine::setFtxKeepTx(bool on)
+{
+    if (on == ftxKeepTx()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileFtxKeepTx"), on ? QStringLiteral("1") : QStringLiteral("0"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "digi: keep TX on the TX slice" << (on ? "on" : "off");
+    emit digiChanged();
+    emit slicesChanged();
+}
+
 void MobileEngine::setPskReporter(bool on)
 {
     if (on == m_pskReporterOn) {
@@ -1587,8 +1609,12 @@ void MobileEngine::digiTune(double mhz)
     // out of the old band's memory, decoding free to start).
     stopRadeBeforeLeaving("change to FT8 / FT4");
     // A band picked on the Digi tab works on the active slice, which takes
-    // TX (FT8 follows the TX slice).
-    if (digiRunning()) {
+    // TX (FT8 follows the TX slice); with Keep TX on the TX slice (281) TX
+    // stays where it is.
+    if (ftxKeepTx() && m_session.radioModel().txSlice()) {
+        qCInfo(lcMobile) << "digi: band on slice" << m_slice->letter() << ", TX kept on"
+                         << m_session.radioModel().txSlice()->letter();
+    } else if (digiRunning()) {
         digiBindActiveSlice();
     } else if (!m_slice->isTxSlice()) {
         m_slice->setTxSlice(true);
@@ -1791,7 +1817,16 @@ void MobileEngine::digiAnswer(int index)
     // Heard on another slice: TX and the display go there (the key waits
     // for the radio to confirm the TX move).
     const int sliceId = d.value(QStringLiteral("sliceId"), -1).toInt();
-    if (SliceModel* there = m_session.radioModel().slice(sliceId); there && there != digiSlice()) {
+    SliceModel* heldTx = ftxKeepTx() ? m_session.radioModel().txSlice() : nullptr;
+    if (SliceModel* there = m_session.radioModel().slice(sliceId); there && heldTx && there != heldTx) {
+        // Roadmap 281: heard on the receive slice, answered from the TX slice.
+        if (digiSlice() != heldTx) {
+            digiHalt();
+            bindDigiSlice(heldTx);
+        }
+        qCInfo(lcMobile) << "digi: answering a station heard on slice" << there->letter() << "from TX slice"
+                         << heldTx->letter() << "(Keep TX on the TX slice)";
+    } else if (there && there != digiSlice()) {
         digiHalt();
         there->setTxSlice(true);
         bindDigiSlice(there);

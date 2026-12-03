@@ -265,7 +265,13 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
 6. **Halt TX** stops at once. Pick a clear TX frequency by dragging the red
    TX band on the display or with **Free**; **TX level** sets the drive
    (0 dB = the TX tab's power); **Report to PSK Reporter** (Setup › FTx)
-   shows where you are heard.
+   shows where you are heard. **Keep TX on the TX slice** (Setup › FTx,
+   since build 231 / Android beta 130; asked by Alexander DL5VZ for
+   QO-100) is for a station that receives on one slice and transmits on
+   another (a satellite's down- and upconverter, a transverter): an answer
+   to a station heard on the receive slice goes out from the TX slice, and
+   the Digi tab's band buttons leave TX where it is. The TX slice's tag
+   shows a lock while it is on.
 7. FT4 the same with **FT4**. PTT is hidden while decoding (the app keys
    the radio itself); voice PTT does not key in DIGU / DIGL. Details:
    [FTx](#8-controls).
@@ -1284,6 +1290,17 @@ Power meter. Two fit side by side, four make 2 × 2.
 - Press and hold for **Make TX slice** and **Close slice**. A slice closed
   alone on its panadapter takes the panadapter with it, so the radio's
   panadapters stay free for your other devices (the last one stays).
+- **Follow another slice** (press and hold, **Follow B at −500.000 kHz**,
+  since build 231 / Android beta 130; asked by Alexander DL5VZ for
+  QO-100, as on the Maestro): the slice keeps the offset it has now from
+  B and moves with it as B is tuned, so a transmit slice on the
+  upconverter's frequency stays matched to the receive slice on the
+  downconverter's. **Stop following slice B** ends it, as closing either
+  slice or disconnecting does. The chip then takes two lines on every
+  device: the letter and frequency on top, *←B* and the TX tag under them.
+  With **Keep TX on the TX slice** (Setup › FTx) the TX tag carries a lock,
+  on the same second line. A tap on the tag of the active slice opens the
+  power slider; on another slice's two-line chip the first tap selects it.
 - **+ Slice** and **+ Pan** (bottom right of the waterfall; in the PTT row
   on a tablet, a Mac and Linux) add a slice or a
   panadapter: **+ Slice** another receiver on the band this panadapter shows,

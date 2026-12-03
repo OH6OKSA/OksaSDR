@@ -6445,6 +6445,12 @@ QVariantList MobileEngine::slices() const
             {QStringLiteral("mode"), s->mode()},
             {QStringLiteral("active"), m_slice == s},
             {QStringLiteral("tx"), s->isTxSlice()},
+            // The TX tag's lock (roadmap 281): FTx keeps TX on this slice.
+            {QStringLiteral("txKept"), s->isTxSlice() && ftxKeepTx()},
+            // Roadmap 282: the slice this one follows (its letter), and by how much.
+            {QStringLiteral("follows"), s->sliceId() == m_followId && m_session.radioModel().slice(m_followLeadId)
+                                            ? m_session.radioModel().slice(m_followLeadId)->letter() : QString()},
+            {QStringLiteral("followKhz"), s->sliceId() == m_followId ? m_followOffsetMhz * 1000.0 : 0.0},
             {QStringLiteral("detached"), s->isDetached()},
             {QStringLiteral("panId"), s->panId()},
             {QStringLiteral("filterLow"), s->filterLow()},
@@ -6749,6 +6755,52 @@ void MobileEngine::makeTxSlice(int sliceId)
         stopTransmit(QStringLiteral("TX slice changed"));
         s->setTxSlice(true);
     }
+}
+
+// Roadmap 282: one slice follows another by the offset between them when it
+// is set (QO-100: the TX slice on the upconverter's IF follows the receive
+// slice on the downconverter's, 500 kHz apart). Only the leader's tuning
+// moves the follower; the follower tuned by hand keeps the set offset at the
+// leader's next move. Ends when either slice closes or the session ends.
+void MobileEngine::setSliceFollow(int followerId, int leaderId)
+{
+    RadioModel& rm = m_session.radioModel();
+    disconnect(m_followConn);
+    disconnect(m_followGoneConn);
+    SliceModel* follower = rm.slice(followerId);
+    SliceModel* leader = rm.slice(leaderId);
+    if (!follower || !leader || follower == leader) {
+        if (m_followId >= 0) {
+            qCInfo(lcMobile) << "slice follow: off";
+        }
+        m_followId = -1;
+        m_followLeadId = -1;
+        emit slicesChanged();
+        return;
+    }
+    m_followId = followerId;
+    m_followLeadId = leaderId;
+    m_followOffsetMhz = follower->frequency() - leader->frequency();
+    qCInfo(lcMobile).noquote() << "slice follow:" << follower->letter() << "follows" << leader->letter() << "at"
+                               << QString::number(m_followOffsetMhz * 1000.0, 'f', 3) << "kHz";
+    m_followConn = connect(leader, &SliceModel::frequencyChanged, this, [this](double mhz) {
+        SliceModel* f = m_session.radioModel().slice(m_followId);
+        if (!f) {
+            setSliceFollow(-1, -1);
+            return;
+        }
+        const double want = mhz + m_followOffsetMhz;
+        if (std::abs(f->frequency() - want) > 0.0000005) {
+            f->setFrequency(want);
+        }
+    });
+    // Either slice closed: nothing follows any more.
+    m_followGoneConn = connect(&rm, &RadioModel::sliceRemoved, this, [this](int id) {
+        if (id == m_followId || id == m_followLeadId) {
+            setSliceFollow(-1, -1);
+        }
+    });
+    emit slicesChanged();
 }
 
 // A slice the operator closed was the last on its panadapter: the panadapter
@@ -11695,6 +11747,9 @@ void MobileEngine::setFilterWidth(int widthHz)
 
 void MobileEngine::onConnectionStateChanged(bool connected)
 {
+    if (!connected && m_followId >= 0) {
+        setSliceFollow(-1, -1);  // roadmap 282: a slice's id means nothing in the next session
+    }
     if (!connected && m_connected) {
         noteSessionEnd();
     } else if (connected) {

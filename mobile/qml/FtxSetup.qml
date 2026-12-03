@@ -134,4 +134,41 @@ ColumnLayout {
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
     }
+    // Roadmap 281 (Alexander DL5VZ, QO-100): FTx never moves TX by itself.
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.topMargin: Theme.spacing / 2
+        Label {
+            text: qsTr("Keep TX on the TX slice")
+            color: Theme.textDim
+            font.pixelSize: Theme.px(14)
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+        }
+        AppButton {
+            objectName: "ftxKeepTxOff"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Keep TX on the TX slice")).arg(text)
+            text: qsTr("Off")
+            checked: !Engine.ftxKeepTx
+            focusPolicy: Qt.NoFocus
+            Layout.preferredWidth: 64
+            onClicked: Engine.ftxKeepTx = false
+        }
+        AppButton {
+            objectName: "ftxKeepTxOn"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Keep TX on the TX slice")).arg(text)
+            text: qsTr("On")
+            checked: Engine.ftxKeepTx
+            focusPolicy: Qt.NoFocus
+            Layout.preferredWidth: 64
+            onClicked: Engine.ftxKeepTx = true
+        }
+    }
+    Label {
+        Layout.fillWidth: true
+        text: qsTr("For a station that receives on one slice and transmits on another (QO-100, a transverter): an answer to a station heard on another slice is sent from the TX slice, and the Digi tab's bands leave TX where it is. The TX tag shows a lock.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
 }
