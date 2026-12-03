@@ -9,14 +9,10 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- An iPhone or iPad finds your FlexRadio on its own network: it shows under On this network on the Connect page, as on Android (Apple granted the multicast permission).
-- Amplifier meters: the name shows the state, red Operate, green Standby, orange fault. Tap it for Standby / Operate, Reset and the Amp tab.
-- FT8 / FT4: a decode row ends in the station's bearing (and distance where there is room), for turning the antenna (thanks Ranjith).
-- Setup > Logging: pick the Wavelog / Cloudlog station from the logbook's own list (thanks Ranjith).
-- Better contrast for low vision; a lit button that is on has a light edge (thanks Justin).
-- Connect page: tap OksaSDR for the project's page; Demo is beside Check the connection (thanks Ian).
+- Receive should come back by itself after Siri, dictation, a call or another app's sound ends while OksaSDR is in the background, so the radio is not dropped (it stayed silent on an iPad with build 230).
 
-RECENT (builds 94–228)
+RECENT (builds 94–230)
+- 230: iPhone and iPad find the radio on their own network; amplifier state on the meters; FT8 bearing; Wavelog station list; better contrast; Connect page links.
 - 228: The top of the main page the same on every device; TUNE, ATU, MEM on the main page; own layouts start as Classic; Paste in the logbook fields; FT8 decodes cleared at a band change.
 - 227: Space is PTT again after the Controls drawer; CW repeat gap from the unkey; Wavelog checks the station ID.
 - 226: CW prosign keys and Farnsworth; Setup › Spots › A tap on a spot; the radio's mic input back at Disconnect; SmartLink rides out short stalls; the iPad text-field crash fixed.
@@ -31,9 +27,8 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: at home, On this network on the Connect page should list your radio; tap it to connect. If not, send the log (Log, Send to the developer).
-- New: with an amplifier, tap Amp on a meter: Standby / Operate asks first. [TX]
-- New: FT8 decodes show the bearing at the end of a row with a grid.
+- New: with receive playing and OksaSDR in the background, use Siri or dictation, then wait: the sound should come back by itself.
+- At home, On this network on the Connect page should list your radio; tap it to connect.
 - TUNE, ATU and MEM at the top of the main page, at low tune power; ATU shows a tick once tuned. [TX]
 
 REPORTING A PROBLEM
