@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The iOS app's entitlements (roadmap 165). Multicast Networking lets the
+  app receive a FlexRadio's discovery broadcasts (UDP 4992), so a radio on
+  the same network is listed under "On this network" as on Android; without
+  it iOS drops every broadcast before the app sees it (Apple's TN3179).
+  Apple granted it to the account on 2026-12-03 and it is on the App ID.
+  The app only listens: it sends no broadcast or multicast (roadmap 167).
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.developer.networking.multicast</key>
+	<true/>
+</dict>
+</plist>

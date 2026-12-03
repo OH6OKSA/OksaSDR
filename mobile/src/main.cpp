@@ -9,6 +9,9 @@
 #include "core/AudioEngine.h"
 #include "models/BandSettings.h"
 #include "DeviceId.h"
+#if defined(Q_OS_IOS)
+#include "SignedEntitlements.h"
+#endif
 #include "TextScale.h"
 #include "CallsignSpeech.h"
 #include "TrackpadScrollPhases.h"
@@ -360,6 +363,19 @@ int main(int argc, char* argv[])
 #endif
     qInfo().noquote() << QStringLiteral("OksaSDR %1 (build %2)")
                              .arg(QStringLiteral(AETHERSDR_VERSION), QStringLiteral(AETHER_MOBILE_BUILD_NUMBER));
+#if defined(Q_OS_IOS)
+    // Whether the build was signed with Multicast Networking (roadmap 165):
+    // without it iOS drops the radio's discovery broadcasts, and a log of an
+    // empty "On this network" could not tell that from the network's fault.
+    {
+        const QByteArray entitlements = AetherSDR::mobile::ownSignedEntitlements();
+        qInfo().noquote() << (entitlements.isEmpty()
+            ? QStringLiteral("signing: no entitlements read from the app's signature")
+            : AetherSDR::mobile::entitlementOn(entitlements, "com.apple.developer.networking.multicast")
+                ? QStringLiteral("signing: Multicast Networking on (a radio on this network can be found)")
+                : QStringLiteral("signing: Multicast Networking off (a radio on this network cannot be found)"));
+    }
+#endif
 
     QCommandLineParser parser;
     parser.addHelpOption();

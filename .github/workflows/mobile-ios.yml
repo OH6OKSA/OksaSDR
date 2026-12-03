@@ -304,6 +304,10 @@ jobs:
             CODE_SIGNING_ALLOWED=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
             2>&1 | tee xcode-archive.log | grep -E "error:|warning: .*aether-mobile|ARCHIVE" || true
           test -d "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/aether-mobile.app"
+          # The same ad hoc signing with the entitlements as an upload build's
+          # (roadmap 165), so a run on another branch shows it works.
+          bash mobile/tools/ios-entitlements.sh "$RUNNER_TEMP/aether-mobile.xcarchive" \
+            mobile/ios/OksaSDR.entitlements "$RUNNER_TEMP/app-as-archived"
           # The speech model went into the bundle where VoskSpeech looks.
           find "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/aether-mobile.app/vosk" -type f
           test -f "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/aether-mobile.app/vosk/en-us/am/final.mdl"
@@ -333,6 +337,10 @@ jobs:
             CODE_SIGNING_ALLOWED=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
             2>&1 | tee xcode-archive.log | grep -E "error:|ARCHIVE" || true
           test -d "$RUNNER_TEMP/aether-mobile.xcarchive"
+          # The entitlements (Multicast Networking, roadmap 165) into the
+          # archived app's signature: the export keeps what that carries.
+          bash mobile/tools/ios-entitlements.sh "$RUNNER_TEMP/aether-mobile.xcarchive" \
+            mobile/ios/OksaSDR.entitlements "$RUNNER_TEMP/app-as-archived"
           find "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/aether-mobile.app/vosk" -type f
           test -f "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/aether-mobile.app/vosk/en-us/am/final.mdl"
           # Symbols of exactly the binary that goes to TestFlight: the dSYM
@@ -354,6 +362,19 @@ jobs:
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/export" "${auth[@]}" 2>&1 | tee xcode-export.log
           rm -f "$key"
+          # What the uploaded build was signed with (roadmap 165): the
+          # export's summary lists the entitlements it kept.
+          summary="$RUNNER_TEMP/export/DistributionSummary.plist"
+          if [ -f "$summary" ]; then
+            plutil -p "$summary" | tee distribution-summary.txt
+            if grep -q "com.apple.developer.networking.multicast" distribution-summary.txt; then
+              echo "Signed with Multicast Networking (LAN discovery)." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::The uploaded build lacks Multicast Networking: iOS LAN discovery will not work (roadmap 165)."
+            fi
+          else
+            echo "::warning::No DistributionSummary.plist: the build's entitlements are unchecked."
+          fi
           echo "Uploaded build ${{ github.run_number }} of $BUNDLE_ID to App Store Connect (TestFlight)." >> "$GITHUB_STEP_SUMMARY"
       # The unsigned .ipa (for sideloading; the tools re-sign it with the
       # installer's own Apple ID) is the archive's app: the bundle under
@@ -361,7 +382,11 @@ jobs:
       - name: Unsigned .ipa from the archive
         run: |
           set -o pipefail
-          app="$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/aether-mobile.app"
+          # The app as archived, before the ad hoc signing with the
+          # entitlements (ios-entitlements.sh kept it): sideloading re-signs it
+          # with a free Apple ID, which cannot have Multicast Networking.
+          app="$RUNNER_TEMP/app-as-archived/aether-mobile.app"
+          test -d "$app" || app="$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/aether-mobile.app"
           test -d "$app" || { echo "ERROR: no aether-mobile.app in the archive"; exit 1; }
           rm -rf Payload && mkdir Payload && cp -R "$app" Payload/
           ditto -c -k --sequesterRsrc --keepParent Payload aether-mobile-unsigned.ipa
@@ -404,6 +429,7 @@ jobs:
             xcode-configure.log
             xcode-archive.log
             xcode-export.log
+            distribution-summary.txt
             build-ios/CMakeCache.txt
             build-ios/CMakeFiles/CMakeConfigureLog.yaml
           if-no-files-found: ignore
