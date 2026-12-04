@@ -909,7 +909,9 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   the bottom. With a keyboard, Return logs and Esc cancels.
 - **Two meters** as bars with their readings large (S and the supply
   voltage, Power and SWR while transmitting). A tap on one chooses what it
-  shows, in receive and in transmit, apart from the main screen's meters.
+  shows, in receive and in transmit, apart from the main screen's meters;
+  its **Peak hold** draws the main meters' amber mark on the bar (since
+  build 237; thanks Tommy Pierson).
 - **−** and **+** tune one step a tap (held, they repeat). Or a **VFO
   knob** in their place (since build 234; asked by Peter Portanova W2JV):
   **View › Tune with: VFO knob** (under the Big buttons button; **− and

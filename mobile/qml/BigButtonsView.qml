@@ -332,6 +332,20 @@ Rectangle {
                     radius: 4
                     color: bm.r.v >= bm.redAt ? Theme.transmit : Theme.accent
                 }
+                // Roadmap 302 (Tommy Pierson): the meter's Peak hold, the
+                // main bars' amber mark over the bar's edges (the hidden
+                // face tracks the peak and its fall).
+                Rectangle {
+                    objectName: "bigMeterPeak"
+                    readonly property real frac: (face.peak - bm.r.min) / Math.max(1e-6, bm.r.max - bm.r.min)
+                    visible: face.peakOn && bm.r.live && frac > 0.01
+                    width: 4
+                    height: parent.height + 6
+                    y: -3
+                    x: Math.max(0, Math.min(parent.width - width, parent.width * Math.min(1, frac) - width / 2))
+                    radius: 1
+                    color: Theme.light ? "#8a5500" : "#f0b429"
+                }
             }
             Label {
                 text: bm.value
