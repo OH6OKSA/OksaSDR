@@ -248,7 +248,10 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    grid, for turning the antenna, and the distance too where the row has
    room (*298°* or *298° 6245 km*); the message keeps its room, so a long
    row on a narrow phone shows neither. A screen reader says both (since
-   build 230 / Android beta 129; thanks Ranjith VU2OY).
+   build 230 / Android beta 129; thanks Ranjith VU2OY). The bearing is to
+   the station that sent the grid (on *TO9W 5X7W KJ60* to 5X7W, not to
+   TO9W), always the short path, and your own transmission's row shows
+   none (its grid is yours; since build 236).
 3. **Answer**: tap a decode. The app calls, runs the QSO (report, R-report,
    RR73, 73) and logs it. A tap on the station's **spot** in the display
    calls it too (since build 223 / Android beta 123): at once when it was
