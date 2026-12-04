@@ -3361,6 +3361,22 @@ tab holds.
     want no account; switched off, the spots already on the radio stay
     until they run out. SOTA is not there: its spot interface wants its
     approval first.
+    **Parks you have not hunted** (since build 235; asked by Tyler
+    K0OTC): an activator's spot in a park you have not hunted shows its
+    tag filled in the spot's colour (the others stay outlined), and
+    *Spot alerts › New park* can call it out (below). The parks you have
+    hunted come from your log and logbooks (*Their park*; Wavelog's and
+    QRZ.com's POTA_REF, WWFF_REF and SIG_INFO too, so build 235 reads
+    them whole once) and from pota.app: its *My Hunter Log* lists your
+    park QSOs, taken from the activators' uploads, but has no download.
+    Open it in the browser, select its table from the first row to the
+    last, *Copy*, then **Paste Hunter Log** under Park spots (each page
+    of it once; a row already read is not added twice). The line above
+    the button tells how many parks count and from where (*Parks hunted:
+    70. pota.app's Hunter Log: 97 QSOs in 70 parks …*); **Forget** drops
+    the pasted rows. They stay on this device. pota.app's *My Log
+    Uploads* is for activators' own logs: a hunter uploads nothing
+    there.
 
     ![Setup › Spots › Park spots](manual/park-spots.jpg)
 
@@ -3400,7 +3416,10 @@ tab holds.
     K3Y0X). **Needed DXCC**: *Off*, *On the band* (a DXCC not yet in the
     log on the spot's band) or *New* (not in the log at all), by the same
     log and country list as the FTx tab's *New DXCC*; worked counts, not
-    confirmed (the line under the buttons says so). A spot of either,
+    confirmed (the line under the buttons says so). **New park** (since
+    build 235): *On* alerts on an activator (the POTA and WWFF lists) in
+    a park you have not hunted (*a new park, US-1234*). A spot of any of
+    these,
     from where the Spots tab's *From* allows, shows in the middle of the
     screen, above everything else (since build 222 / Android beta 123 also
     above the open Controls, Radio Setup and a dialog, which covered it

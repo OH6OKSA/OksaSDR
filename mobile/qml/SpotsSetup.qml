@@ -9,7 +9,10 @@ import AetherMobile
 // 203). Every program on the
 // radio shows the spots this device sends.
 ColumnLayout {
+    id: spotsSetup
     spacing: Theme.spacing / 2
+    // What the last paste of pota.app's Hunter Log read (roadmap 274).
+    property string hunterPasteResult: ""
     Label { text: qsTr("DX cluster"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16) }
     RowLayout {
         Layout.fillWidth: true
@@ -130,6 +133,53 @@ ColumnLayout {
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
     }
+    // The parks hunted (roadmap 274): a park spot of one not hunted shows
+    // filled on the display, and Spot alerts can call it out. pota.app's My
+    // Hunter Log has them but no download: its table is copied and pasted.
+    Label {
+        objectName: "huntedParksStatus"
+        Layout.fillWidth: true
+        Layout.topMargin: Theme.spacing / 2
+        text: Engine.huntedParksStatus
+        color: Theme.textDim
+        font.pixelSize: Theme.px(13)
+        wrapMode: Text.WordWrap
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        AppButton {
+            objectName: "hunterLogPaste"
+            text: qsTr("Paste Hunter Log")
+            Layout.fillWidth: true
+            focusPolicy: Qt.NoFocus
+            onClicked: spotsSetup.hunterPasteResult = Engine.pasteHunterLog()
+        }
+        AppButton {
+            objectName: "hunterLogForget"
+            text: qsTr("Forget")
+            Accessible.name: qsTr("Forget the pasted Hunter Log")
+            visible: Engine.huntedParksStatus.indexOf("Hunter Log") >= 0
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: { Engine.forgetHunterLog(); spotsSetup.hunterPasteResult = "" }
+        }
+    }
+    Label {
+        objectName: "hunterLogResult"
+        Layout.fillWidth: true
+        visible: text.length > 0
+        text: spotsSetup.hunterPasteResult
+        color: Theme.text
+        font.pixelSize: Theme.px(13)
+        wrapMode: Text.WordWrap
+    }
+    Label {
+        Layout.fillWidth: true
+        text: qsTr("The parks you have hunted: those in your log and logbooks (Their park), and pota.app's: there open My Hunter Log, select the table from its first row to its last, Copy, then tap Paste Hunter Log here (each page of it once). A park spot of a park not among them shows filled on the display.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
     // ---- RBN and PSK Reporter, Heard me (roadmap 136) ----
     Label { text: qsTr("RBN and PSK Reporter"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16); Layout.topMargin: Theme.spacing }
     Repeater {
@@ -219,6 +269,20 @@ ColumnLayout {
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
     }
+    // Roadmap 274: an activator in a park not hunted yet.
+    RowLayout {
+        Layout.fillWidth: true
+        Label { text: qsTr("New park"); color: Theme.textDim; font.pixelSize: Theme.px(14); Layout.fillWidth: true; wrapMode: Text.WordWrap }
+        AppButton {
+            objectName: "spotAlertNewPark"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("New park")).arg(text)
+            text: al.newPark ? qsTr("On") : qsTr("Off")
+            checked: !!al.newPark
+            Layout.preferredWidth: Theme.buttonWidth
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.setSpotAlertSetting("newPark", !al.newPark)
+        }
+    }
     RowLayout {
         Layout.fillWidth: true
         Label { text: qsTr("Sound"); color: Theme.textDim; font.pixelSize: Theme.px(14); Layout.fillWidth: true }
@@ -247,7 +311,7 @@ ColumnLayout {
     }
     Label {
         Layout.fillWidth: true
-        text: qsTr("A spot of a call on the watch list, or of a DXCC not in your log (on its band, or not at all), pops up in the middle of the screen with Tune, plays the sound, and with the app in the background comes as a notification. Each call alerts once per band in 30 minutes. Only spots from where the Spots tab's From allows (anywhere, %1, %2) alert.")
+        text: qsTr("A spot of a call on the watch list, of a DXCC not in your log (on its band, or not at all), or with New park on of an activator in a park you have not hunted, pops up in the middle of the screen with Tune, plays the sound, and with the app in the background comes as a notification. Each call alerts once per band in 30 minutes. Only spots from where the Spots tab's From allows (anywhere, %1, %2) alert.")
               .arg(al.ownContinent || qsTr("your continent")).arg(al.ownPrefix || qsTr("your country"))
         color: Theme.textDim
         font.pixelSize: Theme.px(12)

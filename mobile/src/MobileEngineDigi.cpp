@@ -549,6 +549,7 @@ void MobileEngine::rebuildWorked()
     m_wkContBand.clear();
     m_wkZone.clear();
     m_wkZoneBand.clear();
+    m_wkParks.clear();
     // The app's own log and the logbook's QSOs read back (sets: a contact
     // in both counts once).
     const auto add = [this](const QsoEntry& q) {
@@ -557,6 +558,12 @@ void MobileEngine::rebuildWorked()
         const QString& mode = q.submode.isEmpty() ? q.mode : q.submode;
         m_wkCallBandMode.insert(call + QLatin1Char('|') + band + QLatin1Char('|') + mode);
         m_wkCall.insert(call);
+        // Roadmap 274: the parks hunted, from any band and mode.
+        if (!q.parks.isEmpty()) {
+            for (const QString& ref : q.parks.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+                m_wkParks.insert(ref);
+            }
+        }
         m_wkCallBand.insert(call + QLatin1Char('|') + band);
         const DxccEntity* e = m_cty ? m_cty->entityForCallsign(call) : nullptr;
         if (!e) {
@@ -586,6 +593,8 @@ void MobileEngine::rebuildWorked()
     for (const QsoEntry& q : m_pastKnown) {
         add(q);
     }
+    m_wkLogParks = int(m_wkParks.size());
+    m_wkParks.unite(m_hunterLogParks);
     m_wkDirty = false;
 }
 

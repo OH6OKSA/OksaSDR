@@ -636,6 +636,9 @@ class MobileEngine : public QObject {
     // POTA and WWFF activators' spots to the radio, read every minute
     // (roadmap 109): {pota, wwff (switched on), status, ok}.
     Q_PROPERTY(QVariantMap parkSpots READ parkSpots NOTIFY parkSpotsChanged)
+    // The parks hunted (roadmap 274), in a line for Setup › Spots: how many,
+    // and from where (pota.app's Hunter Log pasted, the log, the logbooks).
+    Q_PROPERTY(QString huntedParksStatus READ huntedParksStatus NOTIFY huntedParksChanged)
     // Logging by voice (roadmap 79): idle, listening or recognizing, and
     // what the last listen gave (or why it could not).
     Q_PROPERTY(QString voiceInputState READ voiceInputState NOTIFY voiceInputChanged)
@@ -1055,6 +1058,15 @@ public:
     QStringList bandPlans() const;
     // The active plan's segments (empty when off), for the spectrum.
     QVector<BandPlanManager::Segment> bandPlanSegments() const;
+    // Roadmap 274: whether this station has hunted the park (POTA / WWFF
+    // reference); the park an activator on the lists is in, empty if none.
+    bool parkHunted(const QString& ref) const;
+    QString activatorPark(const QString& call) const;
+    QString huntedParksStatus() const;
+    // Reads pota.app's My Hunter Log as copied (the clipboard, or text
+    // given), adds its rows, and answers in a line what it read.
+    Q_INVOKABLE QString pasteHunterLog(const QString& text = QString());
+    Q_INVOKABLE void forgetHunterLog();
     bool bandPlanLock() const;
     void setBandPlanLock(bool on);
     // The mode the band plan gives a frequency ("CW", "LSB", "USB"), or empty
@@ -2671,6 +2683,7 @@ signals:
     void voiceHeard(const QString& call, const QString& report);
     void potaSpotChanged();
     void parkSpotsChanged();
+    void huntedParksChanged();
     void updateChanged();
     void profilesChanged();
     void appSetupsChanged();
@@ -3285,6 +3298,10 @@ private:
     // What the log has worked, for WSJT-X's highlighting: calls per band and
     // mode, DXCC entities, continents and CQ zones (each also per band).
     QSet<QString> m_wkCallBandMode, m_wkDxcc, m_wkDxccBand, m_wkCont, m_wkContBand, m_wkZone, m_wkZoneBand;
+    // The parks of the log's and the logbooks' contacts and the pasted
+    // Hunter Log's (roadmap 274).
+    QSet<QString> m_wkParks;
+    int m_wkLogParks{0};
     // Calls worked at all, and on a band ("CALL|20m"): WSJT-X's New Call
     // and New Call on Band.
     QSet<QString> m_wkCall, m_wkCallBand;
@@ -3709,6 +3726,14 @@ private:
     QString m_updateStatus;
     void setupUpdateCheck();
     void readLatestRelease(const QByteArray& body);
+    // Roadmap 274: the parks this station has hunted. pota.app's My Hunter
+    // Log has them (the activators' uploads) but no download: its table is
+    // copied there and pasted here; its rows kept in hunterlog.tsv (date,
+    // time, call, band, mode, park), for 297's match with the log later.
+    QSet<QString> m_hunterLogParks;
+    int m_hunterLogRows{0};
+    QString m_hunterLogPastedUtc;
+    void loadHunterLog();
     QSet<QString> m_parkSpotSent;           // "POTA:<spotId>", "WWFF:<id>"
     QHash<QString, ParkSpot> m_parkSpots;   // by activator call
     QHash<QString, int> m_parkSpotCount;      // program -> activators listed at its last read

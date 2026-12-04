@@ -1065,6 +1065,19 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         QGuiApplication::clipboard()->setText(args.join(QLatin1Char(' ')));
         qInfo().noquote() << "shot-plan: clipboard set," << args.join(QLatin1Char(' ')).size() << "characters";
         *delayMs = 100;
+    } else if (command == QLatin1String("clipboardfile")) {
+        // clipboardfile PATH: a file's text on the clipboard, tabs and line
+        // breaks kept (a table copied from a web page: roadmap 274's
+        // pota.app Hunter Log).
+        QFile file(arg);
+        if (file.open(QIODevice::ReadOnly)) {
+            const QString text = QString::fromUtf8(file.readAll());
+            QGuiApplication::clipboard()->setText(text);
+            qInfo().noquote() << "shot-plan: clipboard set from" << arg << "," << text.size() << "characters";
+        } else {
+            qInfo().noquote() << "shot-plan: clipboardfile: cannot read" << arg;
+        }
+        *delayMs = 100;
     } else if (command == QLatin1String("radiostatus")) {
         // A radio status line for a device the test radio lacks (a PGXL).
         m_engine.injectRadioStatus(args.join(QLatin1Char(' ')));

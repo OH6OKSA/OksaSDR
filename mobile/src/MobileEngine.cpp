@@ -1198,6 +1198,16 @@ MobileEngine::MobileEngine(QObject* parent)
     }
 #endif
     setupDigi();
+    // Roadmap 274: the read-back logbooks keep each contact's parks from
+    // now on; their files from before have none, so Wavelog and QRZ.com
+    // are read whole once more (the shared ADIF file is read whole anyway).
+    if (AppSettings::instance().value(QStringLiteral("MobileKnownParks")).toString() != QLatin1String("1")) {
+        AppSettings::instance().setValue(QStringLiteral("MobileOnlineLogReadFrom"), QString());
+        AppSettings::instance().setValue(QStringLiteral("MobileQrzLogReadId"), QString());
+        AppSettings::instance().setValue(QStringLiteral("MobileKnownParks"), QStringLiteral("1"));
+        AppSettings::instance().save();
+        qCInfo(lcMobile) << "parks: the logbooks are read whole once, for their parks";
+    }
     setupOnlineLog();
     loadLastSlice();  // roadmap 242
     setupParkSpots();
@@ -9929,10 +9939,15 @@ QVariantList MobileEngine::spots() const
                 continue;
             }
         }
+        // Roadmap 274: the activator's park, and whether this station has
+        // not hunted it yet (the display fills such a spot's tag).
+        const QString parkRef = activatorPark(s.callsign);
+        const bool newPark = !parkRef.isEmpty() && !parkHunted(parkRef);
         out << QVariantMap{{QStringLiteral("index"), s.index}, {QStringLiteral("call"), s.callsign},
                            {QStringLiteral("freq"), s.rxFreqMhz}, {QStringLiteral("mode"), s.mode},
                            {QStringLiteral("comment"), s.comment}, {QStringLiteral("spotter"), s.spotterCallsign},
-                           {QStringLiteral("color"), s.color}, {QStringLiteral("source"), s.source}};
+                           {QStringLiteral("color"), s.color}, {QStringLiteral("source"), s.source},
+                           {QStringLiteral("park"), parkRef}, {QStringLiteral("newPark"), newPark}};
     }
     return out;
 }

@@ -40,6 +40,7 @@ namespace {
 const QString kFromKey = QStringLiteral("MobileSpotFrom");
 const QString kWatchKey = QStringLiteral("MobileSpotWatch");
 const QString kDxccKey = QStringLiteral("MobileSpotAlertDxcc");
+const QString kNewParkKey = QStringLiteral("MobileSpotAlertNewPark");
 const QString kSoundKey = QStringLiteral("MobileSpotAlertSound");
 const QString kNotifyKey = QStringLiteral("MobileSpotAlertNotify");
 constexpr qint64 kAlertAgainMs = 30LL * 60 * 1000;
@@ -123,6 +124,7 @@ QVariantMap MobileEngine::spotAlertSettings() const
             {QStringLiteral("dxcc"), AppSettings::instance().value(kDxccKey, QStringLiteral("off")).toString()},
             {QStringLiteral("sound"), on(kSoundKey, true)},
             {QStringLiteral("notify"), on(kNotifyKey, false)},
+            {QStringLiteral("newPark"), on(kNewParkKey, false)},
             {QStringLiteral("from"), spotFrom()},
             {QStringLiteral("ownPrefix"), own.value(QStringLiteral("prefix"))},
             {QStringLiteral("ownContinent"), own.value(QStringLiteral("continent"))},
@@ -133,7 +135,8 @@ QVariantMap MobileEngine::spotAlertSettings() const
 bool MobileEngine::spotAlertsActive() const
 {
     return !AppSettings::instance().value(kWatchKey).toString().trimmed().isEmpty()
-        || AppSettings::instance().value(kDxccKey, QStringLiteral("off")).toString() != QLatin1String("off");
+        || AppSettings::instance().value(kDxccKey, QStringLiteral("off")).toString() != QLatin1String("off")
+        || on(kNewParkKey, false);
 }
 
 void MobileEngine::setSpotAlertSetting(const QString& key, const QVariant& value)
@@ -148,6 +151,10 @@ void MobileEngine::setSpotAlertSetting(const QString& key, const QVariant& value
         const QString v = value.toString();
         AppSettings::instance().setValue(kDxccKey, v == QLatin1String("band") || v == QLatin1String("any") ? v : QStringLiteral("off"));
         qCInfo(lcMobile).noquote() << "spot alerts: needed DXCC" << AppSettings::instance().value(kDxccKey).toString();
+    } else if (key == QLatin1String("newPark")) {
+        // Roadmap 274: an activator in a park this station has not hunted.
+        AppSettings::instance().setValue(kNewParkKey, value.toBool() ? QStringLiteral("True") : QStringLiteral("False"));
+        qCInfo(lcMobile) << "spot alerts: new park" << value.toBool();
     } else if (key == QLatin1String("sound")) {
         AppSettings::instance().setValue(kSoundKey, value.toBool() ? QStringLiteral("True") : QStringLiteral("False"));
     } else if (key == QLatin1String("notify")) {
@@ -203,6 +210,13 @@ QString MobileEngine::spotAlertReason(const QString& rawCall, double mhz, const 
         }
         if (level == 1 && dxcc == QLatin1String("band")) {
             return tr("a new DXCC on %1").arg(band);
+        }
+    }
+    // Roadmap 274: an activator (POTA / WWFF lists) in a park not hunted.
+    if (on(kNewParkKey, false)) {
+        const QString ref = activatorPark(call);
+        if (!ref.isEmpty() && !parkHunted(ref)) {
+            return tr("a new park, %1").arg(ref);
         }
     }
     return {};
