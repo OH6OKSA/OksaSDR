@@ -164,6 +164,16 @@ ColumnLayout {
             onClicked: { Engine.forgetHunterLog(); spotsSetup.hunterPasteResult = "" }
         }
     }
+    // Roadmap 297: the pasted Hunter Log for Wavelog's ADIF Import › POTA,
+    // which adds the parks to the QSOs it already holds.
+    AppButton {
+        objectName: "hunterLogShareAdif"
+        visible: Engine.huntedParksStatus.indexOf("Hunter Log") >= 0
+        text: qsTr("Share as ADIF for Wavelog")
+        Layout.fillWidth: true
+        focusPolicy: Qt.NoFocus
+        onClicked: Engine.shareHunterLogAdif()
+    }
     Label {
         objectName: "hunterLogResult"
         Layout.fillWidth: true
@@ -175,7 +185,7 @@ ColumnLayout {
     }
     Label {
         Layout.fillWidth: true
-        text: qsTr("The parks you have hunted: those in your log and logbooks (Their park), and pota.app's: there open My Hunter Log, select the table from its first row to its last, Copy, then tap Paste Hunter Log here (each page of it once). A park spot of a park not among them shows filled on the display.")
+        text: qsTr("The parks you have hunted: those in your log and logbooks (Their park), and pota.app's: there open My Hunter Log, select the table from its first row to its last, Copy, then tap Paste Hunter Log here (each page of it once). A park spot of a park not among them shows filled on the display. Share as ADIF for Wavelog makes a file of the Hunter Log: in Wavelog's ADIF Import › POTA it adds each park to the QSO it matches there.")
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap

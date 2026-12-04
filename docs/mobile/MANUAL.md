@@ -3400,7 +3400,12 @@ tab holds.
     of it once; a row already read is not added twice). The line above
     the button tells how many parks count and from where (*Parks hunted:
     70. pota.app's Hunter Log: 97 QSOs in 70 parks …*); **Forget** drops
-    the pasted rows. They stay on this device. pota.app's *My Log
+    the pasted rows. They stay on this device. **Share as ADIF for
+    Wavelog** (since build 237) makes a file of the pasted rows (the call,
+    date and time, band, mode and park): in Wavelog's *ADIF Import ›
+    POTA* it adds each park to the QSO it matches there (the call or
+    call/P, within 15 minutes, the band and mode), so your logbook gets
+    the park numbers the activators gave; it adds no QSOs. pota.app's *My Log
     Uploads* is for activators' own logs: a hunter uploads nothing
     there.
 

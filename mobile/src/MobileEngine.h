@@ -1081,6 +1081,10 @@ public:
     // Reads pota.app's My Hunter Log as copied (the clipboard, or text
     // given), adds its rows, and answers in a line what it read.
     Q_INVOKABLE QString pasteHunterLog(const QString& text = QString());
+    // Roadmap 297: the pasted Hunter Log as an ADIF file for Wavelog's
+    // ADIF Import › POTA (it adds each park to the QSO it matches there,
+    // ±15 min, the band and mode), through the share sheet.
+    Q_INVOKABLE bool shareHunterLogAdif();
     Q_INVOKABLE void forgetHunterLog();
     bool bandPlanLock() const;
     void setBandPlanLock(bool on);

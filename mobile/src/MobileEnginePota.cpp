@@ -9,6 +9,7 @@
 #include "MobileEngine.h"
 
 #include "QsoLog.h"
+#include "ShareText.h"
 
 #include "core/AppSettings.h"
 
@@ -592,6 +593,60 @@ QString MobileEngine::huntedParksStatus() const
     }
     line += QLatin1Char(' ') + tr("Your log and logbooks: %1 parks.").arg(m_wkLogParks);
     return line;
+}
+
+bool MobileEngine::shareHunterLogAdif()
+{
+    QFile file(hunterLogPath());
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        setLastError(tr("Paste pota.app's Hunter Log first."));
+        return false;
+    }
+    // pota.app's mode ("DATA (FT8)", "PHONE (SSB)", "CW") as ADIF's: the
+    // word in the brackets where there is one. FT4 is "DATA (MFSK)" there,
+    // ADIF's MFSK (submode FT4), which is what Wavelog's match reads.
+    const auto adifMode = [](const QString& m) {
+        const qsizetype open = m.indexOf(QLatin1Char('('));
+        const qsizetype close = m.indexOf(QLatin1Char(')'), open + 1);
+        return (open >= 0 && close > open ? m.mid(open + 1, close - open - 1) : m).trimmed().toUpper();
+    };
+    QString text = QStringLiteral("OksaSDR: pota.app's Hunter Log, for Wavelog's ADIF Import > POTA\n"
+                                  "<ADIF_VER:5>3.1.4 <PROGRAMID:7>OksaSDR <EOH>\n");
+    int rows = 0;
+    for (const QString& line : QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+        const QStringList f = line.split(QLatin1Char('\t'));
+        if (f.size() < 6) {
+            continue;
+        }
+        const QString date = QString(f.at(0)).remove(QLatin1Char('-'));
+        const QString time = QString(f.at(1)).remove(QLatin1Char(':')).rightJustified(4, QLatin1Char('0'));
+        text += QsoLog::adifRecord({{QStringLiteral("CALL"), f.at(2)},
+                                    {QStringLiteral("QSO_DATE"), date},
+                                    {QStringLiteral("TIME_ON"), time},
+                                    {QStringLiteral("BAND"), f.at(3)},
+                                    {QStringLiteral("MODE"), adifMode(f.at(4))},
+                                    {QStringLiteral("POTA_REF"), f.at(5)},
+                                    {QStringLiteral("SIG"), QStringLiteral("POTA")},
+                                    {QStringLiteral("SIG_INFO"), f.at(5)}})
+                + QLatin1Char('\n');
+        ++rows;
+    }
+    if (rows == 0) {
+        setLastError(tr("Paste pota.app's Hunter Log first."));
+        return false;
+    }
+    const QString dir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("share"));
+    QDir().mkpath(dir);
+    const QString path = QDir(dir).filePath(QStringLiteral("OksaSDR-pota-hunter-%1.adi")
+                                                .arg(QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd"))));
+    QFile out(path);
+    if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text) || out.write(text.toUtf8()) < 0) {
+        setLastError(tr("The file could not be prepared for sharing."));
+        return false;
+    }
+    out.close();
+    qCInfo(lcMobile) << "parks: Hunter Log shared as ADIF," << rows << "rows";
+    return shareFile(tr("POTA hunter log for Wavelog (ADIF)"), path, QStringLiteral("text/plain"));
 }
 
 }  // namespace AetherSDR::mobile
