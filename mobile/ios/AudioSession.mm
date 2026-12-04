@@ -230,7 +230,7 @@ void configureAudioSession()
         activate();
         if (wasPlaybackOnly && g_active && !g_playbackOnly && g_reactivated) {
             notifyHeld(false);
-                g_reactivated();
+            g_reactivated();
         }
     }
     static bool observing = false;
@@ -298,7 +298,7 @@ void configureAudioSession()
                         }
                         if (g_active && g_reactivated) {
                             notifyHeld(false);
-                g_reactivated();
+                            g_reactivated();
                         }
                     }
                 }];
@@ -318,7 +318,7 @@ void configureAudioSession()
                         activate();
                         if (g_active && g_reactivated) {
                             notifyHeld(false);
-                g_reactivated();
+                            g_reactivated();
                         }
                     }
                 }];
