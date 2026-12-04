@@ -76,6 +76,15 @@ public:
         }
     }
 
+    void refresh() override
+    {
+        if (!m_running) { return; }
+        if (m_flex) {
+            m_flex->stopListening();
+            m_flex->startListening();
+        }
+    }
+
     void stop() override
     {
         m_started = true; // A stopped source is terminal, even before start.

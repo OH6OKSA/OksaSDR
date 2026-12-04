@@ -681,6 +681,23 @@ void MobileWorkspace::splitBlock(const QString& orientation, const QString& bloc
     touch();
 }
 
+void MobileWorkspace::addClosedBlock(const QString& orientation, const QString& block)
+{
+    WorkspaceSurface* s = surface(orientation, false);
+    if (!s || block.isEmpty() || item(orientation, block)) {
+        return;
+    }
+    CanvasItem it;
+    it.id = itemId(orientation, block);
+    it.contentType = block;
+    it.rect = NormRect{0.35, 0.35, 0.3, 0.3};
+    it.closed = true;
+    it.z = static_cast<int>(s->items.size());
+    s->items.append(it);
+    qCInfo(lcMobile).noquote() << "layouts:" << block << "added (closed) to" << surfaceId(orientation);
+    touch();
+}
+
 void MobileWorkspace::showAndRestore(const QString& orientation, const QString& block)
 {
     CanvasItem* shown = item(orientation, block);

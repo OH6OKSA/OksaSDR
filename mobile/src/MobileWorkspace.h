@@ -108,6 +108,9 @@ public:
     // block itself takes its part's rect, the new ones its closed state,
     // stacked above the others. Not an editing step (no Undo).
     Q_INVOKABLE void splitBlock(const QString& orientation, const QString& block, const QVariantList& parts);
+    // A block newer than the arrangement (the VFO knob, roadmap 289) added
+    // closed, so + Add offers it; nothing if the block is there.
+    Q_INVOKABLE void addClosedBlock(const QString& orientation, const QString& block);
     // Written now when changed (the app leaving the front, an App setup
     // being saved).
     Q_INVOKABLE void flush();

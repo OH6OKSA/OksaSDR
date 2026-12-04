@@ -30,7 +30,14 @@ Item {
     readonly property real header: Math.round(headerFont * 1.25)
     // The scale labels sit in a band just under the header.
     readonly property real arcTop: header + fontPx * 1.5 + 3
-    readonly property real halfAngle: 66 * Math.PI / 180
+    // 66° each side; a face higher than its width holds (roadmap 291: the
+    // meter grown into a row of two slice chips) swings less, down to 40°,
+    // so its arc and needle grow into the height.
+    readonly property real halfAngle: {
+        const s = (width / 2 - fontPx) / (height - 3 - arcTop + 4 + fontPx * 0.8)
+        const deg = Math.asin(Math.max(0, Math.min(1, s))) * 180 / Math.PI
+        return Math.max(40, Math.min(66, deg)) * Math.PI / 180
+    }
     // Width that holds the arc and its labels at this height, and the
     // header (name + a value like "-102 dBm"): no empty sides.
     readonly property real fitWidth: {
@@ -38,7 +45,7 @@ Item {
         const f = Math.max(7, Math.round(8.5 * u))
         const hf = Math.max(10, Math.round(12 * u))
         const r = Math.max(10, height - 3 - (Math.round(hf * 1.25) + f * 1.5 + 3))
-        const arc = 2 * ((r + 4 + f * 0.8) * Math.sin(halfAngle) + f * 1.0)
+        const arc = 2 * ((r + 4 + f * 0.8) * Math.sin(66 * Math.PI / 180) + f * 1.0)
         return Math.ceil(Math.max(arc, hf * 8.5))
     }
 
@@ -130,6 +137,10 @@ Item {
             ctx.textBaseline = "middle"
             // Outer ticks and labels above the arc.
             ctx.font = "bold " + fontPx + "px sans-serif"
+            // Roadmap 291: on a narrow face (a phone's 80 px meter) a label
+            // that would touch the one before it is left out; its tick
+            // stays, so the scale keeps every step and stays readable.
+            let lastBox = null
             for (const m of gauge.marks) {
                 const a = angleOf(m[0]), c = Math.cos(a), s = Math.sin(a)
                 const col = m[2] ? gauge.redInk : gauge.ink
@@ -139,8 +150,15 @@ Item {
                 ctx.moveTo(cx + c * radius, cy + s * radius)
                 ctx.lineTo(cx + c * (radius + 4), cy + s * (radius + 4))
                 ctx.stroke()
+                const lx = cx + c * (radius + 4 + fontPx * 0.8)
+                const ly = cy + s * (radius + 4 + fontPx * 0.8)
+                const half = ctx.measureText(m[1]).width / 2 + 1
+                const box = { x0: lx - half, x1: lx + half, y0: ly - fontPx / 2, y1: ly + fontPx / 2 }
+                if (lastBox && box.x0 < lastBox.x1 && box.y0 < lastBox.y1 && box.y1 > lastBox.y0)
+                    continue
+                lastBox = box
                 ctx.fillStyle = col
-                ctx.fillText(m[1], cx + c * (radius + 4 + fontPx * 0.8), cy + s * (radius + 4 + fontPx * 0.8))
+                ctx.fillText(m[1], lx, ly)
             }
             // Inner labels below the band.
             ctx.font = fontPx + "px sans-serif"
@@ -220,9 +238,10 @@ Item {
         if (kind === "S") return parts.slice(1).join(" ")
         return /^[A-Za-z]+$/.test(parts[0]) ? parts.slice(1).join(" ") : parts.join(" ")
     }
-    // Where "-91 dBm" does not fit beside the S unit: "-91" (not "… dBm").
-    readonly property string valueShort: kind === "S" ? valueText.replace(/\s*dBm$/, "")
-                                         : kind === "Fan" ? valueText.replace(/\s*RPM$/, "") : valueText
+    // Where "-91 dBm" does not fit beside the S unit: "-91" (not "… dBm");
+    // the same for every reading on a narrow face ("13.8" for "13.8 V",
+    // roadmap 291): the scale and the name tell the unit.
+    readonly property string valueShort: valueText.replace(/\s*[^\d\s.,:+-]+$/, "")
     TextMetrics {
         id: valueMetrics
         font.pixelSize: gauge.headerFont

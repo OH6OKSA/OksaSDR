@@ -33,6 +33,10 @@ public:
     [[nodiscard]] virtual QStringList enabledSources() const = 0;
     virtual void start() = 0;
     virtual void stop() = 0;
+    // Listen anew on a running source: a socket the system took away while
+    // the app was in the background (iOS) hears nothing more, and no radio
+    // would come back to the list.
+    virtual void refresh() {}
 
 signals:
     void radioChanged(const AetherSDR::DiscoveredRadio& radio);

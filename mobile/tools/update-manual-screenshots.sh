@@ -46,7 +46,7 @@ tabs=(dsp audio tx essb cw view spots profiles memory log digi freedv rtty)
 # overview. The modes run's segments (one per mode) run only when wanted.
 ipad_shots=(overview infopanel slicerow spectrum filter agc antenna mode frequency step volume split
             network setup tnf noslice tx-meters meter)
-phone_shots=(phone-portrait phone-menu memory-edit log-page ft8-hound big-buttons big-buttons-log park-spots)
+phone_shots=(phone-portrait phone-menu memory-edit log-page ft8-hound big-buttons big-buttons-log big-buttons-knob park-spots)
 for t in "${tabs[@]}"; do phone_shots+=("tab-$t"); done
 modes_shots=(mode-usb mode-cw mode-am mode-fm fm-tx tx-lock mode-rtty rtty-panel tab-rtty digi-operating mode-psk)
 amp_shots=(tab-amp amp-controls amp-confirm amp-tune setup-amp setup-txband setup-rx setup-usb meter-amp)
@@ -290,6 +290,12 @@ if want "${phone_shots[@]}"; then
                 printf 'tapname bigLog\nwait 800\nkeys W1AW\nwait 2500\nshot big-buttons-log\ntapname bigLogCancel\nwait 800\n'
             fi
             printf 'holdname bigExit\nwait 1200\n'
+        fi
+        # Big buttons tuned with the VFO knob (roadmap 289): chosen on the
+        # View tab as the user does, then − and + chosen again.
+        if want big-buttons-knob; then
+            printf 'drawer View\nshowname bigTuneKnob\ntapname bigTuneKnob\ntapname bigButtonsOpen\nwait 1500\nshot big-buttons-knob\n'
+            printf 'holdname bigExit\nwait 1200\ndrawer View\nshowname bigTunePlusMinus\ntapname bigTunePlusMinus\nwait 300\n'
         fi
         # Setup › Spots (roadmap 131: from the View tab, by its Spot
         # sources… button) › Park spots: POTA and WWFF on (off as the app
@@ -626,6 +632,7 @@ jpg theme-light "" 1100x
 jpg phone-portrait
 jpg big-buttons "" 330x
 jpg big-buttons-log "" 330x
+jpg big-buttons-knob "" 330x
 jpg phone-landscape
 jpg phone-landscape-bs
 if [ -f "$TMP/overview.png" ]; then

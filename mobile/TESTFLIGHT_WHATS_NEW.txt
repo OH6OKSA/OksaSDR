@@ -9,13 +9,13 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- Receive should come back by itself after Siri, dictation, a call or another app's sound ends while OksaSDR is in the background, so the radio is not dropped (it stayed silent on an iPad with build 230).
-- The amplifier's state colour on a meter's Amp name now works with a KPA500, KPA1500 and Power Genius XL too; build 230 coloured only an RF2K-S's (thanks Sergio LU7YS).
-- QO-100 and transverters: Keep TX on the TX slice (Setup › FTx), and a slice can follow another at a fixed offset (hold a slice chip). Connecting… now opens under the radio you tapped.
-- Ulanzi Dial on iPad and iPhone: the three top keys now work while OksaSDR is on the screen (step down, MOX, step up by default; learn others in Radio Setup › MIDI).
-- The Tuner meters show the tuner's state in colour too (a Tuner Genius XL, a KAT500, and now a KPA1500's or RF2K-S's own ATU on a new Tuner SWR meter): red in line, green Standby, blue Bypass, orange a fault. Tap the name for its modes. The amplifier popup has one row fewer.
+- Analog meters on phones too: the slice row keeps the meters' size, a second slice goes under the first in lower buttons, the third and fourth beside them (idea: Ian VK1HF).
+- Big buttons with a VFO knob: Controls › View › Tune with: VFO knob; one finger, a step a click (idea: Peter W2JV). On iPad and Mac also an own layout's block (+ Add).
+- iPhone / iPad at home: after OksaSDR was in the background, the radio could drop off On this network and not come back, and a SmartLink connection from home then showed spots but no signals. The app now looks for the radio again when it comes back to the front (thanks, Peter W2JV).
+- iPhone / iPad: in the background, the radio's sound no longer comes back in the middle of another app's recording (dictation): it returns when iOS says the other app is done, or when you open OksaSDR.
 
-RECENT (builds 94–230)
+RECENT (builds 94–233)
+- 233: QO-100 (Keep TX on the TX slice, a slice that follows another); amplifier and tuner states on the meters for every device; Ulanzi Dial top keys on iPad; Connecting… under the radio you tapped.
 - 230: iPhone and iPad find the radio on their own network; amplifier state on the meters; FT8 bearing; Wavelog station list; better contrast; Connect page links.
 
 PLEASE TRY
@@ -28,10 +28,10 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: with receive playing and OksaSDR in the background, use Siri or dictation, then wait: the sound should come back by itself.
-- New: with a KPA500, KPA1500 or PGXL, put Amp Power on a meter: its name should be green in Standby and red in Operate.
-- New: with a tuner (TGXL, KAT500, or a KPA1500's ATU), put Tuner SWR on a meter and tap its name: Bypass should turn it blue.
-- New: with a Ulanzi Dial on an iPad, receive playing, press ⏮ and ⏭: the frequency should step.
+- New: on a phone, choose Analog for both meters and open a second slice: the meters should keep their size, the new slice under the first.
+- New: Controls > View > Tune with: VFO knob, then Big buttons: turn the knob, a step a click.
+- New: at home, leave OksaSDR in the background for a few minutes, then open it: the radio should be under On this network again.
+- New: with OksaSDR in the background, dictate in another app: the radio's sound should not come back until you are done.
 
 REPORTING A PROBLEM
 Right after it happens, open Log in the top row and tap Send to the developer: a mail to oh6oksa@gmail.com opens with the log attached. Add your radio model and what you were doing. Screenshots or a screen recording help a lot.

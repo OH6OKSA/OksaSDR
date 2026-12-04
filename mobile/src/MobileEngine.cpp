@@ -1473,6 +1473,19 @@ MobileEngine::MobileEngine(QObject* parent)
         }
         update3DGuard();
         qCInfo(lcMobile) << "app state:" << state;
+        // Roadmap 292 (Peter W2JV, build 233): back from the background the
+        // discovery socket iOS took away heard nothing more; the radio left
+        // On this network for good and the app went over SmartLink, which
+        // from the same home network brought no spectrum. Listen anew.
+        if (state == Qt::ApplicationSuspended || state == Qt::ApplicationHidden) {
+            m_discoveryAway = true;
+        } else if (state == Qt::ApplicationActive && m_discoveryAway) {
+            m_discoveryAway = false;
+            if (m_discovery) {
+                qCInfo(lcMobile) << "discovery: listening again (back from the background)";
+                m_discovery->refresh();
+            }
+        }
         if (state == Qt::ApplicationActive && m_rxRetryTimer.isActive()) {
             retryReceiveOpen("the app came to the front");
         }
@@ -12568,6 +12581,24 @@ void MobileEngine::setBigButtons(bool on)
     }
     m_bigButtons = on;
     qCInfo(lcMobile) << "Big buttons" << (on ? "on" : "off");
+    emit bigButtonsChanged();
+}
+
+// Roadmap 289 (Peter W2JV): Big buttons with a VFO knob in place of − and +,
+// stored on this device.
+bool MobileEngine::bigKnob() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileBigKnob")).toString() == QLatin1String("1");
+}
+
+void MobileEngine::setBigKnob(bool on)
+{
+    if (on == bigKnob()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileBigKnob"), on ? QStringLiteral("1") : QStringLiteral("0"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "Big buttons tune with" << (on ? "the VFO knob" : "- and +");
     emit bigButtonsChanged();
 }
 

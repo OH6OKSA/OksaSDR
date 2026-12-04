@@ -24,7 +24,8 @@ Page {
         display: qsTr("Display"), steps: qsTr("Steps"),
         controls: qsTr("Controls"), macros: qsTr("Macros"), ptt: qsTr("PTT"),
         zoom: qsTr("Zoom − +"), tune: qsTr("TUNE, ATU, MEM"), band: qsTr("Band button"), bs: qsTr("B/S"), addslice: qsTr("+ Slice"), addpan: qsTr("+ Pan"),
-        infoicons: qsTr("Slice and icons"), infoflags: qsTr("SPLIT and DSP")
+        infoicons: qsTr("Slice and icons"), infoflags: qsTr("SPLIT and DSP"),
+        knob: qsTr("VFO knob")
     })
     readonly property var closedBlocks: {
         const out = []
@@ -546,7 +547,7 @@ Page {
         // Each orientation is a surface of its own: build 197's slice row
         // is split there too when first shown, and 268's buttons too.
         Qt.callLater(migrateSlices)
-        Qt.callLater(migratePanButtons); Qt.callLater(migrateInfo)
+        Qt.callLater(migratePanButtons); Qt.callLater(migrateInfo); Qt.callLater(migrateKnob)
     }
     Connections {
         target: page.ws
@@ -637,6 +638,8 @@ Page {
         add("bs", at.bs || null)
         add("addslice", at.slice || null)
         add("addpan", at.pan || null)
+        // Roadmap 289: a VFO knob, not on Classic: offered under + Add.
+        add("knob", null)
         return list
     }
 
@@ -1066,6 +1069,19 @@ Page {
                 anchors.fill: parent
             }
         }
+        // Roadmap 289: a VFO knob as a block of its own, a step a click.
+        CanvasBlock {
+            id: blockKnob
+            block: "knob"
+            canvas: canvasArea
+            title: page.blockTitles.knob
+            minW: 80
+            minH: 80
+            VfoKnob {
+                anchors.fill: parent
+                anchors.margins: 4
+            }
+        }
         CanvasBlock {
             id: blockMeter1
             block: "meter1"
@@ -1284,7 +1300,7 @@ Page {
             sliceProbe.active = false
         }
     }
-    onCanvasOnChanged: { Qt.callLater(migrateSlices); Qt.callLater(migratePanButtons); Qt.callLater(migrateInfo); Qt.callLater(applyTuneRows, false) }
+    onCanvasOnChanged: { Qt.callLater(migrateSlices); Qt.callLater(migratePanButtons); Qt.callLater(migrateInfo); Qt.callLater(migrateKnob); Qt.callLater(applyTuneRows, false) }
     // B/S in an own layout (268), as on Classic: the Bands and Steps blocks
     // hidden, their room given to the blocks beside them (the display
     // grows), and back where they were at the next press. Only a press
@@ -1313,7 +1329,7 @@ Page {
     }
     Connections {
         target: page.ws
-        function onChanged() { Qt.callLater(page.migrateSlices); Qt.callLater(page.migratePanButtons); Qt.callLater(page.migrateInfo) }
+        function onChanged() { Qt.callLater(page.migrateSlices); Qt.callLater(page.migratePanButtons); Qt.callLater(page.migrateInfo); Qt.callLater(page.migrateKnob) }
     }
     // ── Layouts made before build 228: the display's buttons (268) ─────
     // Their − + Band and + Slice / + Pan were on the waterfall's corners;
@@ -1364,6 +1380,12 @@ Page {
             })
         }
         page.ws.splitBlock(page.orientation, "info", parts)
+    }
+    // Roadmap 289: an arrangement older than the VFO knob gets it closed,
+    // so + Add offers it.
+    function migrateKnob() {
+        if (!canvasOn || canvasArea.itemFor("knob")) return
+        page.ws.addClosedBlock(page.orientation, "knob")
     }
     function migratePanButtons() {
         if (!canvasOn || canvasArea.width <= 0 || canvasArea.height <= 0) return

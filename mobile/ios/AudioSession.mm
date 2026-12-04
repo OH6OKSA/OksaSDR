@@ -229,14 +229,33 @@ void configureAudioSession()
                 usingBlock:^(NSNotification* note) {
                     const auto type = static_cast<AVAudioSessionInterruptionType>(
                         [note.userInfo[AVAudioSessionInterruptionTypeKey] unsignedIntegerValue]);
-                    qCInfo(lcAudioSession) << "interruption"
-                                           << (type == AVAudioSessionInterruptionTypeBegan ? "began" : "ended");
+                    const bool front = UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
                     if (type == AVAudioSessionInterruptionTypeBegan) {
+                        // Roadmap 290: why, as iOS says it (0 another app or
+                        // a call, 2 the built-in microphone muted, 4 the
+                        // route gone), for a log that tells them apart.
+                        const NSInteger reason = [note.userInfo[AVAudioSessionInterruptionReasonKey] integerValue];
+                        qCInfo(lcAudioSession) << "interruption began, reason" << static_cast<qlonglong>(reason)
+                                               << (front ? "(app in front)" : "(app in the background)");
                         g_active = false;
                     } else if (type == AVAudioSessionInterruptionTypeEnded) {
                         const NSUInteger options =
                             [note.userInfo[AVAudioSessionInterruptionOptionKey] unsignedIntegerValue];
                         const bool resume = (options & AVAudioSessionInterruptionOptionShouldResume) != 0;
+                        qCInfo(lcAudioSession) << "interruption ended: iOS says resume" << resume
+                                               << (front ? "(app in front)" : "(app in the background)");
+                        // Roadmap 290 (the user's iPad, build 233): the end of
+                        // another app's turn is not always the end of its
+                        // recording. Without iOS's word to resume, taking
+                        // play-and-record back at once put the radio's sound
+                        // in the middle of the user's dictation. So in the
+                        // background the session comes back only when iOS
+                        // says resume; otherwise receive waits for the app to
+                        // be opened (DidBecomeActive below takes it then).
+                        if (!resume && !front) {
+                            qCInfo(lcAudioSession) << "left silent: iOS did not say resume (another app may still be recording); back when the app is opened";
+                            return;
+                        }
                         activate();
                         // In the background that is refused (roadmap 215):
                         // playing alone is taken instead, when iOS says to
