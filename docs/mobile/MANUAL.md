@@ -1797,7 +1797,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   or type any) and **Tone**: *CTCSS* on transmit with its tone. The radio
   transmits on the shifted frequency and sends the tone; receive stays on
   the frequency shown. Then the ATU's state and the tune power (TUNE, ATU
-  and MEM themselves are on the info panel since build 228), RF power, **Digital max** (the
+  and MEM themselves are on the info panel since build 228), **ATU
+  pre-tune** (below), RF power, **Digital max** (the
   highest RF power in the digital modes: below), speech processor (PROC
   NOR/DX/DX+), **VOX** (on/off, level and delay) in voice modes with either
   microphone, and **DEXP** (the downward expander, on/off and level) with the
@@ -1875,6 +1876,24 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   modes (*RF power back to 100 W.*), unless you changed it meanwhile. A
   power raised above the limit in a digital mode comes back down. The limit
   is this app's: another program transmitting on the radio does not see it.
+- **ATU pre-tune** (on the TX tab under the tune power, with a radio that
+  has an ATU; since build 235, upstream's *Pre-tune ATU Bands*; the user's
+  idea): fills the tuner's memories for whole bands, so later it has the
+  match at once when you change band or move on it. Choose the bands (the
+  one you are on is chosen; each button shows its points, from the band
+  plan in IARU R1 segments: 9 kHz on 160-60 m, 25 kHz on 40 and 30 m, 51
+  kHz on 20 and 17 m, 75 kHz on 15-10 m, 101 kHz on 6 m) and how:
+  **Ask at each point** (the default: at each point the slice waits on
+  the frequency; look that it is clear, then **Tune**) or **Automatic**
+  (all points one after the other). **Start** tunes the transmit slice to
+  each point and starts the ATU's cycle, which transmits briefly at the
+  tune power (the TX tab's, per band on the radio), and waits for its
+  result (30 s at most). The line shows the band, the point and its
+  frequency and the last point's result; **Skip** passes a point, **Stop**
+  (and PTT) ends the run, and the frequency goes back to where it was;
+  the end says how many matched. MEM must be on (the run says so
+  otherwise), the transmit lock armed, and with Automatic over 20 W the
+  line warns. About 15 s a point: 20 m's 7 points about two minutes.
 - **eSSB** — this device's microphone processing: AetherSDR's client-side
   transmit chain (the desktop's Aetherial TX chain), run on the phone or
   tablet before the audio is sent, in voice modes with this device's

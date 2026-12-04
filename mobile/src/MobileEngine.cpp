@@ -1,4 +1,5 @@
 #include "MobileEngine.h"
+#include "gui/AtuPreTuneCenters.h"
 #include "MiniMqtt.h"
 #include "MobileWorkspace.h"
 
@@ -1211,6 +1212,7 @@ MobileEngine::MobileEngine(QObject* parent)
     setupOnlineLog();
     loadLastSlice();  // roadmap 242
     setupParkSpots();
+    setupPreTune();
     setupUpdateCheck();
     // The own layouts (roadmap 113), written now when the app leaves the front.
     m_workspace = new MobileWorkspace(this);
@@ -5479,6 +5481,10 @@ void MobileEngine::setAudioOnRadio(bool radio)
 
 void MobileEngine::setPtt(bool down, const QString& reason)
 {
+    // PTT ends an ATU pre-tune (roadmap 296).
+    if (down && m_ptIndex >= 0) {
+        preTuneStop();
+    }
     if (!down) {
         armHold(false);
         releasePtt(reason.isEmpty() ? QStringLiteral("operator release") : reason);
@@ -14018,6 +14024,45 @@ void MobileEngine::setBandPlan(const QString& name)
 QStringList MobileEngine::bandPlans() const
 {
     return m_bandPlan.availablePlans();
+}
+
+QVariantList MobileEngine::atuPreTuneBands() const
+{
+    // Upstream's table (AtuPreTuneDialog.cpp, #2624): a search window per
+    // band, the edges from the band plan's segments in it, and the IARU R1
+    // segment size.
+    struct BandSpec {
+        const char* name;
+        double lowMhz;
+        double highMhz;
+        int segmentKhz;
+    };
+    static constexpr BandSpec kBands[] = {
+        {"160m", 1.6, 2.1, 9},     {"80m", 3.3, 4.1, 9},      {"60m", 5.2, 5.5, 9},
+        {"40m", 6.9, 7.4, 25},     {"30m", 10.0, 10.2, 25},   {"20m", 13.9, 14.5, 51},
+        {"17m", 18.0, 18.3, 51},   {"15m", 20.9, 21.6, 75},   {"12m", 24.8, 25.1, 75},
+        {"10m", 27.9, 30.0, 75},   {"6m", 49.0, 54.5, 101},
+    };
+    QVariantList out;
+    for (const BandSpec& band : kBands) {
+        QVariantList points;
+        const double segMhz = band.segmentKhz / 1000.0;
+        for (const BandPlanManager::Region& r : m_bandPlan.contiguousRegionsForBand(band.lowMhz, band.highMhz)) {
+            // A channel narrower than a segment (60 m's): its middle.
+            if (r.highMhz - r.lowMhz < segMhz) {
+                points.append((r.lowMhz + r.highMhz) / 2.0);
+                continue;
+            }
+            for (double f : computeCenters(r.lowMhz, r.highMhz, band.segmentKhz)) {
+                points.append(f);
+            }
+        }
+        if (!points.isEmpty()) {
+            out.append(QVariantMap{{QStringLiteral("name"), QString::fromLatin1(band.name)},
+                                   {QStringLiteral("points"), points}});
+        }
+    }
+    return out;
 }
 
 QVector<BandPlanManager::Segment> MobileEngine::bandPlanSegments() const

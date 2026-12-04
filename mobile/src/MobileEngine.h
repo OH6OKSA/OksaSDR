@@ -1058,6 +1058,21 @@ public:
     QStringList bandPlans() const;
     // The active plan's segments (empty when off), for the spectrum.
     QVector<BandPlanManager::Segment> bandPlanSegments() const;
+    // ATU band pre-tune (roadmap 296, upstream's Tools › Pre-tune ATU
+    // Bands): each HF / 6 m band of the band plan in IARU R1 segments, the
+    // points where the tuner is to find a match: [{name, points: [MHz…]}].
+    Q_INVOKABLE QVariantList atuPreTuneBands() const;
+    // The run (roadmap 296; the TX tab's ATU pre-tune): the transmit slice
+    // stepped through the chosen bands' points; at each the ATU's tune
+    // cycle, its result awaited (30 s at most); Ask at each point waits for
+    // preTuneTune() first. Start answers why not, empty once started. Stop,
+    // PTT and a lost connection end it; the frequency is put back.
+    Q_PROPERTY(QVariantMap preTune READ preTune NOTIFY preTuneChanged)
+    QVariantMap preTune() const;
+    Q_INVOKABLE QString preTuneStart(const QStringList& bands, bool askFirst);
+    Q_INVOKABLE void preTuneTune();
+    Q_INVOKABLE void preTuneSkip();
+    Q_INVOKABLE void preTuneStop();
     // Roadmap 274: whether this station has hunted the park (POTA / WWFF
     // reference); the park an activator on the lists is in, empty if none.
     bool parkHunted(const QString& ref) const;
@@ -2684,6 +2699,7 @@ signals:
     void potaSpotChanged();
     void parkSpotsChanged();
     void huntedParksChanged();
+    void preTuneChanged();
     void updateChanged();
     void profilesChanged();
     void appSetupsChanged();
@@ -2973,6 +2989,29 @@ private:
     TxController::Input m_pttInput;
     TxController::Input m_tuneInput;
     TxController::Input m_atuInput;
+    // ATU band pre-tune (roadmap 296).
+    struct PreTunePoint {
+        QString band;
+        double mhz{0.0};
+    };
+    QList<PreTunePoint> m_ptPoints;
+    int m_ptIndex{-1};          // -1: not running
+    bool m_ptAsk{true};
+    bool m_ptWaiting{false};    // Ask at each point: waiting for Tune
+    bool m_ptTuning{false};     // the ATU's cycle runs for this point
+    bool m_ptSeenBusy{false};   // the cycle was seen in progress
+    int m_ptOk{0};
+    int m_ptFailed{0};
+    int m_ptSkipped{0};
+    QString m_ptLast;           // the last point's result, or the summary
+    double m_ptStartMhz{0.0};
+    QPointer<SliceModel> m_ptSlice;
+    QTimer m_ptTimer;
+    void setupPreTune();
+    void preTuneNext();
+    void preTuneBegin();
+    void preTuneResult(const QString& result, int kind);  // kind: 1 ok, 0 failed, -1 skipped
+    void preTuneFinish(const QString& why);
     TxController::Input m_cwKeyInput;
     TxController::Input m_cwxInput;
     bool m_cwxLiveInDecoder{false};

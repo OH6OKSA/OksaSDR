@@ -46,6 +46,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineOnlineLog.cpp
     src/MobileEngineQrzLog.cpp
     src/MobileEnginePota.cpp
+    src/MobileEngineAtuPreTune.cpp
     src/MobileEngineUpdate.cpp
     src/MobileWorkspace.cpp
     src/MobileWorkspace.h
@@ -237,6 +238,7 @@ qt_add_qml_module(aether-mobile
         qml/ModeBlock.qml
         qml/InfoBlock.qml
         qml/TuneGroup.qml
+        qml/AtuPreTunePanel.qml
         qml/AmpStateChip.qml
         qml/TunerStateChip.qml
         qml/VfoKnob.qml
