@@ -3,17 +3,21 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import AetherMobile
 
-// A newer Android beta is on GitHub (roadmap 111): offered once per beta, a
-// few seconds after it is found, never while transmitting. Download opens the
-// APK in the browser; Android's installer installs it over this one and the
-// settings stay. Later: not offered again until the next beta (Setup › App › New
-// versions still has Download).
+// A newer beta is on GitHub (roadmap 111; Linux's AppImage since roadmap
+// 280): offered once per beta, a few seconds after it is found, never while
+// transmitting. Download opens the APK (the AppImage) in the browser;
+// Android's installer installs it over this one, a new AppImage starts in
+// its place; the settings stay. Later: not offered again until the next beta
+// (Setup › App › New versions still has Download).
 Dialog {
     id: offer
     objectName: "updateOffer"
+    // Android's APK or Linux's AppImage (roadmap 280).
+    readonly property bool linux: Qt.platform.os === "linux"
+    readonly property string platform: linux ? "Linux" : "Android"
     // Named on its item: Accessible on a Popup itself is refused ("must be
     // attached to an object deriving from Item").
-    Component.onCompleted: contentItem.parent.Accessible.name = Qt.binding(() => Engine.updateSameBeta ? qsTr("A newer build of Android beta %1").arg(Engine.updateBeta) : qsTr("Android beta %1 is out").arg(Engine.updateBeta))
+    Component.onCompleted: contentItem.parent.Accessible.name = Qt.binding(() => Engine.updateSameBeta ? qsTr("A newer build of %1 beta %2").arg(offer.platform).arg(Engine.updateBeta) : qsTr("%1 beta %2 is out").arg(offer.platform).arg(Engine.updateBeta))
     parent: Overlay.overlay
     anchors.centerIn: parent
     width: Math.min(440, parent ? parent.width - 24 : 400)
@@ -31,8 +35,8 @@ Dialog {
         spacing: Theme.spacing
         Label {
             Layout.fillWidth: true
-            text: Engine.updateSameBeta ? qsTr("A newer build of Android beta %1").arg(Engine.updateBeta)
-                                        : qsTr("Android beta %1 is out").arg(Engine.updateBeta)
+            text: Engine.updateSameBeta ? qsTr("A newer build of %1 beta %2").arg(offer.platform).arg(Engine.updateBeta)
+                                        : qsTr("%1 beta %2 is out").arg(offer.platform).arg(Engine.updateBeta)
             Accessible.role: Accessible.Heading
             color: Theme.text
             font.pixelSize: Theme.px(20)
@@ -42,7 +46,10 @@ Dialog {
         Label {
             Layout.fillWidth: true
             // Roadmap 133: a preview's APK has the coming release's number.
-            text: Engine.updateSameBeta
+            // Linux: the AppImage is a file to start, not to install.
+            text: offer.linux
+                  ? qsTr("This is beta %1. Download the new AppImage, make it executable (chmod +x, or the file manager's Properties › Permissions) and start it in place of this one; your settings stay.").arg(Engine.ownBeta)
+                  : Engine.updateSameBeta
                   ? qsTr("This is an earlier build of beta %1 (a preview). Download the released APK and open it: Android installs it over this one, and your settings stay.").arg(Engine.ownBeta)
                   : qsTr("This is beta %1. Download the new APK and open it: Android installs it over this one, and your settings stay.").arg(Engine.ownBeta)
             color: Theme.textDim

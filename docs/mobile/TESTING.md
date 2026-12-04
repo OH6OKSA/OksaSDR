@@ -131,6 +131,9 @@ the same release page as the Android APK:
 3. Start it with a double-click, or `./OksaSDR-*.AppImage` in a terminal.
 4. Connect as on the other devices: the radio's address on your network,
    SmartLink, or your VPN.
+5. From build 235 the app tells when a newer beta is out (*Linux beta N
+   is out*, **Download**); **Setup › App → New versions** turns the check
+   off.
 
 It runs on Ubuntu 22.04, Linux Mint 21 and newer (glibc 2.35 or later).
 The SmartLink sign-in and other secrets go to the desktop's Secret

@@ -3693,6 +3693,9 @@ too (*A newer build of Android beta N*): a preview's APK has the coming
 release's number, and the released one is the newer build. **Setup › App
 → New versions** shows the last check and *Download beta N*, and turns the
 check off (GitHub then sees nothing from the app). On the iPhone, iPad and Mac TestFlight updates the app.
+The Linux AppImage asks the same since build 235 (*Linux beta N is out*):
+**Download** gets the new AppImage, which you make executable and start
+in place of the old one (your settings stay).
 Android 9 or newer, 64-bit ARM (practically every phone and tablet from the
 last years). The Android itself must be 64-bit: some tablets with a 64-bit
 processor run a 32-bit Android (e.g. the Galaxy Tab A 10.1 of 2019, SM-T510),

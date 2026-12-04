@@ -133,8 +133,9 @@ these services:
   asks for is kept only in this device's secure store (iOS Keychain,
   Android Keystore, the desktop's keyring on Linux) once the device has
   accepted it.
-- **GitHub, for new versions** (the Android app from GitHub only), unless
-  turned off in Controls › View › New versions: at start and about once a
+- **GitHub, for new versions** (the Android app from GitHub and, since
+  build 235, the Linux AppImage), unless turned off in Setup › App › New
+  versions: at start and about once a
   day the app reads the latest release from GitHub's public API, to offer a
   newer beta. GitHub sees your device's address and the name "OksaSDR",
   nothing else. Download opens the release in your browser. The iPhone,

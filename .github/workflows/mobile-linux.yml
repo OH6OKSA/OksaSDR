@@ -204,6 +204,7 @@ jobs:
             -DAETHER_MOBILE=ON \
             -DREQUIRE_KEYCHAIN=ON \
             -DAETHER_MOBILE_BUILD_NUMBER="$shown" \
+            -DAETHER_MOBILE_UPDATE_CHECK=ON \
             -DCMAKE_PREFIX_PATH="$QT_ROOT" 2>&1 | tee configure.log
           grep -q "OksaSDR: secrets in the Secret Service" configure.log \
             || { echo "ERROR: built without qtkeychain: the secrets would go to a file"; exit 1; }
