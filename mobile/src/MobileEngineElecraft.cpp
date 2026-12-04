@@ -436,7 +436,11 @@ void MobileEngine::updateKpa500TxBand()
     }
     m_kpa500TxBand = band;
     m_kpa500TxTransmitting = transmitting;
-    m_kpa500->setTxContext(band, QStringLiteral("frequency"), transmitting);
+    // Upstream #7615 (roadmap 301): this client's keying and the radio's
+    // (another client's) apart; either blocks the amplifier's commands.
+    const RadioModel& model = m_session.radioModel();
+    const bool ours = transmitting && model.txClientHandle() == model.ourClientHandle();
+    m_kpa500->setTxContext(band, QStringLiteral("frequency"), ours, transmitting);
 }
 
 void MobileEngine::setKpa500Address(const QString& hostPort)
@@ -494,6 +498,11 @@ bool MobileEngine::kpa500CommandAllowed(const char* what, bool whileTransmitting
         why = tr("Not while transmitting: the amplifier must not switch with RF on it.");
     } else if (!m_kpa500Pending.isEmpty() || !m_kat500Tune.isEmpty()) {
         why = tr("Still waiting for the amplifier.");
+    } else if (!whileTransmitting && !m_kpa500->controlAvailable()) {
+        // Upstream #7615 (roadmap 301): the connection's own gate (a power
+        // check or maintenance running, no power reading yet); without
+        // this line its setOperate() would drop the command unsaid.
+        why = tr("The amplifier is busy (a power check or maintenance), or has not reported its power yet.");
     }
     if (why.isEmpty()) {
         return true;

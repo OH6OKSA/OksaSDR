@@ -2122,7 +2122,15 @@ void AudioEngine::drainRxAudio(qsizetype freeBytes)
                 }
             }
         } else {
-            m_rxBufferUnderrunCount.fetch_add(1);
+            // Upstream #7698 (OksaSDR roadmap 300): an underrun only when
+            // the system's sink has run dry too. With audio still queued
+            // there (about 110 ms) the empty ring is no starvation, and
+            // every 10 ms tick of it counted one: dozens of false
+            // underruns a second on a healthy link.
+            const qsizetype sinkQueued = m_audioSink ? m_audioSink->bufferSize() - freeBytes : 0;
+            if (sinkQueued <= 0) {
+                m_rxBufferUnderrunCount.fetch_add(1);
+            }
         }
         if (flexPresentationDelayMs > 0) {
             m_rxPresentationPrebuffering.store(true,

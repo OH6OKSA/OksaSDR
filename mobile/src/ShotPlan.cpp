@@ -10,6 +10,7 @@
 #include <QGuiApplication>
 #include <QDir>
 #include <QFile>
+#include <QUrl>
 #include <QFont>
 #include <QHash>
 #include <QPair>
@@ -1078,6 +1079,11 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             qInfo().noquote() << "shot-plan: clipboardfile: cannot read" << arg;
         }
         *delayMs = 100;
+    } else if (command == QLatin1String("huntedcsv")) {
+        // huntedcsv PATH: Import Hunted Parks with this file, as if picked
+        // (roadmap 305; the system's file picker cannot be driven here).
+        qInfo().noquote() << "shot-plan: huntedcsv:" << m_engine.importHuntedParks(QUrl::fromLocalFile(arg));
+        *delayMs = 500;
     } else if (command == QLatin1String("radiostatus")) {
         // A radio status line for a device the test radio lacks (a PGXL).
         m_engine.injectRadioStatus(args.join(QLatin1Char(' ')));

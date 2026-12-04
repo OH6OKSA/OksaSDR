@@ -29,7 +29,7 @@ namespace AetherSDR::mobile {
 namespace {
 // The purposes, by the number Java carries back.
 const QStringList kPurposes = {QStringLiteral("adifImport"), QStringLiteral("sharedAdif"), QStringLiteral("appSetup"),
-                               QStringLiteral("midiImport")};
+                               QStringLiteral("midiImport"), QStringLiteral("huntedParks")};
 
 #ifdef Q_OS_ANDROID
 QPointer<MobileEngine> s_pickerEngine;

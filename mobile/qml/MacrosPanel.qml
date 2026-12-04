@@ -63,6 +63,46 @@ Popup {
         border.width: 1
     }
     readonly property int columns: width >= 700 ? 6 : width > 520 ? 4 : 3
+    // Roadmap 304 (Tyler K0OTC: a memory went out at 30 WPM unseen): the CW
+    // speed beside the memories, − and + a WPM a tap (held, repeating).
+    // speedInHeader: in the title row (X) or a row of its own (Z).
+    readonly property bool speedInHeader: true
+    component CwSpeed: RowLayout {
+        spacing: 4
+        AppButton {
+            objectName: "macrosCwSlower"
+            text: "−"
+            focusPolicy: Qt.NoFocus
+            enabled: Engine.cwSpeed > 5
+            Accessible.name: qsTr("CW slower")
+            Layout.preferredWidth: Theme.touchTarget
+            Layout.preferredHeight: Theme.touchTarget
+            autoRepeat: true
+            onClicked: Engine.cwSpeed = Engine.cwSpeed - 1
+        }
+        Label {
+            objectName: "macrosCwSpeed"
+            text: qsTr("%1 WPM").arg(Engine.cwSpeed)
+            color: Theme.text
+            font.pixelSize: 15
+            font.bold: true
+            horizontalAlignment: Text.AlignHCenter
+            Accessible.name: qsTr("CW speed %1 words a minute").arg(Engine.cwSpeed)
+            Layout.preferredWidth: wpmMetrics.advanceWidth + 4
+            TextMetrics { id: wpmMetrics; font.pixelSize: 15; font.bold: true; text: qsTr("%1 WPM").arg(60) }
+        }
+        AppButton {
+            objectName: "macrosCwFaster"
+            text: "+"
+            focusPolicy: Qt.NoFocus
+            enabled: Engine.cwSpeed < 60
+            Accessible.name: qsTr("CW faster")
+            Layout.preferredWidth: Theme.touchTarget
+            Layout.preferredHeight: Theme.touchTarget
+            autoRepeat: true
+            onClicked: Engine.cwSpeed = Engine.cwSpeed + 1
+        }
+    }
 
     // Above the PTT row, placed again as the page or the panel resizes.
     function place() {
@@ -102,7 +142,7 @@ Popup {
                 text: macros.repeating && Engine.macroRepeatDueAt > 0
                         ? qsTr("%1 again in %2 s").arg(Engine.macroRepeatSlot).arg(macros.repeatIn)
                     : macros.repeating ? qsTr("Sending %1, repeats").arg(Engine.macroRepeatSlot)
-                    : macros.kind === "cw" ? qsTr("CW memories")
+                    : macros.kind === "cw" ? (macros.speedInHeader && macros.width < 520 ? qsTr("CW") : qsTr("CW memories"))
                     : macros.kind === "text" ? qsTr("Digi macros")
                     : Engine.dvkState === "playback" ? qsTr("Voice keyer: sending F%1").arg(Engine.dvkActiveId)
                     : Engine.dvkState === "recording" ? qsTr("Voice keyer: recording F%1").arg(Engine.dvkActiveId)
@@ -112,6 +152,9 @@ Popup {
                 font.pixelSize: 15
                 font.bold: true
                 elide: Text.ElideRight
+            }
+            CwSpeed {
+                visible: macros.kind === "cw" && macros.speedInHeader
             }
             AppButton {
                 objectName: "macrosStop"
@@ -131,6 +174,19 @@ Popup {
                 Layout.preferredHeight: Theme.touchTarget
                 onClicked: macros.close()
             }
+        }
+
+        RowLayout {
+            objectName: "macrosCwSpeedRow"
+            visible: macros.kind === "cw" && !macros.speedInHeader
+            Layout.fillWidth: true
+            Label {
+                text: qsTr("Speed")
+                color: Theme.text
+                font.pixelSize: 15
+            }
+            Item { Layout.fillWidth: true }
+            CwSpeed {}
         }
 
         // Repeat: the slot tapped next is sent again after each send, the
