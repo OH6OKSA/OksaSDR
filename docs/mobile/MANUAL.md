@@ -1472,6 +1472,11 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
   (a lightning crash does not lift it), falls quickly, and re-locks after a
   retune or zoom. **Range** is the height of the scale, in Auto too; with
   Auto off, **Reference** is the top. The trace is lightly averaged.
+- **Trace colour** (since build 235; asked by Larry Averbeck W9FLA) — the
+  2D trace's colour, its fill under it too: blue (the desktop's, the
+  default), cyan, green, yellow, orange, white or magenta, a tap on a
+  round swatch (the chosen one ringed). Hidden in 3D, where no trace is
+  drawn; Big buttons' spectrum with the knob takes it too.
 - **FFT smooth** and **De-comb** (the desktop's, for the 2D trace only, so
   hidden in 3D; both *Off* by default) — **FFT smooth** evens the trace
   across frequency: each point becomes the average of its neighbours up
@@ -1945,8 +1950,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   **Bands and steps** (shown or hidden, and *1 Hz – 1 kHz* or *STEP ×1 ×10
   ×100*), **Theme, text size, band plan…** (opens Setup › App: Theme,
   Text size, Zoom buttons, Band plan and its lock, Felt taps, Hints and on
-  Android New versions), 2D waterfall or 3D, waterfall levels, spectrum
-  range, FFT smooth and De-comb, 3D floor, smoothing and gain. The spots
+  Android and Linux New versions), 2D waterfall or 3D, waterfall levels,
+  spectrum range, trace colour, FFT smooth and De-comb, 3D floor,
+  smoothing and gain. The spots
   have a tab of their own since build 204 (below).
 - **Spots** (since build 204; on the View tab until then, the user: they
   took much of it) — which spots the display shows, and who hears you.

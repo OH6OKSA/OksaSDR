@@ -78,6 +78,9 @@ public:
     double traceBottomDbm() const { return m_traceBottom; }
     double noiseFloorDbm() const { return m_autoNoise; }
     double bandPlanHeight() const;
+    // The trace's colour: the operator's choice (View › Spectrum, roadmap
+    // 163), the desktop's blue by default.
+    QColor traceColour() const;
     double axisHeight() const { return std::clamp(height() * 0.03, 16.0, 22.0); }
     void setSpectrumFraction(double fraction);
     // CW autotune (a tap that misses a CW signal by a little): the

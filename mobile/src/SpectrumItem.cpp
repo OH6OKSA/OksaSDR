@@ -56,10 +56,14 @@ constexpr int kGridLines = 9;
 
 // The trace fill's gradient, the desktop's: the trace colour at the top,
 // darker and fainter toward the bottom (fill alpha 0.70).
-QColor fillTop() { return QColor(63, 182, 255, 140); }
-QColor fillBottom()
+QColor fillTop(QColor trace)
 {
-    QColor bottom = kTraceColor.darker(300);
+    trace.setAlpha(140);
+    return trace;
+}
+QColor fillBottom(const QColor& trace)
+{
+    QColor bottom = trace.darker(300);
     bottom.setAlpha(42);
     return bottom;
 }
@@ -257,6 +261,11 @@ namespace {
 // of the pan opens with its waterfall history (roadmap 294).
 QPointer<SpectrumItem> s_mainDisplay;
 } // namespace
+
+QColor SpectrumItem::traceColour() const
+{
+    return m_engine ? m_engine->traceColor() : kTraceColor;
+}
 
 void SpectrumItem::reportPixels()
 {
@@ -875,10 +884,11 @@ void SpectrumItem::drawTrace(QPainter* painter, qreal w, qreal specH) const
         fill.lineTo(0, specH);
         fill.closeSubpath();
         QLinearGradient gradient(0, 0, 0, specH);
-        gradient.setColorAt(0.0, fillTop());
-        gradient.setColorAt(1.0, fillBottom());
+        const QColor trace = traceColour();
+        gradient.setColorAt(0.0, fillTop(trace));
+        gradient.setColorAt(1.0, fillBottom(trace));
         painter->fillPath(fill, gradient);
-        painter->setPen(QPen(kTraceColor, kTraceWidth));
+        painter->setPen(QPen(trace, kTraceWidth));
         painter->drawPath(path);
     }
 
@@ -1153,8 +1163,15 @@ QSGNode* SpectrumItem::updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData*)
                 // Fill: a strip from the trace down to the bottom, each
                 // vertex in the gradient's colour at its height
                 // (premultiplied, as the material takes it).
-                const QColor top = fillTop();
-                const QColor bottom = fillBottom();
+                // The operator's trace colour (roadmap 163), the line's too.
+                const QColor trace = traceColour();
+                const QColor top = fillTop(trace);
+                const QColor bottom = fillBottom(trace);
+                auto* lineMaterial = static_cast<QSGFlatColorMaterial*>(node->line->material());
+                if (lineMaterial->color() != trace) {
+                    lineMaterial->setColor(trace);
+                    node->line->markDirty(QSGNode::DirtyMaterial);
+                }
                 const auto gradientAt = [&](qreal t, QSGGeometry::ColoredPoint2D& v, float x, float y) {
                     const qreal a = top.alpha() + (bottom.alpha() - top.alpha()) * t;
                     const auto channel = [&](int from, int to) {

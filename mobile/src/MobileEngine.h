@@ -32,6 +32,8 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <utility>
+#include <QColor>
 #include <QVector>
 #include <QtQml/qqmlregistration.h>
 
@@ -83,6 +85,12 @@ class Kpa1500Reader;
 class MiniMqtt;
 
 class QsoLog;
+
+// The spectrum trace's colours (roadmap 163), the first the default.
+inline constexpr std::pair<const char*, const char*> kTraceColors[] = {
+    {"Blue", "#3fb6ff"}, {"Cyan", "#3ce6e0"}, {"Green", "#5ee06a"}, {"Yellow", "#ffd84a"},
+    {"Orange", "#ff9f40"}, {"White", "#e8edf2"}, {"Magenta", "#e46bff"},
+};
 
 // Composition root of the touch client: owns the radio session, discovery and
 // the audio engine, and exposes the active slice to QML. Lives on the main
@@ -805,6 +813,10 @@ class MobileEngine : public QObject {
     // The noise floor as its own dashed line with its dBm (roadmap 48, as
     // Thetis's "Show noise floor on panadapter"); off by default.
     Q_PROPERTY(bool noiseFloorLine READ noiseFloorLine WRITE setNoiseFloorLine NOTIFY displayLevelsChanged)
+    // The spectrum trace's colour (roadmap 163, Larry Averbeck W9FLA): an
+    // index into traceColors(), 0 the desktop's blue.
+    Q_PROPERTY(int traceColorIndex READ traceColorIndex WRITE setTraceColorIndex NOTIFY displayLevelsChanged)
+    Q_PROPERTY(QColor traceColor READ traceColor NOTIFY displayLevelsChanged)
     // The noise floor the line shows: the averaged FFT frame's noise
     // estimate (the one Auto AGC-T reads), not the display's auto-level
     // anchor, which sits a few dB under the noise.
@@ -2077,6 +2089,23 @@ public:
     bool spectrum3D() const { return displayInt("MobileSpectrum3D", 0) != 0; }
     void setSpectrum3D(bool on) { setDisplayInt("MobileSpectrum3D", on ? 1 : 0); }
     bool noiseFloorLine() const { return displayInt("MobileNoiseFloorLine", 0) != 0; }
+    // The trace colours offered: each bright on the dark display and apart
+    // from the waterfall's blues, the transmit red and the slice markers.
+    Q_INVOKABLE QVariantList traceColors() const
+    {
+        QVariantList out;
+        for (const auto& [name, hex] : kTraceColors) {
+            out.append(QVariantMap{{QStringLiteral("name"), QString::fromLatin1(name)},
+                                   {QStringLiteral("color"), QColor(QLatin1String(hex))}});
+        }
+        return out;
+    }
+    int traceColorIndex() const
+    {
+        return std::clamp(displayInt("MobileTraceColor", 0), 0, int(std::size(kTraceColors)) - 1);
+    }
+    void setTraceColorIndex(int i) { setDisplayInt("MobileTraceColor", std::clamp(i, 0, int(std::size(kTraceColors)) - 1)); }
+    QColor traceColor() const { return QColor(QLatin1String(kTraceColors[traceColorIndex()].second)); }
     double noiseFloorEstimateDbm() const { return m_floorEstimateDbm; }
     void setNoiseFloorLine(bool on) { setDisplayInt("MobileNoiseFloorLine", on ? 1 : 0); }
     // The 3D floor (its zero) this many dB under the noise, as the desktop's
