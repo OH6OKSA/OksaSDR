@@ -45,9 +45,6 @@ class SpectrumItem : public QQuickItem {
     // display). A second view of the same pan (Big buttons' knob view,
     // roadmap 294) shows the data without telling the radio its own size.
     Q_PROPERTY(bool reportsPixels READ reportsPixels WRITE setReportsPixels NOTIFY reportsPixelsChanged)
-    // Draws the 2D trace in the 3D mode too (roadmap 303: Big buttons' knob
-    // spectrum, where no 3D surface is laid over it).
-    Q_PROPERTY(bool always2D READ always2D WRITE setAlways2D NOTIFY reportsPixelsChanged)
     // The trace's current scale (dBm at the top and bottom of the spectrum
     // area), for the dBm scale strip and its drag.
     Q_PROPERTY(double traceTopDbm READ traceTopDbm NOTIFY traceScaleChanged)
@@ -70,16 +67,6 @@ public:
     void setEngine(MobileEngine* engine);
     double spectrumFraction() const { return m_spectrumFraction; }
     bool reportsPixels() const { return m_reportsPixels; }
-    bool always2D() const { return m_always2D; }
-    void setAlways2D(bool on)
-    {
-        if (on != m_always2D) {
-            m_always2D = on;
-            m_traceDirty = true;
-            emit reportsPixelsChanged();
-            update();
-        }
-    }
     void setReportsPixels(bool on)
     {
         if (on != m_reportsPixels) {
@@ -204,7 +191,6 @@ private:
     float m_reportedBottom{0.0f};
     double m_spectrumFraction{0.4};
     bool m_reportsPixels{true};
-    bool m_always2D{false};
     // The radio sends no waterfall rows while transmitting; the trace's
     // frames fill in, paced like the RX waterfall (as SpectrumWidget does).
     qint64 m_nextTxRowMs{0};

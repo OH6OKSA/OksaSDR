@@ -76,7 +76,9 @@ Rectangle {
         // Fixed height span, the spectrum's Range (the desktop's dynamic
         // range, 10-120 dB): ridges do not rescale as stations come and go.
         readonly property real span: Math.max(10, Math.min(120, Engine.traceRangeDb))
-        visible: Engine.spectrum3D
+        // Rests while Big buttons covers the page (its knob view draws its
+        // own 3D: one 3D view on the GPU at a time, roadmap 303).
+        visible: Engine.spectrum3D && !Engine.bigButtons
         engine: Engine
         x: 0
         y: 0

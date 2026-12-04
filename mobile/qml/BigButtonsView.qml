@@ -362,9 +362,10 @@ Rectangle {
 
     // Roadmap 294: the spectrum over the waterfall with the knob, the VFO a
     // line on them. A second view of the pan: it tells the radio nothing of
-    // its size (the main display's sets the resolution), and it stays 2D in
-    // the 3D mode (the main display keeps drawing under Big buttons, and two
-    // 3D views could trip its too-slow guard).
+    // its size (the main display's sets the resolution). In the 3D mode the
+    // 3D surface over its waterfall, as everywhere (the user, 2026-12-04:
+    // 3D in use everywhere, the app drops to 2D if it stutters); the main
+    // display's 3D rests while Big buttons covers it, so one 3D view runs.
     component KnobSpectrum: Item {
         clip: true
         Rectangle { anchors.fill: parent; color: Theme.dark.surface; radius: Theme.radius }
@@ -376,17 +377,29 @@ Rectangle {
             id: knobSpec
             engine: Engine
             reportsPixels: false
-            // Roadmap 303 (the user's Android in 3D: the strip's top was
-            // empty): the trace drawn in the 3D mode too.
-            always2D: true
             width: parent.width * 2
             // Kept over the strip (no empty side past the span's edge).
             x: Math.min(0, Math.max(parent.width - width, parent.width / 2 - parent.frac * width))
             height: parent.height
             spectrumFraction: 0.45
         }
+        // Roadmap 303 (the user's Android in 3D: the strip's top was empty):
+        // the 3D surface in the 3D mode, as the main display draws it.
+        Spectrum3DItem {
+            objectName: "bigKnob3D"
+            visible: Engine.spectrum3D
+            engine: Engine
+            x: knobSpec.x
+            y: 0
+            width: knobSpec.width
+            height: Math.round(knobSpec.height * knobSpec.spectrumFraction - knobSpec.bandPlanHeight)
+            floorDbm: knobSpec.noiseFloorDbm - Engine.spectrum3DFloorDepth
+            rangeDb: Math.max(10, Math.min(120, Engine.traceRangeDb))
+            colorGain: Engine.spectrum3DGain
+        }
         // Roadmap 303: the slice's filter, as on the main display: a fill
-        // over the spectrum, bright edges through the waterfall.
+        // over the spectrum (in 3D the surface shows it), bright edges
+        // through the waterfall.
         Item {
             objectName: "bigKnobPassband"
             visible: Engine.panBandwidthMhz > 0 && Engine.filterHigh > Engine.filterLow
@@ -395,6 +408,7 @@ Rectangle {
             width: Math.max(2, (Engine.filterHigh - Engine.filterLow) / 1e6 * pxPerMhz)
             height: parent.height
             Rectangle {
+                visible: !Engine.spectrum3D
                 width: parent.width
                 height: parent.height * knobSpec.spectrumFraction
                 color: Theme.passband

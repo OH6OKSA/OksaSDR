@@ -913,9 +913,8 @@ QImage SpectrumItem::waterfallInOrder() const
 
 void SpectrumItem::traceChanged()
 {
-    // In 3D the trace is not drawn: its frames change nothing here (a
-    // second view drawn 2D always excepted).
-    if (m_engine && m_engine->spectrum3D() && !m_always2D) {
+    // In 3D the trace is not drawn: its frames change nothing here.
+    if (m_engine && m_engine->spectrum3D()) {
         return;
     }
     m_traceDirty = true;
@@ -1114,7 +1113,7 @@ QSGNode* SpectrumItem::updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData*)
     }
 
     // Trace: out of the tree in 3D.
-    const bool show2D = m_always2D || !(m_engine && m_engine->spectrum3D());
+    const bool show2D = !(m_engine && m_engine->spectrum3D());
     if (show2D != (node->trace->parent() != nullptr)) {
         if (show2D) {
             node->appendChildNode(node->trace);

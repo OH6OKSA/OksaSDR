@@ -928,9 +928,10 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   step itself in the knob's middle), and **Log** beside PTT. The knob,
   ▼ ▲, Log and PTT are the same size on every phone (on a tablet 1.5
   times); the room a larger screen has goes to the spectrum and the
-  waterfall. The spectrum is 2D also in the 3D mode (since build 237: in
-  236 its trace was missing in 3D), and the slice's filter shows on it
-  as on the main display (since build 237). On a phone on its
+  waterfall. In the 3D mode it shows the 3D surface over its waterfall,
+  as the main display does, which rests meanwhile (since build 237; in
+  236 its top was empty in 3D), and the slice's filter shows on it as on
+  the main display (since build 237). On a phone on its
   side ▼ Step ▲ and Log are in the top row, the knob at the right, the
   spectrum between the frequency and PTT (on the lowest screens, such as
   a fold's cover screen, the two meters give way). On a tablet on its
