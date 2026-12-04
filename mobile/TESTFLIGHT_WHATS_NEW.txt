@@ -9,17 +9,15 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- Big buttons with the VFO knob: the spectrum and waterfall above the knob, the step's down / up beside it, Log beside PTT (idea: Peter W2JV).
-- The ATU button turns green while the tuner has a match for the frequency.
-- ATU pre-tune (Controls › TX, under the tune power): fills the tuner's memories for whole bands, at each point after a look (Ask at each point) or all in a row (Automatic).
-- Trace colour: Controls › View › Spectrum, seven colours (idea: Larry W9FLA).
-- Parks you have not hunted: their POTA / WWFF spots show filled, and Spot alerts › New park can call them out; paste pota.app's My Hunter Log in Setup › Spots (idea: Tyler K0OTC).
-- iPhone / iPad: the radio's sound no longer takes the audio back two seconds into another app's dictation (234 still did).
-- FTx: no bearing on your own transmission's row (thanks Ranjith VU2OY); a new notch's Add lights up once a setting is chosen.
+- Big buttons with the VFO knob: the filter's passband on the spectrum, and with 3D on, the spectrum in 3D (the main 3D view rests meanwhile).
+- Big buttons meters: Peak hold draws the amber mark on the bar, as on the main meters (thanks Tommy).
+- Setup › Spots › Share as ADIF for Wavelog: the pasted Hunter Log as a file for Wavelog's ADIF Import › POTA, which adds the park numbers to the QSOs it already has.
+- KPA500: Operate / Standby only when the amplifier can take them, or the popup says why (from AetherSDR).
+- Fewer false audio underruns in the diagnostics (from AetherSDR).
 
-RECENT (builds 94–234)
+RECENT (builds 94–236)
+- 236: Big buttons' knob with the spectrum and waterfall; ATU pre-tune; trace colour; parks not hunted.
 - 234: analog meters on phones; Big buttons' VFO knob; the radio found again after the background.
-- 233: QO-100 (Keep TX on the TX slice, a slice that follows another); amplifier and tuner states on the meters for every device; Ulanzi Dial top keys on iPad; Connecting… under the radio you tapped.
 
 PLEASE TRY
 - Receive on a few bands with zoom, Band and the 3D view.
@@ -31,11 +29,9 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: View > Tune with: VFO knob, then Big buttons: the spectrum and waterfall above the knob.
-- New: Controls > TX > ATU pre-tune on one band, Ask at each point, at a low tune power. [TX]
-- New: Controls > View > Trace colour: pick one and close Controls.
-- New: copy pota.app's My Hunter Log table, then Setup > Spots > Paste Hunter Log; with POTA spots on, parks you have not hunted show filled.
-- New: with OksaSDR playing, dictate in another app: the radio should stay silent until you are done.
+- New: View > Tune with: VFO knob and View > 3D, then Big buttons: the spectrum in 3D with the filter.
+- New: in Big buttons tap a meter, Peak hold Slow: an amber mark stays on the bar.
+- New: Setup > Spots > Paste Hunter Log, then Share as ADIF for Wavelog; in Wavelog, ADIF Import > POTA.
 
 REPORTING A PROBLEM
 Right after it happens, open Log in the top row and tap Send to the developer: a mail to oh6oksa@gmail.com opens with the log attached. Add your radio model and what you were doing. Screenshots or a screen recording help a lot.
