@@ -1311,9 +1311,12 @@ Rectangle {
         // only until Add creates it on the radio with the settings chosen;
         // Close or a tap outside leaves none (a stray hold added one at once).
         property bool creating: false
+        // A setting of the new notch chosen (roadmap 299: Add lights up).
+        property bool touched: false
         function create(mhz) {
             panArea.previewTnfs = [{ id: -1, freq: mhz, width: 100, depth: 1, permanent: false }]
             creating = true
+            touched = false
             tnfId = -1
             anchorX = (mhz - Engine.panCenterMhz) / Engine.panBandwidthMhz * panArea.width + panArea.width / 2
             if (opened) place()
@@ -1325,6 +1328,7 @@ Rectangle {
                 const t = Object.assign({}, panArea.previewTnfs[0])
                 t[key] = value
                 panArea.previewTnfs = [t]
+                touched = true
             } else {
                 Engine.setTnf(tnfId, key, value)
             }
@@ -1551,6 +1555,12 @@ Rectangle {
                 AppButton {
                     objectName: tnfPopup.creating ? "tnfAdd" : "tnfRemove"
                     text: tnfPopup.creating ? qsTr("Add") : qsTr("Remove")
+                    // Roadmap 299 (the user, 2026-12-04): once a setting
+                    // of the new notch is chosen, Add lights up, so it is
+                    // pressed (closing leaves no notch). Lit as an action,
+                    // not a selection, for a screen reader.
+                    primary: tnfPopup.creating && tnfPopup.touched
+                    checked: primary
                     enabled: !tnfPopup.creating || Engine.canAddTnf
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1

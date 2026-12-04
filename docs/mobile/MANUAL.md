@@ -1424,8 +1424,9 @@ side), so the row never grows when a slice opens.
   passband: the notch panel opens for the new notch, drawn on the display
   but not yet on the radio, with its width (50–500 Hz, 100 Hz to start),
   depth, *Permanent* and a 10 Hz nudge either way. **Add** puts it on the
-  radio; *Close* or a tap outside the panel leaves none, so a stray hold
-  no longer adds a notch. A notch shows as a band through spectrum and
+  radio (it lights up once you have chosen a setting, since build 236);
+  *Close* or a tap outside the panel leaves none, so a stray hold no
+  longer adds a notch. A notch shows as a band through spectrum and
   waterfall (yellow, or green when permanent) with a handle on top
   outlined in black: filled while TNF is on, hollow while it is off. Tap
   it for the same settings and *Remove*; *TNF on/off* there is the radio's
