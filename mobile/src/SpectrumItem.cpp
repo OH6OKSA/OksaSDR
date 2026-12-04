@@ -252,6 +252,12 @@ void SpectrumItem::geometryChange(const QRectF& newGeometry, const QRectF& oldGe
     }
 }
 
+namespace {
+// The display that tells the radio its size (the main page's): a second view
+// of the pan opens with its waterfall history (roadmap 294).
+QPointer<SpectrumItem> s_mainDisplay;
+} // namespace
+
 void SpectrumItem::reportPixels()
 {
     const int w = static_cast<int>(width());
@@ -259,6 +265,9 @@ void SpectrumItem::reportPixels()
     const int wfH = static_cast<int>(height()) - specH;
     if (w <= 0 || specH <= 0 || wfH <= 0) {
         return;
+    }
+    if (m_reportsPixels) {
+        s_mainDisplay = this;
     }
     // The waterfall keeps its rows at one pixel each and never loses height:
     // a lower window shows its newest rows, a taller one the older rows
@@ -268,6 +277,15 @@ void SpectrumItem::reportPixels()
     if (m_waterfall.width() != w || m_waterfall.height() < wfH) {
         if (!m_resizeBurst.isValid() || m_resizeBurst.elapsed() > 1000) {
             m_waterfallBeforeResize = waterfallInOrder();
+            // A second view of the pan (Big buttons' knob) starts with the
+            // main display's history, not an empty (black) waterfall that
+            // fills a row at a time.
+            if (m_waterfallBeforeResize.isNull() && !m_reportsPixels && s_mainDisplay
+                && s_mainDisplay != this && !s_mainDisplay->m_waterfall.isNull()) {
+                m_waterfallBeforeResize = s_mainDisplay->waterfallInOrder();
+                m_viewLowMhz = s_mainDisplay->m_viewLowMhz;
+                m_viewHighMhz = s_mainDisplay->m_viewHighMhz;
+            }
         }
         m_resizeBurst.start();
         const QImage& from = m_waterfallBeforeResize;
@@ -288,7 +306,7 @@ void SpectrumItem::reportPixels()
         m_wfFullUpload = true;
         update();
     }
-    if (m_engine) {
+    if (m_engine && m_reportsPixels) {
         m_engine->setPanPixels(w, specH);
     }
 }

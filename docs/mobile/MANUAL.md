@@ -918,6 +918,19 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   next smaller step, the right half (▲) the next larger one, the step
   shown across the middle; at the smallest or largest step its half is
   dimmed.
+- **With the knob** (since build 235; Peter W2JV, in the car: "tuning in
+  the blind"): the two meters, then the **spectrum over the waterfall**
+  with the VFO a line in the middle (the band moves under it as you
+  turn), then the knob with **▼** and **▲** beside it for the step (the
+  step itself in the knob's middle), and **Log** beside PTT. The knob,
+  ▼ ▲, Log and PTT are the same size on every phone (on a tablet 1.5
+  times); the room a larger screen has goes to the spectrum and the
+  waterfall. The spectrum is 2D also in the 3D mode. On a phone on its
+  side ▼ Step ▲ and Log are in the top row, the knob at the right, the
+  spectrum between the frequency and PTT (on the lowest screens, such as
+  a fold's cover screen, the two meters give way). On a tablet on its
+  side the spectrum and waterfall run across the whole width and the knob
+  sits in the bottom right corner, Log, Step and PTT at its left.
 - **PTT** across the bottom works as the main screen's (hold to talk in the
   voice modes, KEY in CW, the transmit lock; TUNE shows on it while tuning).
 
