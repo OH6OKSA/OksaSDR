@@ -1680,6 +1680,12 @@ the value types it); SPLIT again (or XIT off there) ends it.
   received) its latest two lines show at the top of the panel, since the
   panel covers the strip at the top of the waterfall.
 
+  **The CW speed** (since build 237, thanks Tyler K0OTC): in CW the
+  panel's title row has the speed with **−** and **+**, a WPM a tap (held,
+  they repeat), so a memory never goes out at a speed you did not see; on
+  a phone the title shortens to *CW*. It is the same speed as Controls ›
+  CW › Speed.
+
   **Repeat** (voice keyer and CW memories; thanks Robin Bishop): with the
   switch on, the slot you tap next is sent again after each send, the gap
   set with − / + (2-60 s, 5 s at first, remembered; for a CW memory timed
@@ -3395,21 +3401,29 @@ tab holds.
     *Spot alerts › New park* can call it out (below). The parks you have
     hunted come from your log and logbooks (*Their park*; Wavelog's and
     QRZ.com's POTA_REF, WWFF_REF and SIG_INFO too, so build 236 reads
-    them whole once) and from pota.app: its *My Hunter Log* lists your
-    park QSOs, taken from the activators' uploads, but has no download.
-    Open it in the browser, select its table from the first row to the
-    last, *Copy*, then **Paste Hunter Log** under Park spots (each page
-    of it once; a row already read is not added twice). The line above
-    the button tells how many parks count and from where (*Parks hunted:
-    70. pota.app's Hunter Log: 97 QSOs in 70 parks …*); **Forget** drops
-    the pasted rows. They stay on this device. **Share as ADIF for
-    Wavelog** (since build 237) makes a file of the pasted rows (the call,
-    date and time, band, mode and park): in Wavelog's *ADIF Import ›
-    POTA* it adds each park to the QSO it matches there (the call or
-    call/P, within 15 minutes, the band and mode), so your logbook gets
-    the park numbers the activators gave; it adds no QSOs. pota.app's *My Log
-    Uploads* is for activators' own logs: a hunter uploads nothing
-    there.
+    them whole once) and from pota.app: on pota.app open *My Stats*,
+    download *My Hunted Parks* (a CSV file of every park you have hunted)
+    and tap **Import Hunted Parks (CSV)** under Park spots (since build
+    237, thanks Tyler K0OTC: all of them at once, 12,470 parks in his
+    file). Import it again after a new download; it takes the place of the
+    list read before. The line above the button tells how many parks count
+    and from where (*Parks hunted: 12470. pota.app's Hunted Parks: 12470
+    parks (imported …)*); **Forget** drops what was read from pota.app.
+    It stays on this device. (The file of the parks you *activated* has
+    the same look and is refused: those parks were not hunted.)
+    **Park numbers for Wavelog** (since build 237): the CSV lists parks
+    only, so for the park numbers on your QSOs pota.app's *My Hunter Log*
+    is needed, which lists each park QSO (taken from the activators'
+    uploads) but has no download. Open it in the browser, select its table
+    from the first row to the last, *Copy*, then **Paste Hunter Log**
+    (each page of it once; a row already read is not added twice; its
+    parks count as hunted too). **Share ADIF** then makes a file of the
+    pasted rows (the call, date and time, band, mode and park): in
+    Wavelog's *ADIF Import › POTA* it adds each park to the QSO it matches
+    there (the call or call/P, within 15 minutes, the band and mode), so
+    your logbook gets the park numbers the activators gave; it adds no
+    QSOs. pota.app's *My Log Uploads* is for activators' own logs: a
+    hunter uploads nothing there.
 
     ![Setup › Spots › Park spots](manual/park-spots.jpg)
 

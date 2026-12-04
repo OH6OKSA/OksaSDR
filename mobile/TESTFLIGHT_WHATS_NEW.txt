@@ -11,7 +11,9 @@ GETTING STARTED
 NEW IN THIS BUILD
 - Big buttons with the VFO knob: the filter's passband on the spectrum, and with 3D on, the spectrum in 3D (the main 3D view rests meanwhile).
 - Big buttons meters: Peak hold draws the amber mark on the bar, as on the main meters (thanks Tommy).
-- Setup › Spots › Share as ADIF for Wavelog: the pasted Hunter Log as a file for Wavelog's ADIF Import › POTA, which adds the park numbers to the QSOs it already has.
+- CW: the speed with − and + in the Macros panel, beside the memories (idea: Tyler K0OTC).
+- Parks hunted from pota.app's My Hunted Parks file: Setup › Spots › Import Hunted Parks (CSV), all of them at once (idea: Tyler K0OTC).
+- Setup › Spots › Park numbers for Wavelog: Paste Hunter Log, then Share ADIF; Wavelog's ADIF Import › POTA adds the park numbers to the QSOs it already has.
 - KPA500: Operate / Standby only when the amplifier can take them, or the popup says why (from AetherSDR).
 - Fewer false audio underruns in the diagnostics (from AetherSDR).
 
@@ -31,7 +33,9 @@ PLEASE TRY
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
 - New: View > Tune with: VFO knob and View > 3D, then Big buttons: the spectrum in 3D with the filter.
 - New: in Big buttons tap a meter, Peak hold Slow: an amber mark stays on the bar.
-- New: Setup > Spots > Paste Hunter Log, then Share as ADIF for Wavelog; in Wavelog, ADIF Import > POTA.
+- New: in CW open Macros: the speed's − and + beside the memories.
+- New: pota.app › My Stats › download My Hunted Parks, then Setup > Spots > Import Hunted Parks (CSV).
+- New: Setup > Spots > Park numbers for Wavelog: Paste Hunter Log, Share ADIF; in Wavelog, ADIF Import > POTA.
 
 REPORTING A PROBLEM
 Right after it happens, open Log in the top row and tap Send to the developer: a mail to oh6oksa@gmail.com opens with the log attached. Add your radio model and what you were doing. Screenshots or a screen recording help a lot.
