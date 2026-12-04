@@ -1085,6 +1085,11 @@ public:
     // ADIF Import › POTA (it adds each park to the QSO it matches there,
     // ±15 min, the band and mode), through the share sheet.
     Q_INVOKABLE bool shareHunterLogAdif();
+    // Roadmap 305 (Tyler K0OTC, 12,470 parks): pota.app's My Hunted Parks
+    // CSV (My Stats) read whole as the parks hunted, in place of the list
+    // read before; answers in a line what it read.
+    Q_INVOKABLE QString importHuntedParks(const QUrl& url);
+    // Drops the pasted Hunter Log and the imported Hunted Parks.
     Q_INVOKABLE void forgetHunterLog();
     bool bandPlanLock() const;
     void setBandPlanLock(bool on);
@@ -3776,6 +3781,8 @@ private:
     QSet<QString> m_hunterLogParks;
     int m_hunterLogRows{0};
     QString m_hunterLogPastedUtc;
+    QSet<QString> m_potaHuntedParks;     // roadmap 305: the imported CSV's
+    QString m_potaHuntedImportedUtc;
     void loadHunterLog();
     QSet<QString> m_parkSpotSent;           // "POTA:<spotId>", "WWFF:<id>"
     QHash<QString, ParkSpot> m_parkSpots;   // by activator call

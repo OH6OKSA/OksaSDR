@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs
 import AetherMobile
 
 // Setup › Spots (roadmap 131): where this device reads spots from and puts
@@ -11,8 +12,28 @@ import AetherMobile
 ColumnLayout {
     id: spotsSetup
     spacing: Theme.spacing / 2
-    // What the last paste of pota.app's Hunter Log read (roadmap 274).
+    // What the last paste of pota.app's Hunter Log read (roadmap 274), or
+    // the last import of its Hunted Parks (roadmap 305).
     property string hunterPasteResult: ""
+    property string huntedImportResult: ""
+    // Roadmap 305: Android's own picker answers here (as in LoggingSetup).
+    property bool pickingHunted: false
+    Connections {
+        target: Engine
+        function onDocumentPicked(purpose, url) {
+            if (purpose !== "huntedParks" || !spotsSetup.pickingHunted) return
+            spotsSetup.pickingHunted = false
+            spotsSetup.huntedImportResult = Engine.importHuntedParks(url)
+        }
+    }
+    FileDialog {
+        id: huntedParksDialog
+        title: qsTr("pota.app's My Hunted Parks (CSV)")
+        fileMode: FileDialog.OpenFile
+        nameFilters: Qt.platform.os === "android" ? []
+                     : [qsTr("CSV files (*.csv *.CSV)"), qsTr("All files (*)")]
+        onAccepted: spotsSetup.huntedImportResult = Engine.importHuntedParks(selectedFile)
+    }
     Label { text: qsTr("DX cluster"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16) }
     RowLayout {
         Layout.fillWidth: true
@@ -134,8 +155,10 @@ ColumnLayout {
         wrapMode: Text.WordWrap
     }
     // The parks hunted (roadmap 274): a park spot of one not hunted shows
-    // filled on the display, and Spot alerts can call it out. pota.app's My
-    // Hunter Log has them but no download: its table is copied and pasted.
+    // filled on the display, and Spot alerts can call it out. Roadmap 305
+    // (Tyler K0OTC, 12,470 parks; the user: the CSV in place of copy and
+    // paste): pota.app's My Stats downloads My Hunted Parks as a CSV, read
+    // whole here.
     Label {
         objectName: "huntedParksStatus"
         Layout.fillWidth: true
@@ -148,6 +171,53 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         AppButton {
+            objectName: "huntedParksImport"
+            text: qsTr("Import Hunted Parks (CSV)")
+            Layout.fillWidth: true
+            focusPolicy: Qt.NoFocus
+            onClicked: {
+                spotsSetup.pickingHunted = Engine.pickDocument("huntedParks")
+                if (!spotsSetup.pickingHunted) huntedParksDialog.open()
+            }
+        }
+        AppButton {
+            objectName: "hunterLogForget"
+            text: qsTr("Forget")
+            Accessible.name: qsTr("Forget pota.app's Hunted Parks and Hunter Log")
+            visible: Engine.huntedParksStatus.indexOf("pota.app") >= 0
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: { Engine.forgetHunterLog(); spotsSetup.hunterPasteResult = ""; spotsSetup.huntedImportResult = "" }
+        }
+    }
+    Label {
+        objectName: "huntedImportResult"
+        Layout.fillWidth: true
+        visible: text.length > 0
+        text: spotsSetup.huntedImportResult
+        color: Theme.text
+        font.pixelSize: Theme.px(13)
+        wrapMode: Text.WordWrap
+    }
+    Label {
+        Layout.fillWidth: true
+        text: qsTr("The parks you have hunted: those in your log and logbooks (Their park), and pota.app's: there open My Stats, download My Hunted Parks (CSV) and tap Import Hunted Parks here; import it again after a new download. A park spot of a park not among them shows filled on the display.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
+    // Roadmap 297: park numbers for Wavelog. The CSV holds parks only;
+    // Wavelog's ADIF Import › POTA needs each QSO (the call, time, band and
+    // mode), which only the Hunter Log's table has, copied and pasted.
+    Label {
+        text: qsTr("Park numbers for Wavelog")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(14)
+        Layout.topMargin: Theme.spacing / 2
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        AppButton {
             objectName: "hunterLogPaste"
             text: qsTr("Paste Hunter Log")
             Layout.fillWidth: true
@@ -155,24 +225,14 @@ ColumnLayout {
             onClicked: spotsSetup.hunterPasteResult = Engine.pasteHunterLog()
         }
         AppButton {
-            objectName: "hunterLogForget"
-            text: qsTr("Forget")
-            Accessible.name: qsTr("Forget the pasted Hunter Log")
+            objectName: "hunterLogShareAdif"
             visible: Engine.huntedParksStatus.indexOf("Hunter Log") >= 0
-            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            text: qsTr("Share ADIF")
+            Accessible.name: qsTr("Share the Hunter Log as ADIF for Wavelog")
+            Layout.fillWidth: true
             focusPolicy: Qt.NoFocus
-            onClicked: { Engine.forgetHunterLog(); spotsSetup.hunterPasteResult = "" }
+            onClicked: Engine.shareHunterLogAdif()
         }
-    }
-    // Roadmap 297: the pasted Hunter Log for Wavelog's ADIF Import › POTA,
-    // which adds the parks to the QSOs it already holds.
-    AppButton {
-        objectName: "hunterLogShareAdif"
-        visible: Engine.huntedParksStatus.indexOf("Hunter Log") >= 0
-        text: qsTr("Share as ADIF for Wavelog")
-        Layout.fillWidth: true
-        focusPolicy: Qt.NoFocus
-        onClicked: Engine.shareHunterLogAdif()
     }
     Label {
         objectName: "hunterLogResult"
@@ -185,7 +245,7 @@ ColumnLayout {
     }
     Label {
         Layout.fillWidth: true
-        text: qsTr("The parks you have hunted: those in your log and logbooks (Their park), and pota.app's: there open My Hunter Log, select the table from its first row to its last, Copy, then tap Paste Hunter Log here (each page of it once). A park spot of a park not among them shows filled on the display. Share as ADIF for Wavelog makes a file of the Hunter Log: in Wavelog's ADIF Import › POTA it adds each park to the QSO it matches there.")
+        text: qsTr("On pota.app open My Hunter Log, select the table from its first row to its last, Copy, then tap Paste Hunter Log (each page of it once). Share ADIF makes a file of it: in Wavelog's ADIF Import › POTA it adds each park to the QSO it matches there.")
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap

@@ -423,6 +423,67 @@ QString hunterLogPath()
     return QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("hunterlog.tsv"));
 }
 
+// Roadmap 305: the parks of pota.app's My Hunted Parks CSV, one a line.
+QString potaHuntedPath()
+{
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("huntedparks.txt"));
+}
+
+// The rows of a CSV file: quoted fields may hold commas, doubled quotes and
+// line breaks (park names have all three). pota.app's export starts with a
+// byte order mark.
+QList<QStringList> parseCsv(QString text)
+{
+    if (text.startsWith(QChar(0xFEFF))) {
+        text.remove(0, 1);
+    }
+    QList<QStringList> rows;
+    QStringList row;
+    QString field;
+    bool quoted = false;
+    const auto endRow = [&] {
+        row.append(field);
+        field.clear();
+        bool any = false;
+        for (const QString& f : row) {
+            any = any || !f.trimmed().isEmpty();
+        }
+        if (any) {
+            rows.append(row);
+        }
+        row.clear();
+    };
+    for (qsizetype i = 0; i < text.size(); ++i) {
+        const QChar c = text.at(i);
+        if (quoted) {
+            if (c == QLatin1Char('"') && i + 1 < text.size() && text.at(i + 1) == QLatin1Char('"')) {
+                field += QLatin1Char('"');
+                ++i;
+            } else if (c == QLatin1Char('"')) {
+                quoted = false;
+            } else {
+                field += c;
+            }
+        } else if (c == QLatin1Char('"')) {
+            quoted = true;
+        } else if (c == QLatin1Char(',')) {
+            row.append(field);
+            field.clear();
+        } else if (c == QLatin1Char('\n') || c == QLatin1Char('\r')) {
+            if (c == QLatin1Char('\r') && i + 1 < text.size() && text.at(i + 1) == QLatin1Char('\n')) {
+                ++i;
+            }
+            endRow();
+        } else {
+            field += c;
+        }
+    }
+    if (!field.isEmpty() || !row.isEmpty()) {
+        endRow();
+    }
+    return rows;
+}
+
 // pota.app's My Hunter Log as a browser copies its table: per row the date
 // and time, the call worked, the operator, the hunter's call, the band
 // ("15M"), the mode ("DATA (FT8)"), the location ("GB-ENG"), the park with
@@ -494,7 +555,86 @@ void MobileEngine::loadHunterLog()
         }
     }
     m_hunterLogPastedUtc = AppSettings::instance().value(QStringLiteral("MobileHunterLogPasted")).toString();
+    m_potaHuntedParks.clear();
+    QFile hunted(potaHuntedPath());
+    if (hunted.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        for (const QByteArray& line : hunted.readAll().split('\n')) {
+            const QString ref = QString::fromUtf8(line).trimmed();
+            if (!ref.isEmpty()) {
+                m_potaHuntedParks.insert(ref);
+            }
+        }
+    }
+    m_potaHuntedImportedUtc = AppSettings::instance().value(QStringLiteral("MobileHuntedParksImported")).toString();
     m_wkDirty = true;
+}
+
+QString MobileEngine::importHuntedParks(const QUrl& url)
+{
+    // Android hands a content:// URL, which QFile reads as it is; iOS and
+    // the desktop a file URL.
+    QFile file(url.isLocalFile() ? url.toLocalFile() : url.toString());
+    if (!file.open(QIODevice::ReadOnly)) {
+        qCWarning(lcMobile) << "parks: Hunted Parks CSV: cannot open the file," << file.errorString();
+        return tr("The file could not be opened.");
+    }
+    const QList<QStringList> rows = parseCsv(QString::fromUtf8(file.readAll()));
+    file.close();
+    const QStringList header = rows.isEmpty() ? QStringList() : rows.first();
+    const auto column = [&header](const char* name) {
+        for (qsizetype i = 0; i < header.size(); ++i) {
+            if (header.at(i).trimmed().compare(QLatin1String(name), Qt::CaseInsensitive) == 0) {
+                return int(i);
+            }
+        }
+        return -1;
+    };
+    const int refAt = column("Reference");
+    qCInfo(lcMobile) << "parks: Hunted Parks CSV," << qMax(0, int(rows.size()) - 1) << "rows, Reference column" << refAt;
+    if (refAt < 0) {
+        return tr("Not read: choose the CSV of My Hunted Parks from pota.app's My Stats (its Reference column holds the parks).");
+    }
+    // The activated parks' export has the same columns plus Activations:
+    // those parks were activated, not hunted.
+    if (column("Activations") >= 0) {
+        return tr("Not read: this is the file of the parks you activated. Choose My Hunted Parks.");
+    }
+    static const QRegularExpression parkRef(QStringLiteral("^[A-Z0-9]{1,4}-\\d{3,6}$"));
+    QSet<QString> parks;
+    int skipped = 0;
+    for (qsizetype i = 1; i < rows.size(); ++i) {
+        const QString ref = rows.at(i).value(refAt).trimmed().toUpper();
+        if (parkRef.match(ref).hasMatch()) {
+            parks.insert(ref);
+        } else {
+            ++skipped;
+        }
+    }
+    if (parks.isEmpty()) {
+        return tr("Not read: the file lists no parks.");
+    }
+    QStringList sorted(parks.cbegin(), parks.cend());
+    sorted.sort();
+    QDir().mkpath(QFileInfo(potaHuntedPath()).absolutePath());
+    QFile out(potaHuntedPath());
+    if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)
+        || out.write((sorted.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8()) < 0) {
+        return tr("Read %1 parks, but they could not be saved on this device.").arg(parks.size());
+    }
+    out.close();
+    const QSet<QString> before = m_potaHuntedParks;
+    AppSettings::instance().setValue(QStringLiteral("MobileHuntedParksImported"),
+                                     QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyy-MM-dd")));
+    AppSettings::instance().save();
+    loadHunterLog();
+    int added = 0;
+    for (const QString& p : parks) {
+        added += before.contains(p) ? 0 : 1;
+    }
+    qCInfo(lcMobile) << "parks: Hunted Parks CSV read," << parks.size() << "parks," << added << "new," << skipped << "rows skipped";
+    emit huntedParksChanged();
+    emit spotsChanged();
+    return tr("Read %1 parks (%2 new). Import again after the next download from pota.app.").arg(parks.size()).arg(added);
 }
 
 QString MobileEngine::pasteHunterLog(const QString& given)
@@ -556,10 +696,12 @@ QString MobileEngine::pasteHunterLog(const QString& given)
 void MobileEngine::forgetHunterLog()
 {
     QFile::remove(hunterLogPath());
+    QFile::remove(potaHuntedPath());
     AppSettings::instance().remove(QStringLiteral("MobileHunterLogPasted"));
+    AppSettings::instance().remove(QStringLiteral("MobileHuntedParksImported"));
     AppSettings::instance().save();
     loadHunterLog();
-    qCInfo(lcMobile) << "parks: the pasted Hunter Log forgotten";
+    qCInfo(lcMobile) << "parks: the pasted Hunter Log and the imported Hunted Parks forgotten";
     emit huntedParksChanged();
     emit spotsChanged();
 }
@@ -590,6 +732,10 @@ QString MobileEngine::huntedParksStatus() const
     if (m_hunterLogRows > 0) {
         line += QLatin1Char(' ') + tr("pota.app's Hunter Log: %1 QSOs in %2 parks (pasted %3).")
                                        .arg(m_hunterLogRows).arg(m_hunterLogParks.size()).arg(m_hunterLogPastedUtc);
+    }
+    if (!m_potaHuntedParks.isEmpty()) {
+        line += QLatin1Char(' ') + tr("pota.app's Hunted Parks: %1 parks (imported %2).")
+                                       .arg(m_potaHuntedParks.size()).arg(m_potaHuntedImportedUtc);
     }
     line += QLatin1Char(' ') + tr("Your log and logbooks: %1 parks.").arg(m_wkLogParks);
     return line;

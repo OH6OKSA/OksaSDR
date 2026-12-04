@@ -595,6 +595,7 @@ void MobileEngine::rebuildWorked()
     }
     m_wkLogParks = int(m_wkParks.size());
     m_wkParks.unite(m_hunterLogParks);
+    m_wkParks.unite(m_potaHuntedParks);
     m_wkDirty = false;
 }
 
