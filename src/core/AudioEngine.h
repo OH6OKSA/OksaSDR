@@ -130,6 +130,11 @@ public:
     // does not move it (Android: a stream opened while a headset switched
     // from its music link to hands-free stayed on the music link).
     Q_INVOKABLE void reopenRx();
+    // The platform holds the audio output for another app (iOS: an audio
+    // interruption, e.g. dictation): the zombie-sink watchdog must not
+    // reopen RX meanwhile, as reopening takes the audio back from that app.
+    // Any thread; false by default (desktop unchanged).
+    void setRxOutputHeld(bool held) { m_rxOutputHeld.store(held, std::memory_order_relaxed); }
     // When RX last opened (Unix ms; 0 before), any thread.
     qint64 rxStartedAtMs() const { return m_rxStartedAtMs.load(); }
     // The open microphone moved to the system's default input when it runs
@@ -1606,6 +1611,7 @@ private:
     // data to write but bytesFree() == 0, indicating a stale WASAPI handle.
     // After ~2 seconds (200 ticks × 10ms), force a restart. (#1361)
     int m_rxZombieTickCount{0};
+    std::atomic<bool> m_rxOutputHeld{false};
     static constexpr int kZombieTickThreshold = 200;  // 200 × 10ms = 2s
 
     // Audio liveness watchdog: detects when audio data stops arriving while

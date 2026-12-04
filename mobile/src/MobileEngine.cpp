@@ -1293,6 +1293,15 @@ MobileEngine::MobileEngine(QObject* parent)
             startDeviceMicrophoneCapture();
         }
     });
+    // Roadmap 290: while iOS has given the audio to another app, receive is
+    // not reopened by the audio engine's stalled-output watchdog.
+    setAudioSessionHeldHandler([this](bool held) {
+        if (m_audio) {
+            m_audio->setRxOutputHeld(held);
+            qCInfo(lcMobile) << (held ? "receive held: another app has the audio"
+                                      : "receive released: the audio session is ours again");
+        }
+    });
     startStreamThread(m_audioThread);
 
     connect(&rm, &RadioModel::connectionStateChanged, this, &MobileEngine::onConnectionStateChanged);

@@ -24,6 +24,16 @@ bool g_active = false;
 // any microphone opens.
 bool g_playbackOnly = false;
 std::function<void()> g_reactivated;
+// Roadmap 290: told when another app takes the audio and when it is ours
+// again; while held, receive is not reopened (AudioEngine's watchdog took the
+// audio back two seconds into the user's dictation, build 234).
+std::function<void(bool)> g_held;
+void notifyHeld(bool held)
+{
+    if (g_held) {
+        g_held(held);
+    }
+}
 QString g_outputMode = QStringLiteral("Auto");
 
 // Auto: Bluetooth hands-free (with the headset's microphone) or media,
@@ -73,6 +83,7 @@ void activate()
     } else {
         g_active = true;
         g_playbackOnly = false;
+        notifyHeld(false);
         qCInfo(lcAudioSession) << "play-and-record session active, route"
                                << QString::fromNSString(session.currentRoute.outputs.firstObject.portType)
                                << "rate" << session.sampleRate << "Hz, input channels"
@@ -158,6 +169,7 @@ void retryResumeInBackground(int attempt)
         if (activatePlaybackOnly()) {
             qCInfo(lcAudioSession) << "receive resumed in the background on try" << attempt + 1;
             if (g_reactivated) {
+                notifyHeld(false);
                 g_reactivated();
             }
             endResumeTask();
@@ -190,6 +202,11 @@ void setAudioSessionReactivatedHandler(std::function<void()> handler)
     g_reactivated = std::move(handler);
 }
 
+void setAudioSessionHeldHandler(std::function<void(bool)> handler)
+{
+    g_held = std::move(handler);
+}
+
 bool audioSessionPlaybackOnly()
 {
     return g_playbackOnly;
@@ -212,7 +229,8 @@ void configureAudioSession()
         && (!g_active || ![session.category isEqualToString:AVAudioSessionCategoryPlayAndRecord])) {
         activate();
         if (wasPlaybackOnly && g_active && !g_playbackOnly && g_reactivated) {
-            g_reactivated();
+            notifyHeld(false);
+                g_reactivated();
         }
     }
     static bool observing = false;
@@ -238,6 +256,7 @@ void configureAudioSession()
                         qCInfo(lcAudioSession) << "interruption began, reason" << static_cast<qlonglong>(reason)
                                                << (front ? "(app in front)" : "(app in the background)");
                         g_active = false;
+                        notifyHeld(true);
                     } else if (type == AVAudioSessionInterruptionTypeEnded) {
                         const NSUInteger options =
                             [note.userInfo[AVAudioSessionInterruptionOptionKey] unsignedIntegerValue];
@@ -278,7 +297,8 @@ void configureAudioSession()
                             }
                         }
                         if (g_active && g_reactivated) {
-                            g_reactivated();
+                            notifyHeld(false);
+                g_reactivated();
                         }
                     }
                 }];
@@ -297,7 +317,8 @@ void configureAudioSession()
                                                        : "app in front: activating the session");
                         activate();
                         if (g_active && g_reactivated) {
-                            g_reactivated();
+                            notifyHeld(false);
+                g_reactivated();
                         }
                     }
                 }];

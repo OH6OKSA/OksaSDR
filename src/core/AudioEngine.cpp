@@ -2168,7 +2168,10 @@ void AudioEngine::drainRxAudio(qsizetype freeBytes)
     // Zombie sink watchdog: if we have data waiting but the sink reports
     // zero bytes free for ~2 seconds, the WASAPI handle is likely stale
     // (e.g. after screensaver/idle on Windows with USB audio). (#1361)
-    if (m_audioSink && freeBytes == 0 && (!m_rxBuffer.isEmpty()
+    // Not while the platform holds the output for another app (iOS
+    // interruption): a reopen there took the audio back mid-dictation.
+    if (m_audioSink && freeBytes == 0 && !m_rxOutputHeld.load(std::memory_order_relaxed)
+                                      && (!m_rxBuffer.isEmpty()
                            || !m_rxPackets.empty()
                            || !m_radeRxBuffer.isEmpty()
                            || !m_kiwiSdrRxBuffer.isEmpty()
