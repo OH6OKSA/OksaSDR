@@ -8,6 +8,8 @@
 - **ATU pre-tune** (roadmap 296; upstream's Pre-tune ATU Bands): Controls › TX › **ATU pre-tune** fills the tuner's memories for whole bands. Choose the bands (points from the band plan in IARU R1 segments) and **Ask at each point** or **Automatic**; the run tunes the transmit slice to each point and lets the ATU find a match at the tune power; **Skip**, **Stop** and PTT end it, and the frequency goes back.
 - **Trace colour** (roadmap 163; Larry Averbeck W9FLA): Controls › View › Spectrum › **Trace colour**, seven colours, blue the default.
 - **Parks you have not hunted** (roadmap 274; Tyler K0OTC): a POTA / WWFF activator's spot in a park you have not hunted shows its tag filled, and **Spot alerts › New park** can call it out. Your parks come from your log and logbooks (*Their park*; Wavelog and QRZ.com are read whole once for it) and from pota.app's **My Hunter Log**, which has no download: copy its table in the browser and tap **Paste Hunter Log** under Setup › Spots › Park spots.
+- **FTx: no bearing on your own transmission** (roadmap 298; Ranjith VU2OY): the row of your own message ("TO9W VU2OY MJ88") carries your own grid and showed the way to the middle of your own square; it shows none now. The bearing on a row is to the station that sent the grid, the short path.
+- **A new notch's Add lights up** (roadmap 299): after a hold on the display, Add lights up once you choose a setting, so the notch goes to the radio (Close leaves none).
 - **Linux: the app tells you of a newer beta** (roadmap 280; Ian Gilchrist VK1HF): the AppImage asks GitHub once a day, as the APK does, and offers the new AppImage (Setup › App › New versions turns it off).
 
 ### Still new from beta 131

@@ -3,7 +3,9 @@
 # and the Android APK as the run artifact only. Removed when the user
 # releases the build to the testers (mobile-release.yml).
 
-Build 235 / Android beta 132, released (PuJu, the user 2026-12-04 ~20.15:
-"1 PuJu") once every job is green: the batch (294, 295, 296, 163, 274,
-280, 290's tidy) has not been compiled for iOS and Android before, so the
-release is dispatched only after a green preview run.
+Build 236 / Android beta 132, released (PuJu, the user 2026-12-04 ~20.15:
+"1 PuJu"; 298 and 299 added at 21.30, "otetaan mukaan": the first push,
+235, never got a macOS runner) once every job is green: the batch (294,
+295, 296, 163, 274, 280, 298, 299, 290's tidy) has not been compiled for
+iOS and Android before, so the release is dispatched only after a green
+preview run.

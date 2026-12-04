@@ -15,9 +15,10 @@ NEW IN THIS BUILD
 - Trace colour: Controls › View › Spectrum, seven colours (idea: Larry W9FLA).
 - Parks you have not hunted: their POTA / WWFF spots show filled, and Spot alerts › New park can call them out; paste pota.app's My Hunter Log in Setup › Spots (idea: Tyler K0OTC).
 - iPhone / iPad: the radio's sound no longer takes the audio back two seconds into another app's dictation (234 still did).
+- FTx: no bearing on your own transmission's row (thanks Ranjith VU2OY); a new notch's Add lights up once a setting is chosen.
 
 RECENT (builds 94–234)
-- 234: analog meters on phones; Big buttons with a VFO knob; the radio found again after the background.
+- 234: analog meters on phones; Big buttons' VFO knob; the radio found again after the background.
 - 233: QO-100 (Keep TX on the TX slice, a slice that follows another); amplifier and tuner states on the meters for every device; Ulanzi Dial top keys on iPad; Connecting… under the radio you tapped.
 
 PLEASE TRY
@@ -30,11 +31,11 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: Controls > View > Tune with: VFO knob, then Big buttons: the spectrum and waterfall above the knob; down / up change the step.
+- New: View > Tune with: VFO knob, then Big buttons: the spectrum and waterfall above the knob.
 - New: Controls > TX > ATU pre-tune on one band, Ask at each point, at a low tune power. [TX]
 - New: Controls > View > Trace colour: pick one and close Controls.
 - New: copy pota.app's My Hunter Log table, then Setup > Spots > Paste Hunter Log; with POTA spots on, parks you have not hunted show filled.
-- New: with OksaSDR playing, dictate in another app: the radio's sound should stay away until you are done.
+- New: with OksaSDR playing, dictate in another app: the radio should stay silent until you are done.
 
 REPORTING A PROBLEM
 Right after it happens, open Log in the top row and tap Send to the developer: a mail to oh6oksa@gmail.com opens with the log attached. Add your radio model and what you were doing. Screenshots or a screen recording help a lot.

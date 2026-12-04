@@ -134,7 +134,7 @@ these services:
   Android Keystore, the desktop's keyring on Linux) once the device has
   accepted it.
 - **GitHub, for new versions** (the Android app from GitHub and, since
-  build 235, the Linux AppImage), unless turned off in Setup › App › New
+  build 236, the Linux AppImage), unless turned off in Setup › App › New
   versions: at start and about once a
   day the app reads the latest release from GitHub's public API, to offer a
   newer beta. GitHub sees your device's address and the name "OksaSDR",
@@ -225,7 +225,7 @@ your device, except as part of the normal connection to your radio.
   the app found at the connect (with the radio's serial number or address),
   which the app puts back when you disconnect; it is cleared once put back.
   pota.app's Hunter Log, when you paste it under Setup › Spots › Park
-  spots (since build 235): the app reads the clipboard only on that tap
+  spots (since build 236): the app reads the clipboard only on that tap
   and keeps the rows it reads (date, time, call, band, mode, park) in its
   own storage, to know the parks you have hunted; **Forget** deletes them.
 - The in-app diagnostic log (what the app did: connections, commands sent

@@ -131,7 +131,7 @@ the same release page as the Android APK:
 3. Start it with a double-click, or `./OksaSDR-*.AppImage` in a terminal.
 4. Connect as on the other devices: the radio's address on your network,
    SmartLink, or your VPN.
-5. From build 235 the app tells when a newer beta is out (*Linux beta N
+5. From build 236 the app tells when a newer beta is out (*Linux beta N
    is out*, **Download**); **Setup › App → New versions** turns the check
    off.
 

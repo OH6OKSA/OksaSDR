@@ -921,7 +921,7 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   next smaller step, the right half (▲) the next larger one, the step
   shown across the middle; at the smallest or largest step its half is
   dimmed.
-- **With the knob** (since build 235; Peter W2JV, in the car: "tuning in
+- **With the knob** (since build 236; Peter W2JV, in the car: "tuning in
   the blind"): the two meters, then the **spectrum over the waterfall**
   with the VFO a line in the middle (the band moves under it as you
   turn), then the knob with **▼** and **▲** beside it for the step (the
@@ -1048,7 +1048,7 @@ is a touch target with its choices behind it:
 | **QSK** | In CW modes: break-in on (bright) or off | — |
 | **NB NR ANF BC** | The DSP flags, bright when on: NB, NR, ANF (APF in CW) and BC always, the rarer ones (NRL, ANFL, ANFT …) only while on, on every device | Filters and DSP (all of them) |
 | **TUNE** | Grey; red with ● while it sends the tune carrier (*TUNE · SB* in transmit-lock standby) | Send the carrier at the tune power; tap again to stop (in standby hold a second to arm) |
-| **ATU** | **ATU ✓** on green once the radio's tuner has tuned for the frequency (green since build 235) | Start the tuner's cycle (it transmits briefly at the tune power) |
+| **ATU** | **ATU ✓** on green once the radio's tuner has tuned for the frequency (green since build 236) | Start the tuner's cycle (it transmits briefly at the tune power) |
 | **MEM** | Lit while the tuner's memories are on | Turn the tuner's memories on or off (shown only where the radio has them) |
 
 The speaker opens every slice's volume, mute and pan:
@@ -1476,7 +1476,7 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
   (a lightning crash does not lift it), falls quickly, and re-locks after a
   retune or zoom. **Range** is the height of the scale, in Auto too; with
   Auto off, **Reference** is the top. The trace is lightly averaged.
-- **Trace colour** (since build 235; asked by Larry Averbeck W9FLA) — the
+- **Trace colour** (since build 236; asked by Larry Averbeck W9FLA) — the
   2D trace's colour, its fill under it too: blue (the desktop's, the
   default), cyan, green, yellow, orange, white or magenta, a tap on a
   round swatch (the chosen one ringed). Hidden in 3D, where no trace is
@@ -1881,7 +1881,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   power raised above the limit in a digital mode comes back down. The limit
   is this app's: another program transmitting on the radio does not see it.
 - **ATU pre-tune** (on the TX tab under the tune power, with a radio that
-  has an ATU; since build 235, upstream's *Pre-tune ATU Bands*; the user's
+  has an ATU; since build 236, upstream's *Pre-tune ATU Bands*; the user's
   idea): fills the tuner's memories for whole bands, so later it has the
   match at once when you change band or move on it. Choose the bands (the
   one you are on is chosen; each button shows its points, from the band
@@ -3384,12 +3384,12 @@ tab holds.
     want no account; switched off, the spots already on the radio stay
     until they run out. SOTA is not there: its spot interface wants its
     approval first.
-    **Parks you have not hunted** (since build 235; asked by Tyler
+    **Parks you have not hunted** (since build 236; asked by Tyler
     K0OTC): an activator's spot in a park you have not hunted shows its
     tag filled in the spot's colour (the others stay outlined), and
     *Spot alerts › New park* can call it out (below). The parks you have
     hunted come from your log and logbooks (*Their park*; Wavelog's and
-    QRZ.com's POTA_REF, WWFF_REF and SIG_INFO too, so build 235 reads
+    QRZ.com's POTA_REF, WWFF_REF and SIG_INFO too, so build 236 reads
     them whole once) and from pota.app: its *My Hunter Log* lists your
     park QSOs, taken from the activators' uploads, but has no download.
     Open it in the browser, select its table from the first row to the
@@ -3440,7 +3440,7 @@ tab holds.
     log on the spot's band) or *New* (not in the log at all), by the same
     log and country list as the FTx tab's *New DXCC*; worked counts, not
     confirmed (the line under the buttons says so). **New park** (since
-    build 235): *On* alerts on an activator (the POTA and WWFF lists) in
+    build 236): *On* alerts on an activator (the POTA and WWFF lists) in
     a park you have not hunted (*a new park, US-1234*). A spot of any of
     these,
     from where the Spots tab's *From* allows, shows in the middle of the
@@ -3741,7 +3741,7 @@ too (*A newer build of Android beta N*): a preview's APK has the coming
 release's number, and the released one is the newer build. **Setup › App
 → New versions** shows the last check and *Download beta N*, and turns the
 check off (GitHub then sees nothing from the app). On the iPhone, iPad and Mac TestFlight updates the app.
-The Linux AppImage asks the same since build 235 (*Linux beta N is out*):
+The Linux AppImage asks the same since build 236 (*Linux beta N is out*):
 **Download** gets the new AppImage, which you make executable and start
 in place of the old one (your settings stay).
 Android 9 or newer, 64-bit ARM (practically every phone and tablet from the
