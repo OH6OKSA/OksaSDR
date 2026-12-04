@@ -1045,7 +1045,7 @@ is a touch target with its choices behind it:
 | **QSK** | In CW modes: break-in on (bright) or off | — |
 | **NB NR ANF BC** | The DSP flags, bright when on: NB, NR, ANF (APF in CW) and BC always, the rarer ones (NRL, ANFL, ANFT …) only while on, on every device | Filters and DSP (all of them) |
 | **TUNE** | Grey; red with ● while it sends the tune carrier (*TUNE · SB* in transmit-lock standby) | Send the carrier at the tune power; tap again to stop (in standby hold a second to arm) |
-| **ATU** | **ATU ✓** once the radio's tuner has tuned | Start the tuner's cycle (it transmits briefly at the tune power) |
+| **ATU** | **ATU ✓** on green once the radio's tuner has tuned for the frequency (green since build 235) | Start the tuner's cycle (it transmits briefly at the tune power) |
 | **MEM** | Lit while the tuner's memories are on | Turn the tuner's memories on or off (shown only where the radio has them) |
 
 The speaker opens every slice's volume, mute and pan:
@@ -1644,7 +1644,7 @@ the value types it); SPLIT again (or XIT off there) ends it.
 - **TUNE** (on the info panel's second row, since build 228 / Android beta
   128) sends a carrier at the tune power; while it is on, the button is red
   (*TUNE ●*), the big button reads TUNE, and pressing either stops the
-  carrier. **ATU** beside it starts the radio's tuner (**ATU ✓** once tuned)
+  carrier. **ATU** beside it starts the radio's tuner (**ATU ✓** on green once tuned)
   and **MEM** turns its memories on and off. The radio keeps its ATU
   memories per antenna port and frequency, so with several antennas behind
   one port (a switch) leave MEM off and press ATU after a band change.
