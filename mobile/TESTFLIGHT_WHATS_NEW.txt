@@ -9,14 +9,16 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- Analog meters on phones too: the slice row keeps the meters' size, a second slice goes under the first in lower buttons, the third and fourth beside them (idea: Ian VK1HF).
-- Big buttons with a VFO knob: Controls › View › Tune with: VFO knob; one finger, a step a click (idea: Peter W2JV). On iPad and Mac also an own layout's block (+ Add).
-- iPhone / iPad at home: after OksaSDR was in the background, the radio could drop off On this network and not come back, and a SmartLink connection from home then showed spots but no signals. The app now looks for the radio again when it comes back to the front (thanks, Peter W2JV).
-- iPhone / iPad: in the background, the radio's sound no longer comes back in the middle of another app's recording (dictation): it returns when iOS says the other app is done, or when you open OksaSDR.
+- Big buttons with the VFO knob: the spectrum and waterfall above the knob, the step's down / up beside it, Log beside PTT (idea: Peter W2JV).
+- The ATU button turns green while the tuner has a match for the frequency.
+- ATU pre-tune (Controls › TX, under the tune power): fills the tuner's memories for whole bands, at each point after a look (Ask at each point) or all in a row (Automatic).
+- Trace colour: Controls › View › Spectrum, seven colours (idea: Larry W9FLA).
+- Parks you have not hunted: their POTA / WWFF spots show filled, and Spot alerts › New park can call them out; paste pota.app's My Hunter Log in Setup › Spots (idea: Tyler K0OTC).
+- iPhone / iPad: the radio's sound no longer takes the audio back two seconds into another app's dictation (234 still did).
 
-RECENT (builds 94–233)
+RECENT (builds 94–234)
+- 234: analog meters on phones; Big buttons with a VFO knob; the radio found again after the background.
 - 233: QO-100 (Keep TX on the TX slice, a slice that follows another); amplifier and tuner states on the meters for every device; Ulanzi Dial top keys on iPad; Connecting… under the radio you tapped.
-- 230: iPhone and iPad find the radio on their own network; amplifier state on the meters; FT8 bearing; Wavelog station list; better contrast; Connect page links.
 
 PLEASE TRY
 - Receive on a few bands with zoom, Band and the 3D view.
@@ -28,10 +30,11 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: on a phone, choose Analog for both meters and open a second slice: the meters should keep their size, the new slice under the first.
-- New: Controls > View > Tune with: VFO knob, then Big buttons: turn the knob, a step a click.
-- New: at home, leave OksaSDR in the background for a few minutes, then open it: the radio should be under On this network again.
-- New: with OksaSDR in the background, dictate in another app: the radio's sound should not come back until you are done.
+- New: Controls > View > Tune with: VFO knob, then Big buttons: the spectrum and waterfall above the knob; down / up change the step.
+- New: Controls > TX > ATU pre-tune on one band, Ask at each point, at a low tune power. [TX]
+- New: Controls > View > Trace colour: pick one and close Controls.
+- New: copy pota.app's My Hunter Log table, then Setup > Spots > Paste Hunter Log; with POTA spots on, parks you have not hunted show filled.
+- New: with OksaSDR playing, dictate in another app: the radio's sound should stay away until you are done.
 
 REPORTING A PROBLEM
 Right after it happens, open Log in the top row and tap Send to the developer: a mail to oh6oksa@gmail.com opens with the log attached. Add your radio model and what you were doing. Screenshots or a screen recording help a lot.
