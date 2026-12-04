@@ -1,9 +1,0 @@
-# With this file in the tree, a push builds as a preview: TestFlight's
-# internal group only (What to Test set, no external group, no beta review)
-# and the Android APK as the run artifact only. Removed when the user
-# releases the build to the testers (mobile-release.yml).
-
-Build 234 / Android beta 131, released (PuJu, the user 2026-12-04 ~01.15:
-"kun saat nämä kaikki kasaan, niin tee niistä uusi puju") once every job is
-green: roadmap 290's AudioSession.mm has not been compiled for iOS before,
-so the release is dispatched only after a green preview run.
