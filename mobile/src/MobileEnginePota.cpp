@@ -12,7 +12,12 @@
 
 #include "core/AppSettings.h"
 
+#include <QClipboard>
 #include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -21,6 +26,7 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QRegularExpression>
+#include <QStandardPaths>
 #include <QUrl>
 
 Q_DECLARE_LOGGING_CATEGORY(lcMobile)
@@ -212,6 +218,10 @@ bool MobileEngine::sendPotaSpot(const QString& park, const QString& comment)
 
 void MobileEngine::setupParkSpots()
 {
+    // Roadmap 274: the parks hunted (the pasted Hunter Log; the log's and
+    // the logbooks' parks come with worked before).
+    loadHunterLog();
+    connect(this, &MobileEngine::qsoLogChanged, this, &MobileEngine::huntedParksChanged);
     m_parkSpotTimer.setInterval(kParkSpotPollMs);
     connect(&m_parkSpotTimer, &QTimer::timeout, this, [this] { pollParkSpots(); });
 }
@@ -402,6 +412,186 @@ void MobileEngine::readParkSpots(const QString& program, const QByteArray& body)
     m_parkSpotCount.insert(program, listed);
     m_parkSpotReadUtc = QDateTime::currentDateTimeUtc();
     emit parkSpotsChanged();
+}
+
+// ---- Roadmap 274: the parks hunted ----
+
+namespace {
+QString hunterLogPath()
+{
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("hunterlog.tsv"));
+}
+
+// pota.app's My Hunter Log as a browser copies its table: per row the date
+// and time, the call worked, the operator, the hunter's call, the band
+// ("15M"), the mode ("DATA (FT8)"), the location ("GB-ENG"), the park with
+// its name ("GB-5960 Emer Bog …") and "Hunter", in cells parted by tabs and
+// line breaks that differ by browser. A row of an n-fer per park. Rows:
+// date, time, call, band, mode, park.
+QList<QStringList> parseHunterLog(const QString& text)
+{
+    static const QRegularExpression rowStart(QStringLiteral("(\\d{4}-\\d{2}-\\d{2})[ \\t]+(\\d{1,2}:\\d{2})"));
+    static const QRegularExpression cellSplit(QStringLiteral("[\\t\\r\\n]+"));
+    static const QRegularExpression bandRe(QStringLiteral("^\\d+(\\.\\d+)?(C?M)$"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression parkRe(QStringLiteral("^([A-Z0-9]{1,4}(FF)?-\\d{4,5})\\b"));
+    QList<QStringList> rows;
+    QList<QRegularExpressionMatch> starts;
+    auto it = rowStart.globalMatch(text);
+    while (it.hasNext()) {
+        starts.append(it.next());
+    }
+    for (int i = 0; i < starts.size(); ++i) {
+        const qsizetype from = starts.at(i).capturedEnd();
+        const qsizetype to = i + 1 < starts.size() ? starts.at(i + 1).capturedStart() : text.size();
+        QStringList cells;
+        for (const QString& cell : text.mid(from, to - from).split(cellSplit, Qt::SkipEmptyParts)) {
+            const QString c = cell.trimmed();
+            if (!c.isEmpty()) {
+                cells.append(c);
+            }
+        }
+        int band = -1;
+        for (int c = 0; c < cells.size(); ++c) {
+            if (bandRe.match(cells.at(c)).hasMatch()) {
+                band = c;
+                break;
+            }
+        }
+        if (band < 1) {
+            continue;
+        }
+        QString park;
+        for (int c = band + 1; c < cells.size() && park.isEmpty(); ++c) {
+            const QRegularExpressionMatch m = parkRe.match(cells.at(c).toUpper());
+            if (m.hasMatch()) {
+                park = m.captured(1);
+            }
+        }
+        if (park.isEmpty()) {
+            continue;
+        }
+        const QString mode = band + 1 < cells.size() ? cells.at(band + 1) : QString();
+        rows.append({starts.at(i).captured(1), starts.at(i).captured(2), cells.first().toUpper(),
+                     cells.at(band).toLower(), mode, park});
+    }
+    return rows;
+}
+} // namespace
+
+void MobileEngine::loadHunterLog()
+{
+    m_hunterLogParks.clear();
+    m_hunterLogRows = 0;
+    QFile file(hunterLogPath());
+    if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        for (const QByteArray& line : file.readAll().split('\n')) {
+            const QList<QByteArray> f = line.split('\t');
+            if (f.size() >= 6 && !f.at(5).isEmpty()) {
+                m_hunterLogParks.insert(QString::fromUtf8(f.at(5)));
+                ++m_hunterLogRows;
+            }
+        }
+    }
+    m_hunterLogPastedUtc = AppSettings::instance().value(QStringLiteral("MobileHunterLogPasted")).toString();
+    m_wkDirty = true;
+}
+
+QString MobileEngine::pasteHunterLog(const QString& given)
+{
+    const QString text = given.isEmpty() && QGuiApplication::clipboard() ? QGuiApplication::clipboard()->text() : given;
+    const QList<QStringList> rows = parseHunterLog(text);
+    qCInfo(lcMobile) << "parks: Hunter Log pasted," << text.size() << "characters," << rows.size() << "rows";
+    if (rows.isEmpty()) {
+        return tr("Nothing read: copy the table on pota.app's My Hunter Log first (select it all, Copy), then tap Paste here.");
+    }
+    // The rows kept so far and the new ones, each once.
+    QSet<QString> lines;
+    QStringList ordered;
+    QFile old(hunterLogPath());
+    if (old.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        for (const QString& line : QString::fromUtf8(old.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+            if (!lines.contains(line)) {
+                lines.insert(line);
+                ordered.append(line);
+            }
+        }
+        old.close();
+    }
+    const QSet<QString> parksBefore = m_hunterLogParks;
+    int added = 0;
+    QSet<QString> pastedParks;
+    for (const QStringList& r : rows) {
+        pastedParks.insert(r.at(5));
+        const QString line = r.join(QLatin1Char('\t'));
+        if (!lines.contains(line)) {
+            lines.insert(line);
+            ordered.append(line);
+            ++added;
+        }
+    }
+    QDir().mkpath(QFileInfo(hunterLogPath()).absolutePath());
+    QFile file(hunterLogPath());
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)
+        || file.write((ordered.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8()) < 0) {
+        return tr("Read %1 rows, but they could not be saved on this device.").arg(rows.size());
+    }
+    file.close();
+    AppSettings::instance().setValue(QStringLiteral("MobileHunterLogPasted"),
+                                     QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyy-MM-dd")));
+    AppSettings::instance().save();
+    loadHunterLog();
+    int newParks = 0;
+    for (const QString& p : pastedParks) {
+        newParks += parksBefore.contains(p) ? 0 : 1;
+    }
+    qCInfo(lcMobile) << "parks: Hunter Log" << rows.size() << "rows," << added << "new," << pastedParks.size()
+                     << "parks," << newParks << "not known before; kept" << m_hunterLogRows << "rows";
+    emit huntedParksChanged();
+    emit spotsChanged();
+    return tr("Read %1 QSOs in %2 parks (%3 rows new). Paste again for another page of the Hunter Log.")
+        .arg(rows.size()).arg(pastedParks.size()).arg(added);
+}
+
+void MobileEngine::forgetHunterLog()
+{
+    QFile::remove(hunterLogPath());
+    AppSettings::instance().remove(QStringLiteral("MobileHunterLogPasted"));
+    AppSettings::instance().save();
+    loadHunterLog();
+    qCInfo(lcMobile) << "parks: the pasted Hunter Log forgotten";
+    emit huntedParksChanged();
+    emit spotsChanged();
+}
+
+bool MobileEngine::parkHunted(const QString& ref) const
+{
+    if (m_wkDirty) {
+        const_cast<MobileEngine*>(this)->rebuildWorked();
+    }
+    return m_wkParks.contains(ref.trimmed().toUpper());
+}
+
+QString MobileEngine::activatorPark(const QString& call) const
+{
+    const auto park = m_parkSpots.constFind(call.trimmed().toUpper());
+    if (park == m_parkSpots.constEnd() || park->untilMs <= QDateTime::currentMSecsSinceEpoch()) {
+        return {};
+    }
+    return park->ref;
+}
+
+QString MobileEngine::huntedParksStatus() const
+{
+    if (m_wkDirty) {
+        const_cast<MobileEngine*>(this)->rebuildWorked();
+    }
+    QString line = tr("Parks hunted: %1.").arg(m_wkParks.size());
+    if (m_hunterLogRows > 0) {
+        line += QLatin1Char(' ') + tr("pota.app's Hunter Log: %1 QSOs in %2 parks (pasted %3).")
+                                       .arg(m_hunterLogRows).arg(m_hunterLogParks.size()).arg(m_hunterLogPastedUtc);
+    }
+    line += QLatin1Char(' ') + tr("Your log and logbooks: %1 parks.").arg(m_wkLogParks);
+    return line;
 }
 
 }  // namespace AetherSDR::mobile

@@ -229,8 +229,9 @@ ColumnLayout {
             onClicked: Engine.showHints()
         }
     }
-    // New Android betas from GitHub (roadmap 111): only in the GitHub APK
-    // (TestFlight, the App Store and Play update theirs).
+    // New betas from GitHub (roadmap 111): only in the GitHub APK and the
+    // CI's Linux AppImage (roadmap 280; TestFlight, the App Store and Play
+    // update theirs).
     RowLayout {
         visible: Engine.updateCheckBuilt
         Layout.fillWidth: true

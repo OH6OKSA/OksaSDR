@@ -53,6 +53,9 @@ QtObject {
     readonly property color stateStandby: "#00cc66"
     readonly property color stateFault: "#ff9800"
     readonly property color stateBypass: "#1976d2"
+    // The ATU's match for the frequency (roadmap 295): white text on it is
+    // 5.1 : 1.
+    readonly property color stateTuned: "#1a7f37"
     // Red as text on the dark panels (a meter's value in the red, the network
     // page's loss and CPU): the transmit red there was 4.10 and 3.41 against
     // the surfaces; this is 5.80 and 4.83 (roadmap 230, Justin Mann AI5OS's

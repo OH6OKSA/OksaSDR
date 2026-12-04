@@ -56,10 +56,14 @@ constexpr int kGridLines = 9;
 
 // The trace fill's gradient, the desktop's: the trace colour at the top,
 // darker and fainter toward the bottom (fill alpha 0.70).
-QColor fillTop() { return QColor(63, 182, 255, 140); }
-QColor fillBottom()
+QColor fillTop(QColor trace)
 {
-    QColor bottom = kTraceColor.darker(300);
+    trace.setAlpha(140);
+    return trace;
+}
+QColor fillBottom(const QColor& trace)
+{
+    QColor bottom = trace.darker(300);
     bottom.setAlpha(42);
     return bottom;
 }
@@ -252,6 +256,17 @@ void SpectrumItem::geometryChange(const QRectF& newGeometry, const QRectF& oldGe
     }
 }
 
+namespace {
+// The display that tells the radio its size (the main page's): a second view
+// of the pan opens with its waterfall history (roadmap 294).
+QPointer<SpectrumItem> s_mainDisplay;
+} // namespace
+
+QColor SpectrumItem::traceColour() const
+{
+    return m_engine ? m_engine->traceColor() : kTraceColor;
+}
+
 void SpectrumItem::reportPixels()
 {
     const int w = static_cast<int>(width());
@@ -259,6 +274,9 @@ void SpectrumItem::reportPixels()
     const int wfH = static_cast<int>(height()) - specH;
     if (w <= 0 || specH <= 0 || wfH <= 0) {
         return;
+    }
+    if (m_reportsPixels) {
+        s_mainDisplay = this;
     }
     // The waterfall keeps its rows at one pixel each and never loses height:
     // a lower window shows its newest rows, a taller one the older rows
@@ -268,6 +286,15 @@ void SpectrumItem::reportPixels()
     if (m_waterfall.width() != w || m_waterfall.height() < wfH) {
         if (!m_resizeBurst.isValid() || m_resizeBurst.elapsed() > 1000) {
             m_waterfallBeforeResize = waterfallInOrder();
+            // A second view of the pan (Big buttons' knob) starts with the
+            // main display's history, not an empty (black) waterfall that
+            // fills a row at a time.
+            if (m_waterfallBeforeResize.isNull() && !m_reportsPixels && s_mainDisplay
+                && s_mainDisplay != this && !s_mainDisplay->m_waterfall.isNull()) {
+                m_waterfallBeforeResize = s_mainDisplay->waterfallInOrder();
+                m_viewLowMhz = s_mainDisplay->m_viewLowMhz;
+                m_viewHighMhz = s_mainDisplay->m_viewHighMhz;
+            }
         }
         m_resizeBurst.start();
         const QImage& from = m_waterfallBeforeResize;
@@ -288,7 +315,7 @@ void SpectrumItem::reportPixels()
         m_wfFullUpload = true;
         update();
     }
-    if (m_engine) {
+    if (m_engine && m_reportsPixels) {
         m_engine->setPanPixels(w, specH);
     }
 }
@@ -857,10 +884,11 @@ void SpectrumItem::drawTrace(QPainter* painter, qreal w, qreal specH) const
         fill.lineTo(0, specH);
         fill.closeSubpath();
         QLinearGradient gradient(0, 0, 0, specH);
-        gradient.setColorAt(0.0, fillTop());
-        gradient.setColorAt(1.0, fillBottom());
+        const QColor trace = traceColour();
+        gradient.setColorAt(0.0, fillTop(trace));
+        gradient.setColorAt(1.0, fillBottom(trace));
         painter->fillPath(fill, gradient);
-        painter->setPen(QPen(kTraceColor, kTraceWidth));
+        painter->setPen(QPen(trace, kTraceWidth));
         painter->drawPath(path);
     }
 
@@ -1135,8 +1163,15 @@ QSGNode* SpectrumItem::updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData*)
                 // Fill: a strip from the trace down to the bottom, each
                 // vertex in the gradient's colour at its height
                 // (premultiplied, as the material takes it).
-                const QColor top = fillTop();
-                const QColor bottom = fillBottom();
+                // The operator's trace colour (roadmap 163), the line's too.
+                const QColor trace = traceColour();
+                const QColor top = fillTop(trace);
+                const QColor bottom = fillBottom(trace);
+                auto* lineMaterial = static_cast<QSGFlatColorMaterial*>(node->line->material());
+                if (lineMaterial->color() != trace) {
+                    lineMaterial->setColor(trace);
+                    node->line->markDirty(QSGNode::DirtyMaterial);
+                }
                 const auto gradientAt = [&](qreal t, QSGGeometry::ColoredPoint2D& v, float x, float y) {
                     const qreal a = top.alpha() + (bottom.alpha() - top.alpha()) * t;
                     const auto channel = [&](int from, int to) {

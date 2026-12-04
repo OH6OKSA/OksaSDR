@@ -392,6 +392,52 @@ ColumnLayout {
         value: Engine.traceRangeDb
         onMoved: Engine.traceRangeDb = Math.round(value)
     }
+    // The trace's colour (roadmap 163, Larry Averbeck W9FLA; the user chose
+    // swatches, 2026-12-04): seven, each a finger's size, the chosen one
+    // ringed. The 2D trace only, so hidden with 3D on (Big buttons' knob
+    // spectrum, always 2D, takes it too).
+    Label {
+        visible: !Engine.spectrum3D
+        text: qsTr("Trace colour  %1").arg(qsTr(Engine.traceColors()[Engine.traceColorIndex].name))
+        color: Theme.textDim
+        font.pixelSize: Theme.px(15)
+    }
+    Flow {
+        objectName: "traceColourSwatches"
+        visible: !Engine.spectrum3D
+        Layout.fillWidth: true
+        spacing: Theme.spacing
+        Repeater {
+            model: Engine.traceColors()
+            delegate: Rectangle {
+                id: swatch
+                required property var modelData
+                required property int index
+                readonly property bool chosen: Engine.traceColorIndex === index
+                objectName: "traceColour" + modelData.name
+                width: Theme.touchTarget
+                height: Theme.touchTarget
+                radius: width / 2
+                color: modelData.color
+                border.width: chosen ? 3 : 0
+                border.color: Theme.text
+                Rectangle {
+                    visible: swatch.chosen
+                    anchors.centerIn: parent
+                    width: parent.width * 0.3
+                    height: width
+                    radius: width / 2
+                    color: "#10161c"
+                }
+                Accessible.role: Accessible.RadioButton
+                Accessible.name: qsTr(modelData.name)
+                Accessible.checkable: true
+                Accessible.checked: chosen
+                Accessible.onPressAction: Engine.traceColorIndex = index
+                TapHandler { onTapped: Engine.traceColorIndex = swatch.index }
+            }
+        }
+    }
     // The desktop's FFT Smooth and De-comb (roadmap 22): the 2D trace only,
     // so hidden with 3D on. Smooth evens the noise across frequency (linear
     // power, the floor not pulled down); De-comb draws a zoomed-in SSB

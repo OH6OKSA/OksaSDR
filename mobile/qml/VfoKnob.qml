@@ -10,6 +10,8 @@ Item {
     objectName: "vfoKnob"
     readonly property real size: Math.min(width, height)
     readonly property real detentDeg: 18
+    // The centre's text (Big buttons: the tuning step).
+    property string label: "VFO"
     property real angle: 0          // the dimple, degrees, 0 at the top
     property real pending: 0        // degrees turned not yet a step
     property real lastDeg: 0
@@ -62,9 +64,9 @@ Item {
         }
         Text {
             anchors.centerIn: parent
-            text: "VFO"
+            text: knob.label
             color: Theme.textDim
-            font.pixelSize: knob.size * 0.1
+            font.pixelSize: knob.size * 0.11
             font.bold: true
         }
     }

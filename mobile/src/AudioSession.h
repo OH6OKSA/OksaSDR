@@ -18,6 +18,11 @@ void configureAudioSession();
 // could not open meanwhile can be restarted.
 void setAudioSessionReactivatedHandler(std::function<void()> handler);
 
+// iOS (roadmap 290): called with true when an interruption begins (another
+// app has the audio: a call, Siri, dictation) and with false when the session
+// is ours again, so receive is not reopened in between. A no-op elsewhere.
+void setAudioSessionHeldHandler(std::function<void(bool)> handler);
+
 // iOS: the session is a playing-only one, taken when an interruption ended
 // while the app was in the background (roadmap 215), until the app is in
 // front again: no microphone can be opened on it. False elsewhere.

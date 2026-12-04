@@ -29,6 +29,9 @@ struct QsoEntry {
     quint32 date{0};  // QSO_DATE as yyyymmdd
     quint16 time{0};  // TIME_ON as hhmm
     quint8 cqz{0};
+    // The parks of the other station (roadmap 274): POTA / WWFF references,
+    // comma-separated, from SIG / SIG_INFO, POTA_REF or WWFF_REF.
+    QString parks;
 };
 
 class QsoLog {

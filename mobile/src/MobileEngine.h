@@ -32,6 +32,8 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <utility>
+#include <QColor>
 #include <QVector>
 #include <QtQml/qqmlregistration.h>
 
@@ -83,6 +85,12 @@ class Kpa1500Reader;
 class MiniMqtt;
 
 class QsoLog;
+
+// The spectrum trace's colours (roadmap 163), the first the default.
+inline constexpr std::pair<const char*, const char*> kTraceColors[] = {
+    {"Blue", "#3fb6ff"}, {"Cyan", "#3ce6e0"}, {"Green", "#5ee06a"}, {"Yellow", "#ffd84a"},
+    {"Orange", "#ff9f40"}, {"White", "#e8edf2"}, {"Magenta", "#e46bff"},
+};
 
 // Composition root of the touch client: owns the radio session, discovery and
 // the audio engine, and exposes the active slice to QML. Lives on the main
@@ -628,6 +636,9 @@ class MobileEngine : public QObject {
     // POTA and WWFF activators' spots to the radio, read every minute
     // (roadmap 109): {pota, wwff (switched on), status, ok}.
     Q_PROPERTY(QVariantMap parkSpots READ parkSpots NOTIFY parkSpotsChanged)
+    // The parks hunted (roadmap 274), in a line for Setup › Spots: how many,
+    // and from where (pota.app's Hunter Log pasted, the log, the logbooks).
+    Q_PROPERTY(QString huntedParksStatus READ huntedParksStatus NOTIFY huntedParksChanged)
     // Logging by voice (roadmap 79): idle, listening or recognizing, and
     // what the last listen gave (or why it could not).
     Q_PROPERTY(QString voiceInputState READ voiceInputState NOTIFY voiceInputChanged)
@@ -805,6 +816,10 @@ class MobileEngine : public QObject {
     // The noise floor as its own dashed line with its dBm (roadmap 48, as
     // Thetis's "Show noise floor on panadapter"); off by default.
     Q_PROPERTY(bool noiseFloorLine READ noiseFloorLine WRITE setNoiseFloorLine NOTIFY displayLevelsChanged)
+    // The spectrum trace's colour (roadmap 163, Larry Averbeck W9FLA): an
+    // index into traceColors(), 0 the desktop's blue.
+    Q_PROPERTY(int traceColorIndex READ traceColorIndex WRITE setTraceColorIndex NOTIFY displayLevelsChanged)
+    Q_PROPERTY(QColor traceColor READ traceColor NOTIFY displayLevelsChanged)
     // The noise floor the line shows: the averaged FFT frame's noise
     // estimate (the one Auto AGC-T reads), not the display's auto-level
     // anchor, which sits a few dB under the noise.
@@ -1043,6 +1058,30 @@ public:
     QStringList bandPlans() const;
     // The active plan's segments (empty when off), for the spectrum.
     QVector<BandPlanManager::Segment> bandPlanSegments() const;
+    // ATU band pre-tune (roadmap 296, upstream's Tools › Pre-tune ATU
+    // Bands): each HF / 6 m band of the band plan in IARU R1 segments, the
+    // points where the tuner is to find a match: [{name, points: [MHz…]}].
+    Q_INVOKABLE QVariantList atuPreTuneBands() const;
+    // The run (roadmap 296; the TX tab's ATU pre-tune): the transmit slice
+    // stepped through the chosen bands' points; at each the ATU's tune
+    // cycle, its result awaited (30 s at most); Ask at each point waits for
+    // preTuneTune() first. Start answers why not, empty once started. Stop,
+    // PTT and a lost connection end it; the frequency is put back.
+    Q_PROPERTY(QVariantMap preTune READ preTune NOTIFY preTuneChanged)
+    QVariantMap preTune() const;
+    Q_INVOKABLE QString preTuneStart(const QStringList& bands, bool askFirst);
+    Q_INVOKABLE void preTuneTune();
+    Q_INVOKABLE void preTuneSkip();
+    Q_INVOKABLE void preTuneStop();
+    // Roadmap 274: whether this station has hunted the park (POTA / WWFF
+    // reference); the park an activator on the lists is in, empty if none.
+    bool parkHunted(const QString& ref) const;
+    QString activatorPark(const QString& call) const;
+    QString huntedParksStatus() const;
+    // Reads pota.app's My Hunter Log as copied (the clipboard, or text
+    // given), adds its rows, and answers in a line what it read.
+    Q_INVOKABLE QString pasteHunterLog(const QString& text = QString());
+    Q_INVOKABLE void forgetHunterLog();
     bool bandPlanLock() const;
     void setBandPlanLock(bool on);
     // The mode the band plan gives a frequency ("CW", "LSB", "USB"), or empty
@@ -2077,6 +2116,23 @@ public:
     bool spectrum3D() const { return displayInt("MobileSpectrum3D", 0) != 0; }
     void setSpectrum3D(bool on) { setDisplayInt("MobileSpectrum3D", on ? 1 : 0); }
     bool noiseFloorLine() const { return displayInt("MobileNoiseFloorLine", 0) != 0; }
+    // The trace colours offered: each bright on the dark display and apart
+    // from the waterfall's blues, the transmit red and the slice markers.
+    Q_INVOKABLE QVariantList traceColors() const
+    {
+        QVariantList out;
+        for (const auto& [name, hex] : kTraceColors) {
+            out.append(QVariantMap{{QStringLiteral("name"), QString::fromLatin1(name)},
+                                   {QStringLiteral("color"), QColor(QLatin1String(hex))}});
+        }
+        return out;
+    }
+    int traceColorIndex() const
+    {
+        return std::clamp(displayInt("MobileTraceColor", 0), 0, int(std::size(kTraceColors)) - 1);
+    }
+    void setTraceColorIndex(int i) { setDisplayInt("MobileTraceColor", std::clamp(i, 0, int(std::size(kTraceColors)) - 1)); }
+    QColor traceColor() const { return QColor(QLatin1String(kTraceColors[traceColorIndex()].second)); }
     double noiseFloorEstimateDbm() const { return m_floorEstimateDbm; }
     void setNoiseFloorLine(bool on) { setDisplayInt("MobileNoiseFloorLine", on ? 1 : 0); }
     // The 3D floor (its zero) this many dB under the noise, as the desktop's
@@ -2642,6 +2698,8 @@ signals:
     void voiceHeard(const QString& call, const QString& report);
     void potaSpotChanged();
     void parkSpotsChanged();
+    void huntedParksChanged();
+    void preTuneChanged();
     void updateChanged();
     void profilesChanged();
     void appSetupsChanged();
@@ -2931,6 +2989,29 @@ private:
     TxController::Input m_pttInput;
     TxController::Input m_tuneInput;
     TxController::Input m_atuInput;
+    // ATU band pre-tune (roadmap 296).
+    struct PreTunePoint {
+        QString band;
+        double mhz{0.0};
+    };
+    QList<PreTunePoint> m_ptPoints;
+    int m_ptIndex{-1};          // -1: not running
+    bool m_ptAsk{true};
+    bool m_ptWaiting{false};    // Ask at each point: waiting for Tune
+    bool m_ptTuning{false};     // the ATU's cycle runs for this point
+    bool m_ptSeenBusy{false};   // the cycle was seen in progress
+    int m_ptOk{0};
+    int m_ptFailed{0};
+    int m_ptSkipped{0};
+    QString m_ptLast;           // the last point's result, or the summary
+    double m_ptStartMhz{0.0};
+    QPointer<SliceModel> m_ptSlice;
+    QTimer m_ptTimer;
+    void setupPreTune();
+    void preTuneNext();
+    void preTuneBegin();
+    void preTuneResult(const QString& result, int kind);  // kind: 1 ok, 0 failed, -1 skipped
+    void preTuneFinish(const QString& why);
     TxController::Input m_cwKeyInput;
     TxController::Input m_cwxInput;
     bool m_cwxLiveInDecoder{false};
@@ -3256,6 +3337,10 @@ private:
     // What the log has worked, for WSJT-X's highlighting: calls per band and
     // mode, DXCC entities, continents and CQ zones (each also per band).
     QSet<QString> m_wkCallBandMode, m_wkDxcc, m_wkDxccBand, m_wkCont, m_wkContBand, m_wkZone, m_wkZoneBand;
+    // The parks of the log's and the logbooks' contacts and the pasted
+    // Hunter Log's (roadmap 274).
+    QSet<QString> m_wkParks;
+    int m_wkLogParks{0};
     // Calls worked at all, and on a band ("CALL|20m"): WSJT-X's New Call
     // and New Call on Band.
     QSet<QString> m_wkCall, m_wkCallBand;
@@ -3680,6 +3765,14 @@ private:
     QString m_updateStatus;
     void setupUpdateCheck();
     void readLatestRelease(const QByteArray& body);
+    // Roadmap 274: the parks this station has hunted. pota.app's My Hunter
+    // Log has them (the activators' uploads) but no download: its table is
+    // copied there and pasted here; its rows kept in hunterlog.tsv (date,
+    // time, call, band, mode, park), for 297's match with the log later.
+    QSet<QString> m_hunterLogParks;
+    int m_hunterLogRows{0};
+    QString m_hunterLogPastedUtc;
+    void loadHunterLog();
     QSet<QString> m_parkSpotSent;           // "POTA:<spotId>", "WWFF:<id>"
     QHash<QString, ParkSpot> m_parkSpots;   // by activator call
     QHash<QString, int> m_parkSpotCount;      // program -> activators listed at its last read

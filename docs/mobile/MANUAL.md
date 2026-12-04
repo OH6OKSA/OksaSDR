@@ -248,7 +248,10 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    grid, for turning the antenna, and the distance too where the row has
    room (*298°* or *298° 6245 km*); the message keeps its room, so a long
    row on a narrow phone shows neither. A screen reader says both (since
-   build 230 / Android beta 129; thanks Ranjith VU2OY).
+   build 230 / Android beta 129; thanks Ranjith VU2OY). The bearing is to
+   the station that sent the grid (on *TO9W 5X7W KJ60* to 5X7W, not to
+   TO9W), always the short path, and your own transmission's row shows
+   none (its grid is yours; since build 236).
 3. **Answer**: tap a decode. The app calls, runs the QSO (report, R-report,
    RR73, 73) and logs it. A tap on the station's **spot** in the display
    calls it too (since build 223 / Android beta 123): at once when it was
@@ -918,6 +921,19 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   next smaller step, the right half (▲) the next larger one, the step
   shown across the middle; at the smallest or largest step its half is
   dimmed.
+- **With the knob** (since build 236; Peter W2JV, in the car: "tuning in
+  the blind"): the two meters, then the **spectrum over the waterfall**
+  with the VFO a line in the middle (the band moves under it as you
+  turn), then the knob with **▼** and **▲** beside it for the step (the
+  step itself in the knob's middle), and **Log** beside PTT. The knob,
+  ▼ ▲, Log and PTT are the same size on every phone (on a tablet 1.5
+  times); the room a larger screen has goes to the spectrum and the
+  waterfall. The spectrum is 2D also in the 3D mode. On a phone on its
+  side ▼ Step ▲ and Log are in the top row, the knob at the right, the
+  spectrum between the frequency and PTT (on the lowest screens, such as
+  a fold's cover screen, the two meters give way). On a tablet on its
+  side the spectrum and waterfall run across the whole width and the knob
+  sits in the bottom right corner, Log, Step and PTT at its left.
 - **PTT** across the bottom works as the main screen's (hold to talk in the
   voice modes, KEY in CW, the transmit lock; TUNE shows on it while tuning).
 
@@ -1032,7 +1048,7 @@ is a touch target with its choices behind it:
 | **QSK** | In CW modes: break-in on (bright) or off | — |
 | **NB NR ANF BC** | The DSP flags, bright when on: NB, NR, ANF (APF in CW) and BC always, the rarer ones (NRL, ANFL, ANFT …) only while on, on every device | Filters and DSP (all of them) |
 | **TUNE** | Grey; red with ● while it sends the tune carrier (*TUNE · SB* in transmit-lock standby) | Send the carrier at the tune power; tap again to stop (in standby hold a second to arm) |
-| **ATU** | **ATU ✓** once the radio's tuner has tuned | Start the tuner's cycle (it transmits briefly at the tune power) |
+| **ATU** | **ATU ✓** on green once the radio's tuner has tuned for the frequency (green since build 236) | Start the tuner's cycle (it transmits briefly at the tune power) |
 | **MEM** | Lit while the tuner's memories are on | Turn the tuner's memories on or off (shown only where the radio has them) |
 
 The speaker opens every slice's volume, mute and pan:
@@ -1408,8 +1424,9 @@ side), so the row never grows when a slice opens.
   passband: the notch panel opens for the new notch, drawn on the display
   but not yet on the radio, with its width (50–500 Hz, 100 Hz to start),
   depth, *Permanent* and a 10 Hz nudge either way. **Add** puts it on the
-  radio; *Close* or a tap outside the panel leaves none, so a stray hold
-  no longer adds a notch. A notch shows as a band through spectrum and
+  radio (it lights up once you have chosen a setting, since build 236);
+  *Close* or a tap outside the panel leaves none, so a stray hold no
+  longer adds a notch. A notch shows as a band through spectrum and
   waterfall (yellow, or green when permanent) with a handle on top
   outlined in black: filled while TNF is on, hollow while it is off. Tap
   it for the same settings and *Remove*; *TNF on/off* there is the radio's
@@ -1459,6 +1476,11 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
   (a lightning crash does not lift it), falls quickly, and re-locks after a
   retune or zoom. **Range** is the height of the scale, in Auto too; with
   Auto off, **Reference** is the top. The trace is lightly averaged.
+- **Trace colour** (since build 236; asked by Larry Averbeck W9FLA) — the
+  2D trace's colour, its fill under it too: blue (the desktop's, the
+  default), cyan, green, yellow, orange, white or magenta, a tap on a
+  round swatch (the chosen one ringed). Hidden in 3D, where no trace is
+  drawn; Big buttons' spectrum with the knob takes it too.
 - **FFT smooth** and **De-comb** (the desktop's, for the 2D trace only, so
   hidden in 3D; both *Off* by default) — **FFT smooth** evens the trace
   across frequency: each point becomes the average of its neighbours up
@@ -1631,7 +1653,7 @@ the value types it); SPLIT again (or XIT off there) ends it.
 - **TUNE** (on the info panel's second row, since build 228 / Android beta
   128) sends a carrier at the tune power; while it is on, the button is red
   (*TUNE ●*), the big button reads TUNE, and pressing either stops the
-  carrier. **ATU** beside it starts the radio's tuner (**ATU ✓** once tuned)
+  carrier. **ATU** beside it starts the radio's tuner (**ATU ✓** on green once tuned)
   and **MEM** turns its memories on and off. The radio keeps its ATU
   memories per antenna port and frequency, so with several antennas behind
   one port (a switch) leave MEM off and press ATU after a band change.
@@ -1779,7 +1801,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   or type any) and **Tone**: *CTCSS* on transmit with its tone. The radio
   transmits on the shifted frequency and sends the tone; receive stays on
   the frequency shown. Then the ATU's state and the tune power (TUNE, ATU
-  and MEM themselves are on the info panel since build 228), RF power, **Digital max** (the
+  and MEM themselves are on the info panel since build 228), **ATU
+  pre-tune** (below), RF power, **Digital max** (the
   highest RF power in the digital modes: below), speech processor (PROC
   NOR/DX/DX+), **VOX** (on/off, level and delay) in voice modes with either
   microphone, and **DEXP** (the downward expander, on/off and level) with the
@@ -1857,6 +1880,24 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   modes (*RF power back to 100 W.*), unless you changed it meanwhile. A
   power raised above the limit in a digital mode comes back down. The limit
   is this app's: another program transmitting on the radio does not see it.
+- **ATU pre-tune** (on the TX tab under the tune power, with a radio that
+  has an ATU; since build 236, upstream's *Pre-tune ATU Bands*; the user's
+  idea): fills the tuner's memories for whole bands, so later it has the
+  match at once when you change band or move on it. Choose the bands (the
+  one you are on is chosen; each button shows its points, from the band
+  plan in IARU R1 segments: 9 kHz on 160-60 m, 25 kHz on 40 and 30 m, 51
+  kHz on 20 and 17 m, 75 kHz on 15-10 m, 101 kHz on 6 m) and how:
+  **Ask at each point** (the default: at each point the slice waits on
+  the frequency; look that it is clear, then **Tune**) or **Automatic**
+  (all points one after the other). **Start** tunes the transmit slice to
+  each point and starts the ATU's cycle, which transmits briefly at the
+  tune power (the TX tab's, per band on the radio), and waits for its
+  result (30 s at most). The line shows the band, the point and its
+  frequency and the last point's result; **Skip** passes a point, **Stop**
+  (and PTT) ends the run, and the frequency goes back to where it was;
+  the end says how many matched. MEM must be on (the run says so
+  otherwise), the transmit lock armed, and with Automatic over 20 W the
+  line warns. About 15 s a point: 20 m's 7 points about two minutes.
 - **eSSB** — this device's microphone processing: AetherSDR's client-side
   transmit chain (the desktop's Aetherial TX chain), run on the phone or
   tablet before the audio is sent, in voice modes with this device's
@@ -1932,8 +1973,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   **Bands and steps** (shown or hidden, and *1 Hz – 1 kHz* or *STEP ×1 ×10
   ×100*), **Theme, text size, band plan…** (opens Setup › App: Theme,
   Text size, Zoom buttons, Band plan and its lock, Felt taps, Hints and on
-  Android New versions), 2D waterfall or 3D, waterfall levels, spectrum
-  range, FFT smooth and De-comb, 3D floor, smoothing and gain. The spots
+  Android and Linux New versions), 2D waterfall or 3D, waterfall levels,
+  spectrum range, trace colour, FFT smooth and De-comb, 3D floor,
+  smoothing and gain. The spots
   have a tab of their own since build 204 (below).
 - **Spots** (since build 204; on the View tab until then, the user: they
   took much of it) — which spots the display shows, and who hears you.
@@ -3342,6 +3384,22 @@ tab holds.
     want no account; switched off, the spots already on the radio stay
     until they run out. SOTA is not there: its spot interface wants its
     approval first.
+    **Parks you have not hunted** (since build 236; asked by Tyler
+    K0OTC): an activator's spot in a park you have not hunted shows its
+    tag filled in the spot's colour (the others stay outlined), and
+    *Spot alerts › New park* can call it out (below). The parks you have
+    hunted come from your log and logbooks (*Their park*; Wavelog's and
+    QRZ.com's POTA_REF, WWFF_REF and SIG_INFO too, so build 236 reads
+    them whole once) and from pota.app: its *My Hunter Log* lists your
+    park QSOs, taken from the activators' uploads, but has no download.
+    Open it in the browser, select its table from the first row to the
+    last, *Copy*, then **Paste Hunter Log** under Park spots (each page
+    of it once; a row already read is not added twice). The line above
+    the button tells how many parks count and from where (*Parks hunted:
+    70. pota.app's Hunter Log: 97 QSOs in 70 parks …*); **Forget** drops
+    the pasted rows. They stay on this device. pota.app's *My Log
+    Uploads* is for activators' own logs: a hunter uploads nothing
+    there.
 
     ![Setup › Spots › Park spots](manual/park-spots.jpg)
 
@@ -3381,7 +3439,10 @@ tab holds.
     K3Y0X). **Needed DXCC**: *Off*, *On the band* (a DXCC not yet in the
     log on the spot's band) or *New* (not in the log at all), by the same
     log and country list as the FTx tab's *New DXCC*; worked counts, not
-    confirmed (the line under the buttons says so). A spot of either,
+    confirmed (the line under the buttons says so). **New park** (since
+    build 236): *On* alerts on an activator (the POTA and WWFF lists) in
+    a park you have not hunted (*a new park, US-1234*). A spot of any of
+    these,
     from where the Spots tab's *From* allows, shows in the middle of the
     screen, above everything else (since build 222 / Android beta 123 also
     above the open Controls, Radio Setup and a dialog, which covered it
@@ -3680,6 +3741,9 @@ too (*A newer build of Android beta N*): a preview's APK has the coming
 release's number, and the released one is the newer build. **Setup › App
 → New versions** shows the last check and *Download beta N*, and turns the
 check off (GitHub then sees nothing from the app). On the iPhone, iPad and Mac TestFlight updates the app.
+The Linux AppImage asks the same since build 236 (*Linux beta N is out*):
+**Download** gets the new AppImage, which you make executable and start
+in place of the old one (your settings stay).
 Android 9 or newer, 64-bit ARM (practically every phone and tablet from the
 last years). The Android itself must be 64-bit: some tablets with a 64-bit
 processor run a 32-bit Android (e.g. the Galaxy Tab A 10.1 of 2019, SM-T510),

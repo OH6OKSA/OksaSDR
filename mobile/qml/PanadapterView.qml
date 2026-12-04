@@ -564,6 +564,7 @@ Rectangle {
     function spotColor(c) {
         return !c || c.length < 7 || c.toUpperCase().startsWith("#00") ? "#D2B48C" : c
     }
+
     Repeater {
         model: panArea.spotLayout
         delegate: Item {
@@ -575,17 +576,21 @@ Rectangle {
             width: modelData.w
             height: 20
             z: 2
+            // Roadmap 274 (the user chose the filled tag): an activator in a
+            // park not hunted yet, the tag filled in the spot's colour.
+            readonly property bool newPark: !!modelData.spot.newPark
+            readonly property color tagColor: panArea.spotColor(modelData.spot.color)
             Rectangle {
                 anchors.fill: parent
                 radius: 4
-                color: "#d90f1419"
-                border.color: panArea.spotColor(spotTag.modelData.spot.color)
+                color: spotTag.newPark ? spotTag.tagColor : "#d90f1419"
+                border.color: spotTag.tagColor
                 border.width: 1
             }
             Text {
                 anchors.centerIn: parent
                 text: spotTag.modelData.spot.call
-                color: panArea.spotColor(spotTag.modelData.spot.color)
+                color: spotTag.newPark ? "#10161c" : spotTag.tagColor
                 font.pixelSize: 11
                 font.bold: true
             }
@@ -595,13 +600,15 @@ Rectangle {
                 y: parent.height
                 width: 1
                 height: 5
-                color: panArea.spotColor(spotTag.modelData.spot.color)
+                color: spotTag.tagColor
             }
             TapHandler { onTapped: Engine.tuneToSpot(spotTag.modelData.spot.index) }
             // A screen reader's double tap does the tap (roadmap 233, Justin
             // Mann's issue 17: a spot could be tuned only by a touch on it).
             Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Spot %1, %2 MHz").arg(spotTag.modelData.spot.call).arg(Number(spotTag.modelData.spot.freq).toFixed(4))
+            Accessible.name: spotTag.newPark
+                             ? qsTr("Spot %1, %2 MHz, a new park, %3").arg(spotTag.modelData.spot.call).arg(Number(spotTag.modelData.spot.freq).toFixed(4)).arg(spotTag.modelData.spot.park)
+                             : qsTr("Spot %1, %2 MHz").arg(spotTag.modelData.spot.call).arg(Number(spotTag.modelData.spot.freq).toFixed(4))
             Accessible.onPressAction: Engine.tuneToSpot(spotTag.modelData.spot.index)
         }
     }
@@ -1304,9 +1311,12 @@ Rectangle {
         // only until Add creates it on the radio with the settings chosen;
         // Close or a tap outside leaves none (a stray hold added one at once).
         property bool creating: false
+        // A setting of the new notch chosen (roadmap 299: Add lights up).
+        property bool touched: false
         function create(mhz) {
             panArea.previewTnfs = [{ id: -1, freq: mhz, width: 100, depth: 1, permanent: false }]
             creating = true
+            touched = false
             tnfId = -1
             anchorX = (mhz - Engine.panCenterMhz) / Engine.panBandwidthMhz * panArea.width + panArea.width / 2
             if (opened) place()
@@ -1318,6 +1328,7 @@ Rectangle {
                 const t = Object.assign({}, panArea.previewTnfs[0])
                 t[key] = value
                 panArea.previewTnfs = [t]
+                touched = true
             } else {
                 Engine.setTnf(tnfId, key, value)
             }
@@ -1544,6 +1555,12 @@ Rectangle {
                 AppButton {
                     objectName: tnfPopup.creating ? "tnfAdd" : "tnfRemove"
                     text: tnfPopup.creating ? qsTr("Add") : qsTr("Remove")
+                    // Roadmap 299 (the user, 2026-12-04): once a setting
+                    // of the new notch is chosen, Add lights up, so it is
+                    // pressed (closing leaves no notch). Lit as an action,
+                    // not a selection, for a screen reader.
+                    primary: tnfPopup.creating && tnfPopup.touched
+                    checked: primary
                     enabled: !tnfPopup.creating || Engine.canAddTnf
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1

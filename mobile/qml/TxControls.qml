@@ -143,6 +143,22 @@ ColumnLayout {
         enabled: Engine.tuneAvailable || Engine.tuning
         onMoved: (v) => Engine.tunePower = Math.round(v)
     }
+    // ATU band pre-tune (roadmap 296, the user's choice: here, behind a
+    // button, with the display in view); open while a run goes on.
+    AppButton {
+        id: preTuneOpen
+        objectName: "preTuneOpen"
+        visible: Engine.hasTuner
+        text: checked || Engine.preTune.running ? qsTr("ATU pre-tune ▾") : qsTr("ATU pre-tune ▸")
+        checkable: true
+        Layout.fillWidth: true
+        focusPolicy: Qt.NoFocus
+    }
+    AtuPreTunePanel {
+        objectName: "preTuneTx"
+        visible: Engine.hasTuner && (preTuneOpen.checked || !!Engine.preTune.running)
+        Layout.fillWidth: true
+    }
 
     // ---- Power ----
     // Watts on a 100 W radio, a percentage on an Aurora (500 W PA).

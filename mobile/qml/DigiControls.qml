@@ -807,10 +807,19 @@ ColumnLayout {
         }
         return m
     }
+    // A call without its prefix and suffix (VU2OY of VU2OY/P, OH6OKSA of
+    // OH/OH6OKSA): the longest part.
+    function baseCall(c) {
+        return (c || "").toUpperCase().replace(/[<>]/g, "").split("/").reduce((a, b) => b.length > a.length ? b : a, "")
+    }
     function bearingFor(text) {
         const w = (text || "").trim().split(/\s+/)
         if (w.length < 2) return ""
         const sender = w.length >= 3 ? w[w.length - 2] : w[1]
+        // Roadmap 298 (Ranjith VU2OY, 2026-12-04): this station's own
+        // transmission ("TO9W VU2OY MJ88") carries its own grid; the way to
+        // the middle of its own square (117° 15 km) was read as TO9W's.
+        if (baseCall(sender) === baseCall(Engine.callsign)) return ""
         let g = w[w.length - 1]
         if (!(/^[A-R]{2}[0-9]{2}$/.test(g) && g !== "RR73")) g = digi.heardGrids[w[1]] || ""
         const a = gridLatLon(Engine.myGrid), b = gridLatLon(g)

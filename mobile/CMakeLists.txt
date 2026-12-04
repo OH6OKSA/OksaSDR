@@ -46,6 +46,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineOnlineLog.cpp
     src/MobileEngineQrzLog.cpp
     src/MobileEnginePota.cpp
+    src/MobileEngineAtuPreTune.cpp
     src/MobileEngineUpdate.cpp
     src/MobileWorkspace.cpp
     src/MobileWorkspace.h
@@ -237,6 +238,7 @@ qt_add_qml_module(aether-mobile
         qml/ModeBlock.qml
         qml/InfoBlock.qml
         qml/TuneGroup.qml
+        qml/AtuPreTunePanel.qml
         qml/AmpStateChip.qml
         qml/TunerStateChip.qml
         qml/VfoKnob.qml
@@ -368,14 +370,19 @@ set(AETHER_MOBILE_VERSION_CODE "" CACHE STRING "Android versionCode of aether-mo
 # The build number in the app too (Log, developer link), to tell builds apart.
 target_compile_definitions(aether-mobile PRIVATE AETHER_MOBILE_BUILD_NUMBER="${AETHER_MOBILE_BUILD_NUMBER}")
 # The newer-version check (roadmap 111, MobileEngineUpdate.cpp): the GitHub
-# APK only. TestFlight, the App Store and Google Play update their builds, so
-# a Play build turns it off.
-if(ANDROID)
+# APK, and the Linux AppImage the CI builds (roadmap 280: it passes
+# -DAETHER_MOBILE_UPDATE_CHECK=ON; a local build stays off, its build number
+# 1 would be offered every beta). TestFlight, the App Store and Google Play
+# update their builds, so a Play build turns it off.
+# The HL2 side build (side/hl2): no check. The main beta it would offer
+# has no Hermes-Lite 2 discovery; the side build's users read the main
+# release's notes and fetch the side release by hand.
+if(FALSE)
     set(_aether_update_check_default ON)
 else()
     set(_aether_update_check_default OFF)
 endif()
-option(AETHER_MOBILE_UPDATE_CHECK "Check GitHub for a newer Android beta (the GitHub APK; off for a Play build)" ${_aether_update_check_default})
+option(AETHER_MOBILE_UPDATE_CHECK "Check GitHub for a newer beta (the GitHub APK and the CI's AppImage; off for a Play build)" ${_aether_update_check_default})
 if(AETHER_MOBILE_UPDATE_CHECK)
     target_compile_definitions(aether-mobile PRIVATE AETHER_MOBILE_UPDATE_CHECK)
 endif()

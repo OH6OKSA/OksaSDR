@@ -29,6 +29,7 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QRegularExpression>
+#include <QSysInfo>
 #include <QUrl>
 
 Q_DECLARE_LOGGING_CATEGORY(lcMobile)
@@ -199,10 +200,18 @@ void MobileEngine::readLatestRelease(const QByteArray& body)
         return;
     }
     const int latest = m.captured(1).toInt();
+    // This device's file: the APK on Android, the AppImage for this
+    // processor on Linux (roadmap 280; the release carries
+    // OksaSDR-linux-betaN-x86_64.AppImage beside the APK).
+#if defined(Q_OS_ANDROID)
+    const QString fileEnd = QStringLiteral(".apk");
+#else
+    const QString fileEnd = QStringLiteral("-%1.AppImage").arg(QSysInfo::currentCpuArchitecture());
+#endif
     QString apk;
     for (const QJsonValue& v : release.value(QStringLiteral("assets")).toArray()) {
         const QString url = v.toObject().value(QStringLiteral("browser_download_url")).toString();
-        if (url.endsWith(QLatin1String(".apk"))) {
+        if (url.endsWith(fileEnd)) {
             apk = url;
             break;
         }
@@ -219,7 +228,7 @@ void MobileEngine::readLatestRelease(const QByteArray& body)
     const int myRun = ownRun();
     qCInfo(lcMobile).noquote() << "update check: latest Android beta" << latest << ", this is beta" << own
                                << QStringLiteral("(run %1, this run %2)").arg(latestRun).arg(myRun)
-                               << (apk.isEmpty() ? "(no APK listed)" : "");
+                               << (apk.isEmpty() ? QStringLiteral("(no *%1 listed)").arg(fileEnd) : QString());
     const bool newerBeta = latest > own && own > 0;
     const bool newerBuild = latest == own && own > 0 && latestRun > 0 && myRun > 0 && latestRun > myRun;
     if ((newerBeta || newerBuild) && !apk.isEmpty()) {

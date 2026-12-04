@@ -41,6 +41,10 @@ class SpectrumItem : public QQuickItem {
     QML_ELEMENT
     Q_PROPERTY(AetherSDR::mobile::MobileEngine* engine READ engine WRITE setEngine NOTIFY engineChanged)
     Q_PROPERTY(double spectrumFraction READ spectrumFraction WRITE setSpectrumFraction NOTIFY spectrumFractionChanged)
+    // Whether this item's size is the one the radio draws for (the main
+    // display). A second view of the same pan (Big buttons' knob view,
+    // roadmap 294) shows the data without telling the radio its own size.
+    Q_PROPERTY(bool reportsPixels READ reportsPixels WRITE setReportsPixels NOTIFY reportsPixelsChanged)
     // The trace's current scale (dBm at the top and bottom of the spectrum
     // area), for the dBm scale strip and its drag.
     Q_PROPERTY(double traceTopDbm READ traceTopDbm NOTIFY traceScaleChanged)
@@ -62,10 +66,21 @@ public:
     MobileEngine* engine() const { return m_engine; }
     void setEngine(MobileEngine* engine);
     double spectrumFraction() const { return m_spectrumFraction; }
+    bool reportsPixels() const { return m_reportsPixels; }
+    void setReportsPixels(bool on)
+    {
+        if (on != m_reportsPixels) {
+            m_reportsPixels = on;
+            emit reportsPixelsChanged();
+        }
+    }
     double traceTopDbm() const { return m_traceTop; }
     double traceBottomDbm() const { return m_traceBottom; }
     double noiseFloorDbm() const { return m_autoNoise; }
     double bandPlanHeight() const;
+    // The trace's colour: the operator's choice (View › Spectrum, roadmap
+    // 163), the desktop's blue by default.
+    QColor traceColour() const;
     double axisHeight() const { return std::clamp(height() * 0.03, 16.0, 22.0); }
     void setSpectrumFraction(double fraction);
     // CW autotune (a tap that misses a CW signal by a little): the
@@ -88,6 +103,7 @@ public:
     Q_INVOKABLE double pskCentreNear(double mhz, double halfHz, double baudHz) const;
 
 signals:
+    void reportsPixelsChanged();
     void engineChanged();
     void spectrumFractionChanged();
     void traceScaleChanged();
@@ -174,6 +190,7 @@ private:
     float m_reportedTop{0.0f};
     float m_reportedBottom{0.0f};
     double m_spectrumFraction{0.4};
+    bool m_reportsPixels{true};
     // The radio sends no waterfall rows while transmitting; the trace's
     // frames fill in, paced like the RX waterfall (as SpectrumWidget does).
     qint64 m_nextTxRowMs{0};

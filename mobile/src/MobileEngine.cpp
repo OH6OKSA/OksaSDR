@@ -1,4 +1,5 @@
 #include "MobileEngine.h"
+#include "gui/AtuPreTuneCenters.h"
 #include "MiniMqtt.h"
 #include "MobileWorkspace.h"
 
@@ -1198,9 +1199,20 @@ MobileEngine::MobileEngine(QObject* parent)
     }
 #endif
     setupDigi();
+    // Roadmap 274: the read-back logbooks keep each contact's parks from
+    // now on; their files from before have none, so Wavelog and QRZ.com
+    // are read whole once more (the shared ADIF file is read whole anyway).
+    if (AppSettings::instance().value(QStringLiteral("MobileKnownParks")).toString() != QLatin1String("1")) {
+        AppSettings::instance().setValue(QStringLiteral("MobileOnlineLogReadFrom"), QString());
+        AppSettings::instance().setValue(QStringLiteral("MobileQrzLogReadId"), QString());
+        AppSettings::instance().setValue(QStringLiteral("MobileKnownParks"), QStringLiteral("1"));
+        AppSettings::instance().save();
+        qCInfo(lcMobile) << "parks: the logbooks are read whole once, for their parks";
+    }
     setupOnlineLog();
     loadLastSlice();  // roadmap 242
     setupParkSpots();
+    setupPreTune();
     setupUpdateCheck();
     // The own layouts (roadmap 113), written now when the app leaves the front.
     m_workspace = new MobileWorkspace(this);
@@ -1291,6 +1303,15 @@ MobileEngine::MobileEngine(QObject* parent)
         if ((m_micCheckOpen || m_pttHeld) && !audioSessionPlaybackOnly()) {
             stopDeviceMicrophoneCapture(true);
             startDeviceMicrophoneCapture();
+        }
+    });
+    // Roadmap 290: while iOS has given the audio to another app, receive is
+    // not reopened by the audio engine's stalled-output watchdog.
+    setAudioSessionHeldHandler([this](bool held) {
+        if (m_audio) {
+            m_audio->setRxOutputHeld(held);
+            qCInfo(lcMobile) << (held ? "receive held: another app has the audio"
+                                      : "receive released: the audio session is ours again");
         }
     });
     startStreamThread(m_audioThread);
@@ -5461,6 +5482,10 @@ void MobileEngine::setAudioOnRadio(bool radio)
 
 void MobileEngine::setPtt(bool down, const QString& reason)
 {
+    // PTT ends an ATU pre-tune (roadmap 296).
+    if (down && m_ptIndex >= 0) {
+        preTuneStop();
+    }
     if (!down) {
         armHold(false);
         releasePtt(reason.isEmpty() ? QStringLiteral("operator release") : reason);
@@ -9921,10 +9946,15 @@ QVariantList MobileEngine::spots() const
                 continue;
             }
         }
+        // Roadmap 274: the activator's park, and whether this station has
+        // not hunted it yet (the display fills such a spot's tag).
+        const QString parkRef = activatorPark(s.callsign);
+        const bool newPark = !parkRef.isEmpty() && !parkHunted(parkRef);
         out << QVariantMap{{QStringLiteral("index"), s.index}, {QStringLiteral("call"), s.callsign},
                            {QStringLiteral("freq"), s.rxFreqMhz}, {QStringLiteral("mode"), s.mode},
                            {QStringLiteral("comment"), s.comment}, {QStringLiteral("spotter"), s.spotterCallsign},
-                           {QStringLiteral("color"), s.color}, {QStringLiteral("source"), s.source}};
+                           {QStringLiteral("color"), s.color}, {QStringLiteral("source"), s.source},
+                           {QStringLiteral("park"), parkRef}, {QStringLiteral("newPark"), newPark}};
     }
     return out;
 }
@@ -13995,6 +14025,45 @@ void MobileEngine::setBandPlan(const QString& name)
 QStringList MobileEngine::bandPlans() const
 {
     return m_bandPlan.availablePlans();
+}
+
+QVariantList MobileEngine::atuPreTuneBands() const
+{
+    // Upstream's table (AtuPreTuneDialog.cpp, #2624): a search window per
+    // band, the edges from the band plan's segments in it, and the IARU R1
+    // segment size.
+    struct BandSpec {
+        const char* name;
+        double lowMhz;
+        double highMhz;
+        int segmentKhz;
+    };
+    static constexpr BandSpec kBands[] = {
+        {"160m", 1.6, 2.1, 9},     {"80m", 3.3, 4.1, 9},      {"60m", 5.2, 5.5, 9},
+        {"40m", 6.9, 7.4, 25},     {"30m", 10.0, 10.2, 25},   {"20m", 13.9, 14.5, 51},
+        {"17m", 18.0, 18.3, 51},   {"15m", 20.9, 21.6, 75},   {"12m", 24.8, 25.1, 75},
+        {"10m", 27.9, 30.0, 75},   {"6m", 49.0, 54.5, 101},
+    };
+    QVariantList out;
+    for (const BandSpec& band : kBands) {
+        QVariantList points;
+        const double segMhz = band.segmentKhz / 1000.0;
+        for (const BandPlanManager::Region& r : m_bandPlan.contiguousRegionsForBand(band.lowMhz, band.highMhz)) {
+            // A channel narrower than a segment (60 m's): its middle.
+            if (r.highMhz - r.lowMhz < segMhz) {
+                points.append((r.lowMhz + r.highMhz) / 2.0);
+                continue;
+            }
+            for (double f : computeCenters(r.lowMhz, r.highMhz, band.segmentKhz)) {
+                points.append(f);
+            }
+        }
+        if (!points.isEmpty()) {
+            out.append(QVariantMap{{QStringLiteral("name"), QString::fromLatin1(band.name)},
+                                   {QStringLiteral("points"), points}});
+        }
+    }
+    return out;
 }
 
 QVector<BandPlanManager::Segment> MobileEngine::bandPlanSegments() const

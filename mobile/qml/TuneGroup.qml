@@ -70,6 +70,10 @@ Row {
         visible: Engine.hasTuner
         label: Engine.atuTuned ? qsTr("ATU ✓") : qsTr("ATU")
         Accessible.name: Engine.atuTuned ? qsTr("ATU, tuned") : qsTr("ATU")
+        // Roadmap 295 (the user, 2026-12-04): green while the frequency is
+        // tuned, to catch the eye; the check mark stays (not colour alone).
+        lit: Engine.atuTuned
+        litColor: Theme.stateTuned
         active: Engine.tuneAvailable
         onTapped: Engine.atuPressed()
     }
