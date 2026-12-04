@@ -376,11 +376,43 @@ Rectangle {
             id: knobSpec
             engine: Engine
             reportsPixels: false
+            // Roadmap 303 (the user's Android in 3D: the strip's top was
+            // empty): the trace drawn in the 3D mode too.
+            always2D: true
             width: parent.width * 2
             // Kept over the strip (no empty side past the span's edge).
             x: Math.min(0, Math.max(parent.width - width, parent.width / 2 - parent.frac * width))
             height: parent.height
             spectrumFraction: 0.45
+        }
+        // Roadmap 303: the slice's filter, as on the main display: a fill
+        // over the spectrum, bright edges through the waterfall.
+        Item {
+            objectName: "bigKnobPassband"
+            visible: Engine.panBandwidthMhz > 0 && Engine.filterHigh > Engine.filterLow
+            readonly property real pxPerMhz: knobSpec.width / Engine.panBandwidthMhz
+            x: knobSpec.x + (Engine.frequencyMhz + Engine.filterLow / 1e6 - (Engine.panCenterMhz - Engine.panBandwidthMhz / 2)) * pxPerMhz
+            width: Math.max(2, (Engine.filterHigh - Engine.filterLow) / 1e6 * pxPerMhz)
+            height: parent.height
+            Rectangle {
+                width: parent.width
+                height: parent.height * knobSpec.spectrumFraction
+                color: Theme.passband
+                opacity: 0.22
+            }
+            Rectangle {
+                width: 1.5
+                height: parent.height
+                color: Theme.passband
+                opacity: 0.9
+            }
+            Rectangle {
+                x: parent.width - width
+                width: 1.5
+                height: parent.height
+                color: Theme.passband
+                opacity: 0.9
+            }
         }
         Rectangle {
             width: 2
