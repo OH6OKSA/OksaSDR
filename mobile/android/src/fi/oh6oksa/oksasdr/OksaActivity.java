@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.drawable.ColorDrawable;
 import android.hardware.input.InputManager;
 import android.net.Uri;
 import android.os.Build;
@@ -34,6 +35,29 @@ public class OksaActivity extends QtActivity {
     private static final String TAG = "OksaSDR";
     private static final String DISABLE = "QT_ANDROID_DISABLE_ACCESSIBILITY";
 
+    // Roadmap 203: what lies behind Qt's own surface is the app's dark, not
+    // the theme's. Qt gives the activity window the theme's windowBackground,
+    // and from 6.12.1 it also fills its surface with the theme's splash or
+    // background colour before its first frame and at every resize
+    // (QtSurface). In the preview of beta 135 the window's edges showed
+    // white on both of the user's phones, in dark mode, wherever Qt's
+    // surface did not cover them. The window's background is set here, after
+    // Qt has set its theme, and the OksaWindow style lays the same colour
+    // over that theme: for Qt's own setting of the background, should it come
+    // later, and for its fill (Android 12 and later; older ones keep the
+    // theme's colour there).
+    private void darkWindow() {
+        try {
+            getWindow().setBackgroundDrawable(new ColorDrawable(0xFF0F1419));
+            int style = getResources().getIdentifier("OksaWindow", "style", getPackageName());
+            if (style != 0) {
+                getTheme().applyStyle(style, true);
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "window background: " + e);
+        }
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         AccessibilityManager manager =
@@ -46,6 +70,7 @@ public class OksaActivity extends QtActivity {
             manager.addTouchExplorationStateChangeListener(OksaActivity::follow);
         }
         super.onCreate(savedInstanceState);
+        darkWindow();
         current = this;
         InputManager input = (InputManager) getSystemService(Context.INPUT_SERVICE);
         if (input != null) {

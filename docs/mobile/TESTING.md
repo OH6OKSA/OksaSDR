@@ -93,8 +93,9 @@ The Android beta needs no invitation: download it and install it.
 
 1. On the phone, open
    **[github.com/OH6OKSA/OksaSDR/releases/latest](https://github.com/OH6OKSA/OksaSDR/releases/latest)**
-   (always the newest beta) and download its `OksaSDR-android-beta….apk`
-   under *Assets* (about 150 MB).
+   (always the newest beta) and tap `OksaSDR-android-beta….apk` in the
+   **Download** table at the top of the page (about 150 MB; the same file
+   is under *Assets* at the foot of the page).
 2. Open the downloaded file. If Chrome keeps it waiting, open ⋮ →
    *Downloads* and choose *Keep*.
 3. Android asks to allow installing apps from the browser or file
@@ -120,7 +121,8 @@ the same release page as the Android APK:
 
 1. Open
    **[github.com/OH6OKSA/OksaSDR/releases/latest](https://github.com/OH6OKSA/OksaSDR/releases/latest)**
-   and download its `OksaSDR-….AppImage` under *Assets*.
+   and click `OksaSDR-linux-beta….AppImage` in the **Download** table at
+   the top of the page (the same file is under *Assets* at its foot).
 2. Allow it to run: a downloaded file is not a program until you say so,
    and without this a double-click does not start the app. In the file
    manager, right-click the file › *Properties* › *Permissions* and tick

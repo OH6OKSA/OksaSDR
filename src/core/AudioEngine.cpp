@@ -9900,6 +9900,7 @@ void AudioEngine::onTxAudioReady()
     // of the duplicated stereo pair) and sends nothing; playback overwrites
     // the block with the clip, frame for frame, so the voice chain below
     // treats it as the microphone.
+    const bool clipBlock = !m_txClipPlaying.isEmpty();
     if (m_txClipRecording || !m_txClipPlaying.isEmpty()) {
         const int frames = data.size() / static_cast<int>(2 * (capturedFloat32 ? sizeof(float) : sizeof(int16_t)));
         if (m_txClipRecording) {
@@ -10043,11 +10044,32 @@ void AudioEngine::onTxAudioReady()
     // Radio-authoritative mode/passband filtering remains downstream.
     // Generated digital-mode audio (FT8/FT4, playTxDigital) replaces the
     // microphone: gate, EQ, compression and mic gain must not touch it.
+    //
+    // Roadmap 319 b: only as far as the audio is wanted now (setTxVoiceNeed).
+    // In receive nothing reads it unless a Mic meter shows, and then nothing
+    // goes to the radio. The chain starts clean after blocks were dropped:
+    // its resamplers and envelopes still hold the end of the last over.
+    TxVoiceNeed need = txVoiceNeed();
+    if (m_hostModulation || clipBlock) {
+        need = TxVoiceNeed::Send;
+    }
+    if (need == TxVoiceNeed::None && m_txDigitalPlaying.isEmpty()) {
+        m_txVoiceChainIdle = true;
+        m_txVoiceSending = false;
+        return;
+    }
     bool voiceProcessed = false;
     if (!m_txDigitalPlaying.isEmpty()) {
         // pumpTxDigital() sends the generated audio on its own clock.
         return;
     } else {
+        if (m_txVoiceChainIdle) {
+            m_txVoiceChainIdle = false;
+            m_txVoiceProcessor->reset();
+            m_pcMicPeak = 0.0f;
+            m_pcMicSumSq = 0.0;
+            m_pcMicSampleCount = 0;
+        }
         m_txVoiceProcessor->setStageOrder(
             m_txChainPacked.load(std::memory_order_acquire));
         m_txVoiceProcessor->setMicGain(m_pcMicGain.load());
@@ -10078,12 +10100,12 @@ void AudioEngine::onTxAudioReady()
         return;
     }
 
-    deliverTxVoicePcm(data);
+    deliverTxVoicePcm(data, need == TxVoiceNeed::Send);
 }
 
 // The 24 kHz Int16 stereo leaving the voice chain (or generated digital
 // audio) on its way to the monitors, meters and the radio.
-void AudioEngine::deliverTxVoicePcm(QByteArray data)
+void AudioEngine::deliverTxVoicePcm(QByteArray data, bool toRadio)
 {
     // The legacy pre-tail monitor currently has no active GUI owner. Keep its
     // feed alive at the stable 24 kHz representation until it is replaced by
@@ -10123,6 +10145,19 @@ void AudioEngine::deliverTxVoicePcm(QByteArray data)
     accumulatePcMicMeterInt16Stereo(data);
 
     emitScopeFromInt16Stereo(data, DEFAULT_SAMPLE_RATE, true);
+
+    // Roadmap 319 b: metered only (receive, a Mic meter showing).
+    if (!toRadio) {
+        m_txVoiceSending = false;
+        return;
+    }
+    // Sending starts (a press, VOX, generated audio): what was left of an
+    // earlier over's last, unfinished 10 ms does not lead this one.
+    if (!m_txVoiceSending) {
+        m_txVoiceSending = true;
+        m_opusTxAccumulator.clear();
+        m_txAccumulator.clear();
+    }
 
     // Local monitor/recorder/meter delivery above is independent of transport
     // authority. Retain the capture's context through buffering and pacing.

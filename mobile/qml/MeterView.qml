@@ -30,6 +30,16 @@ Item {
     // "big2"): its chooser offers only what it shows.
     property bool styleChoice: true
     readonly property string kind: txView ? txKind : rxKind
+    // Roadmap 319 b: in receive the microphone's audio is run through the
+    // voice chain and measured only while a Mic face shows (also with
+    // something over the app for a moment or, on a desktop, another window
+    // in front: the microphone stays open then, and the face can be seen).
+    readonly property bool micLevelShown: visible && kind === "Mic"
+                                          && Qt.application.state !== Qt.ApplicationSuspended
+                                          && Qt.application.state !== Qt.ApplicationHidden
+    onMicLevelShownChanged: Engine.watchMicLevel(meter, micLevelShown)
+    Component.onCompleted: Engine.watchMicLevel(meter, micLevelShown)
+    Component.onDestruction: Engine.watchMicLevel(meter, false)
 
     implicitWidth: compact ? 120 : 180
     // Where space is short (iPhone landscape) the host can ask for bars.

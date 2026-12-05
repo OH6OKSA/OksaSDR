@@ -69,6 +69,7 @@ class AgcTCalibrator;
 class MidiControlManager;
 struct MidiBinding;
 class CtyDatParser;
+struct DxccEntity;
 struct CallsignInfo;
 struct PcmFrame;
 struct RadioInfo;
@@ -161,6 +162,9 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool spaceIsPtt READ spaceIsPtt WRITE setSpaceIsPtt NOTIFY spaceIsPttChanged)
     // Setup › Transmit › T and A transmit (roadmap 227): the keyboard's letter keys that key the radio.
     Q_PROPERTY(bool letterKeysTx READ letterKeysTx WRITE setLetterKeysTx NOTIFY letterKeysTxChanged)
+    // Roadmap 203: the main window asks for the whole screen where the
+    // system lays every app under its bars anyway (Main.qml's flags).
+    Q_PROPERTY(bool windowUnderBars READ windowUnderBars CONSTANT)
     // The tablet page's own-layout editor is open: the PTT key keys nothing.
     Q_PROPERTY(bool layoutEditing READ layoutEditing WRITE setLayoutEditing NOTIFY layoutEditingChanged)
     Q_PROPERTY(bool pttLatched READ pttLatched NOTIFY pttToggleChanged)
@@ -1016,6 +1020,15 @@ public:
     bool pttKeyLearning() const;
     bool spaceIsPtt() const { return m_spaceIsPtt; }
     bool letterKeysTx() const { return m_letterKeysTx; }
+    // Android 15 and later draw an app targeting them under the status and
+    // navigation bars whatever it asks. Qt 6.12.0 left the window there, and
+    // the page sits inside by Qt's safe areas; Qt 6.12.1 lays the window
+    // inside the bars instead (QtRootLayout insets its content), which left
+    // the bars' strips showing the activity's white background and put the
+    // page wrong on a turned phone (the user's OnePlus, the preview of beta
+    // 135), unless the window asks for the expanded client area. Older
+    // Android versions and the other platforms stay as they were.
+    bool windowUnderBars() const;
     void setLetterKeysTx(bool on);
     void setSpaceIsPtt(bool on);
     // Whether a Space pressed with these keyboard modifiers (Qt's, as the key
@@ -2337,6 +2350,10 @@ public:
     // the radio keys only on PTT. With the radio's VOX on it is VOX that
     // holds the microphone (voxHoldsMicrophone), and only when VOX may key.
     Q_INVOKABLE void holdMicCheck(QObject* holder, bool on);
+    // A Mic meter face showing (MeterView): in receive this device's
+    // microphone audio is run through the voice chain and measured only while
+    // one does (roadmap 319 b). It opens no microphone.
+    Q_INVOKABLE void watchMicLevel(QObject* watcher, bool on);
     QVariantMap txChain() const;
     Q_INVOKABLE void setTxChain(const QString& key, const QVariant& value);
     double compReductionDb() const;
@@ -2465,7 +2482,9 @@ public:
     Q_INVOKABLE void atuTune();
     // Ends every transmission this client keyed (PTT, tune, ATU cycle);
     // keepAmpTune leaves the amplifier's tune carrier (ampTune) running.
-    Q_INVOKABLE void stopTransmit(const QString& reason, bool keepAmpTune = false);
+    // keepFtx (roadmap 317): an FT8 / FT4 QSO, Answer CQ and a wait are left
+    // as they are (the caller pauses or ends them by the app's state).
+    Q_INVOKABLE void stopTransmit(const QString& reason, bool keepAmpTune = false, bool keepFtx = false);
     // Switch the radio's transmit audio input to this device's microphone.
     Q_INVOKABLE void useDeviceMicrophone();
     // The radio's own microphone input: the last one used before PC, else MIC.
@@ -2783,6 +2802,9 @@ private:
     void startDeviceMicrophoneCapture();
     void stopDeviceMicrophoneCapture(bool force = false);
     void updateMicCheck();
+    // Roadmap 319 b: what the open microphone's audio is wanted for now, told
+    // to the audio engine (AudioEngine::setTxVoiceNeed) at every change.
+    void updateTxVoiceNeed();
     void headsetKeeperTick();
     void retryReceiveOpen(const char* why);
     void reopenRxOnHeadsetLink(qint64 linkUpMs);
@@ -3006,6 +3028,7 @@ private:
         }
     };
     std::shared_ptr<TxSendStats> m_txSendStats{std::make_shared<TxSendStats>()};
+    qint64 m_pttPressMonoMs{0};   // the press on TxCoordinator's clock, as the packets' times
     TxCoordinator::Producer m_microphoneProducer;
     TxController::Input m_pttInput;
     TxController::Input m_tuneInput;
@@ -3042,6 +3065,9 @@ private:
     QHash<QString, QString> m_loggedLicenseFeatures;
     QString m_loggedLicenseSubscription;
     QList<QObject*> m_micCheckHolders;   // shown TX tabs
+    QList<QObject*> m_micLevelWatchers;  // shown Mic meter faces (roadmap 319 b)
+    int m_txVoiceNeedSet{-1};            // AudioEngine::TxVoiceNeed last told, -1: none yet
+    int m_txVoiceRestLogged{-1};         // what the log last said holds in receive
     // Bumped by every stop of the device microphone, read on the audio thread
     // when a start queued before it comes up: a start whose stop came first
     // does not open the microphone at all (a short PTT tap on Android, where
@@ -3116,6 +3142,13 @@ private:
     // Roadmap 5: LoTW's confirmed QSOs, and the confirmed DXCC sets.
     QList<QsoEntry> m_lotwKnown;
     QSet<QString> m_cfmDxcc, m_cfmDxccBand;
+    // Roadmap 320: an entity's key in the worked / confirmed sets: its ADIF
+    // DXCC code (cty.dat's WAE-only areas under their DXCC entity), "p:" and
+    // the prefix for one the code table lacks; empty without an entity.
+    static QString dxccKey(const DxccEntity* e);
+    // Confirmed entities that are DXCC entities today (LoTW's "current"),
+    // and those that are not (deleted ones) apart.
+    int confirmedDxccCount(int* notCurrent = nullptr) const;
     QNetworkAccessManager* m_lotwNet{nullptr};
     bool m_lotwReading{false};
     QString m_lotwStatus;
@@ -3348,6 +3381,18 @@ private:
     QString expandTextMacro(const QString& text, QString* error) const;
     void digiLogQso();
     void digiEnd(const QString& status);
+    // Roadmap 317 (Ranjith VU2OY, build 239: a screenshot ended his QSO):
+    // what the app's state means for FT8 / FT4. Front: it goes on. Moment:
+    // something of the system's lies over the app (inactive on a phone or
+    // tablet: a screenshot's preview, Control Center, a prompt): a
+    // transmission under way stops, nothing new goes out, the QSO waits up
+    // to kFtxMomentMs. Away (the background): FT8 / FT4 ends, Answer CQ,
+    // Keep CQ and a wait for a station too.
+    enum class FtxPresence { Front, Moment, Away };
+    static FtxPresence ftxPresence(Qt::ApplicationState state);
+    void digiPauseTx(const QString& why);
+    void ftxMomentOver();
+    QTimer m_ftxMomentTimer;
     void setDigiStatus(const QString& status);
     QString digiMyCall() const;
     QString digiReport(int snr) const;
@@ -3557,6 +3602,9 @@ private:
     // attached objects made ignored while one is open (roadmap 226).
     QHash<QObject*, QPointer<QQuickItem>> m_popupItems;
     QList<QPointer<QObject>> m_readerHidden;
+    // Roadmap 326: set at aboutToQuit; the window's teardown hides every
+    // popup item, and following that walked items already being destroyed.
+    bool m_readerQuitting{false};
     void confineScreenReader();
 public:
     // Tests (shot plans): a test tone as voice slot ID's clip, and the
@@ -3948,17 +3996,22 @@ private:
     // The radio's main fan (roadmap 213), read once a second while connected.
     void refreshMainFan();
     QTimer m_mainFanTimer;
-    // The meters' readings to QML at most every 40 ms (25 a second): the
-    // radio's meter packets arrive with up to four TX meter signals each,
-    // and each re-ran every meter binding (the GUI thread's largest QML
-    // cost, 2026-12-05). The TX flags are checked at every reading still.
+    // The meters' readings to QML once a frame (310: at most every 40 ms;
+    // 319 a: with the display's frame): the radio's meter packets arrive
+    // with up to four TX meter signals each, and each re-ran every meter
+    // binding (the GUI thread's largest QML cost, 2026-12-05). The TX flags
+    // are checked at every reading still.
     void noteTxMeters();
     void checkTxFlags();
-    QTimer m_txMetersTimer;
+    // Roadmap 319 a: handed to QML with the display's next frame (FramePacer),
+    // so a reading makes no frame of its own.
+    void onFrameTick();
+    bool m_txMetersPending = false;
+    bool m_sMeterPending = false;
+    bool m_pgxlReadingPending = false;
+    bool m_tgxlReadingPending = false;
     void notePgxlReading();
     void noteTgxlReading();
-    QTimer m_pgxlNotifyTimer;
-    QTimer m_tgxlNotifyTimer;
     bool m_flagRadioTx = false;
     bool m_flagVoxMic = false;
     bool m_flagMicLive = false;

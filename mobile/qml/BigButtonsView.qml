@@ -738,8 +738,9 @@ Rectangle {
                 Layout.fillWidth: true
                 // The rest of the height: − and + as PTT, Step two fifths of
                 // them, large enough for a big hand in the car (the user).
-                // The knob row: the knob's height.
-                Layout.verticalStretchFactor: big.knob ? 1 : 5
+                // The knob row: the knob's height (no stretch factor without
+                // fillHeight: Qt ignores it and warns in the log).
+                Layout.verticalStretchFactor: big.knob ? -1 : 5
                 Layout.fillHeight: !big.knob
                 Layout.preferredHeight: big.knob ? big.knobSize : -1
                 Layout.maximumHeight: big.knob ? big.knobSize : Number.POSITIVE_INFINITY
@@ -765,7 +766,7 @@ Rectangle {
                 Layout.fillHeight: !big.knobCorner
                 Layout.rightMargin: big.knobCorner ? big.knobSize + Theme.spacing : 0
                 Layout.maximumHeight: big.knobCorner ? big.knobSize - big.knobPttHeight - Theme.spacing : Number.POSITIVE_INFINITY
-                Layout.verticalStretchFactor: 2
+                Layout.verticalStretchFactor: big.knobCorner ? -1 : 2
                 Layout.preferredHeight: big.knobCorner ? big.knobSize - big.knobPttHeight - Theme.spacing : Theme.touchTarget * 1.3
                 Layout.minimumHeight: Theme.touchTarget
                 spacing: Theme.spacing
@@ -784,7 +785,7 @@ Rectangle {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.rightMargin: big.knobCorner ? big.knobSize + Theme.spacing : 0
-                Layout.verticalStretchFactor: big.knob && !big.landscape ? 1 : 5
+                Layout.verticalStretchFactor: (big.knob && !big.landscape) || big.knobCorner ? -1 : 5
                 Layout.fillHeight: !(big.knob && !big.landscape) && !big.knobCorner
                 Layout.preferredHeight: (big.knob && !big.landscape) || big.knobCorner ? big.knobPttHeight : Theme.touchTarget * 2
                 Layout.minimumHeight: Theme.touchTarget

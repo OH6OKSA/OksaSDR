@@ -222,6 +222,16 @@ Page {
     // Under the bottom row: 12 from a window's edge; none above a navigation
     // bar, whose inset the page ends above already, nor over the keyboard.
     readonly property real rowInset: keyboardUp ? 0 : Math.max(page.SafeArea.margins.bottom, 12 - barBottom, 0)
+    // Roadmap 323 (the user, the opened OnePlus Open, the bands ringed in a
+    // screenshot: "näyttö ei ole palkeissa kiinni nuo raot ovat hukka tilaa",
+    // "palkkien välissä turhaa mustaa"; of the three pictured, "C"): the page
+    // starts 2 under the app's top row, and its bottom row ends 2 above a
+    // navigation bar's or home indicator's inset. They were a full spacing
+    // each, 20 pt of the display's height on that screen. From a bare window
+    // edge (Mac, Linux) and above the keyboard the bottom row keeps a full
+    // spacing. The drawers' copies of the row use the same gap.
+    readonly property real edgeGap: 2
+    readonly property real bottomGap: keyboardUp || barBottom <= 0 ? Theme.spacing : edgeGap
     // K1 (the user's review, 2026-11-23): in landscape the band row and the
     // step buttons give their height to the waterfall while the keyboard is
     // up (nothing is tuned while a call is typed); back when it goes. On an
@@ -655,7 +665,7 @@ Page {
         // the margins move the grid, which changes its own safe area).
         anchors.leftMargin: Theme.spacing + page.SafeArea.margins.left
         anchors.rightMargin: Theme.spacing + page.SafeArea.margins.right
-        anchors.topMargin: Theme.spacing
+        anchors.topMargin: page.edgeGap
         // K2: the display ends above the short drawer, so the waterfall (not
         // only the spectrum over it) shows above it.
         // With the on-screen keyboard up the page already ends at its top:
@@ -663,7 +673,7 @@ Page {
         // left a band of 60 pt between PTT and the keyboard (the OnePlus
         // Open, beta 117: "musta raita ... ihan turhaa"; in landscape the
         // Log drawer then showed only its tabs).
-        anchors.bottomMargin: Theme.spacing + page.rowInset
+        anchors.bottomMargin: page.bottomGap + page.rowInset
                               + (page.keyboardDrawerShort && controlsDrawer.visible ? page.keyboardDrawerNeed : 0)
         columnSpacing: Theme.spacing
         rowSpacing: Theme.spacing
@@ -1630,7 +1640,7 @@ Page {
                                  ? (parent ? parent.height : page.height)
                                  : Math.min(page.height * 0.5, 560) + page.barBottom)
                               : page.sideDrawerFull ? (parent ? parent.height : page.height)
-                              : page.barTop + page.height - page.pttHeight - 2 * Theme.spacing - page.rowInset
+                              : page.barTop + page.height - page.pttHeight - Theme.spacing - page.bottomGap - page.rowInset
         // From the window's edge: Qt otherwise keeps popups inside the safe
         // area (above Android's navigation bar).
         margins: 0
@@ -1673,7 +1683,7 @@ Page {
             anchors.bottomMargin: controlsDrawer.keyboardOver > 0
                                   ? Theme.spacing + Math.max(0, controlsDrawer.keyboardOver - controlsDrawer.SafeArea.margins.bottom)
                                   : controlsDrawer.height >= page.Window.height - 1
-                                  ? Theme.spacing + Math.max(0, 12 - controlsDrawer.SafeArea.margins.bottom)
+                                  ? page.bottomGap + Math.max(0, 12 - controlsDrawer.SafeArea.margins.bottom)
                                   : Theme.spacing / 2
             spacing: Theme.spacing
             ControlsPanel {

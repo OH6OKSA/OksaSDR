@@ -10,6 +10,12 @@ ApplicationWindow {
     visible: true
     title: qsTr("OksaSDR")
     color: Theme.background
+    // Roadmap 203 (Qt 6.12.1 on Android): the whole screen, under the system
+    // bars, on Android 15 and later, where the page then sits inside by the
+    // safe areas as it did with Qt 6.12.0 (Engine.windowUnderBars). Without
+    // the flag Qt 6.12.1 keeps the window inside the bars: their strips
+    // showed white and a turned phone had the page in the wrong place.
+    flags: Engine.windowUnderBars ? Qt.Window | Qt.ExpandedClientAreaHint : Qt.Window
     // The Basic style takes sliders' fill and track, switches, menus, text
     // fields and default label text from the palette, which differs by
     // platform (Android's drew a slider's filled part dark and the rest

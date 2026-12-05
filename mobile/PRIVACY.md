@@ -162,10 +162,15 @@ digital voice) and to record voice keyer messages you choose to record. It
 is open the whole time the app is connected to a radio, with this device's
 microphone as the radio's input, and in front, once you have allowed it (on
 an iPhone, an iPad and a Mac since build 221, on Android and Linux since
-Android beta 123): the audio streams to your radio, which transmits only at
-PTT or by its VOX, so that the microphone's level and audio chain can be
-set without transmitting. iOS and Android show their microphone indicators
-for as long. In the background the microphone is closed unless the radio's
+Android beta 123), so that PTT starts at once and the microphone's level
+and audio chain can be set without transmitting. Since build 240 / Android
+beta 135 its audio goes to your radio only while the radio transmits, and
+the whole time while the radio's VOX is on (VOX listens to it); in receive it
+stays on the device: measured for a Mic meter that is shown, otherwise
+dropped unprocessed. In the builds before that it streamed to your radio
+the whole time; the radio transmits only at PTT or by its VOX. iOS and
+Android show their microphone indicators
+for as long as it is open. In the background the microphone is closed unless the radio's
 VOX is on, and on Android it is not held during a phone call. With a
 Bluetooth headset as the app's hands-free set (Audio output *Auto*) it is
 the headset's microphone, else the device's own. Before those builds the
@@ -288,4 +293,4 @@ children.
 
 Questions about this policy: oh6oksa@gmail.com
 
-Last updated: 2026-11-26 (the microphone open the whole time the app is connected and in front, on every device; Android: the microphone held open for a Bluetooth headset while the app is in front; earlier: Forgot password? on the SmartLink sign-in; the radio used last, kept for At start › Last radio; Android: GitHub for new versions; the microphone with VOX and for the TX tab's meter, speech recognition on the device everywhere, SmartLink accounts and favourites, Bluetooth MIDI search on Android; the Elecraft KPA1500, Bluetooth MIDI controllers, App setups)
+Last updated: 2026-12-05 (the open microphone's audio no longer sent to the radio in receive, only while the radio transmits or with VOX on; 2026-11-26: the microphone open the whole time the app is connected and in front, on every device; Android: the microphone held open for a Bluetooth headset while the app is in front; earlier: Forgot password? on the SmartLink sign-in; the radio used last, kept for At start › Last radio; Android: GitHub for new versions; the microphone with VOX and for the TX tab's meter, speech recognition on the device everywhere, SmartLink accounts and favourites, Bluetooth MIDI search on Android; the Elecraft KPA1500, Bluetooth MIDI controllers, App setups)

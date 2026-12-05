@@ -1,5 +1,7 @@
 #include "Spectrum3DItem.h"
 
+#include "FramePacer.h"
+
 #include <chrono>
 
 #include <QElapsedTimer>
@@ -214,6 +216,15 @@ Spectrum3DItem::Spectrum3DItem(QQuickItem* parent)
     : QQuickRhiItem(parent)
 {
     setAlphaBlending(false);
+    m_releaseTimer.setSingleShot(true);
+    m_releaseTimer.setInterval(kReleaseAfterMs);
+    connect(&m_releaseTimer, &QTimer::timeout, this, [this] {
+        if (!isVisible()) {
+            // update() reaches updatePaintNode also while hidden.
+            m_releaseWanted = true;
+            update();
+        }
+    });
     // 768 columns where the view can be wide: a screen whose shorter side is
     // 600 logical px or more (iPads, Macs, computers, Android tablets and a
     // foldable's inner screen); 512 on a phone. AETHER_3D_COLS (development:
@@ -233,9 +244,10 @@ Spectrum3DItem::Spectrum3DItem(QQuickItem* parent)
         QTimer::singleShot(slowAfter, this, [this] { onGpuTooSlow(0); });
     }
     m_rowClock.start();
-    // Frames while the surface glides between rows or the row span eases.
-    m_frameTimer.setInterval(16);
-    connect(&m_frameTimer, &QTimer::timeout, this, &Spectrum3DItem::tick);
+    // Frames while the surface glides between rows or the row span eases:
+    // with the display's own frames (roadmap 319 a: one a spectrum frame;
+    // a 16 ms timer drew 60 a second the whole time 3D was on).
+    connect(FramePacer::instance(), &FramePacer::tick, this, &Spectrum3DItem::tick);
     // Away from the front frames wait anyway; back in front, a while more.
     m_appActive = QGuiApplication::applicationState() == Qt::ApplicationActive;
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
@@ -284,8 +296,8 @@ void Spectrum3DItem::setEngine(MobileEngine* engine)
         connect(m_engine, &MobileEngine::spectrumFrame, this, &Spectrum3DItem::onSpectrum);
         connect(m_engine, &MobileEngine::waterfallRow, this, &Spectrum3DItem::onWaterfallRow);
         connect(m_engine, &MobileEngine::connectionStateChanged, this, &Spectrum3DItem::clearHistory);
-        connect(m_engine, &MobileEngine::slicesChanged, this, [this] { update(); });
-        connect(m_engine, &MobileEngine::filterChanged, this, [this] { update(); });
+        connect(m_engine, &MobileEngine::slicesChanged, this, &Spectrum3DItem::requestFrame);
+        connect(m_engine, &MobileEngine::filterChanged, this, &Spectrum3DItem::requestFrame);
         connect(m_engine, &MobileEngine::radioReshaping, this, &Spectrum3DItem::holdSlowJudgement);
     }
     emit engineChanged();
@@ -296,7 +308,7 @@ void Spectrum3DItem::setFloorDbm(double v)
     if (std::abs(v - m_floorDbm) >= 0.25) {
         m_floorDbm = v;
         emit levelsChanged();
-        update();
+        requestFrame();
     }
 }
 
@@ -305,7 +317,7 @@ void Spectrum3DItem::setRangeDb(double v)
     if (std::abs(v - m_rangeDb) >= 0.25) {
         m_rangeDb = v;
         emit levelsChanged();
-        update();
+        requestFrame();
     }
 }
 
@@ -314,7 +326,7 @@ void Spectrum3DItem::setColorGain(int v)
     if (v != m_colorGain) {
         m_colorGain = v;
         emit levelsChanged();
-        update();
+        requestFrame();
     }
 }
 
@@ -325,7 +337,50 @@ void Spectrum3DItem::clearHistory()
     m_supplementalHistCount = 0;
     m_fft.clear();
     ++m_rowGeneration;
-    update();
+    requestFrame();
+}
+
+void Spectrum3DItem::requestFrame()
+{
+    if (isVisible()) {
+        update();
+    }
+}
+
+void Spectrum3DItem::itemChange(ItemChange change, const ItemChangeData& value)
+{
+    QQuickRhiItem::itemChange(change, value);
+    if (change != ItemVisibleHasChanged) {
+        return;
+    }
+    if (value.boolValue) {
+        // Shown: what waited is drawn (the node is made now if there is none).
+        m_releaseTimer.stop();
+        m_releaseWanted = false;
+        update();
+    } else {
+        m_releaseTimer.start();
+    }
+}
+
+QSGNode* Spectrum3DItem::updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData* data)
+{
+    if (!isVisible()) {
+        if (oldNode && m_releaseWanted) {
+            // As QQuickRhiItem does with a node it finds invalid: the node
+            // deleted here, on the render thread, and its own pointer to it
+            // cleared (its releaseResources does only that).
+            delete oldNode;
+            QQuickRhiItem::releaseResources();
+            oldNode = nullptr;
+            qCInfo(lcSpectrum3D) << "3D view out of sight" << kReleaseAfterMs / 1000 << "s: its GPU resources given back";
+        }
+        m_releaseWanted = false;
+        // No node is made and nothing is drawn while hidden.
+        return oldNode;
+    }
+    m_releaseWanted = false;
+    return QQuickRhiItem::updatePaintNode(oldNode, data);
 }
 
 void Spectrum3DItem::onSpectrum(const QVector<float>& binsDbm)
@@ -423,10 +478,8 @@ void Spectrum3DItem::pushRow(const QVector<float>& tile, double tileLowMhz, doub
         m_msPerRow += (interval - m_msPerRow) * 0.2f;
     }
     if (isVisible()) {
-        update();
-        if (!m_frameTimer.isActive()) {
-            m_frameTimer.start();
-        }
+        m_gliding = true;
+        FramePacer::instance()->request(this);
     }
 }
 
@@ -464,14 +517,19 @@ float Spectrum3DItem::scrollProgressRows() const
 
 void Spectrum3DItem::tick()
 {
+    if (!m_gliding) {
+        return;
+    }
     if (!isVisible()) {
-        m_frameTimer.stop();
+        m_gliding = false;
         return;
     }
     update();
+    // The next frame too, also when no spectrum frame brings it.
+    FramePacer::instance()->requestTick();
     // Stop once the glide is done and the row span settled; the next row or
     // level change starts it again.
-    if (scrollProgressRows() >= 1.0f && m_frameTimer.isActive()) {
+    if (scrollProgressRows() >= 1.0f) {
         bool spanSettled = true;
         if (m_engine && m_count > 0) {
             const double target = m_supplementalBandwidthMhz[m_head] > m_engine->panBandwidthMhz()
@@ -481,7 +539,7 @@ void Spectrum3DItem::tick()
             spanSettled = std::abs(target - m_rowSpanFactor) < 0.002;
         }
         if (spanSettled) {
-            m_frameTimer.stop();
+            m_gliding = false;
         }
     }
 }
@@ -883,11 +941,19 @@ void Spectrum3DRenderer::render(QRhiCommandBuffer* cb)
         // for each crossfade layer, fill and ribbon tagged by edge.
         constexpr int meshRows = Spectrum3DItem::kVisibleRows;
         const int meshCols = Spectrum3DItem::meshColsFor(cols);
-        QVector<float> fill;
-        QVector<float> line;
-        fill.reserve(meshRows * rowVertices * 3);
-        line.reserve(meshRows * rowVertices * 3);
-        const auto add = [](QVector<float>& v, float uu, float vv, float edge) { v << uu << vv << edge; };
+        // Built straight into the bytes the upload takes over (roadmap 319 c):
+        // a buffer is 12 MB on a phone and 18 MB on a tablet, and as a vector
+        // of floats copied into the upload each was held twice for a moment.
+        const qsizetype floats = static_cast<qsizetype>(meshRows) * rowVertices * 3;
+        QByteArray fill(floats * static_cast<qsizetype>(sizeof(float)), Qt::Uninitialized);
+        QByteArray line(floats * static_cast<qsizetype>(sizeof(float)), Qt::Uninitialized);
+        float* f = reinterpret_cast<float*>(fill.data());
+        float* l = reinterpret_cast<float*>(line.data());
+        const auto add = [](float*& v, float uu, float vv, float edge) {
+            *v++ = uu;
+            *v++ = vv;
+            *v++ = edge;
+        };
         for (int rr = meshRows - 1; rr >= 0; --rr) {
             const float v = static_cast<float>(rr) / meshRows;
             for (int layer = 0; layer < 2; ++layer) {
@@ -898,23 +964,25 @@ void Spectrum3DRenderer::render(QRhiCommandBuffer* cb)
                 for (int c = 0; c + 1 < meshCols; ++c) {
                     const float u0 = static_cast<float>(c) / (meshCols - 1);
                     const float u1 = static_cast<float>(c + 1) / (meshCols - 1);
-                    add(fill, u0, v, fillTag);
-                    add(fill, u0, v, floorTag);
-                    add(fill, u1, v, fillTag);
-                    add(fill, u1, v, fillTag);
-                    add(fill, u0, v, floorTag);
-                    add(fill, u1, v, floorTag);
-                    add(line, u0, v, lowerTag);
-                    add(line, u0, v, upperTag);
-                    add(line, u1, v, lowerTag);
-                    add(line, u1, v, lowerTag);
-                    add(line, u0, v, upperTag);
-                    add(line, u1, v, upperTag);
+                    add(f, u0, v, fillTag);
+                    add(f, u0, v, floorTag);
+                    add(f, u1, v, fillTag);
+                    add(f, u1, v, fillTag);
+                    add(f, u0, v, floorTag);
+                    add(f, u1, v, floorTag);
+                    add(l, u0, v, lowerTag);
+                    add(l, u0, v, upperTag);
+                    add(l, u1, v, lowerTag);
+                    add(l, u1, v, lowerTag);
+                    add(l, u0, v, upperTag);
+                    add(l, u1, v, upperTag);
                 }
             }
         }
-        u->uploadStaticBuffer(m_fillVbuf.get(), fill.constData());
-        u->uploadStaticBuffer(m_lineVbuf.get(), line.constData());
+        Q_ASSERT(f == reinterpret_cast<float*>(fill.data()) + floats);
+        Q_ASSERT(l == reinterpret_cast<float*>(line.data()) + floats);
+        u->uploadStaticBuffer(m_fillVbuf.get(), std::move(fill));
+        u->uploadStaticBuffer(m_lineVbuf.get(), std::move(line));
         m_meshUploaded = true;
     }
 

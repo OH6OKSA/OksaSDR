@@ -3,6 +3,8 @@
 
 #include "MobileEngine.h"
 
+#include "AdifDxcc.h"
+
 #include "Ft8Engine.h"
 #include "NtpClock.h"
 #include "PskReporterUpload.h"
@@ -26,6 +28,7 @@
 #include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QTimeZone>
+#include <QGuiApplication>
 #include <QTimer>
 
 #include <algorithm>
@@ -175,6 +178,11 @@ void MobileEngine::setupDigi()
     connect(this, &MobileEngine::qrzChanged, this, &MobileEngine::digiChanged);
     m_operatorMs = QDateTime::currentMSecsSinceEpoch();
     connect(m_ft8.get(), &Ft8Engine::slotStarted, this, &MobileEngine::onDigiSlot);
+    // Roadmap 317: how long a QSO waits for the app to come back in front
+    // (two FT8 periods: one slot of ours left out at most twice).
+    m_ftxMomentTimer.setSingleShot(true);
+    m_ftxMomentTimer.setInterval(30000);
+    connect(&m_ftxMomentTimer, &QTimer::timeout, this, &MobileEngine::ftxMomentOver);
     connect(this, &MobileEngine::qsoLogChanged, this, [this] { m_wkDirty = true; });
     // FT8 / FT4 on a time server's time: asked when decoding starts and every
     // 30 minutes while it runs (Kurt DL5EAG: a tablet whose clock drifts).
@@ -538,6 +546,43 @@ void MobileEngine::digiPassband(int sliceId)
                                  lower ? -slice->filterLow() : slice->filterHigh());
 }
 
+QString MobileEngine::dxccKey(const DxccEntity* e)
+{
+    if (!e) {
+        return {};
+    }
+    // cty.dat marks its WAE-only areas with '*' (Sicily, Shetland ...): no
+    // DXCC entities of their own, the code table has them under theirs.
+    const QString prefix = e->primaryPrefix.startsWith(QLatin1Char('*')) ? e->primaryPrefix.mid(1) : e->primaryPrefix;
+    const int code = adifDxccForPrefix(prefix);
+    return code > 0 ? QString::number(code) : QStringLiteral("p:") + prefix;
+}
+
+int MobileEngine::confirmedDxccCount(int* notCurrent) const
+{
+    if (m_wkDirty) {
+        const_cast<MobileEngine*>(this)->rebuildWorked();
+    }
+    // The codes of today's entities: the table's (made from cty.dat).
+    static const QSet<int> current = [] {
+        QSet<int> codes;
+        for (const AdifDxcc& e : kAdifDxcc) {
+            codes.insert(e.code);
+        }
+        return codes;
+    }();
+    int now = 0, other = 0;
+    for (const QString& key : m_cfmDxcc) {
+        bool isCode = false;
+        const int code = key.toInt(&isCode);
+        (!isCode || current.contains(code) ? now : other) += 1;
+    }
+    if (notCurrent) {
+        *notCurrent = other;
+    }
+    return now;
+}
+
 void MobileEngine::rebuildWorked()
 {
     m_wkCallBandMode.clear();
@@ -568,17 +613,23 @@ void MobileEngine::rebuildWorked()
         }
         m_wkCallBand.insert(call + QLatin1Char('|') + band);
         const DxccEntity* e = m_cty ? m_cty->entityForCallsign(call) : nullptr;
+        // Roadmap 320: the entity by the source's own DXCC code where the
+        // QSO has one (LoTW gives it for every confirmation), else by the
+        // callsign.
+        const QString dxcc = q.dxcc > 0 ? QString::number(q.dxcc) : dxccKey(e);
+        if (!dxcc.isEmpty()) {
+            m_wkDxcc.insert(dxcc);
+            m_wkDxccBand.insert(dxcc + QLatin1Char('|') + band);
+            // Roadmap 5: confirmed (LoTW or a card) for New DXCC's other meaning.
+            if (q.confirmed) {
+                m_cfmDxcc.insert(dxcc);
+                m_cfmDxccBand.insert(dxcc + QLatin1Char('|') + band);
+            }
+        }
         if (!e) {
             return;
         }
         const int zone = q.cqz > 0 ? q.cqz : e->cqZone;
-        m_wkDxcc.insert(e->primaryPrefix);
-        m_wkDxccBand.insert(e->primaryPrefix + QLatin1Char('|') + band);
-        // Roadmap 5: confirmed (LoTW or a card) for New DXCC's other meaning.
-        if (q.confirmed) {
-            m_cfmDxcc.insert(e->primaryPrefix);
-            m_cfmDxccBand.insert(e->primaryPrefix + QLatin1Char('|') + band);
-        }
         m_wkCont.insert(e->continent);
         m_wkContBand.insert(e->continent + QLatin1Char('|') + band);
         m_wkZone.insert(QString::number(zone));
@@ -654,10 +705,11 @@ QString MobileEngine::digiHighlight(const QString& call, bool cq, bool toMe, con
         }
         // Roadmap 5: New DXCC can mean not confirmed (LoTW or a card).
         const bool cfm = newDxccConfirmed();
-        if (!(cfm ? m_cfmDxcc : m_wkDxcc).contains(e->primaryPrefix)) {
+        const QString dxcc = dxccKey(e);
+        if (!(cfm ? m_cfmDxcc : m_wkDxcc).contains(dxcc)) {
             return QStringLiteral("dxcc");
         }
-        if (!(cfm ? m_cfmDxccBand : m_wkDxccBand).contains(e->primaryPrefix + QLatin1Char('|') + b)) {
+        if (!(cfm ? m_cfmDxccBand : m_wkDxccBand).contains(dxcc + QLatin1Char('|') + b)) {
             return QStringLiteral("dxccBand");
         }
     }
@@ -706,10 +758,11 @@ int MobileEngine::digiNewDxcc(const QString& call, bool cq, const QString& band)
         return 0;
     }
     const bool cfm = newDxccConfirmed();   // roadmap 5
-    if (!(cfm ? m_cfmDxcc : m_wkDxcc).contains(e->primaryPrefix)) {
+    const QString dxcc = dxccKey(e);
+    if (!(cfm ? m_cfmDxcc : m_wkDxcc).contains(dxcc)) {
         return 2;
     }
-    return (cfm ? m_cfmDxccBand : m_wkDxccBand).contains(e->primaryPrefix + QLatin1Char('|') + band.toLower()) ? 0 : 1;
+    return (cfm ? m_cfmDxccBand : m_wkDxccBand).contains(dxcc + QLatin1Char('|') + band.toLower()) ? 0 : 1;
 }
 
 void MobileEngine::setDigiFilter(const QString& filter)
@@ -2120,6 +2173,71 @@ void MobileEngine::digiEndWait(const QString& status)
     }
 }
 
+MobileEngine::FtxPresence MobileEngine::ftxPresence(Qt::ApplicationState state)
+{
+    if (state == Qt::ApplicationActive) {
+        return FtxPresence::Front;
+    }
+    if (state == Qt::ApplicationInactive) {
+        // A desktop window that only lost the keyboard focus is still on the
+        // screen and FT8 / FT4 goes on, as the iPad app on a Mac does (it
+        // stays active there; Ranjith's Mac log of 2026-12-04: three hours
+        // of FT8 and no state change). A test can ask for a phone's rule.
+        static const bool phoneRule =
+#if defined(Q_OS_IOS) || defined(Q_OS_ANDROID)
+            true;
+#else
+            qEnvironmentVariable("OKSASDR_TEST_FTX_MOMENT") == QLatin1String("1");
+#endif
+        return phoneRule ? FtxPresence::Moment : FtxPresence::Front;
+    }
+    return FtxPresence::Away;
+}
+
+// The transmission under way stops; the QSO, Answer CQ and a wait stay.
+void MobileEngine::digiPauseTx(const QString& why)
+{
+    if (!m_digiTransmitting) {
+        return;   // listening: the QSO only waits
+    }
+    m_digiTransmitting = false;
+    ++m_digiTxSeq;   // the cut transmission's end timers are no longer ours
+    if (!m_digiDryRun) {
+        QMetaObject::invokeMethod(m_audio, &AudioEngine::stopTxClip, Qt::QueuedConnection);
+        releasePtt(QStringLiteral("FT8 stopped: ") + why);
+        if (m_digiProcRestore) {
+            m_digiProcRestore = false;
+            setProcEnabled(true);
+        }
+        m_session.radioModel().setDigitalVoiceTxSlice(-1);
+    }
+    // Not sent: it counts as no try and is the next slot's message again (a
+    // closing RR73 or 73 too: the QSO ends once that has gone out whole).
+    if (m_digiTries > 0) {
+        --m_digiTries;
+    }
+    m_digiSentMsg.clear();
+    qCInfo(lcMobile).noquote() << QStringLiteral("digi: transmission stopped (%1); \"%2\" goes out in the next slot of ours")
+                                      .arg(why, m_digiTxMsg);
+    emit digiChanged();
+}
+
+// Out of the front for longer than a moment: FT8 / FT4 ends as it did at once
+// before 317.
+void MobileEngine::ftxMomentOver()
+{
+    if (ftxPresence(QGuiApplication::applicationState()) == FtxPresence::Front) {
+        return;
+    }
+    const bool had = m_digiState != QLatin1String("idle") || m_digiAutoAnswer || !m_digiWaitCall.isEmpty();
+    if (!had) {
+        return;
+    }
+    qCInfo(lcMobile) << "digi: the app stayed out of the front for" << m_ftxMomentTimer.interval() / 1000 << "s";
+    digiHalt();
+    setDigiStatus(tr("Stopped: the app was not in front"));
+}
+
 void MobileEngine::digiHalt()
 {
     if (m_digiTransmitting) {
@@ -2188,6 +2306,12 @@ void MobileEngine::onDigiSlot(qint64 slotMs)
     }
     const qint64 slotLen = qint64(m_ft8->slotSeconds() * 1000);
     if (int((slotMs / slotLen) % 2) != m_digiTxParity) {
+        return;
+    }
+    // Roadmap 317: nothing goes on the air while the app is not in front;
+    // the QSO waits for the next slot of ours (no try counts).
+    if (ftxPresence(QGuiApplication::applicationState()) != FtxPresence::Front) {
+        qCInfo(lcMobile) << "digi: this slot of ours is left out: the app is not in front";
         return;
     }
     // A Hound still calling (no report from the Fox yet) stops after two
@@ -2302,7 +2426,11 @@ void MobileEngine::startDigiTx(qint64 slotMs)
                                           .arg(ms)
                                           .arg(leftOutS > 0.0 ? QStringLiteral(", a late start: its first %1 s left out").arg(leftOutS, 0, 'f', 2)
                                                               : QString());
-        QTimer::singleShot(ms, this, [this] {
+        const int drySeq = ++m_digiTxSeq;
+        QTimer::singleShot(ms, this, [this, drySeq] {
+            if (!m_digiTransmitting || drySeq != m_digiTxSeq) {
+                return;   // stopped meanwhile (Halt TX, a pause)
+            }
             m_digiTransmitting = false;
             if (m_digiEndAfterTx && m_digiSentMsg == m_digiTxMsg) {
                 digiFinishQso(m_digiLogged ? tr("QSO with %1 logged").arg(m_digiDx) : tr("Done"));

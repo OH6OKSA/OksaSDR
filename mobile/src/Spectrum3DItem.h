@@ -66,6 +66,14 @@ public:
 
     QQuickRhiItemRenderer* createRenderer() override;
 
+protected:
+    // Roadmap 319 c: nothing of this view is made or drawn on the GPU while
+    // it is not shown (a QQuickRhiItem makes its node and draws into its own
+    // texture whether shown or not), and what was made is given back once it
+    // has been out of sight for a while.
+    QSGNode* updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData* data) override;
+    void itemChange(ItemChange change, const ItemChangeData& value) override;
+
 signals:
     void engineChanged();
     void levelsChanged();
@@ -84,6 +92,8 @@ private:
     void clearHistory();
     void tick();
     float scrollProgressRows() const;
+    // update(), only while shown (see updatePaintNode).
+    void requestFrame();
 
     QPointer<MobileEngine> m_engine;
     // Columns in use (kMaxCols or kPhoneCols; the rows' first m_cols hold
@@ -150,7 +160,14 @@ private:
     qint64 m_lastWaterfallRowMs{0};
     qint64 m_nextFftRowMs{0};
     float m_rowSpanFactor{1.0f};
-    QTimer m_frameTimer;
+    bool m_gliding{false};   // the surface moves between rows: a frame with each of the display's
+    // Hidden this long, the node goes with its renderer: the pipelines, the
+    // textures and the mesh's two vertex buffers (12 MB each on a phone, 18 MB
+    // on a tablet). Long enough for a look at Big buttons or the 2D trace and
+    // back without the mesh being made again.
+    static constexpr int kReleaseAfterMs = 30000;
+    QTimer m_releaseTimer;
+    bool m_releaseWanted{false};   // read and cleared in updatePaintNode (the GUI thread waits then)
 };
 
 } // namespace AetherSDR::mobile

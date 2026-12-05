@@ -22,6 +22,8 @@
 
 #include "MobileEngine.h"
 
+#include "FramePacer.h"
+
 #include <algorithm>
 #include <memory>
 #include "SecureStore.h"
@@ -75,16 +77,9 @@ bool settingOn(const QString& key)
 void MobileEngine::setup4o3a()
 {
     // The amplifier's and tuner's readings (the radio relays them with every
-    // meter packet) reach QML at most every 40 ms, as the TX meters (roadmap
-    // 310): each pgxlChanged / tgxlChanged rebuilt their maps for every
-    // binding reading them. State changes still go at once.
-    for (QTimer* t : {&m_pgxlNotifyTimer, &m_tgxlNotifyTimer}) {
-        t->setSingleShot(true);
-        t->setInterval(40);
-        t->setTimerType(Qt::PreciseTimer);
-    }
-    connect(&m_pgxlNotifyTimer, &QTimer::timeout, this, &MobileEngine::pgxlChanged);
-    connect(&m_tgxlNotifyTimer, &QTimer::timeout, this, &MobileEngine::tgxlChanged);
+    // meter packet) reach QML once a frame, as the TX meters (roadmap 310,
+    // 319 a: onFrameTick): each pgxlChanged / tgxlChanged rebuilt their maps
+    // for every binding reading them. State changes still go at once.
     RadioModel& rm = m_session.radioModel();
     m_pgxlConn = new PgxlConnection(this);
     m_tgxlConn = new TgxlConnection(this);
@@ -391,16 +386,14 @@ void MobileEngine::setup4o3a()
 // set in Radio Setup), as the desktop's presence wiring.
 void MobileEngine::notePgxlReading()
 {
-    if (!m_pgxlNotifyTimer.isActive()) {
-        m_pgxlNotifyTimer.start();
-    }
+    m_pgxlReadingPending = true;
+    FramePacer::instance()->requestTick();
 }
 
 void MobileEngine::noteTgxlReading()
 {
-    if (!m_tgxlNotifyTimer.isActive()) {
-        m_tgxlNotifyTimer.start();
-    }
+    m_tgxlReadingPending = true;
+    FramePacer::instance()->requestTick();
 }
 
 void MobileEngine::connect4o3a()

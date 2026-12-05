@@ -93,7 +93,10 @@ Android releases) is checked and partly published automatically:
 - Android releases: when `mobile/android/release.env` names a tag that is not
   on GitHub yet, the Android build of `mobile/oksasdr` publishes the
   release-signed APK as that release, marked Latest (so `releases/latest`
-  is always the newest beta), with `mobile/android/RELEASE_NOTES.md`.
+  is always the newest beta), with `mobile/android/RELEASE_NOTES.md` as the
+  page's text: the download links first, then that beta's own notes. The
+  notes of the beta before move into `mobile/android/RELEASE_HISTORY.md`,
+  so the files are never far down the page.
 - Preview before release: with a file `mobile/PREVIEW` in the tree, a push
   builds as usual but the iOS build goes to the internal TestFlight group
   only and the Android APK stays a run artifact (release-signed, so it
