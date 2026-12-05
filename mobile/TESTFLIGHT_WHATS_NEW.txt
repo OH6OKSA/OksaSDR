@@ -12,6 +12,7 @@ NEW IN THIS BUILD
 - FT8 / FT4: a screenshot, the control centre or a banner no longer ends the QSO. The transmission stops while the app is not in front and goes on in your next slot once it is back (within 30 seconds; thanks Ranjith VU2OY).
 - Lighter and less data: while you receive, the microphone's audio is no longer processed or sent to the radio (it was some 50 MB an hour). It goes out from the PTT press on, and the whole time only with VOX on.
 - Lighter drawing: one frame for each spectrum frame (FFT frames/s in Controls › View), in 2D and 3D; the waterfall, the 3D surface and the meters no longer draw frames of their own.
+- Less memory: the 3D view is made only when 3D is shown (it took 24 to 35 MB of graphics memory with 3D off too) and gives it back when you leave 3D.
 - LoTW: confirmed DXCC are counted by the entity LoTW gives each QSL, so the count should match LoTW's own (thanks Ranjith VU2OY).
 - TUNE is dark red at rest, like PTT, so it stands out from its neighbours.
 
