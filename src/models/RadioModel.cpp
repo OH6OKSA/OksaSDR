@@ -4367,6 +4367,17 @@ void RadioModel::updateTuneAvailability()
                                      || backendCapabilities().hasCwTune);
 }
 
+// The radio's own "atu_present" (its info reply) over the backend's
+// capability: no internal ATU, no ATU, MEM or pre-tune (TUNE stays, the
+// carrier an external tuner uses). OksaSDR roadmap 293.
+void RadioModel::applyAtuPresent()
+{
+    const RadioCapabilities caps = backendCapabilities();
+    const bool present = m_atuPresent.value_or(true);
+    m_transmitModel.setHasTuner(caps.hasTuner && present);
+    m_transmitModel.setHasTunerMemories(caps.hasTunerMemories && present);
+}
+
 void RadioModel::publishCapabilities(bool connected)
 {
     const RadioCapabilities caps = backendCapabilities();
@@ -4394,8 +4405,12 @@ void RadioModel::publishCapabilities(bool connected)
     // connected there is nothing to be honest ABOUT, and leaving the ATU
     // greyed out after unplugging an HL2 would look like a fault. Every
     // capability below follows the same `!connected || caps.x` shape.
-    m_transmitModel.setHasTuner(!connected || caps.hasTuner);
-    m_transmitModel.setHasTunerMemories(!connected || caps.hasTunerMemories);
+    if (!connected) {
+        m_atuPresent.reset();
+    }
+    const bool atuPresent = m_atuPresent.value_or(true);
+    m_transmitModel.setHasTuner(!connected || (caps.hasTuner && atuPresent));
+    m_transmitModel.setHasTunerMemories(!connected || (caps.hasTunerMemories && atuPresent));
     m_transmitModel.setSpeechProcessorLevelMaximum(
         (connected ? caps.speechProcessorControl : std::nullopt)
             .value_or(RadioCapabilities::SpeechProcessorControl{})
@@ -7726,6 +7741,13 @@ void RadioModel::registerAsGuiClient(const QString& clientId)
                             else if (key == "netmask")        m_netmask = val;
                             else if (key == "gateway")        m_gateway = val;
                             else if (key == "mac")            m_mac = val;
+                            else if (key == "atu_present") {
+                                // A test can play a radio without the ATU board.
+                                const QString test = qEnvironmentVariable("OKSASDR_TEST_ATU_PRESENT");
+                                m_atuPresent = ((test.isEmpty() ? val : test) == QLatin1String("1"));
+                                qCInfo(lcProtocol).noquote() << "RadioModel: info atu_present" << val;
+                                applyAtuPresent();
+                            }
                         }
                         qCDebug(lcProtocol) << "RadioModel: info — callsign:" << m_callsign
                                  << "region:" << m_region << "options:" << m_radioOptions;

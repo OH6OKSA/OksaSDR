@@ -2002,6 +2002,13 @@ private:
     QString     m_nickname;
     QString     m_region;
     QString     m_radioOptions;
+    // The radio's own word on its internal ATU ("info" reply's atu_present,
+    // FlexLib's Radio.ATUPresent). Unknown until the reply comes; a FLEX
+    // without the ATU board says 0, and SmartSDR then greys ATU and MEM:
+    // its "atu set memories_enabled" restarted a FLEX-6300 with none
+    // (OksaSDR roadmap 293, Seb Gravit VA2UAS).
+    std::optional<bool> m_atuPresent;
+    void applyAtuPresent();
     QString     m_licenseRadioId;
     QString     m_licenseExpirationDate;
     QString     m_licenseMaxVersion;
