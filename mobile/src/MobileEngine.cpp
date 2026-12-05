@@ -1228,6 +1228,7 @@ MobileEngine::MobileEngine(QObject* parent)
         }
     });
     setupQrzLog();
+    setupLotw();
     setupSharedAdif();
     setupLogger32();
     setupAmp();

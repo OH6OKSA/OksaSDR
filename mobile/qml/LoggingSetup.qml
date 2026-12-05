@@ -626,6 +626,104 @@ ColumnLayout {
         wrapMode: Text.WordWrap
     }
 
+    // ---- LoTW confirmations (roadmap 5, Ranjith VU2OY, GitHub #23) ----
+    Label { text: qsTr("LoTW confirmations"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(14); Layout.topMargin: Theme.spacing }
+    RowLayout {
+        Layout.fillWidth: true
+        TextField {
+            id: lotwUserField
+            objectName: "lotwUser"
+            Accessible.name: qsTr("LoTW user name")
+            Layout.fillWidth: true
+            placeholderText: qsTr("LoTW user name (your call)")
+            font.pixelSize: Theme.px(15)
+            text: Engine.lotw.user || ""
+            inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+        }
+        AppButton {
+            objectName: "lotwRemove"
+            visible: (Engine.lotw.user || "").length > 0
+            text: qsTr("Remove")
+            Accessible.name: qsTr("Remove the LoTW account")
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.clearLotw()
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        PasswordField {
+            id: lotwPasswordField
+            objectName: "lotwPassword"
+            Accessible.name: qsTr("LoTW password")
+            Accessible.description: qsTr("%1, %2").arg(qsTr("LoTW password")).arg(placeholderText)
+            Layout.fillWidth: true
+            placeholderText: Engine.lotw.passwordSaved ? qsTr("Password (saved)") : qsTr("LoTW password")
+            font.pixelSize: Theme.px(15)
+        }
+        AppButton {
+            objectName: "lotwSave"
+            text: qsTr("Save")
+            focusPolicy: Qt.NoFocus
+            onClicked: {
+                Engine.setLotw(lotwUserField.text, lotwPasswordField.text)
+                lotwPasswordField.text = ""
+            }
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        visible: (Engine.lotw.user || "").length > 0
+        Label {
+            objectName: "lotwStatus"
+            Layout.fillWidth: true
+            text: Engine.lotw.status || (Engine.lotw.count > 0
+                  ? qsTr("LoTW: %1 confirmed QSOs (read %2). Confirmed DXCC: %3.").arg(Engine.lotw.count).arg(Engine.lotw.read || "").arg(Engine.lotw.dxcc)
+                  : qsTr("Not read yet."))
+            color: Engine.lotw.statusKind === "ok" ? Theme.good : Engine.lotw.statusKind === "failed" ? Theme.transmit : Theme.textDim
+            font.pixelSize: Theme.px(13)
+            wrapMode: Text.WordWrap
+        }
+        AppButton {
+            objectName: "lotwReadNow"
+            text: qsTr("Read now")
+            enabled: Engine.lotw.reading !== true
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.lotwReadNow()
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        Label {
+            text: qsTr("New DXCC")
+            color: Theme.text
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+        }
+        AppButton {
+            objectName: "newDxccWorked"
+            Accessible.name: qsTr("New DXCC means: %1").arg(text)
+            text: qsTr("Not worked")
+            checked: !Engine.newDxccConfirmed
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.newDxccConfirmed = false
+        }
+        AppButton {
+            objectName: "newDxccConfirmed"
+            Accessible.name: qsTr("New DXCC means: %1").arg(text)
+            text: qsTr("Not confirmed")
+            checked: Engine.newDxccConfirmed
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.newDxccConfirmed = true
+        }
+    }
+    Label {
+        Layout.fillWidth: true
+        text: qsTr("Confirmed QSOs (LoTW, or a QSL card) come from LoTW with your account, read once a day, and from the logbooks read above (Wavelog keeps the QSOs LoTW confirmed). With New DXCC Not confirmed, the FTx tab's New DXCC and its colour show a DXCC you have not confirmed yet, the way DXCC counts. Confirmed DXCC: %1.").arg(Engine.lotw.dxcc || 0)
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
+
     // ---- A shared ADIF file (iCloud Drive, Google Drive, OneDrive...), both
     // ways, for loggers without a cloud API ----
     Label { text: qsTr("Shared ADIF file"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(14); Layout.topMargin: Theme.spacing }

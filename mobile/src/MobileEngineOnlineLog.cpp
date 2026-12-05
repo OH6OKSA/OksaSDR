@@ -449,6 +449,15 @@ void MobileEngine::onlineLogFetch(bool full)
     if (m_knownReading) {
         return;
     }
+    // Roadmap 5: with New DXCC meaning not confirmed, the whole logbook read
+    // once a day, so a confirmation LoTW gave an older QSO since (Wavelog
+    // marks it) reaches the app too; otherwise only the new QSOs come.
+    if (!full && newDxccConfirmed()
+        && AppSettings::instance().value(QStringLiteral("MobileOnlineLogFullDay")).toString() != QDate::currentDate().toString(Qt::ISODate)) {
+        full = true;
+        AppSettings::instance().setValue(QStringLiteral("MobileOnlineLogFullDay"), QDate::currentDate().toString(Qt::ISODate));
+        qCInfo(lcMobile) << "online log: the whole logbook read today, for its confirmations";
+    }
     if (onlineLogBase().isEmpty() || m_onlineLogKey.isEmpty()) {
         m_knownStatusKind = QStringLiteral("failed");
         m_knownStatus = tr("Save the logbook's address and API key first.");

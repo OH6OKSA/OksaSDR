@@ -515,6 +515,12 @@ class MobileEngine : public QObject {
     // QRZ.com Logbook both ways (MobileEngineQrzLog.cpp): hasKey, pending,
     // status, statusKind; read, reading, known, readStatus, readStatusKind.
     Q_PROPERTY(QVariantMap qrzLog READ qrzLog NOTIFY qrzLogChanged)
+    // Roadmap 5 (Ranjith VU2OY): LoTW's confirmations (user, passwordSaved,
+    // status, statusKind, count, dxcc) and whether New DXCC means not
+    // confirmed (LoTW or a QSL card, also those the logbooks read carry)
+    // rather than not worked.
+    Q_PROPERTY(QVariantMap lotw READ lotw NOTIFY lotwChanged)
+    Q_PROPERTY(bool newDxccConfirmed READ newDxccConfirmed WRITE setNewDxccConfirmed NOTIFY lotwChanged)
     // The shared ADIF file both ways (MobileEngineSharedAdif.cpp): set, name,
     // known, pending, reading, status, statusKind.
     Q_PROPERTY(QVariantMap sharedAdif READ sharedAdif NOTIFY sharedAdifChanged)
@@ -2690,6 +2696,7 @@ signals:
     void qrzChanged();
     void onlineLogChanged();
     void qrzLogChanged();
+    void lotwChanged();
     void sharedAdifChanged();
     void logger32Changed();
     void loggerUdpChanged();
@@ -3105,6 +3112,23 @@ private:
     QString m_qrzLogStatus;
     QString m_qrzLogStatusKind;
     QList<QsoEntry> m_qrzKnown;
+    // Roadmap 5: LoTW's confirmed QSOs, and the confirmed DXCC sets.
+    QList<QsoEntry> m_lotwKnown;
+    QSet<QString> m_cfmDxcc, m_cfmDxccBand;
+    QNetworkAccessManager* m_lotwNet{nullptr};
+    bool m_lotwReading{false};
+    QString m_lotwStatus;
+    QString m_lotwStatusKind;
+    void setupLotw();
+    void lotwFetch(bool full);
+public:
+    QVariantMap lotw() const;
+    bool newDxccConfirmed() const;
+    void setNewDxccConfirmed(bool on);
+    Q_INVOKABLE void setLotw(const QString& user, const QString& password);
+    Q_INVOKABLE void clearLotw();
+    Q_INVOKABLE void lotwReadNow();
+private:
     bool m_qrzReading{false};
     bool m_qrzReadThisSession{false};
     bool m_qrzFullRead{false};
