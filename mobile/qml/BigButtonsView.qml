@@ -627,9 +627,16 @@ Rectangle {
             }
             Repeater {
                 model: big.chipRow ? [] : big.allSlices
+                // Where the row is tight the room between a chip's letter and
+                // its TX tag gives way first (roadmap 316, the user's "Ota
+                // 316 mukaan": on the OnePlus at 115 % text, DIGU and the
+                // knob view's right edge were cut), down to 6 px.
                 delegate: SliceChip {
                     required property var modelData
                     slice: modelData
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: implicitWidth
+                    Layout.minimumWidth: implicitWidth - Theme.touchTarget * (modelData.tx ? 0.6 : 0.4) + 6
                 }
             }
             Item { Layout.fillWidth: true }
