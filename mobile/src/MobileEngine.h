@@ -1710,6 +1710,10 @@ public:
     // what is new now.
     Q_INVOKABLE void setOnlineLogRead(bool on);
     Q_INVOKABLE void onlineLogRead();
+    // Roadmap 307 (Ranjith VU2OY): the QSOs waiting for Wavelog / Cloudlog,
+    // QRZ.com's logbook and Logger32 sent now (Send now); they are also
+    // tried every 5 minutes and when the network changes (a VPN coming up).
+    Q_INVOKABLE void sendWaitingQsos();
     // QRZ.com Logbook: the logbook's API key (an empty one keeps the saved
     // key) is checked, then each logged QSO goes there; clearQrzLog() stops
     // it all. Reading back as for Wavelog.
@@ -3133,6 +3137,8 @@ private:
     QStringList m_logger32Pending;
     class QTcpSocket* m_logger32Socket{nullptr};  // the connection in progress
     QTimer m_logger32Retry;
+    QTimer m_waitingQsoTimer;      // roadmap 307
+    void retryWaitingQsos(const char* why);
     QString m_logger32Status;
     QString m_logger32StatusKind;
     QString loggerUdpHost() const;

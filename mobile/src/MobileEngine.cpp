@@ -942,10 +942,16 @@ MobileEngine::MobileEngine(QObject* parent)
                      net->isMetered() ? QStringLiteral(", metered") : QString());
         };
         qCInfo(lcMobile).noquote() << "network:" << describe() << "(" << net->backendName() << ")";
-        connect(net, &QNetworkInformation::transportMediumChanged, this,
-                [describe] { qCInfo(lcMobile).noquote() << "network changed:" << describe(); });
-        connect(net, &QNetworkInformation::reachabilityChanged, this,
-                [describe] { qCInfo(lcMobile).noquote() << "network changed:" << describe(); });
+        // Roadmap 307: waiting logbook QSOs tried again a moment after the
+        // network changes (a VPN or Wi-Fi coming up reaches the logbook).
+        connect(net, &QNetworkInformation::transportMediumChanged, this, [this, describe] {
+            qCInfo(lcMobile).noquote() << "network changed:" << describe();
+            QTimer::singleShot(5000, this, [this] { retryWaitingQsos("the network changed"); });
+        });
+        connect(net, &QNetworkInformation::reachabilityChanged, this, [this, describe] {
+            qCInfo(lcMobile).noquote() << "network changed:" << describe();
+            QTimer::singleShot(5000, this, [this] { retryWaitingQsos("the network changed"); });
+        });
     } else {
         qCInfo(lcMobile) << "network: no information backend on this platform";
     }

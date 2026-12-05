@@ -423,7 +423,14 @@ ColumnLayout {
             }
         }
     }
+    // Roadmap 307 (Ranjith VU2OY): QSOs that wait stay on this device and go
+    // by themselves (every 5 minutes, and when the network changes); Send
+    // now sends them at once.
+    RowLayout {
+    Layout.fillWidth: true
+    visible: onlineLogStatus.text.length > 0
     Label {
+        id: onlineLogStatus
         objectName: "onlineLogStatus"
         Layout.fillWidth: true
         visible: text.length > 0
@@ -434,6 +441,14 @@ ColumnLayout {
              : Engine.onlineLog.statusKind === "failed" ? Theme.transmit : Theme.textDim
         font.pixelSize: Theme.px(13)
         wrapMode: Text.WordWrap
+    }
+    AppButton {
+        objectName: "onlineLogSendNow"
+        visible: Engine.onlineLog.pending > 0
+        text: qsTr("Send now")
+        focusPolicy: Qt.NoFocus
+        onClicked: Engine.sendWaitingQsos()
+    }
     }
     // The logbook read back (Wavelog): its QSOs count as worked before,
     // apart from the app's own log.
@@ -528,7 +543,14 @@ ColumnLayout {
             onClicked: Engine.clearQrzLog()
         }
     }
+    // Roadmap 307 (Ranjith VU2OY): QSOs that wait stay on this device and go
+    // by themselves (every 5 minutes, and when the network changes); Send
+    // now sends them at once.
+    RowLayout {
+    Layout.fillWidth: true
+    visible: qrzLogStatus.text.length > 0
     Label {
+        id: qrzLogStatus
         objectName: "qrzLogStatus"
         Layout.fillWidth: true
         visible: text.length > 0
@@ -539,6 +561,14 @@ ColumnLayout {
              : Engine.qrzLog.statusKind === "failed" ? Theme.transmit : Theme.textDim
         font.pixelSize: Theme.px(13)
         wrapMode: Text.WordWrap
+    }
+    AppButton {
+        objectName: "qrzLogSendNow"
+        visible: Engine.qrzLog.pending > 0
+        text: qsTr("Send now")
+        focusPolicy: Qt.NoFocus
+        onClicked: Engine.sendWaitingQsos()
+    }
     }
     RowLayout {
         Layout.fillWidth: true
@@ -691,7 +721,14 @@ ColumnLayout {
             onClicked: Engine.setLogger32(logger32Field.text)
         }
     }
+    // Roadmap 307 (Ranjith VU2OY): QSOs that wait stay on this device and go
+    // by themselves (every 5 minutes, and when the network changes); Send
+    // now sends them at once.
+    RowLayout {
+    Layout.fillWidth: true
+    visible: logger32Status.text.length > 0
     Label {
+        id: logger32Status
         objectName: "logger32Status"
         Layout.fillWidth: true
         visible: text.length > 0
@@ -702,6 +739,14 @@ ColumnLayout {
              : Engine.logger32.statusKind === "failed" ? Theme.transmit : Theme.textDim
         font.pixelSize: Theme.px(13)
         wrapMode: Text.WordWrap
+    }
+    AppButton {
+        objectName: "logger32SendNow"
+        visible: Engine.logger32.pending > 0
+        text: qsTr("Send now")
+        focusPolicy: Qt.NoFocus
+        onClicked: Engine.sendWaitingQsos()
+    }
     }
     Label {
         Layout.fillWidth: true
