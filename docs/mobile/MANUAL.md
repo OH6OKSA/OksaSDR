@@ -1068,7 +1068,7 @@ is a touch target with its choices behind it:
 | **SPLIT** | Split on (amber) or off (grey); shown while the radio can transmit and has a slice free for it (always with split by XIT) | Start or end [split](#6-split); hold to pick the offset |
 | **QSK** | In CW modes: break-in on (bright) or off | — |
 | **NB NR ANF BC** | The DSP flags, bright when on: NB, NR, ANF (APF in CW) and BC always, the rarer ones (NRL, ANFL, ANFT …) only while on, on every device | Filters and DSP (all of them) |
-| **TUNE** | Grey; red with ● while it sends the tune carrier (*TUNE · SB* in transmit-lock standby) | Send the carrier at the tune power; tap again to stop (in standby hold a second to arm) |
+| **TUNE** | Dark red with a red edge, as PTT, when it can transmit (since build 240; grey before); bright red with ● while it sends the tune carrier; grey in transmit-lock standby (*TUNE · SB*) and where it cannot transmit | Send the carrier at the tune power; tap again to stop (in standby hold a second to arm) |
 | **ATU** | **ATU ✓** on green once the radio's tuner has tuned for the frequency (green since build 236) | Start the tuner's cycle (it transmits briefly at the tune power) |
 | **MEM** | Lit while the tuner's memories are on | Turn the tuner's memories on or off (shown only where the radio has them) |
 

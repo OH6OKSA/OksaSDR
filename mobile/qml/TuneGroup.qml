@@ -8,6 +8,11 @@ import AetherMobile
 // it), ATU starts the tuner's cycle and shows ✓ once it has tuned, MEM
 // turns the tuner's memories on and off (lit while on). ATU and MEM show
 // only where the radio has them.
+// Roadmap 318 (the user, 2026-12-05: grey TUNE was hard to find beside the
+// green ATU ✓ and the blue MEM; the user chose B of four): TUNE at rest in
+// PTT's own ready colours, as it transmits like PTT: the dark red face with
+// the red edge and white text. In standby (TUNE · SB) and where it cannot
+// transmit it stays grey, as PTT does.
 Row {
     id: tg
     // Type size as a share of the app's buttons (a compact row's chips).
@@ -22,15 +27,20 @@ Row {
         property bool lit: false
         property color litColor: Theme.buttonFaceOn
         property bool active: true
+        // Ready to transmit (TUNE): PTT's ready face while not lit.
+        property bool txReady: false
+        readonly property bool readyFace: txReady && !lit
         signal tapped()
         signal held()
         implicitWidth: chipText.implicitWidth + 12
         implicitHeight: tg.chipHeight
         radius: 4
-        color: lit ? litColor : (chipTap.pressed ? Theme.buttonFaceDown : Theme.buttonFace)
+        color: lit ? litColor
+             : readyFace ? (chipTap.pressed ? Theme.transmit : Theme.pttReady)
+             : (chipTap.pressed ? Theme.buttonFaceDown : Theme.buttonFace)
         // Lit as a checked button: the lit style's edge (roadmap 230).
-        border.width: lit && litColor === Theme.buttonFaceOn ? Theme.litEdgeWidth : 0
-        border.color: Theme.litEdge
+        border.width: lit && litColor === Theme.buttonFaceOn ? Theme.litEdgeWidth : readyFace ? 1 : 0
+        border.color: readyFace ? Theme.transmit : Theme.litEdge
         opacity: active ? 1.0 : 0.5
         Accessible.role: Accessible.Button
         Accessible.onPressAction: if (chip.active) chip.tapped()
@@ -40,7 +50,7 @@ Row {
             text: chip.label
             font.pixelSize: Math.round(Theme.buttonFont * 0.72 * tg.fontScale)
             font.bold: true
-            color: chip.lit ? Theme.buttonTextOn : Theme.buttonText
+            color: chip.lit ? Theme.buttonTextOn : chip.readyFace ? "white" : Theme.buttonText
             Accessible.ignored: true
         }
         TapHandler {
@@ -59,6 +69,7 @@ Row {
         Accessible.description: Engine.txLocked && !Engine.tuning ? qsTr("hold for a second to arm transmit") : ""
         lit: Engine.tuning
         litColor: Theme.transmit
+        txReady: Engine.tuneAvailable && !Engine.txLocked
         active: Engine.tuneAvailable || Engine.tuning
         onTapped: Engine.toggleTune()
         // Transmit lock in standby: held for a second, it arms (as the TX tab).
