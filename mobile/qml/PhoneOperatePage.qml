@@ -77,6 +77,13 @@ Page {
     // page lies inside the bars, so its height tells neither.
     readonly property real keyboardCover: page.Window.window ? page.Window.window.keyboardCover || 0 : 0
     readonly property real barBottom: page.Window.window ? page.Window.window.barBottom || 0 : 0
+    // Roadmap 323 (the user: "näyttö ei ole palkeissa kiinni nuo raot ovat
+    // hukka tilaa"; option "C"), the same rule as the tablet page: 2 under
+    // the app's top row, and the bottom row 2 above a navigation bar's or
+    // home indicator's inset (they were half a spacing). From a bare window
+    // edge and above the keyboard the row keeps half a spacing.
+    readonly property real edgeGap: 2
+    readonly property real bottomGap: keyboardCover > 0 || barBottom <= 0 ? Theme.spacing / 2 : edgeGap
     // Room to press under PTT while it stands right above the on-screen
     // keyboard (PttButton.touchBelow; OperatePage has the story).
     readonly property real pttTouchBelow: keyboardCover > 0 ? 32 : 0
@@ -169,11 +176,11 @@ Page {
         // the layout unsettled after a rotation on Android).
         anchors.leftMargin: Theme.spacing / 2 + page.SafeArea.margins.left
         anchors.rightMargin: Theme.spacing / 2 + page.SafeArea.margins.right
-        anchors.topMargin: Theme.spacing / 2
+        anchors.topMargin: page.edgeGap
         // 8 from a window's edge; none above a navigation bar, whose inset
         // the page ends above already (the row sat 8 higher than the drawer's
         // copy of it), nor over the keyboard.
-        anchors.bottomMargin: Theme.spacing / 2 + (page.keyboardCover > 0
+        anchors.bottomMargin: page.bottomGap + (page.keyboardCover > 0
                                                    ? 0 : Math.max(page.SafeArea.margins.bottom, 8 - page.barBottom, 0))
         columns: 1
         columnSpacing: Theme.spacing / 2
@@ -811,7 +818,7 @@ Page {
             // drawer's PTT lands where the page's was.
             anchors.bottomMargin: controlsDrawer.keyboardOver > 0
                                   ? Theme.spacing / 2 + Math.max(0, controlsDrawer.keyboardOver - controlsDrawer.SafeArea.margins.bottom)
-                                  : Theme.spacing / 2 + Math.max(0, 8 - controlsDrawer.SafeArea.margins.bottom)
+                                  : page.bottomGap + Math.max(0, 8 - controlsDrawer.SafeArea.margins.bottom)
             spacing: Theme.spacing
             ControlsPanel {
                 id: phoneDrawerPanel
