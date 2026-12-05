@@ -1607,8 +1607,14 @@ the value types it); SPLIT again (or XIT off there) ends it.
   TX tab closed, so the level, the gate and the compressor can be set
   without transmitting, as with the other Flex programs. The radio
   transmits only at PTT (or by its VOX). iOS shows its orange microphone
-  mark for as long, and the microphone's audio goes to your radio all the
-  time (some 50 MB an hour over mobile data). In the background the
+  mark for as long. Since build 240 / Android beta 135 the microphone's
+  audio goes to your radio only while the radio transmits, and the whole
+  time with the radio's VOX on (VOX listens to it; some 50 MB an hour over
+  mobile data); in receive it is measured on the device for a Mic meter
+  that is shown and otherwise not even processed, which takes a good part
+  of the app's load in receive away (until then it went to the radio all
+  the time). The first of it leaves some 50 ms after the press, with what
+  you say from the press on. In the background the
   microphone is closed (with VOX on it stays open, as before). The app does
   not ask for the microphone at the first connect because of this: it asks
   at the first PTT or when the TX tab is first opened, as before, and a
@@ -3838,8 +3844,9 @@ open it at all (since beta 117: opened after the release and shut at
 once, it left the headset chirping until a longer press). Since beta 121
 the app keeps the headset's link itself: while it is in front it holds
 the headset's microphone open (Android shows its microphone indicator for
-as long; the audio goes to your radio as with VOX, up to some 50 MB an
-hour over mobile data, and the radio transmits only at PTT), so the link
+as long; until beta 134 its audio also went to your radio the whole time,
+some 50 MB an hour over mobile data, since beta 135 only while the radio
+transmits or with VOX on; the radio transmits only at PTT), so the link
 stays up and receive is back at once after PTT. A link that drops is
 taken again: five quick tries, then (since beta 122) one every 20 seconds
 for as long as Android lists the headset, so the sound does not stay on

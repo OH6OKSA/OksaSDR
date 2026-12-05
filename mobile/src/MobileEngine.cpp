@@ -173,6 +173,14 @@ bool micAlwaysOpenHere()
     static const bool off = qEnvironmentVariable("OKSASDR_TEST_MIC_ALWAYS") == QLatin1String("0");
     return !off;
 }
+// In receive the open microphone's audio is not processed or sent (roadmap
+// 319 b). OKSASDR_TEST_MIC_IDLE=0 sends it the whole time, as builds 221-239
+// did, for a comparison.
+bool micIdleInReceiveHere()
+{
+    static const bool off = qEnvironmentVariable("OKSASDR_TEST_MIC_IDLE") == QLatin1String("0");
+    return !off;
+}
 // In front for that microphone: on the screen, also while something lies over
 // the app for a moment (the control centre, a banner: inactive), so that it
 // is not closed and opened for those.
@@ -3680,8 +3688,56 @@ void MobileEngine::onFrameTick()
     }
 }
 
+void MobileEngine::watchMicLevel(QObject* watcher, bool on)
+{
+    if (!watcher) {
+        return;
+    }
+    if (on && !m_micLevelWatchers.contains(watcher)) {
+        m_micLevelWatchers.append(watcher);
+        connect(watcher, &QObject::destroyed, this, [this, watcher] {
+            m_micLevelWatchers.removeAll(watcher);
+            updateTxVoiceNeed();
+        });
+    } else if (!on && m_micLevelWatchers.removeAll(watcher) > 0) {
+        disconnect(watcher, &QObject::destroyed, this, nullptr);
+    }
+    updateTxVoiceNeed();
+}
+
+void MobileEngine::updateTxVoiceNeed()
+{
+    if (!m_audio) {
+        return;
+    }
+    // To the radio: from a press here on (before the radio is asked to key,
+    // so the audio is on its way when it does) until the radio says it has
+    // stopped; whenever the radio transmits (its own PTT input, another
+    // program keying it with this microphone); and the whole time with VOX
+    // on, whose keying listens to this audio.
+    const bool send = !micIdleInReceiveHere() || m_pttHeld || m_voxMicOpen || radioTransmitting();
+    const AudioEngine::TxVoiceNeed need = send ? AudioEngine::TxVoiceNeed::Send
+        : m_micLevelWatchers.isEmpty() ? AudioEngine::TxVoiceNeed::None : AudioEngine::TxVoiceNeed::Meter;
+    if (static_cast<int>(need) == m_txVoiceNeedSet) {
+        return;
+    }
+    m_txVoiceNeedSet = static_cast<int>(need);
+    m_audio->setTxVoiceNeed(need);
+    // In the log: what holds in receive, when it changes (an over has its own
+    // lines, PTT keyed / released).
+    const int rest = !micIdleInReceiveHere() ? 3 : m_voxMicOpen ? 2 : m_micLevelWatchers.isEmpty() ? 0 : 1;
+    if (rest != m_txVoiceRestLogged && (!send || rest >= 2)) {
+        m_txVoiceRestLogged = rest;
+        qCInfo(lcMobile) << (rest == 3   ? "microphone audio: sent to the radio the whole time (OKSASDR_TEST_MIC_IDLE=0)"
+                             : rest == 2 ? "microphone audio: sent to the radio the whole time (VOX is on and listens to it)"
+                             : rest == 1 ? "microphone audio in receive: measured for the Mic meter, not sent"
+                                         : "microphone audio in receive: not processed, not sent");
+    }
+}
+
 void MobileEngine::checkTxFlags()
 {
+    updateTxVoiceNeed();
     const bool tx = radioTransmitting();
     const bool vox = voxHoldsMicrophone();
     const bool live = micMeterLive();
@@ -5655,6 +5711,7 @@ void MobileEngine::setPtt(bool down, const QString& reason)
     // keys: opened after keying, the first ~0.6 s went out as silence or the
     // capture's start-up noise.
     m_txSendStats->reset();
+    m_pttPressMonoMs = TxCoordinator::monotonicMs();
     // The device mic's level starts over (it is metered only while sent),
     // unless a shown TX tab was metering it already.
     if (!m_micCheckOpen) {
@@ -5682,9 +5739,13 @@ void MobileEngine::setPtt(bool down, const QString& reason)
     startDeviceMicrophoneCapture();
     m_pttInput = m_session.radioModel().localTxController()->capture(TxController::Activity::Mox);
     m_pttHeld = true;
+    // Roadmap 319 b: the microphone's audio goes to the radio from here on,
+    // before the radio is asked to key (in receive it is not even processed).
+    updateTxVoiceNeed();
     m_pttMicSelection = tm.micSelection();
     if (!m_pttInput.start()) {
         m_pttHeld = false;
+        updateTxVoiceNeed();
         m_pttInput.stop();
         stopDeviceMicrophoneCapture();
         duckReceive(false, "transmit refused");
@@ -5717,6 +5778,8 @@ void MobileEngine::releasePtt(const QString& reason)
         return;
     }
     m_pttHeld = false;
+    // (Sent on until the radio reports that it stopped: radioTransmitting.)
+    updateTxVoiceNeed();
     if (m_pttLatched) {
         m_pttLatched = false;
         m_pttToggleLimit.stop();
@@ -5825,7 +5888,7 @@ void MobileEngine::releasePtt(const QString& reason)
     const int micRate = micSpanMs > 200 ? qRound(m_audio->txMicFramesDelivered() * 1000.0 / micSpanMs) : 0;
     qCInfo(lcMobile).noquote()
         << QStringLiteral("TX audio: %1 packets in %2 s (%3/s, 100/s is real time), %4 bytes each, send gap max %5 ms, "
-                          "%6 stopped by the fence; mic delivered %7 Hz of nominal %8 Hz")
+                          "%6 stopped by the fence; mic delivered %7 Hz of nominal %8 Hz; first packet %9")
                .arg(packets)
                .arg(spanMs / 1000.0, 0, 'f', 1)
                .arg(spanMs > 0 ? qRound(packets * 1000.0 / spanMs) : 0)
@@ -5833,7 +5896,12 @@ void MobileEngine::releasePtt(const QString& reason)
                .arg(static_cast<qint64>(st.maxGapMs))
                .arg(static_cast<int>(st.fenced))
                .arg(micRate)
-               .arg(m_audio->txInputRate());
+               .arg(m_audio->txInputRate())
+               // Roadmap 319 b: in receive nothing is sent, so the stream
+               // starts at the press; how soon tells whether a start was cut.
+               .arg(packets > 0 && m_pttPressMonoMs > 0
+                        ? QStringLiteral("%1 ms after the press").arg(st.firstMs.load() - m_pttPressMonoMs)
+                        : QStringLiteral("none"));
 }
 
 // ---- tuning, bands, filters ------------------------------------------------

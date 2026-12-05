@@ -2338,6 +2338,10 @@ public:
     // the radio keys only on PTT. With the radio's VOX on it is VOX that
     // holds the microphone (voxHoldsMicrophone), and only when VOX may key.
     Q_INVOKABLE void holdMicCheck(QObject* holder, bool on);
+    // A Mic meter face showing (MeterView): in receive this device's
+    // microphone audio is run through the voice chain and measured only while
+    // one does (roadmap 319 b). It opens no microphone.
+    Q_INVOKABLE void watchMicLevel(QObject* watcher, bool on);
     QVariantMap txChain() const;
     Q_INVOKABLE void setTxChain(const QString& key, const QVariant& value);
     double compReductionDb() const;
@@ -2786,6 +2790,9 @@ private:
     void startDeviceMicrophoneCapture();
     void stopDeviceMicrophoneCapture(bool force = false);
     void updateMicCheck();
+    // Roadmap 319 b: what the open microphone's audio is wanted for now, told
+    // to the audio engine (AudioEngine::setTxVoiceNeed) at every change.
+    void updateTxVoiceNeed();
     void headsetKeeperTick();
     void retryReceiveOpen(const char* why);
     void reopenRxOnHeadsetLink(qint64 linkUpMs);
@@ -3009,6 +3016,7 @@ private:
         }
     };
     std::shared_ptr<TxSendStats> m_txSendStats{std::make_shared<TxSendStats>()};
+    qint64 m_pttPressMonoMs{0};   // the press on TxCoordinator's clock, as the packets' times
     TxCoordinator::Producer m_microphoneProducer;
     TxController::Input m_pttInput;
     TxController::Input m_tuneInput;
@@ -3045,6 +3053,9 @@ private:
     QHash<QString, QString> m_loggedLicenseFeatures;
     QString m_loggedLicenseSubscription;
     QList<QObject*> m_micCheckHolders;   // shown TX tabs
+    QList<QObject*> m_micLevelWatchers;  // shown Mic meter faces (roadmap 319 b)
+    int m_txVoiceNeedSet{-1};            // AudioEngine::TxVoiceNeed last told, -1: none yet
+    int m_txVoiceRestLogged{-1};         // what the log last said holds in receive
     // Bumped by every stop of the device microphone, read on the audio thread
     // when a start queued before it comes up: a start whose stop came first
     // does not open the microphone at all (a short PTT tap on Android, where

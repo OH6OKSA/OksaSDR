@@ -265,6 +265,29 @@ public:
     // operator's mute, so it never shows as one.
     void setRxDucked(bool ducked);
     bool isRxDucked() const    { return m_rxDucked.load(); }
+    // What this device's microphone audio is wanted for right now (OksaSDR,
+    // roadmap 319 b). The capture stays open either way, so that PTT starts
+    // at once and the audio route holds; this only says how far its blocks
+    // go:
+    //   Send   through the voice chain and the meters and on to the radio
+    //          (the default; always so with a host-modulating backend),
+    //   Meter  through the voice chain and the meters, nothing to the radio,
+    //   None   dropped right after capture.
+    // Before this the voice chain ran and every 10 ms was Opus-encoded and
+    // sent in receive too: more than half of this thread's work there (10.5 %
+    // of a core against 4.5 % on the development PC) and 100 packets a
+    // second to the radio. A voice clip, generated digital audio and RADE go
+    // out whatever is set here.
+    // Any thread; the audio thread reads it at each captured block.
+    enum class TxVoiceNeed : int { Send = 0, Meter = 1, None = 2 };
+    void setTxVoiceNeed(TxVoiceNeed need) noexcept
+    {
+        m_txVoiceNeed.store(static_cast<int>(need), std::memory_order_release);
+    }
+    TxVoiceNeed txVoiceNeed() const noexcept
+    {
+        return static_cast<TxVoiceNeed>(m_txVoiceNeed.load(std::memory_order_acquire));
+    }
     bool isRxStreaming() const { return m_audioSink != nullptr; }
     bool isTxStreaming() const { return m_audioSource != nullptr; }
     // Which producer currently owns the QSO recorder's TX slot (#2539,
@@ -1396,7 +1419,7 @@ private:
     QTimer*    m_txDigitalTimer{nullptr};
     QElapsedTimer m_txDigitalClock;
     void pumpTxDigital();
-    void deliverTxVoicePcm(QByteArray data);
+    void deliverTxVoicePcm(QByteArray data, bool toRadio = true);
     // TX: actual negotiated input sample format. Float32 now leads the mic
     // ladder on Windows and Linux, so the 48 kHz float voice strip is fed
     // without an Int16 round trip; Int16 remains the next rung there, and stays
@@ -1532,6 +1555,13 @@ private:
     // Audio-thread only: prevents duplicate queued recovery work after the
     // impossible matched-egress frame-count mismatch.
     bool m_txVoiceEgressRecoveryQueued{false};
+    // Roadmap 319 b (setTxVoiceNeed). The two flags are the audio thread's:
+    // blocks were dropped, so the chain's state is old and it starts clean;
+    // and the last delivered block went to the radio, so a new send starts a
+    // fresh Opus frame.
+    std::atomic<int> m_txVoiceNeed{0};
+    bool m_txVoiceChainIdle{false};
+    bool m_txVoiceSending{true};
     // Audio-thread-loaded pointer for the post-final-limiter monitor
     // (final-output recording).  Same lock-free atomic pointer pattern
     // as m_txPostDspMonitor.
