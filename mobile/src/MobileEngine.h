@@ -3602,6 +3602,9 @@ private:
     // attached objects made ignored while one is open (roadmap 226).
     QHash<QObject*, QPointer<QQuickItem>> m_popupItems;
     QList<QPointer<QObject>> m_readerHidden;
+    // Roadmap 326: set at aboutToQuit; the window's teardown hides every
+    // popup item, and following that walked items already being destroyed.
+    bool m_readerQuitting{false};
     void confineScreenReader();
 public:
     // Tests (shot plans): a test tone as voice slot ID's clip, and the

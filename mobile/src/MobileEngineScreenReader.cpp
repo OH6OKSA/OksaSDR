@@ -143,6 +143,12 @@ void MobileEngine::followPopups(QQuickItem* overlay)
         return;
     }
     overlay->setProperty("screenReaderFollowed", true);
+    // Roadmap 326: nothing is followed once the app quits. With a followed
+    // popup open (the Controls drawer on a tablet) the window's destructor
+    // hid the popup's item, confineScreenReader() walked the window's items
+    // while they were being destroyed, and the app ended in a segfault
+    // (the render tool, with accessibility on, 2026-12-05).
+    connect(qApp, &QCoreApplication::aboutToQuit, this, [this] { m_readerQuitting = true; });
     // Each popup's item (its QObject parent is the Popup) once: its showing
     // takes the screen reader in.
     const auto watchChildren = [this, overlay] {
@@ -152,6 +158,9 @@ void MobileEngine::followPopups(QQuickItem* overlay)
             }
             child->setProperty("screenReaderWatched", true);
             connect(child, &QQuickItem::visibleChanged, this, [this, item = QPointer<QQuickItem>(child)] {
+                if (m_readerQuitting) {
+                    return;
+                }
                 QObject* popup = item ? item->parent() : nullptr;
                 if (!popup) {
                     return;
@@ -193,6 +202,9 @@ void MobileEngine::followPopups(QQuickItem* overlay)
 // while a screen reader runs: nothing changes for anyone else.
 void MobileEngine::confineScreenReader()
 {
+    if (m_readerQuitting) {
+        return;
+    }
     for (const QPointer<QObject>& attached : std::as_const(m_readerHidden)) {
         if (attached) {
             attached->setProperty("ignored", false);
