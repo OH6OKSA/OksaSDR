@@ -7,6 +7,7 @@
 - **Waiting logbook QSOs go by themselves** (roadmap 307; Ranjith VU2OY): QSOs waiting for Wavelog / Cloudlog, QRZ.com or Logger32 (the logbook out of reach, a VPN name not found while the VPN is off) are tried every 5 minutes and when the network changes, and **Send now** beside the waiting line sends them at once.
 - **A radio without its own ATU shows no ATU or MEM** (roadmap 293; Seb Gravit VA2UAS): his FLEX-6300 has no ATU board (an ATU-100 outside), and MEM restarted it; the radio says in its information whether it has an ATU (SmartSDR greys ATU and MEM there), and the app now reads it. TUNE stays, for an external tuner.
 - **The lists in Controls open again on a phone** (roadmap 306; Joe Ybarra): since beta 127 a tap on a list in the controls drawer (Mic, TX and Global profile, the TX and Mem tabs' lists) lit it and opened nothing.
+- **A lighter app** (roadmap 310; Larry Averbeck W9FLA, whose Galaxy Tab A9 slowed down): each meter packet from the radio re-ran every meter on the screen, hidden ones too, up to 250 times a second while only receiving. Now the meters update the screen at most 25 times a second, whether the radio transmits is told only when it changes, and a hidden meter face no longer eases its needle. Measured on a PC: the app's main thread does about half the work it did.
 - **The CW tab fits a pinned panel on a tablet upright** (roadmap 309; Ian Gilchrist VK1HF): the five prosign keys pushed the section past the panel's right edge.
 
 ### Still new from beta 133

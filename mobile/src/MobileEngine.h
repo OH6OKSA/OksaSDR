@@ -333,7 +333,7 @@ class MobileEngine : public QObject {
     // radio, whose VOX keys on it (as SmartSDR's and the desktop's PC mic,
     // which stream all the time). Closed in CW, in standby (the transmit
     // lock) and while the app's own recordings use the microphone.
-    Q_PROPERTY(bool voxHoldsMicrophone READ voxHoldsMicrophone NOTIFY txMetersChanged)
+    Q_PROPERTY(bool voxHoldsMicrophone READ voxHoldsMicrophone NOTIFY txFlagsChanged)
     Q_PROPERTY(bool transmitting READ transmitting NOTIFY transmittingChanged)
     Q_PROPERTY(bool nr READ nr WRITE setNr NOTIFY dspChanged)
     Q_PROPERTY(bool nb READ nb WRITE setNb NOTIFY dspChanged)
@@ -883,7 +883,7 @@ class MobileEngine : public QObject {
     // Whether the Mic level reads now: the radio meters a mic on its own
     // jacks all the time; this device's microphone is measured here, while
     // it is sent (on the air).
-    Q_PROPERTY(bool micMeterLive READ micMeterLive NOTIFY txMetersChanged)
+    Q_PROPERTY(bool micMeterLive READ micMeterLive NOTIFY txFlagsChanged)
     // This device's microphone processing before it is sent (AetherSDR's
     // client-side TX chain): gateOn, gateThreshold (dB), eqOn, lowCut (Hz,
     // 0 = off), bass, presence (dB), compOn, compThreshold, compRatio,
@@ -898,7 +898,7 @@ class MobileEngine : public QObject {
     Q_PROPERTY(int ratedPowerW READ ratedPowerW NOTIFY ratedPowerChanged)
     Q_PROPERTY(double swr READ swr NOTIFY txMetersChanged)
     Q_PROPERTY(bool swrValid READ swrValid NOTIFY txMetersChanged)
-    Q_PROPERTY(bool radioTransmitting READ radioTransmitting NOTIFY txMetersChanged)
+    Q_PROPERTY(bool radioTransmitting READ radioTransmitting NOTIFY txFlagsChanged)
     // The radio's RF power setting is a percentage, not watts: an Aurora
     // (AU-510 / AU-520, a 500 W PA) where 29 gives about 145 W.
     Q_PROPERTY(bool rfPowerIsPercent READ rfPowerIsPercent NOTIFY connectionStateChanged)
@@ -2637,6 +2637,11 @@ signals:
     void rfPowerChanged();
     void micGainChanged();
     void txMetersChanged();
+    // radioTransmitting, voxHoldsMicrophone and micMeterLive: emitted only
+    // when one of them changes (they were on txMetersChanged, which the
+    // meters fire dozens of times a second: every binding reading whether
+    // the radio transmits ran again with each meter packet).
+    void txFlagsChanged();
     void ratedPowerChanged();
     void dspChanged();
     void meterSelectionChanged();
@@ -3947,6 +3952,16 @@ private:
     // The radio's main fan (roadmap 213), read once a second while connected.
     void refreshMainFan();
     QTimer m_mainFanTimer;
+    // The meters' readings to QML at most every 40 ms (25 a second): the
+    // radio's meter packets arrive with up to four TX meter signals each,
+    // and each re-ran every meter binding (the GUI thread's largest QML
+    // cost, 2026-12-05). The TX flags are checked at every reading still.
+    void noteTxMeters();
+    void checkTxFlags();
+    QTimer m_txMetersTimer;
+    bool m_flagRadioTx = false;
+    bool m_flagVoxMic = false;
+    bool m_flagMicLive = false;
     bool m_hasMainFan{false};
     bool m_mainFanLive{false};
     double m_mainFanRpm{0.0};

@@ -597,9 +597,11 @@ Page {
             }
             Label {
                 visible: Engine.transmitting
-                text: qsTr("%1 W   SWR %2").arg(Engine.forwardPowerW.toFixed(0))
+                // Made only while shown: the readings change with every
+                // meter packet, in receive too.
+                text: !visible ? "" : qsTr("%1 W   SWR %2").arg(Engine.forwardPowerW.toFixed(0))
                       .arg(Engine.swrValid ? Engine.swr.toFixed(1) : "–")
-                color: Engine.swrValid && Engine.swr > 2.5 ? Theme.transmit : Theme.text
+                color: visible && Engine.swrValid && Engine.swr > 2.5 ? Theme.transmit : Theme.text
             }
             // PTT across the page (roadmap 191): Controls and Macros in
             // their own row above it, a button's height.

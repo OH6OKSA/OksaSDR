@@ -42,7 +42,14 @@ Item {
 
     // Eased as the analog needle, so jitter reads like a movement.
     property real shown: live ? Math.max(min, Math.min(max, value)) : min
-    Behavior on shown { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
+    // Only while the gauge shows: each meter has an analog and a bar face,
+    // one hidden, and a meter not on screen (the second left meter in
+    // receive) eased its needle too; every running ease keeps frames being
+    // drawn (2026-12-05: the app drew ~68 frames/s while only receiving).
+    Behavior on shown {
+        enabled: gauge.visible
+        NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
+    }
 
     // The track, its red zone and the scale: painted when the size or the
     // meter changes, not on every reading (the fill and the peak marker

@@ -987,7 +987,7 @@ MobileEngine::MobileEngine(QObject* parent)
         m_micLevelDbfs = avgDb > m_micLevelDbfs ? avgDb : std::max<double>(avgDb, m_micLevelDbfs - kDecayPerUpdate);
         m_micPeakDbfs = peakDb > m_micPeakDbfs ? peakDb
                                                : std::max(m_micLevelDbfs, m_micPeakDbfs - kDecayPerUpdate / 2);
-        emit txMetersChanged();
+        noteTxMeters();
     });
     // Receive audio: the chosen buffer, and a line in the log whenever the
     // playback buffer ran dry in the last 10 s (with what the link did), so
@@ -3243,19 +3243,19 @@ void MobileEngine::wireTransmit()
             m_micPeakDbfs = micPeak;
         }
         m_compressionDb = std::clamp(static_cast<double>(compPeak), 0.0, 25.0);
-        emit txMetersChanged();
+        noteTxMeters();
     });
     connect(&rm.meterModel(), &MeterModel::alcValueChanged, this,
             [this](float value, const QString& unit) {
         m_alcDbfs = value;
         m_alcAvailable = !unit.isEmpty();
-        emit txMetersChanged();
+        noteTxMeters();
     });
     connect(&rm.meterModel(), &MeterModel::hwTelemetryChanged, this,
             [this](float paTemp, float supplyVolts) {
         m_paTempC = paTemp;
         m_supplyVolts = supplyVolts;
-        emit txMetersChanged();
+        noteTxMeters();
     });
     // The radio's main fan (roadmap 213): looked at when the radio's list of
     // readings changes and once a second while connected.
@@ -3264,7 +3264,18 @@ void MobileEngine::wireTransmit()
     connect(&rm.meterModel(), &MeterModel::metersCleared, this, [this] { refreshMainFan(); });
     m_mainFanTimer.setInterval(1000);
     connect(&m_mainFanTimer, &QTimer::timeout, this, &MobileEngine::refreshMainFan);
-    connect(&rm, &RadioModel::radioTransmittingChanged, this, &MobileEngine::txMetersChanged);
+    connect(&rm, &RadioModel::radioTransmittingChanged, this, [this] {
+        checkTxFlags();
+        emit txMetersChanged();
+    });
+    connect(&rm.transmitModel(), &TransmitModel::stateChanged, this, &MobileEngine::checkTxFlags);
+    connect(&rm.transmitModel(), &TransmitModel::tuneChanged, this, &MobileEngine::checkTxFlags);
+    connect(&rm.transmitModel(), &TransmitModel::moxChanged, this, &MobileEngine::checkTxFlags);
+    connect(&rm.transmitModel(), &TransmitModel::transmittingChanged, this, &MobileEngine::checkTxFlags);
+    m_txMetersTimer.setSingleShot(true);
+    m_txMetersTimer.setInterval(40);
+    m_txMetersTimer.setTimerType(Qt::PreciseTimer);
+    connect(&m_txMetersTimer, &QTimer::timeout, this, &MobileEngine::txMetersChanged);
     // Tune, ATU and radio-side TX audio state.
     TransmitModel& tm = rm.transmitModel();
     connect(&tm, &TransmitModel::tuneChanged, this, &MobileEngine::tuneStateChanged);
@@ -3393,7 +3404,7 @@ void MobileEngine::wireTransmit()
         }
         m_swr = swr;
         m_swrValid = swrValid;
-        emit txMetersChanged();
+        noteTxMeters();
     });
     connect(&rm, &RadioModel::capabilitiesChanged, this, &MobileEngine::applyTxAudioCapabilities);
     // Ask for microphone permission as soon as transmitting from this device
@@ -3623,6 +3634,27 @@ bool MobileEngine::micMeterLive() const
         || m_micCheckOpen;
 }
 
+void MobileEngine::noteTxMeters()
+{
+    checkTxFlags();
+    if (!m_txMetersTimer.isActive()) {
+        m_txMetersTimer.start();
+    }
+}
+
+void MobileEngine::checkTxFlags()
+{
+    const bool tx = radioTransmitting();
+    const bool vox = voxHoldsMicrophone();
+    const bool live = micMeterLive();
+    if (tx != m_flagRadioTx || vox != m_flagVoxMic || live != m_flagMicLive) {
+        m_flagRadioTx = tx;
+        m_flagVoxMic = vox;
+        m_flagMicLive = live;
+        emit txFlagsChanged();
+    }
+}
+
 void MobileEngine::holdMicCheck(QObject* holder, bool on)
 {
     if (!holder) {
@@ -3697,6 +3729,7 @@ void MobileEngine::updateMicCheck()
                          : link   ? "mic check: microphone held open for the Bluetooth headset's call link"
                          : always ? "mic check: microphone open while the app is connected and in front"
                                   : "mic check: microphone closed");
+    checkTxFlags();
     emit txMetersChanged();
 }
 
@@ -4171,7 +4204,7 @@ void MobileEngine::refreshMainFan()
     m_mainFanLive = live;
     m_mainFanRpm = rpm;
     m_mainFanMaxRpm = top;
-    emit txMetersChanged();
+    noteTxMeters();
     if (offerChanged) {
         // The meters offer the reading, and a remembered choice of it holds,
         // only while the radio reports it.
@@ -11827,6 +11860,7 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         m_narrowPans.clear();
     }
     m_connected = connected;
+    checkTxFlags();   // micMeterLive is false while not connected
     if (!connected) {
         setMacroRepeat(false);
         m_loggedLicenseSubscription.clear();

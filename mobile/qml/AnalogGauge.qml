@@ -65,7 +65,14 @@ Item {
     // the size or meter changes, not on every reading (a JS repaint per
     // meter update on the UI thread made receive audio stutter).
     property real shown: live ? Math.max(min, Math.min(max, value)) : min
-    Behavior on shown { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
+    // Only while the gauge shows: each meter has an analog and a bar face,
+    // one hidden, and a meter not on screen (the second left meter in
+    // receive) eased its needle too; every running ease keeps frames being
+    // drawn (2026-12-05: the app drew ~68 frames/s while only receiving).
+    Behavior on shown {
+        enabled: gauge.visible
+        NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
+    }
     onWidthChanged: face.requestPaint()
     onHeightChanged: face.requestPaint()
     onKindChanged: face.requestPaint()
