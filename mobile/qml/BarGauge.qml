@@ -40,15 +40,28 @@ Item {
     readonly property var marks: MeterMarks.marks(kind, min, max, red)
     readonly property real redFrom: MeterMarks.redFrom(kind, red)
 
-    // Eased as the analog needle, so jitter reads like a movement.
-    property real shown: live ? Math.max(min, Math.min(max, value)) : min
-    // Only while the gauge shows: each meter has an analog and a bar face,
-    // one hidden, and a meter not on screen (the second left meter in
-    // receive) eased its needle too; every running ease keeps frames being
-    // drawn (2026-12-05: the app drew ~68 frames/s while only receiving).
-    Behavior on shown {
-        enabled: gauge.visible
-        NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
+    // The reading the face shows, eased toward each new value as it comes
+    // (roadmap 311, the user 2026-12-05: "Tee tasoitus"): half the way at
+    // each reading, so jitter still reads as a movement, but nothing in
+    // between. The 120 ms animation it replaces drew every screen refresh
+    // while a needle moved (~70 frames a second while only receiving,
+    // against ~30 the data itself needs). A reading that then stays put
+    // is reached 150 ms later; a hidden face or no reading jumps at once.
+    readonly property real target: live ? Math.max(min, Math.min(max, value)) : min
+    property real shown: target
+    onTargetChanged: {
+        if (!gauge.visible || !live) {
+            settle.stop()
+            shown = target
+            return
+        }
+        shown += 0.5 * (target - shown)
+        settle.restart()
+    }
+    Timer {
+        id: settle
+        interval: 150
+        onTriggered: gauge.shown = gauge.target
     }
 
     // The track, its red zone and the scale: painted when the size or the
