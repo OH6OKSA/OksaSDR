@@ -1084,18 +1084,14 @@ public:
     bool parkHunted(const QString& ref) const;
     QString activatorPark(const QString& call) const;
     QString huntedParksStatus() const;
-    // Reads pota.app's My Hunter Log as copied (the clipboard, or text
-    // given), adds its rows, and answers in a line what it read.
-    Q_INVOKABLE QString pasteHunterLog(const QString& text = QString());
-    // Roadmap 297: the pasted Hunter Log as an ADIF file for Wavelog's
-    // ADIF Import › POTA (it adds each park to the QSO it matches there,
-    // ±15 min, the band and mode), through the share sheet.
-    Q_INVOKABLE bool shareHunterLogAdif();
+    // (Roadmap 314: the Hunter Log paste of 274 / 297 and its ADIF share
+    // removed, the CSV below reads every park; a Hunter Log pasted before
+    // still counts until Forget.)
     // Roadmap 305 (Tyler K0OTC, 12,470 parks): pota.app's My Hunted Parks
     // CSV (My Stats) read whole as the parks hunted, in place of the list
     // read before; answers in a line what it read.
     Q_INVOKABLE QString importHuntedParks(const QUrl& url);
-    // Drops the pasted Hunter Log and the imported Hunted Parks.
+    // Drops the imported Hunted Parks (and a Hunter Log pasted before 314).
     Q_INVOKABLE void forgetHunterLog();
     bool bandPlanLock() const;
     void setBandPlanLock(bool on);
