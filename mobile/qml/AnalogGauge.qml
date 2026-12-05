@@ -269,7 +269,8 @@ Item {
     // on it opens the amplifier's modes (roadmap 202).
     AmpStateChip {
         id: ampChip
-        visible: gauge.kind.indexOf("Amp ") === 0 && mode !== ""
+        active: gauge.visible && gauge.kind.indexOf("Amp ") === 0
+        visible: active && mode !== ""
         x: 2
         y: nameText.y + (nameText.height - height) / 2
         name: gauge.shortName
@@ -280,7 +281,8 @@ Item {
     // A Tuner reading's name filled with the tuner's state (roadmap 284).
     TunerStateChip {
         id: tunerChip
-        visible: gauge.kind.indexOf("Tuner ") === 0 && mode !== ""
+        active: gauge.visible && gauge.kind.indexOf("Tuner ") === 0
+        visible: active && mode !== ""
         x: 2
         y: nameText.y + (nameText.height - height) / 2
         name: gauge.shortName

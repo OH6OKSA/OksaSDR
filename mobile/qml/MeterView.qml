@@ -58,7 +58,10 @@ Item {
     }
     // A PGXL in OPERATE: the radio's power meter shows its output on the
     // desktop's 2 kW scale (in STANDBY the exciter's own, as before).
-    readonly property bool pgxlOperating: !!Engine.pgxl.present && !!Engine.pgxl.operate && !!Engine.pgxl.metersLive
+    // Read only by a Power meter: every other meter would follow each PGXL
+    // reading too (roadmap 310).
+    readonly property bool pgxlOperating: kind === "Power" && !!Engine.pgxl.present && !!Engine.pgxl.operate
+                                          && !!Engine.pgxl.metersLive
 
     // value, min, max, text, alarm level and whether the reading is live
     readonly property var reading: {

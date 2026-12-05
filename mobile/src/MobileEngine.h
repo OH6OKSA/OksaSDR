@@ -3959,6 +3959,10 @@ private:
     void noteTxMeters();
     void checkTxFlags();
     QTimer m_txMetersTimer;
+    void notePgxlReading();
+    void noteTgxlReading();
+    QTimer m_pgxlNotifyTimer;
+    QTimer m_tgxlNotifyTimer;
     bool m_flagRadioTx = false;
     bool m_flagVoxMic = false;
     bool m_flagMicLive = false;
