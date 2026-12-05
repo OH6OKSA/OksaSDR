@@ -265,7 +265,7 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    2 to 20), then the next. **Auto stops after … min untouched** (Setup ›
    FTx) is how long Answer CQ and Keep CQ go on without a touch on
    the app.
-   **Out of the front** (since build 240; Ranjith VU2OY, whose screenshot
+   **Out of the front** (since build 241; Ranjith VU2OY, whose screenshot
    ended a QSO): on a phone or tablet a QSO lives through a moment when
    something of the system's covers the app (a screenshot's preview,
    Control Center, a prompt): a transmission under way stops, nothing new
@@ -1068,7 +1068,7 @@ is a touch target with its choices behind it:
 | **SPLIT** | Split on (amber) or off (grey); shown while the radio can transmit and has a slice free for it (always with split by XIT) | Start or end [split](#6-split); hold to pick the offset |
 | **QSK** | In CW modes: break-in on (bright) or off | — |
 | **NB NR ANF BC** | The DSP flags, bright when on: NB, NR, ANF (APF in CW) and BC always, the rarer ones (NRL, ANFL, ANFT …) only while on, on every device | Filters and DSP (all of them) |
-| **TUNE** | Dark red with a red edge, as PTT, when it can transmit (since build 240; grey before); bright red with ● while it sends the tune carrier; grey in transmit-lock standby (*TUNE · SB*) and where it cannot transmit | Send the carrier at the tune power; tap again to stop (in standby hold a second to arm) |
+| **TUNE** | Dark red with a red edge, as PTT, when it can transmit (since build 241; grey before); bright red with ● while it sends the tune carrier; grey in transmit-lock standby (*TUNE · SB*) and where it cannot transmit | Send the carrier at the tune power; tap again to stop (in standby hold a second to arm) |
 | **ATU** | **ATU ✓** on green once the radio's tuner has tuned for the frequency (green since build 236) | Start the tuner's cycle (it transmits briefly at the tune power) |
 | **MEM** | Lit while the tuner's memories are on | Turn the tuner's memories on or off (shown only where the radio has them) |
 
@@ -1522,7 +1522,7 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
   radio's own panadapter settings (as in SmartSDR): averaging smooths the
   trace on the radio, frames/s sets how often the trace updates, and the
   waterfall speed how fast lines scroll. Each is sent when the slider is
-  released and kept by the radio. Since build 240 / Android beta 135
+  released and kept by the radio. Since build 241 / Android beta 135
   frames/s is also how often the app draws: the waterfall's lines, the 3D
   surface's glide and the meters are drawn in the trace's frames and no
   longer in frames of their own (a phone drew 46 to 60 frames a second at
@@ -1611,7 +1611,7 @@ the value types it); SPLIT again (or XIT off there) ends it.
   TX tab closed, so the level, the gate and the compressor can be set
   without transmitting, as with the other Flex programs. The radio
   transmits only at PTT (or by its VOX). iOS shows its orange microphone
-  mark for as long. Since build 240 / Android beta 135 the microphone's
+  mark for as long. Since build 241 / Android beta 135 the microphone's
   audio goes to your radio only while the radio transmits, and the whole
   time with the radio's VOX on (VOX listens to it; some 50 MB an hour over
   mobile data); in receive it is measured on the device for a Mic meter
@@ -2309,7 +2309,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   New DXCC then mean a DXCC (overall, or on the band) not confirmed yet.
   With Not confirmed the Wavelog and QRZ.com logbooks are read whole once
   a day, so a confirmation of an older QSO arrives too.
-  **How the DXCC are counted** (since build 240; Ranjith VU2OY: LoTW said
+  **How the DXCC are counted** (since build 241; Ranjith VU2OY: LoTW said
   268, the app 263): by the entity LoTW itself gives each confirmation
   (from the confirming station's certificate), which is right also for
   DXpedition and special calls a prefix table gets wrong; a logbook's own

@@ -15,6 +15,7 @@ NEW IN THIS BUILD
 - Less memory: the 3D view is made only when 3D is shown (it took 24 to 35 MB of graphics memory with 3D off too) and gives it back when you leave 3D.
 - LoTW: confirmed DXCC are counted by the entity LoTW gives each QSL, so the count should match LoTW's own (thanks Ranjith VU2OY).
 - TUNE is dark red at rest, like PTT, so it stands out from its neighbours.
+- More room for the display: the page starts right under the top row and ends right above the home bar; the gaps there are gone.
 
 RECENT (builds 94–239)
 - 239: LoTW confirmations and New DXCC as not confirmed; waiting logbook QSOs sent by themselves; lighter meters; Big buttons: slice centred, tuning lock.

@@ -1,47 +1,47 @@
 # OksaSDR
 
-**One app for the whole station: a FlexRadio client for iPad, iPhone, Mac, Android and Linux, built on the [AetherSDR](https://github.com/aethersdr/AetherSDR) engine.**
+**One app runs the whole station.** A FlexRadio client for iPhone, iPad, Mac, Android and Linux with the digital modes, the log, the spots, the amplifier and the tuner built in. Nothing else runs beside it: no SmartSDR, no WSJT-X, no fldigi, no logging program, no cluster client, no virtual audio cables. Built on the [AetherSDR](https://github.com/aethersdr/AetherSDR) engine.
 
 [![Mobile iOS build](https://github.com/OH6OKSA/OksaSDR/actions/workflows/mobile-ios.yml/badge.svg?branch=mobile/oksasdr)](https://github.com/OH6OKSA/OksaSDR/actions/workflows/mobile-ios.yml)
 [![Mobile Android build](https://github.com/OH6OKSA/OksaSDR/actions/workflows/mobile-android.yml/badge.svg?branch=mobile/oksasdr)](https://github.com/OH6OKSA/OksaSDR/actions/workflows/mobile-android.yml)
-![Platform](https://img.shields.io/badge/platform-iPadOS%20%7C%20iOS%2018%2B%20%7C%20macOS%20(Apple%20silicon)%20%7C%20Android%209%2B-blue)
+![Platform](https://img.shields.io/badge/platform-iPadOS%20%7C%20iOS%2018%2B%20%7C%20macOS%20(Apple%20silicon)%20%7C%20Android%209%2B%20%7C%20Linux-blue)
 ![Status](https://img.shields.io/badge/status-beta-orange)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-OksaSDR runs the AetherSDR engine (`libaethercore`) on the iPad, iPhone,
-a Mac or an Android phone or tablet and talks to the radio directly. There is no PC, server, `aetherd` or
-SmartSDR in between: at home on the same network, or from anywhere over
-SmartLink (or your own VPN), it is a complete station control surface.
+**Get it:** [iPhone, iPad, Mac: join the TestFlight group](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md) · [Android: the APK](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [Linux: the AppImage](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [User manual](docs/mobile/MANUAL.md) · [OksaSDR Users on Facebook](https://www.facebook.com/groups/1468327561855382)
 
-**One app for the whole station.** This is what makes OksaSDR different:
-the radio, the digital modes, the log and the spots are in one app on a
-phone, tablet, Mac or Linux desktop, with no other program beside it.
-On a desktop, a FlexRadio program such as the AetherSDR desktop app works
-together with WSJT-X for FT8 and a logging program of your own. That works,
-but it means several programs, virtual audio channels and settings between
-them, each one more thing that can break; one app that does it all is
-simpler on a PC too, and on a phone or tablet it is the only way.
+OksaSDR runs the AetherSDR engine (`libaethercore`) on the device itself and
+talks to the radio directly: at home on the same network, or from anywhere
+over SmartLink or your own VPN. A phone in the hand, a tablet on the desk or
+a laptop is the complete station.
 
-- **FT8 and FT4** decoding and calling, Answer CQ / Keep CQ, Hound for
-  DXpeditions, new-DXCC colours and PSK Reporter: no WSJT-X.
-- **RTTY and PSK31 / PSK63**: no fldigi. **CW** keyer, memories, paddles
-  and decoder. **RADE** digital voice with FreeDV Reporter.
-- **The log**: QRZ.com lookups, the QRZ Logbook, Wavelog / Cloudlog, a
-  shared ADIF file for a desktop logging program, ADIF for LoTW: no
-  separate logger needed (the one you keep still gets every QSO).
-- **Spots**: the DX cluster, POTA and WWFF activators, the Reverse
-  Beacon Network's skimmers and PSK Reporter's digital reports (build
-  204), each once, from near you; alerts for a call you hunt or a DXCC
-  you need, whose Tune sets the radio for the spot's mode (FT8 / FT4 into
-  FTx), with a list to pick from when several come; a tap on a spot tunes
-  and answers the station in FT8, FT4, CW, RTTY and PSK; and *Heard me*,
-  who hears your CQ: no cluster client.
-- **Voice keyer** (also with a headset on the radio's microphone),
-  **MIDI controllers** (CTR2), **amplifiers and tuners**
-  (Elecraft KPA1500, KPA500 / KAT500, RF-KIT RF2K-S, 4O3A Power Genius
-  and Tuner Genius) with their states in colour on the meters and their
-  modes a tap away, and QO-100 or transverter stations (TX kept on its
-  slice, a slice that follows another).
+## One tool for everything you operate
+
+A FlexRadio station on a desktop usually means several programs working
+together: the radio's own program, WSJT-X for FT8, fldigi for RTTY and PSK,
+a logging program, a cluster client, the amplifier's and the tuner's own
+apps, and virtual audio and serial cables between them. Each one is one more
+thing to set up and one more thing that can break. OksaSDR does all of it in
+one app. That is simpler on a PC too, and on a phone or tablet it is the
+only way to have it all.
+
+| What you do | In OksaSDR | Instead of |
+|---|---|---|
+| **Run the radio** | Slices and panadapters, the waterfall or the 3D view, filters, DSP, profiles, memories, multiFLEX, SmartSDR's Radio Setup pages, SmartLink | SmartSDR or another client on a PC |
+| **FT8 and FT4** | Decoding on several slices at once, Answer CQ, Keep CQ, Hound for DXpeditions, new-DXCC colours, PSK Reporter | WSJT-X and DAX |
+| **RTTY, PSK31 / PSK63** | Decoding, macros, a tap on a signal tunes it in | fldigi |
+| **CW** | Keyer for paddles or a straight key, memories, a decoder | a keyer program |
+| **Digital voice** | RADE with FreeDV Reporter | the FreeDV program |
+| **Log** | Its own log with QRZ.com lookups, the QRZ Logbook, Wavelog / Cloudlog, LoTW confirmations and the confirmed DXCC count, ADIF, a shared ADIF file for a desktop logger, entry by voice | a logging program |
+| **Find stations** | DX cluster, POTA and WWFF, the Reverse Beacon Network and PSK Reporter, alerts for the calls and DXCC you need; a tap on a spot tunes and answers | a cluster client, the POTA site |
+| **Amplifier and tuner** | Elecraft KPA1500, KPA500 / KAT500, RF-KIT RF2K-S, 4O3A Power Genius XL and Tuner Genius XL: readings on the meters, control and tune | each device's own app |
+| **Voice** | The device's microphone or a Bluetooth or USB-C headset, a voice keyer, eSSB processing | |
+| **Your way to operate** | Touch, a keyboard (Space is PTT), MIDI controllers, a Bluetooth dial, Big buttons for the car, your own screen layouts, light and dark themes, VoiceOver and TalkBack | |
+| **Special stations** | QO-100 and transverters: TX kept on its slice, a slice that follows another | |
+
+The [user manual](docs/mobile/MANUAL.md) has every function with pictures and
+how to operate each mode: SSB, CW, AM, FM, FT8 / FT4, RTTY, PSK31 / PSK63 and
+RADE.
 
 > OksaSDR is maintained by Niko Oksa, OH6OKSA, and was called *AetherSDR
 > Mobile* until build 74. It is **not** an official AetherSDR app: the
@@ -127,7 +127,10 @@ radio interface, with no computer running alongside.
   line says whether it is connected, to which server and as whom.
   **Park spots** (build 195): the POTA and WWFF activators on the air now,
   from pota.app and wwff.co once a minute, to the radio the same way; a
-  tap tunes to one and the Log tab's call button fills Their park too.
+  tap tunes to one and the Log tab's call button fills Their park too. The parks you
+  have hunted come from your log and logbooks and from pota.app's *My
+  Hunted Parks* file (**Import Hunted Parks (CSV)**, build 237), so a park
+  you still need can be called out.
 - **RTTY, received and sent**, on the Controls **Digi** tab: in the radio's
   RTTY mode (lower sideband, the standard) or as AFSK in DIGL or DIGU, the
   decoder following the sideband (on the upper sideband the mark is the
@@ -174,6 +177,10 @@ radio interface, with no computer running alongside.
   outside its Home mode) is named there and does not tune, and a Learn
   that catches a control another function has asks before taking it.
   Android comes later.
+- **Ulanzi Dial** (the D100H, a Bluetooth keyboard): paired as a keyboard
+  it is one more controller for Learn: its knob tunes by the step or sets a
+  level (slice volume, AGC-T, RF power, CW speed), its press and top keys
+  step the tuning and key **MOX** (build 233).
 - **Amplifier: RF-KIT RF2K-S**: its address in Radio Setup › Amp, and
   Controls gets an **Amp** tab with what the amplifier reports over its
   own network port: Operate / Standby, forward power with a 3-second peak
@@ -403,6 +410,11 @@ radio interface, with no computer running alongside.
 - **Forgot password?** on the sign-in form: FlexRadio's sign-in service
   mails a reset link; the new password is set on its page, never in the
   app.
+- **LoTW confirmations** (build 239): the app reads which of your QSOs
+  LoTW has confirmed (Setup › Logging; the logbooks it reads carry them
+  too), so **New DXCC** in the FTx colours and filter can mean a DXCC *not
+  confirmed* yet, the way DXCC counts. The confirmed DXCC are counted by
+  the entity LoTW gives with each QSL (build 241).
 
 **Made for the device**
 - A tablet layout and a phone layout. They switch live on rotation, Split
@@ -475,60 +487,18 @@ landscape and Android pictures are taken from the devices.</sub>
 
 ## Status
 
-| Area | State |
+Beta, in daily use on the air. More than a hundred testers run it on iPhones,
+iPads, Macs, Android phones and tablets and Linux desktops, and a new build
+goes out most weeks: [what each one brought](mobile/android/RELEASE_HISTORY.md).
+Test your first transmissions at low power or into a dummy load.
+
+| State | What |
 |---|---|
-| Connect by IP, slice and panadapter, spectrum and waterfall, S-meter | ✅ Tested against a FLEX on SmartSDR API 1.4 |
-| Mode, filters, DSP, AGC, band stack, RF power and mic level | ✅ Tested against a FLEX |
-| iPad and iPhone builds, signing, TestFlight delivery | ✅ Automated in GitHub Actions |
-| Android APK (arm64), signed, from the same code | 🧪 Beta in GitHub Releases, built in GitHub Actions |
-| Android: background receive, Bluetooth headsets, SmartLink sign-in kept | ✅ Tested on a OnePlus Open (Android 16) |
-| Android: USB-C headsets | 🧪 New in beta 55; reports with a USB-C headset welcome |
-| RX audio on device | ✅ In daily use by testers, also with Bluetooth headsets |
-| Voice transmit on air (device mic, Bluetooth headset) | ✅ Used on air by testers. Test at low power or into a dummy load first. |
-| SmartLink remote (sign in, connect from anywhere, Opus audio) | ✅ Supported |
-| Remote over your own VPN (connect by IP) | ✅ In use by testers (OpenVPN, WireGuard, Tailscale; also over 5G); several radios kept on a list since build 151 |
-| FT8 / FT4 in the app | ✅ QSOs logged on the air from the iPad and a FLEX; 157 PSKReporter spots from two 10 W CQs; several slices decoding at once; Answer CQ worked three stations by itself (build 141) |
-| RADE digital voice | 🧪 Built in; reports with RADE stations welcome |
-| FreeDV Reporter (qso.freedv.org) | ✅ The app's RADE listed on qso.freedv.org (build 112) |
-| PSK Reporter, Wavelog / Cloudlog | ✅ Spots on pskreporter.info; QSOs sent to a Wavelog logbook; Wavelog read back for worked before (tested with a 19 000-QSO logbook); QRZ.com Logbook both ways and a shared ADIF file (to test with real accounts and cloud folders) |
-| Transverters (XVTR) in Radio Setup | 🧪 Built in; reports with a transverter welcome |
-| Amplifier keying in Radio Setup › Transmit (output delays, TX REQ, TX band settings) | ✅ Every setting written from the page and read back on the FLEX-6600M (build 149); reports from stations with an amplifier welcome |
-| USB cables in Radio Setup › USB (CAT, BCD, Bit, LDPA, passthrough) | 🧪 A real CAT cable's settings shown and one changed and set back on the FLEX (build 149); the other types tried with stand-in cables; reports with a cable plugged in welcome |
-| Mac (Apple silicon), the iPad app from TestFlight | ✅ In use by testers; typing straight into the fields (the text box on press and hold since build 140, Backspace since 142) |
-| Log tab, ADIF export and import, QRZ.com lookup | ✅ In use by testers |
-| Log › voice entry (build 172, Android Vosk beta 92) | 🧪 The phonetics reader checked with 41 cases (--voice-selftest); Android's Vosk recogniser with synthesized spelled calls here (clean 20/20, noisy 19/20); iOS Speech worked on a tester's iPhone; Vosk on an Android phone to verify |
-| Log › editing and deleting a contact (build 172) | 🧪 Edited and deleted on a copy of a log here: the other records byte for byte as before |
-| View › Park spots, POTA and WWFF (build 195) | 🧪 The live pota.app and wwff.co lists on the FLEX-6600M: spots on the radio, a tap tuned (20 m CW, DIGU) and filled the Log tab's call and Their park; a cluster-style spot's park from the lists |
-| Log › Self-spot to POTA (build 171) | 🧪 Tested against a stand-in for pota.app's spot endpoint on this PC (the JSON, the app's User-Agent, the two-park choice, 30 s between spots); not yet posted to pota.app |
-| Log › Spot to the DX cluster (build 170) | 🧪 Tested against a DX Spider stand-in on this PC (echoed, refused, not seen back, not connected); not yet posted to a public cluster |
-| Several slices and panadapters, multiFLEX | ✅ Supported |
-| Spots and DX cluster, TNF, memory editing | ✅ Tested against a FLEX-6600M (build 77; the notch panel with Add in build 139) |
-| eSSB: TX processing (gate, EQ, compressor) | ✅ Measured on the FLEX with a test tone; testers' on-air reports welcome |
-| VoiceOver / TalkBack names | 🧪 Every control named (build 139); reports from screen-reader users welcome |
-| CWX (CW memories, CW text) on air | ✅ Used on air by a tester (POTA/WWFF replies); checked at 10 W with the sidetone in step |
-| CW straight key and paddles on air | ✅ Checked on the FLEX at 10 W: straight key, paddles (elements on time at 30 WPM), iambic A and B squeeze |
-| Transmit lock (SB / OA) | ✅ Checked on the FLEX without transmitting (build 141); the countdown back to SB and Hold to arm at start checked in build 151 |
-| RTTY decoding and sending | ✅ Contest stations decoded live (build 141); DIGL / DIGU decoded live (IT9EJW, SV1EKI); sent at 10 W and decoded by RBN skimmers across Europe (OE9GHV 33 dB, GM0UDL 27 dB) |
-| Big buttons (build 164) | 🧪 Checked on the FLEX by the user's path (View › Big buttons, − / + and held −, Step, Space reaching PTT, held Exit) and rendered on phones and tablets both ways; Step's halves and the shorter Exit hold (build 170) the same way; in-car use to hear about |
-| Own layouts (build 197) | 🧪 Tested in the development build against the FLEX: every block's move and resize by finger and mouse to its limits (content fit, edges, other blocks), the four corners, shared edges, landscape and portrait, rotation, Split View and foldable sizes, larger text, two slices, FT8, restart and App setups, Undo / Reset / Delete, the controls in the blocks acting on the radio, and the screen reader's names, actions and announcements; on real touch screens, VoiceOver and TalkBack to verify (preview) |
-| PTT key, held F-keys (build 200) | 🧪 On the FLEX at 5 W: a learned F2 held keyed and its release unkeyed, Tap on / off latched and let go, the app leaving the front let go, nothing keyed while a layout was edited, Clear gave F2 back to the voice keyer, the transmit lock (SB) kept a short press off the air; F1 / F2 held 2 s (40 repeats) started a CW memory, a voice macro and an RTTY macro once each |
-| Shared ADIF file: edits and deletions (build 200) | 🧪 A file written by another program (lower-case tags, six-digit times, its own fields and QSL states) here: edits changed only the fields edited in that record (its own fields, QSL states and seconds kept; UTF-8 lengths right), a deletion removed only that record, a contact not in the file left it as it was, a deletion made while the file was away waited over a restart and was done when it came back |
-| Theme Auto (build 200) | 🧪 Rendered against the FLEX with the device's appearance stood in both ways (the page switching with it); on devices with the preview |
-| Light theme (build 199) | 🧪 Rendered in the development build against the FLEX in both themes: the operating page at phone and tablet sizes, all twelve Controls tabs, the choosers (band, mode, AGC, filter, meter), Radio Setup, the stations, Macros, Big buttons, the layout editor and the Connect page; the light colours' contrast computed (text 4.5:1 or more); Dark checked unchanged at all sizes (classic-check); the status bar on a device to verify (preview) |
-| MIDI controllers (build 164) | 🧪 Tested against a stand-in CTR2-MIDI (an ALSA virtual port) on the FLEX: Learn, the VFO knob, a SmartSDR map imported, PTT held and ended when the controller went (USB, 1 W, no audio); pairing and the CTR2 itself to verify (Hanno DK3HV); F1–F12 and Stop (build 170) learned on the stand-in, F7 sending CW memory 7 at 5 W and Stop ending it |
-| RF-KIT RF2K-S amplifier | ✅ Readings checked on a real RF2K-S (Sebastian Schu DG5CST, build 148). 🧪 Control (Operate / Standby, antenna, error reset) tested against a stand-in of its REST API: confirmations, a refusal (409), no answer, a lost link, never while transmitting (checked keyed on the FLEX); to verify on a real RF2K-S. 🧪 Tune's carrier (build 150) keyed on the FLEX at 5 W against the stand-in: STANDBY first, kept with the app in the background, off once tuned, after 20 s, on Stop, with the amplifier in OPERATE, on a lost link, and the radio unkeying by itself when the app was killed |
-| Elecraft KPA1500 amplifier (build 168) | 🧪 Tested against a stand-in of its UDP and TCP servers (the Programming Reference V3's replies, acting on its commands) with the FLEX connected: readings on the Amp tab and the meters, a fault, the supplies off, silence and back, the logged power in OPERATE (USB, 5 W, no audio); Control: Operate, ANT2, ATU bypass, a fault cleared and a temperature fault not, Tune keyed at 10 W on 14.345 (tuned, no match, Stop, 5 W refused), the TCP connection held by another program; nothing sent with Control off; on a real KPA1500 (Rich Yost N2RY, builds 169-170) the readings, Tune and its end; Tune in STANDBY (build 171) tested on the stand-in with the FLEX at 10 W; the fan minimum (build 190) on the stand-in, also while transmitting (USB, 5 W, no audio) |
-| Elecraft KPA500 amplifier and KAT500 tuner (build 194) | 🧪 Tested against stand-ins behind raw TCP ports as a serial bridge gives them (elecraft-mock.py, from the devices' references and upstream's codecs) with the FLEX connected: readings on the Amp tab and the meters; Control: Operate / Standby, a fault cleared, the fan minimum, the band following 20 m → 40 m → 20 m, the KAT500's antenna, mode, bypass and fault clear, Tune keyed at 10 W on 14.345 (tuned with the KPA500 put in STANDBY and the radio's ATU bypassed, no match, Stop during the carrier, refused in BYPASS mode); nothing sent with Control off; to verify on real devices (Sergio Landoni LU7YS) |
-| 4O3A Power Genius XL / Tuner Genius XL (readings and control) | 🧪 Built in (build 152); tested against a stand-in that replays real devices' frames; reports from owners welcome |
-| APD (FLEX-8000, Aurora) | 🧪 Built in (build 152); tested with the radio's status stood in; reports welcome |
-| Macros panel by PTT (CW memories, Digi macros, voice keyer) | ✅ In use by a tester since build 150 (Tyler K0OTC: "It looks good"); checked on phones and tablets in USB, CW and RTTY without sending |
-| Macros › Repeat (build 160) | ✅ A CW memory repeated on the FLEX at 10 W, ended by a key and by Stop; the app's own voice macro repeated on an Android phone and ended by PTT (the developer, beta 74); the radio's DVK to verify |
-| App setups (build 160) | 🧪 Save, switch, export, import and delete checked in the app here; across devices to verify |
-| Radio Setup › RX, Network and the rest of SmartSDR's Radio Setup (build 151) | 🧪 Each setting written from the page and set back on the FLEX-6600M (4.3.16); calibration, the reference, a static address and the restart only to their question so far; multiFLEX, binaural and the low-latency digital filters shown only (that firmware refuses their commands) |
-| PSK31 / PSK63 | ✅ PSK31 decoded live (LZ1AEY's CQ on 14.071) and a PSK31 QSO at 25 W with F6FPU near Lyon, answering our first CQ (2026-11-02); the decoder tested to -12 dB SNR, AFC and a neighbour 100 Hz away |
-| CW decoder | ✅ Decodes a strong signal cleanly and weak stations' calls (8–45 WPM, Sens filter against noise) |
-| LAN discovery on iOS | ✅ The radio listed under On this network (the developer's iPad, iOS 27, builds 228 and 229, 2026-12-03, a radio's announcements on the home network); build 230 carries Apple's Multicast Networking entitlement |
-| LAN discovery on Android | ✅ The radio found on its own network (the developer, Android 16, beta 118, 2026-11-24) |
+| ✅ In daily use by testers | Receive and voice transmit, also with Bluetooth headsets and in the background; the home network, SmartLink and your own VPN (OpenVPN, WireGuard, Tailscale; also over 5G); FT8 / FT4 with QSOs logged on the air, Answer CQ and several slices decoding at once; CW with memories and paddles; the log with QRZ.com, Wavelog / Cloudlog and LoTW; spots, POTA and alerts; the Macros panel and the voice keyer; Big buttons; the iPad app on a Mac; several devices on one radio (multiFLEX) |
+| ✅ Used on the air | RTTY (sent at 10 W and decoded by RBN skimmers across Europe), PSK31 (a QSO at 25 W), RADE (on qso.freedv.org), a QO-100 station, a wired USB-C headset on Android |
+| ✅ Confirmed by owners on their own devices | Elecraft KPA1500 (readings, Tune), Elecraft KPA500 and KAT500, RF-KIT RF2K-S (readings), 4O3A Power Genius XL and Tuner Genius XL, a CTR2 MIDI controller, VoiceOver on a Mac (a screen-reader user's own improvements are in the app) |
+| ✅ Checked on the developer's FLEX-6600M and devices | SmartSDR's Radio Setup pages written and read back; amplifier keying and the TX band settings; the transmit lock; PTT keys and held F-keys; eSSB processing measured with a test tone; CW keying on time at 30 WPM; own layouts; the light theme; App setups; LAN discovery on iOS and Android |
+| 🧪 Built in, waiting for an owner's report | RF2K-S control (Operate / Standby, antenna) on a real amplifier; APD on a FLEX-8000 or Aurora; USB cables other than CAT; a self-spot to pota.app and a spot to a public DX cluster sent for real |
 
 **Next:** see the [roadmap](mobile/ROADMAP.md).
 
