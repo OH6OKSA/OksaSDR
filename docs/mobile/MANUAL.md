@@ -896,9 +896,12 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   slice the active one, a tap on the red tag opens the power slider, a hold
   the menu (*Make TX slice*, *Close slice*). With three or more slices the
   chips have a row of their own.
-- **The mode** at the top right and **the frequency** large; a tap on the
-  mode opens the mode chooser and a tap on the frequency frequency entry,
-  as on the main screen.
+- **The mode** at the top right and **the frequency** large at the left,
+  the **tuning lock** at its right (since build 238; the user's idea): a
+  tap locks the frequency (the lock closes, in amber) and another opens
+  it; it flashes when a tune is refused. A tap on the mode opens the mode
+  chooser and a tap on the frequency frequency entry, as on the main
+  screen.
 - **Log** beside the mode (asked by Michael Walker) logs a contact in big
   type: the call in a large field (its name and QTH under it once
   looked up), the two reports with big **−** / **+** (59 or 599 by mode,
@@ -925,8 +928,11 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   dimmed.
 - **With the knob** (since build 236; Peter W2JV, in the car: "tuning in
   the blind"): the two meters, then the **spectrum over the waterfall**
-  with the VFO a line in the middle (the band moves under it as you
-  turn), then the knob with **▼** and **▲** beside it for the step (the
+  with the slice's passband in the middle, as the main display centres
+  it, the VFO a line at its edge (the band moves under it as you turn;
+  near the edge of the radio's view the view follows; since build 238,
+  in 236 and 237 the VFO line was in the middle and an upper sideband's
+  passband beside it), then the knob with **▼** and **▲** beside it for the step (the
   step itself in the knob's middle), and **Log** beside PTT. The knob,
   ▼ ▲, Log and PTT are the same size on every phone (on a tablet 1.5
   times); the room a larger screen has goes to the spectrum and the
@@ -3437,19 +3443,6 @@ tab holds.
     parks (imported …)*); **Forget** drops what was read from pota.app.
     It stays on this device. (The file of the parks you *activated* has
     the same look and is refused: those parks were not hunted.)
-    **Park numbers for Wavelog** (since build 237): the CSV lists parks
-    only, so for the park numbers on your QSOs pota.app's *My Hunter Log*
-    is needed, which lists each park QSO (taken from the activators'
-    uploads) but has no download. Open it in the browser, select its table
-    from the first row to the last, *Copy*, then **Paste Hunter Log**
-    (each page of it once; a row already read is not added twice; its
-    parks count as hunted too). **Share ADIF** then makes a file of the
-    pasted rows (the call, date and time, band, mode and park): in
-    Wavelog's *ADIF Import › POTA* it adds each park to the QSO it matches
-    there (the call or call/P, within 15 minutes, the band and mode), so
-    your logbook gets the park numbers the activators gave; it adds no
-    QSOs. pota.app's *My Log Uploads* is for activators' own logs: a
-    hunter uploads nothing there.
 
     ![Setup › Spots › Park spots](manual/park-spots.jpg)
 
