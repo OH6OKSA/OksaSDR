@@ -162,6 +162,9 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool spaceIsPtt READ spaceIsPtt WRITE setSpaceIsPtt NOTIFY spaceIsPttChanged)
     // Setup › Transmit › T and A transmit (roadmap 227): the keyboard's letter keys that key the radio.
     Q_PROPERTY(bool letterKeysTx READ letterKeysTx WRITE setLetterKeysTx NOTIFY letterKeysTxChanged)
+    // Roadmap 203: the main window asks for the whole screen where the
+    // system lays every app under its bars anyway (Main.qml's flags).
+    Q_PROPERTY(bool windowUnderBars READ windowUnderBars CONSTANT)
     // The tablet page's own-layout editor is open: the PTT key keys nothing.
     Q_PROPERTY(bool layoutEditing READ layoutEditing WRITE setLayoutEditing NOTIFY layoutEditingChanged)
     Q_PROPERTY(bool pttLatched READ pttLatched NOTIFY pttToggleChanged)
@@ -1017,6 +1020,15 @@ public:
     bool pttKeyLearning() const;
     bool spaceIsPtt() const { return m_spaceIsPtt; }
     bool letterKeysTx() const { return m_letterKeysTx; }
+    // Android 15 and later draw an app targeting them under the status and
+    // navigation bars whatever it asks. Qt 6.12.0 left the window there, and
+    // the page sits inside by Qt's safe areas; Qt 6.12.1 lays the window
+    // inside the bars instead (QtRootLayout insets its content), which left
+    // the bars' strips showing the activity's white background and put the
+    // page wrong on a turned phone (the user's OnePlus, the preview of beta
+    // 135), unless the window asks for the expanded client area. Older
+    // Android versions and the other platforms stay as they were.
+    bool windowUnderBars() const;
     void setLetterKeysTx(bool on);
     void setSpaceIsPtt(bool on);
     // Whether a Space pressed with these keyboard modifiers (Qt's, as the key

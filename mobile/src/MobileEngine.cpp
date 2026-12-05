@@ -3652,6 +3652,15 @@ void MobileEngine::sampleThreads(quint64 elapsedUs)
 #endif
 }
 
+bool MobileEngine::windowUnderBars() const
+{
+#ifdef Q_OS_ANDROID
+    return QNativeInterface::QAndroidApplication::sdkVersion() >= 35;
+#else
+    return false;
+#endif
+}
+
 bool MobileEngine::micMeterLive() const
 {
     if (!m_connected) {
