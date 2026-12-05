@@ -9,6 +9,13 @@ import AetherMobile
 // (Larry Averbeck, a Galaxy S26 Ultra), and its thin indicator faded.
 ComboBox {
     id: box
+    // Roadmap 306 (Joe Ybarra, build 237: the Mic profile list did not
+    // open): a press gave the ComboBox the keyboard, and in the controls
+    // drawer the page takes the keyboard straight back (roadmap 263, Space
+    // PTT), which closed the list before it opened. It never takes the
+    // keyboard now, as the app's buttons: a tap opens the list, and Space
+    // stays PTT.
+    focusPolicy: Qt.NoFocus
     popup: Popup {
         // The window's insets, as the overlay (the whole window) has them.
         readonly property var insets: box.Overlay.overlay ? box.Overlay.overlay.SafeArea.margins : null
