@@ -1522,7 +1522,11 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
   radio's own panadapter settings (as in SmartSDR): averaging smooths the
   trace on the radio, frames/s sets how often the trace updates, and the
   waterfall speed how fast lines scroll. Each is sent when the slider is
-  released and kept by the radio.
+  released and kept by the radio. Since build 240 / Android beta 135
+  frames/s is also how often the app draws: the waterfall's lines, the 3D
+  surface's glide and the meters are drawn in the trace's frames and no
+  longer in frames of their own (a phone drew 46 to 60 frames a second at
+  the default 25), so a lower setting is a lighter app.
 - **3D** — the surface takes a row with each waterfall line and glides
   between them. **3D smoothing**: *Off* draws the rows as live as the 2D
   trace, *Light* (default) blends a little with the previous row so the
