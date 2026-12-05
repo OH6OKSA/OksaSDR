@@ -2299,6 +2299,17 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   New DXCC then mean a DXCC (overall, or on the band) not confirmed yet.
   With Not confirmed the Wavelog and QRZ.com logbooks are read whole once
   a day, so a confirmation of an older QSO arrives too.
+  **How the DXCC are counted** (since build 240; Ranjith VU2OY: LoTW said
+  268, the app 263): by the entity LoTW itself gives each confirmation
+  (from the confirming station's certificate), which is right also for
+  DXpedition and special calls a prefix table gets wrong; a logbook's own
+  DXCC number is used the same way, and only a QSO with neither is placed
+  by its callsign. Sicily, Shetland, European Turkey and the other areas
+  that are countries for WAE only count under their DXCC entity. The count
+  is of today's entities (LoTW's *Current*). LoTW's own account total can
+  still be higher: it adds DXCC credits from QSL cards, which are not in
+  its list of QSLs. After the update the app reads LoTW's whole list once
+  more by itself, for the entity of each confirmation.
   **Shared ADIF file** (both ways, for a logging program without a cloud
   connection: Log4OM, N1MM, DXKeeper, MacLoggerDX…): put an ADIF file in
   iCloud Drive, Google Drive, OneDrive, Dropbox or Nextcloud (export one

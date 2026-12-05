@@ -3,6 +3,8 @@
 
 #include "MobileEngine.h"
 
+#include "AdifDxcc.h"
+
 #include "Ft8Engine.h"
 #include "NtpClock.h"
 #include "PskReporterUpload.h"
@@ -544,6 +546,43 @@ void MobileEngine::digiPassband(int sliceId)
                                  lower ? -slice->filterLow() : slice->filterHigh());
 }
 
+QString MobileEngine::dxccKey(const DxccEntity* e)
+{
+    if (!e) {
+        return {};
+    }
+    // cty.dat marks its WAE-only areas with '*' (Sicily, Shetland ...): no
+    // DXCC entities of their own, the code table has them under theirs.
+    const QString prefix = e->primaryPrefix.startsWith(QLatin1Char('*')) ? e->primaryPrefix.mid(1) : e->primaryPrefix;
+    const int code = adifDxccForPrefix(prefix);
+    return code > 0 ? QString::number(code) : QStringLiteral("p:") + prefix;
+}
+
+int MobileEngine::confirmedDxccCount(int* notCurrent) const
+{
+    if (m_wkDirty) {
+        const_cast<MobileEngine*>(this)->rebuildWorked();
+    }
+    // The codes of today's entities: the table's (made from cty.dat).
+    static const QSet<int> current = [] {
+        QSet<int> codes;
+        for (const AdifDxcc& e : kAdifDxcc) {
+            codes.insert(e.code);
+        }
+        return codes;
+    }();
+    int now = 0, other = 0;
+    for (const QString& key : m_cfmDxcc) {
+        bool isCode = false;
+        const int code = key.toInt(&isCode);
+        (!isCode || current.contains(code) ? now : other) += 1;
+    }
+    if (notCurrent) {
+        *notCurrent = other;
+    }
+    return now;
+}
+
 void MobileEngine::rebuildWorked()
 {
     m_wkCallBandMode.clear();
@@ -574,17 +613,23 @@ void MobileEngine::rebuildWorked()
         }
         m_wkCallBand.insert(call + QLatin1Char('|') + band);
         const DxccEntity* e = m_cty ? m_cty->entityForCallsign(call) : nullptr;
+        // Roadmap 320: the entity by the source's own DXCC code where the
+        // QSO has one (LoTW gives it for every confirmation), else by the
+        // callsign.
+        const QString dxcc = q.dxcc > 0 ? QString::number(q.dxcc) : dxccKey(e);
+        if (!dxcc.isEmpty()) {
+            m_wkDxcc.insert(dxcc);
+            m_wkDxccBand.insert(dxcc + QLatin1Char('|') + band);
+            // Roadmap 5: confirmed (LoTW or a card) for New DXCC's other meaning.
+            if (q.confirmed) {
+                m_cfmDxcc.insert(dxcc);
+                m_cfmDxccBand.insert(dxcc + QLatin1Char('|') + band);
+            }
+        }
         if (!e) {
             return;
         }
         const int zone = q.cqz > 0 ? q.cqz : e->cqZone;
-        m_wkDxcc.insert(e->primaryPrefix);
-        m_wkDxccBand.insert(e->primaryPrefix + QLatin1Char('|') + band);
-        // Roadmap 5: confirmed (LoTW or a card) for New DXCC's other meaning.
-        if (q.confirmed) {
-            m_cfmDxcc.insert(e->primaryPrefix);
-            m_cfmDxccBand.insert(e->primaryPrefix + QLatin1Char('|') + band);
-        }
         m_wkCont.insert(e->continent);
         m_wkContBand.insert(e->continent + QLatin1Char('|') + band);
         m_wkZone.insert(QString::number(zone));
@@ -660,10 +705,11 @@ QString MobileEngine::digiHighlight(const QString& call, bool cq, bool toMe, con
         }
         // Roadmap 5: New DXCC can mean not confirmed (LoTW or a card).
         const bool cfm = newDxccConfirmed();
-        if (!(cfm ? m_cfmDxcc : m_wkDxcc).contains(e->primaryPrefix)) {
+        const QString dxcc = dxccKey(e);
+        if (!(cfm ? m_cfmDxcc : m_wkDxcc).contains(dxcc)) {
             return QStringLiteral("dxcc");
         }
-        if (!(cfm ? m_cfmDxccBand : m_wkDxccBand).contains(e->primaryPrefix + QLatin1Char('|') + b)) {
+        if (!(cfm ? m_cfmDxccBand : m_wkDxccBand).contains(dxcc + QLatin1Char('|') + b)) {
             return QStringLiteral("dxccBand");
         }
     }
@@ -712,10 +758,11 @@ int MobileEngine::digiNewDxcc(const QString& call, bool cq, const QString& band)
         return 0;
     }
     const bool cfm = newDxccConfirmed();   // roadmap 5
-    if (!(cfm ? m_cfmDxcc : m_wkDxcc).contains(e->primaryPrefix)) {
+    const QString dxcc = dxccKey(e);
+    if (!(cfm ? m_cfmDxcc : m_wkDxcc).contains(dxcc)) {
         return 2;
     }
-    return (cfm ? m_cfmDxccBand : m_wkDxccBand).contains(e->primaryPrefix + QLatin1Char('|') + band.toLower()) ? 0 : 1;
+    return (cfm ? m_cfmDxccBand : m_wkDxccBand).contains(dxcc + QLatin1Char('|') + band.toLower()) ? 0 : 1;
 }
 
 void MobileEngine::setDigiFilter(const QString& filter)

@@ -18,6 +18,7 @@
 #include "core/AppSettings.h"
 
 #include <QDateTime>
+#include <algorithm>
 #include <QLocale>
 #include <QLoggingCategory>
 #include <QNetworkAccessManager>
@@ -60,17 +61,24 @@ void MobileEngine::setupLotw()
             }
             emit qsoLogChanged();
             emit lotwChanged();
+            // Once a day at most, a few seconds after the start: what LoTW
+            // confirmed since the last read. Roadmap 320: confirmations
+            // read before the app kept LoTW's own DXCC entity are read
+            // whole once more, for the entity of each.
+            const bool noEntity = !m_lotwKnown.isEmpty()
+                && std::none_of(m_lotwKnown.cbegin(), m_lotwKnown.cend(), [](const QsoEntry& e) { return e.dxcc > 0; });
+            const QString user = AppSettings::instance().value(kLotwUserKey).toString();
+            const QString last = AppSettings::instance().value(kLotwReadKey).toString();
+            if (!user.isEmpty() && (noEntity || last != QDate::currentDate().toString(Qt::ISODate))) {
+                if (noEntity) {
+                    qCInfo(lcMobile) << "LoTW: the confirmations read before have no DXCC entity of LoTW's: read whole once more";
+                }
+                QTimer::singleShot(8000, this, [this, noEntity] { lotwFetch(noEntity); });
+            }
         }, Qt::QueuedConnection);
     });
     connect(reader, &QThread::finished, reader, &QObject::deleteLater);
     reader->start();
-    // Once a day at most, a few seconds after the start: what LoTW
-    // confirmed since the last read.
-    const QString user = AppSettings::instance().value(kLotwUserKey).toString();
-    const QString last = AppSettings::instance().value(kLotwReadKey).toString();
-    if (!user.isEmpty() && last != QDate::currentDate().toString(Qt::ISODate)) {
-        QTimer::singleShot(8000, this, [this] { lotwFetch(false); });
-    }
 }
 
 QVariantMap MobileEngine::lotw() const
@@ -86,7 +94,7 @@ QVariantMap MobileEngine::lotw() const
             {QStringLiteral("statusKind"), m_lotwStatusKind},
             {QStringLiteral("count"), int(m_lotwKnown.size())},
             {QStringLiteral("read"), AppSettings::instance().value(kLotwReadKey).toString()},
-            {QStringLiteral("dxcc"), int(m_cfmDxcc.size())}};
+            {QStringLiteral("dxcc"), confirmedDxccCount()}};
 }
 
 bool MobileEngine::newDxccConfirmed() const
@@ -236,12 +244,16 @@ void MobileEngine::lotwFetch(bool full)
         m_wkDirty = true;
         rebuildWorked();
         m_lotwStatusKind = saved ? QStringLiteral("ok") : QStringLiteral("failed");
+        int notCurrent = 0;
+        const int dxcc = confirmedDxccCount(&notCurrent);
         m_lotwStatus = tr("LoTW: %1 confirmed QSOs (%2 new). Confirmed DXCC: %3.")
                            .arg(QLocale().toString(qlonglong(m_lotwKnown.size())))
                            .arg(got.size())
-                           .arg(m_cfmDxcc.size());
+                           .arg(dxcc);
+        const qsizetype withEntity = std::count_if(m_lotwKnown.cbegin(), m_lotwKnown.cend(), [](const QsoEntry& e) { return e.dxcc > 0; });
         qCInfo(lcMobile).noquote() << "LoTW:" << m_lotwKnown.size() << "confirmed QSOs," << got.size() << "new; confirmed DXCC"
-                                   << m_cfmDxcc.size() << (incremental ? "(since the last read)" : "(all)");
+                                   << dxcc << "current and" << notCurrent << "deleted;" << withEntity
+                                   << "with LoTW's own entity" << (incremental ? "(since the last read)" : "(all)");
         emit lotwChanged();
         emit qsoLogChanged();
     });

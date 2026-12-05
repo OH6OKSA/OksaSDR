@@ -35,6 +35,11 @@ struct QsoEntry {
     // Roadmap 5 (Ranjith VU2OY): confirmed by LoTW or a QSL card
     // (LOTW_QSL_RCVD / QSL_RCVD Y or V), the needed DXCC's own measure.
     bool confirmed{false};
+    // Roadmap 320 (Ranjith VU2OY: LoTW said 268 DXCC, the app 263): the
+    // other station's DXCC entity as the source itself gives it (ADIF DXCC:
+    // LoTW's from the confirming station's certificate, a logbook's own), 0
+    // when it gives none; the callsign's entity is used then.
+    quint16 dxcc{0};
 };
 
 class QsoLog {

@@ -718,7 +718,7 @@ ColumnLayout {
     }
     Label {
         Layout.fillWidth: true
-        text: qsTr("Confirmed QSOs (LoTW, or a QSL card) come from LoTW with your account, read once a day, and from the logbooks read above (Wavelog keeps the QSOs LoTW confirmed). With New DXCC Not confirmed, the FTx tab's New DXCC and its colour show a DXCC you have not confirmed yet, the way DXCC counts. Confirmed DXCC: %1.").arg(Engine.lotw.dxcc || 0)
+        text: qsTr("Confirmed QSOs (LoTW, or a QSL card) come from LoTW with your account, read once a day, and from the logbooks read above (Wavelog keeps the QSOs LoTW confirmed). With New DXCC Not confirmed, the FTx tab's New DXCC and its colour show a DXCC you have not confirmed yet, the way DXCC counts. Confirmed DXCC: %1, counted by the entity LoTW gives each confirmation (LoTW's own total can be higher: it adds credits from QSL cards).").arg(Engine.lotw.dxcc || 0)
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap

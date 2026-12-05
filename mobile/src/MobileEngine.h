@@ -69,6 +69,7 @@ class AgcTCalibrator;
 class MidiControlManager;
 struct MidiBinding;
 class CtyDatParser;
+struct DxccEntity;
 struct CallsignInfo;
 struct PcmFrame;
 struct RadioInfo;
@@ -3118,6 +3119,13 @@ private:
     // Roadmap 5: LoTW's confirmed QSOs, and the confirmed DXCC sets.
     QList<QsoEntry> m_lotwKnown;
     QSet<QString> m_cfmDxcc, m_cfmDxccBand;
+    // Roadmap 320: an entity's key in the worked / confirmed sets: its ADIF
+    // DXCC code (cty.dat's WAE-only areas under their DXCC entity), "p:" and
+    // the prefix for one the code table lacks; empty without an entity.
+    static QString dxccKey(const DxccEntity* e);
+    // Confirmed entities that are DXCC entities today (LoTW's "current"),
+    // and those that are not (deleted ones) apart.
+    int confirmedDxccCount(int* notCurrent = nullptr) const;
     QNetworkAccessManager* m_lotwNet{nullptr};
     bool m_lotwReading{false};
     QString m_lotwStatus;

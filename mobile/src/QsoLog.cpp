@@ -511,6 +511,7 @@ QsoEntry QsoLog::entryOf(const QVariantMap& r)
     e.date = r.value(QStringLiteral("QSO_DATE")).toString().trimmed().left(8).toUInt();
     e.time = r.value(QStringLiteral("TIME_ON")).toString().trimmed().left(4).toUShort();
     e.cqz = quint8(std::clamp(r.value(QStringLiteral("CQZ")).toInt(), 0, 255));
+    e.dxcc = quint16(std::clamp(r.value(QStringLiteral("DXCC")).toString().trimmed().toInt(), 0, 65535));
     {
         const auto yes = [&r](const char* field) {
             const QString v = r.value(QLatin1String(field)).toString().trimmed().toUpper();
@@ -697,7 +698,8 @@ QString lineOf(const QsoEntry& e)
     return e.call + QLatin1Char('\t') + e.band + QLatin1Char('\t') + e.mode + QLatin1Char('\t') + e.submode
            + QLatin1Char('\t') + QString::number(e.date) + QLatin1Char('\t') + QString::number(e.time)
            + QLatin1Char('\t') + QString::number(e.cqz) + QLatin1Char('\t') + e.parks
-           + QLatin1Char('\t') + (e.confirmed ? QLatin1Char('1') : QLatin1Char('0')) + QLatin1Char('\n');
+           + QLatin1Char('\t') + (e.confirmed ? QLatin1Char('1') : QLatin1Char('0'))
+           + QLatin1Char('\t') + QString::number(e.dxcc) + QLatin1Char('\n');
 }
 
 bool writeLines(const QString& path, const QList<QsoEntry>& entries, QIODevice::OpenMode mode)
@@ -775,7 +777,9 @@ QList<QsoEntry> read(const QString& path)
                       // The parks since roadmap 274 (an older file has 7 columns).
                       {QStringLiteral("PARKS"), f.size() > 7 ? QString::fromUtf8(f.at(7)).trimmed() : QString()},
                       // Confirmed (LoTW / QSL) since roadmap 5 (older: 8 columns).
-                      {QStringLiteral("CFM"), f.size() > 8 ? QString::fromUtf8(f.at(8)).trimmed() : QString()}};
+                      {QStringLiteral("CFM"), f.size() > 8 ? QString::fromUtf8(f.at(8)).trimmed() : QString()},
+                      // The source's own DXCC entity since roadmap 320 (older: 9 columns).
+                      {QStringLiteral("DXCC"), f.size() > 9 ? QString::fromUtf8(f.at(9)).trimmed() : QString()}};
         entries.append(QsoLog::entryOf(r));
     }
     return entries;
