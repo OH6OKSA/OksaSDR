@@ -2465,7 +2465,9 @@ public:
     Q_INVOKABLE void atuTune();
     // Ends every transmission this client keyed (PTT, tune, ATU cycle);
     // keepAmpTune leaves the amplifier's tune carrier (ampTune) running.
-    Q_INVOKABLE void stopTransmit(const QString& reason, bool keepAmpTune = false);
+    // keepFtx (roadmap 317): an FT8 / FT4 QSO, Answer CQ and a wait are left
+    // as they are (the caller pauses or ends them by the app's state).
+    Q_INVOKABLE void stopTransmit(const QString& reason, bool keepAmpTune = false, bool keepFtx = false);
     // Switch the radio's transmit audio input to this device's microphone.
     Q_INVOKABLE void useDeviceMicrophone();
     // The radio's own microphone input: the last one used before PC, else MIC.
@@ -3348,6 +3350,18 @@ private:
     QString expandTextMacro(const QString& text, QString* error) const;
     void digiLogQso();
     void digiEnd(const QString& status);
+    // Roadmap 317 (Ranjith VU2OY, build 239: a screenshot ended his QSO):
+    // what the app's state means for FT8 / FT4. Front: it goes on. Moment:
+    // something of the system's lies over the app (inactive on a phone or
+    // tablet: a screenshot's preview, Control Center, a prompt): a
+    // transmission under way stops, nothing new goes out, the QSO waits up
+    // to kFtxMomentMs. Away (the background): FT8 / FT4 ends, Answer CQ,
+    // Keep CQ and a wait for a station too.
+    enum class FtxPresence { Front, Moment, Away };
+    static FtxPresence ftxPresence(Qt::ApplicationState state);
+    void digiPauseTx(const QString& why);
+    void ftxMomentOver();
+    QTimer m_ftxMomentTimer;
     void setDigiStatus(const QString& status);
     QString digiMyCall() const;
     QString digiReport(int snr) const;

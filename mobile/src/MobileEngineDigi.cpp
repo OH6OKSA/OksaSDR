@@ -26,6 +26,7 @@
 #include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QTimeZone>
+#include <QGuiApplication>
 #include <QTimer>
 
 #include <algorithm>
@@ -175,6 +176,11 @@ void MobileEngine::setupDigi()
     connect(this, &MobileEngine::qrzChanged, this, &MobileEngine::digiChanged);
     m_operatorMs = QDateTime::currentMSecsSinceEpoch();
     connect(m_ft8.get(), &Ft8Engine::slotStarted, this, &MobileEngine::onDigiSlot);
+    // Roadmap 317: how long a QSO waits for the app to come back in front
+    // (two FT8 periods: one slot of ours left out at most twice).
+    m_ftxMomentTimer.setSingleShot(true);
+    m_ftxMomentTimer.setInterval(30000);
+    connect(&m_ftxMomentTimer, &QTimer::timeout, this, &MobileEngine::ftxMomentOver);
     connect(this, &MobileEngine::qsoLogChanged, this, [this] { m_wkDirty = true; });
     // FT8 / FT4 on a time server's time: asked when decoding starts and every
     // 30 minutes while it runs (Kurt DL5EAG: a tablet whose clock drifts).
@@ -2120,6 +2126,71 @@ void MobileEngine::digiEndWait(const QString& status)
     }
 }
 
+MobileEngine::FtxPresence MobileEngine::ftxPresence(Qt::ApplicationState state)
+{
+    if (state == Qt::ApplicationActive) {
+        return FtxPresence::Front;
+    }
+    if (state == Qt::ApplicationInactive) {
+        // A desktop window that only lost the keyboard focus is still on the
+        // screen and FT8 / FT4 goes on, as the iPad app on a Mac does (it
+        // stays active there; Ranjith's Mac log of 2026-12-04: three hours
+        // of FT8 and no state change). A test can ask for a phone's rule.
+        static const bool phoneRule =
+#if defined(Q_OS_IOS) || defined(Q_OS_ANDROID)
+            true;
+#else
+            qEnvironmentVariable("OKSASDR_TEST_FTX_MOMENT") == QLatin1String("1");
+#endif
+        return phoneRule ? FtxPresence::Moment : FtxPresence::Front;
+    }
+    return FtxPresence::Away;
+}
+
+// The transmission under way stops; the QSO, Answer CQ and a wait stay.
+void MobileEngine::digiPauseTx(const QString& why)
+{
+    if (!m_digiTransmitting) {
+        return;   // listening: the QSO only waits
+    }
+    m_digiTransmitting = false;
+    ++m_digiTxSeq;   // the cut transmission's end timers are no longer ours
+    if (!m_digiDryRun) {
+        QMetaObject::invokeMethod(m_audio, &AudioEngine::stopTxClip, Qt::QueuedConnection);
+        releasePtt(QStringLiteral("FT8 stopped: ") + why);
+        if (m_digiProcRestore) {
+            m_digiProcRestore = false;
+            setProcEnabled(true);
+        }
+        m_session.radioModel().setDigitalVoiceTxSlice(-1);
+    }
+    // Not sent: it counts as no try and is the next slot's message again (a
+    // closing RR73 or 73 too: the QSO ends once that has gone out whole).
+    if (m_digiTries > 0) {
+        --m_digiTries;
+    }
+    m_digiSentMsg.clear();
+    qCInfo(lcMobile).noquote() << QStringLiteral("digi: transmission stopped (%1); \"%2\" goes out in the next slot of ours")
+                                      .arg(why, m_digiTxMsg);
+    emit digiChanged();
+}
+
+// Out of the front for longer than a moment: FT8 / FT4 ends as it did at once
+// before 317.
+void MobileEngine::ftxMomentOver()
+{
+    if (ftxPresence(QGuiApplication::applicationState()) == FtxPresence::Front) {
+        return;
+    }
+    const bool had = m_digiState != QLatin1String("idle") || m_digiAutoAnswer || !m_digiWaitCall.isEmpty();
+    if (!had) {
+        return;
+    }
+    qCInfo(lcMobile) << "digi: the app stayed out of the front for" << m_ftxMomentTimer.interval() / 1000 << "s";
+    digiHalt();
+    setDigiStatus(tr("Stopped: the app was not in front"));
+}
+
 void MobileEngine::digiHalt()
 {
     if (m_digiTransmitting) {
@@ -2188,6 +2259,12 @@ void MobileEngine::onDigiSlot(qint64 slotMs)
     }
     const qint64 slotLen = qint64(m_ft8->slotSeconds() * 1000);
     if (int((slotMs / slotLen) % 2) != m_digiTxParity) {
+        return;
+    }
+    // Roadmap 317: nothing goes on the air while the app is not in front;
+    // the QSO waits for the next slot of ours (no try counts).
+    if (ftxPresence(QGuiApplication::applicationState()) != FtxPresence::Front) {
+        qCInfo(lcMobile) << "digi: this slot of ours is left out: the app is not in front";
         return;
     }
     // A Hound still calling (no report from the Fox yet) stops after two
@@ -2302,7 +2379,11 @@ void MobileEngine::startDigiTx(qint64 slotMs)
                                           .arg(ms)
                                           .arg(leftOutS > 0.0 ? QStringLiteral(", a late start: its first %1 s left out").arg(leftOutS, 0, 'f', 2)
                                                               : QString());
-        QTimer::singleShot(ms, this, [this] {
+        const int drySeq = ++m_digiTxSeq;
+        QTimer::singleShot(ms, this, [this, drySeq] {
+            if (!m_digiTransmitting || drySeq != m_digiTxSeq) {
+                return;   // stopped meanwhile (Halt TX, a pause)
+            }
             m_digiTransmitting = false;
             if (m_digiEndAfterTx && m_digiSentMsg == m_digiTxMsg) {
                 digiFinishQso(m_digiLogged ? tr("QSO with %1 logged").arg(m_digiDx) : tr("Done"));

@@ -265,6 +265,16 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    2 to 20), then the next. **Auto stops after … min untouched** (Setup ›
    FTx) is how long Answer CQ and Keep CQ go on without a touch on
    the app.
+   **Out of the front** (since build 240; Ranjith VU2OY, whose screenshot
+   ended a QSO): on a phone or tablet a QSO lives through a moment when
+   something of the system's covers the app (a screenshot's preview,
+   Control Center, a prompt): a transmission under way stops, nothing new
+   goes out, and the next slot of yours is sent once the app is in front
+   again. After 30 seconds out of the front, or as soon as the app is in
+   the background, FT8 / FT4 stops, **Answer CQ**, **Keep CQ** and a wait
+   for a station too: nothing is sent while the app is away. On a computer
+   (Linux, and the iPad app on a Mac) FT8 / FT4 goes on while another
+   window has the keyboard.
 6. **Halt TX** stops at once. Pick a clear TX frequency by dragging the red
    TX band on the display or with **Free**; **TX level** sets the drive
    (0 dB = the TX tab's power); **Report to PSK Reporter** (Setup › FTx)

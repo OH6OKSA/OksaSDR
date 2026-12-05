@@ -1491,13 +1491,28 @@ MobileEngine::MobileEngine(QObject* parent)
         // carrier (ampTune): asked for that, bounded to 20 s, so the
         // amplifier's own screen can be opened to press its Tune.
         if (state != Qt::ApplicationActive) {
-            stopTransmit(QStringLiteral("application inactive"), true);
+            // Roadmap 317: FT8 / FT4 by what the state means (ftxPresence);
+            // what a hand holds (PTT, the key, tune) stops as before.
+            const FtxPresence ftx = ftxPresence(state);
+            if (ftx == FtxPresence::Moment) {
+                digiPauseTx(QStringLiteral("the app is not in front"));
+                if (!m_ftxMomentTimer.isActive()) {
+                    m_ftxMomentTimer.start();
+                }
+            } else if (ftx == FtxPresence::Away) {
+                m_ftxMomentTimer.stop();
+                digiHalt();
+            }
+            stopTransmit(QStringLiteral("application inactive"), true, true);
             // Roadmap 242: the system may end the app in the background
             // without a disconnect (Ranjith's iPhone): the slice as it is
             // now is kept for the next start.
             if (m_connected && m_sliceNow.mhz > 0.0 && state != Qt::ApplicationInactive) {
                 saveLastSlice(m_sliceNow);
             }
+        }
+        if (state == Qt::ApplicationActive) {
+            m_ftxMomentTimer.stop();
         }
         update3DGuard();
         qCInfo(lcMobile) << "app state:" << state;
@@ -5298,12 +5313,16 @@ void MobileEngine::atuPress(bool tuneOnly)
     qCInfo(lcMobile) << "ATU tune cycle started";
 }
 
-void MobileEngine::stopTransmit(const QString& reason, bool keepAmpTune)
+void MobileEngine::stopTransmit(const QString& reason, bool keepAmpTune, bool keepFtx)
 {
-    if (m_digiTransmitting || m_digiState != QLatin1String("idle")) {
+    if (!keepFtx && (m_digiTransmitting || m_digiState != QLatin1String("idle"))) {
         digiHalt();
     }
-    releasePtt(reason);
+    // An FT8 / FT4 transmission left on the air (a desktop window that only
+    // lost the keyboard focus) keeps its PTT.
+    if (!(keepFtx && m_digiTransmitting)) {
+        releasePtt(reason);
+    }
     setCwKey(false, reason);
     releasePaddles();
     if (m_cwxInput.valid()) {

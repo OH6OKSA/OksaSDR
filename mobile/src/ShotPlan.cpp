@@ -2074,6 +2074,32 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         qInfo().noquote() << "shot-plan: loggerudp state" << m_engine.loggerUdp().value(QStringLiteral("statusKind")).toString()
                           << m_engine.loggerUdp().value(QStringLiteral("status")).toString();
         *delayMs = 100;
+    } else if (command == QLatin1String("slotwait")) {
+        // slotwait MS: the plan goes on MS ms into the next 15 s period (an
+        // FT8 slot), so FTx steps fall where they should in the slots.
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        *delayMs = int(15000 - now % 15000 + arg.toInt());
+    } else if (command == QLatin1String("digidry")) {
+        // digidry on|off: FT8 / FT4 "transmits" into the log only (nothing
+        // keys, no audio goes out), for a QSO's steps without RF.
+        m_engine.setDigiDryRun(arg != QLatin1String("off"));
+        qInfo().noquote() << "shot-plan: FT8 / FT4 dry transmit" << (arg != QLatin1String("off") ? "on" : "off");
+        *delayMs = 100;
+    } else if (command == QLatin1String("digianswer")) {
+        // digianswer CALL: as a tap on that station's newest row in the FTx list.
+        const QVariantList rows = m_engine.digiDecodes();
+        int at = -1;
+        for (int i = 0; i < rows.size() && at < 0; ++i) {
+            const QString text = rows.at(i).toMap().value(QStringLiteral("text")).toString();
+            if (text.split(QLatin1Char(' ')).contains(arg) && rows.at(i).toMap().value(QStringLiteral("hl")).toString() != QLatin1String("tx")) {
+                at = i;
+            }
+        }
+        qInfo().noquote() << "shot-plan: digianswer" << arg << "row" << at;
+        if (at >= 0) {
+            m_engine.digiAnswer(at);
+        }
+        *delayMs = 300;
     } else if (command == QLatin1String("qsodry")) {
         // QSOs printed to the log, not written to the logbook or sent (a test).
         m_engine.setQsoLogDryRun(arg != QLatin1String("off"));
