@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Roadmap 203: the colour behind Qt's own surface. OksaActivity lays this
+     style over the activity's theme once Qt has set that theme, so the
+     activity window's background is the app's dark and not the theme's
+     (white strips showed where Qt 6.12.1 left the window's edges bare). -->
+<resources>
+    <color name="oksa_window_background">#FF0F1419</color>
+    <style name="OksaWindow">
+        <item name="android:windowBackground">@color/oksa_window_background</item>
+    </style>
+</resources>

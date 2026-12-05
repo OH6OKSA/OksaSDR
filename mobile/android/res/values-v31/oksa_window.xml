@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and later: also the colour Qt 6.12.1 fills its surface with
+     before its first frame and at every resize (QtSurface reads the theme's
+     windowSplashScreenBackground first, then colorBackground). -->
+<resources>
+    <style name="OksaWindow">
+        <item name="android:windowBackground">@color/oksa_window_background</item>
+        <item name="android:windowSplashScreenBackground">@color/oksa_window_background</item>
+    </style>
+</resources>
