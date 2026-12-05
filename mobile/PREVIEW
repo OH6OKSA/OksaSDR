@@ -1,0 +1,12 @@
+# With this file in the tree, a push builds as a preview: TestFlight's
+# internal group only (What to Test set, no external group, no beta review)
+# and the Android APK as the run artifact only. Removed when the user
+# releases the build to the testers (mobile-release.yml).
+
+Build 240 / Android beta 135, a preview for the user's own devices first
+(the user 2026-12-05: "Päätös 1 tehdään"): the Android app is built on Qt
+6.12.1 and NDK r30 for the first time (roadmap 203: the standstill when
+Android takes the window's surface), and with it 317, 318, 319 a to c, 320
+and 322. It goes to the testers only after the user has tried it on the
+OnePlus: leaving the app and coming back, the turn of the closed fold, the
+keyboard, a headset, PTT and its first syllable.
