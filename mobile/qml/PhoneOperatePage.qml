@@ -595,14 +595,10 @@ Page {
                 maximumLineCount: 2
                 elide: Text.ElideRight
             }
-            Label {
-                visible: Engine.transmitting
-                // Made only while shown: the readings change with every
-                // meter packet, in receive too.
-                text: !visible ? "" : qsTr("%1 W   SWR %2").arg(Engine.forwardPowerW.toFixed(0))
-                      .arg(Engine.swrValid ? Engine.swr.toFixed(1) : "–")
-                color: visible && Engine.swrValid && Engine.swr > 2.5 ? Theme.transmit : Theme.text
-            }
+            // No power / SWR line here while transmitting (roadmap 312): it
+            // came with the first phone page, when its S meter was the only
+            // meter; the meters show their transmit choices (Power, SWR ...)
+            // now, and the line made the block a line taller while keyed.
             // PTT across the page (roadmap 191): Controls and Macros in
             // their own row above it, a button's height.
             RowLayout {

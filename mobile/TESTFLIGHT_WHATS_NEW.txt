@@ -12,6 +12,7 @@ NEW IN THIS BUILD
 - LoTW confirmations: Setup › Logging › LoTW confirmations reads your confirmed QSOs (also from Wavelog / QRZ.com), and New DXCC can mean Not confirmed: the FTx colours then show a DXCC you still need confirmed (idea: Ranjith VU2OY).
 - QSOs waiting for Wavelog, QRZ.com or Logger32 go by themselves when it can be reached again (a VPN coming up), and Send now beside the line sends them at once (idea: Ranjith VU2OY).
 - Lighter: the meters no longer wake the whole screen dozens of times a second, so the app uses about half the work it did while receiving (thanks Larry W9FLA, whose tablet slowed down).
+- iPhone upright: the power / SWR line above PTT while transmitting is gone; the meters show the same (Power, SWR).
 - iPhone: the lists in Controls (Mic, TX and Global profile and others) open again (thanks Joe Ybarra).
 - iPad upright with the controls pinned: the CW tab fits its panel again (thanks Ian VK1HF).
 - A radio without its own ATU shows no ATU or MEM, as SmartSDR (MEM restarted a FLEX-6300; thanks Seb VA2UAS).

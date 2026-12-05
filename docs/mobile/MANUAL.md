@@ -1716,8 +1716,8 @@ drawer does not lie over the PTT block.
 When transmit is not possible (no TX slice, a refusal), the reason shows
 above PTT and under the controls; with the radio's own microphone input in
 use the same line says so, as PTT then keys the radio and sends nothing
-from this device; on a phone the power and SWR show beside PTT while you
-transmit.
+from this device. While you transmit, the meters show their transmit
+choices (Power and SWR, for example: tap a meter to choose).
 
 Safety: transmit goes through AetherSDR's TX controller. The transmitter
 unkeys on release, on disconnect, when the app leaves the screen (but the
