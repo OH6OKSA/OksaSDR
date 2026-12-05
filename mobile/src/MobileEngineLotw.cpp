@@ -25,7 +25,6 @@
 #include <QNetworkRequest>
 #include <QRegularExpression>
 #include <QThread>
-#include <QUrlQuery>
 
 Q_DECLARE_LOGGING_CATEGORY(lcMobile)
 
@@ -155,14 +154,12 @@ void MobileEngine::lotwFetch(bool full)
     const QString since = full || m_lotwKnown.isEmpty() ? QStringLiteral("1900-01-01")
                                                          : AppSettings::instance().value(kLotwSinceKey, QStringLiteral("1900-01-01")).toString();
     QUrl url(lotwBase());
-    QUrlQuery q;
-    q.addQueryItem(QStringLiteral("login"), user);
-    q.addQueryItem(QStringLiteral("password"), password);
-    q.addQueryItem(QStringLiteral("qso_query"), QStringLiteral("1"));
-    q.addQueryItem(QStringLiteral("qso_qsl"), QStringLiteral("yes"));
-    q.addQueryItem(QStringLiteral("qso_qsldetail"), QStringLiteral("yes"));
-    q.addQueryItem(QStringLiteral("qso_qslsince"), since);
-    url.setQuery(q);
+    // Every value percent-encoded by hand: QUrlQuery leaves '+' and '&'
+    // as they are, and a password with them would reach LoTW changed.
+    const auto enc = [](const QString& v) { return QString::fromLatin1(QUrl::toPercentEncoding(v)); };
+    url.setQuery(QStringLiteral("login=%1&password=%2&qso_query=1&qso_qsl=yes&qso_qsldetail=yes&qso_qslsince=%3")
+                     .arg(enc(user), enc(password), enc(since)),
+                 QUrl::StrictMode);
     QNetworkRequest req(url);
     req.setTransferTimeout(120000);
     m_lotwReading = true;
