@@ -426,10 +426,12 @@ if(ANDROID)
     else()
         message(WARNING "AETHER_ANDROID_VOSK_DIR not set: the APK has no Vosk, so voice entry is not offered")
     endif()
-    # USB-C headsets: Qt 6.12.0 leaves them out of its Android device list
-    # (android/qt-patches). The patched class goes into the Qt install's jar,
-    # which the APK packaging takes.
-    if(Qt6_VERSION VERSION_EQUAL 6.12.0)
+    # USB-C headsets: Qt 6.12.0 and 6.12.1 leave them out of their Android
+    # device list (android/qt-patches). The patched class goes into the Qt
+    # install's jar, which the APK packaging takes. Only for the versions
+    # whose own QtAudioDeviceManager.java the patch was made from: the file
+    # is the same, byte for byte, at qtmultimedia's v6.12.0 and v6.12.1.
+    if(Qt6_VERSION VERSION_EQUAL 6.12.0 OR Qt6_VERSION VERSION_EQUAL 6.12.1)
         file(GLOB _android_jars "${ANDROID_SDK_ROOT}/platforms/android-*/android.jar")
         list(SORT _android_jars)
         list(POP_BACK _android_jars _android_jar)
@@ -444,7 +446,7 @@ if(ANDROID)
             message(WARNING "Qt USB headset patch failed, USB-C headsets stay unused: ${_qt_usb_patch_out}")
         endif()
     else()
-        message(WARNING "android/qt-patches is for Qt 6.12.0, not ${Qt6_VERSION}: USB-C headsets stay unused")
+        message(WARNING "android/qt-patches is for Qt 6.12.0 and 6.12.1, not ${Qt6_VERSION}: USB-C headsets stay unused")
     endif()
 endif()
 

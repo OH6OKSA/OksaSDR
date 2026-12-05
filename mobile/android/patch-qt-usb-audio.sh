@@ -1,9 +1,10 @@
 #!/bin/bash
 # patch-qt-usb-audio.sh QT_JAR_DIR ANDROID_JAR
 #
-# Compiles qt-patches/QtAudioDeviceManager.java (Qt 6.12.0's, with USB
-# headsets known and a Bluetooth headset's call and music devices both
-# listed) into QT_JAR_DIR/Qt6AndroidMultimedia.jar in place. Run by
+# Compiles qt-patches/QtAudioDeviceManager.java (Qt 6.12.0's, the same file
+# in 6.12.1, with USB headsets known and a Bluetooth headset's call and
+# music devices both listed) into QT_JAR_DIR/Qt6AndroidMultimedia.jar in
+# place. Run by
 # mobile/CMakeLists.txt when configuring for Android; does nothing when the
 # jar has this version already (the mark is a string in the class: change it
 # there and here with every change to the class, or a kept Qt install goes on
