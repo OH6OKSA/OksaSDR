@@ -897,7 +897,7 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   the menu (*Make TX slice*, *Close slice*). With three or more slices the
   chips have a row of their own.
 - **The mode** at the top right and **the frequency** large at the left,
-  the **tuning lock** at its right (since build 238; the user's idea): a
+  the **tuning lock** at its right (since build 239; the user's idea): a
   tap locks the frequency (the lock closes, in amber) and another opens
   it; it flashes when a tune is refused. A tap on the mode opens the mode
   chooser and a tap on the frequency frequency entry, as on the main
@@ -930,7 +930,7 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   the blind"): the two meters, then the **spectrum over the waterfall**
   with the slice's passband in the middle, as the main display centres
   it, the VFO a line at its edge (the band moves under it as you turn;
-  near the edge of the radio's view the view follows; since build 238,
+  near the edge of the radio's view the view follows; since build 239,
   in 236 and 237 the VFO line was in the middle and an upper sideband's
   passband beside it), then the knob with **▼** and **▲** beside it for the step (the
   step itself in the knob's middle), and **Log** beside PTT. The knob,
@@ -1670,7 +1670,7 @@ the value types it); SPLIT again (or XIT off there) ends it.
   one port (a switch) leave MEM off and press ATU after a band change.
   A radio without an ATU of its own (a FLEX-6300 without the ATU board,
   an external tuner in its place) shows TUNE only, as SmartSDR greys ATU
-  and MEM there: the radio says so itself (since build 238; MEM restarted
+  and MEM there: the radio says so itself (since build 239; MEM restarted
   such a radio, thanks Seb Gravit VA2UAS).
 - **Macros** — the button beside Controls in a phone's PTT row (beside
   PTT on a tablet, before the controls button at the end of a phone's
@@ -2245,7 +2245,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   Station ID)*; thanks Ranjith Unnikrishnan). QSOs that cannot be sent (offline, server
   away, a VPN name such as Tailscale's not found while the VPN is off)
   wait on the device; the line under the fields says how many wait. Since
-  build 238 they go by themselves: every 5 minutes and a few seconds after
+  build 239 they go by themselves: every 5 minutes and a few seconds after
   the network changes (a VPN or Wi-Fi coming up), as well as with the next
   QSO or start, and **Send now** beside that line sends them at once (the
   same for the QRZ.com logbook and Logger32; thanks Ranjith VU2OY). Clear
@@ -2273,7 +2273,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   only the new ones, and **Read now** at once; they count as Wavelog's do,
   each contact once with this app's log and Wavelog's. **Remove** forgets
   the key, the queue and the QSOs read back.
-  **LoTW confirmations** (since build 238; asked by Ranjith VU2OY,
+  **LoTW confirmations** (since build 239; asked by Ranjith VU2OY,
   GitHub #23): which QSOs are confirmed (by LoTW, or a QSL card), so
   **New DXCC** can mean a DXCC you have not *confirmed* yet, the way DXCC
   counts, rather than one not worked. They come from two places: the
@@ -2443,7 +2443,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   in the message), **New** (a new continent, CQ zone or DXCC, overall or on
   this band), **New DXCC** (a DXCC not yet in the log, overall or on
   this band; or not yet *confirmed*, with Setup › Logging › New DXCC
-  *Not confirmed*, since build 238) or **New call** (a call not yet in the log, or not on this
+  *Not confirmed*, since build 239) or **New call** (a call not yet in the log, or not on this
   band); your call, your own transmissions and the station you are
   working always show. The line above the list says how many of the last
   decodes the filter shows.

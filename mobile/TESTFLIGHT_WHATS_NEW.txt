@@ -12,7 +12,7 @@ NEW IN THIS BUILD
 - LoTW confirmations: Setup › Logging › LoTW confirmations reads your confirmed QSOs (also from Wavelog / QRZ.com); New DXCC can then mean Not confirmed in the FTx colours (idea: Ranjith VU2OY).
 - QSOs waiting for Wavelog, QRZ.com or Logger32 go by themselves when it is reached again (a VPN coming up); Send now sends them at once (idea: Ranjith VU2OY).
 - Lighter: the meters no longer re-run the whole screen with every reading, and the needles move per reading (about 25 frames a second while receiving, was 70) (thanks Larry W9FLA).
-- Big buttons: the slice's passband stays in the middle of the knob's spectrum; the frequency at the left, a tuning lock at its right.
+- Big buttons: the slice's passband stays in the middle of the knob's spectrum; the frequency at the left, a tuning lock at its right; the top row fits a narrow phone.
 - iPhone upright: the power / SWR line above PTT while transmitting is gone; the meters show it.
 - Setup › Spots: Paste Hunter Log is gone; Import Hunted Parks (CSV) reads all your parks.
 - iPhone: the lists in Controls open again (thanks Joe Ybarra).
