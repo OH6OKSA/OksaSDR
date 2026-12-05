@@ -214,6 +214,7 @@ ColumnLayout {
     }
 
     ProsignKeys {
+        Layout.fillWidth: true
         visible: Engine.cwxAvailable
         target: cwxText
         live: liveButton.checked
