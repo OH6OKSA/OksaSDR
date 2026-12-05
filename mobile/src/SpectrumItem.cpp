@@ -1,5 +1,7 @@
 #include "SpectrumItem.h"
 
+#include "FramePacer.h"
+
 #include <QFontMetricsF>
 
 #include "MobileEngine.h"
@@ -746,7 +748,9 @@ void SpectrumItem::pushRow(const QVector<float>& bins, double lowMhz, double hig
             m_wfFullUpload = true;
         }
     }
-    update();
+    // Roadmap 319 a: drawn with the next spectrum frame, not in a frame of
+    // its own.
+    FramePacer::instance()->request(this);
 }
 
 double SpectrumItem::bandPlanHeight() const

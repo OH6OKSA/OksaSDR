@@ -3970,17 +3970,22 @@ private:
     // The radio's main fan (roadmap 213), read once a second while connected.
     void refreshMainFan();
     QTimer m_mainFanTimer;
-    // The meters' readings to QML at most every 40 ms (25 a second): the
-    // radio's meter packets arrive with up to four TX meter signals each,
-    // and each re-ran every meter binding (the GUI thread's largest QML
-    // cost, 2026-12-05). The TX flags are checked at every reading still.
+    // The meters' readings to QML once a frame (310: at most every 40 ms;
+    // 319 a: with the display's frame): the radio's meter packets arrive
+    // with up to four TX meter signals each, and each re-ran every meter
+    // binding (the GUI thread's largest QML cost, 2026-12-05). The TX flags
+    // are checked at every reading still.
     void noteTxMeters();
     void checkTxFlags();
-    QTimer m_txMetersTimer;
+    // Roadmap 319 a: handed to QML with the display's next frame (FramePacer),
+    // so a reading makes no frame of its own.
+    void onFrameTick();
+    bool m_txMetersPending = false;
+    bool m_sMeterPending = false;
+    bool m_pgxlReadingPending = false;
+    bool m_tgxlReadingPending = false;
     void notePgxlReading();
     void noteTgxlReading();
-    QTimer m_pgxlNotifyTimer;
-    QTimer m_tgxlNotifyTimer;
     bool m_flagRadioTx = false;
     bool m_flagVoxMic = false;
     bool m_flagMicLive = false;

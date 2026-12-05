@@ -1,5 +1,7 @@
 #include "Spectrum3DItem.h"
 
+#include "FramePacer.h"
+
 #include <chrono>
 
 #include <QElapsedTimer>
@@ -233,9 +235,10 @@ Spectrum3DItem::Spectrum3DItem(QQuickItem* parent)
         QTimer::singleShot(slowAfter, this, [this] { onGpuTooSlow(0); });
     }
     m_rowClock.start();
-    // Frames while the surface glides between rows or the row span eases.
-    m_frameTimer.setInterval(16);
-    connect(&m_frameTimer, &QTimer::timeout, this, &Spectrum3DItem::tick);
+    // Frames while the surface glides between rows or the row span eases:
+    // with the display's own frames (roadmap 319 a: one a spectrum frame;
+    // a 16 ms timer drew 60 a second the whole time 3D was on).
+    connect(FramePacer::instance(), &FramePacer::tick, this, &Spectrum3DItem::tick);
     // Away from the front frames wait anyway; back in front, a while more.
     m_appActive = QGuiApplication::applicationState() == Qt::ApplicationActive;
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
@@ -423,10 +426,8 @@ void Spectrum3DItem::pushRow(const QVector<float>& tile, double tileLowMhz, doub
         m_msPerRow += (interval - m_msPerRow) * 0.2f;
     }
     if (isVisible()) {
-        update();
-        if (!m_frameTimer.isActive()) {
-            m_frameTimer.start();
-        }
+        m_gliding = true;
+        FramePacer::instance()->request(this);
     }
 }
 
@@ -464,14 +465,19 @@ float Spectrum3DItem::scrollProgressRows() const
 
 void Spectrum3DItem::tick()
 {
+    if (!m_gliding) {
+        return;
+    }
     if (!isVisible()) {
-        m_frameTimer.stop();
+        m_gliding = false;
         return;
     }
     update();
+    // The next frame too, also when no spectrum frame brings it.
+    FramePacer::instance()->requestTick();
     // Stop once the glide is done and the row span settled; the next row or
     // level change starts it again.
-    if (scrollProgressRows() >= 1.0f && m_frameTimer.isActive()) {
+    if (scrollProgressRows() >= 1.0f) {
         bool spanSettled = true;
         if (m_engine && m_count > 0) {
             const double target = m_supplementalBandwidthMhz[m_head] > m_engine->panBandwidthMhz()
@@ -481,7 +487,7 @@ void Spectrum3DItem::tick()
             spanSettled = std::abs(target - m_rowSpanFactor) < 0.002;
         }
         if (spanSettled) {
-            m_frameTimer.stop();
+            m_gliding = false;
         }
     }
 }

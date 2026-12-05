@@ -150,7 +150,7 @@ private:
     qint64 m_lastWaterfallRowMs{0};
     qint64 m_nextFftRowMs{0};
     float m_rowSpanFactor{1.0f};
-    QTimer m_frameTimer;
+    bool m_gliding{false};   // the surface moves between rows: a frame with each of the display's
 };
 
 } // namespace AetherSDR::mobile

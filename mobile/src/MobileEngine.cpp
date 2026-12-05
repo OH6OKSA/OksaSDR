@@ -1,4 +1,6 @@
 #include "MobileEngine.h"
+
+#include "FramePacer.h"
 #include "gui/AtuPreTuneCenters.h"
 #include "MiniMqtt.h"
 #include "MobileWorkspace.h"
@@ -1796,6 +1798,10 @@ MobileEngine::MobileEngine(QObject* parent)
             updateFloorEstimate();
             if (m_displayActive) {
                 emit spectrumFrame(bins);
+                // Roadmap 319 a: the frame's clock. What waited for it (the
+                // waterfall's rows, the 3D view's glide, the meters) is
+                // drawn with this trace.
+                FramePacer::instance()->flush();
             }
         }
     });
@@ -1814,7 +1820,8 @@ MobileEngine::MobileEngine(QObject* parent)
     connect(&rm.meterModel(), &MeterModel::sLevelChanged, this, [this](int sliceIndex, float dbm) {
         if (m_slice && m_slice->sliceId() == sliceIndex) {
             m_sMeterDbm = dbm;
-            emit sMeterChanged();
+            m_sMeterPending = true;
+            FramePacer::instance()->requestTick();
         }
     });
 
@@ -3287,10 +3294,7 @@ void MobileEngine::wireTransmit()
     connect(&rm.transmitModel(), &TransmitModel::tuneChanged, this, &MobileEngine::checkTxFlags);
     connect(&rm.transmitModel(), &TransmitModel::moxChanged, this, &MobileEngine::checkTxFlags);
     connect(&rm.transmitModel(), &TransmitModel::transmittingChanged, this, &MobileEngine::checkTxFlags);
-    m_txMetersTimer.setSingleShot(true);
-    m_txMetersTimer.setInterval(40);
-    m_txMetersTimer.setTimerType(Qt::PreciseTimer);
-    connect(&m_txMetersTimer, &QTimer::timeout, this, &MobileEngine::txMetersChanged);
+    connect(FramePacer::instance(), &FramePacer::tick, this, &MobileEngine::onFrameTick);
     // Tune, ATU and radio-side TX audio state.
     TransmitModel& tm = rm.transmitModel();
     connect(&tm, &TransmitModel::tuneChanged, this, &MobileEngine::tuneStateChanged);
@@ -3652,8 +3656,27 @@ bool MobileEngine::micMeterLive() const
 void MobileEngine::noteTxMeters()
 {
     checkTxFlags();
-    if (!m_txMetersTimer.isActive()) {
-        m_txMetersTimer.start();
+    m_txMetersPending = true;
+    FramePacer::instance()->requestTick();
+}
+
+void MobileEngine::onFrameTick()
+{
+    if (m_sMeterPending) {
+        m_sMeterPending = false;
+        emit sMeterChanged();
+    }
+    if (m_txMetersPending) {
+        m_txMetersPending = false;
+        emit txMetersChanged();
+    }
+    if (m_pgxlReadingPending) {
+        m_pgxlReadingPending = false;
+        emit pgxlChanged();
+    }
+    if (m_tgxlReadingPending) {
+        m_tgxlReadingPending = false;
+        emit tgxlChanged();
     }
 }
 
