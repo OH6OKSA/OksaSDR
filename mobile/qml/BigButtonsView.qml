@@ -381,12 +381,30 @@ Rectangle {
     // 3D in use everywhere, the app drops to 2D if it stutters); the main
     // display's 3D rests while Big buttons covers it, so one 3D view runs.
     component KnobSpectrum: Item {
+        id: knobStrip
         clip: true
         Rectangle { anchors.fill: parent; color: Theme.dark.surface; radius: Theme.radius }
-        // The pan drawn twice as wide and moved so the VFO sits at the
-        // middle, as far as the pan's edges allow.
+        // The pan drawn twice as wide and moved so the passband (the slice
+        // listened to) sits in the middle, as the main display centres it
+        // (roadmap 42; the user, 2026-12-05: in Big buttons the slice was
+        // not centred: the strip put the VFO line there, the passband of a
+        // USB or DIGU slice beside it).
+        readonly property real centreMhz: Engine.frequencyMhz + (Engine.filterLow + Engine.filterHigh) / 2e6
         readonly property real frac: Engine.panBandwidthMhz > 0
+            ? (centreMhz - (Engine.panCenterMhz - Engine.panBandwidthMhz / 2)) / Engine.panBandwidthMhz : 0.5
+        readonly property real vfoFrac: Engine.panBandwidthMhz > 0
             ? (Engine.frequencyMhz - (Engine.panCenterMhz - Engine.panBandwidthMhz / 2)) / Engine.panBandwidthMhz : 0.5
+        // Near the pan's edge the strip cannot put the passband in its
+        // middle (it shows half the pan): the pan follows, once the knob
+        // has rested a moment.
+        readonly property bool offCentre: Engine.panBandwidthMhz > 0 && Math.abs(frac - 0.5) > 0.26
+        onOffCentreChanged: if (offCentre && visible) recentre.restart()
+        onVisibleChanged: if (offCentre && visible) recentre.restart()
+        Timer {
+            id: recentre
+            interval: 300
+            onTriggered: if (knobStrip.offCentre && knobStrip.visible) Engine.panTo(knobStrip.centreMhz)
+        }
         SpectrumItem {
             id: knobSpec
             engine: Engine
@@ -446,7 +464,65 @@ Rectangle {
             width: 2
             height: parent.height
             color: Theme.accent
-            x: knobSpec.x + parent.frac * knobSpec.width - 1
+            x: knobSpec.x + parent.vfoFrac * knobSpec.width - 1
+        }
+    }
+
+    // The tuning lock, as the info panel's (tap to lock; it flashes when a
+    // tune is refused), sized to the frequency beside it.
+    component BigLock: Item {
+        id: lockItem
+        property real iconPx: 28
+        objectName: "bigLock"
+        implicitWidth: Math.max(Theme.touchTarget, lockCanvas.width + 16)
+        implicitHeight: Math.max(Theme.touchTarget, lockCanvas.height + 8)
+        Accessible.role: Accessible.Button
+        Accessible.name: Engine.locked ? qsTr("Tuning lock, on") : qsTr("Tuning lock, off")
+        Accessible.onPressAction: Engine.locked = !Engine.locked
+        Rectangle {
+            anchors.fill: parent
+            radius: 6
+            color: Theme.warning
+            opacity: 0
+            NumberAnimation on opacity { id: bigLockFlash; from: 0.8; to: 0; duration: 500; running: false }
+        }
+        Canvas {
+            id: lockCanvas
+            anchors.centerIn: parent
+            width: Math.round(lockItem.iconPx)
+            height: Math.round(lockItem.iconPx * 1.25)
+            property bool locked: Engine.locked
+            onLockedChanged: requestPaint()
+            onWidthChanged: requestPaint()
+            onPaint: {
+                const ctx = getContext("2d")
+                ctx.reset()
+                const w = width, h = height
+                const col = locked ? Theme.warning : Theme.textDim
+                ctx.strokeStyle = col
+                ctx.fillStyle = col
+                const lw = Math.max(1.5, w * 0.13)
+                ctx.lineWidth = lw
+                const bodyTop = h * 0.48
+                if (locked) {
+                    ctx.fillRect(0, bodyTop, w, h - bodyTop)
+                } else {
+                    ctx.strokeRect(lw / 2, bodyTop, w - lw, h - bodyTop - lw / 2)
+                }
+                const r = w * 0.3
+                const cx = locked ? w / 2 : w * 0.72
+                ctx.beginPath()
+                ctx.moveTo(cx - r, locked ? bodyTop : h * 0.36)
+                ctx.lineTo(cx - r, h * 0.3)
+                ctx.arc(cx, h * 0.3, r, Math.PI, 0, false)
+                ctx.lineTo(cx + r, bodyTop)
+                ctx.stroke()
+            }
+        }
+        TapHandler { onTapped: Engine.locked = !Engine.locked }
+        Connections {
+            target: Engine
+            function onTuneBlocked() { bigLockFlash.restart() }
         }
     }
 
@@ -551,9 +627,16 @@ Rectangle {
             }
             Repeater {
                 model: big.chipRow ? [] : big.allSlices
+                // Where the row is tight the room between a chip's letter and
+                // its TX tag gives way first (roadmap 316, the user's "Ota
+                // 316 mukaan": on the OnePlus at 115 % text, DIGU and the
+                // knob view's right edge were cut), down to 6 px.
                 delegate: SliceChip {
                     required property var modelData
                     slice: modelData
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: implicitWidth
+                    Layout.minimumWidth: implicitWidth - Theme.touchTarget * (modelData.tx ? 0.6 : 0.4) + 6
                 }
             }
             Item { Layout.fillWidth: true }
@@ -604,22 +687,34 @@ Rectangle {
             Layout.fillHeight: true
             Layout.horizontalStretchFactor: 2
             spacing: Theme.spacing
-            Label {
-                objectName: "bigFrequency"
+            // The frequency at the left and the tuning lock at the right
+            // (the user, 2026-12-05: "taajuus lukema voisi olla vasemmassa
+            // laidassa niin oikeaan mahtuisi vielä taajuuslukko kuvake").
+            RowLayout {
                 Layout.fillWidth: true
-                text: big.formatMhz(Engine.frequencyMhz)
-                color: Engine.transmitting ? Theme.transmit : Theme.text
-                font.pixelSize: big.landscape ? Math.min(big.height * 0.16, 96) : (big.knob ? Math.min(big.width * 0.13, 45 * big.kf) : Math.min(big.width * 0.17, 96))
-                font.bold: true
-                fontSizeMode: Text.HorizontalFit
-                minimumPixelSize: 24
-                horizontalAlignment: Text.AlignHCenter
-                // Tap for direct entry, as on the page.
-                Accessible.role: Accessible.Button
-                Accessible.name: qsTr("Frequency %1 kHz").arg((Engine.frequencyMhz * 1000).toFixed(3))
-                Accessible.description: qsTr("Opens frequency entry")
-                Accessible.onPressAction: big.frequencyTapped()
-                TapHandler { onTapped: big.frequencyTapped() }
+                spacing: Theme.spacing
+                Label {
+                    id: bigFreqLabel
+                    objectName: "bigFrequency"
+                    Layout.fillWidth: true
+                    text: big.formatMhz(Engine.frequencyMhz)
+                    color: Engine.transmitting ? Theme.transmit : Theme.text
+                    font.pixelSize: big.landscape ? Math.min(big.height * 0.16, 96) : (big.knob ? Math.min(big.width * 0.13, 45 * big.kf) : Math.min(big.width * 0.17, 96))
+                    font.bold: true
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: 24
+                    horizontalAlignment: Text.AlignLeft
+                    // Tap for direct entry, as on the page.
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Frequency %1 kHz").arg((Engine.frequencyMhz * 1000).toFixed(3))
+                    Accessible.description: qsTr("Opens frequency entry")
+                    Accessible.onPressAction: big.frequencyTapped()
+                    TapHandler { onTapped: big.frequencyTapped() }
+                }
+                BigLock {
+                    Layout.alignment: Qt.AlignVCenter
+                    iconPx: Math.round(bigFreqLabel.font.pixelSize * 0.62)
+                }
             }
             // Upright the two bars under the frequency.
             BigMeters {

@@ -545,6 +545,8 @@ void MobileEngine::rebuildWorked()
     m_wkCallBand.clear();
     m_wkDxcc.clear();
     m_wkDxccBand.clear();
+    m_cfmDxcc.clear();
+    m_cfmDxccBand.clear();
     m_wkCont.clear();
     m_wkContBand.clear();
     m_wkZone.clear();
@@ -572,6 +574,11 @@ void MobileEngine::rebuildWorked()
         const int zone = q.cqz > 0 ? q.cqz : e->cqZone;
         m_wkDxcc.insert(e->primaryPrefix);
         m_wkDxccBand.insert(e->primaryPrefix + QLatin1Char('|') + band);
+        // Roadmap 5: confirmed (LoTW or a card) for New DXCC's other meaning.
+        if (q.confirmed) {
+            m_cfmDxcc.insert(e->primaryPrefix);
+            m_cfmDxccBand.insert(e->primaryPrefix + QLatin1Char('|') + band);
+        }
         m_wkCont.insert(e->continent);
         m_wkContBand.insert(e->continent + QLatin1Char('|') + band);
         m_wkZone.insert(QString::number(zone));
@@ -593,6 +600,10 @@ void MobileEngine::rebuildWorked()
     for (const QsoEntry& q : m_pastKnown) {
         add(q);
     }
+    // Roadmap 5: LoTW's confirmations (worked as well).
+    for (const QsoEntry& q : m_lotwKnown) {
+        add(q);
+    }
     m_wkLogParks = int(m_wkParks.size());
     m_wkParks.unite(m_hunterLogParks);
     m_wkParks.unite(m_potaHuntedParks);
@@ -608,7 +619,7 @@ QString MobileEngine::workedAudit(const QString& call, const QString& band, cons
         .arg(info.value(QStringLiteral("worked")).toInt())
         .arg(info.value(QStringLiteral("dupe")).toBool() ? QStringLiteral("yes") : QStringLiteral("no"))
         .arg(m_qsoLog->count())
-        .arg(m_knownQsos.size() + m_qrzKnown.size() + m_fileKnown.size() + m_pastKnown.size());
+        .arg(m_knownQsos.size() + m_qrzKnown.size() + m_fileKnown.size() + m_pastKnown.size() + m_lotwKnown.size());
 }
 
 QString MobileEngine::digiHighlight(const QString& call, bool cq, bool toMe, const QString& band, const QString& modeKey)
@@ -641,10 +652,12 @@ QString MobileEngine::digiHighlight(const QString& call, bool cq, bool toMe, con
         if (!m_wkZoneBand.contains(zone + QLatin1Char('|') + b)) {
             return QStringLiteral("cqzoneBand");
         }
-        if (!m_wkDxcc.contains(e->primaryPrefix)) {
+        // Roadmap 5: New DXCC can mean not confirmed (LoTW or a card).
+        const bool cfm = newDxccConfirmed();
+        if (!(cfm ? m_cfmDxcc : m_wkDxcc).contains(e->primaryPrefix)) {
             return QStringLiteral("dxcc");
         }
-        if (!m_wkDxccBand.contains(e->primaryPrefix + QLatin1Char('|') + b)) {
+        if (!(cfm ? m_cfmDxccBand : m_wkDxccBand).contains(e->primaryPrefix + QLatin1Char('|') + b)) {
             return QStringLiteral("dxccBand");
         }
     }
@@ -692,10 +705,11 @@ int MobileEngine::digiNewDxcc(const QString& call, bool cq, const QString& band)
     if (!e) {
         return 0;
     }
-    if (!m_wkDxcc.contains(e->primaryPrefix)) {
+    const bool cfm = newDxccConfirmed();   // roadmap 5
+    if (!(cfm ? m_cfmDxcc : m_wkDxcc).contains(e->primaryPrefix)) {
         return 2;
     }
-    return m_wkDxccBand.contains(e->primaryPrefix + QLatin1Char('|') + band.toLower()) ? 0 : 1;
+    return (cfm ? m_cfmDxccBand : m_wkDxccBand).contains(e->primaryPrefix + QLatin1Char('|') + band.toLower()) ? 0 : 1;
 }
 
 void MobileEngine::setDigiFilter(const QString& filter)

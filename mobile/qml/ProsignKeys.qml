@@ -26,6 +26,12 @@ RowLayout {
             Accessible.description: keys.live ? qsTr("sends it now") : qsTr("puts %1 in the text").arg(modelData.ch)
             focusPolicy: Qt.NoFocus
             Layout.preferredHeight: Theme.touchTarget
+            // Roadmap 309 (Ian VK1HF, iPad 13" upright, the pinned panel): at
+            // most as wide as the name, narrower when the row has less room,
+            // so five keys never push their panel wider than its column.
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            Layout.maximumWidth: implicitWidth
             onClicked: {
                 if (keys.live) {
                     Engine.sendCwxChar(modelData.ch)

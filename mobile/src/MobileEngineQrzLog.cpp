@@ -338,6 +338,14 @@ void MobileEngine::qrzLogFetch(bool full)
     if (m_qrzReading) {
         return;
     }
+    // Roadmap 5: as the Wavelog read, the whole logbook once a day when New
+    // DXCC means not confirmed (its LOTW_QSL_RCVD marks change later).
+    if (!full && newDxccConfirmed()
+        && AppSettings::instance().value(QStringLiteral("MobileQrzLogFullDay")).toString() != QDate::currentDate().toString(Qt::ISODate)) {
+        full = true;
+        AppSettings::instance().setValue(QStringLiteral("MobileQrzLogFullDay"), QDate::currentDate().toString(Qt::ISODate));
+        qCInfo(lcMobile) << "QRZ.com logbook: the whole logbook read today, for its confirmations";
+    }
     if (m_qrzLogKey.isEmpty()) {
         m_qrzReadStatusKind = QStringLiteral("failed");
         m_qrzReadStatus = tr("Save the logbook's API key first.");

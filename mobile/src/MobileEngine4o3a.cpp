@@ -74,6 +74,17 @@ bool settingOn(const QString& key)
 
 void MobileEngine::setup4o3a()
 {
+    // The amplifier's and tuner's readings (the radio relays them with every
+    // meter packet) reach QML at most every 40 ms, as the TX meters (roadmap
+    // 310): each pgxlChanged / tgxlChanged rebuilt their maps for every
+    // binding reading them. State changes still go at once.
+    for (QTimer* t : {&m_pgxlNotifyTimer, &m_tgxlNotifyTimer}) {
+        t->setSingleShot(true);
+        t->setInterval(40);
+        t->setTimerType(Qt::PreciseTimer);
+    }
+    connect(&m_pgxlNotifyTimer, &QTimer::timeout, this, &MobileEngine::pgxlChanged);
+    connect(&m_tgxlNotifyTimer, &QTimer::timeout, this, &MobileEngine::tgxlChanged);
     RadioModel& rm = m_session.radioModel();
     m_pgxlConn = new PgxlConnection(this);
     m_tgxlConn = new TgxlConnection(this);
@@ -294,7 +305,7 @@ void MobileEngine::setup4o3a()
     connect(&rm.amplifier(), &AmpModel::directMetersChanged, this, [this](float watts, float swr) {
         m_pgxlDirectFwd = watts;
         m_pgxlDirectSwr = swr;
-        emit pgxlChanged();
+        notePgxlReading();
     });
     // The radio's relay of the amplifier's meters (over SmartLink too).
     connect(&rm.meterModel(), &MeterModel::ampMetersChanged, this,
@@ -305,15 +316,15 @@ void MobileEngine::setup4o3a()
             m_pgxlRelayAt = QDateTime::currentMSecsSinceEpoch();
         }
         m_pgxlDrive = driveValid ? drive : -1.0;
-        emit pgxlChanged();
+        notePgxlReading();
     });
     connect(&rm.meterModel(), &MeterModel::ampVitalsChanged, this,
             [this](float id, bool idValid, bool idUpdated, float temp, bool tempValid, bool tempUpdated) {
         if (idValid && idUpdated) m_pgxlId = id;
         if (tempValid && tempUpdated) m_pgxlTemp = temp;
-        emit pgxlChanged();
+        notePgxlReading();
     });
-    connect(&rm.meterModel(), &MeterModel::tgxlMetersChanged, this, [this](float, float) { emit tgxlChanged(); });
+    connect(&rm.meterModel(), &MeterModel::tgxlMetersChanged, this, [this](float, float) { noteTgxlReading(); });
     for (auto sig : {&AmpModel::presenceChanged}) {
         connect(&rm.amplifier(), sig, this, [this](bool) { connect4o3a(); emit pgxlChanged(); emit meterSelectionChanged(); });
     }
@@ -322,13 +333,13 @@ void MobileEngine::setup4o3a()
     connect(&rm.amplifier(), &AmpModel::alertChanged, this, [this](const QString&) { emit pgxlChanged(); });
     connect(&rm.amplifier(), &AmpModel::portsChanged, this, &MobileEngine::pgxlChanged);
     connect(&rm.amplifier(), &AmpModel::meffaChanged, this, [this](const QString&) { emit pgxlChanged(); });
-    connect(&rm.amplifier(), &AmpModel::telemetryUpdated, this, [this](const QMap<QString, QString>&) { emit pgxlChanged(); });
+    connect(&rm.amplifier(), &AmpModel::telemetryUpdated, this, [this](const QMap<QString, QString>&) { notePgxlReading(); });
     connect(&rm.tunerModel(), &TunerModel::presenceChanged, this, [this](bool) { connect4o3a(); emit tgxlChanged(); emit meterSelectionChanged(); });
     connect(&rm.tunerModel(), &TunerModel::stateChanged, this, [this] {
         if (!m_tgxlConn->isConnected()) connect4o3a();
         emit tgxlChanged();
     });
-    connect(&rm.tunerModel(), &TunerModel::metersChanged, this, [this](float, float, float) { emit tgxlChanged(); });
+    connect(&rm.tunerModel(), &TunerModel::metersChanged, this, [this](float, float, float) { noteTgxlReading(); });
     connect(&rm.tunerModel(), &TunerModel::alertChanged, this, [this](const QString&) { emit tgxlChanged(); });
     connect(&rm.transmitModel(), &TransmitModel::apdStateChanged, this, &MobileEngine::apdChanged);
     connect(&rm.transmitModel(), &TransmitModel::apdSamplerChanged, this, [this](const QString&) { emit apdChanged(); });
@@ -378,6 +389,20 @@ void MobileEngine::setup4o3a()
 
 // The direct links follow the devices the radio reports (or the addresses
 // set in Radio Setup), as the desktop's presence wiring.
+void MobileEngine::notePgxlReading()
+{
+    if (!m_pgxlNotifyTimer.isActive()) {
+        m_pgxlNotifyTimer.start();
+    }
+}
+
+void MobileEngine::noteTgxlReading()
+{
+    if (!m_tgxlNotifyTimer.isActive()) {
+        m_tgxlNotifyTimer.start();
+    }
+}
+
 void MobileEngine::connect4o3a()
 {
     if (!m_pgxlConn) return;

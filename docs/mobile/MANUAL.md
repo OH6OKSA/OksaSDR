@@ -896,9 +896,12 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   slice the active one, a tap on the red tag opens the power slider, a hold
   the menu (*Make TX slice*, *Close slice*). With three or more slices the
   chips have a row of their own.
-- **The mode** at the top right and **the frequency** large; a tap on the
-  mode opens the mode chooser and a tap on the frequency frequency entry,
-  as on the main screen.
+- **The mode** at the top right and **the frequency** large at the left,
+  the **tuning lock** at its right (since build 239; the user's idea): a
+  tap locks the frequency (the lock closes, in amber) and another opens
+  it; it flashes when a tune is refused. A tap on the mode opens the mode
+  chooser and a tap on the frequency frequency entry, as on the main
+  screen.
 - **Log** beside the mode (asked by Michael Walker) logs a contact in big
   type: the call in a large field (its name and QTH under it once
   looked up), the two reports with big **−** / **+** (59 or 599 by mode,
@@ -925,8 +928,11 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   dimmed.
 - **With the knob** (since build 236; Peter W2JV, in the car: "tuning in
   the blind"): the two meters, then the **spectrum over the waterfall**
-  with the VFO a line in the middle (the band moves under it as you
-  turn), then the knob with **▼** and **▲** beside it for the step (the
+  with the slice's passband in the middle, as the main display centres
+  it, the VFO a line at its edge (the band moves under it as you turn;
+  near the edge of the radio's view the view follows; since build 239,
+  in 236 and 237 the VFO line was in the middle and an upper sideband's
+  passband beside it), then the knob with **▼** and **▲** beside it for the step (the
   step itself in the knob's middle), and **Log** beside PTT. The knob,
   ▼ ▲, Log and PTT are the same size on every phone (on a tablet 1.5
   times); the room a larger screen has goes to the spectrum and the
@@ -1662,6 +1668,10 @@ the value types it); SPLIT again (or XIT off there) ends it.
   and **MEM** turns its memories on and off. The radio keeps its ATU
   memories per antenna port and frequency, so with several antennas behind
   one port (a switch) leave MEM off and press ATU after a band change.
+  A radio without an ATU of its own (a FLEX-6300 without the ATU board,
+  an external tuner in its place) shows TUNE only, as SmartSDR greys ATU
+  and MEM there: the radio says so itself (since build 239; MEM restarted
+  such a radio, thanks Seb Gravit VA2UAS).
 - **Macros** — the button beside Controls in a phone's PTT row (beside
   PTT on a tablet, before the controls button at the end of a phone's
   landscape row) opens the macros of the mode you are in over the
@@ -1712,8 +1722,8 @@ drawer does not lie over the PTT block.
 When transmit is not possible (no TX slice, a refusal), the reason shows
 above PTT and under the controls; with the radio's own microphone input in
 use the same line says so, as PTT then keys the radio and sends nothing
-from this device; on a phone the power and SWR show beside PTT while you
-transmit.
+from this device. While you transmit, the meters show their transmit
+choices (Power and SWR, for example: tap a meter to choose).
 
 Safety: transmit goes through AetherSDR's TX controller. The transmitter
 unkeys on release, on disconnect, when the app leaves the screen (but the
@@ -2233,8 +2243,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   the logbook refuses shows the logbook's own reason with the setting to
   look at (*"station id does not belong to the API key owner." (check the
   Station ID)*; thanks Ranjith Unnikrishnan). QSOs that cannot be sent (offline, server
-  away) wait on the device and go with the next QSO or start; the line
-  under the fields says how many wait. Clear the address to stop.
+  away, a VPN name such as Tailscale's not found while the VPN is off)
+  wait on the device; the line under the fields says how many wait. Since
+  build 239 they go by themselves: every 5 minutes and a few seconds after
+  the network changes (a VPN or Wi-Fi coming up), as well as with the next
+  QSO or start, and **Send now** beside that line sends them at once (the
+  same for the QRZ.com logbook and Logger32; thanks Ranjith VU2OY). Clear
+  the address to stop.
   **Worked before from the logbook** (Wavelog 1.8 or newer; *On*) reads
   your Wavelog logbook back: every station location's QSOs, all of them
   the first time (about 20 000 QSOs take half a minute), then at each
@@ -2258,6 +2273,22 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   only the new ones, and **Read now** at once; they count as Wavelog's do,
   each contact once with this app's log and Wavelog's. **Remove** forgets
   the key, the queue and the QSOs read back.
+  **LoTW confirmations** (since build 239; asked by Ranjith VU2OY,
+  GitHub #23): which QSOs are confirmed (by LoTW, or a QSL card), so
+  **New DXCC** can mean a DXCC you have not *confirmed* yet, the way DXCC
+  counts, rather than one not worked. They come from two places: the
+  logbooks read above (Wavelog keeps the QSOs LoTW confirmed; QRZ.com
+  likewise), with nothing more to set, and LoTW itself: type your LoTW
+  **user name** (your call) and **password** and *Save*; the app reads
+  LoTW's list of your confirmed QSOs (ARRL's own report, the first time
+  all of them, then those confirmed since), once a day and on **Read
+  now**. The line beside Read now says how many QSOs LoTW has confirmed
+  and how many DXCC count as confirmed. **Remove** forgets the account and
+  the confirmations read. **New DXCC**: *Not worked* (as before) or *Not
+  confirmed*: the FTx tab's New DXCC filter, the highlight colours and
+  New DXCC then mean a DXCC (overall, or on the band) not confirmed yet.
+  With Not confirmed the Wavelog and QRZ.com logbooks are read whole once
+  a day, so a confirmation of an older QSO arrives too.
   **Shared ADIF file** (both ways, for a logging program without a cloud
   connection: Log4OM, N1MM, DXKeeper, MacLoggerDX…): put an ADIF file in
   iCloud Drive, Google Drive, OneDrive, Dropbox or Nextcloud (export one
@@ -2411,7 +2442,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   contact with one goes into the log with SIG POTA, the park itself is not
   in the message), **New** (a new continent, CQ zone or DXCC, overall or on
   this band), **New DXCC** (a DXCC not yet in the log, overall or on
-  this band) or **New call** (a call not yet in the log, or not on this
+  this band; or not yet *confirmed*, with Setup › Logging › New DXCC
+  *Not confirmed*, since build 239) or **New call** (a call not yet in the log, or not on this
   band); your call, your own transmissions and the station you are
   working always show. The line above the list says how many of the last
   decodes the filter shows.
@@ -3411,19 +3443,6 @@ tab holds.
     parks (imported …)*); **Forget** drops what was read from pota.app.
     It stays on this device. (The file of the parks you *activated* has
     the same look and is refused: those parks were not hunted.)
-    **Park numbers for Wavelog** (since build 237): the CSV lists parks
-    only, so for the park numbers on your QSOs pota.app's *My Hunter Log*
-    is needed, which lists each park QSO (taken from the activators'
-    uploads) but has no download. Open it in the browser, select its table
-    from the first row to the last, *Copy*, then **Paste Hunter Log**
-    (each page of it once; a row already read is not added twice; its
-    parks count as hunted too). **Share ADIF** then makes a file of the
-    pasted rows (the call, date and time, band, mode and park): in
-    Wavelog's *ADIF Import › POTA* it adds each park to the QSO it matches
-    there (the call or call/P, within 15 minutes, the band and mode), so
-    your logbook gets the park numbers the activators gave; it adds no
-    QSOs. pota.app's *My Log Uploads* is for activators' own logs: a
-    hunter uploads nothing there.
 
     ![Setup › Spots › Park spots](manual/park-spots.jpg)
 

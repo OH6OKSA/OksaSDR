@@ -239,6 +239,15 @@ your device, except as part of the normal connection to your radio.
   reads only the file you choose, on that tap, and keeps its park
   references (nothing else of it) in its own storage, to know the parks
   you have hunted; **Forget** deletes them.
+  LoTW confirmations (since build 238), when you save your LoTW user name
+  and password under Setup › Logging: the user name is kept in the app's
+  settings and the password in the platform's secure store (the iOS
+  Keychain, Android's Keystore, the desktop's Secret Service), and both
+  go only to ARRL's LoTW (lotw.arrl.org) over HTTPS, in its report query,
+  once a day and when you tap Read now. LoTW's answer (your confirmed
+  QSOs: call, band, mode, date and time) is kept in the app's own storage,
+  to know which DXCC are confirmed; **Remove** deletes the account and
+  the confirmations.
 - The in-app diagnostic log (what the app did: connections, commands sent
   to the radio, errors) is also written to a file in the app's own
   storage as it runs, so that after a crash the next start can show the

@@ -39,7 +39,7 @@ Dialog {
             EnterKey.type: Qt.platform.os === "android" ? Qt.EnterKeyReturn : Qt.EnterKeyDefault
             onAccepted: save.clicked()
         }
-        ProsignKeys { target: memoryField }
+        ProsignKeys { target: memoryField; Layout.fillWidth: true }
         RowLayout {
             Layout.fillWidth: true
             AppButton { text: qsTr("Cancel"); Layout.fillWidth: true; onClicked: memoryEditor.close() }

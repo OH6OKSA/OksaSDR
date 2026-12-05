@@ -58,7 +58,10 @@ Item {
     }
     // A PGXL in OPERATE: the radio's power meter shows its output on the
     // desktop's 2 kW scale (in STANDBY the exciter's own, as before).
-    readonly property bool pgxlOperating: !!Engine.pgxl.present && !!Engine.pgxl.operate && !!Engine.pgxl.metersLive
+    // Read only by a Power meter: every other meter would follow each PGXL
+    // reading too (roadmap 310).
+    readonly property bool pgxlOperating: kind === "Power" && !!Engine.pgxl.present && !!Engine.pgxl.operate
+                                          && !!Engine.pgxl.metersLive
 
     // value, min, max, text, alarm level and whether the reading is live
     readonly property var reading: {
@@ -276,9 +279,22 @@ Item {
     // The S unit too, as the face shows it: valueText is the dBm alone, so
     // "S meter: -73 dBm" was said under an S9.
     Accessible.name: qsTr("%1 meter: %2").arg(meter.kind === "S" ? qsTr("S") : MeterMarks.meterName(meter.kind, false))
-                     .arg(!meter.reading.live ? qsTr("no reading")
-                          : meter.kind === "S" ? meter.reading.text.trim().split(/\s+/).join(" ")
-                          : (meter.analog ? gauge.valueText : bars.valueText))
+                     .arg(meter.a11yReading)
+    // The reading as the screen reader says it, refreshed once a second
+    // while the meter shows: bound to the reading itself, the name was made
+    // again with every meter packet (four meters, some 250 times a second,
+    // the GUI thread's largest QML cost on 2026-12-05) for a text read only
+    // when the meter has the screen reader's focus.
+    property string a11yReading: ""
+    Timer {
+        interval: 1000
+        repeat: true
+        triggeredOnStart: true
+        running: meter.visible
+        onTriggered: meter.a11yReading = !meter.reading.live ? qsTr("no reading")
+                                         : meter.kind === "S" ? meter.reading.text.trim().split(/\s+/).join(" ")
+                                         : (meter.analog ? gauge.valueText : bars.valueText)
+    }
     Accessible.description: qsTr("Choose what the meter shows")
     Accessible.onPressAction: chooser.open()
 

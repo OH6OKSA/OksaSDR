@@ -40,9 +40,29 @@ Item {
     readonly property var marks: MeterMarks.marks(kind, min, max, red)
     readonly property real redFrom: MeterMarks.redFrom(kind, red)
 
-    // Eased as the analog needle, so jitter reads like a movement.
-    property real shown: live ? Math.max(min, Math.min(max, value)) : min
-    Behavior on shown { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
+    // The reading the face shows, eased toward each new value as it comes
+    // (roadmap 311, the user 2026-12-05: "Tee tasoitus"): half the way at
+    // each reading, so jitter still reads as a movement, but nothing in
+    // between. The 120 ms animation it replaces drew every screen refresh
+    // while a needle moved (~70 frames a second while only receiving,
+    // against ~30 the data itself needs). A reading that then stays put
+    // is reached 150 ms later; a hidden face or no reading jumps at once.
+    readonly property real target: live ? Math.max(min, Math.min(max, value)) : min
+    property real shown: target
+    onTargetChanged: {
+        if (!gauge.visible || !live) {
+            settle.stop()
+            shown = target
+            return
+        }
+        shown += 0.5 * (target - shown)
+        settle.restart()
+    }
+    Timer {
+        id: settle
+        interval: 150
+        onTriggered: gauge.shown = gauge.target
+    }
 
     // The track, its red zone and the scale: painted when the size or the
     // meter changes, not on every reading (the fill and the peak marker
@@ -173,7 +193,8 @@ Item {
     // on it opens the amplifier's modes (roadmap 202).
     AmpStateChip {
         id: ampChip
-        visible: gauge.kind.indexOf("Amp ") === 0 && mode !== ""
+        active: gauge.visible && gauge.kind.indexOf("Amp ") === 0
+        visible: active && mode !== ""
         x: 0
         y: (gauge.headerHeight - height) / 2
         name: gauge.shortName
@@ -184,7 +205,8 @@ Item {
     // A Tuner reading's name filled with the tuner's state (roadmap 284).
     TunerStateChip {
         id: tunerChip
-        visible: gauge.kind.indexOf("Tuner ") === 0 && mode !== ""
+        active: gauge.visible && gauge.kind.indexOf("Tuner ") === 0
+        visible: active && mode !== ""
         x: 0
         y: (gauge.headerHeight - height) / 2
         name: gauge.shortName

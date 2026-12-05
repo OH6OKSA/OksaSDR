@@ -511,6 +511,13 @@ QsoEntry QsoLog::entryOf(const QVariantMap& r)
     e.date = r.value(QStringLiteral("QSO_DATE")).toString().trimmed().left(8).toUInt();
     e.time = r.value(QStringLiteral("TIME_ON")).toString().trimmed().left(4).toUShort();
     e.cqz = quint8(std::clamp(r.value(QStringLiteral("CQZ")).toInt(), 0, 255));
+    {
+        const auto yes = [&r](const char* field) {
+            const QString v = r.value(QLatin1String(field)).toString().trimmed().toUpper();
+            return v == QLatin1String("Y") || v == QLatin1String("V");
+        };
+        e.confirmed = yes("LOTW_QSL_RCVD") || yes("QSL_RCVD") || r.value(QStringLiteral("CFM")).toString() == QLatin1String("1");
+    }
     // The other station's parks (roadmap 274): ADIF's SIG POTA / WWFF with
     // SIG_INFO, POTA_REF (a list, each maybe "US-1234@US-CA"), WWFF_REF, and
     // the read-back file's own column (PARKS).
@@ -689,7 +696,8 @@ QString lineOf(const QsoEntry& e)
 {
     return e.call + QLatin1Char('\t') + e.band + QLatin1Char('\t') + e.mode + QLatin1Char('\t') + e.submode
            + QLatin1Char('\t') + QString::number(e.date) + QLatin1Char('\t') + QString::number(e.time)
-           + QLatin1Char('\t') + QString::number(e.cqz) + QLatin1Char('\t') + e.parks + QLatin1Char('\n');
+           + QLatin1Char('\t') + QString::number(e.cqz) + QLatin1Char('\t') + e.parks
+           + QLatin1Char('\t') + (e.confirmed ? QLatin1Char('1') : QLatin1Char('0')) + QLatin1Char('\n');
 }
 
 bool writeLines(const QString& path, const QList<QsoEntry>& entries, QIODevice::OpenMode mode)
@@ -729,6 +737,11 @@ QString qrzPath()
     return QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("qrzlog-known.tsv"));
 }
 
+QString lotwPath()
+{
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("lotw-confirmed.tsv"));
+}
+
 QString sharedPath()
 {
     return QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("sharedfile-known.tsv"));
@@ -760,7 +773,9 @@ QList<QsoEntry> read(const QString& path)
                       {QStringLiteral("TIME_ON"), QStringLiteral("%1").arg(f.at(5).toInt(), 4, 10, QLatin1Char('0'))},
                       {QStringLiteral("CQZ"), QString::fromUtf8(f.at(6))},
                       // The parks since roadmap 274 (an older file has 7 columns).
-                      {QStringLiteral("PARKS"), f.size() > 7 ? QString::fromUtf8(f.at(7)).trimmed() : QString()}};
+                      {QStringLiteral("PARKS"), f.size() > 7 ? QString::fromUtf8(f.at(7)).trimmed() : QString()},
+                      // Confirmed (LoTW / QSL) since roadmap 5 (older: 8 columns).
+                      {QStringLiteral("CFM"), f.size() > 8 ? QString::fromUtf8(f.at(8)).trimmed() : QString()}};
         entries.append(QsoLog::entryOf(r));
     }
     return entries;

@@ -484,60 +484,6 @@ QList<QStringList> parseCsv(QString text)
     return rows;
 }
 
-// pota.app's My Hunter Log as a browser copies its table: per row the date
-// and time, the call worked, the operator, the hunter's call, the band
-// ("15M"), the mode ("DATA (FT8)"), the location ("GB-ENG"), the park with
-// its name ("GB-5960 Emer Bog …") and "Hunter", in cells parted by tabs and
-// line breaks that differ by browser. A row of an n-fer per park. Rows:
-// date, time, call, band, mode, park.
-QList<QStringList> parseHunterLog(const QString& text)
-{
-    static const QRegularExpression rowStart(QStringLiteral("(\\d{4}-\\d{2}-\\d{2})[ \\t]+(\\d{1,2}:\\d{2})"));
-    static const QRegularExpression cellSplit(QStringLiteral("[\\t\\r\\n]+"));
-    static const QRegularExpression bandRe(QStringLiteral("^\\d+(\\.\\d+)?(C?M)$"), QRegularExpression::CaseInsensitiveOption);
-    static const QRegularExpression parkRe(QStringLiteral("^([A-Z0-9]{1,4}(FF)?-\\d{4,5})\\b"));
-    QList<QStringList> rows;
-    QList<QRegularExpressionMatch> starts;
-    auto it = rowStart.globalMatch(text);
-    while (it.hasNext()) {
-        starts.append(it.next());
-    }
-    for (int i = 0; i < starts.size(); ++i) {
-        const qsizetype from = starts.at(i).capturedEnd();
-        const qsizetype to = i + 1 < starts.size() ? starts.at(i + 1).capturedStart() : text.size();
-        QStringList cells;
-        for (const QString& cell : text.mid(from, to - from).split(cellSplit, Qt::SkipEmptyParts)) {
-            const QString c = cell.trimmed();
-            if (!c.isEmpty()) {
-                cells.append(c);
-            }
-        }
-        int band = -1;
-        for (int c = 0; c < cells.size(); ++c) {
-            if (bandRe.match(cells.at(c)).hasMatch()) {
-                band = c;
-                break;
-            }
-        }
-        if (band < 1) {
-            continue;
-        }
-        QString park;
-        for (int c = band + 1; c < cells.size() && park.isEmpty(); ++c) {
-            const QRegularExpressionMatch m = parkRe.match(cells.at(c).toUpper());
-            if (m.hasMatch()) {
-                park = m.captured(1);
-            }
-        }
-        if (park.isEmpty()) {
-            continue;
-        }
-        const QString mode = band + 1 < cells.size() ? cells.at(band + 1) : QString();
-        rows.append({starts.at(i).captured(1), starts.at(i).captured(2), cells.first().toUpper(),
-                     cells.at(band).toLower(), mode, park});
-    }
-    return rows;
-}
 } // namespace
 
 void MobileEngine::loadHunterLog()
@@ -637,62 +583,6 @@ QString MobileEngine::importHuntedParks(const QUrl& url)
     return tr("Read %1 parks (%2 new). Import again after the next download from pota.app.").arg(parks.size()).arg(added);
 }
 
-QString MobileEngine::pasteHunterLog(const QString& given)
-{
-    const QString text = given.isEmpty() && QGuiApplication::clipboard() ? QGuiApplication::clipboard()->text() : given;
-    const QList<QStringList> rows = parseHunterLog(text);
-    qCInfo(lcMobile) << "parks: Hunter Log pasted," << text.size() << "characters," << rows.size() << "rows";
-    if (rows.isEmpty()) {
-        return tr("Nothing read: copy the table on pota.app's My Hunter Log first (select it all, Copy), then tap Paste here.");
-    }
-    // The rows kept so far and the new ones, each once.
-    QSet<QString> lines;
-    QStringList ordered;
-    QFile old(hunterLogPath());
-    if (old.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        for (const QString& line : QString::fromUtf8(old.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
-            if (!lines.contains(line)) {
-                lines.insert(line);
-                ordered.append(line);
-            }
-        }
-        old.close();
-    }
-    const QSet<QString> parksBefore = m_hunterLogParks;
-    int added = 0;
-    QSet<QString> pastedParks;
-    for (const QStringList& r : rows) {
-        pastedParks.insert(r.at(5));
-        const QString line = r.join(QLatin1Char('\t'));
-        if (!lines.contains(line)) {
-            lines.insert(line);
-            ordered.append(line);
-            ++added;
-        }
-    }
-    QDir().mkpath(QFileInfo(hunterLogPath()).absolutePath());
-    QFile file(hunterLogPath());
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)
-        || file.write((ordered.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8()) < 0) {
-        return tr("Read %1 rows, but they could not be saved on this device.").arg(rows.size());
-    }
-    file.close();
-    AppSettings::instance().setValue(QStringLiteral("MobileHunterLogPasted"),
-                                     QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyy-MM-dd")));
-    AppSettings::instance().save();
-    loadHunterLog();
-    int newParks = 0;
-    for (const QString& p : pastedParks) {
-        newParks += parksBefore.contains(p) ? 0 : 1;
-    }
-    qCInfo(lcMobile) << "parks: Hunter Log" << rows.size() << "rows," << added << "new," << pastedParks.size()
-                     << "parks," << newParks << "not known before; kept" << m_hunterLogRows << "rows";
-    emit huntedParksChanged();
-    emit spotsChanged();
-    return tr("Read %1 QSOs in %2 parks (%3 rows new). Paste again for another page of the Hunter Log.")
-        .arg(rows.size()).arg(pastedParks.size()).arg(added);
-}
-
 void MobileEngine::forgetHunterLog()
 {
     QFile::remove(hunterLogPath());
@@ -739,60 +629,6 @@ QString MobileEngine::huntedParksStatus() const
     }
     line += QLatin1Char(' ') + tr("Your log and logbooks: %1 parks.").arg(m_wkLogParks);
     return line;
-}
-
-bool MobileEngine::shareHunterLogAdif()
-{
-    QFile file(hunterLogPath());
-    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        setLastError(tr("Paste pota.app's Hunter Log first."));
-        return false;
-    }
-    // pota.app's mode ("DATA (FT8)", "PHONE (SSB)", "CW") as ADIF's: the
-    // word in the brackets where there is one. FT4 is "DATA (MFSK)" there,
-    // ADIF's MFSK (submode FT4), which is what Wavelog's match reads.
-    const auto adifMode = [](const QString& m) {
-        const qsizetype open = m.indexOf(QLatin1Char('('));
-        const qsizetype close = m.indexOf(QLatin1Char(')'), open + 1);
-        return (open >= 0 && close > open ? m.mid(open + 1, close - open - 1) : m).trimmed().toUpper();
-    };
-    QString text = QStringLiteral("OksaSDR: pota.app's Hunter Log, for Wavelog's ADIF Import > POTA\n"
-                                  "<ADIF_VER:5>3.1.4 <PROGRAMID:7>OksaSDR <EOH>\n");
-    int rows = 0;
-    for (const QString& line : QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
-        const QStringList f = line.split(QLatin1Char('\t'));
-        if (f.size() < 6) {
-            continue;
-        }
-        const QString date = QString(f.at(0)).remove(QLatin1Char('-'));
-        const QString time = QString(f.at(1)).remove(QLatin1Char(':')).rightJustified(4, QLatin1Char('0'));
-        text += QsoLog::adifRecord({{QStringLiteral("CALL"), f.at(2)},
-                                    {QStringLiteral("QSO_DATE"), date},
-                                    {QStringLiteral("TIME_ON"), time},
-                                    {QStringLiteral("BAND"), f.at(3)},
-                                    {QStringLiteral("MODE"), adifMode(f.at(4))},
-                                    {QStringLiteral("POTA_REF"), f.at(5)},
-                                    {QStringLiteral("SIG"), QStringLiteral("POTA")},
-                                    {QStringLiteral("SIG_INFO"), f.at(5)}})
-                + QLatin1Char('\n');
-        ++rows;
-    }
-    if (rows == 0) {
-        setLastError(tr("Paste pota.app's Hunter Log first."));
-        return false;
-    }
-    const QString dir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("share"));
-    QDir().mkpath(dir);
-    const QString path = QDir(dir).filePath(QStringLiteral("OksaSDR-pota-hunter-%1.adi")
-                                                .arg(QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd"))));
-    QFile out(path);
-    if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text) || out.write(text.toUtf8()) < 0) {
-        setLastError(tr("The file could not be prepared for sharing."));
-        return false;
-    }
-    out.close();
-    qCInfo(lcMobile) << "parks: Hunter Log shared as ADIF," << rows << "rows";
-    return shareFile(tr("POTA hunter log for Wavelog (ADIF)"), path, QStringLiteral("text/plain"));
 }
 
 }  // namespace AetherSDR::mobile

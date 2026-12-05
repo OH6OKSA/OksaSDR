@@ -60,12 +60,32 @@ Item {
                + 2 * halfAngle * Math.max(0, Math.min(1, (v - min) / (span || 1)))
     }
 
-    // Eased needle, so meter jitter reads like a real movement. Only the
-    // needle item turns with the reading: the scale canvas is painted when
-    // the size or meter changes, not on every reading (a JS repaint per
-    // meter update on the UI thread made receive audio stutter).
-    property real shown: live ? Math.max(min, Math.min(max, value)) : min
-    Behavior on shown { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
+    // Only the needle item turns with the reading: the scale canvas is
+    // painted when the size or meter changes, not on every reading (a JS
+    // repaint per meter update on the UI thread made receive audio stutter).
+    // The reading the face shows, eased toward each new value as it comes
+    // (roadmap 311, the user 2026-12-05: "Tee tasoitus"): half the way at
+    // each reading, so jitter still reads as a movement, but nothing in
+    // between. The 120 ms animation it replaces drew every screen refresh
+    // while a needle moved (~70 frames a second while only receiving,
+    // against ~30 the data itself needs). A reading that then stays put
+    // is reached 150 ms later; a hidden face or no reading jumps at once.
+    readonly property real target: live ? Math.max(min, Math.min(max, value)) : min
+    property real shown: target
+    onTargetChanged: {
+        if (!gauge.visible || !live) {
+            settle.stop()
+            shown = target
+            return
+        }
+        shown += 0.5 * (target - shown)
+        settle.restart()
+    }
+    Timer {
+        id: settle
+        interval: 150
+        onTriggered: gauge.shown = gauge.target
+    }
     onWidthChanged: face.requestPaint()
     onHeightChanged: face.requestPaint()
     onKindChanged: face.requestPaint()
@@ -262,7 +282,8 @@ Item {
     // on it opens the amplifier's modes (roadmap 202).
     AmpStateChip {
         id: ampChip
-        visible: gauge.kind.indexOf("Amp ") === 0 && mode !== ""
+        active: gauge.visible && gauge.kind.indexOf("Amp ") === 0
+        visible: active && mode !== ""
         x: 2
         y: nameText.y + (nameText.height - height) / 2
         name: gauge.shortName
@@ -273,7 +294,8 @@ Item {
     // A Tuner reading's name filled with the tuner's state (roadmap 284).
     TunerStateChip {
         id: tunerChip
-        visible: gauge.kind.indexOf("Tuner ") === 0 && mode !== ""
+        active: gauge.visible && gauge.kind.indexOf("Tuner ") === 0
+        visible: active && mode !== ""
         x: 2
         y: nameText.y + (nameText.height - height) / 2
         name: gauge.shortName

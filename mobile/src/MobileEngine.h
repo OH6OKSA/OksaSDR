@@ -333,7 +333,7 @@ class MobileEngine : public QObject {
     // radio, whose VOX keys on it (as SmartSDR's and the desktop's PC mic,
     // which stream all the time). Closed in CW, in standby (the transmit
     // lock) and while the app's own recordings use the microphone.
-    Q_PROPERTY(bool voxHoldsMicrophone READ voxHoldsMicrophone NOTIFY txMetersChanged)
+    Q_PROPERTY(bool voxHoldsMicrophone READ voxHoldsMicrophone NOTIFY txFlagsChanged)
     Q_PROPERTY(bool transmitting READ transmitting NOTIFY transmittingChanged)
     Q_PROPERTY(bool nr READ nr WRITE setNr NOTIFY dspChanged)
     Q_PROPERTY(bool nb READ nb WRITE setNb NOTIFY dspChanged)
@@ -515,6 +515,12 @@ class MobileEngine : public QObject {
     // QRZ.com Logbook both ways (MobileEngineQrzLog.cpp): hasKey, pending,
     // status, statusKind; read, reading, known, readStatus, readStatusKind.
     Q_PROPERTY(QVariantMap qrzLog READ qrzLog NOTIFY qrzLogChanged)
+    // Roadmap 5 (Ranjith VU2OY): LoTW's confirmations (user, passwordSaved,
+    // status, statusKind, count, dxcc) and whether New DXCC means not
+    // confirmed (LoTW or a QSL card, also those the logbooks read carry)
+    // rather than not worked.
+    Q_PROPERTY(QVariantMap lotw READ lotw NOTIFY lotwChanged)
+    Q_PROPERTY(bool newDxccConfirmed READ newDxccConfirmed WRITE setNewDxccConfirmed NOTIFY lotwChanged)
     // The shared ADIF file both ways (MobileEngineSharedAdif.cpp): set, name,
     // known, pending, reading, status, statusKind.
     Q_PROPERTY(QVariantMap sharedAdif READ sharedAdif NOTIFY sharedAdifChanged)
@@ -877,7 +883,7 @@ class MobileEngine : public QObject {
     // Whether the Mic level reads now: the radio meters a mic on its own
     // jacks all the time; this device's microphone is measured here, while
     // it is sent (on the air).
-    Q_PROPERTY(bool micMeterLive READ micMeterLive NOTIFY txMetersChanged)
+    Q_PROPERTY(bool micMeterLive READ micMeterLive NOTIFY txFlagsChanged)
     // This device's microphone processing before it is sent (AetherSDR's
     // client-side TX chain): gateOn, gateThreshold (dB), eqOn, lowCut (Hz,
     // 0 = off), bass, presence (dB), compOn, compThreshold, compRatio,
@@ -892,7 +898,7 @@ class MobileEngine : public QObject {
     Q_PROPERTY(int ratedPowerW READ ratedPowerW NOTIFY ratedPowerChanged)
     Q_PROPERTY(double swr READ swr NOTIFY txMetersChanged)
     Q_PROPERTY(bool swrValid READ swrValid NOTIFY txMetersChanged)
-    Q_PROPERTY(bool radioTransmitting READ radioTransmitting NOTIFY txMetersChanged)
+    Q_PROPERTY(bool radioTransmitting READ radioTransmitting NOTIFY txFlagsChanged)
     // The radio's RF power setting is a percentage, not watts: an Aurora
     // (AU-510 / AU-520, a 500 W PA) where 29 gives about 145 W.
     Q_PROPERTY(bool rfPowerIsPercent READ rfPowerIsPercent NOTIFY connectionStateChanged)
@@ -1078,18 +1084,14 @@ public:
     bool parkHunted(const QString& ref) const;
     QString activatorPark(const QString& call) const;
     QString huntedParksStatus() const;
-    // Reads pota.app's My Hunter Log as copied (the clipboard, or text
-    // given), adds its rows, and answers in a line what it read.
-    Q_INVOKABLE QString pasteHunterLog(const QString& text = QString());
-    // Roadmap 297: the pasted Hunter Log as an ADIF file for Wavelog's
-    // ADIF Import › POTA (it adds each park to the QSO it matches there,
-    // ±15 min, the band and mode), through the share sheet.
-    Q_INVOKABLE bool shareHunterLogAdif();
+    // (Roadmap 314: the Hunter Log paste of 274 / 297 and its ADIF share
+    // removed, the CSV below reads every park; a Hunter Log pasted before
+    // still counts until Forget.)
     // Roadmap 305 (Tyler K0OTC, 12,470 parks): pota.app's My Hunted Parks
     // CSV (My Stats) read whole as the parks hunted, in place of the list
     // read before; answers in a line what it read.
     Q_INVOKABLE QString importHuntedParks(const QUrl& url);
-    // Drops the pasted Hunter Log and the imported Hunted Parks.
+    // Drops the imported Hunted Parks (and a Hunter Log pasted before 314).
     Q_INVOKABLE void forgetHunterLog();
     bool bandPlanLock() const;
     void setBandPlanLock(bool on);
@@ -1710,6 +1712,10 @@ public:
     // what is new now.
     Q_INVOKABLE void setOnlineLogRead(bool on);
     Q_INVOKABLE void onlineLogRead();
+    // Roadmap 307 (Ranjith VU2OY): the QSOs waiting for Wavelog / Cloudlog,
+    // QRZ.com's logbook and Logger32 sent now (Send now); they are also
+    // tried every 5 minutes and when the network changes (a VPN coming up).
+    Q_INVOKABLE void sendWaitingQsos();
     // QRZ.com Logbook: the logbook's API key (an empty one keeps the saved
     // key) is checked, then each logged QSO goes there; clearQrzLog() stops
     // it all. Reading back as for Wavelog.
@@ -2627,6 +2633,11 @@ signals:
     void rfPowerChanged();
     void micGainChanged();
     void txMetersChanged();
+    // radioTransmitting, voxHoldsMicrophone and micMeterLive: emitted only
+    // when one of them changes (they were on txMetersChanged, which the
+    // meters fire dozens of times a second: every binding reading whether
+    // the radio transmits ran again with each meter packet).
+    void txFlagsChanged();
     void ratedPowerChanged();
     void dspChanged();
     void meterSelectionChanged();
@@ -2686,6 +2697,7 @@ signals:
     void qrzChanged();
     void onlineLogChanged();
     void qrzLogChanged();
+    void lotwChanged();
     void sharedAdifChanged();
     void logger32Changed();
     void loggerUdpChanged();
@@ -3101,6 +3113,23 @@ private:
     QString m_qrzLogStatus;
     QString m_qrzLogStatusKind;
     QList<QsoEntry> m_qrzKnown;
+    // Roadmap 5: LoTW's confirmed QSOs, and the confirmed DXCC sets.
+    QList<QsoEntry> m_lotwKnown;
+    QSet<QString> m_cfmDxcc, m_cfmDxccBand;
+    QNetworkAccessManager* m_lotwNet{nullptr};
+    bool m_lotwReading{false};
+    QString m_lotwStatus;
+    QString m_lotwStatusKind;
+    void setupLotw();
+    void lotwFetch(bool full);
+public:
+    QVariantMap lotw() const;
+    bool newDxccConfirmed() const;
+    void setNewDxccConfirmed(bool on);
+    Q_INVOKABLE void setLotw(const QString& user, const QString& password);
+    Q_INVOKABLE void clearLotw();
+    Q_INVOKABLE void lotwReadNow();
+private:
     bool m_qrzReading{false};
     bool m_qrzReadThisSession{false};
     bool m_qrzFullRead{false};
@@ -3133,6 +3162,8 @@ private:
     QStringList m_logger32Pending;
     class QTcpSocket* m_logger32Socket{nullptr};  // the connection in progress
     QTimer m_logger32Retry;
+    QTimer m_waitingQsoTimer;      // roadmap 307
+    void retryWaitingQsos(const char* why);
     QString m_logger32Status;
     QString m_logger32StatusKind;
     QString loggerUdpHost() const;
@@ -3917,6 +3948,20 @@ private:
     // The radio's main fan (roadmap 213), read once a second while connected.
     void refreshMainFan();
     QTimer m_mainFanTimer;
+    // The meters' readings to QML at most every 40 ms (25 a second): the
+    // radio's meter packets arrive with up to four TX meter signals each,
+    // and each re-ran every meter binding (the GUI thread's largest QML
+    // cost, 2026-12-05). The TX flags are checked at every reading still.
+    void noteTxMeters();
+    void checkTxFlags();
+    QTimer m_txMetersTimer;
+    void notePgxlReading();
+    void noteTgxlReading();
+    QTimer m_pgxlNotifyTimer;
+    QTimer m_tgxlNotifyTimer;
+    bool m_flagRadioTx = false;
+    bool m_flagVoxMic = false;
+    bool m_flagMicLive = false;
     bool m_hasMainFan{false};
     bool m_mainFanLive{false};
     double m_mainFanRpm{0.0};

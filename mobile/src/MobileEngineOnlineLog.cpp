@@ -51,6 +51,10 @@ struct MobileEngine::KnownFetch {
 void MobileEngine::setupOnlineLog()
 {
     m_onlineLogNet = new QNetworkAccessManager(this);
+    // Roadmap 307: waiting QSOs tried every 5 minutes (only while some wait).
+    m_waitingQsoTimer.setInterval(5 * 60 * 1000);
+    connect(&m_waitingQsoTimer, &QTimer::timeout, this, [this] { retryWaitingQsos("every 5 minutes"); });
+    m_waitingQsoTimer.start();
     m_onlineLogKey = loadSecret(kKeySecret);
     const QString pending = AppSettings::instance().value(QStringLiteral("MobileOnlineLogPending")).toString();
     if (!pending.isEmpty()) {
@@ -288,6 +292,32 @@ void MobileEngine::setOnlineLog(const QString& url, const QString& key, const QS
     onlineLogCheck();
 }
 
+void MobileEngine::retryWaitingQsos(const char* why)
+{
+    const int online = int(m_onlineLogPending.size());
+    const int qrz = int(m_qrzLogPending.size());
+    const int l32 = int(m_logger32Pending.size());
+    if (online + qrz + l32 == 0) {
+        return;
+    }
+    qCInfo(lcMobile).noquote() << "logbooks: waiting QSOs tried again (" << why << "): Wavelog/Cloudlog" << online
+                               << "QRZ.com" << qrz << "Logger32" << l32;
+    if (online > 0) {
+        onlineLogFlush();
+    }
+    if (qrz > 0) {
+        qrzLogFlush();
+    }
+    if (l32 > 0) {
+        logger32Flush();
+    }
+}
+
+void MobileEngine::sendWaitingQsos()
+{
+    retryWaitingQsos("Send now");
+}
+
 void MobileEngine::onlineLogQueue(const QString& adif)
 {
     if (onlineLogBase().isEmpty() || m_onlineLogKey.isEmpty()) {
@@ -418,6 +448,15 @@ void MobileEngine::onlineLogFetch(bool full)
 {
     if (m_knownReading) {
         return;
+    }
+    // Roadmap 5: with New DXCC meaning not confirmed, the whole logbook read
+    // once a day, so a confirmation LoTW gave an older QSO since (Wavelog
+    // marks it) reaches the app too; otherwise only the new QSOs come.
+    if (!full && newDxccConfirmed()
+        && AppSettings::instance().value(QStringLiteral("MobileOnlineLogFullDay")).toString() != QDate::currentDate().toString(Qt::ISODate)) {
+        full = true;
+        AppSettings::instance().setValue(QStringLiteral("MobileOnlineLogFullDay"), QDate::currentDate().toString(Qt::ISODate));
+        qCInfo(lcMobile) << "online log: the whole logbook read today, for its confirmations";
     }
     if (onlineLogBase().isEmpty() || m_onlineLogKey.isEmpty()) {
         m_knownStatusKind = QStringLiteral("failed");

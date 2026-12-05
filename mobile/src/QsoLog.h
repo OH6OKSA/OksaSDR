@@ -32,6 +32,9 @@ struct QsoEntry {
     // The parks of the other station (roadmap 274): POTA / WWFF references,
     // comma-separated, from SIG / SIG_INFO, POTA_REF or WWFF_REF.
     QString parks;
+    // Roadmap 5 (Ranjith VU2OY): confirmed by LoTW or a QSL card
+    // (LOTW_QSL_RCVD / QSL_RCVD Y or V), the needed DXCC's own measure.
+    bool confirmed{false};
 };
 
 class QsoLog {
@@ -152,6 +155,7 @@ namespace KnownLog {
 QString defaultPath();  // Wavelog's
 QString qrzPath();      // QRZ.com Logbook's
 QString sharedPath();   // the shared ADIF file's, as last read
+QString lotwPath();     // roadmap 5: the QSOs LoTW confirmed
 // From any thread (one writer at a time).
 QList<QsoEntry> read(const QString& path);
 bool write(const QString& path, const QList<QsoEntry>& entries);  // the whole list

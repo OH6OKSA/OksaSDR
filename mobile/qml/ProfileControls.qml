@@ -24,6 +24,7 @@ ColumnLayout {
         Label { text: section.title; Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16) }
         AppComboBox {
             id: picker
+            objectName: "profilePicker_" + section.type
             Accessible.name: section.title
             // Its text field would be read again, without a name.
             Component.onCompleted: contentItem.Accessible.ignored = true
