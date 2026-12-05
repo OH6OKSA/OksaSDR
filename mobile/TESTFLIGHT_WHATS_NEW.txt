@@ -9,17 +9,15 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- Big buttons with the VFO knob: the filter's passband on the spectrum, and with 3D on, the spectrum in 3D (the main 3D view rests meanwhile).
-- Big buttons meters: Peak hold draws the amber mark on the bar, as on the main meters (thanks Tommy).
-- CW: the speed with − and + in the Macros panel, beside the memories (idea: Tyler K0OTC).
-- Parks hunted from pota.app's My Hunted Parks file: Setup › Spots › Import Hunted Parks (CSV), all of them at once (idea: Tyler K0OTC).
-- Setup › Spots › Park numbers for Wavelog: Paste Hunter Log, then Share ADIF; Wavelog's ADIF Import › POTA adds the park numbers to the QSOs it already has.
-- KPA500: Operate / Standby only when the amplifier can take them, or the popup says why (from AetherSDR).
-- Fewer false audio underruns in the diagnostics (from AetherSDR).
+- LoTW confirmations: Setup › Logging › LoTW confirmations reads your confirmed QSOs (also from Wavelog / QRZ.com), and New DXCC can mean Not confirmed: the FTx colours then show a DXCC you still need confirmed (idea: Ranjith VU2OY).
+- QSOs waiting for Wavelog, QRZ.com or Logger32 go by themselves when it can be reached again (a VPN coming up), and Send now beside the line sends them at once (idea: Ranjith VU2OY).
+- iPhone: the lists in Controls (Mic, TX and Global profile and others) open again (thanks Joe Ybarra).
+- iPad upright with the controls pinned: the CW tab fits its panel again (thanks Ian VK1HF).
+- A radio without its own ATU shows no ATU or MEM, as SmartSDR (MEM restarted a FLEX-6300; thanks Seb VA2UAS).
 
-RECENT (builds 94–236)
+RECENT (builds 94–237)
+- 237: CW speed in Macros; My Hunted Parks CSV; Big buttons knob in 3D with the filter; peak hold on Big buttons.
 - 236: Big buttons' knob with the spectrum and waterfall; ATU pre-tune; trace colour; parks not hunted.
-- 234: analog meters on phones; Big buttons' VFO knob; the radio found again after the background.
 
 PLEASE TRY
 - Receive on a few bands with zoom, Band and the 3D view.
@@ -31,11 +29,9 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: View > Tune with: VFO knob and View > 3D, then Big buttons: the spectrum in 3D with the filter.
-- New: in Big buttons tap a meter, Peak hold Slow: an amber mark stays on the bar.
-- New: in CW open Macros: the speed's − and + beside the memories.
-- New: pota.app › My Stats › download My Hunted Parks, then Setup > Spots > Import Hunted Parks (CSV).
-- New: Setup > Spots > Park numbers for Wavelog: Paste Hunter Log, Share ADIF; in Wavelog, ADIF Import > POTA.
+- New: Setup > Logging > LoTW confirmations: your LoTW user name and password, Save; then New DXCC: Not confirmed, and watch the FTx colours.
+- New: with your logbook out of reach (VPN off), log a QSO, then bring the VPN back: the waiting QSO goes by itself, or tap Send now.
+- New: Controls > Prof > Mic profile on an iPhone: the list opens.
 
 REPORTING A PROBLEM
 Right after it happens, open Log in the top row and tap Send to the developer: a mail to oh6oksa@gmail.com opens with the log attached. Add your radio model and what you were doing. Screenshots or a screen recording help a lot.
