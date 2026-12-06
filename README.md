@@ -10,6 +10,8 @@
 
 **Get it:** [iPhone, iPad, Mac: join the TestFlight group](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md) · [Android: the APK](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [Linux: the AppImage](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [User manual](docs/mobile/MANUAL.md) · [OksaSDR Users on Facebook](https://www.facebook.com/groups/1468327561855382)
 
+**Video tour:** [OksaSDR: one app for the whole FlexRadio station](https://youtu.be/RqsEaMzjZ30), 26 minutes from installing the app to the last menu, with English subtitles.
+
 OksaSDR runs the AetherSDR engine (`libaethercore`) on the device itself and
 talks to the radio directly: at home on the same network, or from anywhere
 over SmartLink or your own VPN. A phone in the hand, a tablet on the desk or

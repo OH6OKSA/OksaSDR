@@ -1,5 +1,7 @@
 **OksaSDR for Android and Linux — beta 136.** One app runs the whole station: the radio, FT8 / FT4, CW, RTTY, PSK, RADE, a voice keyer, the log, the spots, the amplifier and the tuner, with no WSJT-X, logging program or cluster client beside it. The same app as on the iPhone, iPad and Mac (TestFlight build 242), from the same code, built on the [AetherSDR](https://github.com/aethersdr/AetherSDR) engine.
 
+📺 **New: a video tour of the whole app** (26 minutes, English subtitles): [youtu.be/RqsEaMzjZ30](https://youtu.be/RqsEaMzjZ30)
+
 ## Download
 
 | For | File | To start |
