@@ -1,0 +1,10 @@
+# With this file in the tree, a push builds as a preview: TestFlight's
+# internal group only (What to Test set, no external group, no beta review)
+# and the Android APK as the run artifact only. Removed when the user
+# releases the build to the testers (mobile-release.yml).
+
+Build 242 / Android and Linux beta 136 (the user 2026-12-06: the day's last
+build, released with the weekly summary). Pushed with this marker so that
+every platform's build is seen green before anything goes to the testers;
+then Mobile release hands the same builds out: 8 (contest serial numbers),
+332 (All contacts… and Send again), 330, 328, 329, 331 (Linux Ulanzi Dial).
