@@ -1435,9 +1435,10 @@ side), so the row never grows when a slice opens.
   the spots the radio holds, from this app's DX cluster connection, its
   POTA and WWFF park spots and any other program on the radio. Tap one to
   tune to it (the mode follows the spot, as on the desktop, and the view
-  centres on the filter); an FT8 or FT4 spot's tap also calls the station,
-  and a CW, RTTY or PSK spot's tap answers it (below, under *Spot
-  alerts*). Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
+  centres on the filter); with Setup › Spots › *A tap on a spot* on
+  *Answer* (the default) an FT8 or FT4 spot's tap also calls the station,
+  and a CW, RTTY or PSK spot's tap answers it; on *Tune* the tap only
+  tunes (below, under *Spot alerts*). Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
   *DX cluster* connects the app to a cluster of your choice and *Park
   spots* brings in the POTA and WWFF activators.
 - **Notches (TNF)** — **press and hold** on the display where a notch
@@ -3564,8 +3565,10 @@ tab holds.
     transmit locked (SB) the tap only tunes and sets the call. Setup ›
     Spots › **A tap on a spot** (since build 226; thanks Sebastian
     Schumann DG5CST) chooses *Answer* (the default) or *Tune*: the tap
-    then tunes and sets the call worked, and sends nothing; an FT8 or FT4
-    spot calls the station either way. Tested on
+    then tunes and sets the call worked, and sends nothing; since build
+    242 / Android beta 136 (thanks Kent Winrich K9EZ) the choice covers
+    FT8 and FT4 too: on *Tune* such a spot is tuned and its station
+    marked, and its CQ row waits for your tap. Tested on
     the air at 10 W in CW and RTTY. The
     mode is the spot's own, else a digital mode named anywhere in its
     comment (*CQ RTTY test*, *TNX FT8*, *BPSK31*), else its comment's

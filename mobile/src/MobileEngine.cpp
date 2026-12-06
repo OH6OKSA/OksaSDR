@@ -10517,8 +10517,17 @@ void MobileEngine::tuneToSpot(int index)
         noteSpotCall(spot);
         // digiTune hands the call on at its end, which comes later when the
         // slice first moves to a panadapter of its own on another band.
-        m_digiSpotCall = spot.callsign.trimmed().toUpper();
-        m_digiSpotCallMs = QDateTime::currentMSecsSinceEpoch();
+        // Roadmap 330 (Kent Winrich K9EZ): with Setup › Spots › A tap on a
+        // spot on Tune, an FT8 / FT4 spot only tunes and marks the station
+        // too, as a CW, RTTY or PSK one does; its CQ row is there to tap.
+        if (spotTapAnswers()) {
+            m_digiSpotCall = spot.callsign.trimmed().toUpper();
+            m_digiSpotCallMs = QDateTime::currentMSecsSinceEpoch();
+        } else {
+            m_digiSpotCall.clear();
+            qCInfo(lcMobile).noquote() << "tune to" << ftProto << "spot" << spot.callsign
+                                       << ": a tap tunes only (Setup › Spots), the station not called";
+        }
         setDigiProtocol(ftProto);
         digiTune(ftDial);
         const int audioHz = qRound((spot.rxFreqMhz - ftDial) * 1e6);
