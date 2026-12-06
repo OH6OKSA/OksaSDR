@@ -180,9 +180,6 @@ int sectionIndex(const QString& arg)
     return static_cast<int>(kSections.indexOf(arg));
 }
 
-// Time a command's effect needs before the next one (open animations).
-constexpr int kSettleMs = 900;
-
 } // namespace
 
 ShotPlan::ShotPlan(QQmlApplicationEngine& qml, MobileEngine& engine, const QString& planFile, const QString& outDir,
@@ -257,7 +254,7 @@ void ShotPlan::step()
     if (m_recordClock.isValid()) {
         qInfo().noquote() << QStringLiteral("shot-plan: at %1 %2").arg(m_recordClock.elapsed()).arg(line);
     }
-    int delayMs = kSettleMs;
+    int delayMs = m_settleMs;
     if (!m_allowed.isEmpty() && !m_allowed.contains(command)) {
         qWarning().noquote() << "shot-plan: not allowed here:" << line;
         m_failed = true;
@@ -419,6 +416,16 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
     auto* window = m_qml.rootObjects().isEmpty() ? nullptr : qobject_cast<QQuickWindow*>(m_qml.rootObjects().constFirst());
     if (command == QLatin1String("wait")) {
         *delayMs = std::max(0, arg.toInt());
+    } else if (command == QLatin1String("until")) {
+        // until MS: on until MS after the recording started, so a take
+        // keeps time with its voice-over however long each command took
+        // (the demo video, 2026-12-06: the picture fell behind the voice).
+        *delayMs = m_recordClock.isValid() ? int(std::max<qint64>(0, arg.toLongLong() - m_recordClock.elapsed())) : 0;
+    } else if (command == QLatin1String("settle")) {
+        // settle MS: the pause after every following command (900 ms by
+        // default), shorter for typing on on-screen keys at a speaking pace.
+        m_settleMs = std::max(0, arg.toInt());
+        *delayMs = 0;
     } else if (command == QLatin1String("shot") && !m_quitAtEnd) {
         // Over the developer link: grabbed asynchronously, sent, not saved.
         QSharedPointer<QQuickItemGrabResult> grab;
@@ -1217,6 +1224,11 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                     target = item;
                 }
             }
+        }
+        // The window itself (dragname window FX,FY DX,DY MS): a gesture on
+        // whatever lies there, the panadapter's drags in the demo video.
+        if (!target && !byText && name == QLatin1String("window") && window) {
+            target = window->contentItem();
         }
         // Below or above its scrolling panel's view (or the window), as a
         // user would: scrolled into view first. A point still off the window

@@ -180,6 +180,8 @@ private:
     QStringList m_lines;
     QString m_outDir;
     int m_next{0};
+    // The pause after each command (settle MS changes it for the rest of the plan).
+    int m_settleMs{900};
     int m_readyTries{0};
     bool m_failed{false};
     // Run from a file by --shot-plan: the app quits at the end.
