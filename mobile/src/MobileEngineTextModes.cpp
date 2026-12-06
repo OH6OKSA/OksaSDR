@@ -115,10 +115,6 @@ QVariantMap MobileEngine::defaultTextMacro(int index) const
             {QStringLiteral("text"), QString::fromLatin1(kTextMacroDefaults[index].text)}};
 }
 
-QStringList MobileEngine::textCalls() const
-{
-    return heardCallsIn(m_rttyDecodedText);
-}
 
 QString MobileEngine::expandTextMacro(const QString& text, QString* error) const
 {
@@ -146,6 +142,8 @@ QString MobileEngine::expandTextMacro(const QString& text, QString* error) const
         out.replace(QLatin1String("{GRID}"), myGrid().toUpper());
     }
     out.replace(QLatin1String("{RST}"), QStringLiteral("599"));
+    // Roadmap 8: the contest serial number (001 ...), nothing while it is off.
+    out.replace(QLatin1String("{NR}"), cwSerialText());
     // The operator's first name from the lookup (QRZ's fname); a club's or
     // a special call's name is no first name (OE100OEVSV's "Austrian Amateur
     // Radio Society" went out as "TNX FOR QSO AUSTRIAN 73"). Without one the

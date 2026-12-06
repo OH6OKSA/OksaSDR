@@ -855,6 +855,9 @@ MobileEngine::MobileEngine(QObject* parent)
     s_instance = this;
     m_bandPlan.loadPlans();
     connect(this, &MobileEngine::radeChanged, this, &MobileEngine::bandPlanRegionChanged);
+    // Roadmap 328: the heard calls follow the decoders' text, coalesced.
+    connect(this, &MobileEngine::cwDecoderChanged, this, &MobileEngine::queueCallsRefresh);
+    connect(this, &MobileEngine::rttyDecoderChanged, this, &MobileEngine::queueCallsRefresh);
     if (!bandPlan().isEmpty()) {
         m_bandPlan.setActivePlan(bandPlan());
     }
@@ -8227,12 +8230,54 @@ void MobileEngine::sendCwMemory(int index)
         return;
     }
     text.replace(QLatin1String("{HIS}"), m_workedCall);
+    // Roadmap 8: {NR} is the serial number (001 ...), nothing while it is off.
+    text.replace(QLatin1String("{NR}"), cwSerialText());
+    text = text.simplified();
     m_macroKeying = true;
     const bool sent = sendCwx(text);
     m_macroKeying = false;
     if (sent) {
         armMacroRepeat(QStringLiteral("cw"), index);
     }
+}
+
+bool MobileEngine::cwSerialOn() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileCwSerialOn"), QStringLiteral("False")).toString()
+           == QLatin1String("True");
+}
+
+void MobileEngine::setCwSerialOn(bool on)
+{
+    if (on == cwSerialOn()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileCwSerialOn"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "CW serial numbers" << (on ? "on, next" : "off") << (on ? cwSerialNext() : 0);
+    emit cwSerialChanged();
+}
+
+int MobileEngine::cwSerialNext() const
+{
+    return std::max(1, AppSettings::instance().value(QStringLiteral("MobileCwSerialNext"), QStringLiteral("1")).toInt());
+}
+
+void MobileEngine::setCwSerialNext(int next)
+{
+    next = std::clamp(next, 1, 99999);
+    if (next == cwSerialNext()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileCwSerialNext"), QString::number(next));
+    AppSettings::instance().save();
+    emit cwSerialChanged();
+}
+
+// Three digits as contests send them (001), more when it grows past 999.
+QString MobileEngine::cwSerialText() const
+{
+    return cwSerialOn() ? QStringLiteral("%1").arg(cwSerialNext(), 3, 10, QLatin1Char('0')) : QString();
 }
 
 int MobileEngine::txFilterLow() const
@@ -8467,6 +8512,75 @@ QVariantList MobileEngine::recentQsos() const
         out << records.at(i);
     }
     return out;
+}
+
+QVariantList MobileEngine::allQsos(const QString& search, int limit) const
+{
+    const QString want = search.trimmed().toUpper();
+    QVariantList out;
+    const QList<QsoEntry>& all = m_qsoLog->entries();
+    for (qsizetype i = all.size() - 1; i >= 0 && out.size() < limit; --i) {
+        const QsoEntry& e = all.at(i);
+        if (!want.isEmpty() && !e.call.contains(want)) {
+            continue;
+        }
+        out << QVariantMap{{QStringLiteral("CALL"), e.call},
+                           {QStringLiteral("BAND"), e.band},
+                           {QStringLiteral("MODE"), e.mode},
+                           {QStringLiteral("SUBMODE"), e.submode},
+                           {QStringLiteral("QSO_DATE"), QString::number(e.date)},
+                           {QStringLiteral("TIME_ON"), QStringLiteral("%1").arg(e.time, 4, 10, QLatin1Char('0'))}};
+    }
+    return out;
+}
+
+// A row of allQsos as its whole record: from the newest kept in memory, else
+// read from the file (the same call, date and time; the newest such).
+QVariantMap MobileEngine::qsoFull(const QVariantMap& row) const
+{
+    const QString call = row.value(QStringLiteral("CALL")).toString();
+    const QString date = row.value(QStringLiteral("QSO_DATE")).toString();
+    const QString time = row.value(QStringLiteral("TIME_ON")).toString().left(4);
+    const auto same = [&](const QVariantMap& r) {
+        return r.value(QStringLiteral("CALL")).toString().compare(call, Qt::CaseInsensitive) == 0
+               && r.value(QStringLiteral("QSO_DATE")).toString() == date
+               && r.value(QStringLiteral("TIME_ON")).toString().left(4) == time;
+    };
+    const QList<QVariantMap>& recent = m_qsoLog->recent();
+    for (qsizetype i = recent.size() - 1; i >= 0; --i) {
+        if (same(recent.at(i))) {
+            return recent.at(i);
+        }
+    }
+    QFile file(m_qsoLog->path());
+    QVariantMap found;
+    if (file.open(QIODevice::ReadOnly)) {
+        QsoLog::parseAdifEach(file.readAll(), [&](QVariantMap&& r) {
+            if (same(r)) {
+                found = std::move(r);
+            }
+        });
+    }
+    return found.isEmpty() ? row : found;
+}
+
+bool MobileEngine::resendQso(const QVariantMap& record)
+{
+    const bool to32 = !logger32().value(QStringLiteral("host")).toString().isEmpty();
+    const bool toUdp = !loggerUdp().value(QStringLiteral("host")).toString().isEmpty();
+    if (!to32 && !toUdp) {
+        setLastError(tr("No logging program to send to: set one in Setup › Logging."));
+        return false;
+    }
+    if (to32) {
+        logger32Queue(QsoLog::adifRecord(record));
+    }
+    if (toUdp) {
+        loggerUdpSend(record);
+    }
+    qCInfo(lcMobile) << "QSO with" << record.value(QStringLiteral("CALL")).toString() << "sent again to"
+                     << (to32 && toUdp ? "Logger32 and the logging program" : to32 ? "Logger32" : "the logging program");
+    return true;
 }
 
 int MobileEngine::qsoCount() const
@@ -9189,6 +9303,15 @@ bool MobileEngine::logQso(const QVariantMap& fields)
                   {QStringLiteral("MY_SIG_INFO"), fields.value(QStringLiteral("mySigInfo")).toString().toUpper()},
                   {QStringLiteral("STATION_CALLSIGN"), d.value(QStringLiteral("myCall"))},
                   {QStringLiteral("MY_GRIDSQUARE"), d.value(QStringLiteral("myGrid"))}};
+    // Roadmap 8: a CW, RTTY or PSK QSO with serial numbers on keeps the
+    // number sent, and {NR} goes on to the next one.
+    if (cwSerialOn() && (mode.first == QLatin1String("CW") || mode.first == QLatin1String("RTTY")
+                         || mode.first == QLatin1String("PSK"))) {
+        r.insert(QStringLiteral("STX"), cwSerialNext());
+        r.insert(QStringLiteral("STX_STRING"), cwSerialText());
+        qCInfo(lcMobile) << "CW serial number" << cwSerialText() << "logged with" << call;
+        setCwSerialNext(cwSerialNext() + 1);
+    }
     if (fields.contains(QStringLiteral("grid"))) {
         r.insert(QStringLiteral("GRIDSQUARE"), fields.value(QStringLiteral("grid")));
     }
@@ -10518,8 +10641,17 @@ void MobileEngine::tuneToSpot(int index)
         noteSpotCall(spot);
         // digiTune hands the call on at its end, which comes later when the
         // slice first moves to a panadapter of its own on another band.
-        m_digiSpotCall = spot.callsign.trimmed().toUpper();
-        m_digiSpotCallMs = QDateTime::currentMSecsSinceEpoch();
+        // Roadmap 330 (Kent Winrich K9EZ): with Setup › Spots › A tap on a
+        // spot on Tune, an FT8 / FT4 spot only tunes and marks the station
+        // too, as a CW, RTTY or PSK one does; its CQ row is there to tap.
+        if (spotTapAnswers()) {
+            m_digiSpotCall = spot.callsign.trimmed().toUpper();
+            m_digiSpotCallMs = QDateTime::currentMSecsSinceEpoch();
+        } else {
+            m_digiSpotCall.clear();
+            qCInfo(lcMobile).noquote() << "tune to" << ftProto << "spot" << spot.callsign
+                                       << ": a tap tunes only (Setup › Spots), the station not called";
+        }
         setDigiProtocol(ftProto);
         digiTune(ftDial);
         const int audioHz = qRound((spot.rxFreqMhz - ftDial) * 1e6);
@@ -11123,9 +11255,28 @@ void MobileEngine::setCwDecoderEnabled(bool on)
     emit cwDecoderChanged();
 }
 
-QStringList MobileEngine::cwCalls() const
+// Roadmap 328: the heard calls of CW and RTTY / PSK, from the last 800
+// characters (a call counts once seen twice or after DE, and the newest three
+// are shown), at most twice a second, signalled only when they change.
+void MobileEngine::queueCallsRefresh()
 {
-    return heardCallsIn(m_cwDecodedText);
+    if (m_callsRefreshQueued) {
+        return;
+    }
+    m_callsRefreshQueued = true;
+    QTimer::singleShot(500, this, [this] {
+        m_callsRefreshQueued = false;
+        const QStringList cw = heardCallsIn(m_cwDecodedText.right(800));
+        if (cw != m_cwCallsCache) {
+            m_cwCallsCache = cw;
+            emit cwCallsChanged();
+        }
+        const QStringList text = heardCallsIn(m_rttyDecodedText.right(800));
+        if (text != m_textCallsCache) {
+            m_textCallsCache = text;
+            emit textCallsChanged();
+        }
+    });
 }
 
 // The calls a decoder's text holds (CW, RTTY), the newest first.

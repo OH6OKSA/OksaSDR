@@ -9,7 +9,7 @@ Dialog {
     id: memoryEditor
     // Named on its item: Accessible on a Popup itself is refused ("must be
     // attached to an object deriving from Item").
-    Component.onCompleted: contentItem.parent.Accessible.name = Qt.binding(() => qsTr("Memory M%1   ({CALL} = your callsign, {HIS} = the call being worked)").arg(memoryEditor.index + 1))
+    Component.onCompleted: contentItem.parent.Accessible.name = Qt.binding(() => qsTr("Memory M%1   ({CALL} = your callsign, {HIS} = the call being worked, {NR} = the serial number)").arg(memoryEditor.index + 1))
     property int index: 0
     property alias text: memoryField.text
     parent: Overlay.overlay
@@ -22,7 +22,7 @@ Dialog {
     contentItem: ColumnLayout {
         spacing: Theme.spacing
         Label {
-            text: qsTr("Memory M%1   ({CALL} = your callsign, {HIS} = the call being worked)").arg(memoryEditor.index + 1)
+            text: qsTr("Memory M%1   ({CALL} = your callsign, {HIS} = the call being worked, {NR} = the serial number)").arg(memoryEditor.index + 1)
             color: Theme.textDim
             font.pixelSize: Theme.px(14)
             // From the popup's fixed width: wrapped, not past its edge.
@@ -40,6 +40,8 @@ Dialog {
             onAccepted: save.clicked()
         }
         ProsignKeys { target: memoryField; Layout.fillWidth: true }
+        // Roadmap 8: the contest serial number {NR} sends (CW, RTTY, PSK).
+        SerialNumberRows { Layout.fillWidth: true }
         RowLayout {
             Layout.fillWidth: true
             AppButton { text: qsTr("Cancel"); Layout.fillWidth: true; onClicked: memoryEditor.close() }

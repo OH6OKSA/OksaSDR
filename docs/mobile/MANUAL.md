@@ -183,7 +183,8 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    a USB paddle adapter keys with Ctrl, Alt or [ ]. All of these are in
    Setup › Phone/CW (the CW tab's **Keying…** opens it).
 3. **Memories** M1-M12 send text through the radio at the set speed
-   (`{CALL}` is your callsign, `{HIS}` the call in the Log tab); on a
+   (`{CALL}` is your callsign, `{HIS}` the call in the Log tab, `{NR}`
+   the contest serial number); on a
    keyboard F1-F12 (⌘1-⌘0 without F-keys), Esc stops. **Live** sends
    letters as you type. The **Macros** button by PTT opens the memories
    over the display, with the call being worked; **Repeat** there sends a
@@ -253,7 +254,14 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    TO9W), always the short path, and your own transmission's row shows
    none (its grid is yours; since build 236).
 3. **Answer**: tap a decode. The app calls, runs the QSO (report, R-report,
-   RR73, 73) and logs it. A tap on the station's **spot** in the display
+   RR73, 73) and logs it. Answering a CQ, the first message carries your
+   grid, as WSJT-X's Tx1; with **Answer a CQ with** › *Report* in Setup ›
+   FTx it is the report at once (*W1AW OH6ABC -14*, as WSJT-X's Skip Tx1;
+   since build 242 / Android beta 136, asked by Dean Landis II N7VBN).
+   Only with a standard call of your own: a nonstandard one (OH6OKSA)
+   rides the report as a hash that the other station cannot read until it
+   has had the call in full, so its first message still sends the call.
+   Hound mode keeps its own call. A tap on the station's **spot** in the display
    calls it too (since build 223 / Android beta 123): at once when it was
    heard in the last two minutes, else the app shows *… : called when heard*
    and calls from its next decoded transmission. **Halt TX** ends the wait.
@@ -340,8 +348,9 @@ as long as the mark stays the higher frequency, so either way receives it.
    press and hold edits it (its name and text, with a line showing what
    it sends to the call being worked; **Default** puts the original in
    the fields, **Save** keeps it). In a macro {CALL} is your call, {HIS} the call being
-   worked, {NAME} its first name from the lookup, {RST} 599 and {GRID}
-   your locator. **Text to send** and **Send** (or Return) send a line;
+   worked, {NAME} its first name from the lookup, {RST} 599, {GRID}
+   your locator and {NR} the contest serial number (as in the CW memories,
+   below: the same counter, *Serial numbers* in the macro editor). **Text to send** and **Send** (or Return) send a line;
    sent while text is going out, a macro or a line follows without
    unkeying. **Stop** (or Esc) stops at once. **Log QSO** puts the call being
    worked into the log as RTTY on the signal's mark (599 both ways; the
@@ -1435,9 +1444,10 @@ side), so the row never grows when a slice opens.
   the spots the radio holds, from this app's DX cluster connection, its
   POTA and WWFF park spots and any other program on the radio. Tap one to
   tune to it (the mode follows the spot, as on the desktop, and the view
-  centres on the filter); an FT8 or FT4 spot's tap also calls the station,
-  and a CW, RTTY or PSK spot's tap answers it (below, under *Spot
-  alerts*). Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
+  centres on the filter); with Setup › Spots › *A tap on a spot* on
+  *Answer* (the default) an FT8 or FT4 spot's tap also calls the station,
+  and a CW, RTTY or PSK spot's tap answers it; on *Tune* the tap only
+  tunes (below, under *Spot alerts*). Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
   *DX cluster* connects the app to a cluster of your choice and *Park
   spots* brings in the POTA and WWFF activators.
 - **Notches (TNF)** — **press and hold** on the display where a notch
@@ -1974,7 +1984,16 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
     set speed), press and hold to edit, or F1–F12 on a keyboard. `{CALL}`
     becomes your callsign and `{HIS}` the call being worked (e.g.
     `{HIS} 5NN TU`). They are the app's own; the radio's stored CWX
-    macros are left alone. What they send, and CW text below, plays as
+    macros are left alone.
+    **Contest serial numbers** (since build 242 / Android beta 136, asked
+    by Sebastian Schumann DG5CST): `{NR}` sends the serial number,
+    three digits at least (*5NN {NR}* sends *5NN 017*). The memory editor
+    (press and hold a memory) has **Serial numbers** *Off* / *On* and
+    **Next** with − / + and **Reset to 1**; the memory's button shows the
+    number in place of `{NR}`. While *On*, each CW, RTTY or PSK contact you
+    log gets the number as its sent serial (ADIF STX) and the next one goes
+    up by one; *Off* (the default) sends nothing for `{NR}` and logs no
+    serial. The RTTY and PSK macros share the same counter. What they send, and CW text below, plays as
     sidetone on this device too.
   - **CW text** — type and *Send*; with **Live** on, each letter goes as you
     type it (Return sends a space). *Stop*, or Esc, clears what is still
@@ -2178,7 +2197,15 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   thanks Christoph Steinert DM5HF), and a tap on one opens it to **edit** or **delete**
   (thanks Christoph): the call, date and time (UTC), frequency, mode,
   reports, name, comment and the parks, then *Save*, or *Delete* and
-  *Delete it*. It changes this device's log and the shared ADIF file (if
+  *Delete it*. **All contacts…** beside *Log: N contacts* (since build
+  242 / Android beta 136, thanks Christoph Steinert DM5HF) lists the whole
+  log, newest first (the first 500; *Search call* narrows it to a call),
+  and a tap on one opens the same dialog with all of the contact. With a
+  logging program set (Setup › Logging: *Logging program (WSJT-X UDP)* or
+  Logger32), the dialog's title row has **Send again**: it sends the
+  contact to that program once more, as when it was logged (for a program
+  that was closed then). An edit or a deletion of a contact
+  changes this device's log and the shared ADIF file (if
   one is chosen, since build 200); the dialog closes at once and *Saving
   the change…* shows under the list until the file is written (a large
   log no longer holds the screen, since build 202); a contact that already went to Wavelog /
@@ -3393,6 +3420,17 @@ tab holds.
       volume and mute (iPadOS keeps them). While the dial is on, Control
       is its keys' (not a CW paddle), and Control+V, C, Y or Z from
       another keyboard counts as the dial too.
+    - On **Linux** (the AppImage; since Linux beta 136) every control
+      reaches the app as on Android, read straight from the dial, and the
+      app takes the dial for itself while the switch is on, so the knob no
+      longer turns the desktop's volume nor the side keys paste. Linux
+      lets a program read the dial only with a udev rule: once, install
+      [70-ulanzi-dial.rules](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/packaging/linux/70-ulanzi-dial.rules)
+      (`sudo cp 70-ulanzi-dial.rules /etc/udev/rules.d/`, then
+      `sudo udevadm control --reload` and `sudo udevadm trigger`) and turn
+      the dial off and on. Without it the line says the dial is paired but
+      cannot be read. The desktop AetherSDR takes the dial the same way, so
+      only one of them can have it at a time.
     - On a **Mac** use Ulanzi Studio to give the dial the app's keys
       (below); the switch is not shown there.
 
@@ -3553,8 +3591,10 @@ tab holds.
     transmit locked (SB) the tap only tunes and sets the call. Setup ›
     Spots › **A tap on a spot** (since build 226; thanks Sebastian
     Schumann DG5CST) chooses *Answer* (the default) or *Tune*: the tap
-    then tunes and sets the call worked, and sends nothing; an FT8 or FT4
-    spot calls the station either way. Tested on
+    then tunes and sets the call worked, and sends nothing; since build
+    242 / Android beta 136 (thanks Kent Winrich K9EZ) the choice covers
+    FT8 and FT4 too: on *Tune* such a spot is tuned and its station
+    marked, and its CQ row waits for your tap. Tested on
     the air at 10 W in CW and RTTY. The
     mode is the spot's own, else a digital mode named anywhere in its
     comment (*CQ RTTY test*, *TNX FT8*, *BPSK31*), else its comment's
@@ -3573,7 +3613,8 @@ tab holds.
 - **FTx** — not a setting of the radio: FT8 / FT4 in this app (from the
   FTx tab since build 202; the FTx tab's settings button opens this tab):
   **Auto stops after … min untouched** (the presence limit), **Answer CQ
-  calls each station … times** and **Report to PSK Reporter**, as
+  calls each station … times**, **Answer a CQ with** *Grid* / *Report*
+  (Skip Tx1) and **Report to PSK Reporter**, as
   described under [Controls › FTx](#8-controls).
 
   ![Radio Setup › FTx](manual/setup-ftx.jpg)

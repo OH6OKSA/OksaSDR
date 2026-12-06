@@ -97,6 +97,43 @@ ColumnLayout {
             onClicked: Engine.digiAnswerCalls = Engine.digiAnswerCalls + 1
         }
     }
+    // Roadmap 336 (Dean Landis II N7VBN): a CQ answered with the grid (WSJT-X's
+    // Tx1) or with the report at once (its Skip Tx1).
+    RowLayout {
+        Layout.fillWidth: true
+        Label {
+            text: qsTr("Answer a CQ with")
+            color: Theme.textDim
+            font.pixelSize: Theme.px(14)
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+        }
+        AppButton {
+            objectName: "digiSkipTx1Off"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Answer a CQ with")).arg(text)
+            text: qsTr("Grid")
+            checked: !Engine.digiSkipTx1
+            focusPolicy: Qt.NoFocus
+            Layout.preferredWidth: 72
+            onClicked: Engine.digiSkipTx1 = false
+        }
+        AppButton {
+            objectName: "digiSkipTx1On"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Answer a CQ with")).arg(text)
+            text: qsTr("Report")
+            checked: Engine.digiSkipTx1
+            focusPolicy: Qt.NoFocus
+            Layout.preferredWidth: 72
+            onClicked: Engine.digiSkipTx1 = true
+        }
+    }
+    Label {
+        Layout.fillWidth: true
+        text: qsTr("Report skips the grid message (WSJT-X's Skip Tx1): the first answer is \"CALL MYCALL -14\". Only with a standard call of your own (a nonstandard one goes out in full first), and not in Hound mode.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
     // PSK Reporter: the stations decoded here, reported (off by default).
     RowLayout {
         Layout.fillWidth: true

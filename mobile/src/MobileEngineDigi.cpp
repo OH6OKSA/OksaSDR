@@ -144,6 +144,7 @@ void MobileEngine::loadDigiSettings()
     m_digiPresenceMin = std::clamp(settings.value(QStringLiteral("MobileDigiPresenceMin"), 10).toInt(), 1, 60);
     m_digiAnswerCalls = std::clamp(settings.value(QStringLiteral("MobileDigiAnswerCalls"), 5).toInt(),
                                    kAutoAnswerCallsMin, kAutoAnswerCallsMax);
+    m_digiSkipTx1 = settings.value(QStringLiteral("MobileDigiSkipTx1"), QStringLiteral("0")).toString() == QLatin1String("1");
     m_digiCqParity = settings.value(QStringLiteral("MobileDigiCqParity"), QStringLiteral("auto")).toString();
     m_digiCqTargets = settings.value(QStringLiteral("MobileDigiCqTargets"), QStringLiteral("DX,NA,EU"))
                           .toString().split(QLatin1Char(','), Qt::SkipEmptyParts);
@@ -1100,6 +1101,18 @@ void MobileEngine::setDigiAnswerCalls(int calls)
     emit digiChanged();
 }
 
+void MobileEngine::setDigiSkipTx1(bool on)
+{
+    if (on == m_digiSkipTx1) {
+        return;
+    }
+    m_digiSkipTx1 = on;
+    AppSettings::instance().setValue(QStringLiteral("MobileDigiSkipTx1"), on ? QStringLiteral("1") : QStringLiteral("0"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "digi: a CQ answered with" << (on ? "the report (Skip Tx1)" : "the grid");
+    emit digiChanged();
+}
+
 void MobileEngine::setDigiHound(bool on)
 {
     if (on == m_digiHound) {
@@ -1995,7 +2008,23 @@ void MobileEngine::digiAnswer(int index)
             m_digiEndAfterTx = true;
         }
     } else {
-        m_digiTxMsg = digiMessage(p.to == my ? QStringLiteral("report") : QStringLiteral("call"));
+        // Roadmap 336: with Skip Tx1 a CQ is answered with the report at
+        // once (its signal's report, as above); the QSO goes on as when the
+        // station called us. Hound mode has its own call above. Only with a
+        // standard call of our own: a nonstandard one rides the report as a
+        // hash (<OH6OKSA>), which a station that has not yet had the call in
+        // full shows as <...> and does not answer (on the air 2026-12-06:
+        // IU8RFW and EA3GIW, five calls each, no answer); its Tx1 sends the
+        // call in full.
+        const bool skipTx1 = m_digiSkipTx1 && p.to != my && Ft8Engine::isStandardCall(my);
+        if (m_digiSkipTx1 && p.to != my && !skipTx1) {
+            qCInfo(lcMobile).noquote() << "digi: Skip Tx1 not used: our call" << my
+                                       << "is nonstandard, its first message sends it in full";
+        }
+        m_digiTxMsg = digiMessage(p.to == my || skipTx1 ? QStringLiteral("report") : QStringLiteral("call"));
+        if (skipTx1) {
+            qCInfo(lcMobile).noquote() << "digi: Skip Tx1: answering" << m_digiDx << "with the report" << m_digiRptSent;
+        }
     }
     m_digiTries = 0;
     setDigiStatus(tr("Calling %1").arg(m_digiDx));

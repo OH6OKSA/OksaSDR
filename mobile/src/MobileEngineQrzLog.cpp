@@ -340,6 +340,11 @@ void MobileEngine::qrzLogFetch(bool full)
     }
     // Roadmap 5: as the Wavelog read, the whole logbook once a day when New
     // DXCC means not confirmed (its LOTW_QSL_RCVD marks change later).
+    // Roadmap 329: a copy from before the DXCC column is read whole once.
+    if (!full && KnownLog::lacksDxcc(KnownLog::qrzPath())) {
+        full = true;
+        qCInfo(lcMobile) << "QRZ logbook: the copy has no DXCC entities (written before build 241): the whole logbook read once";
+    }
     if (!full && newDxccConfirmed()
         && AppSettings::instance().value(QStringLiteral("MobileQrzLogFullDay")).toString() != QDate::currentDate().toString(Qt::ISODate)) {
         full = true;

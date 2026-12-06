@@ -97,7 +97,8 @@ ColumnLayout {
                 required property int index
                 required property string modelData
                 objectName: "cwMemory_" + index
-                text: "M" + (index + 1) + "  " + modelData
+                // Roadmap 8: the serial number in place of {NR} while it is on.
+                text: "M" + (index + 1) + "  " + (Engine.cwSerialOn ? modelData.replace("{NR}", Engine.cwSerialText) : modelData)
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.preferredHeight: Theme.touchTarget
@@ -370,12 +371,14 @@ ColumnLayout {
             Label {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                text: Engine.cwDecodedText
+                // Roadmap 328: the last 600 characters, bottom-aligned and
+                // clipped (the whole 2000, wrapped and left-elided, laid out
+                // again for every letter took a Tab A9's GUI thread to 99 %).
+                text: Engine.cwDecodedTail
                 color: Theme.text
                 font.family: "monospace"
                 font.pixelSize: Theme.px(14)
                 wrapMode: Text.WrapAnywhere
-                elide: Text.ElideLeft
                 verticalAlignment: Text.AlignBottom
                 clip: true
             }

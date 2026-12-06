@@ -163,6 +163,9 @@ QString sharedPath();   // the shared ADIF file's, as last read
 QString lotwPath();     // roadmap 5: the QSOs LoTW confirmed
 // From any thread (one writer at a time).
 QList<QsoEntry> read(const QString& path);
+// Roadmap 329: a copy written before the DXCC column (roadmap 320, build 241)
+// is read whole once again, so each QSO gets its source's entity.
+bool lacksDxcc(const QString& path);
 bool write(const QString& path, const QList<QsoEntry>& entries);  // the whole list
 bool append(const QString& path, const QList<QsoEntry>& entries);
 void remove(const QString& path);

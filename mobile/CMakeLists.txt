@@ -211,6 +211,7 @@ qt_add_qml_module(aether-mobile
         qml/DisplayControls.qml
         qml/SpotsControls.qml
         qml/CwMemoryEditor.qml
+        qml/SerialNumberRows.qml
         qml/ProsignKeys.qml
         qml/TextMacroEditor.qml
         qml/DvkSlotMenu.qml
@@ -403,6 +404,9 @@ if(ANDROID)
         QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"
         QT_ANDROID_APP_NAME "OksaSDR"
         QT_ANDROID_MIN_SDK_VERSION 28
+        # 35 until Android 16's target behaviour (predictive back, a tablet's
+        # orientation lock ignored) is checked on a device; Google Play takes
+        # 36 only (roadmap 333), so it goes up before the first Play upload.
         QT_ANDROID_TARGET_SDK_VERSION 35
         QT_ANDROID_VERSION_CODE "${_aether_version_code}"
         QT_ANDROID_VERSION_NAME "${PROJECT_VERSION}"

@@ -749,6 +749,22 @@ QString sharedPath()
     return QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("sharedfile-known.tsv"));
 }
 
+bool lacksDxcc(const QString& path)
+{
+    QMutexLocker lock(&knownMutex());
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        return false;  // no copy: the first read is whole anyway
+    }
+    while (!file.atEnd()) {
+        const QByteArray line = file.readLine().trimmed();
+        if (!line.isEmpty()) {
+            return line.count('\t') < 9;  // 10 columns since roadmap 320
+        }
+    }
+    return false;
+}
+
 QList<QsoEntry> read(const QString& path)
 {
     QList<QsoEntry> entries;

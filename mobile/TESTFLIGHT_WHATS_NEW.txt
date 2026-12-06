@@ -9,17 +9,16 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- FT8 / FT4: a screenshot, the control centre or a banner no longer ends the QSO. The transmission stops while the app is not in front and goes on in your next slot once it is back (within 30 seconds; thanks Ranjith VU2OY).
-- Lighter and less data: while you receive, the microphone's audio is no longer processed or sent to the radio (it was some 50 MB an hour). It goes out from the PTT press on, and the whole time only with VOX on.
-- Lighter drawing: one frame for each spectrum frame (FFT frames/s in Controls › View), in 2D and 3D; the waterfall, the 3D surface and the meters no longer draw frames of their own.
-- Less memory: the 3D view is made only when 3D is shown (it took 24 to 35 MB of graphics memory with 3D off too) and gives it back when you leave 3D.
-- LoTW: confirmed DXCC are counted by the entity LoTW gives each QSL, so the count should match LoTW's own (thanks Ranjith VU2OY).
-- TUNE is dark red at rest, like PTT, so it stands out from its neighbours.
-- More room for the display: the page starts right under the top row and ends right above the home bar; the gaps there are gone.
+- Contest serial numbers: {NR} in a CW memory or an RTTY / PSK macro sends the number (5NN 017). Press and hold a memory for Serial numbers On / Off and the next number; each logged contact takes it and counts up (thanks Sebastian DG5CST).
+- The whole log: Log tab > All contacts... lists every contact with a call search; a tap edits it. Send again resends one to your logging program (thanks Christoph DM5HF).
+- Setup > Spots > A tap on a spot: Tune now covers FT8 / FT4 spots too; Answer calls as before (thanks Kent K9EZ).
+- FT8 / FT4: Setup > FTx > Answer a CQ with > Report answers a CQ with the report at once, as WSJT-X's Skip Tx1, with a standard callsign (thanks Dean N7VBN).
+- Long CW or RTTY sessions no longer slow the app down as the decoded text grows (thanks Larry W9FLA).
+- LoTW: with a logbook copy from before build 241, the confirmed DXCC count is now right (thanks Ranjith VU2OY).
 
-RECENT (builds 94–239)
+RECENT (builds 94-241)
+- 241: FT8 / FT4 through a moment away; lighter (mic in receive, one frame per spectrum frame, 3D only when shown); LoTW DXCC by LoTW's entity; TUNE dark red.
 - 239: LoTW confirmations and New DXCC as not confirmed; waiting logbook QSOs sent by themselves; lighter meters; Big buttons: slice centred, tuning lock.
-- 237: CW speed in Macros; My Hunted Parks CSV; Big buttons knob in 3D with the filter; peak hold on Big buttons.
 
 PLEASE TRY
 - Receive on a few bands with zoom, Band and the 3D view.
@@ -31,9 +30,8 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: FT8 / FT4: take a screenshot or pull the control centre down in the middle of a QSO; it should go on. [TX]
-- New: voice: press PTT and speak at once. Is the first syllable there at the other end? [TX]
-- New: Setup > Logging > LoTW confirmations: does the DXCC count match LoTW's own now?
+- New: CW: put {NR} in a memory, turn Serial numbers On and log a few contacts: does the number count up? [TX]
+- New: Log tab > All contacts...: find an older contact, open it and edit it.
 
 REPORTING A PROBLEM
 Right after it happens, open Log in the top row and tap Send to the developer: a mail to oh6oksa@gmail.com opens with the log attached. Add your radio model and what you were doing. Screenshots or a screen recording help a lot.
