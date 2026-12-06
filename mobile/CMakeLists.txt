@@ -401,9 +401,10 @@ if(ANDROID)
         QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"
         QT_ANDROID_APP_NAME "OksaSDR"
         QT_ANDROID_MIN_SDK_VERSION 28
-        # 36: Google Play's floor for new apps and updates since 31 Aug 2026
-        # (roadmap 333); Android 16's target behaviour checked on a device.
-        QT_ANDROID_TARGET_SDK_VERSION 36
+        # 35 until Android 16's target behaviour (predictive back, a tablet's
+        # orientation lock ignored) is checked on a device; Google Play takes
+        # 36 only (roadmap 333), so it goes up before the first Play upload.
+        QT_ANDROID_TARGET_SDK_VERSION 35
         QT_ANDROID_VERSION_CODE "${_aether_version_code}"
         QT_ANDROID_VERSION_NAME "${PROJECT_VERSION}"
     )
