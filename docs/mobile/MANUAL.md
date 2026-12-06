@@ -3393,6 +3393,17 @@ tab holds.
       volume and mute (iPadOS keeps them). While the dial is on, Control
       is its keys' (not a CW paddle), and Control+V, C, Y or Z from
       another keyboard counts as the dial too.
+    - On **Linux** (the AppImage; since Linux beta 136) every control
+      reaches the app as on Android, read straight from the dial, and the
+      app takes the dial for itself while the switch is on, so the knob no
+      longer turns the desktop's volume nor the side keys paste. Linux
+      lets a program read the dial only with a udev rule: once, install
+      [70-ulanzi-dial.rules](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/packaging/linux/70-ulanzi-dial.rules)
+      (`sudo cp 70-ulanzi-dial.rules /etc/udev/rules.d/`, then
+      `sudo udevadm control --reload` and `sudo udevadm trigger`) and turn
+      the dial off and on. Without it the line says the dial is paired but
+      cannot be read. The desktop AetherSDR takes the dial the same way, so
+      only one of them can have it at a time.
     - On a **Mac** use Ulanzi Studio to give the dial the app's keys
       (below); the switch is not shown there.
 

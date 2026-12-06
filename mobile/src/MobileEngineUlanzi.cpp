@@ -58,6 +58,17 @@ namespace {
 const QString kUlanziOnKey = QStringLiteral("MobileUlanziOn");
 const QString kUlanziMapKey = QStringLiteral("MobileUlanziMap");
 const QString kKnob = QStringLiteral("KNOB");
+
+// Where the platform hands the dial's keys over through SideKeys: iOS (the
+// side keys, GameController) and Linux (every key, evdev: roadmap 331).
+bool dialKeysHere()
+{
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    return true;
+#else
+    return sideKeysAvailable();
+#endif
+}
 const QString kVfoParam = QStringLiteral("rx.tuneKnob");
 
 // The three top keys' defaults (roadmap 286; the user, 2026-12-03, on an
@@ -159,8 +170,14 @@ void MobileEngine::setupUlanzi()
         }
     }
 #endif
-    if (sideKeysAvailable()) {
-        startUlanziKeys([this](int linuxKey, bool pressed) { ulanziKey(linuxKey, pressed ? 1 : 0); });
+    if (dialKeysHere()) {
+        startUlanziKeys([this](int linuxKey, bool pressed) {
+            if (linuxKey == -2) {  // Linux: the dial came, went or was refused (roadmap 331)
+                emit midiChanged();
+                return;
+            }
+            ulanziKey(linuxKey, pressed ? 1 : 0);
+        });
         setUlanziKeysOn(ulanziOn());
     }
     // A transmission over: what the dial keyed has ended, so the dial going
@@ -192,7 +209,7 @@ void MobileEngine::setUlanziOn(bool on)
 #ifdef Q_OS_ANDROID
     tellJava(on);
 #endif
-    if (sideKeysAvailable()) {
+    if (dialKeysHere()) {
         setUlanziKeysOn(on);
     }
     qCInfo(lcMobile) << "Ulanzi Dial:" << (on ? "on" : "off");
@@ -411,6 +428,13 @@ void MobileEngine::ulanziStatus(QVariantMap& m) const
     m.insert(QStringLiteral("dialDevice"), device);
 #elif defined(Q_OS_IOS)
     m.insert(QStringLiteral("dialKeys"), QStringLiteral("side"));
+#elif defined(Q_OS_LINUX)
+    // Roadmap 331: every key, read from the dial's evdev node.
+    m.insert(QStringLiteral("dialKeys"), QStringLiteral("all"));
+    m.insert(QStringLiteral("dialDevice"), ulanziKeysDevice());
+    if (!ulanziKeysProblem().isEmpty()) {
+        m.insert(QStringLiteral("dialNote"), ulanziKeysProblem());
+    }
 #else
     m.insert(QStringLiteral("dialKeys"), QStringLiteral("test"));
 #endif

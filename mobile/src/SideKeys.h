@@ -3,6 +3,7 @@
 #include <functional>
 
 #include <QString>
+#include <QtGlobal>
 
 namespace AetherSDR::mobile {
 
@@ -36,6 +37,16 @@ int sideKeysSeen();
 // has the keys, and Ulanzi Studio can map the dial).
 void startUlanziKeys(std::function<void(int linuxKey, bool pressed)> callback);
 void setUlanziKeysOn(bool on);
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+// Linux (roadmap 331): the dial read from its evdev node "Ulanzi Dial
+// Keyboard" (knob, press, top and side keys), taken for the app alone
+// (EVIOCGRAB) while on, so it stops acting as the system's volume and Ctrl
+// keys; -2 goes to the callback when the dial comes, goes or is refused.
+// The dial found and read (its name), or empty.
+QString ulanziKeysDevice();
+// Why a paired dial cannot be read (no access: the udev rule), or empty.
+QString ulanziKeysProblem();
+#endif
 // Android only (roadmap 119): the keys the app does not use (a handset's
 // own buttons, a remote, a push-to-talk button; from a full keyboard only a
 // key Android cannot name) and the push-to-talk broadcasts handsets send,
