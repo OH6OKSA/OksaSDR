@@ -222,16 +222,16 @@ ColumnLayout {
         color: Theme.textDim
         font.pixelSize: Theme.px(15)
     }
-    AppSlider {
+    // − / + at the ends (roadmap 324, Larry Averbeck W9FLA: the sliders were
+    // hard to set on a tablet), as on the other tabs.
+    FineSlider {
         objectName: "floor3dSlider"
-        Accessible.name: qsTr("3D floor")
-        Accessible.onIncreaseAction: { increase(); moved() }
-        Accessible.onDecreaseAction: { decrease(); moved() }
+        accessibleName: qsTr("3D floor")
         visible: Engine.spectrum3D
         Layout.fillWidth: true
         from: 0; to: 24; stepSize: 1
         value: Engine.spectrum3DFloorDepth
-        onMoved: Engine.spectrum3DFloorDepth = Math.round(value)
+        onMoved: (v) => Engine.spectrum3DFloorDepth = Math.round(v)
     }
     // How much the 3D rows are smoothed: Off is as live as the 2D trace,
     // Light keeps narrow dips, Desktop is the desktop's calm surface.
@@ -264,16 +264,16 @@ ColumnLayout {
         color: Theme.textDim
         font.pixelSize: Theme.px(15)
     }
-    AppSlider {
+    // − / + at the ends (roadmap 324, Larry Averbeck W9FLA: the sliders were
+    // hard to set on a tablet), as on the other tabs.
+    FineSlider {
         objectName: "gain3dSlider"
-        Accessible.name: qsTr("3D gain")
-        Accessible.onIncreaseAction: { increase(); moved() }
-        Accessible.onDecreaseAction: { decrease(); moved() }
+        accessibleName: qsTr("3D gain")
         visible: Engine.spectrum3D
         Layout.fillWidth: true
         from: 0; to: 100; stepSize: 1
         value: Engine.spectrum3DGain
-        onMoved: Engine.spectrum3DGain = Math.round(value)
+        onMoved: (v) => Engine.spectrum3DGain = Math.round(v)
     }
     // The radio's FFT and waterfall pacing (the desktop's overlay menu):
     // averaging smooths the trace, FPS sets its frame rate, the waterfall
@@ -287,24 +287,21 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 0
         Label {
-            text: ps.title + "  " + Math.round(psSlider.value)
+            text: ps.title + "  " + Math.round(psSlider.shown)
             color: Theme.textDim
             font.pixelSize: Theme.px(15)
         }
-        AppSlider {
+        // − / + at the ends (roadmap 324); a drag is sent on release, each
+        // − / + step at once.
+        FineSlider {
             id: psSlider
             objectName: ps.key + "Slider"
-            Accessible.name: ps.title
-            // Sent on release; a screen reader's swipe is one step, sent at once.
-            Accessible.onIncreaseAction: { increase(); Engine.setPanDisplay(ps.key, Math.round(value)) }
-            Accessible.onDecreaseAction: { decrease(); Engine.setPanDisplay(ps.key, Math.round(value)) }
+            accessibleName: ps.title
             Layout.fillWidth: true
+            liveDrag: false
             from: ps.from; to: ps.to; stepSize: 1
-            onPressedChanged: if (!pressed) Engine.setPanDisplay(ps.key, Math.round(value))
-            Binding on value {
-                when: !psSlider.pressed
-                value: Engine.panDisplay[ps.key] !== undefined ? Engine.panDisplay[ps.key] : ps.from
-            }
+            value: Engine.panDisplay[ps.key] !== undefined ? Engine.panDisplay[ps.key] : ps.from
+            onMoved: (v) => Engine.setPanDisplay(ps.key, Math.round(v))
         }
     }
     PanSetting { key: "average"; title: qsTr("FFT average"); from: 0; to: 100 }
@@ -324,26 +321,26 @@ ColumnLayout {
         }
     }
     Label { text: qsTr("Black level  %1").arg(Engine.wfBlackLevel); color: Theme.textDim; font.pixelSize: Theme.px(15) }
-    AppSlider {
+    // − / + at the ends (roadmap 324, Larry Averbeck W9FLA: the sliders were
+    // hard to set on a tablet), as on the other tabs.
+    FineSlider {
         objectName: "blackLevelSlider"
-        Accessible.name: qsTr("Black level")
-        Accessible.onIncreaseAction: { increase(); moved() }
-        Accessible.onDecreaseAction: { decrease(); moved() }
+        accessibleName: qsTr("Black level")
         Layout.fillWidth: true
         from: 0; to: 100; stepSize: 1
         value: Engine.wfBlackLevel
-        onMoved: Engine.wfBlackLevel = Math.round(value)
+        onMoved: (v) => Engine.wfBlackLevel = Math.round(v)
     }
     Label { text: qsTr("Colour gain  %1").arg(Engine.wfColorGain); color: Theme.textDim; font.pixelSize: Theme.px(15) }
-    AppSlider {
+    // − / + at the ends (roadmap 324, Larry Averbeck W9FLA: the sliders were
+    // hard to set on a tablet), as on the other tabs.
+    FineSlider {
         objectName: "colourGainSlider"
-        Accessible.name: qsTr("Colour gain")
-        Accessible.onIncreaseAction: { increase(); moved() }
-        Accessible.onDecreaseAction: { decrease(); moved() }
+        accessibleName: qsTr("Colour gain")
         Layout.fillWidth: true
         from: 0; to: 100; stepSize: 1
         value: Engine.wfColorGain
-        onMoved: Engine.wfColorGain = Math.round(value)
+        onMoved: (v) => Engine.wfColorGain = Math.round(v)
     }
 
     RowLayout {
@@ -364,16 +361,16 @@ ColumnLayout {
         opacity: Engine.traceAutoRange ? 0.5 : 1
         font.pixelSize: Theme.px(15)
     }
-    AppSlider {
+    // − / + at the ends (roadmap 324, Larry Averbeck W9FLA: the sliders were
+    // hard to set on a tablet), as on the other tabs.
+    FineSlider {
         objectName: "refLevelSlider"
-        Accessible.name: qsTr("Reference level")
-        Accessible.onIncreaseAction: { increase(); moved() }
-        Accessible.onDecreaseAction: { decrease(); moved() }
-        Layout.fillWidth: true
+        accessibleName: qsTr("Reference level")
         enabled: !Engine.traceAutoRange
+        Layout.fillWidth: true
         from: -140; to: 0; stepSize: 1
         value: Engine.traceRefDbm
-        onMoved: Engine.traceRefDbm = Math.round(value)
+        onMoved: (v) => Engine.traceRefDbm = Math.round(v)
     }
     // Range is the span in Auto too (Auto slides the level to the noise),
     // and the 3D view's height span.
@@ -382,15 +379,15 @@ ColumnLayout {
         color: Theme.textDim
         font.pixelSize: Theme.px(15)
     }
-    AppSlider {
+    // − / + at the ends (roadmap 324, Larry Averbeck W9FLA: the sliders were
+    // hard to set on a tablet), as on the other tabs.
+    FineSlider {
         objectName: "rangeSlider"
-        Accessible.name: qsTr("Range")
-        Accessible.onIncreaseAction: { increase(); moved() }
-        Accessible.onDecreaseAction: { decrease(); moved() }
+        accessibleName: qsTr("Range")
         Layout.fillWidth: true
         from: 20; to: 150; stepSize: 5
         value: Engine.traceRangeDb
-        onMoved: Engine.traceRangeDb = Math.round(value)
+        onMoved: (v) => Engine.traceRangeDb = Math.round(v)
     }
     // The trace's colour (roadmap 163, Larry Averbeck W9FLA; the user chose
     // swatches, 2026-12-04): seven, each a finger's size, the chosen one
@@ -448,16 +445,16 @@ ColumnLayout {
         color: Theme.textDim
         font.pixelSize: Theme.px(15)
     }
-    AppSlider {
+    // − / + at the ends (roadmap 324, Larry Averbeck W9FLA: the sliders were
+    // hard to set on a tablet), as on the other tabs.
+    FineSlider {
         objectName: "fftSmoothSlider"
-        Accessible.name: qsTr("FFT smooth")
-        Accessible.onIncreaseAction: { increase(); moved() }
-        Accessible.onDecreaseAction: { decrease(); moved() }
+        accessibleName: qsTr("FFT smooth")
         visible: !Engine.spectrum3D
         Layout.fillWidth: true
         from: 0; to: 16; stepSize: 1
         value: Engine.fftSmoothing
-        onMoved: Engine.fftSmoothing = Math.round(value)
+        onMoved: (v) => Engine.fftSmoothing = Math.round(v)
     }
     Label {
         visible: !Engine.spectrum3D
@@ -465,15 +462,15 @@ ColumnLayout {
         color: Theme.textDim
         font.pixelSize: Theme.px(15)
     }
-    AppSlider {
+    // − / + at the ends (roadmap 324, Larry Averbeck W9FLA: the sliders were
+    // hard to set on a tablet), as on the other tabs.
+    FineSlider {
         objectName: "fftDecombSlider"
-        Accessible.name: qsTr("De-comb")
-        Accessible.onIncreaseAction: { increase(); moved() }
-        Accessible.onDecreaseAction: { decrease(); moved() }
+        accessibleName: qsTr("De-comb")
         visible: !Engine.spectrum3D
         Layout.fillWidth: true
         from: 0; to: 600; stepSize: 10
         value: Engine.fftDecombHz
-        onMoved: Engine.fftDecombHz = Math.round(value)
+        onMoved: (v) => Engine.fftDecombHz = Math.round(v)
     }
 }
