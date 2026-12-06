@@ -322,6 +322,40 @@ jobs:
           echo "APK=$out" >> "$GITHUB_ENV"
           echo "Built $out ($(du -h "$out" | cut -f1)) from ${GITHUB_SHA::8}." >> "$GITHUB_STEP_SUMMARY"
 
+      # Roadmap 333: the Android App Bundle Google Play takes, signed with the
+      # same key (jarsigner: a bundle is a jar), kept as an artifact only;
+      # nothing is uploaded to Play from here. Not fatal while it is new.
+      - name: Build and sign AAB
+        if: env.HAS_SIGNING == 'true'
+        continue-on-error: true
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          cmake --build build-android --target aab 2>&1 | tee build-aab.log | tail -5
+          aab=$(ls build-android/mobile/android-build/build/outputs/bundle/release/*.aab | head -1)
+          ks="$RUNNER_TEMP/sign-aab.jks"
+          echo "$KEYSTORE_B64" | base64 -d > "$ks"
+          out="OksaSDR-android-${{ github.run_number }}.aab"
+          cp "$aab" "$out"
+          jarsigner -keystore "$ks" -storepass "$KEYSTORE_PASSWORD" -keypass "${KEY_PASSWORD:-$KEYSTORE_PASSWORD}" \
+            -sigalg SHA256withRSA -digestalg SHA-256 "$out" "$KEY_ALIAS" >/dev/null
+          rm -f "$ks"
+          jarsigner -verify "$out" | tail -1
+          echo "AAB=$out" >> "$GITHUB_ENV"
+          echo "Built $out ($(du -h "$out" | cut -f1)) for Google Play (artifact only)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload AAB
+        if: env.AAB != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: OksaSDR-android-aab-${{ github.run_number }}
+          path: ${{ env.AAB }}
+          retention-days: 14
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
