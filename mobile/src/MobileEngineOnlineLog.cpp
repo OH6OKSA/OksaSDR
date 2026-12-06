@@ -458,6 +458,13 @@ void MobileEngine::onlineLogFetch(bool full)
         AppSettings::instance().setValue(QStringLiteral("MobileOnlineLogFullDay"), QDate::currentDate().toString(Qt::ISODate));
         qCInfo(lcMobile) << "online log: the whole logbook read today, for its confirmations";
     }
+    // Roadmap 329: a copy written before the DXCC column fell back to the
+    // entity by callsign for its older QSOs, and a tester's confirmed DXCC
+    // read 275 against LoTW's 268: such a copy is read whole once.
+    if (!full && KnownLog::lacksDxcc(KnownLog::defaultPath())) {
+        full = true;
+        qCInfo(lcMobile) << "online log: the copy has no DXCC entities (written before build 241): the whole logbook read once";
+    }
     if (onlineLogBase().isEmpty() || m_onlineLogKey.isEmpty()) {
         m_knownStatusKind = QStringLiteral("failed");
         m_knownStatus = tr("Save the logbook's address and API key first.");
@@ -636,6 +643,12 @@ void MobileEngine::onlineLogFetchDone(const std::shared_ptr<KnownFetch>& fetch, 
     qCInfo(lcMobile).noquote() << "online log read:" << m_knownQsos.size() << "QSOs," << added << "read now from"
                                << fetch->stations.size() << "station location(s)";
     m_wkDirty = true;
+    // The LoTW line's count from its last read is out of date now: the live
+    // count shows instead (roadmap 329: it said 275 until LoTW was read again).
+    if (m_lotwStatusKind == QLatin1String("ok") && !m_lotwStatus.isEmpty()) {
+        m_lotwStatus.clear();
+        emit lotwChanged();
+    }
     emit qsoLogChanged();
     emit onlineLogChanged();
 }
