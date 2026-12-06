@@ -254,7 +254,11 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    TO9W), always the short path, and your own transmission's row shows
    none (its grid is yours; since build 236).
 3. **Answer**: tap a decode. The app calls, runs the QSO (report, R-report,
-   RR73, 73) and logs it. A tap on the station's **spot** in the display
+   RR73, 73) and logs it. Answering a CQ, the first message carries your
+   grid, as WSJT-X's Tx1; with **Answer a CQ with** › *Report* in Setup ›
+   FTx it is the report at once (*W1AW OH6ABC -14*, as WSJT-X's Skip Tx1;
+   since build 242 / Android beta 136, asked by Dean Landis II N7VBN).
+   Hound mode keeps its own call. A tap on the station's **spot** in the display
    calls it too (since build 223 / Android beta 123): at once when it was
    heard in the last two minutes, else the app shows *… : called when heard*
    and calls from its next decoded transmission. **Halt TX** ends the wait.
@@ -3606,7 +3610,8 @@ tab holds.
 - **FTx** — not a setting of the radio: FT8 / FT4 in this app (from the
   FTx tab since build 202; the FTx tab's settings button opens this tab):
   **Auto stops after … min untouched** (the presence limit), **Answer CQ
-  calls each station … times** and **Report to PSK Reporter**, as
+  calls each station … times**, **Answer a CQ with** *Grid* / *Report*
+  (Skip Tx1) and **Report to PSK Reporter**, as
   described under [Controls › FTx](#8-controls).
 
   ![Radio Setup › FTx](manual/setup-ftx.jpg)

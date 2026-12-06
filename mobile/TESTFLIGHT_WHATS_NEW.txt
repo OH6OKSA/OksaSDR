@@ -12,6 +12,7 @@ NEW IN THIS BUILD
 - Contest serial numbers: {NR} in a CW memory or an RTTY / PSK macro sends the number (5NN 017). Press and hold a memory for Serial numbers On / Off and the next number; each logged contact takes it and counts up (thanks Sebastian DG5CST).
 - The whole log: Log tab > All contacts... lists every contact with a call search; a tap edits it. Send again resends one to your logging program (thanks Christoph DM5HF).
 - Setup > Spots > A tap on a spot: Tune now covers FT8 / FT4 spots too; Answer calls as before (thanks Kent K9EZ).
+- FT8 / FT4: Setup > FTx > Answer a CQ with > Report answers a CQ with the report at once, as WSJT-X's Skip Tx1 (thanks Dean N7VBN).
 - Long CW or RTTY sessions no longer slow the app down as the decoded text grows (thanks Larry W9FLA).
 - LoTW: with a logbook copy from before build 241, the confirmed DXCC count is now right (thanks Ranjith VU2OY).
 

@@ -427,6 +427,9 @@ class MobileEngine : public QObject {
     // needed"): 2-20, 5 by default; also how often each later message of an
     // Answer CQ QSO is sent without the reply it waits for.
     Q_PROPERTY(int digiAnswerCalls READ digiAnswerCalls WRITE setDigiAnswerCalls NOTIFY digiChanged)
+    // Roadmap 336 (Dean Landis II N7VBN): a CQ answered with the report at
+    // once, as WSJT-X's Skip Tx1; off, the first message carries the grid.
+    Q_PROPERTY(bool digiSkipTx1 READ digiSkipTx1 WRITE setDigiSkipTx1 NOTIFY digiChanged)
     // Hound (roadmap 10 a): working a DXpedition's Fox in FT8 DXpedition
     // mode, by WSJT-X's rules: calls in the second (odd) slot at 1000-3000
     // Hz, R+report sent by itself on the frequency the Fox called on, the
@@ -1657,6 +1660,8 @@ public:
     int digiPresenceMin() const { return m_digiPresenceMin; }
     void setDigiPresenceMin(int minutes);
     int digiAnswerCalls() const { return m_digiAnswerCalls; }
+    bool digiSkipTx1() const { return m_digiSkipTx1; }
+    void setDigiSkipTx1(bool on);
     void setDigiAnswerCalls(int calls);
     bool digiHound() const { return m_digiHound; }
     void setDigiHound(bool on);
@@ -4238,6 +4243,7 @@ private:
     bool m_digiAutoQso{false};  // the QSO under way is one Answer CQ started
     int m_digiPresenceMin{10};
     int m_digiAnswerCalls{5};
+    bool m_digiSkipTx1{false};
     qint64 m_operatorMs{0};     // the last touch, click or key on the app
     // Stations Answer CQ called, and when: not called again for a while.
     QHash<QString, qint64> m_digiAutoTried;
