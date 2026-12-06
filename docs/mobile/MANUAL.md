@@ -258,6 +258,9 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    grid, as WSJT-X's Tx1; with **Answer a CQ with** › *Report* in Setup ›
    FTx it is the report at once (*W1AW OH6ABC -14*, as WSJT-X's Skip Tx1;
    since build 242 / Android beta 136, asked by Dean Landis II N7VBN).
+   Only with a standard call of your own: a nonstandard one (OH6OKSA)
+   rides the report as a hash that the other station cannot read until it
+   has had the call in full, so its first message still sends the call.
    Hound mode keeps its own call. A tap on the station's **spot** in the display
    calls it too (since build 223 / Android beta 123): at once when it was
    heard in the last two minutes, else the app shows *… : called when heard*

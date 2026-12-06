@@ -2010,8 +2010,17 @@ void MobileEngine::digiAnswer(int index)
     } else {
         // Roadmap 336: with Skip Tx1 a CQ is answered with the report at
         // once (its signal's report, as above); the QSO goes on as when the
-        // station called us. Hound mode has its own call above.
-        const bool skipTx1 = m_digiSkipTx1 && p.to != my;
+        // station called us. Hound mode has its own call above. Only with a
+        // standard call of our own: a nonstandard one rides the report as a
+        // hash (<OH6OKSA>), which a station that has not yet had the call in
+        // full shows as <...> and does not answer (on the air 2026-12-06:
+        // IU8RFW and EA3GIW, five calls each, no answer); its Tx1 sends the
+        // call in full.
+        const bool skipTx1 = m_digiSkipTx1 && p.to != my && Ft8Engine::isStandardCall(my);
+        if (m_digiSkipTx1 && p.to != my && !skipTx1) {
+            qCInfo(lcMobile).noquote() << "digi: Skip Tx1 not used: our call" << my
+                                       << "is nonstandard, its first message sends it in full";
+        }
         m_digiTxMsg = digiMessage(p.to == my || skipTx1 ? QStringLiteral("report") : QStringLiteral("call"));
         if (skipTx1) {
             qCInfo(lcMobile).noquote() << "digi: Skip Tx1: answering" << m_digiDx << "with the report" << m_digiRptSent;

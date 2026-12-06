@@ -129,7 +129,7 @@ ColumnLayout {
     }
     Label {
         Layout.fillWidth: true
-        text: qsTr("Report skips the grid message (WSJT-X's Skip Tx1): the first answer is \"CALL MYCALL -14\". Not in Hound mode.")
+        text: qsTr("Report skips the grid message (WSJT-X's Skip Tx1): the first answer is \"CALL MYCALL -14\". Only with a standard call of your own (a nonstandard one goes out in full first), and not in Hound mode.")
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
