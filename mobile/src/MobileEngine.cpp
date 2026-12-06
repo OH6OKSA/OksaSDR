@@ -8513,6 +8513,75 @@ QVariantList MobileEngine::recentQsos() const
     return out;
 }
 
+QVariantList MobileEngine::allQsos(const QString& search, int limit) const
+{
+    const QString want = search.trimmed().toUpper();
+    QVariantList out;
+    const QList<QsoEntry>& all = m_qsoLog->entries();
+    for (qsizetype i = all.size() - 1; i >= 0 && out.size() < limit; --i) {
+        const QsoEntry& e = all.at(i);
+        if (!want.isEmpty() && !e.call.contains(want)) {
+            continue;
+        }
+        out << QVariantMap{{QStringLiteral("CALL"), e.call},
+                           {QStringLiteral("BAND"), e.band},
+                           {QStringLiteral("MODE"), e.mode},
+                           {QStringLiteral("SUBMODE"), e.submode},
+                           {QStringLiteral("QSO_DATE"), QString::number(e.date)},
+                           {QStringLiteral("TIME_ON"), QStringLiteral("%1").arg(e.time, 4, 10, QLatin1Char('0'))}};
+    }
+    return out;
+}
+
+// A row of allQsos as its whole record: from the newest kept in memory, else
+// read from the file (the same call, date and time; the newest such).
+QVariantMap MobileEngine::qsoFull(const QVariantMap& row) const
+{
+    const QString call = row.value(QStringLiteral("CALL")).toString();
+    const QString date = row.value(QStringLiteral("QSO_DATE")).toString();
+    const QString time = row.value(QStringLiteral("TIME_ON")).toString().left(4);
+    const auto same = [&](const QVariantMap& r) {
+        return r.value(QStringLiteral("CALL")).toString().compare(call, Qt::CaseInsensitive) == 0
+               && r.value(QStringLiteral("QSO_DATE")).toString() == date
+               && r.value(QStringLiteral("TIME_ON")).toString().left(4) == time;
+    };
+    const QList<QVariantMap>& recent = m_qsoLog->recent();
+    for (qsizetype i = recent.size() - 1; i >= 0; --i) {
+        if (same(recent.at(i))) {
+            return recent.at(i);
+        }
+    }
+    QFile file(m_qsoLog->path());
+    QVariantMap found;
+    if (file.open(QIODevice::ReadOnly)) {
+        QsoLog::parseAdifEach(file.readAll(), [&](QVariantMap&& r) {
+            if (same(r)) {
+                found = std::move(r);
+            }
+        });
+    }
+    return found.isEmpty() ? row : found;
+}
+
+bool MobileEngine::resendQso(const QVariantMap& record)
+{
+    const bool to32 = !logger32().value(QStringLiteral("host")).toString().isEmpty();
+    const bool toUdp = !loggerUdp().value(QStringLiteral("host")).toString().isEmpty();
+    if (!to32 && !toUdp) {
+        setLastError(tr("No logging program to send to: set one in Setup › Logging."));
+        return false;
+    }
+    if (to32) {
+        logger32Queue(QsoLog::adifRecord(record));
+    }
+    if (toUdp) {
+        loggerUdpSend(record);
+    }
+    qCInfo(lcMobile) << "QSO with" << record.value(QStringLiteral("CALL")).toString() << "sent again to"
+                     << (to32 && toUdp ? "Logger32 and the logging program" : to32 ? "Logger32" : "the logging program");
+    return true;
+}
+
 int MobileEngine::qsoCount() const
 {
     return static_cast<int>(m_qsoLog->count());

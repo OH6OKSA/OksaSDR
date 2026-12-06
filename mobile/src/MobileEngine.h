@@ -1619,6 +1619,14 @@ public:
     // comment, sigInfo, mySigInfo.
     Q_INVOKABLE bool editQso(const QVariantMap& original, const QVariantMap& changes);
     Q_INVOKABLE bool deleteQso(const QVariantMap& original);
+    // Roadmap 332 (Christoph Steinert DM5HF): the whole log, newest first
+    // (at most limit rows; a search narrows it by call), each row's full
+    // record for the edit dialog, and a contact sent again to the logging
+    // programs (WSJT-X UDP, Logger32; not the online logbooks, which keep
+    // their own queue). resendQso says whether one was set.
+    Q_INVOKABLE QVariantList allQsos(const QString& search, int limit = 500) const;
+    Q_INVOKABLE QVariantMap qsoFull(const QVariantMap& row) const;
+    Q_INVOKABLE bool resendQso(const QVariantMap& record);
     Q_INVOKABLE QStringList qsoLogbooks() const;
 
     bool digiRunning() const;

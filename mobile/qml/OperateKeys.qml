@@ -137,7 +137,8 @@ Item {
         const win = keys.page ? keys.page.Window.window : null
         const alert = win && win.alertPopup ? win.alertPopup : null
         for (let i = 0; i < kids.length; ++i) {
-            if (!kids[i].visible) continue
+            // A popup being closed can leave an empty place for a moment.
+            if (!kids[i] || !kids[i].visible) continue
             if (alert && keys.within(alert, kids[i])) continue
             if (!keys.within(keys.drawer, kids[i]) && !keys.within(keys.macros, kids[i])) return true
         }
