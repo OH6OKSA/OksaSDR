@@ -74,10 +74,11 @@ callsign when you join).
 
 ## Support
 
-<h1 align="center"><a href="https://www.paypal.me/NikoOksa">🍻 Buy me a beer 🍻</a></h1>
+<h1 align="center"><a href="https://buymeacoffee.com/oh6oksa">☕ Buy me a coffee</a> · <a href="https://www.paypal.me/NikoOksa">🍻 Buy me a beer</a></h1>
 
 OksaSDR is free. If it is useful to you and you would like to buy
-me a beer, you can do it through the link above. The desktop project that
+me a coffee or a beer, you can do it through the links above: by card,
+Apple Pay or Google Pay on Buy Me a Coffee, or through PayPal. The desktop project that
 makes all of this possible takes support through
 [Open Collective](https://opencollective.com/aethersdr).
 
