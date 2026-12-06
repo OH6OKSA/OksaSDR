@@ -381,7 +381,10 @@ radio interface, with no computer running alongside.
   every device, nothing leaving it; the international
   alphabet and the older and DX spelling words; nothing logs until you
   tap Log), a Name field, a logged contact **edited
-  or deleted** with a tap, the run's count and rate per hour, the cursor
+  or deleted** with a tap, **All contacts…** for the whole log with a call
+  search, **Send again** of a contact to the logging program, contest
+  **serial numbers** (`{NR}` in the CW memories and RTTY / PSK macros,
+  logged as STX), the run's count and rate per hour, the cursor
   back in the call field after Log if you choose, and
   the log as an ADIF file in Files (iPhone, iPad) or Documents (Android,
   computer): share it to your logbook or LoTW, or import contacts from

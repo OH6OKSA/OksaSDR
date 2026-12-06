@@ -183,7 +183,8 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    a USB paddle adapter keys with Ctrl, Alt or [ ]. All of these are in
    Setup › Phone/CW (the CW tab's **Keying…** opens it).
 3. **Memories** M1-M12 send text through the radio at the set speed
-   (`{CALL}` is your callsign, `{HIS}` the call in the Log tab); on a
+   (`{CALL}` is your callsign, `{HIS}` the call in the Log tab, `{NR}`
+   the contest serial number); on a
    keyboard F1-F12 (⌘1-⌘0 without F-keys), Esc stops. **Live** sends
    letters as you type. The **Macros** button by PTT opens the memories
    over the display, with the call being worked; **Repeat** there sends a
@@ -340,8 +341,9 @@ as long as the mark stays the higher frequency, so either way receives it.
    press and hold edits it (its name and text, with a line showing what
    it sends to the call being worked; **Default** puts the original in
    the fields, **Save** keeps it). In a macro {CALL} is your call, {HIS} the call being
-   worked, {NAME} its first name from the lookup, {RST} 599 and {GRID}
-   your locator. **Text to send** and **Send** (or Return) send a line;
+   worked, {NAME} its first name from the lookup, {RST} 599, {GRID}
+   your locator and {NR} the contest serial number (as in the CW memories,
+   below: the same counter, *Serial numbers* in the macro editor). **Text to send** and **Send** (or Return) send a line;
    sent while text is going out, a macro or a line follows without
    unkeying. **Stop** (or Esc) stops at once. **Log QSO** puts the call being
    worked into the log as RTTY on the signal's mark (599 both ways; the
@@ -1975,7 +1977,16 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
     set speed), press and hold to edit, or F1–F12 on a keyboard. `{CALL}`
     becomes your callsign and `{HIS}` the call being worked (e.g.
     `{HIS} 5NN TU`). They are the app's own; the radio's stored CWX
-    macros are left alone. What they send, and CW text below, plays as
+    macros are left alone.
+    **Contest serial numbers** (since build 242 / Android beta 136, asked
+    by Sebastian Schumann DG5CST): `{NR}` sends the serial number,
+    three digits at least (*5NN {NR}* sends *5NN 017*). The memory editor
+    (press and hold a memory) has **Serial numbers** *Off* / *On* and
+    **Next** with − / + and **Reset to 1**; the memory's button shows the
+    number in place of `{NR}`. While *On*, each CW, RTTY or PSK contact you
+    log gets the number as its sent serial (ADIF STX) and the next one goes
+    up by one; *Off* (the default) sends nothing for `{NR}` and logs no
+    serial. The RTTY and PSK macros share the same counter. What they send, and CW text below, plays as
     sidetone on this device too.
   - **CW text** — type and *Send*; with **Live** on, each letter goes as you
     type it (Return sends a space). *Stop*, or Esc, clears what is still
@@ -2179,7 +2190,15 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   thanks Christoph Steinert DM5HF), and a tap on one opens it to **edit** or **delete**
   (thanks Christoph): the call, date and time (UTC), frequency, mode,
   reports, name, comment and the parks, then *Save*, or *Delete* and
-  *Delete it*. It changes this device's log and the shared ADIF file (if
+  *Delete it*. **All contacts…** beside *Log: N contacts* (since build
+  242 / Android beta 136, thanks Christoph Steinert DM5HF) lists the whole
+  log, newest first (the first 500; *Search call* narrows it to a call),
+  and a tap on one opens the same dialog with all of the contact. With a
+  logging program set (Setup › Logging: *Logging program (WSJT-X UDP)* or
+  Logger32), the dialog's title row has **Send again**: it sends the
+  contact to that program once more, as when it was logged (for a program
+  that was closed then). An edit or a deletion of a contact
+  changes this device's log and the shared ADIF file (if
   one is chosen, since build 200); the dialog closes at once and *Saving
   the change…* shows under the list until the file is written (a large
   log no longer holds the screen, since build 202); a contact that already went to Wavelog /
