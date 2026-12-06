@@ -337,7 +337,7 @@ Popup {
                     readonly property bool voiceActive: macros.kind === "voice"
                         && Engine.dvkActiveId === modelData.id && Engine.dvkState !== "idle"
                     objectName: "macro" + index
-                    text: macros.kind === "cw" ? "M" + (index + 1) + "  " + modelData
+                    text: macros.kind === "cw" ? "M" + (index + 1) + "  " + (Engine.cwSerialOn ? modelData.replace("{NR}", Engine.cwSerialText) : modelData)
                         : macros.kind === "text" ? (modelData.label.length > 0 ? modelData.label : "F" + (index + 1))
                         : "F" + modelData.id + "  " + modelData.name
                           + (modelData.seconds > 0 ? "  " + modelData.seconds.toFixed(1) + " s" : "")

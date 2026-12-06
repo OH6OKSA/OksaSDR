@@ -726,7 +726,7 @@ class MobileEngine : public QObject {
     // calls the received text holds (after DE, or twice), and whether text
     // is going out.
     Q_PROPERTY(QVariantList textMacros READ textMacros NOTIFY textMacrosChanged)
-    Q_PROPERTY(QStringList textCalls READ textCalls NOTIFY rttyDecoderChanged)
+    Q_PROPERTY(QStringList textCalls READ textCalls NOTIFY textCallsChanged)
     Q_PROPERTY(bool textTransmitting READ textTransmitting NOTIFY textTxChanged)
     Q_PROPERTY(bool cwKeyAvailable READ cwKeyAvailable NOTIFY transmitStateChanged)
     Q_PROPERTY(bool cwxAvailable READ cwxAvailable NOTIFY transmitStateChanged)
@@ -802,6 +802,12 @@ class MobileEngine : public QObject {
     // CW memories (nine, remembered): sent through CWX; {CALL} becomes the
     // radio's callsign.
     Q_PROPERTY(QStringList cwMemories READ cwMemories NOTIFY cwMemoriesChanged)
+    // Roadmap 8 (Sebastian Schumann DG5CST): the contest serial number the
+    // CW memories' {NR} sends, on or off, and the next one; a logged CW QSO
+    // keeps it as STX and takes the next.
+    Q_PROPERTY(bool cwSerialOn READ cwSerialOn WRITE setCwSerialOn NOTIFY cwSerialChanged)
+    Q_PROPERTY(int cwSerialNext READ cwSerialNext WRITE setCwSerialNext NOTIFY cwSerialChanged)
+    Q_PROPERTY(QString cwSerialText READ cwSerialText NOTIFY cwSerialChanged)
     // Display levels (remembered, client-side like the desktop's SW auto
     // black): the waterfall's black level and colour gain shift and stretch
     // the auto-tracked range (Auto off freezes it); the trace is auto-ranged
@@ -876,7 +882,14 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QString cwDecoderStats READ cwDecoderStats NOTIFY cwDecoderChanged)
     // Callsigns in the decoded CW (after DE, or heard twice), newest first,
     // at most three: the Log tab offers them for its Call field.
-    Q_PROPERTY(QStringList cwCalls READ cwCalls NOTIFY cwDecoderChanged)
+    // Roadmap 328: the calls from the text's last part, worked out at most
+    // twice a second and signalled only when they change (they were parsed
+    // from the whole 2000 characters for every letter, three times over:
+    // a Tab A9's GUI thread climbed to 99 % in a quarter of an hour).
+    Q_PROPERTY(QStringList cwCalls READ cwCalls NOTIFY cwCallsChanged)
+    // The CW tab's text box shows the last part only (a 2000-character
+    // wrapped, left-elided label laid out again for every letter).
+    Q_PROPERTY(QString cwDecodedTail READ cwDecodedTail NOTIFY cwDecoderChanged)
     Q_PROPERTY(int rfPower READ rfPower WRITE setRfPower NOTIFY rfPowerChanged)
     // This device's microphone gain in dB (-20 .. +30), applied before the
     // audio is sent: the radio has no gain stage for its PC input, so its
@@ -1529,7 +1542,7 @@ public:
     // Its default {label, text} (fldigi's set, as bpsk31.com writes a QSO),
     // for the editor to show before Save.
     Q_INVOKABLE QVariantMap defaultTextMacro(int index) const;
-    QStringList textCalls() const;
+    QStringList textCalls() const { return m_textCallsCache; }
     bool textTransmitting() const { return m_textTransmitting; }
     // Transmit text in the mode received (RTTY: AFSK at the way's tones,
     // the mark the higher radio frequency; PSK: on the frequency it is
@@ -2113,6 +2126,11 @@ public:
     QStringList cwMemories() const;
     Q_INVOKABLE void setCwMemory(int index, const QString& text);
     Q_INVOKABLE void sendCwMemory(int index);
+    bool cwSerialOn() const;
+    void setCwSerialOn(bool on);
+    int cwSerialNext() const;
+    void setCwSerialNext(int next);
+    QString cwSerialText() const;
     void setLocked(bool on);
     Q_INVOKABLE void toggleRecord();
     Q_INVOKABLE void togglePlay();
@@ -2225,7 +2243,8 @@ public:
     }
     qint64 cwStripStart() const { return m_cwStripStart; }
     void appendCwDecoded(const QString& text);
-    QStringList cwCalls() const;
+    QStringList cwCalls() const { return m_cwCallsCache; }
+    QString cwDecodedTail() const { return m_cwDecodedText.right(600); }
     QStringList heardCallsIn(const QString& text) const;
     // Development (--cw-text): text as if the CW decoder had received it.
     // Development: QSOs printed to the app log, not written or sent.
@@ -2754,6 +2773,9 @@ signals:
     void txFilterChanged();
     void eqChanged();
     void cwMemoriesChanged();
+    void cwSerialChanged();
+    void cwCallsChanged();
+    void textCallsChanged();
     void tuneBlocked();
     // Frames of the active panadapter only. Spectrum bins are dBm and span
     // the pan. Waterfall rows are intensities on a backend-dependent scale
@@ -3969,6 +3991,10 @@ private:
     QMetaObject::Connection m_rttyMarkConnection;
     QMetaObject::Connection m_rttyShiftConnection;
     QString m_cwDecodedText;
+    QStringList m_cwCallsCache;
+    QStringList m_textCallsCache;
+    bool m_callsRefreshQueued{false};
+    void queueCallsRefresh();
     // The mark added when the app went to the background with the decoder on.
     QString m_cwAwayMark;
     QString m_cwStrip;

@@ -9,7 +9,7 @@ Dialog {
     id: macroEditor
     // Named on its item: Accessible on a Popup itself is refused ("must be
     // attached to an object deriving from Item").
-    Component.onCompleted: contentItem.parent.Accessible.name = Qt.binding(() => qsTr("Macro F%1: {CALL} = your call, {HIS} = the call being worked, {NAME}, {RST}, {GRID}").arg(macroEditor.index + 1))
+    Component.onCompleted: contentItem.parent.Accessible.name = Qt.binding(() => qsTr("Macro F%1: {CALL} = your call, {HIS} = the call being worked, {NAME}, {RST}, {GRID}, {NR} = the serial number").arg(macroEditor.index + 1))
     property int index: 0
     property alias label: macroLabel.text
     property alias text: macroText.text
@@ -23,7 +23,7 @@ Dialog {
     contentItem: ColumnLayout {
         spacing: Theme.spacing / 2
         Label {
-            text: qsTr("Macro F%1: {CALL} = your call, {HIS} = the call being worked, {NAME}, {RST}, {GRID}").arg(macroEditor.index + 1)
+            text: qsTr("Macro F%1: {CALL} = your call, {HIS} = the call being worked, {NAME}, {RST}, {GRID}, {NR} = the serial number").arg(macroEditor.index + 1)
             color: Theme.textDim
             font.pixelSize: Theme.px(14)
             Layout.preferredWidth: macroEditor.width - 2 * macroEditor.padding
@@ -58,6 +58,8 @@ Dialog {
             maximumLineCount: 4
             elide: Text.ElideRight
         }
+        // Roadmap 8: the contest serial number {NR} sends.
+        SerialNumberRows { Layout.fillWidth: true }
         RowLayout {
             Layout.fillWidth: true
             // The default into the fields, to see and Save (or Cancel).
