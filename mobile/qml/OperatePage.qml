@@ -25,7 +25,7 @@ Page {
         controls: qsTr("Controls"), macros: qsTr("Macros"), ptt: qsTr("PTT"),
         zoom: qsTr("Zoom − +"), tune: qsTr("TUNE, ATU, MEM"), band: qsTr("Band button"), bs: qsTr("B/S"), addslice: qsTr("+ Slice"), addpan: qsTr("+ Pan"),
         infoicons: qsTr("Slice and icons"), infoflags: qsTr("SPLIT and DSP"),
-        knob: qsTr("VFO knob")
+        knob: qsTr("VFO knob"), profiles: qsTr("Profiles")
     })
     readonly property var closedBlocks: {
         const out = []
@@ -650,6 +650,8 @@ Page {
         add("addpan", at.pan || null)
         // Roadmap 289: a VFO knob, not on Classic: offered under + Add.
         add("knob", null)
+        // Roadmap 335: the Global profile's button, not on Classic either.
+        add("profiles", null)
         return list
     }
 
@@ -1090,6 +1092,38 @@ Page {
             VfoKnob {
                 anchors.fill: parent
                 anchors.margins: 4
+            }
+        }
+        // Roadmap 335 (Larry Averbeck W9FLA): the Global profile in reach
+        // without the Prof tab: the block names the profile loaded, a tap
+        // opens the Prof tab's Global profile part on its own.
+        CanvasBlock {
+            id: blockProfiles
+            block: "profiles"
+            canvas: canvasArea
+            title: page.blockTitles.profiles
+            minW: 80
+            minH: 36
+            AppButton {
+                objectName: "profilesBlockButton"
+                anchors.fill: parent
+                text: Engine.activeGlobalProfile.length > 0 ? Engine.activeGlobalProfile : qsTr("Profiles")
+                Accessible.name: qsTr("Global profile: %1").arg(Engine.activeGlobalProfile.length > 0 ? Engine.activeGlobalProfile : qsTr("none"))
+                Accessible.description: qsTr("Opens the global profiles: load one or save as")
+                focusPolicy: Qt.NoFocus
+                onClicked: globalProfilePopup.open()
+                // A profile's name whole on one line, smaller before it is
+                // cut (names such as OH6OKSA_Remote_PC are long).
+                contentItem: Text {
+                    text: parent.text
+                    font.pixelSize: Theme.buttonFont
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: 10
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                    color: Theme.buttonText
+                }
             }
         }
         CanvasBlock {
@@ -1977,5 +2011,29 @@ Page {
         leaving = true
         Engine.keyboardOnPage = false
         Engine.stopTransmit("layout changed")
+    }
+    // Roadmap 335: the Profiles block's panel, the Prof tab's Global profile
+    // part (load, Save as…, Save, Delete) and Close.
+    Popup {
+        id: globalProfilePopup
+        objectName: "globalProfilePopup"
+        modal: true
+        dim: false
+        x: Math.round((page.width - width) / 2)
+        y: Math.round((page.height - height) / 3)
+        width: Math.min(420, Theme.windowWidth - 2 * Theme.spacing)
+        margins: Theme.spacing
+        bottomMargin: Theme.spacing + (parent && parent.Window.contentItem ? parent.Window.contentItem.SafeArea.margins.bottom : 0)
+        padding: Theme.spacing
+        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius }
+        contentItem: PanelContent {
+            title: qsTr("Global profile")
+            panel: globalProfilePopup
+            ProfileControls {
+                globalOnly: true
+                Layout.fillWidth: true
+            }
+        }
+        onClosed: page.forceActiveFocus()
     }
 }

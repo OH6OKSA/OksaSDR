@@ -806,7 +806,13 @@ button*, *B/S* and *+ Slice* and *+ Pan* (thanks Larry Averbeck W9FLA for the
 meters and slices apart). *VFO knob* (since build 234) is not on Classic:
 **+ Add › VFO knob** puts it on the screen (a layout made before gets it
 under + Add too); turned as in Big buttons, a step a click, as large as
-its block. Nothing lies over the waterfall: its buttons are
+its block. *Profiles* (since build 243, asked by Larry Averbeck W9FLA) is
+not on Classic either: **+ Add › Profiles** puts a button on the screen
+that names the Global profile loaded (smaller type for a long name). A
+tap opens **Global profile**: the profile list (a choice loads it at
+once, as on the Prof tab), **Save as…**, **Save**, **Delete** and
+**Close**, the Prof tab's Global profile part on its own, for an operator
+who changes the radio's whole setup by profile. Nothing lies over the waterfall: its buttons are
 the last four blocks, each moved or left out on its own (a pinch zooms
 too, so − + may go), which a new layout places where Classic has them, on PTT's
 row, so a new layout starts exactly as Classic looks. **B/S** acts as on

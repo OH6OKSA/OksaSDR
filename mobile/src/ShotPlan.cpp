@@ -2289,6 +2289,20 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         m_engine.setMuted(arg != QLatin1String("off"));
         qInfo().noquote() << "shot-plan: mute" << (m_engine.muted() ? "on" : "off");
         *delayMs = 800;
+    } else if (command == QLatin1String("blockrect")) {
+        // blockrect BLOCK X Y W H [land|port]: an own layout's block shown at
+        // that place (fractions of the canvas), for a picture of a proposal.
+        if (auto* ws = qobject_cast<MobileWorkspace*>(m_engine.workspace())) {
+            const QString orientation = args.value(5, QStringLiteral("land"));
+            ws->setRect(orientation, arg, QVariantMap{{QStringLiteral("x"), args.value(1).toDouble()},
+                                                      {QStringLiteral("y"), args.value(2).toDouble()},
+                                                      {QStringLiteral("w"), args.value(3).toDouble()},
+                                                      {QStringLiteral("h"), args.value(4).toDouble()}});
+            ws->setClosed(orientation, arg, false);
+            ws->flush();
+            qInfo().noquote() << "shot-plan: block" << arg << "placed" << args.mid(1).join(QLatin1Char(' '));
+        }
+        *delayMs = 600;
     } else if (command == QLatin1String("layoutitems")) {
         // layoutitems [land|port]: the own layout's blocks in canvas pixels
         // (roadmap 113), to check a gesture's result by numbers.
