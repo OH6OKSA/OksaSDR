@@ -3467,6 +3467,8 @@ tab holds.
   make no false dupes. **Share the log in use as Cabrillo…** makes the
   contest's Cabrillo 3.0 file to send to the contest's robot.
 
+  ![Setup › Logging: Contest](manual/setup-contest.jpg)
+
   ![Setup › Logging](manual/setup-logging.jpg)
 - **MIDI** — not a setting of the radio: a MIDI controller as a VFO knob
   and buttons on this device, such as Lynovation's **CTR2-MIDI** (asked by

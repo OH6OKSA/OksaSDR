@@ -52,7 +52,7 @@ sstv_shots=(mode-sstv sstv-send)
 modes_shots=(mode-usb mode-cw mode-am mode-fm fm-tx tx-lock mode-rtty rtty-panel tab-rtty digi-operating mode-psk)
 amp_shots=(tab-amp amp-controls amp-confirm amp-tune setup-amp setup-txband setup-rx setup-kiwi setup-usb meter-amp)
 midi_shots=(setup-midi)
-logging_shots=(setup-logging)
+logging_shots=(setup-logging setup-contest)
 kpa_shots=(tab-kpa kpa-controls)
 elecraft_shots=(tab-kpa500 kpa500-controls kat500-controls setup-elecraft)
 layout_shots=(layout-edit layout-own)
@@ -558,7 +558,7 @@ fi
 # (typed over, never saved: the field is saved only by its Save).
 if want "${logging_shots[@]}"; then
     bs="$(printf '\\b%.0s' $(seq 60))"
-    printf 'ready\npopup radioSetup\nwait 800\nclick setupTab10\nwait 1500\ntapname onlineLogUrl\nwait 500\nkeys %s\nkeys https://log.example.com/index.php\nwait 800\nshot setup-logging\nkeys <Esc>\n' "$bs" \
+    printf 'ready\npopup radioSetup\nwait 800\nclick setupTab10\nwait 1500\ntapname onlineLogUrl\nwait 500\nkeys %s\nkeys https://log.example.com/index.php\nwait 800\nshot setup-logging\nshowname contestOn\nwait 800\ntapname contestOn\nwait 1200\nshot setup-contest\ntapname contestOff\nwait 800\nkeys <Esc>\n' "$bs" \
         | plan logging 440x956 "${src[@]}"
 fi
 
@@ -736,6 +736,7 @@ jpg setup-kiwi 418x862+11+40 330x
 jpg setup-usb 418x700+11+40 330x
 jpg setup-midi 418x825+11+40 330x
 jpg setup-logging 418x825+11+40 330x
+jpg setup-contest 418x825+11+40 330x
 jpg amp-controls 440x520+0+436
 jpg amp-confirm 440x420+0+395
 jpg amp-tune 440x432+0+383
