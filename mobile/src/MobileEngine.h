@@ -404,6 +404,9 @@ class MobileEngine : public QObject {
     // decoding kept for another slice, a voice slice had no PTT (the user,
     // 2026-11-24, the preview of build 213: "ptt hävisi nyt kokonaan").
     Q_PROPERTY(bool digiOwnsTx READ digiOwnsTx NOTIFY digiChanged)
+    // Roadmap 342: the transmit slice is in DIGU or DIGL (where a voice PTT
+    // is refused).
+    Q_PROPERTY(bool txSliceInDigu READ txSliceInDigu NOTIFY txSliceInDiguChanged)
     Q_PROPERTY(QString digiProtocol READ digiProtocol WRITE setDigiProtocol NOTIFY digiChanged)
     Q_PROPERTY(int digiTxHz READ digiTxHz WRITE setDigiTxHz NOTIFY digiChanged)
     // The transmit audio level in dB below full scale (-20 to 0), as WSJT-X's
@@ -1702,6 +1705,7 @@ public:
 
     bool digiRunning() const;
     bool digiOwnsTx() const;
+    bool txSliceInDigu() const { return m_txSliceInDigu; }
     void setDigiRunning(bool on);
     // The active slice's FT8 / FT4 (the FTx tab's buttons and bands); each
     // slice has its own (roadmap 96), the TX by the TX slice's.
@@ -2846,6 +2850,7 @@ signals:
     void pgxlChanged();
     void tgxlChanged();
     void agChanged();
+    void txSliceInDiguChanged();
     void deviceFlagsChanged();
     void apdChanged();
     void tnfsChanged();
@@ -3539,6 +3544,7 @@ private:
         bool operator==(const DeviceFlags&) const = default;
     };
     DeviceFlags m_devFlags;
+    bool m_txSliceInDigu{false};
     void updateDeviceFlags();
     QPointer<QObject> m_kiwiTrial;
     QString m_kiwiActive;

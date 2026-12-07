@@ -874,6 +874,17 @@ MobileEngine::MobileEngine(QObject* parent)
             m_sliceIds = ids;
             emit sliceIdsChanged();
         }
+        // Roadmap 342: whether the transmit slice is in DIGU / DIGL.
+        bool digital = false;
+        for (SliceModel* s : m_session.radioModel().slices()) {
+            if (s && s->isTxSlice() && (s->mode() == QLatin1String("DIGU") || s->mode() == QLatin1String("DIGL"))) {
+                digital = true;
+            }
+        }
+        if (digital != m_txSliceInDigu) {
+            m_txSliceInDigu = digital;
+            emit txSliceInDiguChanged();
+        }
     });
     if (!bandPlan().isEmpty()) {
         m_bandPlan.setActivePlan(bandPlan());

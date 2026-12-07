@@ -294,7 +294,9 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    the Digi tab's band buttons leave TX where it is. The TX slice's tag
    shows a lock while it is on.
 7. FT4 the same with **FT4**. PTT is hidden while decoding (the app keys
-   the radio itself); voice PTT does not key in DIGU / DIGL. Details:
+   the radio itself), and in DIGU / DIGL whenever nothing there keys by it
+   (voice PTT does not key in DIGU / DIGL; RADE keeps it, and RTTY or PSK
+   in DIGU keep the row for their Macros; since build 243). Details:
    [FTx](#8-controls).
 8. **A DXpedition (Hound, FT8)**: on the Fox's announced frequency (never
    the usual FT8 one), FTx settings → **DXpedition** → **Hound**, then tap
@@ -2493,8 +2495,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   | ![FTx](manual/tab-digi.jpg) | ![Decodes](manual/digi-decodes.jpg) |
 
   **Decode** turns decoding on and takes the slice to DIGU when it is in
-  another mode (PTT gives way to FT8 / FT4 only while the TX slice is in
-  DIGU or DIGL with decoding on; a TX slice in a voice mode keeps its PTT).
+  another mode (PTT gives way while the TX slice is in DIGU or DIGL, with
+  decoding on or not, unless RADE, RTTY or PSK uses it there, since build
+  243 (Dean Landis II N7VBN); a TX slice in a voice mode keeps its PTT).
   When decoding starts, a receive filter narrower than FT8 / FT4 need opens
   to the full 3 kHz (FreeDV's 750–2250 Hz stays on the radio as DIGU's own
   filter, and with it FT8 hears little outside that part). A filter you
