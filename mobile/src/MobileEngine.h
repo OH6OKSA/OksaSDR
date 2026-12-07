@@ -3443,6 +3443,7 @@ private:
     SliceModel* digiSlice() const { return m_digiSlice ? m_digiSlice.data() : m_slice.data(); }
     void bindDigiSlice(SliceModel* slice);
     void updateDigiSlice();
+    void endDigiOffDigitalMode();
     // Slot timing and the transmit audio (fed no receive audio itself).
     std::unique_ptr<Ft8Engine> m_ft8;
     // One decoder per DIGU / DIGL slice (and the TX slice), each on that

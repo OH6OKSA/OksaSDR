@@ -859,6 +859,8 @@ void MobileEngine::bindDigiSlice(SliceModel* slice)
             m_digiSliceConnections.clear();
             digiHalt();
             QTimer::singleShot(0, this, &MobileEngine::updateDigiSlice);
+            // Roadmap 337: the slice in its place may be in another mode.
+            QTimer::singleShot(1500, this, &MobileEngine::endDigiOffDigitalMode);
         }));
         qCInfo(lcMobile) << "digi: TX slice" << slice->letter();
     }
@@ -894,6 +896,32 @@ void MobileEngine::updateDigiSlice()
         digiHalt();
     }
     bindDigiSlice(tx);
+    // Roadmap 337: a slice of another mode here ends decoding (once settled).
+    QTimer::singleShot(1200, this, &MobileEngine::endDigiOffDigitalMode);
+}
+
+// Roadmap 337 (Larry Averbeck W9FLA): decoding goes with its slice to another
+// one (TX moved to a voice slice; a Global profile, which gives the radio new
+// slices: the old one goes, a new one comes up in the profile's mode). A
+// slice that arrives in another mode ends decoding, as leaving DIGU / DIGL
+// does: bindDigiSlice's watch acts only on a change, so FT4 had cycled on
+// through a whole CW session. Called once settled: a profile's slices get
+// their modes in the radio's next status lines.
+void MobileEngine::endDigiOffDigitalMode()
+{
+    if (!digiRunning() || radeActive()) {
+        return;
+    }
+    SliceModel* slice = digiSlice();
+    if (!slice) {
+        return;
+    }
+    const QString mode = slice->mode();
+    if (mode.isEmpty() || mode == QLatin1String("DIGU") || mode == QLatin1String("DIGL")) {
+        return;
+    }
+    qCInfo(lcMobile) << "digi: decoding off: slice" << slice->letter() << "arrived in" << mode;
+    setDigiRunning(false);
 }
 
 bool MobileEngine::digiSliceIsFt4(const SliceModel* slice) const
