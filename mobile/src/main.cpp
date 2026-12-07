@@ -1,3 +1,4 @@
+#include "core/KiwiSdrClient.h"
 #include "AudioSession.h"
 #include "DevLink.h"
 #include "ShotPlan.h"
@@ -356,6 +357,8 @@ int main(int argc, char* argv[])
                                                     "\naethersdr.kpa500.debug=false\naether.kat500.debug=false"));
 #endif
     QGuiApplication::setApplicationName(QStringLiteral("AetherSDR-Mobile"));
+    // Roadmap 50: the app names itself to KiwiSDR servers as what it is.
+    AetherSDR::KiwiSdrClient::setClientName(QStringLiteral("OksaSDR"));
     QGuiApplication::setOrganizationName(QStringLiteral("AetherSDR"));
     QGuiApplication::setApplicationVersion(QStringLiteral(AETHERSDR_VERSION));
 #if !defined(Q_OS_IOS) && !defined(Q_OS_ANDROID) && !defined(Q_OS_MACOS)

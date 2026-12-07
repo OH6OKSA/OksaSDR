@@ -2169,6 +2169,11 @@ public:
     // The contest log in Cabrillo 3.0, shared: the log in use (empty file)
     // or a filed one (roadmap 334 A).
     Q_INVOKABLE bool shareCabrillo(const QString& file = QString());
+    // Roadmap 50, the one-day trial of model C: upstream's KiwiSDR client
+    // on the active slice's frequency, mode and filter, its audio into the
+    // audio engine as an external Kiwi source. Empty: off. Test path only
+    // (the render tool's "kiwi" verb), no UI.
+    Q_INVOKABLE void kiwiTrial(const QString& endpoint);
     // The Cabrillo text of ADIF records (also for the test plan).
     QString cabrilloText(const QList<QVariantMap>& records) const;
     void setCwSerialOn(bool on);
@@ -3471,6 +3476,8 @@ private:
     // does not matter, so several slices neither mix their audio nor move
     // the TX.
     QVariantList m_sliceIds;
+    QPointer<QObject> m_kiwiTrial;
+    int m_kiwiTrialFrames{0};
     QPointer<SliceModel> m_digiSlice;
     QList<QMetaObject::Connection> m_digiSliceConnections;
     bool m_digiAssignedDax{false};

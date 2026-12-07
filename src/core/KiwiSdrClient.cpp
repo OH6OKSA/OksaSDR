@@ -29,6 +29,26 @@
 #include <vector>
 
 namespace AetherSDR {
+
+namespace {
+QString& kiwiClientName()
+{
+    static QString name = QStringLiteral("AetherSDR");
+    return name;
+}
+} // namespace
+
+void KiwiSdrClient::setClientName(const QString& name)
+{
+    if (!name.trimmed().isEmpty()) {
+        kiwiClientName() = name.trimmed();
+    }
+}
+
+QString KiwiSdrClient::clientName()
+{
+    return kiwiClientName();
+}
 namespace {
 constexpr int kAudioReadyTimeoutMs = 12000;
 constexpr int kKeepaliveIntervalMs = 10000;
@@ -110,9 +130,9 @@ QString statusPreflightFailureMessage(int firstHttpStatus,
     }
     if (usefulStatus >= 400) {
         return trKiwiSdrClient("This KiwiSDR's status page returned HTTP %1, so "
-                               "AetherSDR couldn't verify its access policy and "
+                               "%2 couldn't verify its access policy and "
                                "won't connect.")
-            .arg(usefulStatus);
+            .arg(usefulStatus).arg(KiwiSdrClient::clientName());
     }
     if (!usefulError.isEmpty()) {
         return trKiwiSdrClient("Couldn't verify this KiwiSDR's access policy "
@@ -334,7 +354,7 @@ QNetworkRequest kiwiWebSocketRequest(const QString& url,
 {
     QNetworkRequest request{QUrl(url)};
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("AetherSDR"));
+                      KiwiSdrClient::clientName());
     request.setRawHeader("Origin", origin.toUtf8());
     return request;
 }
@@ -558,7 +578,7 @@ void KiwiSdrClient::startStatusPreflight(const QUrl& url)
 
     QNetworkRequest request{url};
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("AetherSDR"));
+                      KiwiSdrClient::clientName());
     request.setTransferTimeout(kStatusPreflightTimeoutMs);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                          QNetworkRequest::ManualRedirectPolicy);
@@ -680,7 +700,7 @@ void KiwiSdrClient::handleStatusPreflightFinished(QNetworkReply* reply)
             if (extApiChannels == 0) {
                 setState(
                     State::Error,
-                    tr("This KiwiSDR operator does not allow external API clients such as AetherSDR."));
+                    tr("This KiwiSDR operator does not allow external API clients such as %1.").arg(clientName()));
                 cleanupSockets();
                 return;
             }
@@ -2447,7 +2467,7 @@ void KiwiSdrClient::handleTextMessage(StreamKind stream, const QString& text)
             if (busyOk && busyValue == 0) {
                 setState(State::Error,
                          tr("This KiwiSDR operator does not allow external API "
-                            "clients such as AetherSDR."));
+                            "clients such as %1.").arg(clientName()));
             } else {
                 setState(State::Busy,
                          busyOk && busyValue > 0

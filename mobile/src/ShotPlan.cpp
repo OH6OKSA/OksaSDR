@@ -682,6 +682,11 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             });
             *delayMs = ms + 2000;
         }
+    } else if (command == QLatin1String("kiwi")) {
+        // kiwi HOST:PORT | off: roadmap 50's trial, upstream's KiwiSDR
+        // client on the active slice (MobileEngine::kiwiTrial).
+        m_engine.kiwiTrial(arg);
+        *delayMs = 500;
     } else if (command == QLatin1String("freq")) {
         // As the frequency entry: the slice centred in the view (tuneTo is
         // the drag's follow, which left a far jump at the display's edge).

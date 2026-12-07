@@ -93,6 +93,7 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QElapsedTimer>
+#include "core/KiwiSdrClient.h"
 #include <QStyleHints>
 #include <QKeyEvent>
 #include <QPointer>
@@ -8361,6 +8362,50 @@ void MobileEngine::setContestDupePerMode(bool perMode)
     AppSettings::instance().setValue(QStringLiteral("MobileContestDupePerMode"), perMode ? QStringLiteral("True") : QStringLiteral("False"));
     AppSettings::instance().save();
     emit contestChanged();
+}
+
+void MobileEngine::kiwiTrial(const QString& endpoint)
+{
+    static const QString kSource = QStringLiteral("kiwi-trial");
+    auto* kiwi = qobject_cast<KiwiSdrClient*>(m_kiwiTrial.data());
+    if (endpoint.isEmpty() || endpoint == QLatin1String("off")) {
+        if (kiwi) {
+            kiwi->disconnectFromEndpoint();
+            kiwi->deleteLater();
+        }
+        QMetaObject::invokeMethod(m_audio, [a = m_audio] { a->setKiwiSdrAudioSourceEnabled(kSource, false); }, Qt::QueuedConnection);
+        qCInfo(lcMobile) << "kiwi trial: off after" << m_kiwiTrialFrames << "audio frames";
+        return;
+    }
+    if (!kiwi) {
+        kiwi = new KiwiSdrClient(this);
+        m_kiwiTrial = kiwi;
+        m_kiwiTrialFrames = 0;
+        connect(kiwi, &KiwiSdrClient::stateChanged, this, [kiwi](KiwiSdrClient::State state, const QString& detail) {
+            qCInfo(lcMobile).noquote() << "kiwi trial: state" << QVariant::fromValue(state).toString() << detail;
+            // The client takes audio only once it has a receive channel.
+            if (KiwiSdrClient::stateHasReceiveAudio(state)) {
+                kiwi->setAudioActive(true);
+            }
+        });
+        connect(kiwi, &KiwiSdrClient::pcmFrameReady, m_audio,
+                [a = m_audio](const PcmFrame& frame) { a->feedKiwiPcmFrame(kSource, frame); }, Qt::QueuedConnection);
+        connect(kiwi, &KiwiSdrClient::pcmFrameReady, this, [this](const PcmFrame&) {
+            if (++m_kiwiTrialFrames % 200 == 1) {
+                qCInfo(lcMobile) << "kiwi trial: audio frames" << m_kiwiTrialFrames;
+            }
+        });
+    }
+    kiwi->setOperatorCallsign(qsoDefaults().value(QStringLiteral("myCall")).toString());
+    if (m_slice) {
+        kiwi->setTrackedSlice(m_slice->sliceId(), m_slice->frequency(), m_slice->mode(), m_slice->filterLow(),
+                              m_slice->filterHigh(), m_slice->panId(), BandSettings::bandForFrequency(m_slice->frequency()),
+                              cwPitch());
+    }
+    kiwi->setAudioActive(true);
+    QMetaObject::invokeMethod(m_audio, [a = m_audio] { a->setKiwiSdrAudioSourceEnabled(kSource, true); }, Qt::QueuedConnection);
+    qCInfo(lcMobile).noquote() << "kiwi trial: connecting to" << endpoint << "as" << KiwiSdrClient::clientName();
+    kiwi->connectToEndpoint(endpoint);
 }
 
 bool MobileEngine::contestReport() const
