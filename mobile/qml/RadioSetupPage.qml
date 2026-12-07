@@ -1156,6 +1156,100 @@ Popup {
                         label: qsTr("Low-latency digital filters")
                         value: setup.d.lowLatencyDigital ? qsTr("On") : qsTr("Off")
                     }
+                    // Roadmap 50 (model C): a KiwiSDR on the internet as a
+                    // slice's receive antenna, upstream's virtual RX antenna.
+                    // Receive only; the radio is told nothing.
+                    Heading { text: qsTr("KiwiSDR receivers") }
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("A KiwiSDR on the internet can be a slice's receive antenna: tap the slice's RX antenna and choose KIWI: and the receiver's name. The Flex still transmits, and the Kiwi is silent while it does. The receiver's operator sees your internet address and the callsign set on the Radio tab.")
+                        color: Theme.textDim
+                        font.pixelSize: Theme.px(13)
+                        wrapMode: Text.WordWrap
+                    }
+                    Repeater {
+                        model: Engine.kiwiReceivers
+                        delegate: RowLayout {
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            spacing: Theme.spacing
+                            Label {
+                                text: modelData.name
+                                color: Engine.kiwiActive === modelData.name ? Theme.accent : Theme.text
+                                font.bold: true
+                                font.pixelSize: Theme.px(15)
+                            }
+                            Label {
+                                text: modelData.address
+                                color: Theme.textDim
+                                font.pixelSize: Theme.px(14)
+                                elide: Text.ElideMiddle
+                                Layout.fillWidth: true
+                            }
+                            AppButton {
+                                objectName: "kiwiRemove" + index
+                                text: qsTr("Remove")
+                                Accessible.name: qsTr("Remove %1").arg(modelData.name)
+                                focusPolicy: Qt.NoFocus
+                                onClicked: Engine.removeKiwiReceiver(index)
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing
+                        TextField {
+                            id: kiwiName
+                            objectName: "kiwiName"
+                            Accessible.name: qsTr("Receiver name")
+                            placeholderText: qsTr("Name")
+                            font.pixelSize: Theme.px(15)
+                            Layout.preferredWidth: Math.round(Theme.px(15) * 6)
+                            inputMethodHints: Qt.ImhNoPredictiveText
+                        }
+                        TextField {
+                            id: kiwiAddress
+                            objectName: "kiwiAddress"
+                            Accessible.name: qsTr("Receiver address")
+                            placeholderText: qsTr("Address:port")
+                            font.pixelSize: Theme.px(15)
+                            Layout.fillWidth: true
+                            inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+                        }
+                        AppButton {
+                            objectName: "kiwiAdd"
+                            text: qsTr("Add")
+                            enabled: kiwiAddress.text.trim().length > 0
+                            focusPolicy: Qt.NoFocus
+                            onClicked: {
+                                if (Engine.addKiwiReceiver(kiwiName.text, kiwiAddress.text)) {
+                                    kiwiName.text = ""
+                                    kiwiAddress.text = ""
+                                }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing
+                        AppButton {
+                            objectName: "kiwiFind"
+                            text: qsTr("Find receivers…")
+                            Accessible.description: qsTr("Opens the public list of KiwiSDR receivers in the browser")
+                            focusPolicy: Qt.NoFocus
+                            onClicked: Engine.findKiwiReceivers()
+                        }
+                        Label {
+                            objectName: "kiwiStatus"
+                            text: Engine.kiwiStatus
+                            visible: text.length > 0
+                            color: Theme.textDim
+                            font.pixelSize: Theme.px(13)
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+                    }
                 }
 
                 // ---- Network ----

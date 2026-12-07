@@ -980,6 +980,20 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
     } else if (command == QLatin1String("agcfollow")) {
         m_engine.setAgcFollow(arg == QLatin1String("on"));
         qInfo() << "shot-plan: follow the noise" << arg;
+    } else if (command == QLatin1String("kiwiadd") || command == QLatin1String("kiwiremove")) {
+        // kiwiadd NAME ADDRESS / kiwiremove NAME: a saved KiwiSDR receiver
+        // for a picture (roadmap 50), taken out again by the same plan.
+        if (command == QLatin1String("kiwiadd")) {
+            m_engine.addKiwiReceiver(arg, args.value(1));
+        } else {
+            const QVariantList list = m_engine.kiwiReceivers();
+            for (int i = list.size() - 1; i >= 0; --i) {
+                if (list.at(i).toMap().value(QStringLiteral("name")).toString() == arg) {
+                    m_engine.removeKiwiReceiver(i);
+                }
+            }
+        }
+        *delayMs = 500;
     } else if (command == QLatin1String("rxant")) {
         m_engine.setRxAntenna(arg);
         qInfo() << "shot-plan: RX antenna" << arg;

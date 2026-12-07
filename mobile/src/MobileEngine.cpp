@@ -93,6 +93,7 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QElapsedTimer>
+#include <QDesktopServices>
 #include "core/KiwiSdrClient.h"
 #include <QStyleHints>
 #include <QKeyEvent>
@@ -1837,7 +1838,8 @@ MobileEngine::MobileEngine(QObject* parent)
                    quint32, qint64, bool) {
         if (m_pan && m_pan->wfStreamId() == streamId) {
             ++m_wfRowsSeen;
-            if (m_displayActive) {
+            const bool kiwiRows = m_kiwiWfMs > 0 && QDateTime::currentMSecsSinceEpoch() - m_kiwiWfMs < 3000;
+            if (m_displayActive && !kiwiRows) {
                 emit waterfallRow(bins, lowMhz, highMhz);
             }
         } else {
@@ -1845,7 +1847,7 @@ MobileEngine::MobileEngine(QObject* parent)
         }
     });
     connect(&rm.meterModel(), &MeterModel::sLevelChanged, this, [this](int sliceIndex, float dbm) {
-        if (m_slice && m_slice->sliceId() == sliceIndex) {
+        if (m_slice && m_slice->sliceId() == sliceIndex && sliceIndex != m_kiwiSliceId) {
             m_sMeterDbm = dbm;
             m_sMeterPending = true;
             FramePacer::instance()->requestTick();
@@ -6592,7 +6594,17 @@ void MobileEngine::setSquelchLevel(int level)
     }
 }
 
-QString MobileEngine::rxAntenna() const { return m_slice ? m_slice->rxAntenna() : QString(); }
+QString MobileEngine::rxAntenna() const
+{
+    if (!m_slice) {
+        return QString();
+    }
+    // Roadmap 50: a slice listening through a KiwiSDR shows it as its antenna.
+    if (!m_kiwiActive.isEmpty() && m_slice->sliceId() == m_kiwiSliceId) {
+        return QStringLiteral("KIWI:") + m_kiwiActive;
+    }
+    return m_slice->rxAntenna();
+}
 QString MobileEngine::txAntenna() const { return m_slice ? m_slice->txAntenna() : QString(); }
 
 QStringList MobileEngine::rxAntennas() const
@@ -6600,7 +6612,66 @@ QStringList MobileEngine::rxAntennas() const
     if (!m_slice) {
         return {};
     }
-    return m_slice->rxAntennaList().isEmpty() ? m_session.radioModel().antennaList() : m_slice->rxAntennaList();
+    QStringList list = m_slice->rxAntennaList().isEmpty() ? m_session.radioModel().antennaList() : m_slice->rxAntennaList();
+    // Roadmap 50: the saved KiwiSDR receivers after the radio's own.
+    for (const QVariant& v : kiwiReceivers()) {
+        list << QStringLiteral("KIWI:") + v.toMap().value(QStringLiteral("name")).toString();
+    }
+    return list;
+}
+
+QVariantList MobileEngine::kiwiReceivers() const
+{
+    const QJsonArray a = QJsonDocument::fromJson(AppSettings::instance().value(QStringLiteral("MobileKiwiReceivers")).toString().toUtf8()).array();
+    return a.toVariantList();
+}
+
+bool MobileEngine::addKiwiReceiver(const QString& name, const QString& address)
+{
+    QString n = name.simplified();
+    QString addr = address.trimmed();
+    addr.remove(QRegularExpression(QStringLiteral("^https?://")));
+    while (addr.endsWith(QLatin1Char('/'))) addr.chop(1);
+    if (!addr.contains(QLatin1Char(':')) && !addr.isEmpty()) addr += QStringLiteral(":8073");
+    if (n.isEmpty()) n = addr.section(QLatin1Char(':'), 0, 0).section(QLatin1Char('.'), 0, 0);
+    if (addr.isEmpty() || n.isEmpty()) {
+        setLastError(tr("Give the receiver's address, e.g. kiwi.example.org:8073."));
+        return false;
+    }
+    QVariantList list = kiwiReceivers();
+    for (const QVariant& v : list) {
+        if (v.toMap().value(QStringLiteral("name")).toString().compare(n, Qt::CaseInsensitive) == 0) {
+            setLastError(tr("A receiver named %1 is already in the list.").arg(n));
+            return false;
+        }
+    }
+    list.append(QVariantMap{{QStringLiteral("name"), n}, {QStringLiteral("address"), addr}});
+    AppSettings::instance().setValue(QStringLiteral("MobileKiwiReceivers"),
+                                     QString::fromUtf8(QJsonDocument(QJsonArray::fromVariantList(list)).toJson(QJsonDocument::Compact)));
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "kiwi: receiver added" << n << addr;
+    emit kiwiChanged();
+    emit antennaChanged();
+    return true;
+}
+
+void MobileEngine::removeKiwiReceiver(int index)
+{
+    QVariantList list = kiwiReceivers();
+    if (index < 0 || index >= list.size()) {
+        return;
+    }
+    list.removeAt(index);
+    AppSettings::instance().setValue(QStringLiteral("MobileKiwiReceivers"),
+                                     QString::fromUtf8(QJsonDocument(QJsonArray::fromVariantList(list)).toJson(QJsonDocument::Compact)));
+    AppSettings::instance().save();
+    emit kiwiChanged();
+    emit antennaChanged();
+}
+
+void MobileEngine::findKiwiReceivers()
+{
+    QDesktopServices::openUrl(QUrl(QStringLiteral("http://kiwisdr.com/public/")));
 }
 
 QStringList MobileEngine::txAntennas() const
@@ -6618,9 +6689,22 @@ QStringList MobileEngine::txAntennas() const
 
 void MobileEngine::setRxAntenna(const QString& antenna)
 {
-    if (m_slice && rxAntennas().contains(antenna) && antenna != m_slice->rxAntenna()) {
+    if (!m_slice || !rxAntennas().contains(antenna)) {
+        return;
+    }
+    // Roadmap 50: KIWI:<name> listens through that receiver; a radio
+    // antenna ends it. The radio is never told of a Kiwi.
+    if (antenna.startsWith(QLatin1String("KIWI:"))) {
+        startKiwi(antenna.mid(5));
+        return;
+    }
+    if (!m_kiwiActive.isEmpty() && m_slice->sliceId() == m_kiwiSliceId) {
+        stopKiwi();
+    }
+    if (antenna != m_slice->rxAntenna()) {
         m_slice->setRxAntenna(antenna);
     }
+    emit antennaChanged();
 }
 
 void MobileEngine::setTxAntenna(const QString& antenna)
@@ -8364,48 +8448,228 @@ void MobileEngine::setContestDupePerMode(bool perMode)
     emit contestChanged();
 }
 
+// The render tool's "kiwi HOST:PORT | off": the receiver saved under its
+// host name if new, then chosen as the slice's RX antenna, as a tap would.
 void MobileEngine::kiwiTrial(const QString& endpoint)
 {
-    static const QString kSource = QStringLiteral("kiwi-trial");
-    auto* kiwi = qobject_cast<KiwiSdrClient*>(m_kiwiTrial.data());
     if (endpoint.isEmpty() || endpoint == QLatin1String("off")) {
-        if (kiwi) {
-            kiwi->disconnectFromEndpoint();
-            kiwi->deleteLater();
-        }
-        QMetaObject::invokeMethod(m_audio, [a = m_audio] { a->setKiwiSdrAudioSourceEnabled(kSource, false); }, Qt::QueuedConnection);
-        qCInfo(lcMobile) << "kiwi trial: off after" << m_kiwiTrialFrames << "audio frames";
+        stopKiwi();
+        emit antennaChanged();
         return;
     }
-    if (!kiwi) {
-        kiwi = new KiwiSdrClient(this);
-        m_kiwiTrial = kiwi;
-        m_kiwiTrialFrames = 0;
-        connect(kiwi, &KiwiSdrClient::stateChanged, this, [kiwi](KiwiSdrClient::State state, const QString& detail) {
-            qCInfo(lcMobile).noquote() << "kiwi trial: state" << QVariant::fromValue(state).toString() << detail;
-            // The client takes audio only once it has a receive channel.
-            if (KiwiSdrClient::stateHasReceiveAudio(state)) {
-                kiwi->setAudioActive(true);
-            }
-        });
-        connect(kiwi, &KiwiSdrClient::pcmFrameReady, m_audio,
-                [a = m_audio](const PcmFrame& frame) { a->feedKiwiPcmFrame(kSource, frame); }, Qt::QueuedConnection);
-        connect(kiwi, &KiwiSdrClient::pcmFrameReady, this, [this](const PcmFrame&) {
-            if (++m_kiwiTrialFrames % 200 == 1) {
-                qCInfo(lcMobile) << "kiwi trial: audio frames" << m_kiwiTrialFrames;
-            }
-        });
+    const QString name = endpoint.section(QLatin1Char(':'), 0, 0).section(QLatin1Char('.'), 0, 0);
+    bool known = false;
+    for (const QVariant& v : kiwiReceivers()) {
+        known = known || v.toMap().value(QStringLiteral("name")).toString() == name;
     }
+    if (!known && !addKiwiReceiver(name, endpoint)) {
+        return;
+    }
+    setRxAntenna(QStringLiteral("KIWI:") + name);
+}
+
+void MobileEngine::setKiwiStatus(const QString& status)
+{
+    if (status != m_kiwiStatus) {
+        m_kiwiStatus = status;
+        emit kiwiChanged();
+    }
+}
+
+// Roadmap 50, model C, as upstream's virtual RX antenna: a KiwiSDR replaces
+// one Flex slice's receive audio. The radio is told nothing; the slice's Flex
+// audio is muted and its volume, mute and pan steer the Kiwi instead; the
+// Kiwi follows the slice's frequency, mode and filter, is silent while the
+// radio transmits, and draws the slice's waterfall when it sends one.
+void MobileEngine::startKiwi(const QString& name)
+{
+    QString address;
+    for (const QVariant& v : kiwiReceivers()) {
+        const QVariantMap m = v.toMap();
+        if (m.value(QStringLiteral("name")).toString() == name) {
+            address = m.value(QStringLiteral("address")).toString();
+        }
+    }
+    if (address.isEmpty() || !m_slice) {
+        return;
+    }
+    if (!m_kiwiActive.isEmpty()) {
+        stopKiwi();
+    }
+    SliceModel* slice = m_slice;
+    m_kiwiSlice = slice;
+    m_kiwiSliceId = slice->sliceId();
+    m_kiwiActive = name;
+    m_kiwiSource = QStringLiteral("kiwi:") + name;
+    m_kiwiTrialFrames = 0;
+    m_kiwiWfMs = 0;
+    m_kiwiTxMuted = false;
+    qCInfo(lcMobile).noquote() << "kiwi: slice" << slice->sliceId() << "listens through" << name << address
+                               << "as" << KiwiSdrClient::clientName() << "(Flex audio muted, nothing sent to the radio)";
+    slice->setExternalReceiveAudioReplacementMute(true);
+
+    auto* kiwi = new KiwiSdrClient(this);
+    m_kiwiTrial = kiwi;
+    m_kiwiConns << connect(kiwi, &KiwiSdrClient::stateChanged, this,
+                           [this, kiwi, name](KiwiSdrClient::State state, const QString& detail) {
+        qCInfo(lcMobile).noquote() << "kiwi: state" << QVariant::fromValue(state).toString() << detail;
+        if (m_kiwiStopping || m_kiwiTrial != kiwi) {
+            return;
+        }
+        if (KiwiSdrClient::stateHasReceiveAudio(state)) {
+            kiwi->setAudioActive(true);
+            pushKiwiAudio();
+            syncKiwiTracking();
+            setKiwiStatus(state == KiwiSdrClient::State::Camping
+                              ? tr("%1: all its receivers are busy; following another listener").arg(name)
+                              : tr("Listening through %1").arg(name));
+        } else if (state == KiwiSdrClient::State::Error) {
+            // Refused (busy, an external client not allowed, a time limit):
+            // said in words, and the slice back on the Flex.
+            setLastError(detail.isEmpty() ? tr("%1 did not take the connection.").arg(name) : detail);
+            stopKiwi();
+            emit antennaChanged();
+        } else {
+            setKiwiStatus(detail.isEmpty() ? tr("Connecting to %1…").arg(name) : detail);
+        }
+    });
+    m_kiwiConns << connect(kiwi, &KiwiSdrClient::pcmFrameReady, m_audio,
+                           [a = m_audio, src = m_kiwiSource](const PcmFrame& frame) { a->feedKiwiPcmFrame(src, frame); },
+                           Qt::QueuedConnection);
+    m_kiwiConns << connect(kiwi, &KiwiSdrClient::pcmFrameReady, this, [this](const PcmFrame&) {
+        if (++m_kiwiTrialFrames % 1000 == 1) {
+            qCInfo(lcMobile) << "kiwi: audio frames" << m_kiwiTrialFrames;
+        }
+    });
+    // The S meter reads the Kiwi while it is the slice's receiver.
+    m_kiwiConns << connect(kiwi, &KiwiSdrClient::meterReadingReady, this,
+                           [this](const KiwiSdrProtocol::MeterReading& r) {
+        if (r.valid && r.hasDbm && m_slice && m_slice->sliceId() == m_kiwiSliceId) {
+            m_sMeterDbm = r.dbm;
+            m_sMeterPending = true;
+            FramePacer::instance()->requestTick();
+        }
+    });
+    // Its waterfall replaces the Flex's rows on the slice's pan.
+    m_kiwiConns << connect(kiwi, &KiwiSdrClient::waterfallRowReady, this,
+                           [this](const QString& panId, const QVector<float>& bins, double lowMhz, double highMhz, quint32) {
+        if (m_pan && m_pan->panId() == panId && m_kiwiSlice && m_kiwiSlice->panId() == panId) {
+            m_kiwiWfMs = QDateTime::currentMSecsSinceEpoch();
+            if (m_displayActive) {
+                emit waterfallRow(bins, lowMhz, highMhz);
+            }
+        }
+    });
+    // Follows the slice and the pan.
+    m_kiwiConns << connect(slice, &SliceModel::frequencyChanged, this, [this] { syncKiwiTracking(); });
+    m_kiwiConns << connect(slice, &SliceModel::modeChanged, this, [this] { syncKiwiTracking(); });
+    m_kiwiConns << connect(slice, &SliceModel::filterChanged, this, [this] { syncKiwiTracking(); });
+    m_kiwiConns << connect(slice, &SliceModel::panIdChanged, this, [this] { syncKiwiTracking(); });
+    m_kiwiConns << connect(slice, &SliceModel::audioGainChanged, this, [this] { pushKiwiAudio(); });
+    m_kiwiConns << connect(slice, &SliceModel::audioMuteChanged, this, [this] { pushKiwiAudio(); });
+    m_kiwiConns << connect(slice, &SliceModel::audioPanChanged, this, [this] { pushKiwiAudio(); });
+    m_kiwiConns << connect(slice, &QObject::destroyed, this, [this] { stopKiwi(); emit antennaChanged(); });
+    if (m_pan) {
+        m_kiwiConns << connect(m_pan.data(), &PanadapterModel::infoChanged, this, [this] { syncKiwiTracking(); });
+    }
+    RadioModel& rm = m_session.radioModel();
+    m_kiwiConns << connect(&rm.transmitModel(), &TransmitModel::moxChanged, this, [this] { syncKiwiTransmitMute(); });
+    m_kiwiConns << connect(&rm.transmitModel(), &TransmitModel::tuneChanged, this, [this] { syncKiwiTransmitMute(); });
+    m_kiwiConns << connect(&rm, &RadioModel::radioTransmittingChanged, this, [this] { syncKiwiTransmitMute(); });
+    m_kiwiConns << connect(this, &MobileEngine::connectionStateChanged, this, [this] {
+        if (m_connectionState != QLatin1String("connected")) {
+            stopKiwi();
+            emit antennaChanged();
+        }
+    });
+
     kiwi->setOperatorCallsign(qsoDefaults().value(QStringLiteral("myCall")).toString());
-    if (m_slice) {
-        kiwi->setTrackedSlice(m_slice->sliceId(), m_slice->frequency(), m_slice->mode(), m_slice->filterLow(),
-                              m_slice->filterHigh(), m_slice->panId(), BandSettings::bandForFrequency(m_slice->frequency()),
-                              cwPitch());
+    syncKiwiTracking();
+    pushKiwiAudio();
+    syncKiwiTransmitMute();
+    setKiwiStatus(tr("Connecting to %1…").arg(name));
+    emit kiwiChanged();
+    emit antennaChanged();
+    kiwi->connectToEndpoint(address);
+}
+
+void MobileEngine::stopKiwi()
+{
+    if (m_kiwiActive.isEmpty() || m_kiwiStopping) {
+        return;
     }
-    kiwi->setAudioActive(true);
-    QMetaObject::invokeMethod(m_audio, [a = m_audio] { a->setKiwiSdrAudioSourceEnabled(kSource, true); }, Qt::QueuedConnection);
-    qCInfo(lcMobile).noquote() << "kiwi trial: connecting to" << endpoint << "as" << KiwiSdrClient::clientName();
-    kiwi->connectToEndpoint(endpoint);
+    m_kiwiStopping = true;
+    for (const QMetaObject::Connection& c : std::as_const(m_kiwiConns)) {
+        disconnect(c);
+    }
+    m_kiwiConns.clear();
+    if (auto* kiwi = qobject_cast<KiwiSdrClient*>(m_kiwiTrial.data())) {
+        kiwi->disconnectFromEndpoint();
+        kiwi->deleteLater();
+    }
+    m_kiwiTrial.clear();
+    const QString src = m_kiwiSource;
+    QMetaObject::invokeMethod(m_audio, [a = m_audio, src] {
+        a->setKiwiSdrAudioSourceEnabled(src, false);
+        a->setKiwiSdrAudioTransmitMuted(false);
+    }, Qt::QueuedConnection);
+    if (m_kiwiSlice) {
+        // The Flex audio back as it was before (upstream: the mute it had).
+        m_kiwiSlice->setExternalReceiveAudioReplacementMute(false, false);
+    }
+    qCInfo(lcMobile).noquote() << "kiwi:" << m_kiwiActive << "off after" << m_kiwiTrialFrames << "audio frames";
+    m_kiwiActive.clear();
+    m_kiwiSource.clear();
+    m_kiwiSlice.clear();
+    m_kiwiSliceId = -1;
+    m_kiwiWfMs = 0;
+    m_kiwiStatus.clear();
+    m_kiwiStopping = false;
+    emit kiwiChanged();
+}
+
+void MobileEngine::pushKiwiAudio()
+{
+    if (m_kiwiSource.isEmpty() || !m_kiwiSlice) {
+        return;
+    }
+    const float gain = m_kiwiSlice->audioGain();
+    const bool muted = m_kiwiSlice->audioMute();
+    const int pan = m_kiwiSlice->audioPan();
+    QMetaObject::invokeMethod(m_audio, [a = m_audio, src = m_kiwiSource, gain, muted, pan] {
+        a->setKiwiSdrAudioSourceEnabled(src, true);
+        a->setKiwiSdrAudioSourceGain(src, gain);
+        a->setKiwiSdrAudioSourceMuted(src, muted);
+        a->setKiwiSdrAudioSourcePan(src, pan);
+    }, Qt::QueuedConnection);
+}
+
+void MobileEngine::syncKiwiTracking()
+{
+    auto* kiwi = qobject_cast<KiwiSdrClient*>(m_kiwiTrial.data());
+    if (!kiwi || !m_kiwiSlice) {
+        return;
+    }
+    SliceModel* s = m_kiwiSlice;
+    kiwi->setTrackedSlice(s->sliceId(), s->frequency(), s->mode(), s->filterLow(), s->filterHigh(), s->panId(),
+                          BandSettings::bandForFrequency(s->frequency()), cwPitch());
+    if (m_pan && m_pan->panId() == s->panId()) {
+        kiwi->setWaterfallView(s->panId(), m_pan->centerMhz(), m_pan->bandwidthMhz());
+    }
+}
+
+// Silent while the radio transmits or tunes (half duplex), as upstream's
+// kiwiSdrTransmitMuteRequired.
+void MobileEngine::syncKiwiTransmitMute()
+{
+    RadioModel& rm = m_session.radioModel();
+    const bool tx = !rm.fullDuplexEnabled()
+        && (rm.transmitModel().isTransmitting() || rm.transmitModel().isTuning() || rm.isRadioTransmitting());
+    if (tx == m_kiwiTxMuted) {
+        return;
+    }
+    m_kiwiTxMuted = tx;
+    QMetaObject::invokeMethod(m_audio, [a = m_audio, tx] { a->setKiwiSdrAudioTransmitMuted(tx); }, Qt::QueuedConnection);
 }
 
 bool MobileEngine::contestReport() const

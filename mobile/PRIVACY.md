@@ -45,6 +45,14 @@ these services:
   When you tap **Spot** on the Log tab and confirm, the spot (the call,
   the frequency and the remark shown to you) goes to that cluster under
   your callsign, and the cluster publishes it to its users.
+- **A KiwiSDR receiver**, only while you choose one as a slice's receive
+  antenna (**KIWI:** and its name, saved in Radio Setup › RX): the app
+  connects to that receiver over the internet, names itself OksaSDR,
+  sends the callsign set in Radio Setup › Radio as the listener's name and
+  the slice's frequency, mode and filter, and receives its audio, S meter
+  and waterfall. The receiver's operator sees your internet address, your
+  callsign and what you listen to. **Find receivers…** only opens the
+  public receiver list (kiwisdr.com) in your browser.
 - **Speech recognition**, only while you use the voice button (**🎤**) on
   the Log tab or in Big buttons: the few seconds of you spelling a call are
   recorded by the app and recognised on the device by the app's own
@@ -214,6 +222,8 @@ your device, except as part of the normal connection to your radio.
   only when you share or move it yourself. The logs that **New log…**
   files away are ADIF files in a Logs folder beside it (on Android in the
   app's own storage), kept the same way until you delete them.
+- **Your KiwiSDR receivers** (Radio Setup › RX): the names and addresses
+  you save, kept with the app's settings.
 - **Sign-ins**: the SmartLink sign-in (one per account signed in), the
   QRZ.com password and the Wavelog / Cloudlog API key are kept in
   the device's secure store (Keychain on Apple devices, the desktop's
@@ -290,4 +300,4 @@ children.
 
 Questions about this policy: oh6oksa@gmail.com
 
-Last updated: 2026-12-05 (the open microphone's audio no longer sent to the radio in receive, only while the radio transmits or with VOX on; 2026-11-26: the microphone open the whole time the app is connected and in front, on every device; Android: the microphone held open for a Bluetooth headset while the app is in front; earlier: Forgot password? on the SmartLink sign-in; the radio used last, kept for At start › Last radio; Android: GitHub for new versions; the microphone with VOX and for the TX tab's meter, speech recognition on the device everywhere, SmartLink accounts and favourites, Bluetooth MIDI search on Android; the Elecraft KPA1500, Bluetooth MIDI controllers, App setups)
+Last updated: 2026-12-07 (a KiwiSDR receiver as a slice's receive antenna; 2026-12-05: the open microphone's audio no longer sent to the radio in receive, only while the radio transmits or with VOX on; 2026-11-26: the microphone open the whole time the app is connected and in front, on every device; Android: the microphone held open for a Bluetooth headset while the app is in front; earlier: Forgot password? on the SmartLink sign-in; the radio used last, kept for At start › Last radio; Android: GitHub for new versions; the microphone with VOX and for the TX tab's meter, speech recognition on the device everywhere, SmartLink accounts and favourites, Bluetooth MIDI search on Android; the Elecraft KPA1500, Bluetooth MIDI controllers, App setups)

@@ -699,7 +699,11 @@ void SpectrumItem::onWaterfallRow(const QVector<float>& bins, double lowMhz, dou
     const float gain = m_engine ? static_cast<float>(m_engine->rfGain()) : 0.0f;
     const float estimate = estimateNoiseFloorDbm(std::span<const float>(bins.constData(), bins.size()));
     if (estimate > -500.0f) {
-        m_wfBlack = m_wfBlackSeeded ? 0.95f * m_wfBlack + 0.05f * (estimate - gain) : estimate - gain;
+        // A jump of the scale is a new source (roadmap 50: a KiwiSDR's dBm
+        // rows after the Flex's own units, about 240 apart): seeded again at
+        // once, not smoothed over ten seconds of black rows.
+        const float target = estimate - gain;
+        m_wfBlack = m_wfBlackSeeded && std::abs(target - m_wfBlack) < 60.0f ? 0.95f * m_wfBlack + 0.05f * target : target;
         m_wfBlackSeeded = true;
     }
     WaterfallLevelMap::Params p = waterfallParams(m_wfBlack);

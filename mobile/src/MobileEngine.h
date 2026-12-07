@@ -670,6 +670,12 @@ class MobileEngine : public QObject {
     Q_PROPERTY(int squelchLevel READ squelchLevel WRITE setSquelchLevel NOTIFY squelchChanged)
     Q_PROPERTY(QString rxAntenna READ rxAntenna WRITE setRxAntenna NOTIFY antennaChanged)
     Q_PROPERTY(QStringList rxAntennas READ rxAntennas NOTIFY antennaChanged)
+    // Roadmap 50 (model C): the saved KiwiSDR receivers ({name, address}),
+    // offered as KIWI:<name> in a slice's RX antenna list.
+    Q_PROPERTY(QVariantList kiwiReceivers READ kiwiReceivers NOTIFY kiwiChanged)
+    // The Kiwi playing on a slice now ("" none) and its state in words.
+    Q_PROPERTY(QString kiwiActive READ kiwiActive NOTIFY kiwiChanged)
+    Q_PROPERTY(QString kiwiStatus READ kiwiStatus NOTIFY kiwiChanged)
     Q_PROPERTY(QString txAntenna READ txAntenna WRITE setTxAntenna NOTIFY antennaChanged)
     Q_PROPERTY(QStringList txAntennas READ txAntennas NOTIFY antennaChanged)
     Q_PROPERTY(QVariantList slices READ slices NOTIFY slicesChanged)
@@ -1436,6 +1442,16 @@ public:
     QString rxAntenna() const;
     void setRxAntenna(const QString& antenna);
     QStringList rxAntennas() const;
+    QVariantList kiwiReceivers() const;
+    Q_INVOKABLE bool addKiwiReceiver(const QString& name, const QString& address);
+    Q_INVOKABLE void removeKiwiReceiver(int index);
+    // Opens the public receiver list in the browser (no list in the app:
+    // roadmap 50, the user's option 1).
+    Q_INVOKABLE void findKiwiReceivers();
+    QString kiwiActive() const { return m_kiwiActive; }
+    QString kiwiStatus() const { return m_kiwiStatus; }
+    void startKiwi(const QString& name);
+    void stopKiwi();
     QString txAntenna() const;
     void setTxAntenna(const QString& antenna);
     QStringList txAntennas() const;
@@ -2824,6 +2840,7 @@ signals:
     void eqChanged();
     void cwMemoriesChanged();
     void cwSerialChanged();
+    void kiwiChanged();
     void contestChanged();
     void cwCallsChanged();
     void textCallsChanged();
@@ -3477,6 +3494,19 @@ private:
     // the TX.
     QVariantList m_sliceIds;
     QPointer<QObject> m_kiwiTrial;
+    QString m_kiwiActive;
+    QString m_kiwiStatus;
+    int m_kiwiSliceId{-1};
+    QPointer<SliceModel> m_kiwiSlice;
+    QString m_kiwiSource;
+    QList<QMetaObject::Connection> m_kiwiConns;
+    qint64 m_kiwiWfMs{0};
+    bool m_kiwiTxMuted{false};
+    bool m_kiwiStopping{false};
+    void setKiwiStatus(const QString& status);
+    void pushKiwiAudio();
+    void syncKiwiTransmitMute();
+    void syncKiwiTracking();
     int m_kiwiTrialFrames{0};
     QPointer<SliceModel> m_digiSlice;
     QList<QMetaObject::Connection> m_digiSliceConnections;

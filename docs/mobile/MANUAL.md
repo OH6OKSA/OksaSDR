@@ -1066,7 +1066,7 @@ is a touch target with its choices behind it:
 |---|---|---|
 | **A** (blue) | Slice letter | — |
 | **TX** (red) | This slice transmits | — |
-| **ANT1** (blue) | Receive antenna | Choose the RX antenna |
+| **ANT1** (blue) | Receive antenna (**KIWI:** and a name while a [KiwiSDR](#listening-through-a-kiwisdr) is the slice's antenna) | Choose the RX antenna |
 | **ANT1** (red) | Transmit antenna | Choose the TX antenna |
 | **2.7K** | Receive filter width | Filters and DSP |
 | **AGC-M** | AGC mode: F, M, S (fast, medium, slow) or OFF; **AGC-A** while AGC-T is set automatically, by the radio's own Auto AGC-T or by Follow (in the AGC panel, below) as it follows the noise (thanks Tommy W6TPR) | AGC mode, AGC threshold and RF gain |
@@ -1212,6 +1212,48 @@ The AGC, volume, filter and meter panels stay open while you set them
 **Antennas** — the antenna ports the radio offers for receive or transmit.
 
 ![Antenna chooser](manual/antenna.jpg)
+
+### Listening through a KiwiSDR
+
+A KiwiSDR is a receiver on the internet, run by a ham somewhere else in
+the world. OksaSDR can use one as a slice's receive antenna, as
+AetherSDR's virtual RX antenna does: you hear the band as it sounds at
+that receiver, while your Flex still transmits (asked by Dean Landis II
+N7VBN and Henrik Fredskild OZ1BFM; since build 243 / Android beta 137).
+
+1. **Find a receiver**: Radio Setup › RX › **Find receivers…** opens the
+   public list (kiwisdr.com) in your browser. Note the receiver's address,
+   e.g. *kiwi.example.org:8073*.
+2. **Save it**: under **KiwiSDR receivers** give it a short **Name** and
+   its **Address:port**, then **Add** (without a port the app uses 8073).
+   **Remove** takes one out of the list.
+3. **Listen**: tap the slice's RX antenna on the info panel and choose
+   **KIWI:** and the name. The slice's own Flex audio goes quiet and the
+   receiver plays; the RX antenna shows **KIWI:** and the name. Choose
+   ANT1 (or another of the radio's antennas) to go back to the Flex.
+
+![Radio Setup › RX: KiwiSDR receivers](manual/setup-kiwi.jpg)
+
+While a KiwiSDR is the slice's antenna:
+
+- It follows the slice: frequency, mode and filter, also as you tune.
+- The speaker's volume, Mute and pan for the slice set the KiwiSDR's
+  audio.
+- The S meter reads the KiwiSDR, and the waterfall shows its rows when it
+  sends them (a receiver's narrowest span can be wider than yours). The
+  spectrum trace above stays the Flex's.
+- It is silent while the radio transmits or tunes, and plays again as
+  soon as the radio is back in receive.
+- FT8, FT4, RTTY and PSK still decode the Flex (through DAX), so PSK
+  Reporter reports what your own antenna hears.
+- Receive only: the radio is told nothing about the KiwiSDR.
+- Beside **Find receivers…** the state shows: *Connecting…*, *Listening
+  through* the name, or why a receiver refused.
+
+Many KiwiSDRs have a few listener slots and a time limit per listener,
+and some allow only their own web page, not other programs: the app then
+says so and the slice goes back to the Flex. The receiver's operator sees
+your internet address and the callsign set in Radio Setup › Radio.
 
 ## 4. Meters and slices
 
@@ -3172,6 +3214,10 @@ tab holds.
     *Voice*, *CW* and *Digital*: 0 the least delay, 3 the sharpest skirts,
     or *Auto* (the radio chooses). **Low-latency digital filters** (for
     PACTOR and the like) shows as the radio reports it.
+  - **KiwiSDR receivers** — the KiwiSDR receivers this device can use as a
+    slice's receive antenna: **Name**, **Address:port**, **Add**, **Remove**
+    and **Find receivers…** (see [Listening through a
+    KiwiSDR](#listening-through-a-kiwisdr)).
 
   ![Radio Setup › RX](manual/setup-rx.jpg)
 

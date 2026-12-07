@@ -49,7 +49,7 @@ ipad_shots=(overview infopanel slicerow spectrum filter agc antenna mode frequen
 phone_shots=(phone-portrait phone-menu memory-edit log-page ft8-hound big-buttons big-buttons-log big-buttons-knob park-spots)
 for t in "${tabs[@]}"; do phone_shots+=("tab-$t"); done
 modes_shots=(mode-usb mode-cw mode-am mode-fm fm-tx tx-lock mode-rtty rtty-panel tab-rtty digi-operating mode-psk)
-amp_shots=(tab-amp amp-controls amp-confirm amp-tune setup-amp setup-txband setup-rx setup-usb meter-amp)
+amp_shots=(tab-amp amp-controls amp-confirm amp-tune setup-amp setup-txband setup-rx setup-kiwi setup-usb meter-amp)
 midi_shots=(setup-midi)
 logging_shots=(setup-logging)
 kpa_shots=(tab-kpa kpa-controls)
@@ -400,6 +400,9 @@ if want "${amp_shots[@]}"; then
         if want setup-txband; then printf 'click setupTab1\nwait 1500\nshowname txBandHwAlcOn\nwait 800\nshot setup-txband\n'; fi
         # The radio's receiver: calibration, reference and filters (shown).
         if want setup-rx; then printf 'click setupTab4\nwait 2000\nshot setup-rx\n'; fi
+        # Its KiwiSDR receivers (roadmap 50): one made-up receiver saved for
+        # the picture and taken out again; nothing connects.
+        if want setup-kiwi; then printf 'click setupTab4\nwait 1500\nkiwiadd example kiwi.example.org:8073\nscroll 6000\nwait 800\nshot setup-kiwi\nkiwiremove example\nscroll 0\n'; fi
         # The radio's own USB cables, as they are (only shown, nothing set).
         if want setup-usb; then printf 'click setupTab8\nwait 2000\nshot setup-usb\n'; fi
         printf 'close\nwait 600\n'
@@ -697,6 +700,7 @@ jpg setup-elecraft 418x825+11+40 330x
 jpg setup-amp 418x700+11+40 330x
 jpg setup-txband 418x700+11+40 330x
 jpg setup-rx 418x825+11+40 330x
+jpg setup-kiwi 418x862+11+40 330x
 jpg setup-usb 418x700+11+40 330x
 jpg setup-midi 418x825+11+40 330x
 jpg setup-logging 418x825+11+40 330x

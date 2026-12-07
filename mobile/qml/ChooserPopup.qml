@@ -54,7 +54,9 @@ Popup {
                     text: modelData
                     checked: chooser.current === modelData
                     focusPolicy: Qt.NoFocus
-                    Layout.preferredWidth: Math.max(Theme.buttonWidth * 0.9, 64)
+                    // Wider only for a longer name (KIWI:<receiver>, roadmap
+                    // 50), up to most of the window.
+                    Layout.preferredWidth: Math.max(Theme.buttonWidth * 0.9, 64, Math.min(implicitWidth, Theme.windowWidth * 0.6))
                     Layout.preferredHeight: Theme.touchTarget
                     onClicked: {
                         chooser.picked(modelData)
