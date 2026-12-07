@@ -763,6 +763,12 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QVariantMap sstv READ sstv NOTIFY sstvChanged)
     Q_PROPERTY(QVariantList sstvGallery READ sstvGallery NOTIFY sstvGalleryChanged)
     Q_PROPERTY(QVariantList sstvModes READ sstvModes CONSTANT)
+    // The eight Send slots ({name, url, file}), the mode they go in and the
+    // text put on the picture; whether this device has a camera for them.
+    Q_PROPERTY(QVariantList sstvSlots READ sstvSlots NOTIFY sstvChanged)
+    Q_PROPERTY(QString sstvTxMode READ sstvTxMode WRITE setSstvTxMode NOTIFY sstvChanged)
+    Q_PROPERTY(QString sstvTxText READ sstvTxText WRITE setSstvTxText NOTIFY sstvChanged)
+    Q_PROPERTY(bool sstvCamera READ sstvCamera CONSTANT)
     Q_PROPERTY(bool pskActive READ pskActive NOTIFY rttyDecoderChanged)
     Q_PROPERTY(QVariantMap psk READ psk NOTIFY rttyDecoderChanged)
     // RTTY or PSK received now: what the macros and the text field send in.
@@ -1661,6 +1667,21 @@ public:
     // cannot. The radio's power under Digital max while it goes, in any mode.
     Q_INVOKABLE bool sstvSend(const QString& file, const QString& modeId, const QString& text);
     Q_INVOKABLE void sstvTxStop();
+    QVariantList sstvSlots() const;
+    QString sstvTxMode() const;
+    void setSstvTxMode(const QString& id);
+    QString sstvTxText() const;
+    void setSstvTxText(const QString& text);
+    bool sstvCamera() const;
+    // A slot's picture: from a file or content URL (the file dialog's, or
+    // Android's picker), copied in; or chosen in the device's own photo
+    // picker or camera (false: not here, the caller opens its file dialog).
+    Q_INVOKABLE bool setSstvSlotPicture(int slot, const QUrl& url);
+    Q_INVOKABLE bool pickSstvSlotPicture(int slot, bool camera);
+    Q_INVOKABLE void setSstvSlotName(int slot, const QString& name);
+    Q_INVOKABLE void clearSstvSlot(int slot);
+    // Sends the slot's picture in the Send mode with the text.
+    Q_INVOKABLE bool sendSstvSlot(int slot);
     QVariantMap psk() const;
     // The Digi tab's mode row: RTTY (then Receive in picks the way), or
     // PSK31 / PSK63, which put the slice in DIGU and FT8 / FT4 off.
@@ -4144,6 +4165,7 @@ private:
     bool m_sstvTransmitting{false};
     bool m_sstvProcRestore{false};
     int m_sstvTxSeq{0};
+    int m_sstvPickSlot{-1};
     void startSstvTx(const QByteArray& audio, const QImage& picture, const QString& modeId, double seconds);
     void onSstvTxFinished();
     void setupSstv();

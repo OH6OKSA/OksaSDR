@@ -128,7 +128,8 @@ public class OksaActivity extends QtActivity {
         activity.runOnUiThread(() -> {
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("*/*");
+            // Purpose 5 is an SSTV slot's picture (MobileEnginePicker.cpp's kPurposes).
+            intent.setType(purpose == 5 ? "image/*" : "*/*");
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                             | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
             pickPurpose = purpose;

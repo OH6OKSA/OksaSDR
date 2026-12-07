@@ -988,6 +988,17 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // sstvsend FILE MODE [TEXT...]: a picture sent as the Send slots do.
         m_engine.sstvSend(arg, args.value(1), args.mid(2).join(QLatin1Char(' ')));
         *delayMs = 500;
+    } else if (command == QLatin1String("sstvslot")) {
+        // sstvslot N FILE [NAME]: a Send slot's picture (N from 1) and name.
+        const int slot = arg.toInt() - 1;
+        m_engine.setSstvSlotPicture(slot, QUrl::fromLocalFile(args.value(1)));
+        if (args.size() > 2) {
+            m_engine.setSstvSlotName(slot, args.mid(2).join(QLatin1Char(' ')));
+        }
+        *delayMs = 500;
+    } else if (command == QLatin1String("sstvtxmode")) {
+        m_engine.setSstvTxMode(arg);
+        *delayMs = 300;
     } else if (command == QLatin1String("sstvstop")) {
         m_engine.sstvTxStop();
         *delayMs = 500;

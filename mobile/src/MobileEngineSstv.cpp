@@ -3,6 +3,7 @@
 // kept in the app's SSTV folder (the gallery).
 #include "MobileEngine.h"
 
+#include "PhotoPicker.h"
 #include "QsoLog.h"
 #include "ShareText.h"
 #include "core/AppSettings.h"
@@ -16,7 +17,10 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QLoggingCategory>
 #include <QMutexLocker>
 #include <QPainter>
@@ -444,9 +448,12 @@ void MobileEngine::startSstvTx(const QByteArray& audio, const QImage& picture, c
     // What went out is kept in the gallery too.
     QDir().mkpath(sstvDir());
     const double mhz = m_slice ? m_slice->frequency() : 0.0;
-    picture.save(QDir(sstvDir()).filePath(QStringLiteral("%1_%2_%3_tx.png")
-                                              .arg(QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss")))
-                                              .arg(QString::number(mhz, 'f', 3)).arg(modeId)));
+    const QString sentFile = QDir(sstvDir()).filePath(QStringLiteral("%1_%2_%3_tx.png")
+                                                          .arg(QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss")))
+                                                          .arg(QString::number(mhz, 'f', 3)).arg(modeId));
+    picture.save(sentFile);
+    // Shown in the picture's place while it goes.
+    m_sstvState.insert(QStringLiteral("txUrl"), QUrl::fromLocalFile(sentFile).toString());
     loadSstvGallery();
     qCInfo(lcMobile).noquote() << "SSTV TX: keyed," << QString::number(seconds, 'f', 1) << "s at" << QString::number(mhz, 'f', 4)
                                << "MHz" << (m_slice ? m_slice->mode() : QString()) << "RF power" << rfPower();
@@ -482,6 +489,178 @@ void MobileEngine::sstvTxStop()
     QMetaObject::invokeMethod(m_audio, &AudioEngine::stopTxClip, Qt::QueuedConnection);
     qCInfo(lcMobile) << "SSTV TX: stopped";
     onSstvTxFinished();
+}
+
+// ---- The Send slots (roadmap 327) -----------------------------------------
+
+namespace {
+const QString kSstvSlotsKey = QStringLiteral("MobileSstvSlots");
+const QString kSstvTxModeKey = QStringLiteral("MobileSstvTxMode");
+const QString kSstvTxTextKey = QStringLiteral("MobileSstvTxText");
+constexpr int kSstvSlots = 8;
+
+QVariantList readSlots()
+{
+    QVariantList list = QJsonDocument::fromJson(AppSettings::instance().value(kSstvSlotsKey).toString().toUtf8()).array().toVariantList();
+    while (list.size() < kSstvSlots) {
+        list.append(QVariantMap{{QStringLiteral("name"), QString()}, {QStringLiteral("file"), QString()}});
+    }
+    return list.mid(0, kSstvSlots);
+}
+
+void writeSlots(const QVariantList& list)
+{
+    AppSettings::instance().setValue(kSstvSlotsKey,
+                                     QString::fromUtf8(QJsonDocument(QJsonArray::fromVariantList(list)).toJson(QJsonDocument::Compact)));
+    AppSettings::instance().save();
+}
+} // namespace
+
+QVariantList MobileEngine::sstvSlots() const
+{
+    QVariantList out;
+    for (const QVariant& v : readSlots()) {
+        QVariantMap m = v.toMap();
+        const QString file = m.value(QStringLiteral("file")).toString();
+        const bool ok = !file.isEmpty() && QFileInfo::exists(file);
+        m.insert(QStringLiteral("file"), ok ? file : QString());
+        // The modification time keeps a replaced picture from the image cache.
+        m.insert(QStringLiteral("url"), ok ? QUrl::fromLocalFile(file).toString() + QStringLiteral("?") +
+                                                 QString::number(QFileInfo(file).lastModified().toMSecsSinceEpoch())
+                                           : QString());
+        out.append(m);
+    }
+    return out;
+}
+
+QString MobileEngine::sstvTxMode() const
+{
+    const QString id = AppSettings::instance().value(kSstvTxModeKey, QStringLiteral("M1")).toString();
+    return sstv::modeById(id) ? sstv::modeById(id)->id : QStringLiteral("M1");
+}
+
+void MobileEngine::setSstvTxMode(const QString& id)
+{
+    if (!sstv::modeById(id) || id == sstvTxMode()) {
+        return;
+    }
+    AppSettings::instance().setValue(kSstvTxModeKey, sstv::modeById(id)->id);
+    AppSettings::instance().save();
+    emit sstvChanged();
+}
+
+QString MobileEngine::sstvTxText() const
+{
+    return AppSettings::instance().value(kSstvTxTextKey, QStringLiteral("{CALL}")).toString();
+}
+
+void MobileEngine::setSstvTxText(const QString& text)
+{
+    if (text == sstvTxText()) {
+        return;
+    }
+    AppSettings::instance().setValue(kSstvTxTextKey, text);
+    AppSettings::instance().save();
+    emit sstvChanged();
+}
+
+bool MobileEngine::sstvCamera() const
+{
+    return cameraAvailable();
+}
+
+bool MobileEngine::setSstvSlotPicture(int slot, const QUrl& url)
+{
+    if (slot < 0 || slot >= kSstvSlots) {
+        return false;
+    }
+    // Android hands a content:// URL, which QFile reads as it is.
+    const QString path = url.isLocalFile() ? url.toLocalFile() : url.toString();
+    QFile f(path);
+    QImage img;
+    if (f.open(QIODevice::ReadOnly)) {
+        img.loadFromData(f.readAll());
+    }
+    if (img.isNull()) {
+        setLastError(tr("That picture could not be read."));
+        return false;
+    }
+    // Kept at most the largest mode's size (800 x 616), as a PNG of its own.
+    if (img.width() > 1600 || img.height() > 1232) {
+        img = img.scaled(1600, 1232, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    }
+    const QString dir = QDir(sstvDir()).filePath(QStringLiteral("slots"));
+    QDir().mkpath(dir);
+    const QString file = QDir(dir).filePath(QStringLiteral("slot%1.png").arg(slot + 1));
+    if (!img.save(file)) {
+        setLastError(tr("The picture could not be kept."));
+        return false;
+    }
+    QVariantList list = readSlots();
+    QVariantMap m = list.at(slot).toMap();
+    m.insert(QStringLiteral("file"), file);
+    list[slot] = m;
+    writeSlots(list);
+    qCInfo(lcMobile).noquote() << "SSTV slot" << slot + 1 << "picture" << img.width() << "x" << img.height();
+    emit sstvChanged();
+    return true;
+}
+
+bool MobileEngine::pickSstvSlotPicture(int slot, bool camera)
+{
+    if (slot < 0 || slot >= kSstvSlots) {
+        return false;
+    }
+    if (pickPhoto(camera, [this, slot](const QString& path) {
+            if (!path.isEmpty()) {
+                setSstvSlotPicture(slot, QUrl::fromLocalFile(path));
+                QFile::remove(path);
+            }
+        })) {
+        return true;
+    }
+    // Android: its own picker for images (documentPicked follows).
+    m_sstvPickSlot = slot;
+    return !camera && pickDocument(QStringLiteral("sstvPicture"));
+}
+
+void MobileEngine::setSstvSlotName(int slot, const QString& name)
+{
+    if (slot < 0 || slot >= kSstvSlots) {
+        return;
+    }
+    QVariantList list = readSlots();
+    QVariantMap m = list.at(slot).toMap();
+    m.insert(QStringLiteral("name"), name.simplified().left(16));
+    list[slot] = m;
+    writeSlots(list);
+    emit sstvChanged();
+}
+
+void MobileEngine::clearSstvSlot(int slot)
+{
+    if (slot < 0 || slot >= kSstvSlots) {
+        return;
+    }
+    QVariantList list = readSlots();
+    const QString file = list.at(slot).toMap().value(QStringLiteral("file")).toString();
+    if (!file.isEmpty()) {
+        QFile::remove(file);
+    }
+    list[slot] = QVariantMap{{QStringLiteral("name"), QString()}, {QStringLiteral("file"), QString()}};
+    writeSlots(list);
+    emit sstvChanged();
+}
+
+bool MobileEngine::sendSstvSlot(int slot)
+{
+    const QVariantList list = sstvSlots();
+    if (slot < 0 || slot >= list.size() || list.at(slot).toMap().value(QStringLiteral("file")).toString().isEmpty()) {
+        setLastError(tr("F%1 has no picture: hold it to load one.").arg(slot + 1));
+        return false;
+    }
+    m_sstvState.insert(QStringLiteral("txSlot"), slot);
+    return sstvSend(list.at(slot).toMap().value(QStringLiteral("file")).toString(), sstvTxMode(), sstvTxText());
 }
 
 } // namespace AetherSDR::mobile

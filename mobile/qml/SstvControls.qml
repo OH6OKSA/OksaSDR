@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs
 import AetherMobile
 
 // Roadmap 327: SSTV on the Digi tab (Mode › SSTV), after RTTY and PSK: the
@@ -14,6 +15,17 @@ ColumnLayout {
     // A kept picture shown instead of the live one ("" the live one).
     property string viewing: ""
     property string viewingFile: ""
+    // Seconds sent of the picture going out.
+    property int sentSeconds: 0
+    Timer {
+        interval: 1000
+        repeat: true
+        running: !!sstvView.s.sending && sstvView.visible
+        triggeredOnStart: true
+        onTriggered: sstvView.sentSeconds = Math.max(0, Math.round((Date.now() - (sstvView.s.txStartMs || Date.now())) / 1000))
+    }
+    // The slot being loaded or set up.
+    property int slotIndex: 0
 
     // What is happening, and Decode on / off (the Digi tab's own switch).
     RowLayout {
@@ -22,14 +34,16 @@ ColumnLayout {
             objectName: "sstvStatus"
             Layout.fillWidth: true
             Layout.preferredWidth: 1
-            text: !Engine.rttyDecoderEnabled ? qsTr("Decoding is off.")
+            text: sstvView.s.sending
+                  ? qsTr("Sending %1 · %2 / %3 s").arg(sstvView.s.txModeName || "").arg(sstvView.sentSeconds).arg(sstvView.s.txSeconds || 0)
+                  : !Engine.rttyDecoderEnabled ? qsTr("Decoding is off.")
                   : !sstvView.s.active ? qsTr("SSTV is received in USB, LSB, DIGU, DIGL or FM, with FT8 / FT4 and RADE off.")
                   : sstvView.s.receiving
                   ? qsTr("%1 · line %2 / %3 · %4 Hz%5").arg(sstvView.s.modeName).arg(sstvView.s.line || 0).arg(sstvView.s.lines || 0)
                         .arg((sstvView.s.offsetHz > 0 ? "+" : "") + (sstvView.s.offsetHz || 0))
                         .arg(sstvView.s.vis ? "" : qsTr(" · joined late"))
                   : qsTr("Listening for SSTV (%1).").arg(sstvView.s.lock ? sstvView.s.lock : qsTr("any mode"))
-            color: sstvView.s.receiving ? Theme.accent : Theme.textDim
+            color: sstvView.s.sending ? Theme.transmit : sstvView.s.receiving ? Theme.accent : Theme.textDim
             font.pixelSize: Theme.smallFont
             wrapMode: Text.WordWrap
         }
@@ -70,7 +84,9 @@ ColumnLayout {
             fillMode: Image.PreserveAspectFit
             cache: false
             smooth: true
-            source: sstvView.viewing.length > 0 ? sstvView.viewing : "image://sstv/live/" + (sstvView.s.version || 0)
+            source: sstvView.viewing.length > 0 ? sstvView.viewing
+                    : sstvView.s.sending && sstvView.s.txUrl ? sstvView.s.txUrl
+                    : "image://sstv/live/" + (sstvView.s.version || 0)
         }
         // The line being drawn.
         Rectangle {
@@ -82,7 +98,7 @@ ColumnLayout {
             color: Theme.accent
         }
         Label {
-            visible: sstvView.viewing.length === 0 && !sstvView.s.receiving && !sstvView.s.lastFile
+            visible: sstvView.viewing.length === 0 && !sstvView.s.receiving && !sstvView.s.sending && !sstvView.s.lastFile
             anchors.centerIn: parent
             text: qsTr("No picture yet")
             color: Theme.textDim
@@ -102,7 +118,17 @@ ColumnLayout {
             elide: Text.ElideRight
         }
         AppButton {
-            visible: sstvView.viewing.length === 0 && !!sstvView.s.receiving
+            visible: !!sstvView.s.sending
+            objectName: "sstvTxStop"
+            text: qsTr("Stop")
+            Accessible.name: qsTr("Stop sending")
+            warn: true
+            focusPolicy: Qt.NoFocus
+            Layout.preferredHeight: Theme.touchTarget
+            onClicked: Engine.sstvTxStop()
+        }
+        AppButton {
+            visible: sstvView.viewing.length === 0 && !!sstvView.s.receiving && !sstvView.s.sending
             objectName: "sstvStop"
             text: qsTr("Stop")
             focusPolicy: Qt.NoFocus
@@ -195,15 +221,27 @@ ColumnLayout {
         columnSpacing: 4
         rowSpacing: 4
         Repeater {
-            model: 8
+            model: Engine.sstvSlots
             delegate: AppButton {
                 required property int index
+                required property var modelData
+                readonly property bool hasPicture: !!modelData.file
                 objectName: "sstvSlot" + (index + 1)
-                text: "F" + (index + 1)
+                text: modelData.name ? modelData.name : "F" + (index + 1)
+                Accessible.name: hasPicture ? qsTr("Send F%1 %2").arg(index + 1).arg(modelData.name || "")
+                                            : qsTr("F%1: no picture; tap to load one").arg(index + 1)
+                Accessible.description: qsTr("Hold for its picture, camera, name or clear")
+                muted: !hasPicture
+                checked: !!sstvView.s.sending && sstvView.s.txSlot === index
                 focusPolicy: Qt.NoFocus
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.preferredHeight: Theme.touchTarget
+                onClicked: hasPicture ? Engine.sendSstvSlot(index) : sstvView.loadPicture(index, false)
+                onPressAndHold: {
+                    sstvView.slotIndex = index
+                    slotMenu.open()
+                }
             }
         }
     }
@@ -212,10 +250,13 @@ ColumnLayout {
         spacing: 4
         AppButton {
             objectName: "sstvTxMode"
-            text: qsTr("Martin M1")
+            readonly property var mode: Engine.sstvModes.find(m => m.id === Engine.sstvTxMode)
+            text: mode ? mode.name : Engine.sstvTxMode
             Accessible.name: qsTr("%1: %2").arg(qsTr("Send in")).arg(text)
+            Accessible.description: mode ? qsTr("%1 seconds").arg(mode.seconds) : ""
             focusPolicy: Qt.NoFocus
             Layout.preferredHeight: Theme.touchTarget
+            onClicked: txModeChooser.open()
         }
         TextField {
             objectName: "sstvTxText"
@@ -223,6 +264,9 @@ ColumnLayout {
             Layout.fillWidth: true
             placeholderText: qsTr("Text on the picture, e.g. {CALL}")
             font.pixelSize: Theme.px(15)
+            text: Engine.sstvTxText
+            inputMethodHints: Qt.ImhNoPredictiveText
+            onEditingFinished: Engine.sstvTxText = text
         }
     }
 
@@ -233,5 +277,114 @@ ColumnLayout {
         options: [qsTr("Auto")].concat(Engine.sstvModes.map(m => m.id))
         current: sstvView.s.lock ? sstvView.s.lock : qsTr("Auto")
         onPicked: (name) => Engine.setSstvLock(name === qsTr("Auto") ? "" : name)
+    }
+
+    // A slot's picture: the device's photo picker or camera where it has
+    // one (iOS; Android's own picker), else the file dialog.
+    function loadPicture(index, camera) {
+        sstvView.slotIndex = index
+        if (!Engine.pickSstvSlotPicture(index, camera) && !camera) {
+            pictureDialog.open()
+        }
+    }
+    FileDialog {
+        id: pictureDialog
+        title: qsTr("A picture for F%1").arg(sstvView.slotIndex + 1)
+        fileMode: FileDialog.OpenFile
+        nameFilters: [qsTr("Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"), qsTr("All files (*)")]
+        onAccepted: Engine.setSstvSlotPicture(sstvView.slotIndex, selectedFile)
+    }
+    ChooserPopup {
+        id: txModeChooser
+        objectName: "sstvTxModeChooser"
+        title: qsTr("Send in")
+        options: Engine.sstvModes.map(m => m.id)
+        current: Engine.sstvTxMode
+        onPicked: (name) => Engine.sstvTxMode = name
+    }
+    // A slot's picture, camera, name and clear (as the voice keyer's slots).
+    Popup {
+        id: slotMenu
+        objectName: "sstvSlotMenu"
+        readonly property var slot: Engine.sstvSlots[sstvView.slotIndex] || ({})
+        anchors.centerIn: Overlay.overlay
+        modal: true
+        margins: Theme.spacing
+        bottomMargin: Theme.spacing + (parent && parent.Window.contentItem ? parent.Window.contentItem.SafeArea.margins.bottom : 0)
+        padding: Theme.spacing
+        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius }
+        onOpened: slotName.text = slot.name || ""
+        contentItem: PanelContent {
+            title: qsTr("F%1  %2").arg(sstvView.slotIndex + 1).arg(slotMenu.slot.name || "")
+            panel: slotMenu
+            rowSpacing: Theme.spacing / 2
+            Rectangle {
+                Layout.preferredWidth: 240
+                Layout.preferredHeight: 180
+                color: "black"
+                Image {
+                    anchors.fill: parent
+                    fillMode: Image.PreserveAspectFit
+                    source: slotMenu.slot.url || ""
+                    cache: false
+                }
+                Label {
+                    visible: !slotMenu.slot.file
+                    anchors.centerIn: parent
+                    text: qsTr("No picture")
+                    color: Theme.textDim
+                }
+            }
+            RowLayout {
+                AppButton {
+                    objectName: "sstvSlotPicture"
+                    text: qsTr("Picture…")
+                    focusPolicy: Qt.NoFocus
+                    Layout.fillWidth: true
+                    onClicked: {
+                        slotMenu.close()
+                        sstvView.loadPicture(sstvView.slotIndex, false)
+                    }
+                }
+                AppButton {
+                    objectName: "sstvSlotCamera"
+                    visible: Engine.sstvCamera
+                    text: qsTr("Camera…")
+                    focusPolicy: Qt.NoFocus
+                    Layout.fillWidth: true
+                    onClicked: {
+                        slotMenu.close()
+                        sstvView.loadPicture(sstvView.slotIndex, true)
+                    }
+                }
+            }
+            RowLayout {
+                TextField {
+                    id: slotName
+                    objectName: "sstvSlotName"
+                    Accessible.name: qsTr("Name")
+                    placeholderText: qsTr("Name")
+                    font.pixelSize: Theme.px(15)
+                    Layout.fillWidth: true
+                    maximumLength: 16
+                    onAccepted: Engine.setSstvSlotName(sstvView.slotIndex, text)
+                }
+                AppButton {
+                    text: qsTr("Save")
+                    focusPolicy: Qt.NoFocus
+                    onClicked: Engine.setSstvSlotName(sstvView.slotIndex, slotName.text)
+                }
+                AppButton {
+                    objectName: "sstvSlotClear"
+                    text: qsTr("Clear")
+                    enabled: !!slotMenu.slot.file || !!slotMenu.slot.name
+                    focusPolicy: Qt.NoFocus
+                    onClicked: {
+                        Engine.clearSstvSlot(sstvView.slotIndex)
+                        slotName.text = ""
+                    }
+                }
+            }
+        }
     }
 }

@@ -29,7 +29,7 @@ namespace AetherSDR::mobile {
 namespace {
 // The purposes, by the number Java carries back.
 const QStringList kPurposes = {QStringLiteral("adifImport"), QStringLiteral("sharedAdif"), QStringLiteral("appSetup"),
-                               QStringLiteral("midiImport"), QStringLiteral("huntedParks")};
+                               QStringLiteral("midiImport"), QStringLiteral("huntedParks"), QStringLiteral("sstvPicture")};
 
 #ifdef Q_OS_ANDROID
 QPointer<MobileEngine> s_pickerEngine;
@@ -104,6 +104,13 @@ void MobileEngine::documentPickedNative(int purpose, const QString& uri)
     // The provider (Drive, the phone's storage...) in the log, not the
     // document's id.
     qCInfo(lcMobile).noquote() << "file picker:" << name << "chose a file from" << QUrl(uri).host();
+    // Roadmap 327: a picture for an SSTV Send slot goes straight in.
+    if (name == QLatin1String("sstvPicture")) {
+        if (m_sstvPickSlot >= 0) {
+            setSstvSlotPicture(std::exchange(m_sstvPickSlot, -1), QUrl(uri));
+        }
+        return;
+    }
     emit documentPicked(name, QUrl(uri));
 }
 
