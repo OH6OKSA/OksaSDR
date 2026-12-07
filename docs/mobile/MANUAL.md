@@ -296,7 +296,7 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
 7. FT4 the same with **FT4**. PTT is hidden while decoding (the app keys
    the radio itself), and in DIGU / DIGL whenever nothing there keys by it
    (voice PTT does not key in DIGU / DIGL; RADE keeps it, and RTTY or PSK
-   in DIGU keep the row for their Macros; since build 243). Details:
+   in DIGU keep the row for their Macros; since build 245). Details:
    [FTx](#8-controls).
 8. **A DXpedition (Hound, FT8)**: on the Fox's announced frequency (never
    the usual FT8 one), FTx settings → **DXpedition** → **Hound**, then tap
@@ -418,7 +418,7 @@ passband, so the slice stays put and the decoder is moved to the signal.
 ### SSTV (slow-scan TV pictures)
 
 Pictures sent and received as audio, in the usual SSTV modes (asked by
-Charles Reiche; since build 243 / Android and Linux beta 137). SSTV is
+Charles Reiche; since build 245 / Android and Linux beta 137). SSTV is
 heard on the slice's own sideband: the calling frequencies are 14.230 MHz
 USB (20 m), 21.340 and 28.680 USB, and 7.165 (Europe) or 7.171 and 3.735 /
 3.845 MHz LSB.
@@ -858,7 +858,7 @@ button*, *B/S* and *+ Slice* and *+ Pan* (thanks Larry Averbeck W9FLA for the
 meters and slices apart). *VFO knob* (since build 234) is not on Classic:
 **+ Add › VFO knob** puts it on the screen (a layout made before gets it
 under + Add too); turned as in Big buttons, a step a click, as large as
-its block. *Profiles* (since build 243, asked by Larry Averbeck W9FLA) is
+its block. *Profiles* (since build 245, asked by Larry Averbeck W9FLA) is
 not on Classic either: **+ Add › Profiles** puts a button on the screen
 that names the Global profile loaded (smaller type for a long name). A
 tap opens **Global profile**: the profile list (a choice loads it at
@@ -1152,7 +1152,7 @@ does, so nothing plays or runs all night. The radio itself stays on.
 While it runs, the minutes left show beside the volume on the info panel
 (**50 z30**) and in the panel (*Sleep 30 min*); **Off** stops it, and
 another choice starts it again from that many minutes (asked by Ian
-Gilchrist VK1HF; since build 243 / Android beta 137).
+Gilchrist VK1HF; since build 245 / Android beta 137).
 
 The panel is the same on every device, only scaled (since build 228 /
 Android beta 128; the user's rule, as one operator may use a phone, a
@@ -1288,7 +1288,7 @@ A KiwiSDR is a receiver on the internet, run by a ham somewhere else in
 the world. OksaSDR can use one as a slice's receive antenna, as
 AetherSDR's virtual RX antenna does: you hear the band as it sounds at
 that receiver, while your Flex still transmits (asked by Dean Landis II
-N7VBN and Henrik Fredskild OZ1BFM; since build 243 / Android beta 137).
+N7VBN and Henrik Fredskild OZ1BFM; since build 245 / Android beta 137).
 
 1. **Find a receiver**: Radio Setup › RX › **Find receivers…** opens the
    public list (kiwisdr.com) in your browser. Note the receiver's address,
@@ -1332,8 +1332,11 @@ your internet address and the callsign set in Radio Setup › Radio.
 its style and what it shows — separately for receive and for transmit (e.g.
 S, then SWR on the air). In the chooser, receive's choices are in a box
 of their own with a blue **RX** tag and transmit's in one with a red
-**TX** tag. Choices are remembered. Each meter has one of
-these styles:
+**TX** tag. Choices are remembered. While receiving, a meter names in
+small red letters what it shows on the air (**SWR**, **PWR**, **ALC**,
+**MIC**, **COMP** …): on a bar in place of its marker, on an analog face
+at its lower right (since build 245, asked by Larry Averbeck W9FLA). Each
+meter has one of these styles:
 
 - **Analog** — an arc and a needle; it stays analog while transmitting too.
 - **Bar** — one bar.
@@ -1643,7 +1646,10 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
   radio's own panadapter settings (as in SmartSDR): averaging smooths the
   trace on the radio, frames/s sets how often the trace updates, and the
   waterfall speed how fast lines scroll. Each is sent when the slider is
-  released and kept by the radio. Since build 241 / Android beta 135
+  released and kept by the radio. Every slider on the View tab has − and
+  + at its ends (since build 245, asked by Larry Averbeck W9FLA), as on
+  the TX, RX, CW and eSSB tabs: drag near the value, then a tap on − or +
+  moves it one step. Since build 241 / Android beta 135
   frames/s is also how often the app draws: the waterfall's lines, the 3D
   surface's glide and the meters are drawn in the trace's frames and no
   longer in frames of their own (a phone drew 46 to 60 frames a second at
@@ -3270,7 +3276,7 @@ tab holds.
   device routes its audio itself. With *System default* the sound and the
   microphone follow the desktop's default when it changes while the app
   runs (a Bluetooth speaker switched on later, for example; since build
-  243 / Linux beta 137); a device chosen here stays.
+  245 / Linux beta 137); a device chosen here stays.
 - **RX** — what the radio's receiver is set to, as SmartSDR's Receive and
   Filters pages:
   - **Frequency calibration** — the radio measures a steady carrier of known
@@ -3445,6 +3451,21 @@ tab holds.
   was Next, a Tab into the next field, until beta 117), so Space is PTT again; *Back to the call* keeps the cursor
   there for a run by keyboard (Esc or a tap outside the field gives
   Space back to PTT). The Log tab's **Logbooks…** opens this tab.
+  **Contest** (since build 245): **Contest mode** *Off* / *On*, in every
+  mode (CW, phone, RTTY, PSK, FT8 / FT4). Start the contest in a log of
+  its own (the Log tab's **New log…**), then set the **Contest** (its
+  Cabrillo name, e.g. *CQ-WW-CW*), the **Exchange sent** (`{NR}` is the
+  serial number, as in the CW memories and macros, or a fixed exchange
+  such as a zone, *14*), **Dupes** *Per band* or *Per band and mode*, and
+  **Report in the exchange** *Yes* / *No* (*No* for contests without an
+  RST, such as CWT or Field Day: the RST fields go and Cabrillo leaves
+  them out). While it is on, the Log tab's Sent / Rcvd row holds the
+  exchange fields (**Exch** sent and received); each contact logs the
+  contest's name and both exchanges (ADIF CONTEST_ID, STX / STX_STRING,
+  SRX / SRX_STRING) and `{NR}` counts up; a dupe counts only in the log
+  in use, so contacts read back from Wavelog, QRZ.com or the shared file
+  make no false dupes. **Share the log in use as Cabrillo…** makes the
+  contest's Cabrillo 3.0 file to send to the contest's robot.
 
   ![Setup › Logging](manual/setup-logging.jpg)
 - **MIDI** — not a setting of the radio: a MIDI controller as a VFO knob
