@@ -3205,7 +3205,10 @@ tab holds.
   computer also **This computer's audio**: the **Speaker** and
   **Microphone** the app uses there, *System default* (the desktop's own
   choice) or one of the devices listed; an iPhone, iPad, Mac or Android
-  device routes its audio itself.
+  device routes its audio itself. With *System default* the sound and the
+  microphone follow the desktop's default when it changes while the app
+  runs (a Bluetooth speaker switched on later, for example; since build
+  243 / Linux beta 137); a device chosen here stays.
 - **RX** — what the radio's receiver is set to, as SmartSDR's Receive and
   Filters pages:
   - **Frequency calibration** — the radio measures a steady carrier of known

@@ -1127,6 +1127,47 @@ MobileEngine::MobileEngine(QObject* parent)
         auto* devices = new QMediaDevices(this);
         connect(devices, &QMediaDevices::audioInputsChanged, this, &MobileEngine::audioDevicesChanged);
         connect(devices, &QMediaDevices::audioOutputsChanged, this, &MobileEngine::audioDevicesChanged);
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+        // Roadmap 339: Linux opens a stream on a named device, and PipeWire
+        // keeps it there (target.object, node.dont-reconnect), so a speaker
+        // made the default after the start stayed silent. With no device
+        // chosen in Setup › Audio (System default) the sound and the
+        // microphone move to the new default; a chosen device stays.
+        auto lastOut = std::make_shared<QByteArray>(QMediaDevices::defaultAudioOutput().id());
+        auto lastIn = std::make_shared<QByteArray>(QMediaDevices::defaultAudioInput().id());
+        const auto follow = [this, lastOut, lastIn] {
+            const QAudioDevice out = QMediaDevices::defaultAudioOutput();
+            if (std::exchange(*lastOut, out.id()) != out.id()
+                && AppSettings::instance().value(QStringLiteral("AudioOutputDeviceId")).toString().isEmpty()) {
+                qCInfo(lcMobile).noquote() << "default audio output now" << out.description() << "(System default: the sound follows)";
+                if (m_audio) {
+                    QMetaObject::invokeMethod(m_audio, [audio = m_audio, out] {
+                        audio->setOutputDevice(out, AudioDeviceSelection::Fallback);
+                    }, Qt::QueuedConnection);
+                }
+            }
+            const QAudioDevice in = QMediaDevices::defaultAudioInput();
+            if (std::exchange(*lastIn, in.id()) != in.id()
+                && AppSettings::instance().value(QStringLiteral("AudioInputDeviceId")).toString().isEmpty()) {
+                qCInfo(lcMobile).noquote() << "default microphone now" << in.description() << "(System default: the microphone follows)";
+                if (m_audio) {
+                    QMetaObject::invokeMethod(m_audio, [audio = m_audio, in] {
+                        audio->setInputDevice(in, AudioDeviceSelection::Fallback);
+                    }, Qt::QueuedConnection);
+                }
+            }
+        };
+        // Either list's change looks at both defaults, at once and again a
+        // moment later: the sound server's default sink and source changed
+        // together reached Qt as one change, with the new output not yet
+        // its default (seen: the microphone followed, the sound stayed).
+        const auto followSoon = [this, follow] {
+            follow();
+            QTimer::singleShot(700, this, follow);
+        };
+        connect(devices, &QMediaDevices::audioOutputsChanged, this, followSoon);
+        connect(devices, &QMediaDevices::audioInputsChanged, this, followSoon);
+#endif
     }
     m_audioDiagTimer.setInterval(10000);
     connect(&m_audioDiagTimer, &QTimer::timeout, this, [this] {
