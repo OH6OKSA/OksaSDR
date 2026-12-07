@@ -858,6 +858,19 @@ MobileEngine::MobileEngine(QObject* parent)
     // Roadmap 328: the heard calls follow the decoders' text, coalesced.
     connect(this, &MobileEngine::cwDecoderChanged, this, &MobileEngine::queueCallsRefresh);
     connect(this, &MobileEngine::rttyDecoderChanged, this, &MobileEngine::queueCallsRefresh);
+    // The slice ids for the chips' and markers' Repeaters: renewed only when
+    // the set or its order changes (2026-12-07: every Ulanzi Dial step on
+    // Linux made the chips again through slicesChanged, ~0.1 s each).
+    connect(this, &MobileEngine::slicesChanged, this, [this] {
+        QVariantList ids;
+        for (const QVariant& v : slices()) {
+            ids.append(v.toMap().value(QStringLiteral("id")));
+        }
+        if (ids != m_sliceIds) {
+            m_sliceIds = ids;
+            emit sliceIdsChanged();
+        }
+    });
     if (!bandPlan().isEmpty()) {
         m_bandPlan.setActivePlan(bandPlan());
     }

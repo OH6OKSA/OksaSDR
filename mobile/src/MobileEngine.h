@@ -673,6 +673,10 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QString txAntenna READ txAntenna WRITE setTxAntenna NOTIFY antennaChanged)
     Q_PROPERTY(QStringList txAntennas READ txAntennas NOTIFY antennaChanged)
     Q_PROPERTY(QVariantList slices READ slices NOTIFY slicesChanged)
+    // The slices' ids in slices' order, changed only when a slice comes,
+    // goes or is re-lettered: a Repeater keyed on it keeps its delegates
+    // through tuning (slicesChanged comes with every frequency step).
+    Q_PROPERTY(QVariantList sliceIds READ sliceIds NOTIFY sliceIdsChanged)
     // Every GUI client on the radio (multiFLEX), this app's marked: handle,
     // station, program, ours.
     Q_PROPERTY(QVariantList stations READ stations NOTIFY stationsChanged)
@@ -1427,6 +1431,7 @@ public:
     QStringList txAntennas() const;
     // All slices: {id, letter, frequency, mode, active, tx, panId}.
     QVariantList slices() const;
+    QVariantList sliceIds() const { return m_sliceIds; }
     int activeSliceId() const;
     bool canAddSlice() const;
     bool canAddPanadapter() const;
@@ -2700,6 +2705,7 @@ signals:
     void squelchChanged();
     void antennaChanged();
     void slicesChanged();
+    void sliceIdsChanged();
     void stationsChanged();
     void stationConflictChanged();
     void phoneChanged();
@@ -3437,6 +3443,7 @@ private:
     // SmartSDR and WSJT-X). Moving the TX badge moves FT8; the active slice
     // does not matter, so several slices neither mix their audio nor move
     // the TX.
+    QVariantList m_sliceIds;
     QPointer<SliceModel> m_digiSlice;
     QList<QMetaObject::Connection> m_digiSliceConnections;
     bool m_digiAssignedDax{false};

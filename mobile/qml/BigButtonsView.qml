@@ -626,17 +626,19 @@ Rectangle {
                 Timer { running: holdHint.visible; interval: 2500; onTriggered: holdHint.visible = false }
             }
             Repeater {
-                model: big.chipRow ? [] : big.allSlices
+                model: big.chipRow ? [] : Engine.sliceIds
                 // Where the row is tight the room between a chip's letter and
                 // its TX tag gives way first (roadmap 316, the user's "Ota
                 // 316 mukaan": on the OnePlus at 115 % text, DIGU and the
                 // knob view's right edge were cut), down to 6 px.
                 delegate: SliceChip {
                     required property var modelData
-                    slice: modelData
+                    // By id (letter order, as allSlices): a tuning step
+                    // updates the chip in place.
+                    slice: Engine.slices.find(s => s.id === modelData) || ({})
                     Layout.fillWidth: true
                     Layout.maximumWidth: implicitWidth
-                    Layout.minimumWidth: implicitWidth - Theme.touchTarget * (modelData.tx ? 0.6 : 0.4) + 6
+                    Layout.minimumWidth: implicitWidth - Theme.touchTarget * (slice.tx ? 0.6 : 0.4) + 6
                 }
             }
             Item { Layout.fillWidth: true }
@@ -660,10 +662,12 @@ Rectangle {
             Layout.columnSpan: big.landscape ? 3 : 1
             spacing: Theme.spacing
             Repeater {
-                model: big.chipRow ? big.allSlices : []
+                model: big.chipRow ? Engine.sliceIds : []
                 delegate: SliceChip {
                     required property var modelData
-                    slice: modelData
+                    // By id (letter order, as allSlices): a tuning step
+                    // updates the chip in place.
+                    slice: Engine.slices.find(s => s.id === modelData) || ({})
                     Layout.fillWidth: true
                 }
             }
