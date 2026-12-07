@@ -984,6 +984,13 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // sstvfeed MODE: a test card in that SSTV mode into the decoder.
         m_engine.testSstvFeed(arg);
         *delayMs = 500;
+    } else if (command == QLatin1String("sstvsend")) {
+        // sstvsend FILE MODE [TEXT...]: a picture sent as the Send slots do.
+        m_engine.sstvSend(arg, args.value(1), args.mid(2).join(QLatin1Char(' ')));
+        *delayMs = 500;
+    } else if (command == QLatin1String("sstvstop")) {
+        m_engine.sstvTxStop();
+        *delayMs = 500;
     } else if (command == QLatin1String("sstvlock")) {
         // sstvlock MODE | auto: the Digi tab's SSTV mode choice.
         m_engine.setSstvLock(arg == QLatin1String("auto") ? QString() : arg);

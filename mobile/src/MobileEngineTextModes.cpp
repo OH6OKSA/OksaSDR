@@ -195,6 +195,9 @@ bool MobileEngine::sendText(const QString& text)
     if (!textModeActive()) {
         return refuse(tr("Choose the mode first on the Digi tab: RTTY (and how it is received), PSK31 or PSK63."));
     }
+    if (textMode() == QLatin1String("SSTV")) {
+        return refuse(tr("SSTV sends pictures, not text: use its Send slots on the Digi tab."));
+    }
     if (!transmitAvailable()) {
         return refuse(transmitUnavailableReason());
     }

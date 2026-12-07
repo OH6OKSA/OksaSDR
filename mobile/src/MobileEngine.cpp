@@ -4994,6 +4994,10 @@ void MobileEngine::onVoiceClipFinished()
         onTextTxFinished();
         return;
     }
+    if (m_sstvTransmitting) {
+        onSstvTxFinished();
+        return;
+    }
     if (m_voiceState == QLatin1String("playback")) {
         m_voiceState = QStringLiteral("idle");
         releasePtt(QStringLiteral("voice macro done"));

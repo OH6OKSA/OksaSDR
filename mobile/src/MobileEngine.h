@@ -1656,6 +1656,11 @@ public:
     Q_INVOKABLE void shareSstvPicture(const QString& file);
     QImage sstvLiveImage() const;
     void testSstvFeed(const QString& modeId);
+    // Sends the picture in FILE in that mode, TEXT ({CALL} ...) put on it,
+    // from the TX slice as the text modes send; false and lastError when it
+    // cannot. The radio's power under Digital max while it goes, in any mode.
+    Q_INVOKABLE bool sstvSend(const QString& file, const QString& modeId, const QString& text);
+    Q_INVOKABLE void sstvTxStop();
     QVariantMap psk() const;
     // The Digi tab's mode row: RTTY (then Receive in picks the way), or
     // PSK31 / PSK63, which put the slice in DIGU and FT8 / FT4 off.
@@ -4136,6 +4141,11 @@ private:
     QImage m_sstvLive;
     mutable QMutex m_sstvImageMutex;
     int m_sstvLiveVersion{0};
+    bool m_sstvTransmitting{false};
+    bool m_sstvProcRestore{false};
+    int m_sstvTxSeq{0};
+    void startSstvTx(const QByteArray& audio, const QImage& picture, const QString& modeId, double seconds);
+    void onSstvTxFinished();
     void setupSstv();
     void updateSstvDecoder(bool run);
     void loadSstvGallery();

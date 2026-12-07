@@ -6,10 +6,12 @@
 #include "QsoLog.h"
 #include "ShareText.h"
 #include "core/AppSettings.h"
+#include "core/AudioEngine.h"
 #include "core/SstvDecoder.h"
 #include "core/SstvEncoder.h"
 #include "core/SstvModes.h"
 #include "models/DecoderAudioModel.h"
+#include "models/RadioModel.h"
 #include "models/SliceModel.h"
 
 #include <QDateTime>
@@ -18,6 +20,8 @@
 #include <QLoggingCategory>
 #include <QMutexLocker>
 #include <QPainter>
+#include <QPainterPath>
+#include <QThread>
 #include <QTimer>
 #include <QUrl>
 
@@ -288,6 +292,196 @@ void MobileEngine::testSstvFeed(const QString& modeId)
         m_sstvDecoder->feedAudio(stereo);
     });
     timer->start();
+}
+
+// ---- Sending (roadmap 327) ------------------------------------------------
+
+namespace {
+// The picture to the mode's size, filling it (the middle kept), and the
+// text over its top left, white with a dark edge as SSTV pictures carry it.
+QImage sstvPicture(const QImage& src, const sstv::Mode& mode, const QString& text)
+{
+    QImage pic = src.convertToFormat(QImage::Format_RGB32)
+                     .scaled(mode.width, mode.height, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+    pic = pic.copy((pic.width() - mode.width) / 2, (pic.height() - mode.height) / 2, mode.width, mode.height);
+    if (!text.trimmed().isEmpty()) {
+        QPainter p(&pic);
+        p.setRenderHint(QPainter::Antialiasing);
+        QFont f;
+        f.setBold(true);
+        f.setPixelSize(std::max(16, mode.height / 8));
+        QPainterPath path;
+        const int margin = std::max(4, mode.width / 40);
+        int y = margin + QFontMetrics(f).ascent();
+        for (const QString& line : text.split(QLatin1Char('\n')).mid(0, 3)) {
+            path.addText(margin, y, f, line);
+            y += QFontMetrics(f).lineSpacing();
+        }
+        p.setPen(QPen(QColor(0, 0, 0), std::max(2, mode.height / 80), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.setBrush(Qt::NoBrush);
+        p.drawPath(path);
+        p.setPen(Qt::NoPen);
+        p.setBrush(Qt::white);
+        p.drawPath(path);
+    }
+    return pic;
+}
+} // namespace
+
+bool MobileEngine::sstvSend(const QString& file, const QString& modeId, const QString& text)
+{
+    const auto refuse = [this](const QString& why) {
+        qCInfo(lcMobile).noquote() << "SSTV TX refused:" << why;
+        setLastError(why);
+        return false;
+    };
+    if (!m_connected || !m_slice) {
+        return refuse(tr("Not connected to a radio."));
+    }
+    if (textMode() != QLatin1String("SSTV")) {
+        return refuse(tr("Choose SSTV first on the Digi tab."));
+    }
+    if (m_sstvTransmitting || m_textTransmitting) {
+        return refuse(tr("A picture or text is going out: wait for it, or Stop it."));
+    }
+    if (!transmitAvailable()) {
+        return refuse(transmitUnavailableReason());
+    }
+    if (txLocked()) {
+        return refuse(tr("Transmit is locked (SB): hold PTT for a second to arm it."));
+    }
+    if (!m_slice->isTxSlice()) {
+        return refuse(tr("Slice %1 is not the TX slice: make it TX to send SSTV from it.").arg(m_slice->letter()));
+    }
+    if (m_digiTransmitting || m_digiState != QLatin1String("idle")) {
+        return refuse(tr("FT8 / FT4 is transmitting: halt it on the FTx tab first."));
+    }
+    if (m_pttHeld) {
+        return refuse(tr("PTT is held: release it first."));
+    }
+    const sstv::Mode* mode = sstv::modeById(modeId);
+    if (!mode) {
+        return refuse(tr("No SSTV mode %1.").arg(modeId));
+    }
+    const QImage src(file.startsWith(QLatin1String("file:")) ? QUrl(file).toLocalFile() : file);
+    if (src.isNull()) {
+        return refuse(tr("The picture could not be read."));
+    }
+    QString overlay;
+    if (!text.trimmed().isEmpty()) {
+        QString error;
+        overlay = expandTextMacro(text, &error);
+        if (!error.isEmpty()) {
+            return refuse(error);
+        }
+    }
+    const QImage picture = sstvPicture(src, *mode, overlay);
+    m_sstvTransmitting = true;
+    m_sstvState.insert(QStringLiteral("sending"), true);
+    m_sstvState.insert(QStringLiteral("txMode"), mode->id);
+    m_sstvState.insert(QStringLiteral("txModeName"), mode->name);
+    m_sstvState.insert(QStringLiteral("txSeconds"), int(std::lround(sstv::kHeaderMs / 1000.0 + mode->durationS())));
+    m_sstvState.insert(QStringLiteral("txStartMs"), QDateTime::currentMSecsSinceEpoch());
+    emit sstvChanged();
+    // The power under Digital max before the carrier comes (in any sideband);
+    // a changed power gets 400 ms for the radio to take it before the key.
+    const int powerBefore = rfPower();
+    checkDigitalMax();
+    const int keyDelayMs = rfPower() != powerBefore ? 400 : 0;
+    // Rendered off the GUI thread (a PD-290 is 7 million samples), then keyed.
+    const double amplitude = std::pow(10.0, m_digiTxLevelDb / 20.0);
+    const sstv::Mode m = *mode;
+    const int seq = ++m_sstvTxSeq;
+    QThread* worker = QThread::create([this, picture, m, amplitude, seq, keyDelayMs] {
+        sstv::SstvEncoder enc(picture, m, 24000.0, true, float(amplitude));
+        const QVector<float> samples = enc.renderAll();
+        const QByteArray audio(reinterpret_cast<const char*>(samples.constData()), samples.size() * int(sizeof(float)));
+        const double seconds = samples.size() / 24000.0;
+        QMetaObject::invokeMethod(this, [this, audio, picture, id = m.id, seconds, seq, keyDelayMs] {
+            QTimer::singleShot(keyDelayMs, this, [this, audio, picture, id, seconds, seq] {
+                if (seq == m_sstvTxSeq && m_sstvTransmitting) {
+                    startSstvTx(audio, picture, id, seconds);
+                }
+            });
+        }, Qt::QueuedConnection);
+    });
+    connect(worker, &QThread::finished, worker, &QObject::deleteLater);
+    worker->start();
+    qCInfo(lcMobile).noquote() << "SSTV TX:" << mode->name << "from" << QFileInfo(src.isNull() ? file : file).fileName()
+                               << (overlay.isEmpty() ? QString() : QStringLiteral("text \"%1\"").arg(overlay));
+    return true;
+}
+
+void MobileEngine::startSstvTx(const QByteArray& audio, const QImage& picture, const QString& modeId, double seconds)
+{
+    RadioModel& rm = m_session.radioModel();
+    rm.setDigitalVoiceTxSlice(m_slice ? m_slice->sliceId() : -1);
+    // As for FT8 / FT4 and the text modes: no speech processor on the tones.
+    if (procEnabled()) {
+        m_sstvProcRestore = true;
+        setProcEnabled(false);
+    }
+    m_digiKeying = true;
+    setPtt(true, QStringLiteral("SSTV transmit"));
+    m_digiKeying = false;
+    if (!m_pttHeld) {
+        setLastError(tr("Transmit refused."));
+        onSstvTxFinished();
+        return;
+    }
+    AudioEngine* engine = m_audio;
+    QMetaObject::invokeMethod(engine, [engine, audio] { engine->playTxDigital(audio); }, Qt::QueuedConnection);
+    m_sstvState.insert(QStringLiteral("txStartMs"), QDateTime::currentMSecsSinceEpoch());
+    emit sstvChanged();
+    // Never left keyed: 3 s past its end, it stops.
+    const int seq = m_sstvTxSeq;
+    QTimer::singleShot(int(seconds * 1000.0) + 3000, this, [this, seq] {
+        if (m_sstvTransmitting && seq == m_sstvTxSeq) {
+            qCWarning(lcMobile) << "SSTV TX: the audio did not end in time; unkeying";
+            sstvTxStop();
+        }
+    });
+    // What went out is kept in the gallery too.
+    QDir().mkpath(sstvDir());
+    const double mhz = m_slice ? m_slice->frequency() : 0.0;
+    picture.save(QDir(sstvDir()).filePath(QStringLiteral("%1_%2_%3_tx.png")
+                                              .arg(QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss")))
+                                              .arg(QString::number(mhz, 'f', 3)).arg(modeId)));
+    loadSstvGallery();
+    qCInfo(lcMobile).noquote() << "SSTV TX: keyed," << QString::number(seconds, 'f', 1) << "s at" << QString::number(mhz, 'f', 4)
+                               << "MHz" << (m_slice ? m_slice->mode() : QString()) << "RF power" << rfPower();
+}
+
+void MobileEngine::onSstvTxFinished()
+{
+    if (!m_sstvTransmitting) {
+        return;
+    }
+    m_sstvTransmitting = false;
+    ++m_sstvTxSeq;
+    if (m_pttHeld) {
+        releasePtt(QStringLiteral("SSTV sent"));
+    }
+    if (m_sstvProcRestore) {
+        m_sstvProcRestore = false;
+        setProcEnabled(true);
+    }
+    m_session.radioModel().setDigitalVoiceTxSlice(-1);
+    // The power back from Digital max if it was lowered for this.
+    checkDigitalMax();
+    m_sstvState.insert(QStringLiteral("sending"), false);
+    qCInfo(lcMobile) << "SSTV TX: done";
+    emit sstvChanged();
+}
+
+void MobileEngine::sstvTxStop()
+{
+    if (!m_sstvTransmitting) {
+        return;
+    }
+    QMetaObject::invokeMethod(m_audio, &AudioEngine::stopTxClip, Qt::QueuedConnection);
+    qCInfo(lcMobile) << "SSTV TX: stopped";
+    onSstvTxFinished();
 }
 
 } // namespace AetherSDR::mobile

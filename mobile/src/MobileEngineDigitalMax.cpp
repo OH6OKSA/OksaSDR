@@ -66,6 +66,11 @@ void MobileEngine::setDigitalMax(int power)
 
 bool MobileEngine::txSliceDigital() const
 {
+    // SSTV is a digital mode in any sideband (the user, 2026-12-07: its
+    // power under Digital max, roadmap 327).
+    if (m_sstvTransmitting) {
+        return true;
+    }
     for (SliceModel* s : m_session.radioModel().slices()) {
         if (s && s->isTxSlice()) {
             const QString mode = s->mode();
