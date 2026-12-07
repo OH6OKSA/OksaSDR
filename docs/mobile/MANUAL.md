@@ -415,6 +415,51 @@ passband, so the slice stays put and the decoder is moved to the signal.
 5. **Logging**: Log QSO and the Log tab put PSK31 / PSK63 in the log on the
    signal's own frequency (ADIF mode PSK, submode PSK31 or PSK63).
 
+### SSTV (slow-scan TV pictures)
+
+Pictures sent and received as audio, in the usual SSTV modes (asked by
+Charles Reiche; since build 243 / Android and Linux beta 137). SSTV is
+heard on the slice's own sideband: the calling frequencies are 14.230 MHz
+USB (20 m), 21.340 and 28.680 USB, and 7.165 (Europe) or 7.171 and 3.735 /
+3.845 MHz LSB.
+
+1. **Choose SSTV**: Controls › Digi › Mode › **SSTV**. FT8 / FT4 decoding
+   stops (SSTV and the text modes share the receive audio). The slice keeps
+   its mode (USB or LSB, also DIGU, DIGL or FM).
+2. **Receive**: with **Decode on**, every picture is taken by itself: its
+   mode from the VIS code that starts it, or, when the start was missed,
+   from the length of its lines (the top is then lost: *joined late*). The
+   picture is drawn line by line; the line above it says the mode, the
+   line and the tuning error in Hz. **Auto** takes every mode; a mode
+   chosen there takes only that one. **Stop** ends a picture where it is.
+   Martin M1 / M2 / M3 / M4, Scottie S1 / S2 / DX, Robot 36 / 72 and
+   24 / 12 / 8 B/W, PD-50, 90, 120, 160, 180, 240 and 290, Wraase SC-2 120
+   / 180 and Pasokon P3 / P5 / P7 are read. Each line is placed by its own
+   sync, so a sender's sound card that runs a little fast or slow gives a
+   straight picture.
+3. **Pictures kept**: every picture received or sent is kept (the newest
+   100) in an SSTV folder beside the log, in the app's folder in Files on an
+   iPhone or iPad; the strip under the picture shows them, newest first. A
+   tap shows one with **Share**, **Delete** and **Live** (back to the
+   picture coming in). The pictures are not put in your photo library.
+4. **Send**: the slots **F1**–**F8** hold your pictures, as the voice
+   keyer's slots hold your messages. Press and hold a slot for its
+   **Picture…** (on an iPhone or iPad Apple's photo picker, on Android its
+   picker for images, on Linux a file), **Camera…** (an iPhone or iPad),
+   its **Name** and **Clear**; an empty slot asks for a picture when
+   tapped. A tap on a slot with a picture sends it from the TX slice, in
+   the mode on the button beside the text field (Martin M1 unless chosen),
+   filled to the mode's shape, with the text from the field written over
+   its top left ({CALL} is your callsign, as in the macros). The status
+   says the seconds sent; **Stop** ends it.
+
+   ![SSTV Send slots](manual/sstv-send.jpg)
+5. **Power**: an SSTV picture is a full carrier for 36 s to almost 5 min.
+   **Digital max** (TX tab) holds the power while it goes, in any sideband;
+   the power comes back after. The speech processor is off while it sends.
+
+![SSTV on the Digi tab](manual/mode-sstv.jpg)
+
 ### RADE digital voice (FreeDV)
 
 | RADE on 20 m | The FreeDV tab |
@@ -2805,11 +2850,14 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
 
 - **Digi** — the keyboard digital modes: RTTY, PSK31 and PSK63, received
   and sent, as in [Operating by mode › RTTY](#rtty) and
-  [PSK31 / PSK63](#psk31-and-psk63-digu).
+  [PSK31 / PSK63](#psk31-and-psk63-digu), and SSTV pictures
+  ([SSTV](#sstv-slow-scan-tv-pictures)).
 
   ![Digi tab](manual/tab-rtty.jpg)
 
-  **Mode**: **RTTY**, **PSK31** or **PSK63** (PSK in DIGU; FT8 / FT4 stop).
+  **Mode**: **RTTY**, **PSK31**, **PSK63** (PSK in DIGU; FT8 / FT4 stop) or
+  **SSTV** (its own view: the picture, the pictures kept and the Send
+  slots; see [SSTV](#sstv-slow-scan-tv-pictures)).
   For PSK: the status (where it listens, the quality), the text, **AFC**,
   **Squelch**, **Clear**, the operating rows below, and **Carrier** −10 /
   +10. For RTTY, **Receive in**: **RTTY (LSB)** (the radio's RTTY mode, the standard),
