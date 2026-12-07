@@ -338,7 +338,8 @@ Item {
                     implicitWidth: (info.singleLine ? 10 : 12) + speaker.width + 3 + volumeText.implicitWidth
                     implicitHeight: info.rowH
                     Accessible.role: Accessible.Button
-                    Accessible.name: Engine.muted ? qsTr("Volume %1, muted").arg(volumeText.text) : qsTr("Volume %1").arg(volumeText.text)
+                    Accessible.name: (Engine.muted ? qsTr("Volume %1, muted") : qsTr("Volume %1")).arg(Math.round(Math.max(0, Math.min(100, Engine.afGain))))
+                                     + (Engine.sleepLeft > 0 ? qsTr(", disconnects in %1 minutes").arg(Engine.sleepLeft) : "")
                     Accessible.ignored: info.measureOnly
                     Accessible.onPressAction: volumePopup.open()
                     Canvas {
@@ -376,6 +377,7 @@ Item {
                         anchors.leftMargin: 3
                         anchors.verticalCenter: parent.verticalCenter
                         text: Math.round(Math.max(0, Math.min(100, Engine.afGain)))
+                              + (Engine.sleepLeft > 0 ? " z" + Engine.sleepLeft : "")
                         color: speaker.muted ? Theme.transmit : info.rxColor
                         font.pixelSize: Math.round(info.fontPx * 0.8)
                         font.bold: true
@@ -783,6 +785,36 @@ Item {
                         }
                     }
                 }
+            }
+            // Roadmap 341 (Ian Gilchrist VK1HF): a sleep timer that
+            // disconnects from the radio when its time is up.
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: Theme.spacing / 2
+                spacing: 4
+                Label {
+                    text: Engine.sleepLeft > 0 ? qsTr("Sleep %1 min").arg(Engine.sleepLeft) : qsTr("Sleep")
+                    color: Engine.sleepLeft > 0 ? Theme.accent : Theme.textDim
+                    font.pixelSize: Math.round(Theme.buttonFont * 0.8)
+                    Layout.fillWidth: true
+                }
+                Repeater {
+                    model: [0, 15, 30, 60, 90]
+                    delegate: AppButton {
+                        required property int modelData
+                        objectName: "sleep" + modelData
+                        text: modelData === 0 ? qsTr("Off") : modelData
+                        Accessible.name: modelData === 0 ? qsTr("Sleep timer off") : qsTr("Disconnect in %1 minutes").arg(modelData)
+                        checked: modelData === 0 ? Engine.sleepLeft === 0 : sleepPick.chosen === modelData && Engine.sleepLeft > 0
+                        focusPolicy: Qt.NoFocus
+                        Layout.preferredWidth: Math.round(Theme.buttonFont * 2.8)
+                        onClicked: {
+                            sleepPick.chosen = modelData
+                            Engine.setSleepTimer(modelData)
+                        }
+                    }
+                }
+                QtObject { id: sleepPick; property int chosen: 0 }
             }
         }
     }

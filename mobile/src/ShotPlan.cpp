@@ -994,6 +994,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             }
         }
         *delayMs = 500;
+    } else if (command == QLatin1String("sleeptimer")) {
+        // sleeptimer MS: roadmap 341's timer, in ms for a test (0 off).
+        m_engine.setSleepTimerMs(arg.toLongLong());
+        *delayMs = 300;
     } else if (command == QLatin1String("rxant")) {
         m_engine.setRxAntenna(arg);
         qInfo() << "shot-plan: RX antenna" << arg;

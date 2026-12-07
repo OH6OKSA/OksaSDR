@@ -676,6 +676,8 @@ class MobileEngine : public QObject {
     // The Kiwi playing on a slice now ("" none) and its state in words.
     Q_PROPERTY(QString kiwiActive READ kiwiActive NOTIFY kiwiChanged)
     Q_PROPERTY(QString kiwiStatus READ kiwiStatus NOTIFY kiwiChanged)
+    // Roadmap 341 (Ian Gilchrist VK1HF): the sleep timer; minutes left, 0 off.
+    Q_PROPERTY(int sleepLeft READ sleepLeft NOTIFY sleepChanged)
     Q_PROPERTY(QString txAntenna READ txAntenna WRITE setTxAntenna NOTIFY antennaChanged)
     Q_PROPERTY(QStringList txAntennas READ txAntennas NOTIFY antennaChanged)
     Q_PROPERTY(QVariantList slices READ slices NOTIFY slicesChanged)
@@ -1450,6 +1452,11 @@ public:
     Q_INVOKABLE void findKiwiReceivers();
     QString kiwiActive() const { return m_kiwiActive; }
     QString kiwiStatus() const { return m_kiwiStatus; }
+    int sleepLeft() const;
+    // 0 stops it; else disconnects after that many minutes.
+    Q_INVOKABLE void setSleepTimer(int minutes);
+    // The same in ms (the render tool's "sleeptimer MS" test).
+    void setSleepTimerMs(qint64 ms);
     void startKiwi(const QString& name);
     void stopKiwi();
     QString txAntenna() const;
@@ -2841,6 +2848,7 @@ signals:
     void cwMemoriesChanged();
     void cwSerialChanged();
     void kiwiChanged();
+    void sleepChanged();
     void contestChanged();
     void cwCallsChanged();
     void textCallsChanged();
@@ -3507,6 +3515,8 @@ private:
     void pushKiwiAudio();
     void syncKiwiTransmitMute();
     void syncKiwiTracking();
+    QTimer* m_sleepTimer{nullptr};
+    qint64 m_sleepEndMs{0};
     int m_kiwiTrialFrames{0};
     QPointer<SliceModel> m_digiSlice;
     QList<QMetaObject::Connection> m_digiSliceConnections;

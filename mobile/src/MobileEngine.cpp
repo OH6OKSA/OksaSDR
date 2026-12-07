@@ -6674,6 +6674,50 @@ void MobileEngine::findKiwiReceivers()
     QDesktopServices::openUrl(QUrl(QStringLiteral("http://kiwisdr.com/public/")));
 }
 
+int MobileEngine::sleepLeft() const
+{
+    if (m_sleepEndMs <= 0) {
+        return 0;
+    }
+    const qint64 left = m_sleepEndMs - QDateTime::currentMSecsSinceEpoch();
+    return left <= 0 ? 0 : int((left + 59999) / 60000);
+}
+
+void MobileEngine::setSleepTimer(int minutes)
+{
+    setSleepTimerMs(minutes > 0 ? qint64(minutes) * 60000 : 0);
+}
+
+void MobileEngine::setSleepTimerMs(qint64 ms)
+{
+    if (!m_sleepTimer) {
+        m_sleepTimer = new QTimer(this);
+        m_sleepTimer->setInterval(15000);
+        connect(m_sleepTimer, &QTimer::timeout, this, [this] {
+            if (m_sleepEndMs > 0 && QDateTime::currentMSecsSinceEpoch() >= m_sleepEndMs) {
+                m_sleepEndMs = 0;
+                m_sleepTimer->stop();
+                qCInfo(lcMobile) << "sleep timer: time is up, disconnecting";
+                emit sleepChanged();
+                disconnectRadio(tr("Sleep timer"));
+                return;
+            }
+            emit sleepChanged();
+        });
+    }
+    if (ms <= 0) {
+        m_sleepEndMs = 0;
+        m_sleepTimer->stop();
+        qCInfo(lcMobile) << "sleep timer: off";
+    } else {
+        m_sleepEndMs = QDateTime::currentMSecsSinceEpoch() + ms;
+        m_sleepTimer->setInterval(int(std::clamp<qint64>(ms / 4, 1000, 15000)));
+        m_sleepTimer->start();
+        qCInfo(lcMobile) << "sleep timer:" << ms / 1000 << "s";
+    }
+    emit sleepChanged();
+}
+
 QStringList MobileEngine::txAntennas() const
 {
     if (!m_slice) {

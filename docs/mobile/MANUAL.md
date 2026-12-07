@@ -1070,7 +1070,7 @@ is a touch target with its choices behind it:
 | **ANT1** (red) | Transmit antenna | Choose the TX antenna |
 | **2.7K** | Receive filter width | Filters and DSP |
 | **AGC-M** | AGC mode: F, M, S (fast, medium, slow) or OFF; **AGC-A** while AGC-T is set automatically, by the radio's own Auto AGC-T or by Follow (in the AGC panel, below) as it follows the noise (thanks Tommy W6TPR) | AGC mode, AGC threshold and RF gain |
-| Speaker | Audio on (blue) / muted (red), with this slice's volume beside it (0–100; a new slice starts at 50) | Every slice's volume (AF gain), Mute and pan (left–right, read as C, L n or R n; it snaps to centre near the middle, and double-tap centres) |
+| Speaker | Audio on (blue) / muted (red), with this slice's volume beside it (0–100; a new slice starts at 50) | Every slice's volume (AF gain), Mute and pan (left–right, read as C, L n or R n; it snaps to centre near the middle, and double-tap centres), and the [sleep timer](#sleep-timer) |
 | Lock | Tuning lock open / locked | Lock or unlock tuning (flashes when a tune is refused) |
 | Dot | Record: hollow, red and blinking while recording | Record this slice's receive audio in the radio (tap again to stop) |
 | Triangle | Play: dim until something is recorded, filled while playing | Play the recording back; with PTT held during playback it goes on the air (the radio's quick record, as SmartSDR's REC / PLAY) |
@@ -1084,6 +1084,17 @@ is a touch target with its choices behind it:
 The speaker opens every slice's volume, mute and pan:
 
 ![Volume, mute and pan of every slice](manual/volume.jpg)
+
+#### Sleep timer
+
+**Sleep** at the bottom of the panel disconnects from the radio after
+**15**, **30**, **60** or **90** minutes, for listening while you fall
+asleep: when the time is up the app ends the session as **Disconnect**
+does, so nothing plays or runs all night. The radio itself stays on.
+While it runs, the minutes left show beside the volume on the info panel
+(**50 z30**) and in the panel (*Sleep 30 min*); **Off** stops it, and
+another choice starts it again from that many minutes (asked by Ian
+Gilchrist VK1HF; since build 243 / Android beta 137).
 
 The panel is the same on every device, only scaled (since build 228 /
 Android beta 128; the user's rule, as one operator may use a phone, a
