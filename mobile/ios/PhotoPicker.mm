@@ -125,8 +125,13 @@ bool cameraAvailable()
 bool pickPhoto(bool camera, std::function<void(const QString&)> done)
 {
     UIViewController* top = topViewController();
-    if (!top || s_done) {
+    if (!top) {
         return false;
+    }
+    // A picker closed without a word to its delegate (swiped down) leaves
+    // its callback waiting: it is told "nothing" and this pick goes on.
+    if (s_done) {
+        finish(QString());
     }
     if (camera) {
         if (!cameraAvailable()) {
