@@ -146,11 +146,14 @@ RowLayout {
             rows: 2
             columnSpacing: 4
             rowSpacing: 4
+            // By the slice's id: a tuning step (each sends slicesChanged)
+            // updates the chips in place instead of making them again (the
+            // Ulanzi Dial on Linux stood still ~0.1 s a step, 2026-12-07).
             Repeater {
-                model: Engine.slices
+                model: Engine.sliceIds
                 delegate: SliceChip {
                     required property var modelData
-                    slice: modelData
+                    slice: Engine.slices.find(s => s.id === modelData) || ({})
                     compact: bar.compact
                     Layout.preferredWidth: chips.cell
                     Layout.preferredHeight: bar.chipCellHeight

@@ -206,6 +206,135 @@ ColumnLayout {
         wrapMode: Text.WordWrap
     }
 
+    // ---- Contest (roadmap 334 A, Sebastian Schumann DG5CST) ----
+    Label { text: qsTr("Contest"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(14); Layout.topMargin: Theme.spacing }
+    RowLayout {
+        Layout.fillWidth: true
+        Label {
+            text: qsTr("Contest mode")
+            color: Theme.text
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+        }
+        AppButton {
+            objectName: "contestOff"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Contest mode")).arg(text)
+            text: qsTr("Off")
+            checked: !Engine.contestOn
+            focusPolicy: Qt.NoFocus
+            Layout.preferredWidth: 64
+            onClicked: Engine.contestOn = false
+        }
+        AppButton {
+            objectName: "contestOn"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Contest mode")).arg(text)
+            text: qsTr("On")
+            checked: Engine.contestOn
+            focusPolicy: Qt.NoFocus
+            Layout.preferredWidth: 64
+            onClicked: Engine.contestOn = true
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        visible: Engine.contestOn
+        TextField {
+            id: contestNameField
+            objectName: "contestName"
+            Accessible.name: qsTr("Contest")
+            Layout.fillWidth: true
+            Layout.horizontalStretchFactor: 3
+            Layout.preferredWidth: 3
+            placeholderText: qsTr("Contest, e.g. CQ-WW-CW")
+            text: Engine.contestName
+            font.pixelSize: Theme.px(15)
+            inputMethodHints: Qt.ImhUppercaseOnly | Qt.ImhNoPredictiveText
+            onEditingFinished: Engine.contestName = text
+        }
+        TextField {
+            objectName: "contestExchange"
+            Accessible.name: qsTr("Exchange sent")
+            Layout.fillWidth: true
+            Layout.horizontalStretchFactor: 2
+            Layout.preferredWidth: 2
+            placeholderText: qsTr("Sent: {NR} or 14")
+            text: Engine.contestExchange
+            font.pixelSize: Theme.px(15)
+            inputMethodHints: Qt.ImhUppercaseOnly | Qt.ImhNoPredictiveText
+            onEditingFinished: Engine.contestExchange = text
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        visible: Engine.contestOn
+        Label {
+            text: qsTr("Dupes")
+            color: Theme.text
+            Layout.fillWidth: true
+        }
+        AppButton {
+            objectName: "contestDupeBand"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Dupes")).arg(text)
+            text: qsTr("Per band")
+            checked: !Engine.contestDupePerMode
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.contestDupePerMode = false
+        }
+        AppButton {
+            objectName: "contestDupeBandMode"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Dupes")).arg(text)
+            text: qsTr("Per band and mode")
+            checked: Engine.contestDupePerMode
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.contestDupePerMode = true
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        visible: Engine.contestOn
+        Label {
+            text: qsTr("Report in the exchange")
+            color: Theme.text
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+        }
+        AppButton {
+            objectName: "contestReportNo"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Report in the exchange")).arg(text)
+            text: qsTr("No")
+            checked: !Engine.contestReport
+            focusPolicy: Qt.NoFocus
+            Layout.preferredWidth: 64
+            onClicked: Engine.contestReport = false
+        }
+        AppButton {
+            objectName: "contestReportYes"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Report in the exchange")).arg(text)
+            text: qsTr("Yes")
+            checked: Engine.contestReport
+            focusPolicy: Qt.NoFocus
+            Layout.preferredWidth: 64
+            onClicked: Engine.contestReport = true
+        }
+    }
+    AppButton {
+        objectName: "contestCabrillo"
+        visible: Engine.contestOn
+        Layout.fillWidth: true
+        Layout.preferredHeight: Theme.touchTarget
+        text: qsTr("Share the log in use as Cabrillo…")
+        focusPolicy: Qt.NoFocus
+        onClicked: Engine.shareCabrillo("")
+    }
+    Label {
+        Layout.fillWidth: true
+        visible: Engine.contestOn
+        text: qsTr("The Log tab's Sent / Rcvd row gets the exchange fields; {NR} sends the serial number, as in the CW memories and macros. Dupes count only in the log in use. Start the contest in a log of its own (New log… on the Log tab); without a report (CWT, Field Day) the RST fields go and Cabrillo leaves them out.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
+
     // ---- Station and QRZ.com ----
     Label { text: qsTr("Station"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(14); Layout.topMargin: Theme.spacing }
     RowLayout {

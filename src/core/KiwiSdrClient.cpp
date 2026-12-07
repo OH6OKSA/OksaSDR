@@ -29,6 +29,26 @@
 #include <vector>
 
 namespace AetherSDR {
+
+namespace {
+QString& kiwiClientName()
+{
+    static QString name = QStringLiteral("AetherSDR");
+    return name;
+}
+} // namespace
+
+void KiwiSdrClient::setClientName(const QString& name)
+{
+    if (!name.trimmed().isEmpty()) {
+        kiwiClientName() = name.trimmed();
+    }
+}
+
+QString KiwiSdrClient::clientName()
+{
+    return kiwiClientName();
+}
 namespace {
 constexpr int kAudioReadyTimeoutMs = 12000;
 constexpr int kKeepaliveIntervalMs = 10000;
@@ -102,27 +122,27 @@ QString statusPreflightFailureMessage(int firstHttpStatus,
         !firstError.isEmpty() ? firstError : finalError;
     if (usefulStatus == 401 || usefulStatus == 403) {
         return trKiwiSdrClient("This KiwiSDR denied access to its status page "
-                               "(HTTP %1), so AetherSDR won't connect. The server "
+                               "(HTTP %1), so %2 won't connect. The server "
                                "or proxy may be blocking this IP address, which can "
                                "happen after a per-IP time limit is reached, or it "
                                "may be denying public access for another reason.")
-            .arg(usefulStatus);
+            .arg(usefulStatus).arg(KiwiSdrClient::clientName());
     }
     if (usefulStatus >= 400) {
         return trKiwiSdrClient("This KiwiSDR's status page returned HTTP %1, so "
-                               "AetherSDR couldn't verify its access policy and "
+                               "%2 couldn't verify its access policy and "
                                "won't connect.")
-            .arg(usefulStatus);
+            .arg(usefulStatus).arg(KiwiSdrClient::clientName());
     }
     if (!usefulError.isEmpty()) {
         return trKiwiSdrClient("Couldn't verify this KiwiSDR's access policy "
-                               "(status page error: %1), so AetherSDR won't "
+                               "(status page error: %1), so %2 won't "
                                "connect. Try again later.")
-            .arg(usefulError);
+            .arg(usefulError).arg(KiwiSdrClient::clientName());
     }
     return trKiwiSdrClient("Couldn't verify this KiwiSDR's access policy (its "
-                           "status page is unreachable), so AetherSDR won't "
-                           "connect. Try again later.");
+                           "status page is unreachable), so %1 won't "
+                           "connect. Try again later.").arg(KiwiSdrClient::clientName());
 }
 
 // Source-attributed badp labels are documented in the KiwiSDR design note.
@@ -334,7 +354,7 @@ QNetworkRequest kiwiWebSocketRequest(const QString& url,
 {
     QNetworkRequest request{QUrl(url)};
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("AetherSDR"));
+                      KiwiSdrClient::clientName());
     request.setRawHeader("Origin", origin.toUtf8());
     return request;
 }
@@ -558,7 +578,7 @@ void KiwiSdrClient::startStatusPreflight(const QUrl& url)
 
     QNetworkRequest request{url};
     request.setHeader(QNetworkRequest::UserAgentHeader,
-                      QStringLiteral("AetherSDR"));
+                      KiwiSdrClient::clientName());
     request.setTransferTimeout(kStatusPreflightTimeoutMs);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                          QNetworkRequest::ManualRedirectPolicy);
@@ -603,8 +623,8 @@ void KiwiSdrClient::handleStatusPreflightFinished(QNetworkReply* reply)
         if (redirectUrl.isEmpty()) {
             setState(
                 State::Error,
-                tr("This KiwiSDR's status page returned unsupported HTTP %1 without a redirect target, so AetherSDR won't connect.")
-                    .arg(httpStatus));
+                tr("This KiwiSDR's status page returned unsupported HTTP %1 without a redirect target, so %2 won't connect.")
+                    .arg(httpStatus).arg(clientName()));
             cleanupSockets();
             return;
         }
@@ -631,7 +651,7 @@ void KiwiSdrClient::handleStatusPreflightFinished(QNetworkReply* reply)
                 << "reason=" << redirectDetail;
             setState(
                 State::Error,
-                tr("This KiwiSDR's status page redirected outside its trusted KiwiSDR proxy host, so AetherSDR won't connect."));
+                tr("This KiwiSDR's status page redirected outside its trusted KiwiSDR proxy host, so %1 won't connect.").arg(clientName()));
             cleanupSockets();
             return;
         }
@@ -680,7 +700,7 @@ void KiwiSdrClient::handleStatusPreflightFinished(QNetworkReply* reply)
             if (extApiChannels == 0) {
                 setState(
                     State::Error,
-                    tr("This KiwiSDR operator does not allow external API clients such as AetherSDR."));
+                    tr("This KiwiSDR operator does not allow external API clients such as %1.").arg(clientName()));
                 cleanupSockets();
                 return;
             }
@@ -1342,7 +1362,7 @@ void KiwiSdrClient::sendSoundSampleRateCommands()
 
     m_soundSampleRatePending = false;
     m_soundSampleRateCommandsSent = true;
-    sendSoundCommand(QStringLiteral("SERVER DE CLIENT AetherSDR SND"));
+    sendSoundCommand(QStringLiteral("SERVER DE CLIENT %1 SND").arg(clientName()));
     const KiwiSdrReceiverControls c = normalizedControls(m_receiverControls);
     sendSoundCommand(KiwiSdrProtocol::formatSquelchCommand(
         c.squelchEnabled, c.squelchThresholdDb));
@@ -1366,7 +1386,7 @@ void KiwiSdrClient::sendWaterfallSetupCommands()
 // wf_setup marker has been processed (docs/web888-cleanroom-design.md).
 void KiwiSdrClient::sendWaterfallPostAuthCommands()
 {
-    sendWaterfallCommand(QStringLiteral("SERVER DE CLIENT AetherSDR W/F"));
+    sendWaterfallCommand(QStringLiteral("SERVER DE CLIENT %1 W/F").arg(clientName()));
     sendWaterfallCommand(KiwiSdrProtocol::formatWaterfallCompressionCommand(
         diagnosticWaterfallCompressionRequested()));
     sendWaterfallCommand(QStringLiteral("SET send_dB=1"));
@@ -2447,7 +2467,7 @@ void KiwiSdrClient::handleTextMessage(StreamKind stream, const QString& text)
             if (busyOk && busyValue == 0) {
                 setState(State::Error,
                          tr("This KiwiSDR operator does not allow external API "
-                            "clients such as AetherSDR."));
+                            "clients such as %1.").arg(clientName()));
             } else {
                 setState(State::Busy,
                          busyOk && busyValue > 0
@@ -2809,19 +2829,20 @@ bool KiwiSdrClient::updateCampStatusFromMetadata(
         QString detail;
         if (metadata.hasCampQueueReloadRecommended
             && metadata.campQueueReloadRecommended) {
-            detail = tr("A KiwiSDR receiver slot is free. AetherSDR is "
+            detail = tr("A KiwiSDR receiver slot is free. %1 is "
                         "reconnecting for normal receiver control; the "
                         "temporary monitor session does not provide a "
-                        "controllable waterfall.");
+                        "controllable waterfall.").arg(clientName());
         } else if (metadata.hasCampQueuePosition
                    && metadata.hasCampQueueWaiters) {
             detail = tr("Waiting for a free KiwiSDR receiver slot "
-                        "(position %1 of %2). AetherSDR will reconnect "
+                        "(position %1 of %2). %3 will reconnect "
                         "automatically when the server reports one is "
                         "available. The monitor session does not provide a "
                         "controllable waterfall.")
                          .arg(metadata.campQueuePosition)
-                         .arg(metadata.campQueueWaiters);
+                         .arg(metadata.campQueueWaiters)
+                         .arg(clientName());
         } else if (metadata.campStatus == KiwiSdrProtocol::CampStatus::Accepted) {
             const QString channel = metadata.hasCampReceiverChannel
                 ? tr("RX%1").arg(metadata.campReceiverChannel)
@@ -2831,10 +2852,10 @@ bool KiwiSdrClient::updateCampStatusFromMetadata(
                         "controllable waterfall.")
                          .arg(channel);
         } else {
-            detail = tr("All KiwiSDR receiver slots are busy. AetherSDR is "
+            detail = tr("All KiwiSDR receiver slots are busy. %1 is "
                         "waiting for an available slot and will reconnect "
                         "automatically; the temporary monitor session does not "
-                        "provide a controllable waterfall.");
+                        "provide a controllable waterfall.").arg(clientName());
         }
         if (!m_waterfallAvailable
             && m_waterfallAvailabilityDetail == detail) {
@@ -2855,10 +2876,10 @@ bool KiwiSdrClient::updateCampStatusFromMetadata(
         setMonitorWaterfallUnavailable();
         setState(State::Waiting,
                  tr("All KiwiSDR receiver channels are busy. Waiting for a "
-                    "free receiver slot; AetherSDR will reconnect "
+                    "free receiver slot; %1 will reconnect "
                     "automatically when the server reports one is available. "
                     "Monitoring/camping does not allow normal tuning or mode "
-                    "control."));
+                    "control.").arg(clientName()));
         queueKiwiMonitor();
         return false;
     }
@@ -2876,17 +2897,18 @@ bool KiwiSdrClient::updateCampStatusFromMetadata(
         if (metadata.hasCampQueuePosition && metadata.hasCampQueueWaiters) {
             setState(State::Waiting,
                      tr("Waiting for a free KiwiSDR receiver slot "
-                        "(position %1 of %2). AetherSDR will reconnect "
+                        "(position %1 of %2). %3 will reconnect "
                         "automatically; normal tuning is disabled while "
                         "waiting.")
                          .arg(metadata.campQueuePosition)
-                         .arg(metadata.campQueueWaiters));
+                         .arg(metadata.campQueueWaiters)
+                         .arg(clientName()));
             return false;
         }
         setState(State::Waiting,
-                 tr("Waiting for a free KiwiSDR receiver slot. AetherSDR "
+                 tr("Waiting for a free KiwiSDR receiver slot. %1 "
                     "will reconnect automatically; normal tuning is disabled "
-                    "while waiting."));
+                    "while waiting.").arg(clientName()));
         return false;
     }
 

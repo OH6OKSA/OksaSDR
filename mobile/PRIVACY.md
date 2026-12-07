@@ -48,6 +48,14 @@ these services:
   When you tap **Spot** on the Log tab and confirm, the spot (the call,
   the frequency and the remark shown to you) goes to that cluster under
   your callsign, and the cluster publishes it to its users.
+- **A KiwiSDR receiver**, only while you choose one as a slice's receive
+  antenna (**KIWI:** and its name, saved in Radio Setup › RX): the app
+  connects to that receiver over the internet, names itself OksaSDR,
+  sends the callsign set in Radio Setup › Radio as the listener's name and
+  the slice's frequency, mode and filter, and receives its audio, S meter
+  and waterfall. The receiver's operator sees your internet address, your
+  callsign and what you listen to. **Find receivers…** only opens the
+  public receiver list (kiwisdr.com) in your browser.
 - **Speech recognition**, only while you use the voice button (**🎤**) on
   the Log tab or in Big buttons: the few seconds of you spelling a call are
   recorded by the app and recognised on the device by the app's own
@@ -198,10 +206,17 @@ controller's knob and button messages are read on the device and never
 leave it. The controller's functions and its name are kept in the app's own
 storage on your device.
 
-## Camera
+## Camera and pictures
 
-The app never uses the camera. iOS requires a camera notice because the audio
-library the app includes also contains camera functions.
+The camera is used only when you choose **Camera…** for an SSTV Send slot
+(Digi tab › SSTV, a slot's press and hold), and only after you allow it
+(on Android the phone's own camera app takes the picture and gives it to
+the app; the app never runs the camera itself): the picture you take is kept in
+the app's own storage on your device for that slot and leaves it only as
+the SSTV signal you send over the radio. **Picture…** opens the system's
+photo picker (on an iPhone or iPad Apple's, which gives the app only the
+picture you choose, without access to your library) or file picker. The
+app does not read your photo library and does not save into it.
 
 ## Data stored on your device
 
@@ -217,6 +232,13 @@ your device, except as part of the normal connection to your radio.
   only when you share or move it yourself. The logs that **New log…**
   files away are ADIF files in a Logs folder beside it (on Android in the
   app's own storage), kept the same way until you delete them.
+- **Your KiwiSDR receivers** (Radio Setup › RX): the names and addresses
+  you save, kept with the app's settings.
+- **SSTV pictures** (Digi tab › SSTV): the pictures received and sent,
+  kept as PNG files in an SSTV folder beside the log (the newest 100; in
+  the app's folder in Files on an iPhone or iPad), and the Send slots'
+  pictures. They leave the device only when you share one or send it over
+  the radio.
 - **Sign-ins**: the SmartLink sign-in (one per account signed in), the
   QRZ.com password and the Wavelog / Cloudlog API key are kept in
   the device's secure store (Keychain on Apple devices, the desktop's
@@ -293,4 +315,4 @@ children.
 
 Questions about this policy: oh6oksa@gmail.com
 
-Last updated: 2026-12-05 (the open microphone's audio no longer sent to the radio in receive, only while the radio transmits or with VOX on; 2026-11-26: the microphone open the whole time the app is connected and in front, on every device; Android: the microphone held open for a Bluetooth headset while the app is in front; earlier: Forgot password? on the SmartLink sign-in; the radio used last, kept for At start › Last radio; Android: GitHub for new versions; the microphone with VOX and for the TX tab's meter, speech recognition on the device everywhere, SmartLink accounts and favourites, Bluetooth MIDI search on Android; the Elecraft KPA1500, Bluetooth MIDI controllers, App setups)
+Last updated: 2026-12-07 (SSTV: the camera and the photo picker for its Send slots, its pictures kept on the device; a KiwiSDR receiver as a slice's receive antenna; 2026-12-05: the open microphone's audio no longer sent to the radio in receive, only while the radio transmits or with VOX on; 2026-11-26: the microphone open the whole time the app is connected and in front, on every device; Android: the microphone held open for a Bluetooth headset while the app is in front; earlier: Forgot password? on the SmartLink sign-in; the radio used last, kept for At start › Last radio; Android: GitHub for new versions; the microphone with VOX and for the TX tab's meter, speech recognition on the device everywhere, SmartLink accounts and favourites, Bluetooth MIDI search on Android; the Elecraft KPA1500, Bluetooth MIDI controllers, App setups)

@@ -294,7 +294,9 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    the Digi tab's band buttons leave TX where it is. The TX slice's tag
    shows a lock while it is on.
 7. FT4 the same with **FT4**. PTT is hidden while decoding (the app keys
-   the radio itself); voice PTT does not key in DIGU / DIGL. Details:
+   the radio itself), and in DIGU / DIGL whenever nothing there keys by it
+   (voice PTT does not key in DIGU / DIGL; RADE keeps it, and RTTY or PSK
+   in DIGU keep the row for their Macros; since build 245). Details:
    [FTx](#8-controls).
 8. **A DXpedition (Hound, FT8)**: on the Fox's announced frequency (never
    the usual FT8 one), FTx settings → **DXpedition** → **Hound**, then tap
@@ -412,6 +414,56 @@ passband, so the slice stays put and the decoder is moved to the signal.
    sending.
 5. **Logging**: Log QSO and the Log tab put PSK31 / PSK63 in the log on the
    signal's own frequency (ADIF mode PSK, submode PSK31 or PSK63).
+
+### SSTV (slow-scan TV pictures)
+
+Pictures sent and received as audio, in the usual SSTV modes (asked by
+Charles Reiche; since build 245 / Android and Linux beta 137). SSTV is
+heard on the slice's own sideband: the calling frequencies are 14.230 MHz
+USB (20 m), 21.340 and 28.680 USB, and 7.165 (Europe) or 7.171 and 3.735 /
+3.845 MHz LSB.
+
+1. **Choose SSTV**: Controls › Digi › Mode › **SSTV**. FT8 / FT4 decoding
+   stops (SSTV and the text modes share the receive audio). The slice keeps
+   its mode (USB or LSB, also DIGU, DIGL or FM).
+2. **Receive**: with **Decode on**, every picture is taken by itself: its
+   mode from the VIS code that starts it, or, when the start was missed,
+   from the length of its lines (the top is then lost: *joined late*). The
+   picture is drawn line by line; the line above it says the mode, the
+   line and the tuning error in Hz. **Auto** takes every mode; a mode
+   chosen there takes only that one. **Stop** ends a picture where it is.
+   Martin M1 / M2 / M3 / M4, Scottie S1 / S2 / DX, Robot 36 / 72 and
+   24 / 12 / 8 B/W, PD-50, 90, 120, 160, 180, 240 and 290, Wraase SC-2 120
+   / 180 and Pasokon P3 / P5 / P7 are read. Each line is placed by its own
+   sync, so a sender's sound card that runs a little fast or slow gives a
+   straight picture.
+3. **Pictures kept**: every picture received or sent is kept (the newest
+   100) in an SSTV folder beside the log, in the app's folder in Files on an
+   iPhone or iPad; the strip under the picture shows them, newest first. A
+   tap shows one with **Share**, **Delete** and **Live** (back to the
+   picture coming in). The pictures are not put in your photo library.
+4. **Send**: the slots **F1**–**F8** hold your pictures, as the voice
+   keyer's slots hold your messages. Press and hold a slot for its
+   **Picture…** (on an iPhone or iPad Apple's photo picker, on Android its
+   picker for images, on Linux a file), **Camera…** (on a device with a
+   camera: an iPhone or iPad, or Android's own camera app; the first time it
+   asks for the camera permission),
+   its **Name** and **Clear**; an empty slot asks for a picture when
+   tapped. A tap on a slot with a picture sends it from the TX slice, in
+   the mode on the button beside the text field (Martin M1 unless chosen),
+   filled to the mode's shape, with the text from the field written over
+   its top left ({CALL} is your callsign, as in the macros). Over them
+   **Mode · 1:54** says how long a picture takes in that mode and **On the
+   picture:** the text as it will go out, the macros filled in (in orange
+   when one cannot be, with where to fix it). The status says the seconds
+   sent; **Stop** ends it.
+
+   ![SSTV Send slots](manual/sstv-send.jpg)
+5. **Power**: an SSTV picture is a full carrier for 36 s to almost 5 min.
+   **Digital max** (TX tab) holds the power while it goes, in any sideband;
+   the power comes back after. The speech processor is off while it sends.
+
+![SSTV on the Digi tab](manual/mode-sstv.jpg)
 
 ### RADE digital voice (FreeDV)
 
@@ -806,7 +858,13 @@ button*, *B/S* and *+ Slice* and *+ Pan* (thanks Larry Averbeck W9FLA for the
 meters and slices apart). *VFO knob* (since build 234) is not on Classic:
 **+ Add › VFO knob** puts it on the screen (a layout made before gets it
 under + Add too); turned as in Big buttons, a step a click, as large as
-its block. Nothing lies over the waterfall: its buttons are
+its block. *Profiles* (since build 245, asked by Larry Averbeck W9FLA) is
+not on Classic either: **+ Add › Profiles** puts a button on the screen
+that names the Global profile loaded (smaller type for a long name). A
+tap opens **Global profile**: the profile list (a choice loads it at
+once, as on the Prof tab), **Save as…**, **Save**, **Delete** and
+**Close**, the Prof tab's Global profile part on its own, for an operator
+who changes the radio's whole setup by profile. Nothing lies over the waterfall: its buttons are
 the last four blocks, each moved or left out on its own (a pinch zooms
 too, so − + may go), which a new layout places where Classic has them, on PTT's
 row, so a new layout starts exactly as Classic looks. **B/S** acts as on
@@ -1066,11 +1124,11 @@ is a touch target with its choices behind it:
 |---|---|---|
 | **A** (blue) | Slice letter | — |
 | **TX** (red) | This slice transmits | — |
-| **ANT1** (blue) | Receive antenna | Choose the RX antenna |
+| **ANT1** (blue) | Receive antenna (**KIWI:** and a name while a [KiwiSDR](#listening-through-a-kiwisdr) is the slice's antenna) | Choose the RX antenna |
 | **ANT1** (red) | Transmit antenna | Choose the TX antenna |
 | **2.7K** | Receive filter width | Filters and DSP |
 | **AGC-M** | AGC mode: F, M, S (fast, medium, slow) or OFF; **AGC-A** while AGC-T is set automatically, by the radio's own Auto AGC-T or by Follow (in the AGC panel, below) as it follows the noise (thanks Tommy W6TPR) | AGC mode, AGC threshold and RF gain |
-| Speaker | Audio on (blue) / muted (red), with this slice's volume beside it (0–100; a new slice starts at 50) | Every slice's volume (AF gain), Mute and pan (left–right, read as C, L n or R n; it snaps to centre near the middle, and double-tap centres) |
+| Speaker | Audio on (blue) / muted (red), with this slice's volume beside it (0–100; a new slice starts at 50) | Every slice's volume (AF gain), Mute and pan (left–right, read as C, L n or R n; it snaps to centre near the middle, and double-tap centres), and the [sleep timer](#sleep-timer) |
 | Lock | Tuning lock open / locked | Lock or unlock tuning (flashes when a tune is refused) |
 | Dot | Record: hollow, red and blinking while recording | Record this slice's receive audio in the radio (tap again to stop) |
 | Triangle | Play: dim until something is recorded, filled while playing | Play the recording back; with PTT held during playback it goes on the air (the radio's quick record, as SmartSDR's REC / PLAY) |
@@ -1084,6 +1142,17 @@ is a touch target with its choices behind it:
 The speaker opens every slice's volume, mute and pan:
 
 ![Volume, mute and pan of every slice](manual/volume.jpg)
+
+#### Sleep timer
+
+**Sleep** at the bottom of the panel disconnects from the radio after
+**15**, **30**, **60** or **90** minutes, for listening while you fall
+asleep: when the time is up the app ends the session as **Disconnect**
+does, so nothing plays or runs all night. The radio itself stays on.
+While it runs, the minutes left show beside the volume on the info panel
+(**50 z30**) and in the panel (*Sleep 30 min*); **Off** stops it, and
+another choice starts it again from that many minutes (asked by Ian
+Gilchrist VK1HF; since build 245 / Android beta 137).
 
 The panel is the same on every device, only scaled (since build 228 /
 Android beta 128; the user's rule, as one operator may use a phone, a
@@ -1213,6 +1282,48 @@ The AGC, volume, filter and meter panels stay open while you set them
 
 ![Antenna chooser](manual/antenna.jpg)
 
+### Listening through a KiwiSDR
+
+A KiwiSDR is a receiver on the internet, run by a ham somewhere else in
+the world. OksaSDR can use one as a slice's receive antenna, as
+AetherSDR's virtual RX antenna does: you hear the band as it sounds at
+that receiver, while your Flex still transmits (asked by Dean Landis II
+N7VBN and Henrik Fredskild OZ1BFM; since build 245 / Android beta 137).
+
+1. **Find a receiver**: Radio Setup › RX › **Find receivers…** opens the
+   public list (kiwisdr.com) in your browser. Note the receiver's address,
+   e.g. *kiwi.example.org:8073*.
+2. **Save it**: under **KiwiSDR receivers** give it a short **Name** and
+   its **Address:port**, then **Add** (without a port the app uses 8073).
+   **Remove** takes one out of the list.
+3. **Listen**: tap the slice's RX antenna on the info panel and choose
+   **KIWI:** and the name. The slice's own Flex audio goes quiet and the
+   receiver plays; the RX antenna shows **KIWI:** and the name. Choose
+   ANT1 (or another of the radio's antennas) to go back to the Flex.
+
+![Radio Setup › RX: KiwiSDR receivers](manual/setup-kiwi.jpg)
+
+While a KiwiSDR is the slice's antenna:
+
+- It follows the slice: frequency, mode and filter, also as you tune.
+- The speaker's volume, Mute and pan for the slice set the KiwiSDR's
+  audio.
+- The S meter reads the KiwiSDR, and the waterfall shows its rows when it
+  sends them (a receiver's narrowest span can be wider than yours). The
+  spectrum trace above stays the Flex's.
+- It is silent while the radio transmits or tunes, and plays again as
+  soon as the radio is back in receive.
+- FT8, FT4, RTTY and PSK still decode the Flex (through DAX), so PSK
+  Reporter reports what your own antenna hears.
+- Receive only: the radio is told nothing about the KiwiSDR.
+- Beside **Find receivers…** the state shows: *Connecting…*, *Listening
+  through* the name, or why a receiver refused.
+
+Many KiwiSDRs have a few listener slots and a time limit per listener,
+and some allow only their own web page, not other programs: the app then
+says so and the slice goes back to the Flex. The receiver's operator sees
+your internet address and the callsign set in Radio Setup › Radio.
+
 ## 4. Meters and slices
 
 ![Slice row](manual/slicerow.jpg)
@@ -1221,8 +1332,11 @@ The AGC, volume, filter and meter panels stay open while you set them
 its style and what it shows — separately for receive and for transmit (e.g.
 S, then SWR on the air). In the chooser, receive's choices are in a box
 of their own with a blue **RX** tag and transmit's in one with a red
-**TX** tag. Choices are remembered. Each meter has one of
-these styles:
+**TX** tag. Choices are remembered. While receiving, a meter names in
+small red letters what it shows on the air (**SWR**, **PWR**, **ALC**,
+**MIC**, **COMP** …): on a bar in place of its marker, on an analog face
+at its lower right (since build 245, asked by Larry Averbeck W9FLA). Each
+meter has one of these styles:
 
 - **Analog** — an arc and a needle; it stays analog while transmitting too.
 - **Bar** — one bar.
@@ -1532,7 +1646,10 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
   radio's own panadapter settings (as in SmartSDR): averaging smooths the
   trace on the radio, frames/s sets how often the trace updates, and the
   waterfall speed how fast lines scroll. Each is sent when the slider is
-  released and kept by the radio. Since build 241 / Android beta 135
+  released and kept by the radio. Every slider on the View tab has − and
+  + at its ends (since build 245, asked by Larry Averbeck W9FLA), as on
+  the TX, RX, CW and eSSB tabs: drag near the value, then a tap on − or +
+  moves it one step. Since build 241 / Android beta 135
   frames/s is also how often the app draws: the waterfall's lines, the 3D
   surface's glide and the meters are drawn in the trace's frames and no
   longer in frames of their own (a phone drew 46 to 60 frames a second at
@@ -2434,8 +2551,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   | ![FTx](manual/tab-digi.jpg) | ![Decodes](manual/digi-decodes.jpg) |
 
   **Decode** turns decoding on and takes the slice to DIGU when it is in
-  another mode (PTT gives way to FT8 / FT4 only while the TX slice is in
-  DIGU or DIGL with decoding on; a TX slice in a voice mode keeps its PTT).
+  another mode (PTT gives way while the TX slice is in DIGU or DIGL, with
+  decoding on or not, unless RADE, RTTY or PSK uses it there, since build
+  243 (Dean Landis II N7VBN); a TX slice in a voice mode keeps its PTT).
   When decoding starts, a receive filter narrower than FT8 / FT4 need opens
   to the full 3 kHz (FreeDV's 750–2250 Hz stays on the radio as DIGU's own
   filter, and with it FT8 hears little outside that part). A filter you
@@ -2743,11 +2861,14 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
 
 - **Digi** — the keyboard digital modes: RTTY, PSK31 and PSK63, received
   and sent, as in [Operating by mode › RTTY](#rtty) and
-  [PSK31 / PSK63](#psk31-and-psk63-digu).
+  [PSK31 / PSK63](#psk31-and-psk63-digu), and SSTV pictures
+  ([SSTV](#sstv-slow-scan-tv-pictures)).
 
   ![Digi tab](manual/tab-rtty.jpg)
 
-  **Mode**: **RTTY**, **PSK31** or **PSK63** (PSK in DIGU; FT8 / FT4 stop).
+  **Mode**: **RTTY**, **PSK31**, **PSK63** (PSK in DIGU; FT8 / FT4 stop) or
+  **SSTV** (its own view: the picture, the pictures kept and the Send
+  slots; see [SSTV](#sstv-slow-scan-tv-pictures)).
   For PSK: the status (where it listens, the quality), the text, **AFC**,
   **Squelch**, **Clear**, the operating rows below, and **Carrier** −10 /
   +10. For RTTY, **Receive in**: **RTTY (LSB)** (the radio's RTTY mode, the standard),
@@ -3152,7 +3273,10 @@ tab holds.
   computer also **This computer's audio**: the **Speaker** and
   **Microphone** the app uses there, *System default* (the desktop's own
   choice) or one of the devices listed; an iPhone, iPad, Mac or Android
-  device routes its audio itself.
+  device routes its audio itself. With *System default* the sound and the
+  microphone follow the desktop's default when it changes while the app
+  runs (a Bluetooth speaker switched on later, for example; since build
+  245 / Linux beta 137); a device chosen here stays.
 - **RX** — what the radio's receiver is set to, as SmartSDR's Receive and
   Filters pages:
   - **Frequency calibration** — the radio measures a steady carrier of known
@@ -3172,6 +3296,10 @@ tab holds.
     *Voice*, *CW* and *Digital*: 0 the least delay, 3 the sharpest skirts,
     or *Auto* (the radio chooses). **Low-latency digital filters** (for
     PACTOR and the like) shows as the radio reports it.
+  - **KiwiSDR receivers** — the KiwiSDR receivers this device can use as a
+    slice's receive antenna: **Name**, **Address:port**, **Add**, **Remove**
+    and **Find receivers…** (see [Listening through a
+    KiwiSDR](#listening-through-a-kiwisdr)).
 
   ![Radio Setup › RX](manual/setup-rx.jpg)
 
@@ -3323,6 +3451,23 @@ tab holds.
   was Next, a Tab into the next field, until beta 117), so Space is PTT again; *Back to the call* keeps the cursor
   there for a run by keyboard (Esc or a tap outside the field gives
   Space back to PTT). The Log tab's **Logbooks…** opens this tab.
+  **Contest** (since build 245): **Contest mode** *Off* / *On*, in every
+  mode (CW, phone, RTTY, PSK, FT8 / FT4). Start the contest in a log of
+  its own (the Log tab's **New log…**), then set the **Contest** (its
+  Cabrillo name, e.g. *CQ-WW-CW*), the **Exchange sent** (`{NR}` is the
+  serial number, as in the CW memories and macros, or a fixed exchange
+  such as a zone, *14*), **Dupes** *Per band* or *Per band and mode*, and
+  **Report in the exchange** *Yes* / *No* (*No* for contests without an
+  RST, such as CWT or Field Day: the RST fields go and Cabrillo leaves
+  them out). While it is on, the Log tab's Sent / Rcvd row holds the
+  exchange fields (**Exch** sent and received); each contact logs the
+  contest's name and both exchanges (ADIF CONTEST_ID, STX / STX_STRING,
+  SRX / SRX_STRING) and `{NR}` counts up; a dupe counts only in the log
+  in use, so contacts read back from Wavelog, QRZ.com or the shared file
+  make no false dupes. **Share the log in use as Cabrillo…** makes the
+  contest's Cabrillo 3.0 file to send to the contest's robot.
+
+  ![Setup › Logging: Contest](manual/setup-contest.jpg)
 
   ![Setup › Logging](manual/setup-logging.jpg)
 - **MIDI** — not a setting of the radio: a MIDI controller as a VFO knob

@@ -57,10 +57,11 @@ Item {
     // The amplifier's readings are offered while one is set up.
     // An RF2K-S set up in Radio Setup, else a KPA1500 set up there, else a
     // KPA500, or else a PGXL the radio reports.
-    readonly property bool kpaAmp: !Engine.amp.set && !!Engine.kpa.set
-    readonly property bool kpa500Amp: !Engine.amp.set && !kpaAmp && !!Engine.kpa500.set
-    readonly property bool pgxlAmp: !Engine.amp.set && !kpaAmp && !kpa500Amp && !!Engine.pgxl.present
-    readonly property bool ampSet: !!Engine.amp.set || kpaAmp || kpa500Amp || pgxlAmp
+    // Roadmap 313: the devices' bools, not their maps (every reading).
+    readonly property bool kpaAmp: !Engine.hasAmp && Engine.hasKpa
+    readonly property bool kpa500Amp: !Engine.hasAmp && !kpaAmp && Engine.hasKpa500
+    readonly property bool pgxlAmp: !Engine.hasAmp && !kpaAmp && !kpa500Amp && Engine.hasPgxl
+    readonly property bool ampSet: Engine.hasAmp || kpaAmp || kpa500Amp || pgxlAmp
     function ampLive(v) {
         return (pgxlAmp ? !!Engine.pgxl.metersLive
                 : kpaAmp ? Engine.kpa.state === "connected"
@@ -270,11 +271,44 @@ Item {
         text: meter.reading.text
         peak: meter.peak
         showPeak: meter.peakOn
-        headerRightInset: barCaret.width + 4
+        headerRightInset: (txTag.visible && !meter.analog ? txTag.width : barCaret.width) + 4
+    }
+    // Roadmap 325 (Larry Averbeck W9FLA): in receive, the reading the face
+    // switches to in transmit, as a short red name ("SWR", "PWR"). On a bar it
+    // takes the chooser caret's place, so the header keeps its room; on an
+    // analog face it sits in the lower right corner in the scale's font, out
+    // of the needle's swing (beyond its end angle) and under the end label.
+    readonly property string txShort: ({ "Power": "PWR", "SWR": "SWR", "ALC": "ALC", "Mic": "MIC", "Comp": "COMP",
+                                         "PA temp": "PA", "Volts": "VOLT", "Fan": "FAN", "Tuner power": "TPWR",
+                                         "Tuner SWR": "TSWR", "S": "S", "SNR": "SNR", "Amp power": "APWR",
+                                         "Amp SWR": "ASWR", "Amp refl": "AREF" })[txKind]
+                                      || (txKind.indexOf("Amp ") === 0 ? "AMP" : txKind)
+    readonly property bool txTagShown: !txView && txKind.length > 0 && txKind !== rxKind
+    Label {
+        id: txTag
+        objectName: "meterTxTag"
+        Accessible.ignored: true
+        visible: meter.txTagShown
+        text: meter.txShort
+        color: Theme.transmitTag
+        font.pixelSize: meter.analog ? gauge.fontPx : (meter.compact ? 9 : 10)
+        font.bold: true
+        // One binding each (no anchors): a face that turns from analog to a
+        // bar moves it at once.
+        x: meter.analog ? meter.width - width - 1 : meter.width - width
+        // On a bar, on the value's baseline (the header's texts share one).
+        y: meter.analog ? meter.height - height : headerMetrics.valueBaseline - baselineOffset
+    }
+    FontMetrics {
+        id: headerMetrics
+        font.pixelSize: bars.headerFont
+        font.bold: true
+        // The header's value text is centred in the header's height.
+        readonly property real valueBaseline: (bars.headerHeight - height) / 2 + ascent
     }
     Caret {
         id: barCaret
-        visible: !meter.analog
+        visible: !meter.analog && !txTag.visible
         anchors.right: parent.right
         y: Math.max(0, (bars.headerHeight - height) / 2)
         color: Theme.textDim
@@ -305,7 +339,9 @@ Item {
                                          : meter.kind === "S" ? meter.reading.text.trim().split(/\s+/).join(" ")
                                          : (meter.analog ? gauge.valueText : bars.valueText)
     }
-    Accessible.description: qsTr("Choose what the meter shows")
+    // Roadmap 325: the transmit reading named to a screen reader too.
+    Accessible.description: (txTagShown ? qsTr("In transmit: %1. ").arg(MeterMarks.meterName(txKind, false)) : "")
+                            + qsTr("Choose what the meter shows")
     Accessible.onPressAction: chooser.open()
 
     // Style and what the face shows in receive and in transmit, as the
@@ -422,8 +458,8 @@ Item {
                     // own label (re-read only when an amplifier comes or goes).
                     readonly property var kinds: {
                         meter.ampSet
-                        Engine.tgxl.present
-                        Engine.kat500.set
+                        Engine.hasTgxl
+                        Engine.hasKat500
                         Engine.rade
                         Engine.hasMainFan
                         return Engine.meterKindsFor(meter.side, section.modelData.tx)

@@ -29,7 +29,11 @@ AppButton {
     // the display gets the room (Halt TX is on the Digi tab). RADE is voice
     // and keeps it, and so does a TX slice in a voice mode while decoding is
     // on (Engine.digiOwnsTx: it had no PTT at all).
-    readonly property bool digiHidden: Engine.digiOwnsTx && !Engine.rade
+    // Roadmap 342 (Dean Landis II N7VBN): also whenever the transmit slice
+    // is in DIGU / DIGL with nothing there to key by PTT (a voice PTT is
+    // refused there); RTTY and PSK in DIGU keep the row for their Macros.
+    readonly property bool digiHidden: !Engine.rade
+                                       && (Engine.digiOwnsTx || (Engine.txSliceInDigu && !Engine.textModeActive))
     // A finger is on it: the button itself or one of its paddles (the side
     // drawer's copy stays while held, OperatePage).
     readonly property bool held: pressed || paddles.dit || paddles.dah || skirt.pressed

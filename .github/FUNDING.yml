@@ -1,5 +1,6 @@
 # Renders the "Sponsor" button on the GitHub repo page.
-# open_collective funds the upstream AetherSDR project; the PayPal link goes
-# to the maintainer of this mobile fork.
+# open_collective funds the upstream AetherSDR project; Buy Me a Coffee and
+# the PayPal link go to the maintainer of this mobile fork.
 open_collective: aethersdr
+buy_me_a_coffee: oh6oksa
 custom: ["https://www.paypal.me/NikoOksa"]

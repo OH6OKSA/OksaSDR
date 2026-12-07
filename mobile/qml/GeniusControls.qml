@@ -16,8 +16,10 @@ ColumnLayout {
     id: genius
     spacing: Theme.spacing / 2
 
-    readonly property var p: Engine.pgxl
-    readonly property var t: Engine.tgxl
+    // Roadmap 313: the devices' readings only while this tab shows (a
+    // hidden one followed every reading, 8 a second from a PGXL).
+    readonly property var p: genius.visible ? Engine.pgxl : ({})
+    readonly property var t: genius.visible ? Engine.tgxl : ({})
     readonly property var g: Engine.ag
     readonly property bool transmitting: Engine.radioTransmitting
     function num(v, digits, unit) {

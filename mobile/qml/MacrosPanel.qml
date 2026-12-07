@@ -23,9 +23,9 @@ Popup {
 
     // Which macros: "cw", "text" or "voice"; "" while the mode has none
     // (FT8 / FT4 running, no CWX, no voice keyer).
-    readonly property string kind: Engine.digiOwnsTx && !Engine.rade ? ""
+    readonly property string kind: !Engine.rade && (Engine.digiOwnsTx || (Engine.txSliceInDigu && !Engine.textModeActive)) ? ""
         : Engine.cwMode ? (Engine.cwxAvailable ? "cw" : "")
-        : Engine.textModeActive ? "text"
+        : Engine.textModeActive && Engine.textMode !== "SSTV" ? "text"
         : Engine.dvkState !== "unavailable" ? "voice" : ""
     readonly property bool available: kind !== ""
     onAvailableChanged: if (!available) close()

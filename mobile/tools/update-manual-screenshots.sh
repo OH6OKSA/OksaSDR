@@ -48,16 +48,17 @@ ipad_shots=(overview infopanel slicerow spectrum filter agc antenna mode frequen
             network setup tnf noslice tx-meters meter)
 phone_shots=(phone-portrait phone-menu memory-edit log-page ft8-hound big-buttons big-buttons-log big-buttons-knob park-spots)
 for t in "${tabs[@]}"; do phone_shots+=("tab-$t"); done
+sstv_shots=(mode-sstv sstv-send)
 modes_shots=(mode-usb mode-cw mode-am mode-fm fm-tx tx-lock mode-rtty rtty-panel tab-rtty digi-operating mode-psk)
-amp_shots=(tab-amp amp-controls amp-confirm amp-tune setup-amp setup-txband setup-rx setup-usb meter-amp)
+amp_shots=(tab-amp amp-controls amp-confirm amp-tune setup-amp setup-txband setup-rx setup-kiwi setup-usb meter-amp)
 midi_shots=(setup-midi)
-logging_shots=(setup-logging)
+logging_shots=(setup-logging setup-contest)
 kpa_shots=(tab-kpa kpa-controls)
 elecraft_shots=(tab-kpa500 kpa500-controls kat500-controls setup-elecraft)
 layout_shots=(layout-edit layout-own)
 theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-spot-alerts setup-ftx setup-phonecw setup-transmit spot-alert)
 all_shots=(connect "${ipad_shots[@]}" ipad-portrait "${layout_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser
-           "${modes_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet)
+           "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet)
 if [ "$LIST" = 1 ]; then
     printf '%s\n' "${all_shots[@]}" | sort -u
     exit 0
@@ -374,6 +375,37 @@ if want "${modes_shots[@]}"; then
     } | plan modes 440x956 "${src[@]}"
 fi
 
+# SSTV (roadmap 327) in settings and a folder of its own, so the run keeps
+# nothing in this machine's SSTV folder and its Send slots: a Robot 36 test
+# card coming in on 14.230 USB (fed to the decoder, nothing on the air), and
+# the Send slots with two pictures made here, which also stand in the kept
+# strip as sent ones.
+if want "${sstv_shots[@]}"; then
+    SH="$TMP/sstv-home"
+    mkdir -p "$SH/.config/OksaSDR" "$SH/.local/share" "$SH/Documents/OksaSDR/SSTV"
+    if [ "$DRY" = 0 ]; then
+        if [ -f "$HOME/.config/OksaSDR/AetherSDR.db" ]; then
+            cp "$HOME/.config/OksaSDR/AetherSDR.db" "$SH/.config/OksaSDR/"
+        fi
+        magick -size 320x256 gradient:'#123a6b'-'#2a7fd4' -gravity center -fill white -font Liberation-Sans-Bold \
+            -pointsize 72 -annotate +0-20 'CQ' -pointsize 30 -annotate +0+50 'SSTV' "$TMP/slot-cq.png"
+        magick -size 320x256 gradient:'#5b1f0f'-'#d46a2a' -gravity center -fill white -font Liberation-Sans-Bold \
+            -pointsize 72 -annotate +0-20 '73' -pointsize 30 -annotate +0+50 'TNX QSO' "$TMP/slot-73.png"
+        cp "$TMP/slot-cq.png" "$SH/Documents/OksaSDR/SSTV/20261206-141200_14.230_M1_tx.png"
+        cp "$TMP/slot-73.png" "$SH/Documents/OksaSDR/SSTV/20261206-142500_14.230_M1_tx.png"
+    fi
+    {
+        printf 'ready\nwait 20000\nfreq 14.230\nwait 2000\nmode USB\nwait 2000\ntextmode SSTV\nwait 1500\n'
+        printf 'drawer RTTY\nwait 1500\nscroll 0\nsstvfeed R36\nwait 25000\n'
+        if want mode-sstv; then echo "shot mode-sstv"; fi
+        if want sstv-send; then
+            printf 'sstvslot 1 %s CQ\nsstvslot 2 %s 73\nwait 800\nscroll 600\nwait 1200\nshot sstv-send\n' "$TMP/slot-cq.png" "$TMP/slot-73.png"
+        fi
+        printf 'close\nwait 800\ntextmode RTTY\nwait 1500\nfreq 14.074\nmode DIGU\nwait 3000\n'
+    } | HOME="$SH" XDG_CONFIG_HOME="$SH/.config" XDG_DATA_HOME="$SH/.local/share" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus" plan sstv 440x956 "${src[@]}"
+fi
+
 # The Amp tab (with Control on), its confirmation, Radio Setup › Amp and
 # Transmit's TX band settings, and the meters with the amplifier's
 # readings, against a stand-in RF2K-S (rf2k-mock.py, transmitting, antennas
@@ -400,6 +432,9 @@ if want "${amp_shots[@]}"; then
         if want setup-txband; then printf 'click setupTab1\nwait 1500\nshowname txBandHwAlcOn\nwait 800\nshot setup-txband\n'; fi
         # The radio's receiver: calibration, reference and filters (shown).
         if want setup-rx; then printf 'click setupTab4\nwait 2000\nshot setup-rx\n'; fi
+        # Its KiwiSDR receivers (roadmap 50): one made-up receiver saved for
+        # the picture and taken out again; nothing connects.
+        if want setup-kiwi; then printf 'click setupTab4\nwait 1500\nkiwiadd example kiwi.example.org:8073\nscroll 6000\nwait 800\nshot setup-kiwi\nkiwiremove example\nscroll 0\n'; fi
         # The radio's own USB cables, as they are (only shown, nothing set).
         if want setup-usb; then printf 'click setupTab8\nwait 2000\nshot setup-usb\n'; fi
         printf 'close\nwait 600\n'
@@ -523,7 +558,7 @@ fi
 # (typed over, never saved: the field is saved only by its Save).
 if want "${logging_shots[@]}"; then
     bs="$(printf '\\b%.0s' $(seq 60))"
-    printf 'ready\npopup radioSetup\nwait 800\nclick setupTab10\nwait 1500\ntapname onlineLogUrl\nwait 500\nkeys %s\nkeys https://log.example.com/index.php\nwait 800\nshot setup-logging\nkeys <Esc>\n' "$bs" \
+    printf 'ready\npopup radioSetup\nwait 800\nclick setupTab10\nwait 1500\ntapname onlineLogUrl\nwait 500\nkeys %s\nkeys https://log.example.com/index.php\nwait 800\nshot setup-logging\nshowname contestOn\nwait 800\ntapname contestOn\nwait 1200\nshot setup-contest\ntapname contestOff\nwait 800\nkeys <Esc>\n' "$bs" \
         | plan logging 440x956 "${src[@]}"
 fi
 
@@ -649,7 +684,7 @@ jpg antenna 620x270+470+40
 jpg mode 520x230+320+40
 jpg meter 380x730+0+200
 jpg step 340x260+505+50
-jpg volume 390x350+500+130
+jpg volume 440x300+495+125
 jpg split 520x240+470+40
 jpg ipad-portrait "" 600x
 jpg phone-menu 440x230+0+0
@@ -681,7 +716,7 @@ jpg log-page 418x156+11+110
 for t in "${tabs[@]}"; do
     jpg "tab-$t" 440x520+0+436
 done
-for m in usb cw am fm rtty psk; do
+for m in usb cw am fm rtty psk sstv; do
     jpg "mode-$m" "" 330x
 done
 jpg ft8-hound 440x520+0+436
@@ -697,15 +732,18 @@ jpg setup-elecraft 418x825+11+40 330x
 jpg setup-amp 418x700+11+40 330x
 jpg setup-txband 418x700+11+40 330x
 jpg setup-rx 418x825+11+40 330x
+jpg setup-kiwi 418x862+11+40 330x
 jpg setup-usb 418x700+11+40 330x
 jpg setup-midi 418x825+11+40 330x
 jpg setup-logging 418x825+11+40 330x
+jpg setup-contest 418x825+11+40 330x
 jpg amp-controls 440x520+0+436
 jpg amp-confirm 440x420+0+395
 jpg amp-tune 440x432+0+383
 jpg meter-amp 440x100+0+208
 jpg rtty-panel 440x440+0+172
 jpg digi-operating 440x332+0+536
+jpg sstv-send 440x288+0+590
 jpg fm-tx 440x160+0+532
 jpg tx-lock 440x110+0+596
 if [ "$missing" = 1 ]; then

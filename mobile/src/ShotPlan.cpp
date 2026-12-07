@@ -682,6 +682,11 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             });
             *delayMs = ms + 2000;
         }
+    } else if (command == QLatin1String("kiwi")) {
+        // kiwi HOST:PORT | off: roadmap 50's trial, upstream's KiwiSDR
+        // client on the active slice (MobileEngine::kiwiTrial).
+        m_engine.kiwiTrial(arg);
+        *delayMs = 500;
     } else if (command == QLatin1String("freq")) {
         // As the frequency entry: the slice centred in the view (tuneTo is
         // the drag's follow, which left a far jump at the display's edge).
@@ -975,6 +980,59 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
     } else if (command == QLatin1String("agcfollow")) {
         m_engine.setAgcFollow(arg == QLatin1String("on"));
         qInfo() << "shot-plan: follow the noise" << arg;
+    } else if (command == QLatin1String("sstvfeed")) {
+        // sstvfeed MODE: a test card in that SSTV mode into the decoder.
+        m_engine.testSstvFeed(arg);
+        *delayMs = 500;
+    } else if (command == QLatin1String("sstvsend")) {
+        // sstvsend FILE MODE [TEXT...]: a picture sent as the Send slots do.
+        m_engine.sstvSend(arg, args.value(1), args.mid(2).join(QLatin1Char(' ')));
+        *delayMs = 500;
+    } else if (command == QLatin1String("sstvslot")) {
+        // sstvslot N FILE [NAME]: a Send slot's picture (N from 1) and name.
+        const int slot = arg.toInt() - 1;
+        m_engine.setSstvSlotPicture(slot, QUrl::fromLocalFile(args.value(1)));
+        if (args.size() > 2) {
+            m_engine.setSstvSlotName(slot, args.mid(2).join(QLatin1Char(' ')));
+        }
+        *delayMs = 500;
+    } else if (command == QLatin1String("sstvtxmode")) {
+        m_engine.setSstvTxMode(arg);
+        *delayMs = 300;
+    } else if (command == QLatin1String("sstvstop")) {
+        m_engine.sstvTxStop();
+        *delayMs = 500;
+    } else if (command == QLatin1String("sstvlock")) {
+        // sstvlock MODE | auto: the Digi tab's SSTV mode choice.
+        m_engine.setSstvLock(arg == QLatin1String("auto") ? QString() : arg);
+        *delayMs = 300;
+    } else if (command == QLatin1String("sstv")) {
+        const QVariantMap s = m_engine.sstv();
+        qInfo().noquote() << "shot-plan: sstv active" << s.value(QStringLiteral("active")).toBool()
+                          << "running" << s.value(QStringLiteral("running")).toBool()
+                          << "receiving" << s.value(QStringLiteral("receiving")).toBool()
+                          << "mode" << s.value(QStringLiteral("modeId")).toString()
+                          << "line" << s.value(QStringLiteral("line")).toInt() << "/" << s.value(QStringLiteral("lines")).toInt()
+                          << "offset" << s.value(QStringLiteral("offsetHz")).toInt()
+                          << "pictures" << m_engine.sstvGallery().size();
+    } else if (command == QLatin1String("kiwiadd") || command == QLatin1String("kiwiremove")) {
+        // kiwiadd NAME ADDRESS / kiwiremove NAME: a saved KiwiSDR receiver
+        // for a picture (roadmap 50), taken out again by the same plan.
+        if (command == QLatin1String("kiwiadd")) {
+            m_engine.addKiwiReceiver(arg, args.value(1));
+        } else {
+            const QVariantList list = m_engine.kiwiReceivers();
+            for (int i = list.size() - 1; i >= 0; --i) {
+                if (list.at(i).toMap().value(QStringLiteral("name")).toString() == arg) {
+                    m_engine.removeKiwiReceiver(i);
+                }
+            }
+        }
+        *delayMs = 500;
+    } else if (command == QLatin1String("sleeptimer")) {
+        // sleeptimer MS: roadmap 341's timer, in ms for a test (0 off).
+        m_engine.setSleepTimerMs(arg.toLongLong());
+        *delayMs = 300;
     } else if (command == QLatin1String("rxant")) {
         m_engine.setRxAntenna(arg);
         qInfo() << "shot-plan: RX antenna" << arg;
@@ -2266,6 +2324,20 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         m_engine.setMuted(arg != QLatin1String("off"));
         qInfo().noquote() << "shot-plan: mute" << (m_engine.muted() ? "on" : "off");
         *delayMs = 800;
+    } else if (command == QLatin1String("blockrect")) {
+        // blockrect BLOCK X Y W H [land|port]: an own layout's block shown at
+        // that place (fractions of the canvas), for a picture of a proposal.
+        if (auto* ws = qobject_cast<MobileWorkspace*>(m_engine.workspace())) {
+            const QString orientation = args.value(5, QStringLiteral("land"));
+            ws->setRect(orientation, arg, QVariantMap{{QStringLiteral("x"), args.value(1).toDouble()},
+                                                      {QStringLiteral("y"), args.value(2).toDouble()},
+                                                      {QStringLiteral("w"), args.value(3).toDouble()},
+                                                      {QStringLiteral("h"), args.value(4).toDouble()}});
+            ws->setClosed(orientation, arg, false);
+            ws->flush();
+            qInfo().noquote() << "shot-plan: block" << arg << "placed" << args.mid(1).join(QLatin1Char(' '));
+        }
+        *delayMs = 600;
     } else if (command == QLatin1String("layoutitems")) {
         // layoutitems [land|port]: the own layout's blocks in canvas pixels
         // (roadmap 113), to check a gesture's result by numbers.

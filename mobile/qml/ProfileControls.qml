@@ -10,6 +10,9 @@ ColumnLayout {
     id: profiles
     spacing: Theme.spacing
     implicitWidth: 200
+    // Roadmap 335: only the Global profile (the Profiles block's panel),
+    // without its own title (the panel's is the same).
+    property bool globalOnly: false
 
     component ProfileSection: ColumnLayout {
         id: section
@@ -21,7 +24,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing / 2
 
-        Label { text: section.title; Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16) }
+        Label { visible: !profiles.globalOnly; text: section.title; Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16) }
         AppComboBox {
             id: picker
             objectName: "profilePicker_" + section.type
@@ -103,6 +106,7 @@ ColumnLayout {
         hint: qsTr("Loading a global profile changes bands, panadapters and slices. Save with no name saves over the profile chosen above.")
     }
     ProfileSection {
+        visible: !profiles.globalOnly
         type: "transmit"
         title: qsTr("TX profile")
         names: Engine.txProfiles
@@ -110,6 +114,7 @@ ColumnLayout {
         hint: qsTr("Save with no name saves over the profile chosen above.")
     }
     ProfileSection {
+        visible: !profiles.globalOnly
         type: "mic"
         title: qsTr("Mic profile")
         names: Engine.micProfiles
@@ -122,6 +127,7 @@ ColumnLayout {
     ColumnLayout {
         id: setups
         objectName: "appSetups"
+        visible: !profiles.globalOnly
         Layout.fillWidth: true
         Layout.topMargin: Theme.spacing
         spacing: Theme.spacing / 2

@@ -195,6 +195,9 @@ bool MobileEngine::sendText(const QString& text)
     if (!textModeActive()) {
         return refuse(tr("Choose the mode first on the Digi tab: RTTY (and how it is received), PSK31 or PSK63."));
     }
+    if (textMode() == QLatin1String("SSTV")) {
+        return refuse(tr("SSTV sends pictures, not text: use its Send slots on the Digi tab."));
+    }
     if (!transmitAvailable()) {
         return refuse(transmitUnavailableReason());
     }
@@ -365,7 +368,7 @@ QString MobileEngine::textMode() const
         return QStringLiteral("RTTY");
     }
     const QString mode = AppSettings::instance().value(kTextModeKey, QStringLiteral("RTTY")).toString();
-    return isPsk(mode) ? mode : QStringLiteral("RTTY");
+    return isPsk(mode) || mode == QLatin1String("SSTV") ? mode : QStringLiteral("RTTY");
 }
 
 bool MobileEngine::pskActive() const
@@ -399,7 +402,7 @@ QVariantMap MobileEngine::psk() const
 
 void MobileEngine::setTextMode(const QString& mode)
 {
-    if (!m_slice || (mode != QLatin1String("RTTY") && !isPsk(mode))) {
+    if (!m_slice || (mode != QLatin1String("RTTY") && !isPsk(mode) && mode != QLatin1String("SSTV"))) {
         return;
     }
     if (mode == QLatin1String("RTTY")) {
@@ -423,6 +426,12 @@ void MobileEngine::setTextMode(const QString& mode)
         setDigiRunning(false);
     }
     qCInfo(lcMobile) << "Digi text mode" << mode << "on slice" << m_slice->letter();
+    // SSTV is heard on the slice's own sideband (14.230 USB, 7.165 LSB).
+    if (mode == QLatin1String("SSTV")) {
+        updateRttyDecoder();
+        emit sstvChanged();
+        return;
+    }
     if (m_slice->mode() != QLatin1String("DIGU") && m_slice->mode() != QLatin1String("DIGL")) {
         setMode(QStringLiteral("DIGU"));  // modeChanged brings the decoder
     } else {

@@ -9,16 +9,17 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- Contest serial numbers: {NR} in a CW memory or an RTTY / PSK macro sends the number (5NN 017). Press and hold a memory for Serial numbers On / Off and the next number; each logged contact takes it and counts up (thanks Sebastian DG5CST).
-- The whole log: Log tab > All contacts... lists every contact with a call search; a tap edits it. Send again resends one to your logging program (thanks Christoph DM5HF).
-- Setup > Spots > A tap on a spot: Tune now covers FT8 / FT4 spots too; Answer calls as before (thanks Kent K9EZ).
-- FT8 / FT4: Setup > FTx > Answer a CQ with > Report answers a CQ with the report at once, as WSJT-X's Skip Tx1, with a standard callsign (thanks Dean N7VBN).
-- Long CW or RTTY sessions no longer slow the app down as the decoded text grows (thanks Larry W9FLA).
-- LoTW: with a logbook copy from before build 241, the confirmed DXCC count is now right (thanks Ranjith VU2OY).
+- SSTV pictures: Controls > Digi > Mode > SSTV receives pictures in the usual modes and keeps them on the device. F1-F8 send your own pictures or a camera photo, with your call on the picture and the power held at Digital max (thanks Charles). [TX]
+- Contest mode for every mode: Setup > Logging > Contest: the contest, your exchange ({NR} is the serial), dupes per band or band and mode. The Log tab takes the exchange, and Share the log in use as Cabrillo... makes the contest's file.
+- A KiwiSDR as a slice's receive antenna: Radio Setup > RX > KiwiSDR receivers, then the slice's RX antenna > KIWI (thanks Dean N7VBN and Henrik OZ1BFM).
+- Sleep timer: the speaker's panel > Sleep disconnects after 15 to 90 minutes (thanks Ian VK1HF).
+- Own layouts: a Profiles block for the Global profile (thanks Larry W9FLA).
+- View tab: - and + beside every slider; meters name their transmit reading in red while receiving (thanks Larry).
+- DIGU / DIGL: PTT gives way whenever nothing keys by it there (thanks Dean).
+- FT8 / FT4 decoding stops when its slice goes to another mode (thanks Larry); tuning no longer rebuilds the slice buttons at each step; lighter with an amplifier or tuner.
 
-RECENT (builds 94-241)
-- 241: FT8 / FT4 through a moment away; lighter (mic in receive, one frame per spectrum frame, 3D only when shown); LoTW DXCC by LoTW's entity; TUNE dark red.
-- 239: LoTW confirmations and New DXCC as not confirmed; waiting logbook QSOs sent by themselves; lighter meters; Big buttons: slice centred, tuning lock.
+RECENT (builds 94-244)
+- 244: contest serial numbers ({NR}); Log tab > All contacts...; FT8 / FT4 spots follow Tune / Answer; Skip Tx1; long decoder sessions stay light.
 
 PLEASE TRY
 - Receive on a few bands with zoom, Band and the 3D view.
@@ -30,8 +31,8 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: CW: put {NR} in a memory, turn Serial numbers On and log a few contacts: does the number count up? [TX]
-- New: Log tab > All contacts...: find an older contact, open it and edit it.
+- New: SSTV: listen on 14.230 USB (Controls > Digi > Mode > SSTV) and watch a picture come in; then send one from F1 at low power. [TX]
+- New: Contest mode: make a new log (Log tab > New log...), turn Contest mode On, log a few contacts and share the Cabrillo file.
 
 REPORTING A PROBLEM
 Right after it happens, open Log in the top row and tap Send to the developer: a mail to oh6oksa@gmail.com opens with the log attached. Add your radio model and what you were doing. Screenshots or a screen recording help a lot.

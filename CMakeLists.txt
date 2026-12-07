@@ -1167,6 +1167,9 @@ set(CORE_SOURCES
     src/core/PskVaricode.cpp
     src/core/PskEncoder.cpp
     src/core/PskDecoder.cpp
+    src/core/SstvModes.cpp
+    src/core/SstvEncoder.cpp
+    src/core/SstvDecoder.cpp
     src/core/VoiceSignalDetector.cpp
     src/core/SpectrogramBuffer.cpp
     src/core/SignalClassifier.cpp

@@ -199,6 +199,11 @@ target_link_libraries(psk_roundtrip_test PRIVATE aethercore Qt6::Core)
 add_test(NAME psk_roundtrip_test COMMAND psk_roundtrip_test)
 set_tests_properties(psk_roundtrip_test PROPERTIES TIMEOUT 240)
 
+add_executable(sstv_roundtrip_test tests/sstv_roundtrip_test.cpp)
+target_link_libraries(sstv_roundtrip_test PRIVATE aethercore Qt6::Core Qt6::Gui)
+add_test(NAME sstv_roundtrip_test COMMAND sstv_roundtrip_test)
+set_tests_properties(sstv_roundtrip_test PROPERTIES TIMEOUT 900)
+
 # Actual backend/model/audio/parser wiring with injected PCM; binds no sockets.
 add_executable(pcm_compatibility_test tests/pcm_compatibility_test.cpp)
 target_link_libraries(pcm_compatibility_test PRIVATE aethercore Qt6::Core)

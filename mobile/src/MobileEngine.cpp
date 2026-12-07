@@ -72,6 +72,7 @@
 #include "core/IambicKeyer.h"
 #include "models/CwRxModel.h"
 #include "core/PskDecoder.h"
+#include "core/SstvDecoder.h"
 #include "core/RttyDecoder.h"
 #include "models/EqualizerModel.h"
 #include "gui/MemoryCommands.h"
@@ -93,6 +94,8 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QElapsedTimer>
+#include <QDesktopServices>
+#include "core/KiwiSdrClient.h"
 #include <QStyleHints>
 #include <QKeyEvent>
 #include <QPointer>
@@ -858,6 +861,32 @@ MobileEngine::MobileEngine(QObject* parent)
     // Roadmap 328: the heard calls follow the decoders' text, coalesced.
     connect(this, &MobileEngine::cwDecoderChanged, this, &MobileEngine::queueCallsRefresh);
     connect(this, &MobileEngine::rttyDecoderChanged, this, &MobileEngine::queueCallsRefresh);
+    // Roadmap 334: the contest exchange's {NR} follows the serial number.
+    connect(this, &MobileEngine::cwSerialChanged, this, &MobileEngine::contestChanged);
+    // The slice ids for the chips' and markers' Repeaters: renewed only when
+    // the set or its order changes (2026-12-07: every Ulanzi Dial step on
+    // Linux made the chips again through slicesChanged, ~0.1 s each).
+    connect(this, &MobileEngine::slicesChanged, this, [this] {
+        QVariantList ids;
+        for (const QVariant& v : slices()) {
+            ids.append(v.toMap().value(QStringLiteral("id")));
+        }
+        if (ids != m_sliceIds) {
+            m_sliceIds = ids;
+            emit sliceIdsChanged();
+        }
+        // Roadmap 342: whether the transmit slice is in DIGU / DIGL.
+        bool digital = false;
+        for (SliceModel* s : m_session.radioModel().slices()) {
+            if (s && s->isTxSlice() && (s->mode() == QLatin1String("DIGU") || s->mode() == QLatin1String("DIGL"))) {
+                digital = true;
+            }
+        }
+        if (digital != m_txSliceInDigu) {
+            m_txSliceInDigu = digital;
+            emit txSliceInDiguChanged();
+        }
+    });
     if (!bandPlan().isEmpty()) {
         m_bandPlan.setActivePlan(bandPlan());
     }
@@ -1110,6 +1139,53 @@ MobileEngine::MobileEngine(QObject* parent)
         auto* devices = new QMediaDevices(this);
         connect(devices, &QMediaDevices::audioInputsChanged, this, &MobileEngine::audioDevicesChanged);
         connect(devices, &QMediaDevices::audioOutputsChanged, this, &MobileEngine::audioDevicesChanged);
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+        // Roadmap 339: Linux opens a stream on a named device, and PipeWire
+        // keeps it there (target.object, node.dont-reconnect), so a speaker
+        // made the default after the start stayed silent. With no device
+        // chosen in Setup › Audio (System default) the sound and the
+        // microphone move to the new default; a chosen device stays.
+        auto lastOut = std::make_shared<QByteArray>(QMediaDevices::defaultAudioOutput().id());
+        auto lastIn = std::make_shared<QByteArray>(QMediaDevices::defaultAudioInput().id());
+        const auto follow = [this, lastOut, lastIn] {
+            const QAudioDevice out = QMediaDevices::defaultAudioOutput();
+            if (std::exchange(*lastOut, out.id()) != out.id()
+                && AppSettings::instance().value(QStringLiteral("AudioOutputDeviceId")).toString().isEmpty()) {
+                qCInfo(lcMobile).noquote() << "default audio output now" << out.description() << "(System default: the sound follows)";
+                if (m_audio) {
+                    QMetaObject::invokeMethod(m_audio, [audio = m_audio, out] {
+                        audio->setOutputDevice(out, AudioDeviceSelection::Fallback);
+                    }, Qt::QueuedConnection);
+                }
+            }
+            const QAudioDevice in = QMediaDevices::defaultAudioInput();
+            if (std::exchange(*lastIn, in.id()) != in.id()
+                && AppSettings::instance().value(QStringLiteral("AudioInputDeviceId")).toString().isEmpty()) {
+                qCInfo(lcMobile).noquote() << "default microphone now" << in.description() << "(System default: the microphone follows)";
+                if (m_audio) {
+                    QMetaObject::invokeMethod(m_audio, [audio = m_audio, in] {
+                        audio->setInputDevice(in, AudioDeviceSelection::Fallback);
+                    }, Qt::QueuedConnection);
+                }
+            }
+        };
+        // Either list's change looks at both defaults, at once and again a
+        // moment later: the sound server's default sink and source changed
+        // together reached Qt as one change, with the new output not yet
+        // its default (seen: the microphone followed, the sound stayed).
+        const auto followSoon = [this, follow] {
+            follow();
+            QTimer::singleShot(700, this, follow);
+        };
+        connect(devices, &QMediaDevices::audioOutputsChanged, this, followSoon);
+        connect(devices, &QMediaDevices::audioInputsChanged, this, followSoon);
+#endif
+    }
+    // Roadmap 313: the device bools, from the maps' own change signals.
+    for (auto sig : {&MobileEngine::ampChanged, &MobileEngine::kpaChanged, &MobileEngine::kpa500Changed,
+                     &MobileEngine::kat500Changed, &MobileEngine::pgxlChanged, &MobileEngine::tgxlChanged,
+                     &MobileEngine::agChanged}) {
+        connect(this, sig, this, &MobileEngine::updateDeviceFlags);
     }
     m_audioDiagTimer.setInterval(10000);
     connect(&m_audioDiagTimer, &QTimer::timeout, this, [this] {
@@ -1821,7 +1897,8 @@ MobileEngine::MobileEngine(QObject* parent)
                    quint32, qint64, bool) {
         if (m_pan && m_pan->wfStreamId() == streamId) {
             ++m_wfRowsSeen;
-            if (m_displayActive) {
+            const bool kiwiRows = m_kiwiWfMs > 0 && QDateTime::currentMSecsSinceEpoch() - m_kiwiWfMs < 3000;
+            if (m_displayActive && !kiwiRows) {
                 emit waterfallRow(bins, lowMhz, highMhz);
             }
         } else {
@@ -1829,7 +1906,7 @@ MobileEngine::MobileEngine(QObject* parent)
         }
     });
     connect(&rm.meterModel(), &MeterModel::sLevelChanged, this, [this](int sliceIndex, float dbm) {
-        if (m_slice && m_slice->sliceId() == sliceIndex) {
+        if (m_slice && m_slice->sliceId() == sliceIndex && sliceIndex != m_kiwiSliceId) {
             m_sMeterDbm = dbm;
             m_sMeterPending = true;
             FramePacer::instance()->requestTick();
@@ -4918,6 +4995,10 @@ void MobileEngine::onVoiceClipFinished()
         onTextTxFinished();
         return;
     }
+    if (m_sstvTransmitting) {
+        onSstvTxFinished();
+        return;
+    }
     if (m_voiceState == QLatin1String("playback")) {
         m_voiceState = QStringLiteral("idle");
         releasePtt(QStringLiteral("voice macro done"));
@@ -6577,7 +6658,17 @@ void MobileEngine::setSquelchLevel(int level)
     }
 }
 
-QString MobileEngine::rxAntenna() const { return m_slice ? m_slice->rxAntenna() : QString(); }
+QString MobileEngine::rxAntenna() const
+{
+    if (!m_slice) {
+        return QString();
+    }
+    // Roadmap 50: a slice listening through a KiwiSDR shows it as its antenna.
+    if (!m_kiwiActive.isEmpty() && m_slice->sliceId() == m_kiwiSliceId) {
+        return QStringLiteral("KIWI:") + m_kiwiActive;
+    }
+    return m_slice->rxAntenna();
+}
 QString MobileEngine::txAntenna() const { return m_slice ? m_slice->txAntenna() : QString(); }
 
 QStringList MobileEngine::rxAntennas() const
@@ -6585,7 +6676,110 @@ QStringList MobileEngine::rxAntennas() const
     if (!m_slice) {
         return {};
     }
-    return m_slice->rxAntennaList().isEmpty() ? m_session.radioModel().antennaList() : m_slice->rxAntennaList();
+    QStringList list = m_slice->rxAntennaList().isEmpty() ? m_session.radioModel().antennaList() : m_slice->rxAntennaList();
+    // Roadmap 50: the saved KiwiSDR receivers after the radio's own.
+    for (const QVariant& v : kiwiReceivers()) {
+        list << QStringLiteral("KIWI:") + v.toMap().value(QStringLiteral("name")).toString();
+    }
+    return list;
+}
+
+QVariantList MobileEngine::kiwiReceivers() const
+{
+    const QJsonArray a = QJsonDocument::fromJson(AppSettings::instance().value(QStringLiteral("MobileKiwiReceivers")).toString().toUtf8()).array();
+    return a.toVariantList();
+}
+
+bool MobileEngine::addKiwiReceiver(const QString& name, const QString& address)
+{
+    QString n = name.simplified();
+    QString addr = address.trimmed();
+    addr.remove(QRegularExpression(QStringLiteral("^https?://")));
+    while (addr.endsWith(QLatin1Char('/'))) addr.chop(1);
+    if (!addr.contains(QLatin1Char(':')) && !addr.isEmpty()) addr += QStringLiteral(":8073");
+    if (n.isEmpty()) n = addr.section(QLatin1Char(':'), 0, 0).section(QLatin1Char('.'), 0, 0);
+    if (addr.isEmpty() || n.isEmpty()) {
+        setLastError(tr("Give the receiver's address, e.g. kiwi.example.org:8073."));
+        return false;
+    }
+    QVariantList list = kiwiReceivers();
+    for (const QVariant& v : list) {
+        if (v.toMap().value(QStringLiteral("name")).toString().compare(n, Qt::CaseInsensitive) == 0) {
+            setLastError(tr("A receiver named %1 is already in the list.").arg(n));
+            return false;
+        }
+    }
+    list.append(QVariantMap{{QStringLiteral("name"), n}, {QStringLiteral("address"), addr}});
+    AppSettings::instance().setValue(QStringLiteral("MobileKiwiReceivers"),
+                                     QString::fromUtf8(QJsonDocument(QJsonArray::fromVariantList(list)).toJson(QJsonDocument::Compact)));
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "kiwi: receiver added" << n << addr;
+    emit kiwiChanged();
+    emit antennaChanged();
+    return true;
+}
+
+void MobileEngine::removeKiwiReceiver(int index)
+{
+    QVariantList list = kiwiReceivers();
+    if (index < 0 || index >= list.size()) {
+        return;
+    }
+    list.removeAt(index);
+    AppSettings::instance().setValue(QStringLiteral("MobileKiwiReceivers"),
+                                     QString::fromUtf8(QJsonDocument(QJsonArray::fromVariantList(list)).toJson(QJsonDocument::Compact)));
+    AppSettings::instance().save();
+    emit kiwiChanged();
+    emit antennaChanged();
+}
+
+void MobileEngine::findKiwiReceivers()
+{
+    QDesktopServices::openUrl(QUrl(QStringLiteral("http://kiwisdr.com/public/")));
+}
+
+int MobileEngine::sleepLeft() const
+{
+    if (m_sleepEndMs <= 0) {
+        return 0;
+    }
+    const qint64 left = m_sleepEndMs - QDateTime::currentMSecsSinceEpoch();
+    return left <= 0 ? 0 : int((left + 59999) / 60000);
+}
+
+void MobileEngine::setSleepTimer(int minutes)
+{
+    setSleepTimerMs(minutes > 0 ? qint64(minutes) * 60000 : 0);
+}
+
+void MobileEngine::setSleepTimerMs(qint64 ms)
+{
+    if (!m_sleepTimer) {
+        m_sleepTimer = new QTimer(this);
+        m_sleepTimer->setInterval(15000);
+        connect(m_sleepTimer, &QTimer::timeout, this, [this] {
+            if (m_sleepEndMs > 0 && QDateTime::currentMSecsSinceEpoch() >= m_sleepEndMs) {
+                m_sleepEndMs = 0;
+                m_sleepTimer->stop();
+                qCInfo(lcMobile) << "sleep timer: time is up, disconnecting";
+                emit sleepChanged();
+                disconnectRadio(tr("Sleep timer"));
+                return;
+            }
+            emit sleepChanged();
+        });
+    }
+    if (ms <= 0) {
+        m_sleepEndMs = 0;
+        m_sleepTimer->stop();
+        qCInfo(lcMobile) << "sleep timer: off";
+    } else {
+        m_sleepEndMs = QDateTime::currentMSecsSinceEpoch() + ms;
+        m_sleepTimer->setInterval(int(std::clamp<qint64>(ms / 4, 1000, 15000)));
+        m_sleepTimer->start();
+        qCInfo(lcMobile) << "sleep timer:" << ms / 1000 << "s";
+    }
+    emit sleepChanged();
 }
 
 QStringList MobileEngine::txAntennas() const
@@ -6603,9 +6797,22 @@ QStringList MobileEngine::txAntennas() const
 
 void MobileEngine::setRxAntenna(const QString& antenna)
 {
-    if (m_slice && rxAntennas().contains(antenna) && antenna != m_slice->rxAntenna()) {
+    if (!m_slice || !rxAntennas().contains(antenna)) {
+        return;
+    }
+    // Roadmap 50: KIWI:<name> listens through that receiver; a radio
+    // antenna ends it. The radio is never told of a Kiwi.
+    if (antenna.startsWith(QLatin1String("KIWI:"))) {
+        startKiwi(antenna.mid(5));
+        return;
+    }
+    if (!m_kiwiActive.isEmpty() && m_slice->sliceId() == m_kiwiSliceId) {
+        stopKiwi();
+    }
+    if (antenna != m_slice->rxAntenna()) {
         m_slice->setRxAntenna(antenna);
     }
+    emit antennaChanged();
 }
 
 void MobileEngine::setTxAntenna(const QString& antenna)
@@ -7395,6 +7602,8 @@ void MobileEngine::wireCw()
     // PSK31 / PSK63 on the same receive audio, into the same text and
     // squelch (its characters carry a quality on RTTY's confidence scale).
     m_pskDecoder = std::make_unique<PskDecoder>();
+    // SSTV on the same receive audio (roadmap 327).
+    setupSstv();
     connect(m_rttyAudio.get(), &DecoderAudioModel::pcmReady, m_pskDecoder.get(), &PskDecoder::feedPcmBlock);
     connect(m_rttyAudio.get(), &DecoderAudioModel::sourceReset, m_pskDecoder.get(), &PskDecoder::resetInput);
     connect(m_pskDecoder.get(), &PskDecoder::textDecoded, this, [this](const QString& text, float quality) {
@@ -7868,6 +8077,7 @@ void MobileEngine::updateRttyDecoder()
     const QString via = rttyVia();
     const bool run = m_connected && rttyDecoderEnabled() && !via.isEmpty();
     const bool pskRun = m_connected && rttyDecoderEnabled() && pskActive();
+    const bool sstvRun = m_connected && rttyDecoderEnabled() && sstvActive();
     // The radio's mark and shift (the "Auto" choice) followed while it runs.
     disconnect(m_rttyMarkConnection);
     disconnect(m_rttyShiftConnection);
@@ -7875,9 +8085,10 @@ void MobileEngine::updateRttyDecoder()
         m_rttyMarkConnection = connect(m_slice.data(), &SliceModel::rttyMarkChanged, this, &MobileEngine::updateRttyDecoder);
         m_rttyShiftConnection = connect(m_slice.data(), &SliceModel::rttyShiftChanged, this, &MobileEngine::updateRttyDecoder);
     }
-    m_rttyAudio->setSlice(run || pskRun ? m_slice.data() : nullptr);
-    m_rttyAudio->setEnabled(run || pskRun);
+    m_rttyAudio->setSlice(run || pskRun || sstvRun ? m_slice.data() : nullptr);
+    m_rttyAudio->setEnabled(run || pskRun || sstvRun);
     updatePskDecoder(pskRun);
+    updateSstvDecoder(sstvRun);
     if (run) {
         const QVariantMap r = rtty();
         const int tone = r.value(QStringLiteral("markHz")).toInt();
@@ -8275,6 +8486,473 @@ void MobileEngine::setCwSerialNext(int next)
 }
 
 // Three digits as contests send them (001), more when it grows past 999.
+// ---- Roadmap 334 A: contest mode ----
+bool MobileEngine::contestOn() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileContestOn"), QStringLiteral("False")).toString()
+           == QLatin1String("True");
+}
+
+void MobileEngine::setContestOn(bool on)
+{
+    if (on == contestOn()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileContestOn"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "contest mode" << (on ? "on:" : "off") << (on ? contestName() : QString());
+    emit contestChanged();
+}
+
+QString MobileEngine::contestName() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileContestName")).toString();
+}
+
+void MobileEngine::setContestName(const QString& name)
+{
+    const QString v = name.trimmed().toUpper();
+    if (v == contestName()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileContestName"), v);
+    AppSettings::instance().save();
+    emit contestChanged();
+}
+
+QString MobileEngine::contestExchange() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileContestExchange"), QStringLiteral("{NR}")).toString();
+}
+
+void MobileEngine::setContestExchange(const QString& exchange)
+{
+    const QString v = exchange.trimmed().toUpper();
+    if (v == contestExchange()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileContestExchange"), v);
+    AppSettings::instance().save();
+    emit contestChanged();
+}
+
+// The exchange as it goes out now: {NR} the next serial number (001 up).
+QString MobileEngine::contestExchangeText() const
+{
+    QString t = contestExchange();
+    t.replace(QStringLiteral("{NR}"), QStringLiteral("%1").arg(cwSerialNext(), 3, 10, QLatin1Char('0')));
+    return t;
+}
+
+bool MobileEngine::contestDupePerMode() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileContestDupePerMode"), QStringLiteral("False")).toString()
+           == QLatin1String("True");
+}
+
+void MobileEngine::setContestDupePerMode(bool perMode)
+{
+    if (perMode == contestDupePerMode()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileContestDupePerMode"), perMode ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    emit contestChanged();
+}
+
+// The render tool's "kiwi HOST:PORT | off": the receiver saved under its
+// host name if new, then chosen as the slice's RX antenna, as a tap would.
+void MobileEngine::updateDeviceFlags()
+{
+    const QVariantMap a = amp(), k = kpa(), k5 = kpa500(), k5t = kat500(), p = pgxl(), t = tgxl(), g = ag();
+    DeviceFlags f;
+    f.amp = a.value(QStringLiteral("set")).toBool();
+    f.kpa = k.value(QStringLiteral("set")).toBool();
+    f.kpa500 = k5.value(QStringLiteral("set")).toBool();
+    f.kat500 = k5t.value(QStringLiteral("set")).toBool();
+    f.pgxl = p.value(QStringLiteral("present")).toBool();
+    f.tgxl = t.value(QStringLiteral("present")).toBool();
+    f.ag = g.value(QStringLiteral("present")).toBool();
+    f.agAddress = !g.value(QStringLiteral("ip")).toString().isEmpty();
+    f.operating = (f.amp && a.value(QStringLiteral("operate")).toString() == QLatin1String("OPERATE"))
+        || (f.kpa && k.value(QStringLiteral("operate")).toString() == QLatin1String("OPERATE"))
+        || (f.kpa500 && k5.value(QStringLiteral("operate")).toString() == QLatin1String("OPERATE"))
+        || (f.pgxl && p.value(QStringLiteral("operate")).toBool());
+    f.pgxlAlert = f.pgxl ? p.value(QStringLiteral("alert")).toString() : QString();
+    f.tgxlAlert = f.tgxl ? t.value(QStringLiteral("alert")).toString() : QString();
+    const auto faultOf = [](const QVariantMap& m) {
+        return QVariantMap{{QStringLiteral("fault"), m.value(QStringLiteral("fault")).toString()},
+                           {QStringLiteral("ifaceError"), m.value(QStringLiteral("ifaceError")).toString()}};
+    };
+    f.faults = QVariantMap{{QStringLiteral("amp"), faultOf(a)}, {QStringLiteral("kpa"), faultOf(k)},
+                           {QStringLiteral("kpa500"), faultOf(k5)}, {QStringLiteral("kat500"), faultOf(k5t)}};
+    if (!(f == m_devFlags)) {
+        m_devFlags = f;
+        emit deviceFlagsChanged();
+    }
+}
+
+void MobileEngine::kiwiTrial(const QString& endpoint)
+{
+    if (endpoint.isEmpty() || endpoint == QLatin1String("off")) {
+        stopKiwi();
+        emit antennaChanged();
+        return;
+    }
+    const QString name = endpoint.section(QLatin1Char(':'), 0, 0).section(QLatin1Char('.'), 0, 0);
+    bool known = false;
+    for (const QVariant& v : kiwiReceivers()) {
+        known = known || v.toMap().value(QStringLiteral("name")).toString() == name;
+    }
+    if (!known && !addKiwiReceiver(name, endpoint)) {
+        return;
+    }
+    setRxAntenna(QStringLiteral("KIWI:") + name);
+}
+
+void MobileEngine::setKiwiStatus(const QString& status)
+{
+    if (status != m_kiwiStatus) {
+        m_kiwiStatus = status;
+        emit kiwiChanged();
+    }
+}
+
+// Roadmap 50, model C, as upstream's virtual RX antenna: a KiwiSDR replaces
+// one Flex slice's receive audio. The radio is told nothing; the slice's Flex
+// audio is muted and its volume, mute and pan steer the Kiwi instead; the
+// Kiwi follows the slice's frequency, mode and filter, is silent while the
+// radio transmits, and draws the slice's waterfall when it sends one.
+void MobileEngine::startKiwi(const QString& name)
+{
+    QString address;
+    for (const QVariant& v : kiwiReceivers()) {
+        const QVariantMap m = v.toMap();
+        if (m.value(QStringLiteral("name")).toString() == name) {
+            address = m.value(QStringLiteral("address")).toString();
+        }
+    }
+    if (address.isEmpty() || !m_slice) {
+        return;
+    }
+    if (!m_kiwiActive.isEmpty()) {
+        stopKiwi();
+    }
+    SliceModel* slice = m_slice;
+    m_kiwiSlice = slice;
+    m_kiwiSliceId = slice->sliceId();
+    m_kiwiActive = name;
+    m_kiwiSource = QStringLiteral("kiwi:") + name;
+    m_kiwiTrialFrames = 0;
+    m_kiwiWfMs = 0;
+    m_kiwiTxMuted = false;
+    qCInfo(lcMobile).noquote() << "kiwi: slice" << slice->sliceId() << "listens through" << name << address
+                               << "as" << KiwiSdrClient::clientName() << "(Flex audio muted, nothing sent to the radio)";
+    slice->setExternalReceiveAudioReplacementMute(true);
+
+    auto* kiwi = new KiwiSdrClient(this);
+    m_kiwiTrial = kiwi;
+    m_kiwiConns << connect(kiwi, &KiwiSdrClient::stateChanged, this,
+                           [this, kiwi, name](KiwiSdrClient::State state, const QString& detail) {
+        qCInfo(lcMobile).noquote() << "kiwi: state" << QVariant::fromValue(state).toString() << detail;
+        if (m_kiwiStopping || m_kiwiTrial != kiwi) {
+            return;
+        }
+        if (KiwiSdrClient::stateHasReceiveAudio(state)) {
+            kiwi->setAudioActive(true);
+            pushKiwiAudio();
+            syncKiwiTracking();
+            setKiwiStatus(state == KiwiSdrClient::State::Camping
+                              ? tr("%1: all its receivers are busy; following another listener").arg(name)
+                              : tr("Listening through %1").arg(name));
+        } else if (state == KiwiSdrClient::State::Error) {
+            // Refused (busy, an external client not allowed, a time limit):
+            // said in words, and the slice back on the Flex.
+            setLastError(detail.isEmpty() ? tr("%1 did not take the connection.").arg(name) : detail);
+            stopKiwi();
+            emit antennaChanged();
+        } else {
+            setKiwiStatus(detail.isEmpty() ? tr("Connecting to %1…").arg(name) : detail);
+        }
+    });
+    m_kiwiConns << connect(kiwi, &KiwiSdrClient::pcmFrameReady, m_audio,
+                           [a = m_audio, src = m_kiwiSource](const PcmFrame& frame) { a->feedKiwiPcmFrame(src, frame); },
+                           Qt::QueuedConnection);
+    m_kiwiConns << connect(kiwi, &KiwiSdrClient::pcmFrameReady, this, [this](const PcmFrame&) {
+        if (++m_kiwiTrialFrames % 1000 == 1) {
+            qCInfo(lcMobile) << "kiwi: audio frames" << m_kiwiTrialFrames;
+        }
+    });
+    // The S meter reads the Kiwi while it is the slice's receiver.
+    m_kiwiConns << connect(kiwi, &KiwiSdrClient::meterReadingReady, this,
+                           [this](const KiwiSdrProtocol::MeterReading& r) {
+        if (r.valid && r.hasDbm && m_slice && m_slice->sliceId() == m_kiwiSliceId) {
+            m_sMeterDbm = r.dbm;
+            m_sMeterPending = true;
+            FramePacer::instance()->requestTick();
+        }
+    });
+    // Its waterfall replaces the Flex's rows on the slice's pan.
+    m_kiwiConns << connect(kiwi, &KiwiSdrClient::waterfallRowReady, this,
+                           [this](const QString& panId, const QVector<float>& bins, double lowMhz, double highMhz, quint32) {
+        if (m_pan && m_pan->panId() == panId && m_kiwiSlice && m_kiwiSlice->panId() == panId) {
+            m_kiwiWfMs = QDateTime::currentMSecsSinceEpoch();
+            if (m_displayActive) {
+                emit waterfallRow(bins, lowMhz, highMhz);
+            }
+        }
+    });
+    // Follows the slice and the pan.
+    m_kiwiConns << connect(slice, &SliceModel::frequencyChanged, this, [this] { syncKiwiTracking(); });
+    m_kiwiConns << connect(slice, &SliceModel::modeChanged, this, [this] { syncKiwiTracking(); });
+    m_kiwiConns << connect(slice, &SliceModel::filterChanged, this, [this] { syncKiwiTracking(); });
+    m_kiwiConns << connect(slice, &SliceModel::panIdChanged, this, [this] { syncKiwiTracking(); });
+    m_kiwiConns << connect(slice, &SliceModel::audioGainChanged, this, [this] { pushKiwiAudio(); });
+    m_kiwiConns << connect(slice, &SliceModel::audioMuteChanged, this, [this] { pushKiwiAudio(); });
+    m_kiwiConns << connect(slice, &SliceModel::audioPanChanged, this, [this] { pushKiwiAudio(); });
+    m_kiwiConns << connect(slice, &QObject::destroyed, this, [this] { stopKiwi(); emit antennaChanged(); });
+    if (m_pan) {
+        m_kiwiConns << connect(m_pan.data(), &PanadapterModel::infoChanged, this, [this] { syncKiwiTracking(); });
+    }
+    RadioModel& rm = m_session.radioModel();
+    m_kiwiConns << connect(&rm.transmitModel(), &TransmitModel::moxChanged, this, [this] { syncKiwiTransmitMute(); });
+    m_kiwiConns << connect(&rm.transmitModel(), &TransmitModel::tuneChanged, this, [this] { syncKiwiTransmitMute(); });
+    m_kiwiConns << connect(&rm, &RadioModel::radioTransmittingChanged, this, [this] { syncKiwiTransmitMute(); });
+    m_kiwiConns << connect(this, &MobileEngine::connectionStateChanged, this, [this] {
+        if (m_connectionState != QLatin1String("connected")) {
+            stopKiwi();
+            emit antennaChanged();
+        }
+    });
+
+    kiwi->setOperatorCallsign(qsoDefaults().value(QStringLiteral("myCall")).toString());
+    syncKiwiTracking();
+    pushKiwiAudio();
+    syncKiwiTransmitMute();
+    setKiwiStatus(tr("Connecting to %1…").arg(name));
+    emit kiwiChanged();
+    emit antennaChanged();
+    kiwi->connectToEndpoint(address);
+}
+
+void MobileEngine::stopKiwi()
+{
+    if (m_kiwiActive.isEmpty() || m_kiwiStopping) {
+        return;
+    }
+    m_kiwiStopping = true;
+    for (const QMetaObject::Connection& c : std::as_const(m_kiwiConns)) {
+        disconnect(c);
+    }
+    m_kiwiConns.clear();
+    if (auto* kiwi = qobject_cast<KiwiSdrClient*>(m_kiwiTrial.data())) {
+        kiwi->disconnectFromEndpoint();
+        kiwi->deleteLater();
+    }
+    m_kiwiTrial.clear();
+    const QString src = m_kiwiSource;
+    QMetaObject::invokeMethod(m_audio, [a = m_audio, src] {
+        a->setKiwiSdrAudioSourceEnabled(src, false);
+        a->setKiwiSdrAudioTransmitMuted(false);
+    }, Qt::QueuedConnection);
+    if (m_kiwiSlice) {
+        // The Flex audio back as it was before (upstream: the mute it had).
+        m_kiwiSlice->setExternalReceiveAudioReplacementMute(false, false);
+    }
+    qCInfo(lcMobile).noquote() << "kiwi:" << m_kiwiActive << "off after" << m_kiwiTrialFrames << "audio frames";
+    m_kiwiActive.clear();
+    m_kiwiSource.clear();
+    m_kiwiSlice.clear();
+    m_kiwiSliceId = -1;
+    m_kiwiWfMs = 0;
+    m_kiwiStatus.clear();
+    m_kiwiStopping = false;
+    emit kiwiChanged();
+}
+
+void MobileEngine::pushKiwiAudio()
+{
+    if (m_kiwiSource.isEmpty() || !m_kiwiSlice) {
+        return;
+    }
+    const float gain = m_kiwiSlice->audioGain();
+    const bool muted = m_kiwiSlice->audioMute();
+    const int pan = m_kiwiSlice->audioPan();
+    QMetaObject::invokeMethod(m_audio, [a = m_audio, src = m_kiwiSource, gain, muted, pan] {
+        a->setKiwiSdrAudioSourceEnabled(src, true);
+        a->setKiwiSdrAudioSourceGain(src, gain);
+        a->setKiwiSdrAudioSourceMuted(src, muted);
+        a->setKiwiSdrAudioSourcePan(src, pan);
+    }, Qt::QueuedConnection);
+}
+
+void MobileEngine::syncKiwiTracking()
+{
+    auto* kiwi = qobject_cast<KiwiSdrClient*>(m_kiwiTrial.data());
+    if (!kiwi || !m_kiwiSlice) {
+        return;
+    }
+    SliceModel* s = m_kiwiSlice;
+    kiwi->setTrackedSlice(s->sliceId(), s->frequency(), s->mode(), s->filterLow(), s->filterHigh(), s->panId(),
+                          BandSettings::bandForFrequency(s->frequency()), cwPitch());
+    if (m_pan && m_pan->panId() == s->panId()) {
+        kiwi->setWaterfallView(s->panId(), m_pan->centerMhz(), m_pan->bandwidthMhz());
+    }
+}
+
+// Silent while the radio transmits or tunes (half duplex), as upstream's
+// kiwiSdrTransmitMuteRequired.
+void MobileEngine::syncKiwiTransmitMute()
+{
+    RadioModel& rm = m_session.radioModel();
+    const bool tx = !rm.fullDuplexEnabled()
+        && (rm.transmitModel().isTransmitting() || rm.transmitModel().isTuning() || rm.isRadioTransmitting());
+    if (tx == m_kiwiTxMuted) {
+        return;
+    }
+    m_kiwiTxMuted = tx;
+    QMetaObject::invokeMethod(m_audio, [a = m_audio, tx] { a->setKiwiSdrAudioTransmitMuted(tx); }, Qt::QueuedConnection);
+}
+
+bool MobileEngine::contestReport() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileContestReport"), QStringLiteral("True")).toString()
+           == QLatin1String("True");
+}
+
+void MobileEngine::setContestReport(bool on)
+{
+    if (on == contestReport()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileContestReport"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    emit contestChanged();
+}
+
+// Roadmap 334 A: Cabrillo 3.0 (wwrof.org/cabrillo): the header from the
+// station and the contest settings, a QSO: line per contact. HF frequencies
+// in kHz, 50 MHz and up by band; CW / PH / FM / RY / DG; sent and received
+// as RST (when the exchange holds one) and the exchange.
+QString MobileEngine::cabrilloText(const QList<QVariantMap>& all) const
+{
+    const QVariantMap d = qsoDefaults();
+    const QString contest = contestName();
+    // Only this contest's QSOs when the log names contests; else all.
+    QList<QVariantMap> records;
+    for (const QVariantMap& r : all) {
+        if (contest.isEmpty() || r.value(QStringLiteral("CONTEST_ID")).toString().compare(contest, Qt::CaseInsensitive) == 0) {
+            records.append(r);
+        }
+    }
+    if (records.isEmpty()) {
+        records = all;
+    }
+    const auto cabMode = [](const QVariantMap& r) {
+        const QString m = r.value(QStringLiteral("MODE")).toString().toUpper();
+        if (m == QLatin1String("CW")) return QStringLiteral("CW");
+        if (m == QLatin1String("SSB") || m == QLatin1String("AM")) return QStringLiteral("PH");
+        if (m == QLatin1String("FM")) return QStringLiteral("FM");
+        if (m == QLatin1String("RTTY")) return QStringLiteral("RY");
+        return QStringLiteral("DG");
+    };
+    const auto cabFreq = [](const QVariantMap& r) {
+        const double mhz = r.value(QStringLiteral("FREQ")).toDouble();
+        if (mhz > 0.0 && mhz < 30.0) return QString::number(qRound(mhz * 1000.0));
+        static const QHash<QString, QString> bands{{QStringLiteral("6m"), QStringLiteral("50")}, {QStringLiteral("4m"), QStringLiteral("70")},
+            {QStringLiteral("2m"), QStringLiteral("144")}, {QStringLiteral("1.25m"), QStringLiteral("222")},
+            {QStringLiteral("70cm"), QStringLiteral("432")}, {QStringLiteral("33cm"), QStringLiteral("902")},
+            {QStringLiteral("23cm"), QStringLiteral("1.2G")}, {QStringLiteral("13cm"), QStringLiteral("2.3G")}};
+        return bands.value(r.value(QStringLiteral("BAND")).toString().toLower(), QString::number(qRound(mhz * 1000.0)));
+    };
+    QSet<QString> modes;
+    int maxPower = 0;
+    for (const QVariantMap& r : std::as_const(records)) {
+        modes.insert(cabMode(r));
+        maxPower = std::max(maxPower, r.value(QStringLiteral("TX_PWR")).toInt());
+    }
+    const QString myCall = d.value(QStringLiteral("myCall")).toString().toUpper();
+    const bool report = contestReport();
+    QStringList out;
+    out << QStringLiteral("START-OF-LOG: 3.0")
+        << QStringLiteral("CREATED-BY: OksaSDR %1").arg(appVersion())
+        << QStringLiteral("CALLSIGN: %1").arg(myCall)
+        << QStringLiteral("CONTEST: %1").arg(contest)
+        << QStringLiteral("CATEGORY-OPERATOR: SINGLE-OP")
+        << QStringLiteral("CATEGORY-BAND: ALL")
+        << QStringLiteral("CATEGORY-MODE: %1").arg(modes.size() == 1 ? (*modes.cbegin() == QLatin1String("PH") ? QStringLiteral("SSB")
+                                                                       : *modes.cbegin() == QLatin1String("RY") ? QStringLiteral("RTTY")
+                                                                       : *modes.cbegin() == QLatin1String("DG") ? QStringLiteral("DIGI")
+                                                                       : *modes.cbegin())
+                                                                    : QStringLiteral("MIXED"))
+        << QStringLiteral("CATEGORY-POWER: %1").arg(maxPower <= 0 ? QStringLiteral("HIGH") : maxPower <= 5 ? QStringLiteral("QRP")
+                                                     : maxPower <= 100 ? QStringLiteral("LOW") : QStringLiteral("HIGH"))
+        << QStringLiteral("CATEGORY-TRANSMITTER: ONE");
+    if (const QString grid = d.value(QStringLiteral("myGrid")).toString(); !grid.isEmpty()) {
+        out << QStringLiteral("GRID-LOCATOR: %1").arg(grid);
+    }
+    for (const QVariantMap& r : std::as_const(records)) {
+        const QString date = r.value(QStringLiteral("QSO_DATE")).toString();
+        const QString when = date.size() == 8 ? date.left(4) + QLatin1Char('-') + date.mid(4, 2) + QLatin1Char('-') + date.mid(6, 2) : date;
+        const QString mine = r.value(QStringLiteral("STATION_CALLSIGN")).toString().isEmpty()
+                                 ? myCall : r.value(QStringLiteral("STATION_CALLSIGN")).toString().toUpper();
+        QStringList q{QStringLiteral("QSO:"), cabFreq(r).rightJustified(5), cabMode(r), when,
+                      r.value(QStringLiteral("TIME_ON")).toString().left(4), mine.leftJustified(13)};
+        if (report) q << r.value(QStringLiteral("RST_SENT")).toString().leftJustified(3);
+        q << r.value(QStringLiteral("STX_STRING")).toString().leftJustified(6)
+          << r.value(QStringLiteral("CALL")).toString().toUpper().leftJustified(13);
+        if (report) q << r.value(QStringLiteral("RST_RCVD")).toString().leftJustified(3);
+        // No transmitter id: single-op (it is for multi-transmitter logs).
+        q << r.value(QStringLiteral("SRX_STRING")).toString();
+        out << q.join(QLatin1Char(' '));
+    }
+    out << QStringLiteral("END-OF-LOG:");
+    return out.join(QLatin1Char('\n')) + QLatin1Char('\n');
+}
+
+bool MobileEngine::shareCabrillo(const QString& file)
+{
+    QString src = file.isEmpty() ? m_qsoLog->path() : file;
+    if (!file.isEmpty()) {
+        const QFileInfo f(file);
+        if (!f.exists() || QDir(f.absolutePath()).canonicalPath() != QDir(logsDir()).canonicalPath()) {
+            setLastError(tr("That log is no longer there."));
+            return false;
+        }
+    }
+    QFile in(src);
+    if (!in.open(QIODevice::ReadOnly)) {
+        setLastError(tr("No contacts in the log yet."));
+        return false;
+    }
+    // A QSO: line needs the station's own call (Radio Setup's callsign).
+    if (qsoDefaults().value(QStringLiteral("myCall")).toString().isEmpty()) {
+        setLastError(tr("Set the radio's callsign first (Radio Setup)."));
+        return false;
+    }
+    const QList<QVariantMap> records = QsoLog::parseAdif(QString::fromUtf8(in.readAll()));
+    if (records.isEmpty()) {
+        setLastError(tr("No contacts in the log yet."));
+        return false;
+    }
+    const QString dir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("share"));
+    QDir().mkpath(dir);
+    const QString name = (contestName().isEmpty() ? QStringLiteral("contest") : contestName())
+                         + QLatin1Char('-') + qsoDefaults().value(QStringLiteral("myCall")).toString().toUpper()
+                         + QLatin1Char('-') + QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd"));
+    const QString path = QDir(dir).filePath(name + QStringLiteral(".log"));
+    QFile out(path);
+    if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        setLastError(tr("The log could not be prepared for sharing."));
+        return false;
+    }
+    const QString text = cabrilloText(records);
+    out.write(text.toUtf8());
+    out.close();
+    qCInfo(lcMobile).noquote() << "share Cabrillo:" << name << text.count(QStringLiteral("\nQSO:")) << "contacts";
+    return shareFile(tr("%1 (Cabrillo)").arg(name), path, QStringLiteral("text/plain"));
+}
+
 QString MobileEngine::cwSerialText() const
 {
     return cwSerialOn() ? QStringLiteral("%1").arg(cwSerialNext(), 3, 10, QLatin1Char('0')) : QString();
@@ -9228,6 +9906,22 @@ QVariantMap MobileEngine::workedInfo(const QString& call) const
     const QString mode = QsoLog::adifMode(d.value(QStringLiteral("mode")).toString()).first;
     int worked = m_qsoLog->workedCount(call);
     bool dupe = m_qsoLog->isDupe(call, band, mode);
+    // Roadmap 334 A: in contest mode a dupe is a contact in this log (the
+    // contest's own) on the band, and the mode group when the rule says so;
+    // the logbooks read back never make one (they made false dupes).
+    const bool contest = contestOn();
+    if (contest) {
+        const QString cc = call.trimmed().toUpper();
+        const QString grp = QsoLog::modeGroup(mode);
+        const bool perMode = contestDupePerMode();
+        dupe = false;
+        for (const QsoEntry& e : m_qsoLog->entries()) {
+            if (e.call == cc && e.band == band.toLower() && (!perMode || QsoLog::modeGroup(e.mode) == grp)) {
+                dupe = true;
+                break;
+            }
+        }
+    }
     // The logbooks' QSOs read back (Wavelog, QRZ.com, the shared file),
     // each contact once: one this app sent there, or two of them hold, is
     // the same call, band and mode within 15 minutes.
@@ -9251,7 +9945,7 @@ QVariantMap MobileEngine::workedInfo(const QString& call) const
                 }
                 counted.append(k);
                 ++worked;
-                if (!past && k.band == band.toLower() && QsoLog::modeGroup(k.mode) == group) {
+                if (!past && !contest && k.band == band.toLower() && QsoLog::modeGroup(k.mode) == group) {
                     dupe = true;
                 }
             }
@@ -9303,10 +9997,38 @@ bool MobileEngine::logQso(const QVariantMap& fields)
                   {QStringLiteral("MY_SIG_INFO"), fields.value(QStringLiteral("mySigInfo")).toString().toUpper()},
                   {QStringLiteral("STATION_CALLSIGN"), d.value(QStringLiteral("myCall"))},
                   {QStringLiteral("MY_GRIDSQUARE"), d.value(QStringLiteral("myGrid"))}};
+    // Roadmap 334 A: in contest mode every mode logs the contest and the
+    // exchanges (ADIF CONTEST_ID, STX / STX_STRING, SRX / SRX_STRING; N1MM+
+    // takes the strings over UDP); {NR} counts up with each logged QSO. A
+    // contest without a report (CWT, Field Day) logs none.
+    if (contestOn()) {
+        QString sent = fields.value(QStringLiteral("exchSent")).toString().simplified().toUpper();
+        if (sent.isEmpty()) {
+            sent = contestExchangeText();
+        }
+        const QString rcvd = fields.value(QStringLiteral("exchRcvd")).toString().simplified().toUpper();
+        r.insert(QStringLiteral("CONTEST_ID"), contestName());
+        r.insert(QStringLiteral("STX_STRING"), sent);
+        r.insert(QStringLiteral("SRX_STRING"), rcvd);
+        bool ok = false;
+        if (const int n = sent.toInt(&ok); ok) {
+            r.insert(QStringLiteral("STX"), n);
+        }
+        if (const int n = rcvd.toInt(&ok); ok) {
+            r.insert(QStringLiteral("SRX"), n);
+        }
+        if (!contestReport()) {
+            r.remove(QStringLiteral("RST_SENT"));
+            r.remove(QStringLiteral("RST_RCVD"));
+        }
+        qCInfo(lcMobile).noquote() << "contest QSO" << call << "sent" << sent << "rcvd" << rcvd;
+        if (contestExchange().contains(QLatin1String("{NR}"))) {
+            setCwSerialNext(cwSerialNext() + 1);
+        }
+    } else if (cwSerialOn() && (mode.first == QLatin1String("CW") || mode.first == QLatin1String("RTTY")
+                         || mode.first == QLatin1String("PSK"))) {
     // Roadmap 8: a CW, RTTY or PSK QSO with serial numbers on keeps the
     // number sent, and {NR} goes on to the next one.
-    if (cwSerialOn() && (mode.first == QLatin1String("CW") || mode.first == QLatin1String("RTTY")
-                         || mode.first == QLatin1String("PSK"))) {
         r.insert(QStringLiteral("STX"), cwSerialNext());
         r.insert(QStringLiteral("STX_STRING"), cwSerialText());
         qCInfo(lcMobile) << "CW serial number" << cwSerialText() << "logged with" << call;

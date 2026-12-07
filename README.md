@@ -10,6 +10,8 @@
 
 **Get it:** [iPhone, iPad, Mac: join the TestFlight group](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md) · [Android: the APK](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [Linux: the AppImage](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [User manual](docs/mobile/MANUAL.md) · [OksaSDR Users on Facebook](https://www.facebook.com/groups/1468327561855382)
 
+**Video tour:** [OksaSDR: one app for the whole FlexRadio station](https://youtu.be/RqsEaMzjZ30), 26 minutes from installing the app to the last menu, with English subtitles.
+
 OksaSDR runs the AetherSDR engine (`libaethercore`) on the device itself and
 talks to the radio directly: at home on the same network, or from anywhere
 over SmartLink or your own VPN. A phone in the hand, a tablet on the desk or
@@ -19,6 +21,7 @@ a laptop is the complete station.
 
 A FlexRadio station on a desktop usually means several programs working
 together: the radio's own program, WSJT-X for FT8, fldigi for RTTY and PSK,
+MMSSTV for SSTV pictures,
 a logging program, a cluster client, the amplifier's and the tuner's own
 apps, and virtual audio and serial cables between them. Each one is one more
 thing to set up and one more thing that can break. OksaSDR does all of it in
@@ -27,12 +30,13 @@ only way to have it all.
 
 | What you do | In OksaSDR | Instead of |
 |---|---|---|
-| **Run the radio** | Slices and panadapters, the waterfall or the 3D view, filters, DSP, profiles, memories, multiFLEX, SmartSDR's Radio Setup pages, SmartLink | SmartSDR or another client on a PC |
+| **Run the radio** | Slices and panadapters, the waterfall or the 3D view, filters, DSP, profiles, memories, multiFLEX, SmartSDR's Radio Setup pages, SmartLink, a KiwiSDR receiver as a slice's receive antenna, a sleep timer | SmartSDR or another client on a PC |
 | **FT8 and FT4** | Decoding on several slices at once, Answer CQ, Keep CQ, Hound for DXpeditions, new-DXCC colours, PSK Reporter | WSJT-X and DAX |
 | **RTTY, PSK31 / PSK63** | Decoding, macros, a tap on a signal tunes it in | fldigi |
+| **SSTV pictures** | Every usual mode received and kept, your pictures or a camera photo sent from F1–F8 with your call on them | MMSSTV |
 | **CW** | Keyer for paddles or a straight key, memories, a decoder | a keyer program |
 | **Digital voice** | RADE with FreeDV Reporter | the FreeDV program |
-| **Log** | Its own log with QRZ.com lookups, the QRZ Logbook, Wavelog / Cloudlog, LoTW confirmations and the confirmed DXCC count, ADIF, a shared ADIF file for a desktop logger, entry by voice | a logging program |
+| **Log** | Its own log with QRZ.com lookups, contest mode for every mode with the exchange, dupes and a Cabrillo file, the QRZ Logbook, Wavelog / Cloudlog, LoTW confirmations and the confirmed DXCC count, ADIF, a shared ADIF file for a desktop logger, entry by voice | a logging program |
 | **Find stations** | DX cluster, POTA and WWFF, the Reverse Beacon Network and PSK Reporter, alerts for the calls and DXCC you need; a tap on a spot tunes and answers | a cluster client, the POTA site |
 | **Amplifier and tuner** | Elecraft KPA1500, KPA500 / KAT500, RF-KIT RF2K-S, 4O3A Power Genius XL and Tuner Genius XL: readings on the meters, control and tune | each device's own app |
 | **Voice** | The device's microphone or a Bluetooth or USB-C headset, a voice keyer, eSSB processing | |
@@ -40,8 +44,8 @@ only way to have it all.
 | **Special stations** | QO-100 and transverters: TX kept on its slice, a slice that follows another | |
 
 The [user manual](docs/mobile/MANUAL.md) has every function with pictures and
-how to operate each mode: SSB, CW, AM, FM, FT8 / FT4, RTTY, PSK31 / PSK63 and
-RADE.
+how to operate each mode: SSB, CW, AM, FM, FT8 / FT4, RTTY, PSK31 / PSK63,
+SSTV and RADE.
 
 > OksaSDR is maintained by Niko Oksa, OH6OKSA, and was called *AetherSDR
 > Mobile* until build 74. It is **not** an official AetherSDR app: the
@@ -63,7 +67,7 @@ RADE.
 [tester guide](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md#android) for installing it.
 
 **[User manual](docs/mobile/MANUAL.md)** — every function, with screenshots,
-and how to operate each mode: SSB, CW, AM, FM, FT8 / FT4, RTTY, PSK31 / PSK63 and RADE
+and how to operate each mode: SSB, CW, AM, FM, FT8 / FT4, RTTY, PSK31 / PSK63, SSTV and RADE
 (also the app's *Manual* button).
 
 **[OksaSDR Users on Facebook](https://www.facebook.com/groups/1468327561855382)** — questions, problem reports,
@@ -72,10 +76,11 @@ callsign when you join).
 
 ## Support
 
-<h1 align="center"><a href="https://www.paypal.me/NikoOksa">🍻 Buy me a beer 🍻</a></h1>
+<h1 align="center"><a href="https://buymeacoffee.com/oh6oksa">☕ Buy me a coffee</a> · <a href="https://www.paypal.me/NikoOksa">🍻 Buy me a beer</a></h1>
 
 OksaSDR is free. If it is useful to you and you would like to buy
-me a beer, you can do it through the link above. The desktop project that
+me a coffee or a beer, you can do it through the links above: by card,
+Apple Pay or Google Pay on Buy Me a Coffee, or through PayPal. The desktop project that
 makes all of this possible takes support through
 [Open Collective](https://opencollective.com/aethersdr).
 
@@ -145,6 +150,11 @@ radio interface, with no computer running alongside.
   there (a green band marks it), AFC follows it, and the same macros, text
   field and Log (ADIF PSK31 / PSK63 on the signal's frequency) work; text
   goes out on the frequency received. A PSK spot tunes to the signal.
+- **SSTV pictures, received and sent**, on the same **Digi** tab (Mode
+  SSTV): Martin, Scottie, Robot, PD, Wraase SC-2 and Pasokon pictures are
+  taken by themselves (by the VIS code, or by their lines when the start
+  was missed) and kept on the device; **F1–F8** send your own pictures or
+  a camera photo with your call on them, the power held at Digital max.
 - **Big buttons** (View › Big buttons, or ⋯ on a phone): a few large
   controls over the main screen for the car (mounted, used as the law
   allows), gloves or a glance: the frequency and S meter large, − and +
@@ -384,7 +394,10 @@ radio interface, with no computer running alongside.
   or deleted** with a tap, **All contacts…** for the whole log with a call
   search, **Send again** of a contact to the logging program, contest
   **serial numbers** (`{NR}` in the CW memories and RTTY / PSK macros,
-  logged as STX), the run's count and rate per hour, the cursor
+  logged as STX), **contest mode** for every mode (Setup › Logging ›
+  Contest: the exchange sent and received, dupes in the contest's own log,
+  ADIF CONTEST_ID / STX / SRX and a Cabrillo file), the run's count and
+  rate per hour, the cursor
   back in the call field after Log if you choose, and
   the log as an ADIF file in Files (iPhone, iPad) or Documents (Android,
   computer): share it to your logbook or LoTW, or import contacts from
@@ -498,7 +511,7 @@ Test your first transmissions at low power or into a dummy load.
 | State | What |
 |---|---|
 | ✅ In daily use by testers | Receive and voice transmit, also with Bluetooth headsets and in the background; the home network, SmartLink and your own VPN (OpenVPN, WireGuard, Tailscale; also over 5G); FT8 / FT4 with QSOs logged on the air, Answer CQ and several slices decoding at once; CW with memories and paddles; the log with QRZ.com, Wavelog / Cloudlog and LoTW; spots, POTA and alerts; the Macros panel and the voice keyer; Big buttons; the iPad app on a Mac; several devices on one radio (multiFLEX) |
-| ✅ Used on the air | RTTY (sent at 10 W and decoded by RBN skimmers across Europe), PSK31 (a QSO at 25 W), RADE (on qso.freedv.org), a QO-100 station, a wired USB-C headset on Android |
+| ✅ Used on the air | RTTY (sent at 10 W and decoded by RBN skimmers across Europe), PSK31 (a QSO at 25 W), SSTV (Martin M2 pictures received from France, Robot 36 sent at 10 W), RADE (on qso.freedv.org), a QO-100 station, a wired USB-C headset on Android |
 | ✅ Confirmed by owners on their own devices | Elecraft KPA1500 (readings, Tune), Elecraft KPA500 and KAT500, RF-KIT RF2K-S (readings), 4O3A Power Genius XL and Tuner Genius XL, a CTR2 MIDI controller, VoiceOver on a Mac (a screen-reader user's own improvements are in the app) |
 | ✅ Checked on the developer's FLEX-6600M and devices | SmartSDR's Radio Setup pages written and read back; amplifier keying and the TX band settings; the transmit lock; PTT keys and held F-keys; eSSB processing measured with a test tone; CW keying on time at 30 WPM; own layouts; the light theme; App setups; LAN discovery on iOS and Android |
 | 🧪 Built in, waiting for an owner's report | RF2K-S control (Operate / Standby, antenna) on a real amplifier; APD on a FLEX-8000 or Aurora; USB cables other than CAT; a self-spot to pota.app and a spot to a public DX cluster sent for real |

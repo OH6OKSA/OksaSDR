@@ -85,7 +85,7 @@
     <key>NSLocalNetworkUsageDescription</key>
     <string>OksaSDR connects to your radio on the local network.</string>
     <key>NSCameraUsageDescription</key>
-    <string>OksaSDR does not use the camera. The audio library it includes contains camera functions, so iOS requires this notice.</string>
+    <string>OksaSDR uses the camera only when you take a picture for an SSTV Send slot (Digi tab › SSTV). The picture stays on this device until you send it over the radio.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>OksaSDR sends your microphone's audio to your radio while the app is connected and in front, so that the level can be set; the radio transmits it only when you press PTT.</string>
     <key>NSSpeechRecognitionUsageDescription</key>

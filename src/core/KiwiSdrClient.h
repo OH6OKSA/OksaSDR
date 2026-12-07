@@ -93,6 +93,10 @@ public:
         return m_waterfallAvailabilityDetail;
     }
     static QString normalizeEndpoint(const QString& endpoint);
+    // The name the client gives Kiwi servers (User-Agent); AetherSDR unless
+    // the application sets its own (OksaSDR).
+    static void setClientName(const QString& name);
+    static QString clientName();
     static bool diagnosticSoundCompressionRequested();
     static bool diagnosticWaterfallCompressionRequested();
     static bool stateHasReceiveAudio(State state);

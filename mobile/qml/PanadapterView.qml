@@ -380,13 +380,16 @@ Rectangle {
         }
         return ""
     }
+    // By the slice's id: a tuning step moves the markers instead of making
+    // them again.
     Repeater {
-        model: Engine.slices
+        model: Engine.sliceIds
         delegate: Item {
             required property var modelData
-            visible: !modelData.active && modelData.panId === panArea.activePanId && Engine.panBandwidthMhz > 0
+            readonly property var sl: Engine.slices.find(s => s.id === modelData) || ({})
+            visible: !sl.active && sl.panId === panArea.activePanId && Engine.panBandwidthMhz > 0
                      && !panArea.hideSlices
-            x: (modelData.frequency - Engine.panCenterMhz) / Engine.panBandwidthMhz * panArea.width
+            x: (sl.frequency - Engine.panCenterMhz) / Engine.panBandwidthMhz * panArea.width
                + panArea.width / 2 - width / 2
             width: 36
             height: panArea.height
@@ -402,14 +405,14 @@ Rectangle {
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 4
-                text: modelData.letter + (modelData.tx ? " TX" : "")
+                text: (sl.letter || "") + (sl.tx ? " TX" : "")
                 color: Theme.dark.text
                 font.pixelSize: 13
                 font.bold: true
                 background: Rectangle { color: Theme.dark.surfaceRaised; radius: 4; opacity: 0.9 }
                 padding: 3
             }
-            TapHandler { onTapped: Engine.selectSlice(modelData.id) }
+            TapHandler { onTapped: Engine.selectSlice(modelData) }
         }
     }
 
@@ -631,7 +634,8 @@ Rectangle {
         // the way to its panel (a tap; with decoding off it was gone, and
         // with it the only way to turn decoding back on); CW once there is
         // text.
-        readonly property bool rtty: Engine.textModeActive
+        // SSTV has no text: the waterfall keeps the room (roadmap 327).
+        readonly property bool rtty: Engine.textModeActive && Engine.textMode !== "SSTV"
         readonly property string stream: rtty ? Engine.rttyStrip : Engine.cwStrip
         readonly property real streamStart: rtty ? Engine.rttyStripStart : Engine.cwStripStart
         onRttyChanged: cwLine.rewrap()

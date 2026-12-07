@@ -21,6 +21,8 @@
 #include <functional>
 #include <optional>
 #include <QSet>
+#include <QImage>
+#include <QMutex>
 #include <QObject>
 #include <QPointF>
 #include <QPointer>
@@ -58,6 +60,7 @@ class FreeDvClient;
 class CwRxModel;
 class RttyDecoder;
 class PskDecoder;
+class SstvDecoder;
 class CwxLocalKeyer;
 class IambicKeyer;
 class DecoderAudioModel;
@@ -404,6 +407,9 @@ class MobileEngine : public QObject {
     // decoding kept for another slice, a voice slice had no PTT (the user,
     // 2026-11-24, the preview of build 213: "ptt hävisi nyt kokonaan").
     Q_PROPERTY(bool digiOwnsTx READ digiOwnsTx NOTIFY digiChanged)
+    // Roadmap 342: the transmit slice is in DIGU or DIGL (where a voice PTT
+    // is refused).
+    Q_PROPERTY(bool txSliceInDigu READ txSliceInDigu NOTIFY txSliceInDiguChanged)
     Q_PROPERTY(QString digiProtocol READ digiProtocol WRITE setDigiProtocol NOTIFY digiChanged)
     Q_PROPERTY(int digiTxHz READ digiTxHz WRITE setDigiTxHz NOTIFY digiChanged)
     // The transmit audio level in dB below full scale (-20 to 0), as WSJT-X's
@@ -580,6 +586,24 @@ class MobileEngine : public QObject {
     // 4O3A Antenna Genius (MobileEngine4o3a.cpp): read at the address set in
     // Radio Setup › Amp, its two radio ports' band and antennas.
     Q_PROPERTY(QVariantMap ag READ ag NOTIFY agChanged)
+    // Roadmap 313: which devices are there, as bools that change only when
+    // one comes, goes or starts / stops operating. A QML read of a device's
+    // map (Engine.pgxl.present) turns the whole map into a JS object and
+    // follows every reading (8 a second from a PGXL), on closed pages too.
+    Q_PROPERTY(bool hasAmp READ hasAmp NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(bool hasKpa READ hasKpa NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(bool hasKpa500 READ hasKpa500 NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(bool hasKat500 READ hasKat500 NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(bool hasPgxl READ hasPgxl NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(bool hasTgxl READ hasTgxl NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(bool hasAg READ hasAg NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(bool agAddressSet READ agAddressSet NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(bool ampOperating READ ampOperating NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(QString pgxlAlert READ pgxlAlert NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(QString tgxlAlert READ tgxlAlert NOTIFY deviceFlagsChanged)
+    // The amplifiers' and the KAT500's fault and interface error texts
+    // ({amp: {fault, ifaceError}, kpa, kpa500, kat500}) for the spoken notices.
+    Q_PROPERTY(QVariantMap deviceFaults READ deviceFaults NOTIFY deviceFlagsChanged)
     // APD (adaptive pre-distortion) on a radio that offers it (FLEX-8000,
     // Aurora; the radio's "apd configurable=1"): configurable, enabled,
     // equalizerActive, samplers [{ant, selected, available}] for ANT1, ANT2,
@@ -670,9 +694,21 @@ class MobileEngine : public QObject {
     Q_PROPERTY(int squelchLevel READ squelchLevel WRITE setSquelchLevel NOTIFY squelchChanged)
     Q_PROPERTY(QString rxAntenna READ rxAntenna WRITE setRxAntenna NOTIFY antennaChanged)
     Q_PROPERTY(QStringList rxAntennas READ rxAntennas NOTIFY antennaChanged)
+    // Roadmap 50 (model C): the saved KiwiSDR receivers ({name, address}),
+    // offered as KIWI:<name> in a slice's RX antenna list.
+    Q_PROPERTY(QVariantList kiwiReceivers READ kiwiReceivers NOTIFY kiwiChanged)
+    // The Kiwi playing on a slice now ("" none) and its state in words.
+    Q_PROPERTY(QString kiwiActive READ kiwiActive NOTIFY kiwiChanged)
+    Q_PROPERTY(QString kiwiStatus READ kiwiStatus NOTIFY kiwiChanged)
+    // Roadmap 341 (Ian Gilchrist VK1HF): the sleep timer; minutes left, 0 off.
+    Q_PROPERTY(int sleepLeft READ sleepLeft NOTIFY sleepChanged)
     Q_PROPERTY(QString txAntenna READ txAntenna WRITE setTxAntenna NOTIFY antennaChanged)
     Q_PROPERTY(QStringList txAntennas READ txAntennas NOTIFY antennaChanged)
     Q_PROPERTY(QVariantList slices READ slices NOTIFY slicesChanged)
+    // The slices' ids in slices' order, changed only when a slice comes,
+    // goes or is re-lettered: a Repeater keyed on it keeps its delegates
+    // through tuning (slicesChanged comes with every frequency step).
+    Q_PROPERTY(QVariantList sliceIds READ sliceIds NOTIFY sliceIdsChanged)
     // Every GUI client on the radio (multiFLEX), this app's marked: handle,
     // station, program, ours.
     Q_PROPERTY(QVariantList stations READ stations NOTIFY stationsChanged)
@@ -720,6 +756,19 @@ class MobileEngine : public QObject {
     // set, a tap on a signal), trackedHz (where AFC holds it), carrierMhz
     // (its radio frequency), afc, quality (0-100), locked, via.
     Q_PROPERTY(QString textMode READ textMode NOTIFY rttyDecoderChanged)
+    // Roadmap 327: SSTV, the Digi tab's fourth mode: the picture being
+    // received ({active, running, receiving, modeId, modeName, vis, line,
+    // lines, width, height, offsetHz, mhz, version, lock, lastFile}), the
+    // pictures kept (newest first) and the modes.
+    Q_PROPERTY(QVariantMap sstv READ sstv NOTIFY sstvChanged)
+    Q_PROPERTY(QVariantList sstvGallery READ sstvGallery NOTIFY sstvGalleryChanged)
+    Q_PROPERTY(QVariantList sstvModes READ sstvModes CONSTANT)
+    // The eight Send slots ({name, url, file}), the mode they go in and the
+    // text put on the picture; whether this device has a camera for them.
+    Q_PROPERTY(QVariantList sstvSlots READ sstvSlots NOTIFY sstvChanged)
+    Q_PROPERTY(QString sstvTxMode READ sstvTxMode WRITE setSstvTxMode NOTIFY sstvChanged)
+    Q_PROPERTY(QString sstvTxText READ sstvTxText WRITE setSstvTxText NOTIFY sstvChanged)
+    Q_PROPERTY(bool sstvCamera READ sstvCamera CONSTANT)
     Q_PROPERTY(bool pskActive READ pskActive NOTIFY rttyDecoderChanged)
     Q_PROPERTY(QVariantMap psk READ psk NOTIFY rttyDecoderChanged)
     // RTTY or PSK received now: what the macros and the text field send in.
@@ -809,6 +858,16 @@ class MobileEngine : public QObject {
     // CW memories' {NR} sends, on or off, and the next one; a logged CW QSO
     // keeps it as STX and takes the next.
     Q_PROPERTY(bool cwSerialOn READ cwSerialOn WRITE setCwSerialOn NOTIFY cwSerialChanged)
+    // Roadmap 334 A: contest mode (Setup › Logging › Contest): the contest's
+    // name (Cabrillo CONTEST / ADIF CONTEST_ID), the exchange sent ({NR} the
+    // serial number) and whether a dupe counts per band or per band and mode.
+    Q_PROPERTY(bool contestOn READ contestOn WRITE setContestOn NOTIFY contestChanged)
+    Q_PROPERTY(QString contestName READ contestName WRITE setContestName NOTIFY contestChanged)
+    Q_PROPERTY(QString contestExchange READ contestExchange WRITE setContestExchange NOTIFY contestChanged)
+    Q_PROPERTY(QString contestExchangeText READ contestExchangeText NOTIFY contestChanged)
+    Q_PROPERTY(bool contestDupePerMode READ contestDupePerMode WRITE setContestDupePerMode NOTIFY contestChanged)
+    // Whether the exchange holds a report (59 / 599): No for CWT, Field Day.
+    Q_PROPERTY(bool contestReport READ contestReport WRITE setContestReport NOTIFY contestChanged)
     Q_PROPERTY(int cwSerialNext READ cwSerialNext WRITE setCwSerialNext NOTIFY cwSerialChanged)
     Q_PROPERTY(QString cwSerialText READ cwSerialText NOTIFY cwSerialChanged)
     // Display levels (remembered, client-side like the desktop's SW auto
@@ -1184,6 +1243,18 @@ public:
     Q_INVOKABLE void removeUsbCable(const QString& sn);
     QVariantMap pgxl() const;
     QVariantMap tgxl() const;
+    bool hasAmp() const { return m_devFlags.amp; }
+    bool hasKpa() const { return m_devFlags.kpa; }
+    bool hasKpa500() const { return m_devFlags.kpa500; }
+    bool hasKat500() const { return m_devFlags.kat500; }
+    bool hasPgxl() const { return m_devFlags.pgxl; }
+    bool hasTgxl() const { return m_devFlags.tgxl; }
+    bool hasAg() const { return m_devFlags.ag; }
+    bool agAddressSet() const { return m_devFlags.agAddress; }
+    bool ampOperating() const { return m_devFlags.operating; }
+    QString pgxlAlert() const { return m_devFlags.pgxlAlert; }
+    QString tgxlAlert() const { return m_devFlags.tgxlAlert; }
+    QVariantMap deviceFaults() const { return m_devFlags.faults; }
     QVariantMap ag() const;
     // The antenna for an AG radio port (1 = A, 2 = B): RX, and TX where the
     // antenna may transmit on the port's band. Control on, not while that
@@ -1422,11 +1493,27 @@ public:
     QString rxAntenna() const;
     void setRxAntenna(const QString& antenna);
     QStringList rxAntennas() const;
+    QVariantList kiwiReceivers() const;
+    Q_INVOKABLE bool addKiwiReceiver(const QString& name, const QString& address);
+    Q_INVOKABLE void removeKiwiReceiver(int index);
+    // Opens the public receiver list in the browser (no list in the app:
+    // roadmap 50, the user's option 1).
+    Q_INVOKABLE void findKiwiReceivers();
+    QString kiwiActive() const { return m_kiwiActive; }
+    QString kiwiStatus() const { return m_kiwiStatus; }
+    int sleepLeft() const;
+    // 0 stops it; else disconnects after that many minutes.
+    Q_INVOKABLE void setSleepTimer(int minutes);
+    // The same in ms (the render tool's "sleeptimer MS" test).
+    void setSleepTimerMs(qint64 ms);
+    void startKiwi(const QString& name);
+    void stopKiwi();
     QString txAntenna() const;
     void setTxAntenna(const QString& antenna);
     QStringList txAntennas() const;
     // All slices: {id, letter, frequency, mode, active, tx, panId}.
     QVariantList slices() const;
+    QVariantList sliceIds() const { return m_sliceIds; }
     int activeSliceId() const;
     bool canAddSlice() const;
     bool canAddPanadapter() const;
@@ -1562,7 +1649,42 @@ public:
     void testRttyFeed(const QString& text);
     QString textMode() const;
     bool pskActive() const;
-    bool textModeActive() const { return rttyActive() || pskActive(); }
+    bool textModeActive() const { return rttyActive() || pskActive() || sstvActive(); }
+    bool sstvActive() const;
+    QVariantMap sstv() const;
+    QVariantList sstvGallery() const { return m_sstvGallery; }
+    QVariantList sstvModes() const;
+    // "" Auto, else only that mode is taken.
+    Q_INVOKABLE void setSstvLock(const QString& id);
+    // The picture being received ends now (kept as far as it came).
+    Q_INVOKABLE void sstvStop();
+    Q_INVOKABLE bool deleteSstvPicture(const QString& file);
+    Q_INVOKABLE void shareSstvPicture(const QString& file);
+    QImage sstvLiveImage() const;
+    void testSstvFeed(const QString& modeId);
+    // Sends the picture in FILE in that mode, TEXT ({CALL} ...) put on it,
+    // from the TX slice as the text modes send; false and lastError when it
+    // cannot. The radio's power under Digital max while it goes, in any mode.
+    Q_INVOKABLE bool sstvSend(const QString& file, const QString& modeId, const QString& text);
+    Q_INVOKABLE void sstvTxStop();
+    QVariantList sstvSlots() const;
+    QString sstvTxMode() const;
+    void setSstvTxMode(const QString& id);
+    QString sstvTxText() const;
+    void setSstvTxText(const QString& text);
+    bool sstvCamera() const;
+    // A slot's picture: from a file or content URL (the file dialog's, or
+    // Android's picker), copied in; or chosen in the device's own photo
+    // picker or camera (false: not here, the caller opens its file dialog).
+    Q_INVOKABLE bool setSstvSlotPicture(int slot, const QUrl& url);
+    Q_INVOKABLE bool pickSstvSlotPicture(int slot, bool camera);
+    Q_INVOKABLE void setSstvSlotName(int slot, const QString& name);
+    Q_INVOKABLE void clearSstvSlot(int slot);
+    // Sends the slot's picture in the Send mode with the text.
+    Q_INVOKABLE bool sendSstvSlot(int slot);
+    // The text a sent picture would carry, as the caption over the field
+    // shows it: {"text": expanded} or {"error": why it cannot be}.
+    Q_INVOKABLE QVariantMap sstvTextPreview(const QString& text) const;
     QVariantMap psk() const;
     // The Digi tab's mode row: RTTY (then Receive in picks the way), or
     // PSK31 / PSK63, which put the slice in DIGU and FT8 / FT4 off.
@@ -1634,6 +1756,7 @@ public:
 
     bool digiRunning() const;
     bool digiOwnsTx() const;
+    bool txSliceInDigu() const { return m_txSliceInDigu; }
     void setDigiRunning(bool on);
     // The active slice's FT8 / FT4 (the FTx tab's buttons and bands); each
     // slice has its own (roadmap 96), the TX by the TX slice's.
@@ -2140,6 +2263,27 @@ public:
     Q_INVOKABLE void setCwMemory(int index, const QString& text);
     Q_INVOKABLE void sendCwMemory(int index);
     bool cwSerialOn() const;
+    bool contestOn() const;
+    void setContestOn(bool on);
+    QString contestName() const;
+    void setContestName(const QString& name);
+    QString contestExchange() const;
+    void setContestExchange(const QString& exchange);
+    QString contestExchangeText() const;
+    bool contestDupePerMode() const;
+    void setContestDupePerMode(bool perMode);
+    bool contestReport() const;
+    void setContestReport(bool on);
+    // The contest log in Cabrillo 3.0, shared: the log in use (empty file)
+    // or a filed one (roadmap 334 A).
+    Q_INVOKABLE bool shareCabrillo(const QString& file = QString());
+    // Roadmap 50, the one-day trial of model C: upstream's KiwiSDR client
+    // on the active slice's frequency, mode and filter, its audio into the
+    // audio engine as an external Kiwi source. Empty: off. Test path only
+    // (the render tool's "kiwi" verb), no UI.
+    Q_INVOKABLE void kiwiTrial(const QString& endpoint);
+    // The Cabrillo text of ADIF records (also for the test plan).
+    QString cabrilloText(const QList<QVariantMap>& records) const;
     void setCwSerialOn(bool on);
     int cwSerialNext() const;
     void setCwSerialNext(int next);
@@ -2700,6 +2844,7 @@ signals:
     void squelchChanged();
     void antennaChanged();
     void slicesChanged();
+    void sliceIdsChanged();
     void stationsChanged();
     void stationConflictChanged();
     void phoneChanged();
@@ -2714,6 +2859,8 @@ signals:
     void cwKeyDownChanged();
     void cwDecoderChanged();
     void rttyDecoderChanged();
+    void sstvChanged();
+    void sstvGalleryChanged();
     void textMacrosChanged();
     void textTxChanged();
     void displayLevelsChanged();
@@ -2756,6 +2903,8 @@ signals:
     void pgxlChanged();
     void tgxlChanged();
     void agChanged();
+    void txSliceInDiguChanged();
+    void deviceFlagsChanged();
     void apdChanged();
     void tnfsChanged();
     void tnfCreateRequested(double freqMhz);
@@ -2787,6 +2936,9 @@ signals:
     void eqChanged();
     void cwMemoriesChanged();
     void cwSerialChanged();
+    void kiwiChanged();
+    void sleepChanged();
+    void contestChanged();
     void cwCallsChanged();
     void textCallsChanged();
     void tuneBlocked();
@@ -3437,12 +3589,40 @@ private:
     // SmartSDR and WSJT-X). Moving the TX badge moves FT8; the active slice
     // does not matter, so several slices neither mix their audio nor move
     // the TX.
+    QVariantList m_sliceIds;
+    struct DeviceFlags {
+        bool amp{false}, kpa{false}, kpa500{false}, kat500{false}, pgxl{false}, tgxl{false}, ag{false}, agAddress{false}, operating{false};
+        QString pgxlAlert, tgxlAlert;
+        QVariantMap faults;
+        bool operator==(const DeviceFlags&) const = default;
+    };
+    DeviceFlags m_devFlags;
+    bool m_txSliceInDigu{false};
+    void updateDeviceFlags();
+    QPointer<QObject> m_kiwiTrial;
+    QString m_kiwiActive;
+    QString m_kiwiStatus;
+    int m_kiwiSliceId{-1};
+    QPointer<SliceModel> m_kiwiSlice;
+    QString m_kiwiSource;
+    QList<QMetaObject::Connection> m_kiwiConns;
+    qint64 m_kiwiWfMs{0};
+    bool m_kiwiTxMuted{false};
+    bool m_kiwiStopping{false};
+    void setKiwiStatus(const QString& status);
+    void pushKiwiAudio();
+    void syncKiwiTransmitMute();
+    void syncKiwiTracking();
+    QTimer* m_sleepTimer{nullptr};
+    qint64 m_sleepEndMs{0};
+    int m_kiwiTrialFrames{0};
     QPointer<SliceModel> m_digiSlice;
     QList<QMetaObject::Connection> m_digiSliceConnections;
     bool m_digiAssignedDax{false};
     SliceModel* digiSlice() const { return m_digiSlice ? m_digiSlice.data() : m_slice.data(); }
     void bindDigiSlice(SliceModel* slice);
     void updateDigiSlice();
+    void endDigiOffDigitalMode();
     // Slot timing and the transmit audio (fed no receive audio itself).
     std::unique_ptr<Ft8Engine> m_ft8;
     // One decoder per DIGU / DIGL slice (and the TX slice), each on that
@@ -3979,6 +4159,22 @@ private:
     // alike; each decoder runs only in its own mode).
     std::unique_ptr<DecoderAudioModel> m_rttyAudio;
     std::unique_ptr<PskDecoder> m_pskDecoder;
+    std::unique_ptr<SstvDecoder> m_sstvDecoder;
+    QVariantMap m_sstvState;
+    QVariantList m_sstvGallery;
+    QImage m_sstvLive;
+    mutable QMutex m_sstvImageMutex;
+    int m_sstvLiveVersion{0};
+    bool m_sstvTransmitting{false};
+    bool m_sstvProcRestore{false};
+    int m_sstvTxSeq{0};
+    int m_sstvPickSlot{-1};
+    void startSstvTx(const QByteArray& audio, const QImage& picture, const QString& modeId, double seconds);
+    void onSstvTxFinished();
+    void setupSstv();
+    void updateSstvDecoder(bool run);
+    void loadSstvGallery();
+    QString sstvDir() const;
     double m_pskTrackedHz{0.0};
     int m_pskQuality{0};
     bool m_pskLocked{false};

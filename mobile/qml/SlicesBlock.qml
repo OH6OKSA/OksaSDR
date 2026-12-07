@@ -51,11 +51,12 @@ Item {
             y: sb.plan.scroll ? Math.max(0, (flick.height - height) / 2) : 0
             columns: sb.plan.cols
             spacing: sb.gap
+            // By id, as SliceBar: a tuning step updates the chips in place.
             Repeater {
-                model: sb.slices
+                model: Engine.sliceIds
                 delegate: SliceChip {
                     required property var modelData
-                    slice: modelData
+                    slice: Engine.slices.find(s => s.id === modelData) || ({})
                     width: sb.plan.cellW
                     height: sb.plan.cellH
                 }

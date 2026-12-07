@@ -4,11 +4,13 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.graphics.drawable.ColorDrawable;
 import android.hardware.input.InputManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.util.Log;
@@ -16,6 +18,9 @@ import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityManager;
 
+import androidx.core.content.FileProvider;
+
+import java.io.File;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -128,7 +133,8 @@ public class OksaActivity extends QtActivity {
         activity.runOnUiThread(() -> {
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("*/*");
+            // Purpose 5 is an SSTV slot's picture (MobileEnginePicker.cpp's kPurposes).
+            intent.setType(purpose == 5 ? "image/*" : "*/*");
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                             | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
             pickPurpose = purpose;
@@ -140,6 +146,52 @@ public class OksaActivity extends QtActivity {
             }
         });
         return true;
+    }
+
+    // Roadmap 327: a picture from the phone's own camera app for an SSTV
+    // Send slot. The camera app writes it to a file of the app's own, handed
+    // over through the FileProvider Qt declares (files-path); C++ has asked
+    // for the CAMERA permission first. The file's path, or "" when the
+    // picture was not taken, goes back to C++ (PhotoPicker.cpp).
+    private static final int TAKE_PHOTO = 0x12A;
+    private static volatile File photoFile;
+    private static native void photoTaken(String path);
+
+    public static boolean hasCamera() {
+        final OksaActivity activity = current;
+        return activity != null && activity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY);
+    }
+
+    public static boolean takePhoto() {
+        final OksaActivity activity = current;
+        if (activity == null) {
+            return false;
+        }
+        activity.runOnUiThread(() -> {
+            try {
+                File file = new File(activity.getFilesDir(), "sstv-camera.jpg");
+                file.delete();
+                Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".qtprovider", file);
+                Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                intent.putExtra(MediaStore.EXTRA_OUTPUT, uri);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                photoFile = file;
+                activity.startActivityForResult(intent, TAKE_PHOTO);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "camera: " + e);
+                photoFile = null;
+                taken("");
+            }
+        });
+        return true;
+    }
+
+    private static void taken(String path) {
+        try {
+            photoTaken(path);
+        } catch (UnsatisfiedLinkError e) {
+            Log.w(TAG, "camera: no bridge to C++: " + e);
+        }
     }
 
     private static void picked(int purpose, String uri) {
@@ -155,6 +207,12 @@ public class OksaActivity extends QtActivity {
         if (requestCode == PICK_DOCUMENT) {
             Uri uri = resultCode == RESULT_OK && data != null ? data.getData() : null;
             picked(pickPurpose, uri != null ? uri.toString() : "");
+            return;
+        }
+        if (requestCode == TAKE_PHOTO) {
+            File file = photoFile;
+            photoFile = null;
+            taken(resultCode == RESULT_OK && file != null && file.length() > 0 ? file.getAbsolutePath() : "");
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);
