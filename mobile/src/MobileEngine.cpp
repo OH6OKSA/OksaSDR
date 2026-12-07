@@ -1169,6 +1169,12 @@ MobileEngine::MobileEngine(QObject* parent)
         connect(devices, &QMediaDevices::audioInputsChanged, this, followSoon);
 #endif
     }
+    // Roadmap 313: the device bools, from the maps' own change signals.
+    for (auto sig : {&MobileEngine::ampChanged, &MobileEngine::kpaChanged, &MobileEngine::kpa500Changed,
+                     &MobileEngine::kat500Changed, &MobileEngine::pgxlChanged, &MobileEngine::tgxlChanged,
+                     &MobileEngine::agChanged}) {
+        connect(this, sig, this, &MobileEngine::updateDeviceFlags);
+    }
     m_audioDiagTimer.setInterval(10000);
     connect(&m_audioDiagTimer, &QTimer::timeout, this, [this] {
         if (!m_connected || !m_audio) {
@@ -8535,6 +8541,36 @@ void MobileEngine::setContestDupePerMode(bool perMode)
 
 // The render tool's "kiwi HOST:PORT | off": the receiver saved under its
 // host name if new, then chosen as the slice's RX antenna, as a tap would.
+void MobileEngine::updateDeviceFlags()
+{
+    const QVariantMap a = amp(), k = kpa(), k5 = kpa500(), k5t = kat500(), p = pgxl(), t = tgxl(), g = ag();
+    DeviceFlags f;
+    f.amp = a.value(QStringLiteral("set")).toBool();
+    f.kpa = k.value(QStringLiteral("set")).toBool();
+    f.kpa500 = k5.value(QStringLiteral("set")).toBool();
+    f.kat500 = k5t.value(QStringLiteral("set")).toBool();
+    f.pgxl = p.value(QStringLiteral("present")).toBool();
+    f.tgxl = t.value(QStringLiteral("present")).toBool();
+    f.ag = g.value(QStringLiteral("present")).toBool();
+    f.agAddress = !g.value(QStringLiteral("ip")).toString().isEmpty();
+    f.operating = (f.amp && a.value(QStringLiteral("operate")).toString() == QLatin1String("OPERATE"))
+        || (f.kpa && k.value(QStringLiteral("operate")).toString() == QLatin1String("OPERATE"))
+        || (f.kpa500 && k5.value(QStringLiteral("operate")).toString() == QLatin1String("OPERATE"))
+        || (f.pgxl && p.value(QStringLiteral("operate")).toBool());
+    f.pgxlAlert = f.pgxl ? p.value(QStringLiteral("alert")).toString() : QString();
+    f.tgxlAlert = f.tgxl ? t.value(QStringLiteral("alert")).toString() : QString();
+    const auto faultOf = [](const QVariantMap& m) {
+        return QVariantMap{{QStringLiteral("fault"), m.value(QStringLiteral("fault")).toString()},
+                           {QStringLiteral("ifaceError"), m.value(QStringLiteral("ifaceError")).toString()}};
+    };
+    f.faults = QVariantMap{{QStringLiteral("amp"), faultOf(a)}, {QStringLiteral("kpa"), faultOf(k)},
+                           {QStringLiteral("kpa500"), faultOf(k5)}, {QStringLiteral("kat500"), faultOf(k5t)}};
+    if (!(f == m_devFlags)) {
+        m_devFlags = f;
+        emit deviceFlagsChanged();
+    }
+}
+
 void MobileEngine::kiwiTrial(const QString& endpoint)
 {
     if (endpoint.isEmpty() || endpoint == QLatin1String("off")) {

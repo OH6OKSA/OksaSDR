@@ -64,10 +64,9 @@ Rectangle {
         return list.sort((x, y) => x.letter.localeCompare(y.letter))
     }
     readonly property bool chipRow: allSlices.length > 2
-    readonly property bool ampOperating: (!!Engine.amp.set && Engine.amp.operate === "OPERATE")
-                                         || (!!Engine.kpa.set && Engine.kpa.operate === "OPERATE")
-                                         || (!!Engine.kpa500.set && Engine.kpa500.operate === "OPERATE")
-                                         || (!!Engine.pgxl.present && !!Engine.pgxl.operate)
+    // Roadmap 313: the engine's bool (the devices' maps change with every
+    // reading).
+    readonly property bool ampOperating: Engine.ampOperating
     // The meters' reading size (the first version's S reading), larger on a
     // tablet, and the chips' text from it.
     readonly property real readingPx: Math.round(Math.max(Theme.px(24), Math.min(44, height * 0.03)))

@@ -580,6 +580,24 @@ class MobileEngine : public QObject {
     // 4O3A Antenna Genius (MobileEngine4o3a.cpp): read at the address set in
     // Radio Setup › Amp, its two radio ports' band and antennas.
     Q_PROPERTY(QVariantMap ag READ ag NOTIFY agChanged)
+    // Roadmap 313: which devices are there, as bools that change only when
+    // one comes, goes or starts / stops operating. A QML read of a device's
+    // map (Engine.pgxl.present) turns the whole map into a JS object and
+    // follows every reading (8 a second from a PGXL), on closed pages too.
+    Q_PROPERTY(bool hasAmp READ hasAmp NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(bool hasKpa READ hasKpa NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(bool hasKpa500 READ hasKpa500 NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(bool hasKat500 READ hasKat500 NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(bool hasPgxl READ hasPgxl NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(bool hasTgxl READ hasTgxl NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(bool hasAg READ hasAg NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(bool agAddressSet READ agAddressSet NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(bool ampOperating READ ampOperating NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(QString pgxlAlert READ pgxlAlert NOTIFY deviceFlagsChanged)
+    Q_PROPERTY(QString tgxlAlert READ tgxlAlert NOTIFY deviceFlagsChanged)
+    // The amplifiers' and the KAT500's fault and interface error texts
+    // ({amp: {fault, ifaceError}, kpa, kpa500, kat500}) for the spoken notices.
+    Q_PROPERTY(QVariantMap deviceFaults READ deviceFaults NOTIFY deviceFlagsChanged)
     // APD (adaptive pre-distortion) on a radio that offers it (FLEX-8000,
     // Aurora; the radio's "apd configurable=1"): configurable, enabled,
     // equalizerActive, samplers [{ant, selected, available}] for ANT1, ANT2,
@@ -1206,6 +1224,18 @@ public:
     Q_INVOKABLE void removeUsbCable(const QString& sn);
     QVariantMap pgxl() const;
     QVariantMap tgxl() const;
+    bool hasAmp() const { return m_devFlags.amp; }
+    bool hasKpa() const { return m_devFlags.kpa; }
+    bool hasKpa500() const { return m_devFlags.kpa500; }
+    bool hasKat500() const { return m_devFlags.kat500; }
+    bool hasPgxl() const { return m_devFlags.pgxl; }
+    bool hasTgxl() const { return m_devFlags.tgxl; }
+    bool hasAg() const { return m_devFlags.ag; }
+    bool agAddressSet() const { return m_devFlags.agAddress; }
+    bool ampOperating() const { return m_devFlags.operating; }
+    QString pgxlAlert() const { return m_devFlags.pgxlAlert; }
+    QString tgxlAlert() const { return m_devFlags.tgxlAlert; }
+    QVariantMap deviceFaults() const { return m_devFlags.faults; }
     QVariantMap ag() const;
     // The antenna for an AG radio port (1 = A, 2 = B): RX, and TX where the
     // antenna may transmit on the port's band. Control on, not while that
@@ -2816,6 +2846,7 @@ signals:
     void pgxlChanged();
     void tgxlChanged();
     void agChanged();
+    void deviceFlagsChanged();
     void apdChanged();
     void tnfsChanged();
     void tnfCreateRequested(double freqMhz);
@@ -3501,6 +3532,14 @@ private:
     // does not matter, so several slices neither mix their audio nor move
     // the TX.
     QVariantList m_sliceIds;
+    struct DeviceFlags {
+        bool amp{false}, kpa{false}, kpa500{false}, kat500{false}, pgxl{false}, tgxl{false}, ag{false}, agAddress{false}, operating{false};
+        QString pgxlAlert, tgxlAlert;
+        QVariantMap faults;
+        bool operator==(const DeviceFlags&) const = default;
+    };
+    DeviceFlags m_devFlags;
+    void updateDeviceFlags();
     QPointer<QObject> m_kiwiTrial;
     QString m_kiwiActive;
     QString m_kiwiStatus;

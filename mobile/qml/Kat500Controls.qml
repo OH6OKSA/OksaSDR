@@ -15,7 +15,8 @@ ColumnLayout {
     id: kat
     spacing: Theme.spacing / 2
 
-    property var t: Engine.kat500
+    // Roadmap 313: the tuner's readings only while this shows.
+    property var t: kat.visible ? Engine.kat500 : ({})
     readonly property bool reading: t.state === "connected"
     readonly property bool control: !!t.control
     readonly property bool transmitting: Engine.radioTransmitting

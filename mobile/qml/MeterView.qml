@@ -57,10 +57,11 @@ Item {
     // The amplifier's readings are offered while one is set up.
     // An RF2K-S set up in Radio Setup, else a KPA1500 set up there, else a
     // KPA500, or else a PGXL the radio reports.
-    readonly property bool kpaAmp: !Engine.amp.set && !!Engine.kpa.set
-    readonly property bool kpa500Amp: !Engine.amp.set && !kpaAmp && !!Engine.kpa500.set
-    readonly property bool pgxlAmp: !Engine.amp.set && !kpaAmp && !kpa500Amp && !!Engine.pgxl.present
-    readonly property bool ampSet: !!Engine.amp.set || kpaAmp || kpa500Amp || pgxlAmp
+    // Roadmap 313: the devices' bools, not their maps (every reading).
+    readonly property bool kpaAmp: !Engine.hasAmp && Engine.hasKpa
+    readonly property bool kpa500Amp: !Engine.hasAmp && !kpaAmp && Engine.hasKpa500
+    readonly property bool pgxlAmp: !Engine.hasAmp && !kpaAmp && !kpa500Amp && Engine.hasPgxl
+    readonly property bool ampSet: Engine.hasAmp || kpaAmp || kpa500Amp || pgxlAmp
     function ampLive(v) {
         return (pgxlAmp ? !!Engine.pgxl.metersLive
                 : kpaAmp ? Engine.kpa.state === "connected"
@@ -457,8 +458,8 @@ Item {
                     // own label (re-read only when an amplifier comes or goes).
                     readonly property var kinds: {
                         meter.ampSet
-                        Engine.tgxl.present
-                        Engine.kat500.set
+                        Engine.hasTgxl
+                        Engine.hasKat500
                         Engine.rade
                         Engine.hasMainFan
                         return Engine.meterKindsFor(meter.side, section.modelData.tx)

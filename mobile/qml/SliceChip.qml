@@ -54,9 +54,7 @@ AppButton {
     // "TX" over the power in small type (two bars at both meters
     // leave a phone's chips about 90 px: the user's OnePlus), only
     // "TX" last. A tap on the tag opens the power slider.
-    readonly property bool ampOperating: (!!Engine.amp.set && Engine.amp.operate === "OPERATE")
-                                         || (!!Engine.kpa.set && Engine.kpa.operate === "OPERATE")
-                                         || (!!Engine.pgxl.present && !!Engine.pgxl.operate)
+    readonly property bool ampOperating: Engine.ampOperating
     readonly property string powerText: Engine.rfPower + (Engine.rfPowerIsPercent ? " %" : " W")
                                         + (ampOperating ? " AMP" : "")
     // Roadmap 281: Keep TX on the TX slice draws a lock in the tag; roadmap

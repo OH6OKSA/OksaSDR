@@ -1532,11 +1532,19 @@ Popup {
                 // Antenna Genius (MobileEngine4o3a.cpp); kept on this device ----
                 ColumnLayout {
                     id: ampTab
+                    // Roadmap 313: the devices' maps only while this tab shows
+                    // (each follows its device's readings).
+                    readonly property bool tabShown: setup.opened && setup.section === 7
+                    readonly property var ampD: tabShown ? Engine.amp : ({})
+                    readonly property var kpaD: tabShown ? Engine.kpa : ({})
+                    readonly property var kpa500D: tabShown ? Engine.kpa500 : ({})
+                    readonly property var kat500D: tabShown ? Engine.kat500 : ({})
                     spacing: Theme.spacing / 2
+                    // Roadmap 313: the devices' bools, not their maps.
                     readonly property var inUse: ({
-                        "4o3a": !!(Engine.pgxl.present || Engine.tgxl.present || Engine.ag.ip),
-                        "elecraft": !!Engine.kpa.set || !!Engine.kpa500.set || !!Engine.kat500.set,
-                        "rfkit": !!Engine.amp.set
+                        "4o3a": Engine.hasPgxl || Engine.hasTgxl || Engine.agAddressSet,
+                        "elecraft": Engine.hasKpa || Engine.hasKpa500 || Engine.hasKat500,
+                        "rfkit": Engine.hasAmp
                     })
                     function shown(maker) { return ampTab.inUse[maker] || Engine.ampMakersShown.indexOf(maker) >= 0 }
                     // In use first, then the order of the row.
@@ -1587,31 +1595,31 @@ Popup {
                             DeviceHeading { text: qsTr("Elecraft KPA1500") }
                             TextSetting {
                                 objectName: "kpaAddress"
-                                label: qsTr("Address  (%1)").arg(Engine.kpa.address || qsTr("not set"))
-                                current: Engine.kpa.address || ""
+                                label: qsTr("Address  (%1)").arg(ampTab.kpaD.address || qsTr("not set"))
+                                current: ampTab.kpaD.address || ""
                                 hint: qsTr("e.g. 192.168.1.70:1500")
                                 upper: false
                                 onSaved: (t) => Engine.setKpaAddress(t)
                             }
                             OnOff {
-                                visible: !!Engine.kpa.set
+                                visible: !!ampTab.kpaD.set
                                 label: qsTr("Read the amplifier")
-                                on: !!Engine.kpa.on
+                                on: !!ampTab.kpaD.on
                                 onToggled: (v) => Engine.setKpaOn(v)
                             }
                             OnOff {
                                 objectName: "kpaControl"
-                                visible: !!Engine.kpa.set
+                                visible: !!ampTab.kpaD.set
                                 label: qsTr("Control the amplifier")
-                                on: !!Engine.kpa.control
+                                on: !!ampTab.kpaD.control
                                 onToggled: (v) => Engine.setKpaControl(v)
                             }
                             Label {
                                 objectName: "kpaSetupState"
-                                visible: !!Engine.kpa.set
+                                visible: !!ampTab.kpaD.set
                                 Layout.fillWidth: true
                                 text: {
-                                    const a = Engine.kpa
+                                    const a = ampTab.kpaD
                                     if (!a.on) return qsTr("Off.")
                                     if (a.state === "connected")
                                         return qsTr("Connected: KPA1500%1.").arg(a.firmware ? qsTr(", firmware %1").arg(a.firmware) : "")
@@ -1623,14 +1631,14 @@ Popup {
                                     if (a.state === "connecting") return qsTr("Connecting…")
                                     return qsTr("Read while connected to a radio.")
                                 }
-                                color: Engine.kpa.state === "connected"
-                                       ? (Engine.kpa.control && Engine.kpa.link === "failed" ? Theme.warning : Theme.good)
-                                     : Engine.kpa.state === "failed" ? Theme.transmit : Theme.textDim
+                                color: ampTab.kpaD.state === "connected"
+                                       ? (ampTab.kpaD.control && ampTab.kpaD.link === "failed" ? Theme.warning : Theme.good)
+                                     : ampTab.kpaD.state === "failed" ? Theme.transmit : Theme.textDim
                                 font.pixelSize: Theme.px(13)
                                 wrapMode: Text.Wrap
                             }
                             AppButton {
-                                visible: !!Engine.kpa.set
+                                visible: !!ampTab.kpaD.set
                                 text: qsTr("Forget the amplifier")
                                 focusPolicy: Qt.NoFocus
                                 onClicked: Engine.setKpaAddress("")
@@ -1657,31 +1665,31 @@ Popup {
                             DeviceHeading { text: qsTr("Elecraft KPA500") }
                             TextSetting {
                                 objectName: "kpa500Address"
-                                label: qsTr("Address  (%1)").arg(Engine.kpa500.address || qsTr("not set"))
-                                current: Engine.kpa500.address || ""
+                                label: qsTr("Address  (%1)").arg(ampTab.kpa500D.address || qsTr("not set"))
+                                current: ampTab.kpa500D.address || ""
                                 hint: qsTr("bridge:port, e.g. 192.168.1.194:2000")
                                 upper: false
                                 onSaved: (t) => Engine.setKpa500Address(t)
                             }
                             OnOff {
-                                visible: !!Engine.kpa500.set
+                                visible: !!ampTab.kpa500D.set
                                 label: qsTr("Read the amplifier")
-                                on: !!Engine.kpa500.on
+                                on: !!ampTab.kpa500D.on
                                 onToggled: (v) => Engine.setKpa500On(v)
                             }
                             OnOff {
                                 objectName: "kpa500Control"
-                                visible: !!Engine.kpa500.set
+                                visible: !!ampTab.kpa500D.set
                                 label: qsTr("Control the amplifier")
-                                on: !!Engine.kpa500.control
+                                on: !!ampTab.kpa500D.control
                                 onToggled: (v) => Engine.setKpa500Control(v)
                             }
                             Label {
                                 objectName: "kpa500SetupState"
-                                visible: !!Engine.kpa500.set
+                                visible: !!ampTab.kpa500D.set
                                 Layout.fillWidth: true
                                 text: {
-                                    const a = Engine.kpa500
+                                    const a = ampTab.kpa500D
                                     if (!a.on) return qsTr("Off.")
                                     if (a.state === "connected")
                                         return qsTr("Connected: KPA500%1.").arg(a.firmware ? qsTr(", firmware %1").arg(a.firmware) : "")
@@ -1689,13 +1697,13 @@ Popup {
                                     if (a.state === "connecting") return a.error ? qsTr("Connecting: %1.").arg(a.error) : qsTr("Connecting…")
                                     return qsTr("Read while connected to a radio.")
                                 }
-                                color: Engine.kpa500.state === "connected" ? Theme.good
-                                     : Engine.kpa500.state === "failed" ? Theme.transmit : Theme.textDim
+                                color: ampTab.kpa500D.state === "connected" ? Theme.good
+                                     : ampTab.kpa500D.state === "failed" ? Theme.transmit : Theme.textDim
                                 font.pixelSize: Theme.px(13)
                                 wrapMode: Text.Wrap
                             }
                             AppButton {
-                                visible: !!Engine.kpa500.set
+                                visible: !!ampTab.kpa500D.set
                                 text: qsTr("Forget the amplifier")
                                 focusPolicy: Qt.NoFocus
                                 onClicked: Engine.setKpa500Address("")
@@ -1708,7 +1716,7 @@ Popup {
                                 wrapMode: Text.WordWrap
                             }
                             Label {
-                                visible: !!Engine.kpa500.set
+                                visible: !!ampTab.kpa500D.set
                                 Layout.fillWidth: true
                                 text: qsTr("Control off: read only, nothing is sent that changes the amplifier. Control on: Operate / Standby, the fault clear and the fan minimum on the Amp tab, and the amplifier's band following the radio's TX frequency (a Flex gives it no band data), never while transmitting. Each asks you first (the fan minimum goes at a tap), and the tab shows only what the amplifier reads back.")
                                 color: Theme.textDim
@@ -1719,31 +1727,31 @@ Popup {
                             DeviceHeading { text: qsTr("Elecraft KAT500") }
                             TextSetting {
                                 objectName: "kat500Address"
-                                label: qsTr("Address  (%1)").arg(Engine.kat500.address || qsTr("not set"))
-                                current: Engine.kat500.address || ""
+                                label: qsTr("Address  (%1)").arg(ampTab.kat500D.address || qsTr("not set"))
+                                current: ampTab.kat500D.address || ""
                                 hint: qsTr("bridge:port, e.g. 192.168.1.194:2001")
                                 upper: false
                                 onSaved: (t) => Engine.setKat500Address(t)
                             }
                             OnOff {
-                                visible: !!Engine.kat500.set
+                                visible: !!ampTab.kat500D.set
                                 label: qsTr("Read the tuner")
-                                on: !!Engine.kat500.on
+                                on: !!ampTab.kat500D.on
                                 onToggled: (v) => Engine.setKat500On(v)
                             }
                             OnOff {
                                 objectName: "kat500Control"
-                                visible: !!Engine.kat500.set
+                                visible: !!ampTab.kat500D.set
                                 label: qsTr("Control the tuner")
-                                on: !!Engine.kat500.control
+                                on: !!ampTab.kat500D.control
                                 onToggled: (v) => Engine.setKat500Control(v)
                             }
                             Label {
                                 objectName: "kat500SetupState"
-                                visible: !!Engine.kat500.set
+                                visible: !!ampTab.kat500D.set
                                 Layout.fillWidth: true
                                 text: {
-                                    const a = Engine.kat500
+                                    const a = ampTab.kat500D
                                     if (!a.on) return qsTr("Off.")
                                     if (a.state === "connected")
                                         return qsTr("Connected: KAT500%1.").arg(a.firmware ? qsTr(", firmware %1").arg(a.firmware) : "")
@@ -1751,13 +1759,13 @@ Popup {
                                     if (a.state === "connecting") return a.error ? qsTr("Connecting: %1.").arg(a.error) : qsTr("Connecting…")
                                     return qsTr("Read while connected to a radio.")
                                 }
-                                color: Engine.kat500.state === "connected" ? Theme.good
-                                     : Engine.kat500.state === "failed" ? Theme.transmit : Theme.textDim
+                                color: ampTab.kat500D.state === "connected" ? Theme.good
+                                     : ampTab.kat500D.state === "failed" ? Theme.transmit : Theme.textDim
                                 font.pixelSize: Theme.px(13)
                                 wrapMode: Text.Wrap
                             }
                             AppButton {
-                                visible: !!Engine.kat500.set
+                                visible: !!ampTab.kat500D.set
                                 text: qsTr("Forget the tuner")
                                 focusPolicy: Qt.NoFocus
                                 onClicked: Engine.setKat500Address("")
@@ -1770,7 +1778,7 @@ Popup {
                                 wrapMode: Text.WordWrap
                             }
                             Label {
-                                visible: !!Engine.kat500.set
+                                visible: !!ampTab.kat500D.set
                                 Layout.fillWidth: true
                                 text: qsTr("Control off: read only. Control on: the mode (Auto / Manual / Bypass), the antenna (1-3), the network's bypass, the fault clear and Tune: the KPA500 to STANDBY, the radio's own ATU bypassed, the tuner set to the TX frequency, and the radio's TUNE carrier at the TX tab's Tune power (10-100 W, 20 W or more is best) until the tuner is done. Each asks you first, none works while the radio transmits.")
                                 color: Theme.textDim
@@ -1787,31 +1795,31 @@ Popup {
                             DeviceHeading { text: qsTr("RF-KIT RF2K-S") }
                             TextSetting {
                                 objectName: "ampAddress"
-                                label: qsTr("Address  (%1)").arg(Engine.amp.address || qsTr("not set"))
-                                current: Engine.amp.address || ""
+                                label: qsTr("Address  (%1)").arg(ampTab.ampD.address || qsTr("not set"))
+                                current: ampTab.ampD.address || ""
                                 hint: qsTr("e.g. 192.168.1.60:8080")
                                 upper: false
                                 onSaved: (t) => Engine.setAmpAddress(t)
                             }
                             OnOff {
-                                visible: !!Engine.amp.set
+                                visible: !!ampTab.ampD.set
                                 label: qsTr("Read the amplifier")
-                                on: !!Engine.amp.on
+                                on: !!ampTab.ampD.on
                                 onToggled: (v) => Engine.setAmpOn(v)
                             }
                             OnOff {
                                 objectName: "ampControl"
-                                visible: !!Engine.amp.set
+                                visible: !!ampTab.ampD.set
                                 label: qsTr("Control the amplifier")
-                                on: !!Engine.amp.control
+                                on: !!ampTab.ampD.control
                                 onToggled: (v) => Engine.setAmpControl(v)
                             }
                             Label {
                                 objectName: "ampSetupState"
-                                visible: !!Engine.amp.set
+                                visible: !!ampTab.ampD.set
                                 Layout.fillWidth: true
                                 text: {
-                                    const a = Engine.amp
+                                    const a = ampTab.ampD
                                     if (!a.on) return qsTr("Off.")
                                     if (a.state === "connected")
                                         return qsTr("Connected: %1%2.").arg(a.device || "RF-KIT").arg(a.name ? " " + a.name : "")
@@ -1819,13 +1827,13 @@ Popup {
                                     if (a.state === "connecting") return qsTr("Connecting…")
                                     return qsTr("Read while connected to a radio.")
                                 }
-                                color: Engine.amp.state === "connected" ? Theme.good
-                                     : Engine.amp.state === "failed" ? Theme.transmit : Theme.textDim
+                                color: ampTab.ampD.state === "connected" ? Theme.good
+                                     : ampTab.ampD.state === "failed" ? Theme.transmit : Theme.textDim
                                 font.pixelSize: Theme.px(13)
                                 wrapMode: Text.Wrap
                             }
                             AppButton {
-                                visible: !!Engine.amp.set
+                                visible: !!ampTab.ampD.set
                                 text: qsTr("Forget the amplifier")
                                 focusPolicy: Qt.NoFocus
                                 onClicked: Engine.setAmpAddress("")
@@ -1863,7 +1871,9 @@ Popup {
                                         { id: "tgxl", name: qsTr("4O3A Tuner Genius XL"), port: 9010 }]
                                 delegate: ColumnLayout {
                                     required property var modelData
-                                    readonly property var d: modelData.id === "pgxl" ? Engine.pgxl : Engine.tgxl
+                                    // Roadmap 313: read only while the Amp tab shows.
+                                    readonly property var d: !(setup.opened && setup.section === 7) ? ({})
+                                                             : modelData.id === "pgxl" ? Engine.pgxl : Engine.tgxl
                                     Layout.fillWidth: true
                                     spacing: Theme.spacing / 2
                                     DeviceHeading { text: modelData.name }

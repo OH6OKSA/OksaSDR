@@ -236,13 +236,15 @@ ApplicationWindow {
         readonly property string lastError: Engine.lastError
         readonly property string ended: Engine.disconnectCause.length > 0
                                         ? qsTr("The connection ended: %1.").arg(Engine.disconnectCause) : ""
-        readonly property string amp: Engine.amp.set ? fault(qsTr("Amplifier"), Engine.amp) : ""
-        readonly property string kpa: Engine.kpa.set ? fault(qsTr("Amplifier"), Engine.kpa) : ""
-        readonly property string kpa500: Engine.kpa500.set ? fault(qsTr("Amplifier"), Engine.kpa500) : ""
-        readonly property string kat500: Engine.kat500.set && Engine.kat500.fault
-                                         ? qsTr("Tuner fault: %1").arg(Engine.kat500.fault) : ""
-        readonly property string tgxl: Engine.tgxl.present ? (Engine.tgxl.alert || "") : ""
-        readonly property string pgxl: Engine.pgxl.present ? (Engine.pgxl.alert || "") : ""
+        // Roadmap 313: from the faults' own map, not the devices' (each
+        // reading changed those).
+        readonly property string amp: Engine.hasAmp ? fault(qsTr("Amplifier"), Engine.deviceFaults.amp || {}) : ""
+        readonly property string kpa: Engine.hasKpa ? fault(qsTr("Amplifier"), Engine.deviceFaults.kpa || {}) : ""
+        readonly property string kpa500: Engine.hasKpa500 ? fault(qsTr("Amplifier"), Engine.deviceFaults.kpa500 || {}) : ""
+        readonly property string kat500: Engine.hasKat500 && !!(Engine.deviceFaults.kat500 || {}).fault
+                                         ? qsTr("Tuner fault: %1").arg(Engine.deviceFaults.kat500.fault) : ""
+        readonly property string tgxl: Engine.tgxlAlert
+        readonly property string pgxl: Engine.pgxlAlert
         readonly property string spot: Engine.connectionState === "connected" && !!Engine.spotAlert.call
             ? qsTr("Spot alert: %1 on %2 MHz, %3").arg(Engine.spotAlert.call)
                   .arg(Number(Engine.spotAlert.mhz || 0).toFixed(3)).arg(Engine.spotAlert.why || "") : ""

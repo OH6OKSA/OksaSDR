@@ -52,8 +52,8 @@ ColumnLayout {
     ].concat(ampSet ? [{ name: "Amp", button: qsTr("Amp"), title: qsTr("Amplifier"), component: ampSection }] : [])
     // A bool of its own: Engine.amp changes with every reading, and a new
     // sections list would rebuild every tab.
-    readonly property bool ampSet: !!Engine.amp.set || !!Engine.kpa.set || !!Engine.kpa500.set || !!Engine.kat500.set
-                                   || !!Engine.pgxl.present || !!Engine.tgxl.present || !!Engine.ag.present
+    readonly property bool ampSet: Engine.hasAmp || Engine.hasKpa || Engine.hasKpa500 || Engine.hasKat500
+                                   || Engine.hasPgxl || Engine.hasTgxl || Engine.hasAg
     // One row of all on a wide panel, else rows of six (6 + 6); with the
     // Amp tab rows of seven (7 + 6) where the widest label still fits at
     // 12 px, else 5 + 5 + 3 (a low side drawer, 667 x 375, cut "FreeDV").
@@ -538,11 +538,14 @@ ColumnLayout {
         id: ampSection
         ColumnLayout {
             spacing: Theme.spacing
-            AmpControls { visible: !!Engine.amp.set; Layout.fillWidth: true }
-            AmpControls { a: Engine.kpa; visible: !!Engine.kpa.set; Layout.fillWidth: true }
-            AmpControls { a: Engine.kpa500; visible: !!Engine.kpa500.set; Layout.fillWidth: true }
-            Kat500Controls { visible: !!Engine.kat500.set; Layout.fillWidth: true }
-            GeniusControls { visible: !!Engine.pgxl.present || !!Engine.tgxl.present || !!Engine.ag.present; Layout.fillWidth: true }
+            // Roadmap 313: each reads its device only while it shows (the
+            // drawer open on this tab); hidden, its map would rebuild every
+            // control at each reading.
+            AmpControls { a: visible ? Engine.amp : ({}); visible: Engine.hasAmp; Layout.fillWidth: true }
+            AmpControls { a: visible ? Engine.kpa : ({}); visible: Engine.hasKpa; Layout.fillWidth: true }
+            AmpControls { a: visible ? Engine.kpa500 : ({}); visible: Engine.hasKpa500; Layout.fillWidth: true }
+            Kat500Controls { visible: Engine.hasKat500; Layout.fillWidth: true }
+            GeniusControls { visible: Engine.hasPgxl || Engine.hasTgxl || Engine.hasAg; Layout.fillWidth: true }
         }
     }
 }
