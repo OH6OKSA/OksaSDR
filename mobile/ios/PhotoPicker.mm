@@ -54,14 +54,14 @@ QString writeTemp(UIImage* image)
     return path;
 }
 
-std::function<void(const QString&)> s_done;
+std::function<void(const QString&, const QString&)> s_done;
 
 void finish(const QString& path)
 {
     auto done = std::move(s_done);
     s_done = nullptr;
     if (done) {
-        done(path);
+        done(path, QString());
     }
 }
 
@@ -122,7 +122,7 @@ bool cameraAvailable()
     return [UIImagePickerController isSourceTypeAvailable:UIImagePickerControllerSourceTypeCamera];
 }
 
-bool pickPhoto(bool camera, std::function<void(const QString&)> done)
+bool pickPhoto(bool camera, std::function<void(const QString&, const QString&)> done)
 {
     UIViewController* top = topViewController();
     if (!top) {

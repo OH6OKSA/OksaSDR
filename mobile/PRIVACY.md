@@ -206,7 +206,9 @@ storage on your device.
 ## Camera and pictures
 
 The camera is used only when you choose **Camera…** for an SSTV Send slot
-(Digi tab › SSTV, a slot's press and hold): the picture you take is kept in
+(Digi tab › SSTV, a slot's press and hold), and only after you allow it
+(on Android the phone's own camera app takes the picture and gives it to
+the app; the app never runs the camera itself): the picture you take is kept in
 the app's own storage on your device for that slot and leaves it only as
 the SSTV signal you send over the radio. **Picture…** opens the system's
 photo picker (on an iPhone or iPad Apple's, which gives the app only the

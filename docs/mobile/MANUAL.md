@@ -445,7 +445,9 @@ USB (20 m), 21.340 and 28.680 USB, and 7.165 (Europe) or 7.171 and 3.735 /
 4. **Send**: the slots **F1**–**F8** hold your pictures, as the voice
    keyer's slots hold your messages. Press and hold a slot for its
    **Picture…** (on an iPhone or iPad Apple's photo picker, on Android its
-   picker for images, on Linux a file), **Camera…** (an iPhone or iPad),
+   picker for images, on Linux a file), **Camera…** (on a device with a
+   camera: an iPhone or iPad, or Android's own camera app; the first time it
+   asks for the camera permission),
    its **Name** and **Clear**; an empty slot asks for a picture when
    tapped. A tap on a slot with a picture sends it from the TX slice, in
    the mode on the button beside the text field (Martin M1 unless chosen),

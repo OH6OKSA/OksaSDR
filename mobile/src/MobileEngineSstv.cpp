@@ -18,6 +18,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QImageReader>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -579,7 +580,11 @@ bool MobileEngine::setSstvSlotPicture(int slot, const QUrl& url)
     QFile f(path);
     QImage img;
     if (f.open(QIODevice::ReadOnly)) {
-        img.loadFromData(f.readAll());
+        // A camera's photo is often stored sideways with a rotation tag
+        // (EXIF): turned upright as the phone showed it.
+        QImageReader reader(&f);
+        reader.setAutoTransform(true);
+        img = reader.read();
     }
     if (img.isNull()) {
         setLastError(tr("That picture could not be read."));
@@ -624,7 +629,10 @@ bool MobileEngine::pickSstvSlotPicture(int slot, bool camera)
     if (slot < 0 || slot >= kSstvSlots) {
         return false;
     }
-    if (pickPhoto(camera, [this, slot](const QString& path) {
+    if (pickPhoto(camera, [this, slot](const QString& path, const QString& error) {
+            if (!error.isEmpty()) {
+                setLastError(error);
+            }
             if (!path.isEmpty()) {
                 setSstvSlotPicture(slot, QUrl::fromLocalFile(path));
                 QFile::remove(path);
