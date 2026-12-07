@@ -606,6 +606,19 @@ bool MobileEngine::setSstvSlotPicture(int slot, const QUrl& url)
     return true;
 }
 
+QVariantMap MobileEngine::sstvTextPreview(const QString& text) const
+{
+    if (text.trimmed().isEmpty()) {
+        return {{QStringLiteral("text"), QString()}};
+    }
+    QString error;
+    const QString out = expandTextMacro(text, &error);
+    if (!error.isEmpty()) {
+        return {{QStringLiteral("error"), error}};
+    }
+    return {{QStringLiteral("text"), out}};
+}
+
 bool MobileEngine::pickSstvSlotPicture(int slot, bool camera)
 {
     if (slot < 0 || slot >= kSstvSlots) {

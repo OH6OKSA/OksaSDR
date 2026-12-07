@@ -742,7 +742,7 @@ jpg amp-tune 440x432+0+383
 jpg meter-amp 440x100+0+208
 jpg rtty-panel 440x440+0+172
 jpg digi-operating 440x332+0+536
-jpg sstv-send 440x285+0+588
+jpg sstv-send 440x288+0+590
 jpg fm-tx 440x160+0+532
 jpg tx-lock 440x110+0+596
 if [ "$missing" = 1 ]; then

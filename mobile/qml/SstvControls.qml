@@ -245,12 +245,44 @@ ColumnLayout {
             }
         }
     }
-    RowLayout {
+    // What the two below are (the user, 2026-12-07: "Mitä martin m1 ja
+    // call tarkoittaa"): the mode with its length over the mode, and over
+    // the text field what goes on the picture, {CALL} and the other macros
+    // filled in (or why one cannot be).
+    GridLayout {
         Layout.fillWidth: true
-        spacing: 4
+        columns: 2
+        columnSpacing: 4
+        rowSpacing: 2
+        Label {
+            id: modeCaption
+            readonly property var mode: Engine.sstvModes.find(m => m.id === Engine.sstvTxMode)
+            text: mode ? qsTr("Mode · %1").arg(sstvView.lengthText(mode.seconds)) : qsTr("Mode")
+            color: Theme.textDim
+            font.pixelSize: Theme.smallFont
+        }
+        Label {
+            id: textPreview
+            // Follows the field as it is typed, the call worked ({HIS}) and
+            // the own call and locator.
+            readonly property var p: {
+                Engine.workedCall; Engine.callsign; Engine.myGrid
+                return Engine.sstvTextPreview(txTextField.text)
+            }
+            Layout.fillWidth: true
+            elide: Text.ElideRight
+            text: p.error ? p.error
+                          : p.text ? qsTr("On the picture: %1").arg(p.text)
+                                   : qsTr("No text on the picture")
+            color: p.error ? Theme.warning : Theme.textDim
+            font.pixelSize: Theme.smallFont
+        }
         AppButton {
             objectName: "sstvTxMode"
             readonly property var mode: Engine.sstvModes.find(m => m.id === Engine.sstvTxMode)
+            // As wide as its name or its caption, whichever is wider: the
+            // column stays put while the text is typed.
+            Layout.preferredWidth: Math.max(implicitWidth, modeCaption.implicitWidth)
             text: mode ? mode.name : Engine.sstvTxMode
             Accessible.name: qsTr("%1: %2").arg(qsTr("Send in")).arg(text)
             Accessible.description: mode ? qsTr("%1 seconds").arg(mode.seconds) : ""
@@ -259,6 +291,7 @@ ColumnLayout {
             onClicked: txModeChooser.open()
         }
         TextField {
+            id: txTextField
             objectName: "sstvTxText"
             Accessible.name: qsTr("Text on the picture")
             Layout.fillWidth: true
@@ -281,6 +314,13 @@ ColumnLayout {
 
     // A slot's picture: the device's photo picker or camera where it has
     // one (iOS; Android's own picker), else the file dialog.
+    // A mode's length: "36 s", "1:54".
+    function lengthText(seconds) {
+        if (seconds < 60)
+            return qsTr("%1 s").arg(seconds)
+        const s = seconds % 60
+        return "%1:%2".arg(Math.floor(seconds / 60)).arg(s < 10 ? "0" + s : s)
+    }
     function loadPicture(index, camera) {
         sstvView.slotIndex = index
         if (!Engine.pickSstvSlotPicture(index, camera) && !camera) {

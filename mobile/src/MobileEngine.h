@@ -1682,6 +1682,9 @@ public:
     Q_INVOKABLE void clearSstvSlot(int slot);
     // Sends the slot's picture in the Send mode with the text.
     Q_INVOKABLE bool sendSstvSlot(int slot);
+    // The text a sent picture would carry, as the caption over the field
+    // shows it: {"text": expanded} or {"error": why it cannot be}.
+    Q_INVOKABLE QVariantMap sstvTextPreview(const QString& text) const;
     QVariantMap psk() const;
     // The Digi tab's mode row: RTTY (then Receive in picks the way), or
     // PSK31 / PSK63, which put the slice in DIGU and FT8 / FT4 off.

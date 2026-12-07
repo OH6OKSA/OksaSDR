@@ -450,8 +450,11 @@ USB (20 m), 21.340 and 28.680 USB, and 7.165 (Europe) or 7.171 and 3.735 /
    tapped. A tap on a slot with a picture sends it from the TX slice, in
    the mode on the button beside the text field (Martin M1 unless chosen),
    filled to the mode's shape, with the text from the field written over
-   its top left ({CALL} is your callsign, as in the macros). The status
-   says the seconds sent; **Stop** ends it.
+   its top left ({CALL} is your callsign, as in the macros). Over them
+   **Mode · 1:54** says how long a picture takes in that mode and **On the
+   picture:** the text as it will go out, the macros filled in (in orange
+   when one cannot be, with where to fix it). The status says the seconds
+   sent; **Stop** ends it.
 
    ![SSTV Send slots](manual/sstv-send.jpg)
 5. **Power**: an SSTV picture is a full carrier for 36 s to almost 5 min.
