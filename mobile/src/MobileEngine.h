@@ -813,6 +813,16 @@ class MobileEngine : public QObject {
     // CW memories' {NR} sends, on or off, and the next one; a logged CW QSO
     // keeps it as STX and takes the next.
     Q_PROPERTY(bool cwSerialOn READ cwSerialOn WRITE setCwSerialOn NOTIFY cwSerialChanged)
+    // Roadmap 334 A: contest mode (Setup › Logging › Contest): the contest's
+    // name (Cabrillo CONTEST / ADIF CONTEST_ID), the exchange sent ({NR} the
+    // serial number) and whether a dupe counts per band or per band and mode.
+    Q_PROPERTY(bool contestOn READ contestOn WRITE setContestOn NOTIFY contestChanged)
+    Q_PROPERTY(QString contestName READ contestName WRITE setContestName NOTIFY contestChanged)
+    Q_PROPERTY(QString contestExchange READ contestExchange WRITE setContestExchange NOTIFY contestChanged)
+    Q_PROPERTY(QString contestExchangeText READ contestExchangeText NOTIFY contestChanged)
+    Q_PROPERTY(bool contestDupePerMode READ contestDupePerMode WRITE setContestDupePerMode NOTIFY contestChanged)
+    // Whether the exchange holds a report (59 / 599): No for CWT, Field Day.
+    Q_PROPERTY(bool contestReport READ contestReport WRITE setContestReport NOTIFY contestChanged)
     Q_PROPERTY(int cwSerialNext READ cwSerialNext WRITE setCwSerialNext NOTIFY cwSerialChanged)
     Q_PROPERTY(QString cwSerialText READ cwSerialText NOTIFY cwSerialChanged)
     // Display levels (remembered, client-side like the desktop's SW auto
@@ -2145,6 +2155,22 @@ public:
     Q_INVOKABLE void setCwMemory(int index, const QString& text);
     Q_INVOKABLE void sendCwMemory(int index);
     bool cwSerialOn() const;
+    bool contestOn() const;
+    void setContestOn(bool on);
+    QString contestName() const;
+    void setContestName(const QString& name);
+    QString contestExchange() const;
+    void setContestExchange(const QString& exchange);
+    QString contestExchangeText() const;
+    bool contestDupePerMode() const;
+    void setContestDupePerMode(bool perMode);
+    bool contestReport() const;
+    void setContestReport(bool on);
+    // The contest log in Cabrillo 3.0, shared: the log in use (empty file)
+    // or a filed one (roadmap 334 A).
+    Q_INVOKABLE bool shareCabrillo(const QString& file = QString());
+    // The Cabrillo text of ADIF records (also for the test plan).
+    QString cabrilloText(const QList<QVariantMap>& records) const;
     void setCwSerialOn(bool on);
     int cwSerialNext() const;
     void setCwSerialNext(int next);
@@ -2793,6 +2819,7 @@ signals:
     void eqChanged();
     void cwMemoriesChanged();
     void cwSerialChanged();
+    void contestChanged();
     void cwCallsChanged();
     void textCallsChanged();
     void tuneBlocked();

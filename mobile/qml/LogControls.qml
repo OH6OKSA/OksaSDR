@@ -48,6 +48,11 @@ ColumnLayout {
         theirRef.text = ""
         rstSent.edited = false
         rstRcvd.edited = false
+        // Roadmap 334: the next exchange (the serial number on), the
+        // received one empty.
+        exchSent.edited = false
+        exchSent.text = Qt.binding(() => Engine.contestExchangeText)
+        exchRcvd.text = ""
         timeOn = ""
         refreshDefaults()
     }
@@ -262,7 +267,9 @@ ColumnLayout {
             Label {
                 Layout.fillWidth: true
                 visible: logTab.worked.worked > 0
-                text: logTab.worked.dupe ? qsTr("DUPE on this band and mode · worked %n time(s)", "", logTab.worked.worked)
+                text: logTab.worked.dupe ? (Engine.contestOn && !Engine.contestDupePerMode
+                                            ? qsTr("DUPE on this band · worked %n time(s)", "", logTab.worked.worked)
+                                            : qsTr("DUPE on this band and mode · worked %n time(s)", "", logTab.worked.worked))
                                          : qsTr("Worked %n time(s) before", "", logTab.worked.worked)
                 color: logTab.worked.dupe ? Theme.transmit : Theme.warning
                 font.pixelSize: Theme.px(13)
@@ -282,31 +289,93 @@ ColumnLayout {
     // ---- Reports and what the radio gives ----
     RowLayout {
         Layout.fillWidth: true
+        // Closer in contest mode (two fields more on the row); RowLayout's
+        // own 5 otherwise.
+        spacing: Engine.contestOn ? 3 : 5
         Label { text: qsTr("Sent"); color: Theme.textDim; font.pixelSize: Theme.px(15) }
         TextField {
             id: rstSent
+            // A contest without a report (CWT, Field Day): the exchange only.
+            visible: !Engine.contestOn || Engine.contestReport
             Keys.onPressed: (event) => { if (Engine.operateKey(event.key, event.modifiers, event.isAutoRepeat)) event.accepted = true }
             Accessible.name: qsTr("Report sent")
             property bool edited: false
-            Layout.preferredWidth: 64
+            // Narrower in contest mode, and giving way on a narrow phone:
+            // the exchange sits beside it on the same row.
+            Layout.preferredWidth: Engine.contestOn ? 48 : 64
+            Layout.minimumWidth: Engine.contestOn ? 40 : 64
+            Layout.maximumWidth: 64
+            Layout.fillWidth: Engine.contestOn
+            // Basic style's own 10 out of contest mode; 4 in it, so "599"
+            // shows whole on the narrowest phone at 135 % text.
+            leftPadding: Engine.contestOn ? 4 : 10
+            rightPadding: Engine.contestOn ? 4 : 10
             font.pixelSize: Theme.px(16)
             horizontalAlignment: TextInput.AlignHCenter
             inputMethodHints: Qt.ImhDigitsOnly
+            onTextEdited: edited = true
+        }
+        // Roadmap 334 A: the exchange sent ({NR} as the next serial number),
+        // only in contest mode; out of it the row is as it was.
+        TextField {
+            id: exchSent
+            objectName: "logExchSent"
+            visible: Engine.contestOn
+            Keys.onPressed: (event) => { if (Engine.operateKey(event.key, event.modifiers, event.isAutoRepeat)) event.accepted = true }
+            Accessible.name: qsTr("Exchange sent")
+            property bool edited: false
+            text: Engine.contestExchangeText
+            Layout.preferredWidth: 60
+            Layout.minimumWidth: 40
+            // Narrow insets: the exchange shows whole on the narrowest phone at 135 % text.
+            leftPadding: 4
+            rightPadding: 4
+            Layout.maximumWidth: 96
+            Layout.fillWidth: true
+            font.pixelSize: Theme.px(16)
+            horizontalAlignment: TextInput.AlignHCenter
+            inputMethodHints: Qt.ImhUppercaseOnly | Qt.ImhNoPredictiveText
             onTextEdited: edited = true
         }
         Label { text: qsTr("Rcvd"); color: Theme.textDim; font.pixelSize: Theme.px(15) }
         TextField {
             id: rstRcvd
+            visible: !Engine.contestOn || Engine.contestReport
             Keys.onPressed: (event) => { if (Engine.operateKey(event.key, event.modifiers, event.isAutoRepeat)) event.accepted = true }
             Accessible.name: qsTr("Report received")
             property bool edited: false
-            Layout.preferredWidth: 64
+            Layout.preferredWidth: Engine.contestOn ? 48 : 64
+            Layout.minimumWidth: Engine.contestOn ? 40 : 64
+            Layout.maximumWidth: 64
+            Layout.fillWidth: Engine.contestOn
+            // Basic style's own 10 out of contest mode; 4 in it, so "599"
+            // shows whole on the narrowest phone at 135 % text.
+            leftPadding: Engine.contestOn ? 4 : 10
+            rightPadding: Engine.contestOn ? 4 : 10
             font.pixelSize: Theme.px(16)
             horizontalAlignment: TextInput.AlignHCenter
             inputMethodHints: Qt.ImhDigitsOnly
             onTextEdited: edited = true
         }
-        Item { Layout.fillWidth: true }
+        // The exchange received, typed: the rest of the row.
+        TextField {
+            id: exchRcvd
+            objectName: "logExchRcvd"
+            visible: Engine.contestOn
+            Keys.onPressed: (event) => { if (Engine.operateKey(event.key, event.modifiers, event.isAutoRepeat)) event.accepted = true }
+            Accessible.name: qsTr("Exchange received")
+            Layout.fillWidth: true
+            Layout.preferredWidth: 64
+            Layout.minimumWidth: 44
+            Layout.maximumWidth: 120
+            leftPadding: 4
+            rightPadding: 4
+            placeholderText: qsTr("Exch")
+            font.pixelSize: Theme.px(16)
+            horizontalAlignment: TextInput.AlignHCenter
+            inputMethodHints: Qt.ImhUppercaseOnly | Qt.ImhNoPredictiveText
+        }
+        Item { Layout.fillWidth: true; visible: !Engine.contestOn }
     }
     Label {
         Layout.fillWidth: true
@@ -464,6 +533,7 @@ ColumnLayout {
             onClicked: {
                 const ok = Engine.logQso({
                     call: callField.text, rstSent: rstSent.text, rstRcvd: rstRcvd.text,
+                    exchSent: Engine.contestOn ? exchSent.text : "", exchRcvd: Engine.contestOn ? exchRcvd.text : "",
                     comment: comment.text, name: nameField.text, timeOn: logTab.timeOn,
                     sig: theirSig.value, sigInfo: theirSig.value.length > 0 ? theirRef.text : "",
                     mySig: Engine.mySig, mySigInfo: Engine.mySig.length > 0 ? Engine.myRef : ""

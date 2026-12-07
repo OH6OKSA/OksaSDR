@@ -858,6 +858,8 @@ MobileEngine::MobileEngine(QObject* parent)
     // Roadmap 328: the heard calls follow the decoders' text, coalesced.
     connect(this, &MobileEngine::cwDecoderChanged, this, &MobileEngine::queueCallsRefresh);
     connect(this, &MobileEngine::rttyDecoderChanged, this, &MobileEngine::queueCallsRefresh);
+    // Roadmap 334: the contest exchange's {NR} follows the serial number.
+    connect(this, &MobileEngine::cwSerialChanged, this, &MobileEngine::contestChanged);
     // The slice ids for the chips' and markers' Repeaters: renewed only when
     // the set or its order changes (2026-12-07: every Ulanzi Dial step on
     // Linux made the chips again through slicesChanged, ~0.1 s each).
@@ -8287,6 +8289,219 @@ void MobileEngine::setCwSerialNext(int next)
 }
 
 // Three digits as contests send them (001), more when it grows past 999.
+// ---- Roadmap 334 A: contest mode ----
+bool MobileEngine::contestOn() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileContestOn"), QStringLiteral("False")).toString()
+           == QLatin1String("True");
+}
+
+void MobileEngine::setContestOn(bool on)
+{
+    if (on == contestOn()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileContestOn"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "contest mode" << (on ? "on:" : "off") << (on ? contestName() : QString());
+    emit contestChanged();
+}
+
+QString MobileEngine::contestName() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileContestName")).toString();
+}
+
+void MobileEngine::setContestName(const QString& name)
+{
+    const QString v = name.trimmed().toUpper();
+    if (v == contestName()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileContestName"), v);
+    AppSettings::instance().save();
+    emit contestChanged();
+}
+
+QString MobileEngine::contestExchange() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileContestExchange"), QStringLiteral("{NR}")).toString();
+}
+
+void MobileEngine::setContestExchange(const QString& exchange)
+{
+    const QString v = exchange.trimmed().toUpper();
+    if (v == contestExchange()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileContestExchange"), v);
+    AppSettings::instance().save();
+    emit contestChanged();
+}
+
+// The exchange as it goes out now: {NR} the next serial number (001 up).
+QString MobileEngine::contestExchangeText() const
+{
+    QString t = contestExchange();
+    t.replace(QStringLiteral("{NR}"), QStringLiteral("%1").arg(cwSerialNext(), 3, 10, QLatin1Char('0')));
+    return t;
+}
+
+bool MobileEngine::contestDupePerMode() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileContestDupePerMode"), QStringLiteral("False")).toString()
+           == QLatin1String("True");
+}
+
+void MobileEngine::setContestDupePerMode(bool perMode)
+{
+    if (perMode == contestDupePerMode()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileContestDupePerMode"), perMode ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    emit contestChanged();
+}
+
+bool MobileEngine::contestReport() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileContestReport"), QStringLiteral("True")).toString()
+           == QLatin1String("True");
+}
+
+void MobileEngine::setContestReport(bool on)
+{
+    if (on == contestReport()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileContestReport"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    emit contestChanged();
+}
+
+// Roadmap 334 A: Cabrillo 3.0 (wwrof.org/cabrillo): the header from the
+// station and the contest settings, a QSO: line per contact. HF frequencies
+// in kHz, 50 MHz and up by band; CW / PH / FM / RY / DG; sent and received
+// as RST (when the exchange holds one) and the exchange.
+QString MobileEngine::cabrilloText(const QList<QVariantMap>& all) const
+{
+    const QVariantMap d = qsoDefaults();
+    const QString contest = contestName();
+    // Only this contest's QSOs when the log names contests; else all.
+    QList<QVariantMap> records;
+    for (const QVariantMap& r : all) {
+        if (contest.isEmpty() || r.value(QStringLiteral("CONTEST_ID")).toString().compare(contest, Qt::CaseInsensitive) == 0) {
+            records.append(r);
+        }
+    }
+    if (records.isEmpty()) {
+        records = all;
+    }
+    const auto cabMode = [](const QVariantMap& r) {
+        const QString m = r.value(QStringLiteral("MODE")).toString().toUpper();
+        if (m == QLatin1String("CW")) return QStringLiteral("CW");
+        if (m == QLatin1String("SSB") || m == QLatin1String("AM")) return QStringLiteral("PH");
+        if (m == QLatin1String("FM")) return QStringLiteral("FM");
+        if (m == QLatin1String("RTTY")) return QStringLiteral("RY");
+        return QStringLiteral("DG");
+    };
+    const auto cabFreq = [](const QVariantMap& r) {
+        const double mhz = r.value(QStringLiteral("FREQ")).toDouble();
+        if (mhz > 0.0 && mhz < 30.0) return QString::number(qRound(mhz * 1000.0));
+        static const QHash<QString, QString> bands{{QStringLiteral("6m"), QStringLiteral("50")}, {QStringLiteral("4m"), QStringLiteral("70")},
+            {QStringLiteral("2m"), QStringLiteral("144")}, {QStringLiteral("1.25m"), QStringLiteral("222")},
+            {QStringLiteral("70cm"), QStringLiteral("432")}, {QStringLiteral("33cm"), QStringLiteral("902")},
+            {QStringLiteral("23cm"), QStringLiteral("1.2G")}, {QStringLiteral("13cm"), QStringLiteral("2.3G")}};
+        return bands.value(r.value(QStringLiteral("BAND")).toString().toLower(), QString::number(qRound(mhz * 1000.0)));
+    };
+    QSet<QString> modes;
+    int maxPower = 0;
+    for (const QVariantMap& r : std::as_const(records)) {
+        modes.insert(cabMode(r));
+        maxPower = std::max(maxPower, r.value(QStringLiteral("TX_PWR")).toInt());
+    }
+    const QString myCall = d.value(QStringLiteral("myCall")).toString().toUpper();
+    const bool report = contestReport();
+    QStringList out;
+    out << QStringLiteral("START-OF-LOG: 3.0")
+        << QStringLiteral("CREATED-BY: OksaSDR %1").arg(appVersion())
+        << QStringLiteral("CALLSIGN: %1").arg(myCall)
+        << QStringLiteral("CONTEST: %1").arg(contest)
+        << QStringLiteral("CATEGORY-OPERATOR: SINGLE-OP")
+        << QStringLiteral("CATEGORY-BAND: ALL")
+        << QStringLiteral("CATEGORY-MODE: %1").arg(modes.size() == 1 ? (*modes.cbegin() == QLatin1String("PH") ? QStringLiteral("SSB")
+                                                                       : *modes.cbegin() == QLatin1String("RY") ? QStringLiteral("RTTY")
+                                                                       : *modes.cbegin() == QLatin1String("DG") ? QStringLiteral("DIGI")
+                                                                       : *modes.cbegin())
+                                                                    : QStringLiteral("MIXED"))
+        << QStringLiteral("CATEGORY-POWER: %1").arg(maxPower <= 0 ? QStringLiteral("HIGH") : maxPower <= 5 ? QStringLiteral("QRP")
+                                                     : maxPower <= 100 ? QStringLiteral("LOW") : QStringLiteral("HIGH"))
+        << QStringLiteral("CATEGORY-TRANSMITTER: ONE");
+    if (const QString grid = d.value(QStringLiteral("myGrid")).toString(); !grid.isEmpty()) {
+        out << QStringLiteral("GRID-LOCATOR: %1").arg(grid);
+    }
+    for (const QVariantMap& r : std::as_const(records)) {
+        const QString date = r.value(QStringLiteral("QSO_DATE")).toString();
+        const QString when = date.size() == 8 ? date.left(4) + QLatin1Char('-') + date.mid(4, 2) + QLatin1Char('-') + date.mid(6, 2) : date;
+        const QString mine = r.value(QStringLiteral("STATION_CALLSIGN")).toString().isEmpty()
+                                 ? myCall : r.value(QStringLiteral("STATION_CALLSIGN")).toString().toUpper();
+        QStringList q{QStringLiteral("QSO:"), cabFreq(r).rightJustified(5), cabMode(r), when,
+                      r.value(QStringLiteral("TIME_ON")).toString().left(4), mine.leftJustified(13)};
+        if (report) q << r.value(QStringLiteral("RST_SENT")).toString().leftJustified(3);
+        q << r.value(QStringLiteral("STX_STRING")).toString().leftJustified(6)
+          << r.value(QStringLiteral("CALL")).toString().toUpper().leftJustified(13);
+        if (report) q << r.value(QStringLiteral("RST_RCVD")).toString().leftJustified(3);
+        // No transmitter id: single-op (it is for multi-transmitter logs).
+        q << r.value(QStringLiteral("SRX_STRING")).toString();
+        out << q.join(QLatin1Char(' '));
+    }
+    out << QStringLiteral("END-OF-LOG:");
+    return out.join(QLatin1Char('\n')) + QLatin1Char('\n');
+}
+
+bool MobileEngine::shareCabrillo(const QString& file)
+{
+    QString src = file.isEmpty() ? m_qsoLog->path() : file;
+    if (!file.isEmpty()) {
+        const QFileInfo f(file);
+        if (!f.exists() || QDir(f.absolutePath()).canonicalPath() != QDir(logsDir()).canonicalPath()) {
+            setLastError(tr("That log is no longer there."));
+            return false;
+        }
+    }
+    QFile in(src);
+    if (!in.open(QIODevice::ReadOnly)) {
+        setLastError(tr("No contacts in the log yet."));
+        return false;
+    }
+    // A QSO: line needs the station's own call (Radio Setup's callsign).
+    if (qsoDefaults().value(QStringLiteral("myCall")).toString().isEmpty()) {
+        setLastError(tr("Set the radio's callsign first (Radio Setup)."));
+        return false;
+    }
+    const QList<QVariantMap> records = QsoLog::parseAdif(QString::fromUtf8(in.readAll()));
+    if (records.isEmpty()) {
+        setLastError(tr("No contacts in the log yet."));
+        return false;
+    }
+    const QString dir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("share"));
+    QDir().mkpath(dir);
+    const QString name = (contestName().isEmpty() ? QStringLiteral("contest") : contestName())
+                         + QLatin1Char('-') + qsoDefaults().value(QStringLiteral("myCall")).toString().toUpper()
+                         + QLatin1Char('-') + QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd"));
+    const QString path = QDir(dir).filePath(name + QStringLiteral(".log"));
+    QFile out(path);
+    if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        setLastError(tr("The log could not be prepared for sharing."));
+        return false;
+    }
+    const QString text = cabrilloText(records);
+    out.write(text.toUtf8());
+    out.close();
+    qCInfo(lcMobile).noquote() << "share Cabrillo:" << name << text.count(QStringLiteral("\nQSO:")) << "contacts";
+    return shareFile(tr("%1 (Cabrillo)").arg(name), path, QStringLiteral("text/plain"));
+}
+
 QString MobileEngine::cwSerialText() const
 {
     return cwSerialOn() ? QStringLiteral("%1").arg(cwSerialNext(), 3, 10, QLatin1Char('0')) : QString();
@@ -9240,6 +9455,22 @@ QVariantMap MobileEngine::workedInfo(const QString& call) const
     const QString mode = QsoLog::adifMode(d.value(QStringLiteral("mode")).toString()).first;
     int worked = m_qsoLog->workedCount(call);
     bool dupe = m_qsoLog->isDupe(call, band, mode);
+    // Roadmap 334 A: in contest mode a dupe is a contact in this log (the
+    // contest's own) on the band, and the mode group when the rule says so;
+    // the logbooks read back never make one (they made false dupes).
+    const bool contest = contestOn();
+    if (contest) {
+        const QString cc = call.trimmed().toUpper();
+        const QString grp = QsoLog::modeGroup(mode);
+        const bool perMode = contestDupePerMode();
+        dupe = false;
+        for (const QsoEntry& e : m_qsoLog->entries()) {
+            if (e.call == cc && e.band == band.toLower() && (!perMode || QsoLog::modeGroup(e.mode) == grp)) {
+                dupe = true;
+                break;
+            }
+        }
+    }
     // The logbooks' QSOs read back (Wavelog, QRZ.com, the shared file),
     // each contact once: one this app sent there, or two of them hold, is
     // the same call, band and mode within 15 minutes.
@@ -9263,7 +9494,7 @@ QVariantMap MobileEngine::workedInfo(const QString& call) const
                 }
                 counted.append(k);
                 ++worked;
-                if (!past && k.band == band.toLower() && QsoLog::modeGroup(k.mode) == group) {
+                if (!past && !contest && k.band == band.toLower() && QsoLog::modeGroup(k.mode) == group) {
                     dupe = true;
                 }
             }
@@ -9315,10 +9546,38 @@ bool MobileEngine::logQso(const QVariantMap& fields)
                   {QStringLiteral("MY_SIG_INFO"), fields.value(QStringLiteral("mySigInfo")).toString().toUpper()},
                   {QStringLiteral("STATION_CALLSIGN"), d.value(QStringLiteral("myCall"))},
                   {QStringLiteral("MY_GRIDSQUARE"), d.value(QStringLiteral("myGrid"))}};
+    // Roadmap 334 A: in contest mode every mode logs the contest and the
+    // exchanges (ADIF CONTEST_ID, STX / STX_STRING, SRX / SRX_STRING; N1MM+
+    // takes the strings over UDP); {NR} counts up with each logged QSO. A
+    // contest without a report (CWT, Field Day) logs none.
+    if (contestOn()) {
+        QString sent = fields.value(QStringLiteral("exchSent")).toString().simplified().toUpper();
+        if (sent.isEmpty()) {
+            sent = contestExchangeText();
+        }
+        const QString rcvd = fields.value(QStringLiteral("exchRcvd")).toString().simplified().toUpper();
+        r.insert(QStringLiteral("CONTEST_ID"), contestName());
+        r.insert(QStringLiteral("STX_STRING"), sent);
+        r.insert(QStringLiteral("SRX_STRING"), rcvd);
+        bool ok = false;
+        if (const int n = sent.toInt(&ok); ok) {
+            r.insert(QStringLiteral("STX"), n);
+        }
+        if (const int n = rcvd.toInt(&ok); ok) {
+            r.insert(QStringLiteral("SRX"), n);
+        }
+        if (!contestReport()) {
+            r.remove(QStringLiteral("RST_SENT"));
+            r.remove(QStringLiteral("RST_RCVD"));
+        }
+        qCInfo(lcMobile).noquote() << "contest QSO" << call << "sent" << sent << "rcvd" << rcvd;
+        if (contestExchange().contains(QLatin1String("{NR}"))) {
+            setCwSerialNext(cwSerialNext() + 1);
+        }
+    } else if (cwSerialOn() && (mode.first == QLatin1String("CW") || mode.first == QLatin1String("RTTY")
+                         || mode.first == QLatin1String("PSK"))) {
     // Roadmap 8: a CW, RTTY or PSK QSO with serial numbers on keeps the
     // number sent, and {NR} goes on to the next one.
-    if (cwSerialOn() && (mode.first == QLatin1String("CW") || mode.first == QLatin1String("RTTY")
-                         || mode.first == QLatin1String("PSK"))) {
         r.insert(QStringLiteral("STX"), cwSerialNext());
         r.insert(QStringLiteral("STX_STRING"), cwSerialText());
         qCInfo(lcMobile) << "CW serial number" << cwSerialText() << "logged with" << call;
