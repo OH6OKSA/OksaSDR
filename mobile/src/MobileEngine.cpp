@@ -72,6 +72,7 @@
 #include "core/IambicKeyer.h"
 #include "models/CwRxModel.h"
 #include "core/PskDecoder.h"
+#include "core/SstvDecoder.h"
 #include "core/RttyDecoder.h"
 #include "models/EqualizerModel.h"
 #include "gui/MemoryCommands.h"
@@ -7596,6 +7597,8 @@ void MobileEngine::wireCw()
     // PSK31 / PSK63 on the same receive audio, into the same text and
     // squelch (its characters carry a quality on RTTY's confidence scale).
     m_pskDecoder = std::make_unique<PskDecoder>();
+    // SSTV on the same receive audio (roadmap 327).
+    setupSstv();
     connect(m_rttyAudio.get(), &DecoderAudioModel::pcmReady, m_pskDecoder.get(), &PskDecoder::feedPcmBlock);
     connect(m_rttyAudio.get(), &DecoderAudioModel::sourceReset, m_pskDecoder.get(), &PskDecoder::resetInput);
     connect(m_pskDecoder.get(), &PskDecoder::textDecoded, this, [this](const QString& text, float quality) {
@@ -8069,6 +8072,7 @@ void MobileEngine::updateRttyDecoder()
     const QString via = rttyVia();
     const bool run = m_connected && rttyDecoderEnabled() && !via.isEmpty();
     const bool pskRun = m_connected && rttyDecoderEnabled() && pskActive();
+    const bool sstvRun = m_connected && rttyDecoderEnabled() && sstvActive();
     // The radio's mark and shift (the "Auto" choice) followed while it runs.
     disconnect(m_rttyMarkConnection);
     disconnect(m_rttyShiftConnection);
@@ -8076,9 +8080,10 @@ void MobileEngine::updateRttyDecoder()
         m_rttyMarkConnection = connect(m_slice.data(), &SliceModel::rttyMarkChanged, this, &MobileEngine::updateRttyDecoder);
         m_rttyShiftConnection = connect(m_slice.data(), &SliceModel::rttyShiftChanged, this, &MobileEngine::updateRttyDecoder);
     }
-    m_rttyAudio->setSlice(run || pskRun ? m_slice.data() : nullptr);
-    m_rttyAudio->setEnabled(run || pskRun);
+    m_rttyAudio->setSlice(run || pskRun || sstvRun ? m_slice.data() : nullptr);
+    m_rttyAudio->setEnabled(run || pskRun || sstvRun);
     updatePskDecoder(pskRun);
+    updateSstvDecoder(sstvRun);
     if (run) {
         const QVariantMap r = rtty();
         const int tone = r.value(QStringLiteral("markHz")).toInt();

@@ -11,6 +11,7 @@
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QEvent>
+#include <QFile>
 #include <QImage>
 #include <QPainter>
 #include <QSet>
@@ -233,9 +234,70 @@ Result decode(const Run& r, const QImage& picture)
 
 } // namespace
 
+// --decode FILE DIR: a recording (16-bit mono at 24 kHz, raw) through the
+// decoder, each picture received saved in DIR: a listen on the air checked
+// with the real decoder.
+int decodeFile(const QString& path, const QString& dir)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) {
+        std::printf("cannot read %s\n", qPrintable(path));
+        return 2;
+    }
+    const QByteArray raw = f.readAll();
+    const auto* s16 = reinterpret_cast<const qint16*>(raw.constData());
+    const int n = raw.size() / 2;
+    QVector<float> audio(n);
+    for (int i = 0; i < n; ++i) {
+        audio[i] = s16[i] / 32768.0f;
+    }
+    std::printf("%s: %.1f s\n", qPrintable(path), n / 24000.0);
+    SstvDecoder decoder;
+    int count = 0;
+    QObject::connect(&decoder, &SstvDecoder::imageStarted, &decoder,
+                     [&](const QString& id, const QString& name, bool vis, int w, int h) {
+        std::printf("started %s (%s) %s %dx%d\n", qPrintable(name), qPrintable(id), vis ? "VIS" : "no VIS", w, h);
+        std::fflush(stdout);
+    });
+    QObject::connect(&decoder, &SstvDecoder::imageFinished, &decoder,
+                     [&](const QImage& img, const QString& id, bool vis, bool complete, double off) {
+        const QString out = QStringLiteral("%1/rx%2_%3%4.png").arg(dir).arg(++count).arg(id).arg(complete ? QString() : QStringLiteral("_part"));
+        img.save(out);
+        std::printf("finished %s %s %s offset %.1f Hz -> %s\n", qPrintable(id), vis ? "VIS" : "no VIS",
+                    complete ? "complete" : "partial", off, qPrintable(out));
+        std::fflush(stdout);
+    });
+    DecoderPcmAdapter adapter;
+    adapter.selectRoute(DecoderPcmAdapter::RouteLane::NativeSlice, 22);
+    PcmProducer producer;
+    producer.start(PcmPurpose::Slice, 22, {24000, PcmLayout::Mono});
+    decoder.start();
+    for (int offset = 0; offset < audio.size(); offset += 480) {
+        const int frames = std::min(480, int(audio.size()) - offset);
+        const std::optional<PcmFrame> frame = producer.produce(audio.mid(offset, frames));
+        if (const std::optional<DecoderPcmBlock> block = adapter.accept(*frame)) {
+            decoder.feedPcmBlock(*block);
+        }
+        if ((offset / 480) % 25 == 0) {
+            pumpUntil([] { return false; }, 1);
+            pumpUntil([&] { return decoder.bufferedMs() < 1500; }, 20000);
+        }
+    }
+    pumpUntil([&] { return decoder.bufferedMs() < 10; }, 20000);
+    decoder.finishNow();
+    pumpUntil([] { return false; }, 500);
+    decoder.stop();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::MetaCall);
+    std::printf("%d pictures\n", count);
+    return 0;
+}
+
 int main(int argc, char** argv)
 {
     QCoreApplication app(argc, argv);
+    if (argc > 3 && QByteArray(argv[1]) == "--decode") {
+        return decodeFile(QString::fromLocal8Bit(argv[2]), QString::fromLocal8Bit(argv[3]));
+    }
     table = argc > 1 && QByteArray(argv[1]) == "--table";
     const QString only = argc > 2 ? QString::fromLatin1(argv[2]) : QString();
 

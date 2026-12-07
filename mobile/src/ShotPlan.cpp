@@ -980,6 +980,23 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
     } else if (command == QLatin1String("agcfollow")) {
         m_engine.setAgcFollow(arg == QLatin1String("on"));
         qInfo() << "shot-plan: follow the noise" << arg;
+    } else if (command == QLatin1String("sstvfeed")) {
+        // sstvfeed MODE: a test card in that SSTV mode into the decoder.
+        m_engine.testSstvFeed(arg);
+        *delayMs = 500;
+    } else if (command == QLatin1String("sstvlock")) {
+        // sstvlock MODE | auto: the Digi tab's SSTV mode choice.
+        m_engine.setSstvLock(arg == QLatin1String("auto") ? QString() : arg);
+        *delayMs = 300;
+    } else if (command == QLatin1String("sstv")) {
+        const QVariantMap s = m_engine.sstv();
+        qInfo().noquote() << "shot-plan: sstv active" << s.value(QStringLiteral("active")).toBool()
+                          << "running" << s.value(QStringLiteral("running")).toBool()
+                          << "receiving" << s.value(QStringLiteral("receiving")).toBool()
+                          << "mode" << s.value(QStringLiteral("modeId")).toString()
+                          << "line" << s.value(QStringLiteral("line")).toInt() << "/" << s.value(QStringLiteral("lines")).toInt()
+                          << "offset" << s.value(QStringLiteral("offsetHz")).toInt()
+                          << "pictures" << m_engine.sstvGallery().size();
     } else if (command == QLatin1String("kiwiadd") || command == QLatin1String("kiwiremove")) {
         // kiwiadd NAME ADDRESS / kiwiremove NAME: a saved KiwiSDR receiver
         // for a picture (roadmap 50), taken out again by the same plan.

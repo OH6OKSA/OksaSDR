@@ -21,6 +21,8 @@
 #include <functional>
 #include <optional>
 #include <QSet>
+#include <QImage>
+#include <QMutex>
 #include <QObject>
 #include <QPointF>
 #include <QPointer>
@@ -58,6 +60,7 @@ class FreeDvClient;
 class CwRxModel;
 class RttyDecoder;
 class PskDecoder;
+class SstvDecoder;
 class CwxLocalKeyer;
 class IambicKeyer;
 class DecoderAudioModel;
@@ -753,6 +756,13 @@ class MobileEngine : public QObject {
     // set, a tap on a signal), trackedHz (where AFC holds it), carrierMhz
     // (its radio frequency), afc, quality (0-100), locked, via.
     Q_PROPERTY(QString textMode READ textMode NOTIFY rttyDecoderChanged)
+    // Roadmap 327: SSTV, the Digi tab's fourth mode: the picture being
+    // received ({active, running, receiving, modeId, modeName, vis, line,
+    // lines, width, height, offsetHz, mhz, version, lock, lastFile}), the
+    // pictures kept (newest first) and the modes.
+    Q_PROPERTY(QVariantMap sstv READ sstv NOTIFY sstvChanged)
+    Q_PROPERTY(QVariantList sstvGallery READ sstvGallery NOTIFY sstvGalleryChanged)
+    Q_PROPERTY(QVariantList sstvModes READ sstvModes CONSTANT)
     Q_PROPERTY(bool pskActive READ pskActive NOTIFY rttyDecoderChanged)
     Q_PROPERTY(QVariantMap psk READ psk NOTIFY rttyDecoderChanged)
     // RTTY or PSK received now: what the macros and the text field send in.
@@ -1633,7 +1643,19 @@ public:
     void testRttyFeed(const QString& text);
     QString textMode() const;
     bool pskActive() const;
-    bool textModeActive() const { return rttyActive() || pskActive(); }
+    bool textModeActive() const { return rttyActive() || pskActive() || sstvActive(); }
+    bool sstvActive() const;
+    QVariantMap sstv() const;
+    QVariantList sstvGallery() const { return m_sstvGallery; }
+    QVariantList sstvModes() const;
+    // "" Auto, else only that mode is taken.
+    Q_INVOKABLE void setSstvLock(const QString& id);
+    // The picture being received ends now (kept as far as it came).
+    Q_INVOKABLE void sstvStop();
+    Q_INVOKABLE bool deleteSstvPicture(const QString& file);
+    Q_INVOKABLE void shareSstvPicture(const QString& file);
+    QImage sstvLiveImage() const;
+    void testSstvFeed(const QString& modeId);
     QVariantMap psk() const;
     // The Digi tab's mode row: RTTY (then Receive in picks the way), or
     // PSK31 / PSK63, which put the slice in DIGU and FT8 / FT4 off.
@@ -2808,6 +2830,8 @@ signals:
     void cwKeyDownChanged();
     void cwDecoderChanged();
     void rttyDecoderChanged();
+    void sstvChanged();
+    void sstvGalleryChanged();
     void textMacrosChanged();
     void textTxChanged();
     void displayLevelsChanged();
@@ -4106,6 +4130,16 @@ private:
     // alike; each decoder runs only in its own mode).
     std::unique_ptr<DecoderAudioModel> m_rttyAudio;
     std::unique_ptr<PskDecoder> m_pskDecoder;
+    std::unique_ptr<SstvDecoder> m_sstvDecoder;
+    QVariantMap m_sstvState;
+    QVariantList m_sstvGallery;
+    QImage m_sstvLive;
+    mutable QMutex m_sstvImageMutex;
+    int m_sstvLiveVersion{0};
+    void setupSstv();
+    void updateSstvDecoder(bool run);
+    void loadSstvGallery();
+    QString sstvDir() const;
     double m_pskTrackedHz{0.0};
     int m_pskQuality{0};
     bool m_pskLocked{false};

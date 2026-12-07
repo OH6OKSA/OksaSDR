@@ -48,7 +48,7 @@ ColumnLayout {
         { name: "Log", button: qsTr("Log"), title: qsTr("Log"), component: logSection },
         { name: "Digi", button: qsTr("FTx"), title: qsTr("FT8 / FT4"), component: digiSection },
         { name: "FreeDV", button: qsTr("FreeDV"), title: qsTr("FreeDV"), component: freedvSection },
-        { name: "RTTY", button: qsTr("Digi"), title: qsTr("Digi (RTTY, PSK)"), component: rttySection },
+        { name: "RTTY", button: qsTr("Digi"), title: qsTr("Digi (RTTY, PSK, SSTV)"), component: rttySection },
     ].concat(ampSet ? [{ name: "Amp", button: qsTr("Amp"), title: qsTr("Amplifier"), component: ampSection }] : [])
     // A bool of its own: Engine.amp changes with every reading, and a new
     // sections list would rebuild every tab.

@@ -42,6 +42,7 @@ qt_add_executable(aether-mobile
     src/NtpClock.h
     src/MobileEngineDigi.cpp
     src/MobileEngineTextModes.cpp
+    src/MobileEngineSstv.cpp
     src/MobileEngineRade.cpp
     src/MobileEngineOnlineLog.cpp
     src/MobileEngineQrzLog.cpp
@@ -271,6 +272,7 @@ qt_add_qml_module(aether-mobile
         qml/DigiControls.qml
         qml/FreeDvControls.qml
         qml/RttyControls.qml
+        qml/SstvControls.qml
         qml/AmpControls.qml
         qml/Kat500Controls.qml
         qml/GeniusControls.qml

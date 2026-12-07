@@ -44,6 +44,7 @@ extern "C" {
 #include <QSurfaceFormat>
 #include <QSysInfo>
 #include <QQmlApplicationEngine>
+#include <QQuickImageProvider>
 #include <QQuickStyle>
 #include <QMetaEnum>
 #include <QKeyEvent>
@@ -274,6 +275,30 @@ static void keepDesktopGeometry(QQuickWindow* window)
     });
 }
 #endif
+
+// Roadmap 327: the SSTV picture being received, for the Digi tab.
+class SstvImageProvider : public QQuickImageProvider {
+public:
+    explicit SstvImageProvider(AetherSDR::mobile::MobileEngine* engine)
+        : QQuickImageProvider(QQuickImageProvider::Image)
+        , m_engine(engine)
+    {}
+    QImage requestImage(const QString&, QSize* size, const QSize&) override
+    {
+        QImage img = m_engine->sstvLiveImage();
+        if (img.isNull()) {
+            img = QImage(320, 256, QImage::Format_RGB32);
+            img.fill(Qt::black);
+        }
+        if (size) {
+            *size = img.size();
+        }
+        return img;
+    }
+
+private:
+    AetherSDR::mobile::MobileEngine* m_engine;
+};
 
 int main(int argc, char* argv[])
 {
@@ -833,6 +858,8 @@ int main(int argc, char* argv[])
     }
 
     QQmlApplicationEngine qml;
+    // Roadmap 327: the SSTV picture being received, as image://sstv/live/N.
+    qml.addImageProvider(QStringLiteral("sstv"), new SstvImageProvider(&engine));
     QObject::connect(&qml, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     qml.loadFromModule("AetherMobile", "Main");

@@ -19,7 +19,9 @@ ColumnLayout {
     property bool inPanel: false
     readonly property var r: Engine.rtty
     readonly property var k: Engine.psk
-    readonly property bool pskMode: Engine.textMode !== "RTTY"
+    readonly property bool pskMode: Engine.textMode === "PSK31" || Engine.textMode === "PSK63"
+    // Roadmap 327: SSTV, the fourth mode: its own view below the mode row.
+    readonly property bool sstvMode: Engine.textMode === "SSTV"
 
     component Choice: AppButton {
         property string key
@@ -53,7 +55,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 4
         Repeater {
-            model: ["RTTY", "PSK31", "PSK63"]
+            model: ["RTTY", "PSK31", "PSK63", "SSTV"]
             AppButton {
                 required property string modelData
                 objectName: "textMode" + modelData
@@ -70,6 +72,15 @@ ColumnLayout {
             }
         }
     }
+    SstvControls {
+        visible: rtty.sstvMode && !rtty.inPanel
+        Layout.fillWidth: true
+    }
+    // RTTY and PSK: all below.
+    ColumnLayout {
+    visible: !rtty.sstvMode
+    Layout.fillWidth: true
+    spacing: rtty.spacing
     // How RTTY is received: the radio's RTTY mode (lower sideband: the
     // standard, the shown frequency the mark), or AFSK in DIGL (lower
     // sideband) or DIGU (upper sideband, mark and space the other way round,
@@ -461,6 +472,8 @@ ColumnLayout {
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
+    }
+
     }
 
     // Edits one macro.
