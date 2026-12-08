@@ -242,6 +242,17 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QString updateApkUrl READ updateApkUrl NOTIFY updateChanged)
     Q_PROPERTY(QString updateNotesUrl READ updateNotesUrl NOTIFY updateChanged)
     Q_PROPERTY(QString updateStatus READ updateStatus NOTIFY updateChanged)
+    // The version dialog (a tap on the start page's title, Ian Gilchrist
+    // VK1HF): the newest release whatever this one is (latestBeta 0: not
+    // read yet), its date, its APK; this build's date; and the APK fetched
+    // by Android's download manager into Downloads, to install now or later
+    // (apkDownload "", "running", "done" or "failed").
+    Q_PROPERTY(int latestBeta READ latestBeta NOTIFY updateChanged)
+    Q_PROPERTY(QString latestDate READ latestDate NOTIFY updateChanged)
+    Q_PROPERTY(QString latestApkUrl READ latestApkUrl NOTIFY updateChanged)
+    Q_PROPERTY(QString buildDate READ buildDate CONSTANT)
+    Q_PROPERTY(QString apkDownload READ apkDownload NOTIFY apkDownloadChanged)
+    Q_PROPERTY(int apkDownloadPercent READ apkDownloadPercent NOTIFY apkDownloadChanged)
     // The online manual (docs/mobile/MANUAL.md on the fork's GitHub).
     Q_PROPERTY(QString manualUrl READ manualUrl CONSTANT)
     // The operator's callsign (the radio's; {CALL} in CW memories).
@@ -1356,6 +1367,14 @@ public:
     Q_INVOKABLE void checkForUpdate();
     // Later on the offer: not offered again until a newer beta.
     Q_INVOKABLE void dismissUpdate();
+    int latestBeta() const { return m_latestBeta; }
+    QString latestDate() const { return m_latestDate; }
+    QString latestApkUrl() const { return m_latestApkUrl; }
+    QString buildDate() const;
+    QString apkDownload() const { return m_apkDownload; }
+    int apkDownloadPercent() const { return m_apkDownloadPercent; }
+    Q_INVOKABLE void downloadLatestApk();
+    Q_INVOKABLE void installDownloadedApk();
     QString manualUrl() const;
     // Writes the callsign to the radio (`radio callsign`, as SmartSDR's Radio
     // Setup) and keeps the client-side copy in step.
@@ -2959,6 +2978,7 @@ signals:
     void huntedParksChanged();
     void preTuneChanged();
     void updateChanged();
+    void apkDownloadChanged();
     void profilesChanged();
     void appSetupsChanged();
     void agcAutoChanged();
@@ -4114,6 +4134,14 @@ private:
     QTimer m_updateTimer;
     class MobileWorkspace* m_workspace{nullptr};
     int m_updateBeta{0};
+    int m_latestBeta{0};
+    QString m_latestDate;
+    QString m_latestApkUrl;
+    QString m_apkDownload;
+    int m_apkDownloadPercent{0};
+    qint64 m_apkDownloadId{-1};
+    QTimer m_apkDownloadTimer;
+    void pollApkDownload();
     bool m_updateSameBeta{false};
     QString m_updateApkUrl;
     QString m_updateNotesUrl;

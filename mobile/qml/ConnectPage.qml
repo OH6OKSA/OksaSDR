@@ -162,7 +162,9 @@ Page {
         statusShown: page.statusShown
         onConnectFavourite: (index) => { page.connectFrom = "favourite:" + index; Engine.connectSmartLinkFavourite(index) }
         onMenuRequested: startMenu.open()
+        onTitleTapped: versionDialog.open()
     }
+    VersionDialog { id: versionDialog }
     StartMenu {
         id: startMenu
         onAllRadios: page.showAll = true
@@ -223,12 +225,14 @@ Page {
                     // beside it.
                     Accessible.role: Accessible.Link
                     objectName: "connectTitleLink"
-                    Accessible.name: qsTr("OksaSDR, the project's page")
-                    Accessible.onPressAction: Qt.openUrlExternally("https://github.com/OH6OKSA/OksaSDR#readme")
+                    // The version dialog (VersionDialog.qml): this version, the
+                    // newest, Download; the project's page is a link in it.
+                    Accessible.name: qsTr("OksaSDR, version and updates")
+                    Accessible.onPressAction: versionDialog.open()
                     Item {
                         width: parent.contentWidth
                         height: parent.height
-                        TapHandler { onTapped: Qt.openUrlExternally("https://github.com/OH6OKSA/OksaSDR#readme") }
+                        TapHandler { onTapped: versionDialog.open() }
                     }
                 }
                 Label {
