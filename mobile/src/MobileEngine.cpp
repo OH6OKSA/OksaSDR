@@ -3262,6 +3262,7 @@ void MobileEngine::wireTransmit()
         if (!mic.isEmpty() && mic != kDeviceMicSelection) {
             m_lastRadioMic = mic;
         }
+        recheckConnectMic();
         defaultMicToDevice();
         // Keyed with one mic input and it changed (roadmap 246: PTT keys with
         // the radio's own microphone too): let go.
@@ -5582,6 +5583,34 @@ void MobileEngine::defaultMicToDevice()
         AppSettings::instance().save();
     }
     qCInfo(lcMobile).noquote() << "mic input" << was << "-> PC (this device;" << was << "back at Disconnect)";
+    m_micDefaultEarly = !m_session.radioModel().guiClientRegistered();
+    useDeviceMicrophone();
+    m_micDefaultSentClock.start();
+    m_micDefaultResent = false;
+}
+
+void MobileEngine::recheckConnectMic()
+{
+    // Roadmap 348 (Larry Averbeck W9FLA): after Disconnect and Connect in one
+    // run the connect's "mic input PC" went out at once, as the transmit
+    // state still held the last session's inputs, but before "client gui";
+    // the radio answers such a client 0 and keeps the station's own input,
+    // so PTT keyed the radio's microphone with nothing on it. The transmit
+    // status comes only after "client gui": when the switch went out before
+    // it, another input than PC reported soon after, with no pick of the
+    // operator's, gets PC once more.
+    if (!m_connected || !m_micDefaultEarly || !m_micDefaultSentClock.isValid() || m_micDefaultResent
+        || m_micPickedByOperator || m_micDefaultSentClock.elapsed() > 20000
+        || !m_session.radioModel().guiClientRegistered()) {
+        return;
+    }
+    const QString mic = m_session.radioModel().transmitModel().micSelection();
+    if (mic.isEmpty() || mic == kDeviceMicSelection || !canUseDeviceMicrophone()) {
+        return;
+    }
+    m_micDefaultResent = true;
+    qCInfo(lcMobile).noquote() << "mic input: the radio kept" << mic
+                               << "after the connect's PC (sent before the radio took the app as its client); PC again";
     useDeviceMicrophone();
 }
 
@@ -5646,6 +5675,7 @@ void MobileEngine::useRadioMicrophone()
     if (!canUseRadioMicrophone()) {
         return;
     }
+    m_micPickedByOperator = true;
     TransmitModel& tm = m_session.radioModel().transmitModel();
     const QStringList inputs = tm.micInputList();
     QString mic = inputs.contains(m_lastRadioMic) ? m_lastRadioMic : QString();
@@ -12873,6 +12903,10 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         }
     }
     m_micDefaulted = false;
+    m_micDefaultSentClock.invalidate();
+    m_micDefaultResent = false;
+    m_micDefaultEarly = false;
+    m_micPickedByOperator = false;
     m_cwPitchRepaired = false;
     // The transmit status can come before the connection is marked up.
     if (connected) {

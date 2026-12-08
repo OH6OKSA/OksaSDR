@@ -173,6 +173,12 @@ public:
     // stays the unadorned token that rigctl and the bridge serve.
     QString versionLabel() const { return m_versionLabel; }
     bool isConnected() const;
+    // The radio has answered "client gui" with 0: this client is its GUI
+    // client now (commands that set a station's state act only after that).
+    bool guiClientRegistered() const
+    {
+        return m_guiClientRegistrationState.phase() == GuiClientRegistrationState::Phase::Registered;
+    }
 
     // "Prevent system sleep while connected" (#1420), on unless the operator
     // turned it off (#6192). Setting it takes or drops the sleep block on the
