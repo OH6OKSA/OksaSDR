@@ -80,6 +80,7 @@ private:
     void advanceLines();
     void decodeLine(int line, double syncEnd);
     double meanHz(double from, double to) const;   // sample indexes, the frequency history
+    // index >= 0: meanHz keeps it inside the history.
     float hzAt(qint64 index) const { return m_hist[size_t(index % kHistLen)]; }
 
     static constexpr double kRate = 24000.0;
