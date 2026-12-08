@@ -300,6 +300,12 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QVariantList smartLinkRadios READ smartLinkRadios NOTIFY smartLinkRadiosChanged)
     Q_PROPERTY(QVariantList smartLinkAccounts READ smartLinkAccounts NOTIFY smartLinkChanged)
     Q_PROPERTY(QVariantList smartLinkFavourites READ smartLinkFavourites NOTIFY smartLinkFavouritesChanged)
+    // The simple start page (Ian Gilchrist VK1HF): the favourite radios alone,
+    // one card each, the rest of the radio list behind a menu. Off by
+    // default; Setup › App. lastRadioKey is the radio used last as
+    // "kind:key" ("smartlink:SERIAL"), for its card's "last used".
+    Q_PROPERTY(bool simpleStart READ simpleStart WRITE setSimpleStart NOTIFY simpleStartChanged)
+    Q_PROPERTY(QString lastRadioKey READ lastRadioKey NOTIFY lastRadioChanged)
     // The connection doctor (MobileEngineDoctor.cpp): what blocks a connection
     // to the last radio tried, step by step in plain words. Each step is
     // {title, state: "running" | "ok" | "warn" | "fail" | "info", detail}.
@@ -2651,6 +2657,13 @@ public:
     // The radio at `index` in smartLinkRadios in or out of the favourites.
     Q_INVOKABLE void toggleSmartLinkFavourite(int index);
     Q_INVOKABLE void removeSmartLinkFavourite(int index);
+    // Edit my radios (the simple start page): a favourite moved in the list,
+    // and a name of its own on this device ("" gives the radio's back).
+    Q_INVOKABLE void moveSmartLinkFavourite(int from, int to);
+    Q_INVOKABLE void renameSmartLinkFavourite(int index, const QString& alias);
+    bool simpleStart() const;
+    void setSimpleStart(bool on);
+    QString lastRadioKey() const;
     // Connect to a favourite: its account made active first if it is not,
     // then its radio once the account's list has it.
     Q_INVOKABLE void connectSmartLinkFavourite(int index);
@@ -2844,6 +2857,8 @@ signals:
     void smartLinkChanged();
     void smartLinkRadiosChanged();
     void smartLinkFavouritesChanged();
+    void simpleStartChanged();
+    void lastRadioChanged();
     // The radio presented a different TLS certificate than the one pinned
     // for it; the connect waits for answerCertificate().
     void certificateChanged(const QString& host, const QString& expected, const QString& presented);

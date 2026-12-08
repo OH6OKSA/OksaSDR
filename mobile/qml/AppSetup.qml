@@ -154,6 +154,29 @@ ColumnLayout {
             onClicked: Engine.connectAtStart = true
         }
     }
+    // The simple start page (SimpleStart.qml): the favourite radios alone.
+    RowLayout {
+        Layout.fillWidth: true
+        Label { text: qsTr("Start page"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+        AppButton {
+            objectName: "startPageFull"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Start page")).arg(text)
+            text: qsTr("Full list")
+            checked: !Engine.simpleStart
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.simpleStart = false
+        }
+        AppButton {
+            objectName: "startPageSimple"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Start page")).arg(text)
+            text: qsTr("My radios")
+            checked: Engine.simpleStart
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.simpleStart = true
+        }
+    }
     // Band plan strip along the bottom of the spectrum.
     Label { text: qsTr("Band plan"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16) }
     Flow {
