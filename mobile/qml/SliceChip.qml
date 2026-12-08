@@ -14,7 +14,11 @@ AppButton {
     property bool compact: false
 
     objectName: "sliceChip" + chip.slice.letter
-    checked: chip.slice.active
+    // The slice is found by its id (338): for a moment after a slice goes
+    // or comes (a band change), its entry is missing and the chip holds an
+    // empty stand-in: every read below copes with that (beta 137's logs
+    // showed "Unable to assign [undefined] to bool" and a TypeError here).
+    checked: !!chip.slice.active
     leftPadding: 4
     rightPadding: 4
     font.pixelSize: chip.compact ? Math.round(Theme.buttonFont * 0.9) : Theme.buttonFont
@@ -22,7 +26,7 @@ AppButton {
     onClicked: Engine.selectSlice(chip.slice.id)
     // The label is drawn below (no text of its own): named here.
     Accessible.name: qsTr("Slice %1, %2 kHz, %3%4%5").arg(chip.slice.letter)
-                     .arg((chip.slice.frequency * 1000).toFixed(3)).arg(chip.slice.mode)
+                     .arg(((chip.slice.frequency || 0) * 1000).toFixed(3)).arg(chip.slice.mode || "")
                      .arg(chip.slice.tx ? qsTr(", the transmit slice") : "")
                      .arg(chip.slice.offBand ? qsTr(", on another band than its panadapter: not received") : "")
                      + (chip.slice.follows ? qsTr(", follows slice %1").arg(chip.slice.follows) : "")
@@ -188,8 +192,8 @@ AppButton {
                     Accessible.ignored: true
                     anchors.verticalCenter: parent.verticalCenter
                     // Compact (phone): the mode is beside the frequency already.
-                    text: chip.slice.letter + " " + chip.slice.frequency.toFixed(3)
-                          + (chip.compact ? "" : " " + chip.slice.mode)
+                    text: (chip.slice.letter || "") + " " + (chip.slice.frequency || 0).toFixed(3)
+                          + (chip.compact ? "" : " " + (chip.slice.mode || ""))
                     font: chip.font
                     color: chip.checked ? Theme.buttonTextOn : Theme.buttonText
                 }
@@ -204,7 +208,7 @@ AppButton {
                 }
                 // The transmit slice: a red tag, not just two letters.
                 Loader {
-                    active: chip.slice.tx && !chip.twoLines
+                    active: !!chip.slice.tx && !chip.twoLines
                     visible: active
                     anchors.verticalCenter: parent.verticalCenter
                     sourceComponent: txTagComp
@@ -224,7 +228,7 @@ AppButton {
                     color: chip.checked ? Theme.buttonTextOn : Theme.buttonText
                 }
                 Loader {
-                    active: chip.slice.tx && chip.twoLines
+                    active: !!chip.slice.tx && chip.twoLines
                     visible: active
                     anchors.verticalCenter: parent.verticalCenter
                     sourceComponent: txTagComp
