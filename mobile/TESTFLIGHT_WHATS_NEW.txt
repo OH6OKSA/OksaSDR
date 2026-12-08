@@ -9,8 +9,9 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- SSTV: a crash fixed. Seconds after the SSTV decoder started again (as at a band change) the app could close on newer phones (thanks Charles and Jared for the logs).
-- The slice buttons no longer misread a slice for a moment after a band change.
+- FT8 / FT4: on a band's FT8 frequency FT4 now moves to the band's FT4 frequency, and FT8 back (40 m: 7.074 and 7.0475).
+- FT8 / FT4 decoding now ends in LSB also after the app's slices were made again (back from the background, a profile); the TX / RX marks no longer stay and PTT comes back.
+- 246: SSTV no longer crashes after its decoder restarts (Android 17); slice buttons after a band change.
 
 RECENT (builds 94-245)
 - 245: SSTV pictures (Controls > Digi > Mode > SSTV); contest mode for every mode (Setup > Logging > Contest); a KiwiSDR as a slice's receive antenna; sleep timer; a Profiles block for own layouts; - and + beside the View tab's sliders; meters name their transmit reading; PTT gives way in DIGU / DIGL.

@@ -13082,6 +13082,16 @@ void MobileEngine::onSliceAdded(SliceModel* slice)
 {
     // FT8 / FT4 follow the TX slice.
     connect(slice, &SliceModel::txSliceChanged, this, &MobileEngine::updateDigiSlice);
+    // Roadmap 346: a slice that comes while decoding has lost its own (the
+    // slices made again) may be the TX slice from its first status on, with
+    // no change signalled: bound once its status is in. Without it the mode
+    // watch was gone, and FT8 went on in LSB after a band memory (the
+    // user's OnePlus, beta 138: the TX / RX marks stayed, PTT stayed hidden).
+    QTimer::singleShot(600, this, [this] {
+        if (digiRunning() && !m_digiSlice) {
+            updateDigiSlice();
+        }
+    });
     // Digital max (roadmap 37): the TX slice into or out of a digital mode.
     connect(slice, &SliceModel::txSliceChanged, this, &MobileEngine::checkDigitalMax);
     connect(slice, &SliceModel::modeChanged, this, &MobileEngine::checkDigitalMax);
