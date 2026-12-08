@@ -11,6 +11,7 @@ GETTING STARTED
 NEW IN THIS BUILD
 - PTT sends this device's microphone after Disconnect and Connect: the radio could keep its own microphone input, and PTT sent nothing.
 - Refusals pop up in the middle of the display, also over Controls: a tune the tuning lock refuses says "Slice A's tuning lock is on: tap the padlock to tune"; a tuning step, a cable setting, a spot or an amplifier command that does not go says so too.
+- FT4: band buttons for 60 m (5.357) and 2 m (144.170), as in WSJT-X.
 - 247: FT8 / FT4 moves to the band's FT4 or FT8 frequency (40 m: 7.074 and 7.0475); decoding ends in LSB also after the slices were made again.
 - 246: SSTV no longer crashes after its decoder restarts (Android 17).
 
