@@ -418,7 +418,7 @@ passband, so the slice stays put and the decoder is moved to the signal.
 ### SSTV (slow-scan TV pictures)
 
 Pictures sent and received as audio, in the usual SSTV modes (asked by
-Charles Reiche; since build 245 / Android and Linux beta 137). SSTV is
+Charles Reiche N3CRT; since build 245 / Android and Linux beta 137). SSTV is
 heard on the slice's own sideband: the calling frequencies are 14.230 MHz
 USB (20 m), 21.340 and 28.680 USB, and 7.165 (Europe) or 7.171 and 3.735 /
 3.845 MHz LSB.

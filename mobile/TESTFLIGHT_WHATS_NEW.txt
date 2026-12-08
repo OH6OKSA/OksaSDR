@@ -9,17 +9,12 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- SSTV pictures: Controls > Digi > Mode > SSTV receives pictures in the usual modes and keeps them on the device. F1-F8 send your own pictures or a camera photo, with your call on the picture and the power held at Digital max (thanks Charles). [TX]
-- Contest mode for every mode: Setup > Logging > Contest: the contest, your exchange ({NR} is the serial), dupes per band or band and mode. The Log tab takes the exchange, and Share the log in use as Cabrillo... makes the contest's file.
-- A KiwiSDR as a slice's receive antenna: Radio Setup > RX > KiwiSDR receivers, then the slice's RX antenna > KIWI (thanks Dean N7VBN and Henrik OZ1BFM).
-- Sleep timer: the speaker's panel > Sleep disconnects after 15 to 90 minutes (thanks Ian VK1HF).
-- Own layouts: a Profiles block for the Global profile (thanks Larry W9FLA).
-- View tab: - and + beside every slider; meters name their transmit reading in red while receiving (thanks Larry).
-- DIGU / DIGL: PTT gives way whenever nothing keys by it there (thanks Dean).
-- FT8 / FT4 decoding stops when its slice goes to another mode (thanks Larry); tuning no longer rebuilds the slice buttons at each step; lighter with an amplifier or tuner.
+- SSTV: a crash fixed. Seconds after the SSTV decoder started again (as at a band change) the app could close on newer phones (thanks Charles and Jared for the logs).
+- The slice buttons no longer misread a slice for a moment after a band change.
 
-RECENT (builds 94-244)
-- 244: contest serial numbers ({NR}); Log tab > All contacts...; FT8 / FT4 spots follow Tune / Answer; Skip Tx1; long decoder sessions stay light.
+RECENT (builds 94-245)
+- 245: SSTV pictures (Controls > Digi > Mode > SSTV); contest mode for every mode (Setup > Logging > Contest); a KiwiSDR as a slice's receive antenna; sleep timer; a Profiles block for own layouts; - and + beside the View tab's sliders; meters name their transmit reading; PTT gives way in DIGU / DIGL.
+- 244: contest serial numbers ({NR}); Log tab > All contacts...; FT8 / FT4 spots follow Tune / Answer; Skip Tx1.
 
 PLEASE TRY
 - Receive on a few bands with zoom, Band and the 3D view.

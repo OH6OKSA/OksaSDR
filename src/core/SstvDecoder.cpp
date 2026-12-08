@@ -194,7 +194,11 @@ double SstvDecoder::meanHz(double from, double to) const
     if (b <= a) {
         b = a + 1;
     }
-    a = std::max(a, m_n - kHistLen + 1);
+    // Only what the history holds: not before its first sample (a VIS break
+    // or a sync in the first 300 ms after a start reaches back past it, and
+    // a negative index read outside the buffer: beta 137 crashed so on
+    // Android 17's checked memory) and not older than 9 s.
+    a = std::max({a, qint64(0), m_n - kHistLen + 1});
     b = std::min(b, m_n);
     if (b <= a) {
         return kLeaderHz;

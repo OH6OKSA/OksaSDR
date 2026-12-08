@@ -111,6 +111,7 @@ struct Run {
     double skipFraction = 0.0; // the start cut this much into the picture (no VIS)
     bool noise = false;        // noise only
     unsigned seed = 1;
+    double headerCutMs = 0.0;  // the start cut this far into the VIS header
 };
 
 struct Result {
@@ -132,6 +133,9 @@ Result decode(const Run& r, const QImage& picture)
     } else {
         sstv::SstvEncoder enc(picture, *mode, 24000.0 * r.clock, true, 0.7f);
         audio = enc.renderAll();
+        if (r.headerCutMs > 0.0) {
+            audio = audio.mid(int(r.headerCutMs * 24.0 * r.clock));
+        }
         if (r.skipFraction > 0.0) {
             const int cut = int((sstv::kHeaderMs / 1000.0 + r.skipFraction * mode->durationS()) * 24000.0 * r.clock);
             audio = audio.mid(cut);
@@ -348,6 +352,22 @@ int main(int argc, char** argv)
         const Result r = decode({id, 0.0, 1.0, 99.0, 0.2}, pic);
         check(r.finished && r.modeId == id && !r.vis,
               QStringLiteral("%1 joined late: mode %2, VIS %3").arg(id, -6).arg(r.modeId).arg(r.vis));
+    }
+
+    // The VIS break in the decoder's first moments, as after a restart (a
+    // band change): the leader before it lies before the decoder's first
+    // sample. Beta 137 read its history there with a negative index and
+    // crashed on Android 17's checked memory (Pixel 9, Galaxy S25); the
+    // picture is now taken from its VIS as usual.
+    for (const double cutMs : {250.0, 280.0, 295.0}) {
+        const sstv::Mode* m = sstv::modeById(QStringLiteral("R36"));
+        const QImage pic = testPicture(m->width, m->height);
+        Run run{QStringLiteral("R36")};
+        run.headerCutMs = cutMs;
+        const Result r = decode(run, pic);
+        check(r.finished && r.modeId == QLatin1String("R36") && r.vis,
+              QStringLiteral("VIS break %1 ms after the start: mode %2, VIS %3")
+                  .arg(300.0 - cutMs, 0, 'f', 0).arg(r.modeId).arg(r.vis));
     }
 
     // Noise alone: no picture.
