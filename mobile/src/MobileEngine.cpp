@@ -3263,6 +3263,7 @@ void MobileEngine::wireTransmit()
         if (!mic.isEmpty() && mic != kDeviceMicSelection) {
             m_lastRadioMic = mic;
         }
+        recheckConnectMic();
         defaultMicToDevice();
         // Keyed with one mic input and it changed (roadmap 246: PTT keys with
         // the radio's own microphone too): let go.
@@ -5583,6 +5584,34 @@ void MobileEngine::defaultMicToDevice()
         AppSettings::instance().save();
     }
     qCInfo(lcMobile).noquote() << "mic input" << was << "-> PC (this device;" << was << "back at Disconnect)";
+    m_micDefaultEarly = !m_session.radioModel().guiClientRegistered();
+    useDeviceMicrophone();
+    m_micDefaultSentClock.start();
+    m_micDefaultResent = false;
+}
+
+void MobileEngine::recheckConnectMic()
+{
+    // Roadmap 348 (Larry Averbeck W9FLA): after Disconnect and Connect in one
+    // run the connect's "mic input PC" went out at once, as the transmit
+    // state still held the last session's inputs, but before "client gui";
+    // the radio answers such a client 0 and keeps the station's own input,
+    // so PTT keyed the radio's microphone with nothing on it. The transmit
+    // status comes only after "client gui": when the switch went out before
+    // it, another input than PC reported soon after, with no pick of the
+    // operator's, gets PC once more.
+    if (!m_connected || !m_micDefaultEarly || !m_micDefaultSentClock.isValid() || m_micDefaultResent
+        || m_micPickedByOperator || m_micDefaultSentClock.elapsed() > 20000
+        || !m_session.radioModel().guiClientRegistered()) {
+        return;
+    }
+    const QString mic = m_session.radioModel().transmitModel().micSelection();
+    if (mic.isEmpty() || mic == kDeviceMicSelection || !canUseDeviceMicrophone()) {
+        return;
+    }
+    m_micDefaultResent = true;
+    qCInfo(lcMobile).noquote() << "mic input: the radio kept" << mic
+                               << "after the connect's PC (sent before the radio took the app as its client); PC again";
     useDeviceMicrophone();
 }
 
@@ -5647,6 +5676,7 @@ void MobileEngine::useRadioMicrophone()
     if (!canUseRadioMicrophone()) {
         return;
     }
+    m_micPickedByOperator = true;
     TransmitModel& tm = m_session.radioModel().transmitModel();
     const QStringList inputs = tm.micInputList();
     QString mic = inputs.contains(m_lastRadioMic) ? m_lastRadioMic : QString();
@@ -10723,6 +10753,7 @@ void MobileEngine::setupDxCluster()
             m_dxSpotCall.clear();
             m_dxSpotTimer.start(kDxSpotStatusMs);
             setDxSpotStatus(tr("The cluster did not take the spot: %1").arg(line));
+            setLastError(tr("The cluster did not take the spot: %1").arg(line));
         }
     });
     // Waits for the echo, then keeps the outcome on show for a while.
@@ -12472,10 +12503,17 @@ void MobileEngine::setStepHz(int hz)
     if (!rm.applyClientOwnedSliceStep(m_slice->sliceId(), hz)) {
         // The radio's answer goes to the log: a step that does not take shows why.
         const QString cmd = QStringLiteral("slice set %1 step=%2").arg(m_slice->sliceId()).arg(hz);
-        rm.sendCmdPublic(cmd, [cmd](int code, const QString& body) {
+        rm.sendCmdPublic(cmd, [this, self = QPointer<MobileEngine>(this), cmd, hz](int code, const QString& body) {
             if (code != 0) {
                 qCWarning(lcMobile).noquote() << QStringLiteral("tuning step refused: %1 -> 0x%2 %3")
                                                      .arg(cmd).arg(code, 8, 16, QLatin1Char('0')).arg(body);
+                // Roadmap 349: the operator's own refused action shows.
+                QMetaObject::invokeMethod(this, [self, hz, code] {
+                    if (self) {
+                        self->setLastError(self->tr("The radio did not take the %1 Hz step (0x%2).")
+                                               .arg(hz).arg(code, 8, 16, QLatin1Char('0')));
+                    }
+                }, Qt::QueuedConnection);
             }
         });
     }
@@ -12874,6 +12912,10 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         }
     }
     m_micDefaulted = false;
+    m_micDefaultSentClock.invalidate();
+    m_micDefaultResent = false;
+    m_micDefaultEarly = false;
+    m_micPickedByOperator = false;
     m_cwPitchRepaired = false;
     // The transmit status can come before the connection is marked up.
     if (connected) {
@@ -13080,6 +13122,18 @@ void MobileEngine::setRxAudioTestSink(std::function<void(const QByteArray&, int)
 
 void MobileEngine::onSliceAdded(SliceModel* slice)
 {
+    // Roadmap 349 (the user's OnePlus, beta 139): a tune the tuning lock
+    // refused said nothing; the FTx band buttons seemed dead while the open
+    // Controls panel covered the padlock. The display's notice says it, over
+    // the panel too (once in 2 s: a drag refuses many tunes).
+    connect(slice, &SliceModel::tuneBlockedByLock, this, [this, s = QPointer<SliceModel>(slice)] {
+        if (!s || (m_lockNoticeClock.isValid() && m_lockNoticeClock.elapsed() < 2000)) {
+            return;
+        }
+        m_lockNoticeClock.start();
+        qCInfo(lcMobile).noquote() << "tune refused: slice" << s->letter() << "has its tuning lock on";
+        setLastError(tr("Slice %1's tuning lock is on: tap the padlock to tune.").arg(s->letter()));
+    });
     // FT8 / FT4 follow the TX slice.
     connect(slice, &SliceModel::txSliceChanged, this, &MobileEngine::updateDigiSlice);
     // Roadmap 346: a slice that comes while decoding has lost its own (the
@@ -14084,6 +14138,7 @@ void MobileEngine::startCalibration()
                 self->m_session.radioModel().sendCommand(
                     QStringLiteral("radio set freq_error_ppb=%1").arg(self->m_calPrevPpb));
                 qCWarning(lcMobile).noquote() << "calibration: radio pll_start refused:" << self->m_calResult << body;
+                self->setLastError(self->tr("The radio did not start the calibration (%1).").arg(self->m_calResult));
             }
         });
     });
@@ -14347,9 +14402,14 @@ void MobileEngine::setUsbCable(const QString& sn, const QString& key, const QStr
     // shows, as FlexLib keeps the value it set.
     const QString wire = key == QLatin1String("name") ? QString(value).replace(QLatin1Char(' '), QChar(0x7F)) : value;
     rm.sendCmdPublic(QStringLiteral("usb_cable set %1 %2=%3").arg(sn, key, wire),
-                     [&rm, sn, key, wire](int code, const QString& body) {
+                     [&rm, self = QPointer<MobileEngine>(this), sn, key, wire](int code, const QString& body) {
         if (code != 0) {
             qCWarning(lcMobile).noquote() << "usb cable" << sn << key << "refused:" << Qt::hex << code << body;
+            QMetaObject::invokeMethod(self, [self, code] {
+                if (self) {
+                    self->setLastError(self->tr("The radio did not take the cable setting (0x%1).").arg(code, 8, 16, QLatin1Char('0')));
+                }
+            }, Qt::QueuedConnection);
             return;
         }
         rm.usbCableModel().applyStatus(sn, {{key, wire}});
@@ -14364,9 +14424,14 @@ void MobileEngine::setUsbCableBit(const QString& sn, int bit, const QString& key
     }
     qCInfo(lcMobile).noquote() << "usb cable" << sn << "bit" << bit << key << "=" << value;
     rm.sendCmdPublic(QStringLiteral("usb_cable setbit %1 %2 %3=%4").arg(sn).arg(bit).arg(key, value),
-                     [&rm, sn, bit, key, value](int code, const QString& body) {
+                     [&rm, self = QPointer<MobileEngine>(this), sn, bit, key, value](int code, const QString& body) {
         if (code != 0) {
             qCWarning(lcMobile).noquote() << "usb cable" << sn << "bit" << bit << key << "refused:" << Qt::hex << code << body;
+            QMetaObject::invokeMethod(self, [self, code] {
+                if (self) {
+                    self->setLastError(self->tr("The radio did not take the cable setting (0x%1).").arg(code, 8, 16, QLatin1Char('0')));
+                }
+            }, Qt::QueuedConnection);
             return;
         }
         rm.usbCableModel().applyStatus(sn, {{QStringLiteral("_bit_number"), QString::number(bit)}, {key, value}});
@@ -14380,9 +14445,14 @@ void MobileEngine::removeUsbCable(const QString& sn)
         return;
     }
     qCInfo(lcMobile).noquote() << "usb cable" << sn << "removed";
-    rm.sendCmdPublic(QStringLiteral("usb_cable remove %1").arg(sn), [&rm, sn](int code, const QString& body) {
+    rm.sendCmdPublic(QStringLiteral("usb_cable remove %1").arg(sn), [&rm, self = QPointer<MobileEngine>(this), sn](int code, const QString& body) {
         if (code != 0) {
             qCWarning(lcMobile).noquote() << "usb cable" << sn << "remove refused:" << Qt::hex << code << body;
+            QMetaObject::invokeMethod(self, [self, code] {
+                if (self) {
+                    self->setLastError(self->tr("The radio did not remove the cable (0x%1).").arg(code, 8, 16, QLatin1Char('0')));
+                }
+            }, Qt::QueuedConnection);
             return;
         }
         rm.usbCableModel().handleRemoved(sn);

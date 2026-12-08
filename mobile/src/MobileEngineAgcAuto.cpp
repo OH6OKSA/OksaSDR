@@ -374,6 +374,7 @@ void MobileEngine::agcAutoPress()
         m_agcNote = tr("A signal in the passband (%1 dB over the noise): tune to a clear spot and press Auto again.")
                         .arg(qRound(overFloor));
         qCInfo(lcMobile).noquote() << "Auto AGC-T refused:" << m_agcNote;
+        setLastError(m_agcNote);
         emit agcAutoChanged();
         return;
     }

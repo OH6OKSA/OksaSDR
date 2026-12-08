@@ -87,11 +87,14 @@ struct BandFreq {
     double ft8;
     double ft4;
 };
+// WSJT-X's default frequency list (models/FrequencyList.cpp): FT4 has 60 m
+// on FT8's own 5.357 and 2 m on 144.170, none on 160 m (roadmap 351, Dean
+// Landis II N7VBN: the FT4 band buttons missed 60 m and 2 m).
 constexpr BandFreq kBandFreqs[] = {
-    {"160m", 1.840, 0.0},     {"80m", 3.573, 3.575},    {"60m", 5.357, 0.0},
+    {"160m", 1.840, 0.0},     {"80m", 3.573, 3.575},    {"60m", 5.357, 5.357},
     {"40m", 7.074, 7.0475},   {"30m", 10.136, 10.140},  {"20m", 14.074, 14.080},
     {"17m", 18.100, 18.104},  {"15m", 21.074, 21.140},  {"12m", 24.915, 24.919},
-    {"10m", 28.074, 28.180},  {"6m", 50.313, 50.318},   {"2m", 144.174, 0.0},
+    {"10m", 28.074, 28.180},  {"6m", 50.313, 50.318},   {"2m", 144.174, 144.170},
 };
 
 // A compound call's base (KH1/KH7Z -> KH7Z, K1ABC/P -> K1ABC): the longer
@@ -994,7 +997,8 @@ void MobileEngine::setDigiProtocol(const QString& protocol)
         // protocol's dial of the same band follows (40 m: 7.074 FT8 <->
         // 7.0475 FT4), as WSJT-X's frequency list does. A slice elsewhere
         // (a DXpedition's own frequency, a voice mode) stays, and a band
-        // without the other protocol (160 m, 60 m, 2 m have no FT4) too.
+        // without the other protocol (160 m has no FT4) too; 60 m's two are
+        // the same frequency.
         const QString mode = target->mode();
         if (mode == QLatin1String("DIGU") || mode == QLatin1String("DIGL")) {
             const double mhz = target->frequency();

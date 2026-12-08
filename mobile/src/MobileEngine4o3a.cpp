@@ -589,6 +589,7 @@ void MobileEngine::agSelectAntenna(int port, int antenna)
         return;
     }
     qCInfo(lcMobile) << "AG port" << port << "antenna" << antenna << "refused:" << m_agNotice;
+    setLastError(m_agNotice);
     emit agChanged();
 }
 
@@ -648,6 +649,7 @@ bool MobileEngine::geniusCommandAllowed(bool tuner, bool notWhileTransmitting, c
         return true;
     }
     qCInfo(lcMobile) << (tuner ? "TGXL" : "PGXL") << what << "refused:" << notice;
+    setLastError(notice);
     tuner ? emit tgxlChanged() : emit pgxlChanged();
     return false;
 }

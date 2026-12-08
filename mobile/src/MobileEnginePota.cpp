@@ -200,9 +200,11 @@ bool MobileEngine::sendPotaSpot(const QString& park, const QString& comment)
         } else if (status > 0) {
             qCInfo(lcMobile).noquote() << "POTA: spot refused - HTTP" << status << body;
             setPotaSpotStatus(tr("POTA did not take it (HTTP %1): %2").arg(status).arg(body.isEmpty() ? reply->errorString() : body), false);
+            setLastError(potaSpotStatus());
         } else {
             qCInfo(lcMobile).noquote() << "POTA: spot not sent -" << reply->errorString();
             setPotaSpotStatus(tr("Not sent: %1").arg(reply->errorString()), false);
+            setLastError(tr("The POTA spot was not sent: %1").arg(reply->errorString()));
         }
     });
     return true;
