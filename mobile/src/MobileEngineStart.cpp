@@ -25,6 +25,7 @@ namespace AetherSDR::mobile {
 namespace {
 const QString kConnectAtStartKey = QStringLiteral("MobileConnectAtStart");
 const QString kLastRadioKey = QStringLiteral("MobileLastRadio");
+const QString kSimpleStartKey = QStringLiteral("MobileSimpleStart");
 // A found radio announces itself once a second; SmartLink's list comes
 // after the sign-in kept from the last time (a few seconds on a phone).
 constexpr int kStartConnectWaitMs = 8000;
@@ -77,7 +78,31 @@ void MobileEngine::rememberLastRadio()
     if (AppSettings::instance().value(kLastRadioKey).toString() != stored) {
         AppSettings::instance().setValue(kLastRadioKey, stored);
         AppSettings::instance().save();
+        emit lastRadioChanged();
     }
+}
+
+QString MobileEngine::lastRadioKey() const
+{
+    const QJsonObject last = QJsonDocument::fromJson(AppSettings::instance().value(kLastRadioKey).toString().toUtf8()).object();
+    const QString key = last.value(QStringLiteral("key")).toString();
+    return key.isEmpty() ? QString() : last.value(QStringLiteral("kind")).toString() + QLatin1Char(':') + key;
+}
+
+bool MobileEngine::simpleStart() const
+{
+    return AppSettings::instance().value(kSimpleStartKey, QStringLiteral("False")).toString() == QLatin1String("True");
+}
+
+void MobileEngine::setSimpleStart(bool on)
+{
+    if (on == simpleStart()) {
+        return;
+    }
+    AppSettings::instance().setValue(kSimpleStartKey, on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "simple start page:" << (on ? "on" : "off");
+    emit simpleStartChanged();
 }
 
 void MobileEngine::beginStartConnect()

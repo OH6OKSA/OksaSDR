@@ -236,6 +236,9 @@ qt_add_qml_module(aether-mobile
         qml/BigButtonsView.qml
         qml/SetupSuggestion.qml
         qml/UpdateOffer.qml
+        qml/SimpleStart.qml
+        qml/StartMenu.qml
+        qml/EditRadios.qml
         qml/LayoutCanvas.qml
         qml/CanvasBlock.qml
         qml/FrequencyBlock.qml
