@@ -3146,6 +3146,8 @@ private:
     // it reports another input than PC soon after, PC is sent once more (by
     // then the app is its client), unless the operator picked an input.
     QElapsedTimer m_micDefaultSentClock;
+    // Roadmap 349: the tuning lock's notice, once in 2 s.
+    QElapsedTimer m_lockNoticeClock;
     bool m_micDefaultResent{false};
     // The connect's switch went out before the radio took the app as its GUI
     // client: only then is another input reported after it the radio's

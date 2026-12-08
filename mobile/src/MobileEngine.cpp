@@ -10752,6 +10752,7 @@ void MobileEngine::setupDxCluster()
             m_dxSpotCall.clear();
             m_dxSpotTimer.start(kDxSpotStatusMs);
             setDxSpotStatus(tr("The cluster did not take the spot: %1").arg(line));
+            setLastError(tr("The cluster did not take the spot: %1").arg(line));
         }
     });
     // Waits for the echo, then keeps the outcome on show for a while.
@@ -12501,10 +12502,17 @@ void MobileEngine::setStepHz(int hz)
     if (!rm.applyClientOwnedSliceStep(m_slice->sliceId(), hz)) {
         // The radio's answer goes to the log: a step that does not take shows why.
         const QString cmd = QStringLiteral("slice set %1 step=%2").arg(m_slice->sliceId()).arg(hz);
-        rm.sendCmdPublic(cmd, [cmd](int code, const QString& body) {
+        rm.sendCmdPublic(cmd, [this, self = QPointer<MobileEngine>(this), cmd, hz](int code, const QString& body) {
             if (code != 0) {
                 qCWarning(lcMobile).noquote() << QStringLiteral("tuning step refused: %1 -> 0x%2 %3")
                                                      .arg(cmd).arg(code, 8, 16, QLatin1Char('0')).arg(body);
+                // Roadmap 349: the operator's own refused action shows.
+                QMetaObject::invokeMethod(this, [self, hz, code] {
+                    if (self) {
+                        self->setLastError(self->tr("The radio did not take the %1 Hz step (0x%2).")
+                                               .arg(hz).arg(code, 8, 16, QLatin1Char('0')));
+                    }
+                }, Qt::QueuedConnection);
             }
         });
     }
@@ -13113,6 +13121,18 @@ void MobileEngine::setRxAudioTestSink(std::function<void(const QByteArray&, int)
 
 void MobileEngine::onSliceAdded(SliceModel* slice)
 {
+    // Roadmap 349 (the user's OnePlus, beta 139): a tune the tuning lock
+    // refused said nothing; the FTx band buttons seemed dead while the open
+    // Controls panel covered the padlock. The display's notice says it, over
+    // the panel too (once in 2 s: a drag refuses many tunes).
+    connect(slice, &SliceModel::tuneBlockedByLock, this, [this, s = QPointer<SliceModel>(slice)] {
+        if (!s || (m_lockNoticeClock.isValid() && m_lockNoticeClock.elapsed() < 2000)) {
+            return;
+        }
+        m_lockNoticeClock.start();
+        qCInfo(lcMobile).noquote() << "tune refused: slice" << s->letter() << "has its tuning lock on";
+        setLastError(tr("Slice %1's tuning lock is on: tap the padlock to tune.").arg(s->letter()));
+    });
     // FT8 / FT4 follow the TX slice.
     connect(slice, &SliceModel::txSliceChanged, this, &MobileEngine::updateDigiSlice);
     // Roadmap 346: a slice that comes while decoding has lost its own (the
@@ -14117,6 +14137,7 @@ void MobileEngine::startCalibration()
                 self->m_session.radioModel().sendCommand(
                     QStringLiteral("radio set freq_error_ppb=%1").arg(self->m_calPrevPpb));
                 qCWarning(lcMobile).noquote() << "calibration: radio pll_start refused:" << self->m_calResult << body;
+                self->setLastError(self->tr("The radio did not start the calibration (%1).").arg(self->m_calResult));
             }
         });
     });
@@ -14380,9 +14401,14 @@ void MobileEngine::setUsbCable(const QString& sn, const QString& key, const QStr
     // shows, as FlexLib keeps the value it set.
     const QString wire = key == QLatin1String("name") ? QString(value).replace(QLatin1Char(' '), QChar(0x7F)) : value;
     rm.sendCmdPublic(QStringLiteral("usb_cable set %1 %2=%3").arg(sn, key, wire),
-                     [&rm, sn, key, wire](int code, const QString& body) {
+                     [&rm, self = QPointer<MobileEngine>(this), sn, key, wire](int code, const QString& body) {
         if (code != 0) {
             qCWarning(lcMobile).noquote() << "usb cable" << sn << key << "refused:" << Qt::hex << code << body;
+            QMetaObject::invokeMethod(self, [self, code] {
+                if (self) {
+                    self->setLastError(self->tr("The radio did not take the cable setting (0x%1).").arg(code, 8, 16, QLatin1Char('0')));
+                }
+            }, Qt::QueuedConnection);
             return;
         }
         rm.usbCableModel().applyStatus(sn, {{key, wire}});
@@ -14397,9 +14423,14 @@ void MobileEngine::setUsbCableBit(const QString& sn, int bit, const QString& key
     }
     qCInfo(lcMobile).noquote() << "usb cable" << sn << "bit" << bit << key << "=" << value;
     rm.sendCmdPublic(QStringLiteral("usb_cable setbit %1 %2 %3=%4").arg(sn).arg(bit).arg(key, value),
-                     [&rm, sn, bit, key, value](int code, const QString& body) {
+                     [&rm, self = QPointer<MobileEngine>(this), sn, bit, key, value](int code, const QString& body) {
         if (code != 0) {
             qCWarning(lcMobile).noquote() << "usb cable" << sn << "bit" << bit << key << "refused:" << Qt::hex << code << body;
+            QMetaObject::invokeMethod(self, [self, code] {
+                if (self) {
+                    self->setLastError(self->tr("The radio did not take the cable setting (0x%1).").arg(code, 8, 16, QLatin1Char('0')));
+                }
+            }, Qt::QueuedConnection);
             return;
         }
         rm.usbCableModel().applyStatus(sn, {{QStringLiteral("_bit_number"), QString::number(bit)}, {key, value}});
@@ -14413,9 +14444,14 @@ void MobileEngine::removeUsbCable(const QString& sn)
         return;
     }
     qCInfo(lcMobile).noquote() << "usb cable" << sn << "removed";
-    rm.sendCmdPublic(QStringLiteral("usb_cable remove %1").arg(sn), [&rm, sn](int code, const QString& body) {
+    rm.sendCmdPublic(QStringLiteral("usb_cable remove %1").arg(sn), [&rm, self = QPointer<MobileEngine>(this), sn](int code, const QString& body) {
         if (code != 0) {
             qCWarning(lcMobile).noquote() << "usb cable" << sn << "remove refused:" << Qt::hex << code << body;
+            QMetaObject::invokeMethod(self, [self, code] {
+                if (self) {
+                    self->setLastError(self->tr("The radio did not remove the cable (0x%1).").arg(code, 8, 16, QLatin1Char('0')));
+                }
+            }, Qt::QueuedConnection);
             return;
         }
         rm.usbCableModel().handleRemoved(sn);
