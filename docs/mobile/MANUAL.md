@@ -293,7 +293,11 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    to a station heard on the receive slice goes out from the TX slice, and
    the Digi tab's band buttons leave TX where it is. The TX slice's tag
    shows a lock while it is on.
-7. FT4 the same with **FT4**. PTT is hidden while decoding (the app keys
+7. FT4 the same with **FT4**. On a band's FT8 frequency **FT4** moves the
+   slice to the same band's FT4 frequency and **FT8** back (40 m: 7.074 and
+   7.0475; since build 247 / Android beta 139); a slice elsewhere, such as
+   a DXpedition's own frequency, stays, as on 160 m, 60 m and 2 m, which
+   have no FT4. PTT is hidden while decoding (the app keys
    the radio itself), and in DIGU / DIGL whenever nothing there keys by it
    (voice PTT does not key in DIGU / DIGL; RADE keeps it, and RTTY or PSK
    in DIGU keep the row for their Macros; since build 245). Details:

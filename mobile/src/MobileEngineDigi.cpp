@@ -888,6 +888,17 @@ void MobileEngine::updateDigiSlice()
     }
     SliceModel* tx = m_session.radioModel().txSlice();
     if (!tx || tx == m_digiSlice.data()) {
+        // Roadmap 346: the slices made again (back from the background, a
+        // profile): the old one is gone before the new one comes, and the new
+        // one may come as the TX slice already, with no change to signal it.
+        // Looked at again once it is in (onSliceAdded asks too).
+        if (!tx && !m_digiSlice) {
+            QTimer::singleShot(1500, this, [this] {
+                if (digiRunning() && !m_digiSlice && m_session.radioModel().txSlice()) {
+                    updateDigiSlice();
+                }
+            });
+        }
         return;
     }
     // TX moved (the badge, another client, a profile): FT8 goes with it,
@@ -979,6 +990,24 @@ void MobileEngine::setDigiProtocol(const QString& protocol)
     const Ft8Engine::Protocol p = ft4 ? Ft8Engine::Protocol::Ft4 : Ft8Engine::Protocol::Ft8;
     if (target) {
         m_sliceFt4.insert(target->sliceId(), ft4);
+        // Roadmap 345 (the user, 2026-12-08): on a band's dial the other
+        // protocol's dial of the same band follows (40 m: 7.074 FT8 <->
+        // 7.0475 FT4), as WSJT-X's frequency list does. A slice elsewhere
+        // (a DXpedition's own frequency, a voice mode) stays, and a band
+        // without the other protocol (160 m, 60 m, 2 m have no FT4) too.
+        const QString mode = target->mode();
+        if (mode == QLatin1String("DIGU") || mode == QLatin1String("DIGL")) {
+            const double mhz = target->frequency();
+            for (const BandFreq& b : kBandFreqs) {
+                const double from = ft4 ? b.ft8 : b.ft4;
+                const double to = ft4 ? b.ft4 : b.ft8;
+                if (from > 0.0 && to > 0.0 && std::abs(mhz - from) < 0.0005) {
+                    target->tuneAndRecenter(to);
+                    qCInfo(lcMobile).noquote() << "digi:" << protocol << "on" << b.band << "at" << to << "MHz";
+                    break;
+                }
+            }
+        }
     }
     if (!target || target == digiSlice()) {
         digiHalt();
