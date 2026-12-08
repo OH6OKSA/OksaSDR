@@ -203,12 +203,26 @@ def distribute(app, build, build_number: str, deadline: float) -> bool:
     external = False
     for group in chosen:
         name = group["attributes"].get("name")
-        try:
-            call("POST", f"/betaGroups/{group['id']}/relationships/builds",
-                 {"data": [{"type": "builds", "id": build["id"]}]})
-            print(f"build {build_number} added to TestFlight group '{name}'")
-        except RuntimeError as err:
-            print(f"could not add build {build_number} to '{name}': {err}", file=sys.stderr)
+        # Roadmap 350: build 247 was VALID but adding it answered 404 "no
+        # resource of type 'builds'" twice in a row; the same request by hand
+        # minutes later went through. A 404 right after processing is App
+        # Store Connect catching up: ask again a few times before failing.
+        added = False
+        for attempt in range(6):
+            try:
+                call("POST", f"/betaGroups/{group['id']}/relationships/builds",
+                     {"data": [{"type": "builds", "id": build["id"]}]})
+                print(f"build {build_number} added to TestFlight group '{name}'")
+                added = True
+                break
+            except RuntimeError as err:
+                if "HTTP 404" in str(err) and attempt < 5:
+                    print(f"adding build {build_number} to '{name}' answered 404; asking again", file=sys.stderr)
+                    time.sleep(60)
+                    continue
+                print(f"could not add build {build_number} to '{name}': {err}", file=sys.stderr)
+                break
+        if not added:
             ok = False
             continue
         if not group["attributes"].get("isInternalGroup"):
