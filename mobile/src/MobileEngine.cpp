@@ -3410,6 +3410,29 @@ void MobileEngine::wireTransmit()
     connect(&tm, &TransmitModel::atuStateChanged, this, [this] {
         const TransmitModel& t = m_session.radioModel().transmitModel();
         const auto status = t.atuStatus();
+        // Roadmap 355 (Dean Landis II N7VBN): his logs had the ATU presses
+        // but not one result, and a failed cycle showed only on the TX tab.
+        // Every status change goes to the log with the frequency and the last
+        // SWR, and a failure is said in the display's notice (as 349's).
+        if (int(status) != m_atuLoggedStatus) {
+            const int was = m_atuLoggedStatus;
+            m_atuLoggedStatus = int(status);
+            static const char* const names[] = {"none", "not started", "tuning", "bypass", "tuned", "OK",
+                                                "failed, bypassed", "failed", "aborted", "bypassed by hand"};
+            const int i = int(status);
+            const QString swr = m_atuCycleSwr >= 1.0 ? QStringLiteral("SWR %1").arg(m_atuCycleSwr, 0, 'f', 2) : QString();
+            qCInfo(lcMobile).noquote() << "ATU:" << (i >= 0 && i < 10 ? names[i] : "?") << "at"
+                                       << QString::number(t.transmitFreq(), 'f', 6) << "MHz" << swr
+                                       << (t.memoriesEnabled() ? "(memories on)" : "");
+            if (status == ATUStatus::InProgress) {
+                m_atuCycleSwr = 0.0;
+            }
+            if ((status == ATUStatus::Fail || status == ATUStatus::FailBypass) && was >= 0) {
+                setLastError(swr.isEmpty()
+                                 ? tr("ATU: the tune failed: no match on this frequency.")
+                                 : tr("ATU: the tune failed (%1): no match on this frequency.").arg(swr));
+            }
+        }
         if (status == ATUStatus::Successful || status == ATUStatus::OK) {
             m_atuTunedFreqMhz = t.transmitFreq();
         } else if (status == ATUStatus::Bypass
@@ -3487,6 +3510,12 @@ void MobileEngine::wireTransmit()
             [this](float fwdPower, float swr, bool swrValid) {
         m_forwardPowerW = fwdPower;
         m_pttPeakW = std::max(m_pttPeakW, double(fwdPower));
+        // Roadmap 355: the SWR the ATU's cycle ended on, read while the
+        // carrier is up (the meter falls to 1.0 once it stops).
+        if (swrValid && fwdPower > 0.5f && radioTransmitting()
+            && m_session.radioModel().transmitModel().atuStatus() == ATUStatus::InProgress) {
+            m_atuCycleSwr = swr;
+        }
         // The log's TX power: peaks over each transmission, kept at its end.
         if (radioTransmitting()) {
             m_txPeakOn = true;
@@ -12911,6 +12940,7 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         }
     }
     m_micDefaulted = false;
+    m_atuLoggedStatus = -1;
     m_micDefaultSentClock.invalidate();
     m_micDefaultResent = false;
     m_micDefaultEarly = false;

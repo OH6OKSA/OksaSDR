@@ -3783,7 +3783,8 @@ open Controls panel; tap one, or wait 6 s, to close it. A tap elsewhere
 something you did shows there, for example a tune the tuning lock refuses,
 a tuning step, a USB cable setting or calibration the radio did not take, a
 spot the DX cluster or POTA did not take, and an amplifier, tuner or
-antenna switch command that cannot go now.
+antenna switch command that cannot go now. An ATU tune that fails says so
+there too, with the SWR it ended on.
 
 ![No slice notice](manual/noslice.jpg)
 

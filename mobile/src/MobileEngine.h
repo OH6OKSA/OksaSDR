@@ -4238,6 +4238,10 @@ private:
     qint64 m_cwStripAfterAway{0};
     QString m_cwDecoderStats;
     double m_atuTunedFreqMhz{-1.0};
+    // Roadmap 355: the ATU status last logged (each change goes to the log).
+    int m_atuLoggedStatus{-1};
+    // The SWR seen last while the ATU's cycle transmitted.
+    double m_atuCycleSwr{0.0};
     double m_compressionDb{0.0};
     double m_alcDbfs{-100.0};
     bool m_alcAvailable{false};
