@@ -2162,6 +2162,12 @@ void MobileEngine::digiCallSpotted(const QString& spotted, const QString& band)
     if (locked || !transmitAvailable()) {
         qCInfo(lcMobile).noquote() << "digi:" << call << "not called from its spot:"
                                    << (locked ? QStringLiteral("transmit is locked (SB)") : transmitUnavailableReason());
+        // Roadmap 349 (the user's iPad, 2026-12-09: a spot's Tune with
+        // Answer on tuned but never called): the reason pops up, not only
+        // the log's.
+        if (!locked) {
+            setLastError(tr("%1 not called: %2").arg(call, transmitUnavailableReason()));
+        }
         return;
     }
     noteOperator();
