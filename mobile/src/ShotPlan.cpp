@@ -2123,6 +2123,46 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // rtty=MHZ.
         m_engine.spotTest(arg);
         *delayMs = 1500;
+    } else if (command == QLatin1String("spottune")) {
+        // spottune CALL: as a tap on that station's spot on the display
+        // (MobileEngine::tuneToSpot, the radio's spot trigger with it).
+        bool found = false;
+        for (const QVariant& v : m_engine.spots()) {
+            const QVariantMap sp = v.toMap();
+            if (!found && sp.value(QStringLiteral("call")).toString().compare(arg, Qt::CaseInsensitive) == 0) {
+                found = true;
+                qInfo().noquote() << "shot-plan: spottune" << arg << "index" << sp.value(QStringLiteral("index")).toInt();
+                m_engine.tuneToSpot(sp.value(QStringLiteral("index")).toInt());
+            }
+        }
+        if (!found) {
+            qInfo().noquote() << "shot-plan: spottune" << arg << "no such spot";
+        }
+        *delayMs = 1500;
+    } else if (command == QLatin1String("digirun")) {
+        // digirun on|off: the FTx tab's decode button.
+        m_engine.setDigiRunning(arg != QLatin1String("off"));
+        *delayMs = 1500;
+    } else if (command == QLatin1String("addpan")) {
+        // + Pan: a panadapter with a slice of its own; closepans closes
+        // all but the first.
+        m_engine.addPanadapter();
+        qInfo().noquote() << "shot-plan: addpan";
+        *delayMs = 2500;
+    } else if (command == QLatin1String("closepans")) {
+        m_engine.closeOtherPanadapters();
+        qInfo().noquote() << "shot-plan: closepans";
+        *delayMs = 2500;
+    } else if (command == QLatin1String("digicq")) {
+        // The FTx tab's CQ.
+        m_engine.digiCallCq();
+        qInfo().noquote() << "shot-plan: digicq";
+        *delayMs = 500;
+    } else if (command == QLatin1String("digihalt")) {
+        // The FTx tab's Halt.
+        m_engine.digiHalt();
+        qInfo().noquote() << "shot-plan: digihalt";
+        *delayMs = 500;
     } else if (command == QLatin1String("rttyset")) {
         // KEY=VALUE straight to MobileEngine::setRtty (a shift the tab does
         // not offer, e.g. a weather station's 450 Hz).
