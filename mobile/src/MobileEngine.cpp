@@ -103,7 +103,9 @@
 #include <QtEndian>
 #include <QHostInfo>
 #include <QJsonArray>
+#include <QClipboard>
 #include <QJsonDocument>
+#include <QSysInfo>
 #include <QJsonObject>
 #include <QPermissions>
 #include <QJSEngine>
@@ -1009,6 +1011,14 @@ MobileEngine::MobileEngine(QObject* parent)
             m_audio->saveClientFinalLimiterSettings();
             AppSettings::instance().save();
         }
+    }
+    // Roadmap 368: the usage summary counts a minute at a time while On.
+    m_usageTimer.setInterval(60000);
+    connect(&m_usageTimer, &QTimer::timeout, this, [this] { noteUsageMinute(); });
+    if (usageOn()) {
+        addUsage(QStringLiteral("starts"));
+        AppSettings::instance().save();
+        m_usageTimer.start();
     }
     m_txChainSaveTimer.setSingleShot(true);
     m_txChainSaveTimer.setInterval(1000);
@@ -9694,6 +9704,8 @@ void MobileEngine::toggleAmpMaker(const QString& maker)
 }
 
 const QString kHapticsKey = QStringLiteral("MobileHaptics");
+const QString kUsageOnKey = QStringLiteral("MobileUsageOn");
+const QString kUsageKey = QStringLiteral("MobileUsage");
 
 bool MobileEngine::hapticsOn() const
 {
@@ -9709,6 +9721,164 @@ void MobileEngine::setHapticsOn(bool on)
     AppSettings::instance().save();
     qCInfo(lcMobile) << "felt taps:" << (on ? "on" : "off");
     emit hapticsChanged();
+}
+
+// ---- Roadmap 368: the usage summary (Ian Gilchrist VK1HF) -----------------
+// Counted on this device only while On, off by default; never sent by the
+// app: Send opens the mail app with the summary, as the log's Send to the
+// developer. What it holds: when it began, app starts, connections (home
+// network / SmartLink / address), minutes connected and in each slice mode,
+// minutes of FT8 / FT4 decoding and RADE, QSOs logged per mode, the radio's
+// model. Not the call, frequencies, the radio's serial or any address.
+
+bool MobileEngine::usageOn() const
+{
+    return AppSettings::instance().value(kUsageOnKey, QStringLiteral("False")).toString() == QLatin1String("True");
+}
+
+void MobileEngine::setUsageOn(bool on)
+{
+    if (on == usageOn()) {
+        return;
+    }
+    AppSettings::instance().setValue(kUsageOnKey, on ? QStringLiteral("True") : QStringLiteral("False"));
+    if (on && usageCounts().value(QStringLiteral("since")).toString().isEmpty()) {
+        addUsage(QStringLiteral("since"), 0);
+    }
+    AppSettings::instance().save();
+    if (on) {
+        m_usageTimer.start();
+    } else {
+        m_usageTimer.stop();
+    }
+    qCInfo(lcMobile) << "usage summary:" << (on ? "on" : "off");
+    emit usageChanged();
+}
+
+QVariantMap MobileEngine::usageCounts() const
+{
+    return QJsonDocument::fromJson(AppSettings::instance().value(kUsageKey).toString().toUtf8()).object().toVariantMap();
+}
+
+void MobileEngine::addUsage(const QString& key, int n)
+{
+    if (!usageOn()) {
+        return;
+    }
+    QVariantMap c = usageCounts();
+    if (c.value(QStringLiteral("since")).toString().isEmpty()) {
+        c.insert(QStringLiteral("since"), QDate::currentDate().toString(Qt::ISODate));
+    }
+    if (key != QLatin1String("since")) {
+        c.insert(key, c.value(key).toInt() + n);
+    }
+    AppSettings::instance().setValue(kUsageKey, QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(c)).toJson(QJsonDocument::Compact)));
+}
+
+void MobileEngine::noteUsageMinute()
+{
+    if (!usageOn() || !m_connected) {
+        return;
+    }
+    addUsage(QStringLiteral("min"));
+    addUsage(m_wanActive ? QStringLiteral("min.smartlink") : QStringLiteral("min.network"));
+    if (m_slice && !m_slice->mode().isEmpty()) {
+        addUsage(QStringLiteral("mode.") + m_slice->mode().toUpper());
+    }
+    if (digiRunning()) {
+        addUsage(QStringLiteral("min.ftx"));
+    }
+    if (radeActive()) {
+        addUsage(QStringLiteral("min.rade"));
+    }
+    AppSettings::instance().save();
+    emit usageChanged();
+}
+
+QString MobileEngine::usageText() const
+{
+    const QVariantMap c = usageCounts();
+    auto hm = [](int min) {
+        return min >= 60 ? QStringLiteral("%1 h %2 min").arg(min / 60).arg(min % 60) : QStringLiteral("%1 min").arg(min);
+    };
+    QStringList lines;
+    lines << QStringLiteral("OksaSDR usage summary since %1").arg(c.value(QStringLiteral("since")).toString().isEmpty()
+                                                                     ? QStringLiteral("today")
+                                                                     : c.value(QStringLiteral("since")).toString());
+    lines << QStringLiteral("OksaSDR %1 (%2), %3, %4")
+                 .arg(QGuiApplication::applicationVersion(), QStringLiteral(AETHER_MOBILE_BUILD_NUMBER), deviceModel(),
+                      QSysInfo::prettyProductName());
+    QStringList radios;
+    QStringList modes;
+    QStringList qsos;
+    for (auto it = c.cbegin(); it != c.cend(); ++it) {
+        if (it.key().startsWith(QLatin1String("radio."))) {
+            radios << QStringLiteral("%1 (%2)").arg(it.key().mid(6)).arg(it.value().toInt());
+        } else if (it.key().startsWith(QLatin1String("mode."))) {
+            modes << QStringLiteral("%1 %2").arg(it.key().mid(5), hm(it.value().toInt()));
+        } else if (it.key().startsWith(QLatin1String("qso."))) {
+            qsos << QStringLiteral("%1 %2").arg(it.key().mid(4)).arg(it.value().toInt());
+        }
+    }
+    if (!radios.isEmpty()) {
+        lines << QStringLiteral("Radio: %1").arg(radios.join(QStringLiteral(", ")));
+    }
+    lines << QStringLiteral("App starts %1, connections %2 (home network %3, SmartLink %4)")
+                 .arg(c.value(QStringLiteral("starts")).toInt())
+                 .arg(c.value(QStringLiteral("connects")).toInt())
+                 .arg(c.value(QStringLiteral("connects.network")).toInt())
+                 .arg(c.value(QStringLiteral("connects.smartlink")).toInt());
+    lines << QStringLiteral("Connected %1 (home network %2, SmartLink %3)")
+                 .arg(hm(c.value(QStringLiteral("min")).toInt()), hm(c.value(QStringLiteral("min.network")).toInt()),
+                      hm(c.value(QStringLiteral("min.smartlink")).toInt()));
+    if (!modes.isEmpty()) {
+        lines << QStringLiteral("Modes: %1").arg(modes.join(QStringLiteral(", ")));
+    }
+    lines << QStringLiteral("FT8 / FT4 decoding %1, RADE %2")
+                 .arg(hm(c.value(QStringLiteral("min.ftx")).toInt()), hm(c.value(QStringLiteral("min.rade")).toInt()));
+    lines << QStringLiteral("QSOs logged: %1").arg(qsos.isEmpty() ? QStringLiteral("none") : qsos.join(QStringLiteral(", ")));
+    return lines.join(QLatin1Char('\n'));
+}
+
+int MobileEngine::sendUsage()
+{
+    const QString text = usageText();
+    const QString dir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("share"));
+    QDir().mkpath(dir);
+    for (const QString& old : QDir(dir).entryList({QStringLiteral("OksaSDR-usage-*.txt")}, QDir::Files)) {
+        QFile::remove(QDir(dir).filePath(old));
+    }
+    const QString path = QDir(dir).filePath(QStringLiteral("OksaSDR-usage-%1.txt")
+                                                .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmm"))));
+    QFile out(path);
+    if (out.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        out.write(text.toUtf8());
+        out.close();
+    }
+    const QString subject = QStringLiteral("OksaSDR %1 (%2) usage summary")
+                                .arg(QGuiApplication::applicationVersion(), QStringLiteral(AETHER_MOBILE_BUILD_NUMBER));
+    qCInfo(lcMobile) << "usage summary: sent to the developer through the mail app";
+    switch (AetherSDR::mobile::sendToDeveloper(QStringLiteral("oh6oksa@gmail.com"), subject, text + QStringLiteral("\n"), path)) {
+    case DeveloperMail::Mail:
+        return 1;
+    case DeveloperMail::ShareSheet:
+        return 2;
+    case DeveloperMail::NotShown:
+        break;
+    }
+    QGuiApplication::clipboard()->setText(text);
+    return 0;
+}
+
+void MobileEngine::clearUsage()
+{
+    AppSettings::instance().setValue(kUsageKey, QString());
+    if (usageOn()) {
+        addUsage(QStringLiteral("since"), 0);
+    }
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "usage summary: cleared";
+    emit usageChanged();
 }
 
 void MobileEngine::haptic(const QString& kind)
@@ -10228,6 +10398,7 @@ bool MobileEngine::writeQso(const QVariantMap& r)
         setLastError(tr("The QSO could not be written to the log file."));
         return false;
     }
+    addUsage(QStringLiteral("qso.") + r.value(QStringLiteral("MODE")).toString().toUpper());  // roadmap 368
     qCInfo(lcMobile).noquote() << QStringLiteral("logged %1 %2 %3 %4 %5")
                                       .arg(r.value(QStringLiteral("CALL")).toString(), r.value(QStringLiteral("BAND")).toString(),
                                            r.value(QStringLiteral("MODE")).toString(), r.value(QStringLiteral("TIME_ON")).toString(),
@@ -12938,6 +13109,18 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         noteSessionEnd();
     } else if (connected) {
         rememberLastRadio();
+        // Roadmap 368: a connection in the usage summary, the radio's model
+        // once its status has named it.
+        addUsage(QStringLiteral("connects"));
+        addUsage(m_wanActive ? QStringLiteral("connects.smartlink") : QStringLiteral("connects.network"));
+        QTimer::singleShot(8000, this, [this] {
+            const QString model = m_session.radioModel().model();
+            if (m_connected && !model.isEmpty()) {
+                addUsage(QStringLiteral("radio.") + model);
+                AppSettings::instance().save();
+                emit usageChanged();
+            }
+        });
         m_disconnectWhy.clear();
         m_lastLinkError.clear();
         if (!m_disconnectCause.isEmpty()) {

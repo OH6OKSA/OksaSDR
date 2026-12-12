@@ -2005,6 +2005,18 @@ public:
     Q_INVOKABLE void toggleAmpMaker(const QString& maker);
     bool hapticsOn() const;
     void setHapticsOn(bool on);
+    // Roadmap 368 (Ian Gilchrist VK1HF; the user chose: kept on this device,
+    // sent by the operator through the mail app): a usage summary counted
+    // only while On (off by default), never the call, frequencies or the
+    // radio's serial.
+    Q_PROPERTY(bool usageOn READ usageOn WRITE setUsageOn NOTIFY usageChanged)
+    Q_PROPERTY(QString usageText READ usageText NOTIFY usageChanged)
+    bool usageOn() const;
+    void setUsageOn(bool on);
+    QString usageText() const;
+    // 1 a mail app, 2 the share sheet, 0 nothing shown (the address copied).
+    Q_INVOKABLE int sendUsage();
+    Q_INVOKABLE void clearUsage();
     // Adds the contacts of an ADIF file (a file or content URL from the file
     // picker) to the log, skipping those already in it (call, date, time,
     // band, mode). Returns imported, duplicates and error.
@@ -2773,6 +2785,7 @@ signals:
     void callsignChanged();
     void bandPlanChanged();
     void hapticsChanged();
+    void usageChanged();
     void ampMakersChanged();
     void kpaChanged();
     void kpa500Changed();
@@ -4360,6 +4373,11 @@ private:
     // network was reported back, to tell a session that never broke (a
     // false report) from one left on a network that went; -1: none taken.
     int m_netChangePackets{-1};
+    // Roadmap 368: the usage summary's minute count and its helpers.
+    QTimer m_usageTimer;
+    QVariantMap usageCounts() const;
+    void addUsage(const QString& key, int n = 1);
+    void noteUsageMinute();
     // Roadmap 366: RADE ran when the session went without the operator's
     // Disconnect; it goes on again after the app's own reconnect.
     bool m_radeResume{false};

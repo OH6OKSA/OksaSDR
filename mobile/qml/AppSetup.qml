@@ -272,4 +272,63 @@ ColumnLayout {
         focusPolicy: Qt.NoFocus
         onClicked: Qt.openUrlExternally(Engine.updateApkUrl)
     }
+    // Roadmap 368 (Ian Gilchrist VK1HF: "an option to allow Niko to see how
+    // you're using it"; the user chose a summary the operator sends by mail):
+    // counted on this device only while On, off by default; shown here as
+    // it would go, sent only with Send.
+    RowLayout {
+        Layout.fillWidth: true
+        Label {
+            text: qsTr("Usage summary")
+            color: Theme.textDim
+            font.pixelSize: Theme.px(15)
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+        }
+        AppButton {
+            objectName: "usageOn"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Usage summary")).arg(text)
+            text: Engine.usageOn ? qsTr("On") : qsTr("Off")
+            checked: Engine.usageOn
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.usageOn = !Engine.usageOn
+        }
+    }
+    Label {
+        Layout.fillWidth: true
+        text: Engine.usageOn
+              ? qsTr("Counted on this device only: connections, minutes in each mode, FT8 / FT4 and RADE, QSOs logged per mode, the radio's model. Never your call, frequencies or the radio's serial. Nothing leaves the device until you press Send, which opens your mail app with the summary below.")
+              : qsTr("Off: nothing is counted. On, it keeps a summary of how you use the app that you can send to the developer by mail.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(13)
+        wrapMode: Text.Wrap
+    }
+    Label {
+        objectName: "usageText"
+        visible: Engine.usageOn
+        Layout.fillWidth: true
+        text: Engine.usageText
+        color: Theme.text
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.Wrap
+    }
+    RowLayout {
+        visible: Engine.usageOn
+        Layout.fillWidth: true
+        AppButton {
+            objectName: "usageSend"
+            text: qsTr("Send to the developer")
+            Layout.fillWidth: true
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.sendUsage()
+        }
+        AppButton {
+            objectName: "usageClear"
+            text: qsTr("Clear")
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.clearUsage()
+        }
+    }
 }
