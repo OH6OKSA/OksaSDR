@@ -39,7 +39,22 @@ Popup {
     property int section: 0
     // Another tab starts at its top (a long tab's scroll left a short one
     // out of sight).
-    onSectionChanged: scroll.contentItem.contentY = 0
+    onSectionChanged: {
+        scroll.contentItem.contentY = 0
+        showSection()
+    }
+    // Roadmap 373 (Eddie K3CU's iPhone, build 249, "Starting new log and it
+    // crashed"): a section whose rows went while Setup was closed (New log
+    // made the Logs list's rows again) kept them in its layout, since a
+    // closed popup has no window and its layouts are never polished, and
+    // the StackLayout measured that section on the switch and read a
+    // deleted row (EXC_BAD_ACCESS; a SIGSEGV on Linux with MALLOC_PERTURB_).
+    // The sections' layouts are brought up to date first (only those that
+    // changed: the rest return at once).
+    function showSection() {
+        sections.ensurePolished()
+        sections.currentIndex = setup.section
+    }
     // The TX band settings' band buttons: re-made only when the radio's
     // band list changes (not on every read, which would drop a tap).
     property var txBandList: []
@@ -448,7 +463,8 @@ Popup {
                 id: sections
                 y: setupNote.implicitHeight + Theme.spacing / 2
                 width: scroll.availableWidth
-                currentIndex: setup.section
+                // Set by showSection() (roadmap 373), not bound.
+                Component.onCompleted: currentIndex = setup.section
 
                 // ---- Radio ----
                 ColumnLayout {
