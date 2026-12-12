@@ -258,10 +258,35 @@ Page {
                         TuneGroup {}
                     }
                 }
-                Item { Layout.fillWidth: true; visible: !page.infoBeside }
+                // Upright: the room at the row's end holds the calls pad's
+                // chip (CallChip.qml), down over the free end of the flags
+                // line under it when that line leaves the room. A wide
+                // frequency or step (14.244.000, 100 Hz) leaves the row too
+                // little room: the chip then sits on the flags line's free
+                // end alone, so it never goes missing.
+                Item {
+                    id: callsRoom
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: !page.infoBeside
+                    readonly property real flagsFree: flagsLine.visible ? flagsLine.width - flagsLine.implicitWidth - 12 : 0
+                    readonly property bool roomy: width >= 64
+                    readonly property bool overFlags: flagsFree > Math.min(width, 130)
+                    CallChip {
+                        anchors.right: parent.right
+                        y: callsRoom.roomy ? 0 : parent.height
+                        width: callsRoom.roomy ? Math.min(parent.width, 130) : Math.min(130, callsRoom.flagsFree)
+                        height: callsRoom.roomy ? parent.height + (callsRoom.overFlags ? flagsLine.height : 0)
+                                                : flagsLine.height
+                        z: 2
+                        visible: Engine.callsPad && width >= 64 && height >= 24
+                                 && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
+                    }
+                }
             }
             // Upright, tight under the frequency row: (2) and (3).
             InfoPanel {
+                id: flagsLine
                 visible: !page.infoBeside
                 showStep: false
                 showIdentity: false
