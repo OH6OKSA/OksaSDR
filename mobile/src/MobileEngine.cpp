@@ -2062,6 +2062,15 @@ MobileEngine::MobileEngine(QObject* parent)
 MobileEngine::~MobileEngine()
 {
     s_instance = nullptr;
+    // Roadmap 367: the session is declared before most members, so it is
+    // destroyed after them; a SmartLink session sent its "WAN disconnected"
+    // during its own destruction and ran onConnectionStateChanged on members
+    // already gone (saveLastSlice read freed strings: AddressSanitizer's
+    // heap-use-after-free, glibc's "corrupted double-linked list" at every
+    // close after a SmartLink session). Nothing of the radio reaches this
+    // object from here on.
+    m_session.radioModel().disconnect(this);
+    m_session.disconnect(this);
     // The MIDI controller first: closing its port ends what it keyed, which
     // must not reach members already gone.
     if (m_midi) {
