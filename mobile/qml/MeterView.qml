@@ -278,11 +278,16 @@ Item {
     // takes the chooser caret's place, so the header keeps its room; on an
     // analog face it sits in the lower right corner in the scale's font, out
     // of the needle's swing (beyond its end angle) and under the end label.
-    readonly property string txShort: ({ "Power": "PWR", "SWR": "SWR", "ALC": "ALC", "Mic": "MIC", "Comp": "COMP",
-                                         "PA temp": "PA", "Volts": "VOLT", "Fan": "FAN", "Tuner power": "TPWR",
-                                         "Tuner SWR": "TSWR", "S": "S", "SNR": "SNR", "Amp power": "APWR",
-                                         "Amp SWR": "ASWR", "Amp refl": "AREF" })[txKind]
-                                      || (txKind.indexOf("Amp ") === 0 ? "AMP" : txKind)
+    // Roadmap 352 (Larry Averbeck W9FLA: "I would avoid using all caps as
+    // being harsh ... Pe, Pt and Pa ... Te and Ta and Ve and Va"; the user
+    // chose his style, 2026-12-12): the quantity's letter and where it is
+    // read, e the radio (exciter), t the tuner, a the amplifier.
+    readonly property string txShort: ({ "Power": "Pe", "Tuner power": "Pt", "Amp power": "Pa",
+                                         "PA temp": "Te", "Amp temp": "Ta", "Volts": "Ve", "Amp volts": "Va",
+                                         "SWR": "Se", "Tuner SWR": "St", "Amp SWR": "Sa", "Amp refl": "Ra",
+                                         "Fan": "Fe", "Amp fan": "Fa", "Amp current": "Ia",
+                                         "ALC": "Alc", "Mic": "Mic", "Comp": "Comp", "S": "S", "SNR": "Snr" })[txKind]
+                                      || (txKind.indexOf("Amp ") === 0 ? txKind.charAt(4).toUpperCase() + "a" : txKind)
     readonly property bool txTagShown: !txView && txKind.length > 0 && txKind !== rxKind
     Label {
         id: txTag
