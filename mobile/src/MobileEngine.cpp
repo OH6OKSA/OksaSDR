@@ -103,7 +103,9 @@
 #include <QtEndian>
 #include <QHostInfo>
 #include <QJsonArray>
+#include <QClipboard>
 #include <QJsonDocument>
+#include <QSysInfo>
 #include <QJsonObject>
 #include <QPermissions>
 #include <QJSEngine>
@@ -213,6 +215,10 @@ constexpr int kWanReconnectMs = 5000;
 constexpr int kConnectReadyMs = 10000;
 // Wait for the network to settle after a change (a hotspot comes up in steps).
 constexpr int kNetworkSettleMs = 1500;
+// Roadmap 366: packets from the radio in the settling wait that show the
+// session still works on the network it has (its FFT, meters and audio
+// bring dozens a second; a session left on a network that went brings none).
+constexpr int kNetworkAlivePackets = 5;
 // Fraction of the span kept between the passband and the edge while tuning.
 constexpr double kPanFollowEdge = 0.1;
 // Coalescing interval for pan moves during a drag.
@@ -1005,6 +1011,14 @@ MobileEngine::MobileEngine(QObject* parent)
             m_audio->saveClientFinalLimiterSettings();
             AppSettings::instance().save();
         }
+    }
+    // Roadmap 368: the usage summary counts a minute at a time while On.
+    m_usageTimer.setInterval(60000);
+    connect(&m_usageTimer, &QTimer::timeout, this, [this] { noteUsageMinute(); });
+    if (usageOn()) {
+        addUsage(QStringLiteral("starts"));
+        AppSettings::instance().save();
+        m_usageTimer.start();
     }
     m_txChainSaveTimer.setSingleShot(true);
     m_txChainSaveTimer.setInterval(1000);
@@ -2059,6 +2073,15 @@ MobileEngine::MobileEngine(QObject* parent)
 MobileEngine::~MobileEngine()
 {
     s_instance = nullptr;
+    // Roadmap 367: the session is declared before most members, so it is
+    // destroyed after them; a SmartLink session sent its "WAN disconnected"
+    // during its own destruction and ran onConnectionStateChanged on members
+    // already gone (saveLastSlice read freed strings: AddressSanitizer's
+    // heap-use-after-free, glibc's "corrupted double-linked list" at every
+    // close after a SmartLink session). Nothing of the radio reaches this
+    // object from here on.
+    m_session.radioModel().disconnect(this);
+    m_session.disconnect(this);
     // The MIDI controller first: closing its port ends what it keyed, which
     // must not reach members already gone.
     if (m_midi) {
@@ -2287,6 +2310,7 @@ void MobileEngine::disconnectRadio(const QString& why)
     // RADE's unmute must reach the radio before the link goes, or the radio
     // keeps the slice muted for this app.
     stopRadeBeforeLeaving("disconnect");
+    m_radeResume = false;  // roadmap 366: the operator's Disconnect ends it for good
     if (m_digiProcRestore) {  // FT8 had switched it off
         m_digiProcRestore = false;
         setProcEnabled(true);
@@ -2480,12 +2504,31 @@ void MobileEngine::wireSmartLink()
             m_wanReconnectTimer.start();
             m_wanResumeOnList = true;
         } else if (m_wanActive && !m_wanUserDisconnect && m_connected) {
+            // Roadmap 366 (Jim Popelarski W5WN, Galaxy S26 Ultra, Android
+            // 17): his phone reports the network gone and back every 10-15
+            // minutes while its Wi-Fi works (the session ran on for six
+            // minutes after one "Disconnected"), and each return took a
+            // working session down, RADE with it. Packets still arriving
+            // since the report: the session is fine where it is.
+            const int now = m_session.radioModel().packetTotalCount();
+            const int got = m_netChangePackets >= 0 ? now - m_netChangePackets : 0;
+            const bool counted = m_netChangePackets >= 0;
+            m_netChangePackets = -1;
+            if (counted && got >= kNetworkAlivePackets) {
+                qCInfo(lcMobile).noquote()
+                    << QStringLiteral("SmartLink: the session still receives (%1 packets since the network report); kept")
+                           .arg(got);
+                return;
+            }
             // The session still up over the network the device has left
             // (iOS keeps a cellular TCP connection when Wi-Fi comes), but the
             // radio's spectrum and audio go to the old address: the display
             // froze (Rich Yost N2RY, build 180, 5G to Wi-Fi). Made again over
             // the new network, as a dropped session is.
-            qCInfo(lcMobile) << "SmartLink: the session is on the network that went; connecting again";
+            qCInfo(lcMobile).noquote()
+                << QStringLiteral("SmartLink: the session is on the network that went (%1); connecting again")
+                       .arg(counted ? QStringLiteral("%1 packets since the network report").arg(got)
+                                    : QStringLiteral("no packet count"));
             m_disconnectWhy = QStringLiteral("the app: the device's network changed, connecting again over the new one");
             m_session.radioModel().disconnectFromRadio();
         }
@@ -2680,6 +2723,9 @@ void MobileEngine::noteNetworkChange()
     m_netReach = reach;
     if (back || moved) {
         m_dxNetworkMoved.start();
+        // Roadmap 366: what the session receives from here on tells a false
+        // report from a real move (the settling wait's check).
+        m_netChangePackets = m_connected ? m_session.radioModel().packetTotalCount() : -1;
         m_networkChangeTimer.start();
     }
 }
@@ -3411,6 +3457,29 @@ void MobileEngine::wireTransmit()
     connect(&tm, &TransmitModel::atuStateChanged, this, [this] {
         const TransmitModel& t = m_session.radioModel().transmitModel();
         const auto status = t.atuStatus();
+        // Roadmap 355 (Dean Landis II N7VBN): his logs had the ATU presses
+        // but not one result, and a failed cycle showed only on the TX tab.
+        // Every status change goes to the log with the frequency and the last
+        // SWR, and a failure is said in the display's notice (as 349's).
+        if (int(status) != m_atuLoggedStatus) {
+            const int was = m_atuLoggedStatus;
+            m_atuLoggedStatus = int(status);
+            static const char* const names[] = {"none", "not started", "tuning", "bypass", "tuned", "OK",
+                                                "failed, bypassed", "failed", "aborted", "bypassed by hand"};
+            const int i = int(status);
+            const QString swr = m_atuCycleSwr >= 1.0 ? QStringLiteral("SWR %1").arg(m_atuCycleSwr, 0, 'f', 2) : QString();
+            qCInfo(lcMobile).noquote() << "ATU:" << (i >= 0 && i < 10 ? names[i] : "?") << "at"
+                                       << QString::number(t.transmitFreq(), 'f', 6) << "MHz" << swr
+                                       << (t.memoriesEnabled() ? "(memories on)" : "");
+            if (status == ATUStatus::InProgress) {
+                m_atuCycleSwr = 0.0;
+            }
+            if ((status == ATUStatus::Fail || status == ATUStatus::FailBypass) && was >= 0) {
+                setLastError(swr.isEmpty()
+                                 ? tr("ATU: the tune failed: no match on this frequency.")
+                                 : tr("ATU: the tune failed (%1): no match on this frequency.").arg(swr));
+            }
+        }
         if (status == ATUStatus::Successful || status == ATUStatus::OK) {
             m_atuTunedFreqMhz = t.transmitFreq();
         } else if (status == ATUStatus::Bypass
@@ -3488,6 +3557,12 @@ void MobileEngine::wireTransmit()
             [this](float fwdPower, float swr, bool swrValid) {
         m_forwardPowerW = fwdPower;
         m_pttPeakW = std::max(m_pttPeakW, double(fwdPower));
+        // Roadmap 355: the SWR the ATU's cycle ended on, read while the
+        // carrier is up (the meter falls to 1.0 once it stops).
+        if (swrValid && fwdPower > 0.5f && radioTransmitting()
+            && m_session.radioModel().transmitModel().atuStatus() == ATUStatus::InProgress) {
+            m_atuCycleSwr = swr;
+        }
         // The log's TX power: peaks over each transmission, kept at its end.
         if (radioTransmitting()) {
             m_txPeakOn = true;
@@ -4120,6 +4195,12 @@ void MobileEngine::setTxChain(const QString& key, const QVariant& value)
         return;
     }
     m_txChainSaveTimer.start();
+    // Roadmap 363 (Ian Gilchrist VK1HF: the Bass slider "just creeps back
+    // up", not seen on the FLEX with the Linux build): each change in the
+    // log with what the chain holds after it, so a tester's log shows
+    // whether a value held and when something else moved it.
+    qCInfo(lcMobile).noquote() << "eSSB:" << key << "set to" << value.toString() << "holds"
+                               << txChain().value(key).toString();
     emit txChainChanged();
 }
 
@@ -9624,6 +9705,8 @@ void MobileEngine::toggleAmpMaker(const QString& maker)
 }
 
 const QString kHapticsKey = QStringLiteral("MobileHaptics");
+const QString kUsageOnKey = QStringLiteral("MobileUsageOn");
+const QString kUsageKey = QStringLiteral("MobileUsage");
 
 bool MobileEngine::hapticsOn() const
 {
@@ -9639,6 +9722,164 @@ void MobileEngine::setHapticsOn(bool on)
     AppSettings::instance().save();
     qCInfo(lcMobile) << "felt taps:" << (on ? "on" : "off");
     emit hapticsChanged();
+}
+
+// ---- Roadmap 368: the usage summary (Ian Gilchrist VK1HF) -----------------
+// Counted on this device only while On, off by default; never sent by the
+// app: Send opens the mail app with the summary, as the log's Send to the
+// developer. What it holds: when it began, app starts, connections (home
+// network / SmartLink / address), minutes connected and in each slice mode,
+// minutes of FT8 / FT4 decoding and RADE, QSOs logged per mode, the radio's
+// model. Not the call, frequencies, the radio's serial or any address.
+
+bool MobileEngine::usageOn() const
+{
+    return AppSettings::instance().value(kUsageOnKey, QStringLiteral("False")).toString() == QLatin1String("True");
+}
+
+void MobileEngine::setUsageOn(bool on)
+{
+    if (on == usageOn()) {
+        return;
+    }
+    AppSettings::instance().setValue(kUsageOnKey, on ? QStringLiteral("True") : QStringLiteral("False"));
+    if (on && usageCounts().value(QStringLiteral("since")).toString().isEmpty()) {
+        addUsage(QStringLiteral("since"), 0);
+    }
+    AppSettings::instance().save();
+    if (on) {
+        m_usageTimer.start();
+    } else {
+        m_usageTimer.stop();
+    }
+    qCInfo(lcMobile) << "usage summary:" << (on ? "on" : "off");
+    emit usageChanged();
+}
+
+QVariantMap MobileEngine::usageCounts() const
+{
+    return QJsonDocument::fromJson(AppSettings::instance().value(kUsageKey).toString().toUtf8()).object().toVariantMap();
+}
+
+void MobileEngine::addUsage(const QString& key, int n)
+{
+    if (!usageOn()) {
+        return;
+    }
+    QVariantMap c = usageCounts();
+    if (c.value(QStringLiteral("since")).toString().isEmpty()) {
+        c.insert(QStringLiteral("since"), QDate::currentDate().toString(Qt::ISODate));
+    }
+    if (key != QLatin1String("since")) {
+        c.insert(key, c.value(key).toInt() + n);
+    }
+    AppSettings::instance().setValue(kUsageKey, QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(c)).toJson(QJsonDocument::Compact)));
+}
+
+void MobileEngine::noteUsageMinute()
+{
+    if (!usageOn() || !m_connected) {
+        return;
+    }
+    addUsage(QStringLiteral("min"));
+    addUsage(m_wanActive ? QStringLiteral("min.smartlink") : QStringLiteral("min.network"));
+    if (m_slice && !m_slice->mode().isEmpty()) {
+        addUsage(QStringLiteral("mode.") + m_slice->mode().toUpper());
+    }
+    if (digiRunning()) {
+        addUsage(QStringLiteral("min.ftx"));
+    }
+    if (radeActive()) {
+        addUsage(QStringLiteral("min.rade"));
+    }
+    AppSettings::instance().save();
+    emit usageChanged();
+}
+
+QString MobileEngine::usageText() const
+{
+    const QVariantMap c = usageCounts();
+    auto hm = [](int min) {
+        return min >= 60 ? QStringLiteral("%1 h %2 min").arg(min / 60).arg(min % 60) : QStringLiteral("%1 min").arg(min);
+    };
+    QStringList lines;
+    lines << QStringLiteral("OksaSDR usage summary since %1").arg(c.value(QStringLiteral("since")).toString().isEmpty()
+                                                                     ? QStringLiteral("today")
+                                                                     : c.value(QStringLiteral("since")).toString());
+    lines << QStringLiteral("OksaSDR %1 (%2), %3, %4")
+                 .arg(QGuiApplication::applicationVersion(), QStringLiteral(AETHER_MOBILE_BUILD_NUMBER), deviceModel(),
+                      QSysInfo::prettyProductName());
+    QStringList radios;
+    QStringList modes;
+    QStringList qsos;
+    for (auto it = c.cbegin(); it != c.cend(); ++it) {
+        if (it.key().startsWith(QLatin1String("radio."))) {
+            radios << QStringLiteral("%1 (%2)").arg(it.key().mid(6)).arg(it.value().toInt());
+        } else if (it.key().startsWith(QLatin1String("mode."))) {
+            modes << QStringLiteral("%1 %2").arg(it.key().mid(5), hm(it.value().toInt()));
+        } else if (it.key().startsWith(QLatin1String("qso."))) {
+            qsos << QStringLiteral("%1 %2").arg(it.key().mid(4)).arg(it.value().toInt());
+        }
+    }
+    if (!radios.isEmpty()) {
+        lines << QStringLiteral("Radio: %1").arg(radios.join(QStringLiteral(", ")));
+    }
+    lines << QStringLiteral("App starts %1, connections %2 (home network %3, SmartLink %4)")
+                 .arg(c.value(QStringLiteral("starts")).toInt())
+                 .arg(c.value(QStringLiteral("connects")).toInt())
+                 .arg(c.value(QStringLiteral("connects.network")).toInt())
+                 .arg(c.value(QStringLiteral("connects.smartlink")).toInt());
+    lines << QStringLiteral("Connected %1 (home network %2, SmartLink %3)")
+                 .arg(hm(c.value(QStringLiteral("min")).toInt()), hm(c.value(QStringLiteral("min.network")).toInt()),
+                      hm(c.value(QStringLiteral("min.smartlink")).toInt()));
+    if (!modes.isEmpty()) {
+        lines << QStringLiteral("Modes: %1").arg(modes.join(QStringLiteral(", ")));
+    }
+    lines << QStringLiteral("FT8 / FT4 decoding %1, RADE %2")
+                 .arg(hm(c.value(QStringLiteral("min.ftx")).toInt()), hm(c.value(QStringLiteral("min.rade")).toInt()));
+    lines << QStringLiteral("QSOs logged: %1").arg(qsos.isEmpty() ? QStringLiteral("none") : qsos.join(QStringLiteral(", ")));
+    return lines.join(QLatin1Char('\n'));
+}
+
+int MobileEngine::sendUsage()
+{
+    const QString text = usageText();
+    const QString dir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("share"));
+    QDir().mkpath(dir);
+    for (const QString& old : QDir(dir).entryList({QStringLiteral("OksaSDR-usage-*.txt")}, QDir::Files)) {
+        QFile::remove(QDir(dir).filePath(old));
+    }
+    const QString path = QDir(dir).filePath(QStringLiteral("OksaSDR-usage-%1.txt")
+                                                .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmm"))));
+    QFile out(path);
+    if (out.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        out.write(text.toUtf8());
+        out.close();
+    }
+    const QString subject = QStringLiteral("OksaSDR %1 (%2) usage summary")
+                                .arg(QGuiApplication::applicationVersion(), QStringLiteral(AETHER_MOBILE_BUILD_NUMBER));
+    qCInfo(lcMobile) << "usage summary: sent to the developer through the mail app";
+    switch (AetherSDR::mobile::sendToDeveloper(QStringLiteral("oh6oksa@gmail.com"), subject, text + QStringLiteral("\n"), path)) {
+    case DeveloperMail::Mail:
+        return 1;
+    case DeveloperMail::ShareSheet:
+        return 2;
+    case DeveloperMail::NotShown:
+        break;
+    }
+    QGuiApplication::clipboard()->setText(text);
+    return 0;
+}
+
+void MobileEngine::clearUsage()
+{
+    AppSettings::instance().setValue(kUsageKey, QString());
+    if (usageOn()) {
+        addUsage(QStringLiteral("since"), 0);
+    }
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "usage summary: cleared";
+    emit usageChanged();
 }
 
 void MobileEngine::haptic(const QString& kind)
@@ -10158,6 +10399,7 @@ bool MobileEngine::writeQso(const QVariantMap& r)
         setLastError(tr("The QSO could not be written to the log file."));
         return false;
     }
+    addUsage(QStringLiteral("qso.") + r.value(QStringLiteral("MODE")).toString().toUpper());  // roadmap 368
     qCInfo(lcMobile).noquote() << QStringLiteral("logged %1 %2 %3 %4 %5")
                                       .arg(r.value(QStringLiteral("CALL")).toString(), r.value(QStringLiteral("BAND")).toString(),
                                            r.value(QStringLiteral("MODE")).toString(), r.value(QStringLiteral("TIME_ON")).toString(),
@@ -12868,6 +13110,18 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         noteSessionEnd();
     } else if (connected) {
         rememberLastRadio();
+        // Roadmap 368: a connection in the usage summary, the radio's model
+        // once its status has named it.
+        addUsage(QStringLiteral("connects"));
+        addUsage(m_wanActive ? QStringLiteral("connects.smartlink") : QStringLiteral("connects.network"));
+        QTimer::singleShot(8000, this, [this] {
+            const QString model = m_session.radioModel().model();
+            if (m_connected && !model.isEmpty()) {
+                addUsage(QStringLiteral("radio.") + model);
+                AppSettings::instance().save();
+                emit usageChanged();
+            }
+        });
         m_disconnectWhy.clear();
         m_lastLinkError.clear();
         if (!m_disconnectCause.isEmpty()) {
@@ -12876,6 +13130,12 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         }
     }
     if (!connected && radeActive()) {
+        // Roadmap 366: gone while RADE ran, and not by the operator's
+        // Disconnect (that turns RADE off first): back on after the app's
+        // own reconnect, as RADE dropping with each one was taken for the
+        // app failing (Jim Popelarski W5WN).
+        m_radeResume = true;
+        m_radeResumeClock.start();
         deactivateRade();
         emit radeChanged();
     }
@@ -12912,6 +13172,7 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         }
     }
     m_micDefaulted = false;
+    m_atuLoggedStatus = -1;
     m_micDefaultSentClock.invalidate();
     m_micDefaultResent = false;
     m_micDefaultEarly = false;
@@ -13002,6 +13263,9 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         selectActiveSlice();
         // A slice RADE left muted when the app last went away.
         QTimer::singleShot(3000, this, [this] { healRadeMute(); });
+        // RADE that the session's end turned off (roadmap 366), after the
+        // heal above has put the slice back out of it.
+        QTimer::singleShot(4500, this, [this] { resumeRadeAfterReconnect(); });
         // The DX cluster, when it was on or is set to connect by itself
         // (after the radio's status has brought its callsign).
         QTimer::singleShot(3000, this, [this] {

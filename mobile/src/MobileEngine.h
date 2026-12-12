@@ -1288,7 +1288,16 @@ public:
     void testNetworkChange()
     {
         m_dxNetworkMoved.start();
+        m_netChangePackets = m_connected ? m_session.radioModel().packetTotalCount() : -1;
         m_networkChangeTimer.start();
+    }
+    // The render tool's netdrop (roadmap 366): the session taken down as a
+    // network change did before 366 (not the operator's Disconnect), so the
+    // app connects again by itself, RADE's resume with it.
+    void testNetworkDrop()
+    {
+        m_disconnectWhy = QStringLiteral("the app: a test network drop, connecting again");
+        m_session.radioModel().disconnectFromRadio();
     }
     // The render tool's DX cluster at HOST:PORT for this run only (the
     // settings untouched): a stand-in cluster that refuses logins.
@@ -1996,6 +2005,18 @@ public:
     Q_INVOKABLE void toggleAmpMaker(const QString& maker);
     bool hapticsOn() const;
     void setHapticsOn(bool on);
+    // Roadmap 368 (Ian Gilchrist VK1HF; the user chose: kept on this device,
+    // sent by the operator through the mail app): a usage summary counted
+    // only while On (off by default), never the call, frequencies or the
+    // radio's serial.
+    Q_PROPERTY(bool usageOn READ usageOn WRITE setUsageOn NOTIFY usageChanged)
+    Q_PROPERTY(QString usageText READ usageText NOTIFY usageChanged)
+    bool usageOn() const;
+    void setUsageOn(bool on);
+    QString usageText() const;
+    // 1 a mail app, 2 the share sheet, 0 nothing shown (the address copied).
+    Q_INVOKABLE int sendUsage();
+    Q_INVOKABLE void clearUsage();
     // Adds the contacts of an ADIF file (a file or content URL from the file
     // picker) to the log, skipping those already in it (call, date, time,
     // band, mode). Returns imported, duplicates and error.
@@ -2764,6 +2785,7 @@ signals:
     void callsignChanged();
     void bandPlanChanged();
     void hapticsChanged();
+    void usageChanged();
     void ampMakersChanged();
     void kpaChanged();
     void kpa500Changed();
@@ -4238,6 +4260,10 @@ private:
     qint64 m_cwStripAfterAway{0};
     QString m_cwDecoderStats;
     double m_atuTunedFreqMhz{-1.0};
+    // Roadmap 355: the ATU status last logged (each change goes to the log).
+    int m_atuLoggedStatus{-1};
+    // The SWR seen last while the ATU's cycle transmitted.
+    double m_atuCycleSwr{0.0};
     double m_compressionDb{0.0};
     double m_alcDbfs{-100.0};
     bool m_alcAvailable{false};
@@ -4343,6 +4369,20 @@ private:
     int m_netMedium{-1};
     int m_netReach{-1};
     void noteNetworkChange();
+    // Roadmap 366 (Jim Popelarski W5WN): the radio's packet count when the
+    // network was reported back, to tell a session that never broke (a
+    // false report) from one left on a network that went; -1: none taken.
+    int m_netChangePackets{-1};
+    // Roadmap 368: the usage summary's minute count and its helpers.
+    QTimer m_usageTimer;
+    QVariantMap usageCounts() const;
+    void addUsage(const QString& key, int n = 1);
+    void noteUsageMinute();
+    // Roadmap 366: RADE ran when the session went without the operator's
+    // Disconnect; it goes on again after the app's own reconnect.
+    bool m_radeResume{false};
+    QElapsedTimer m_radeResumeClock;
+    void resumeRadeAfterReconnect();
     bool m_wanAnswered{false};   // the radio sent its version on this connection
     bool m_wanResumeOnList{false};   // a connect waiting for the server made again
     // The slice as it last was (kept up to date), and the one the session

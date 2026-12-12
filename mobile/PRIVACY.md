@@ -9,7 +9,9 @@ through the App Store, TestFlight and as the Android beta from
 ## Summary
 
 The app collects no personal data. Nothing you do in the app is sent to the
-developer. It connects to a third-party service only when you use a feature
+developer by the app itself: the log and the optional usage summary (off by
+default) reach the developer only when you send them from your own mail
+app. It connects to a third-party service only when you use a feature
 that needs it (SmartLink, QRZ.com, a DX cluster, POTA, WWFF, PSK Reporter, your
 own Wavelog or Cloudlog logbook, Logger32 on your PC, your amplifier, a time
 server for FT8 / FT4, and on Android GitHub for new versions), as listed
@@ -226,6 +228,15 @@ your own screen layouts (where each part of the screen goes), and an
 identifier the radio uses to recognise this client. They never leave
 your device, except as part of the normal connection to your radio.
 
+- **The usage summary** (Setup › App › Usage summary, off by default):
+  while you have it On, the app counts on the device when the summary
+  began, app starts, connections (home network or SmartLink), minutes
+  connected, in each mode and with FT8 / FT4 decoding or RADE, QSOs
+  logged per mode, and the radio's model; it never holds your call,
+  frequencies, the radio's serial or any address. You see it in full
+  under the switch. The app never sends it: **Send to the developer**
+  opens your mail app with it, and you send the mail or not. **Clear**
+  empties it, and Off stops the counting.
 - **Your QSO log** (the Log tab and FT8 / FT4 contacts) is an ADIF file on
   the device: in the app's folder in Files on iPhone and iPad, in
   Documents › OksaSDR on Android and on a computer. It leaves the device
