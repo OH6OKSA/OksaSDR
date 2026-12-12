@@ -213,6 +213,10 @@ constexpr int kWanReconnectMs = 5000;
 constexpr int kConnectReadyMs = 10000;
 // Wait for the network to settle after a change (a hotspot comes up in steps).
 constexpr int kNetworkSettleMs = 1500;
+// Roadmap 366: packets from the radio in the settling wait that show the
+// session still works on the network it has (its FFT, meters and audio
+// bring dozens a second; a session left on a network that went brings none).
+constexpr int kNetworkAlivePackets = 5;
 // Fraction of the span kept between the passband and the edge while tuning.
 constexpr double kPanFollowEdge = 0.1;
 // Coalescing interval for pan moves during a drag.
@@ -2286,6 +2290,7 @@ void MobileEngine::disconnectRadio(const QString& why)
     // RADE's unmute must reach the radio before the link goes, or the radio
     // keeps the slice muted for this app.
     stopRadeBeforeLeaving("disconnect");
+    m_radeResume = false;  // roadmap 366: the operator's Disconnect ends it for good
     if (m_digiProcRestore) {  // FT8 had switched it off
         m_digiProcRestore = false;
         setProcEnabled(true);
@@ -2479,12 +2484,31 @@ void MobileEngine::wireSmartLink()
             m_wanReconnectTimer.start();
             m_wanResumeOnList = true;
         } else if (m_wanActive && !m_wanUserDisconnect && m_connected) {
+            // Roadmap 366 (Jim Popelarski W5WN, Galaxy S26 Ultra, Android
+            // 17): his phone reports the network gone and back every 10-15
+            // minutes while its Wi-Fi works (the session ran on for six
+            // minutes after one "Disconnected"), and each return took a
+            // working session down, RADE with it. Packets still arriving
+            // since the report: the session is fine where it is.
+            const int now = m_session.radioModel().packetTotalCount();
+            const int got = m_netChangePackets >= 0 ? now - m_netChangePackets : 0;
+            const bool counted = m_netChangePackets >= 0;
+            m_netChangePackets = -1;
+            if (counted && got >= kNetworkAlivePackets) {
+                qCInfo(lcMobile).noquote()
+                    << QStringLiteral("SmartLink: the session still receives (%1 packets since the network report); kept")
+                           .arg(got);
+                return;
+            }
             // The session still up over the network the device has left
             // (iOS keeps a cellular TCP connection when Wi-Fi comes), but the
             // radio's spectrum and audio go to the old address: the display
             // froze (Rich Yost N2RY, build 180, 5G to Wi-Fi). Made again over
             // the new network, as a dropped session is.
-            qCInfo(lcMobile) << "SmartLink: the session is on the network that went; connecting again";
+            qCInfo(lcMobile).noquote()
+                << QStringLiteral("SmartLink: the session is on the network that went (%1); connecting again")
+                       .arg(counted ? QStringLiteral("%1 packets since the network report").arg(got)
+                                    : QStringLiteral("no packet count"));
             m_disconnectWhy = QStringLiteral("the app: the device's network changed, connecting again over the new one");
             m_session.radioModel().disconnectFromRadio();
         }
@@ -2679,6 +2703,9 @@ void MobileEngine::noteNetworkChange()
     m_netReach = reach;
     if (back || moved) {
         m_dxNetworkMoved.start();
+        // Roadmap 366: what the session receives from here on tells a false
+        // report from a real move (the settling wait's check).
+        m_netChangePackets = m_connected ? m_session.radioModel().packetTotalCount() : -1;
         m_networkChangeTimer.start();
     }
 }
@@ -12904,6 +12931,12 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         }
     }
     if (!connected && radeActive()) {
+        // Roadmap 366: gone while RADE ran, and not by the operator's
+        // Disconnect (that turns RADE off first): back on after the app's
+        // own reconnect, as RADE dropping with each one was taken for the
+        // app failing (Jim Popelarski W5WN).
+        m_radeResume = true;
+        m_radeResumeClock.start();
         deactivateRade();
         emit radeChanged();
     }
@@ -13031,6 +13064,9 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         selectActiveSlice();
         // A slice RADE left muted when the app last went away.
         QTimer::singleShot(3000, this, [this] { healRadeMute(); });
+        // RADE that the session's end turned off (roadmap 366), after the
+        // heal above has put the slice back out of it.
+        QTimer::singleShot(4500, this, [this] { resumeRadeAfterReconnect(); });
         // The DX cluster, when it was on or is set to connect by itself
         // (after the radio's status has brought its callsign).
         QTimer::singleShot(3000, this, [this] {

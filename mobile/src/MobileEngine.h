@@ -1288,6 +1288,7 @@ public:
     void testNetworkChange()
     {
         m_dxNetworkMoved.start();
+        m_netChangePackets = m_connected ? m_session.radioModel().packetTotalCount() : -1;
         m_networkChangeTimer.start();
     }
     // The render tool's DX cluster at HOST:PORT for this run only (the
@@ -4347,6 +4348,15 @@ private:
     int m_netMedium{-1};
     int m_netReach{-1};
     void noteNetworkChange();
+    // Roadmap 366 (Jim Popelarski W5WN): the radio's packet count when the
+    // network was reported back, to tell a session that never broke (a
+    // false report) from one left on a network that went; -1: none taken.
+    int m_netChangePackets{-1};
+    // Roadmap 366: RADE ran when the session went without the operator's
+    // Disconnect; it goes on again after the app's own reconnect.
+    bool m_radeResume{false};
+    QElapsedTimer m_radeResumeClock;
+    void resumeRadeAfterReconnect();
     bool m_wanAnswered{false};   // the radio sent its version on this connection
     bool m_wanResumeOnList{false};   // a connect waiting for the server made again
     // The slice as it last was (kept up to date), and the one the session

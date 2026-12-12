@@ -493,6 +493,28 @@ void MobileEngine::healRadeMute()
     }
 }
 
+// Roadmap 366 (Jim Popelarski W5WN: "RADE mode randomly drops and has to be
+// manually restarted"): RADE on again when the session it ran in went
+// without the operator's Disconnect and the app connected again by itself
+// within three minutes. Not after a longer gap, an app start, or when the
+// operator has turned something else on meanwhile.
+void MobileEngine::resumeRadeAfterReconnect()
+{
+    if (!m_radeResume) {
+        return;
+    }
+    m_radeResume = false;
+    const qint64 ageMs = m_radeResumeClock.isValid() ? m_radeResumeClock.elapsed() : -1;
+    if (!m_connected || radeActive() || ageMs < 0 || ageMs > 180000 || !m_slice || digiRunning()) {
+        qCInfo(lcMobile).noquote() << "RADE: not put back after the reconnect"
+                                   << (ageMs > 180000 ? "(the session was gone too long)" : "(no slice, or something else runs)");
+        return;
+    }
+    qCInfo(lcMobile).noquote() << QStringLiteral("RADE: on again after the app's own reconnect (%1 s after the session went)")
+                                      .arg(ageMs / 1000);
+    setRadeActive(true);
+}
+
 void MobileEngine::deactivateRade()
 {
 #ifdef HAVE_RADE
