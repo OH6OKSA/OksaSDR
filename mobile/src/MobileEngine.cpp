@@ -4175,6 +4175,12 @@ void MobileEngine::setTxChain(const QString& key, const QVariant& value)
         return;
     }
     m_txChainSaveTimer.start();
+    // Roadmap 363 (Ian Gilchrist VK1HF: the Bass slider "just creeps back
+    // up", not seen on the FLEX with the Linux build): each change in the
+    // log with what the chain holds after it, so a tester's log shows
+    // whether a value held and when something else moved it.
+    qCInfo(lcMobile).noquote() << "eSSB:" << key << "set to" << value.toString() << "holds"
+                               << txChain().value(key).toString();
     emit txChainChanged();
 }
 
