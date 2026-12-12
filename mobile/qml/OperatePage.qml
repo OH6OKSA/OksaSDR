@@ -357,7 +357,7 @@ Page {
             TopButton {
                 visible: !page.narrowTop
                 text: qsTr("Disconnect")
-                onClicked: Engine.disconnectRadio("the Disconnect button")
+                onClicked: disconnectAsk.ask("the Disconnect button")
             }
             TopButton {
                 id: moreButton
@@ -380,7 +380,7 @@ Page {
                         onTriggered: Engine.bigButtons = !Engine.bigButtons
                     }
                     MenuItem { text: qsTr("Edit layout"); onTriggered: page.startEditing(false) }
-                    MenuItem { text: qsTr("Disconnect"); onTriggered: Engine.disconnectRadio("the ⋯ menu's Disconnect") }
+                    MenuItem { text: qsTr("Disconnect"); onTriggered: disconnectAsk.ask("the ⋯ menu's Disconnect") }
                 }
             }
         }
@@ -1979,6 +1979,21 @@ Page {
         }
     }
     LogPage { id: logPage }
+    // Roadmap 353 (Larry Averbeck W9FLA: "Several times I've inadvertently
+    // touched the Close button with an instant response", it was Disconnect;
+    // the user chose a question over a hold, 2026-12-12): Disconnect ends the
+    // session only after a Yes.
+    Dialog {
+        id: disconnectAsk
+        objectName: "disconnectAsk"
+        property string why: ""
+        function ask(reason) { why = reason; open() }
+        anchors.centerIn: parent
+        modal: true
+        title: qsTr("Disconnect from the radio?")
+        standardButtons: Dialog.Yes | Dialog.No
+        onAccepted: Engine.disconnectRadio(why)
+    }
     NetworkDialog { id: networkDialog }
     RadioSetupPage { id: radioSetup }
     Connections {
