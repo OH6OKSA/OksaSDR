@@ -576,7 +576,11 @@ downloads; since build 230 / Android beta 129).
   (Wi-Fi to the mobile network or a phone's hotspot, and back) makes the
   connection to SmartLink again at once, and a remote session that drops
   connects again by itself: *Connecting…* shows meanwhile, with **Cancel**
-  beside it to stop. A session that ended without your own Disconnect
+  beside it to stop. Since build 249 a remote session that still receives
+  the radio's data after the device reports a network change is kept as
+  it is (some phones report the network gone and back every few minutes
+  while their Wi-Fi works; thanks Jim Popelarski W5WN), and RADE that was
+  on goes on again after a reconnect the app made by itself. A session that ended without your own Disconnect
   says why on this page (since build 204): *The connection ended: the
   radio closed the connection.*, *…: no answer from the radio to 5
   pings.* (15 over SmartLink since build 226, so a remote path that stalls
@@ -716,7 +720,7 @@ mode, a DSP that runs, the shown tab) is **lit blue**; the others are dark.
 
 | Area | What it is |
 |---|---|
-| Top row | Radio name, [network quality](#network-quality), app version, **Controls** (open or hide the controls), **Setup** ([Radio Setup](#9-radio-setup)), **Manual**, **Log**, **Disconnect** (on a phone, and in a window under about 1000 points wide such as most iPads in portrait or a foldable's inner screen, Setup, Manual, Log and Disconnect are behind **⋯**; on a phone the controls open from the button beside PTT) |
+| Top row | Radio name, [network quality](#network-quality), app version, **Controls** (open or hide the controls), **Setup** ([Radio Setup](#9-radio-setup)), **Manual**, **Log**, **Disconnect** (it asks *Disconnect from the radio?* first, since build 249; on a phone, and in a window under about 1000 points wide such as most iPads in portrait or a foldable's inner screen, Setup, Manual, Log and Disconnect are behind **⋯**; on a phone the controls open from the button beside PTT) |
 | Frequency row | Frequency, mode, and the [info panel](#3-frequency-mode-and-the-info-panel) |
 | Band buttons | 160 m … 6 m, the radio's transverter (XVTR) bands, WWV, GEN |
 | Slice row | The two [meters](#4-meters-and-slices) at the ends, the slices in between |
@@ -1339,9 +1343,14 @@ its style and what it shows — separately for receive and for transmit (e.g.
 S, then SWR on the air). In the chooser, receive's choices are in a box
 of their own with a blue **RX** tag and transmit's in one with a red
 **TX** tag. Choices are remembered. While receiving, a meter names in
-small red letters what it shows on the air (**SWR**, **PWR**, **ALC**,
-**MIC**, **COMP** …): on a bar in place of its marker, on an analog face
-at its lower right (since build 245, asked by Larry Averbeck W9FLA). Each
+small red letters what it shows on the air: on a bar in place of its
+marker, on an analog face at its lower right (since build 245, asked by
+Larry Averbeck W9FLA). Since build 249 the names are Larry's: the
+quantity's letter and where it is read, **e** the radio (the exciter),
+**t** the tuner, **a** the amplifier: **Pe** / **Pt** / **Pa** power,
+**Se** / **St** / **Sa** SWR, **Te** / **Ta** temperature, **Ve** / **Va**
+volts, **Ra** the amplifier's reflected power, **Fe** / **Fa** fan,
+**Ia** the amplifier's current, and **Alc**, **Mic**, **Comp**. Each
 meter has one of these styles:
 
 - **Analog** — an arc and a needle; it stays analog while transmitting too.
@@ -2571,7 +2580,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   7.074 on slice A and FT4 on 7.0475 on slice B): a slice on a mode's dial
   frequency starts in that mode, an FT4 decode shows its time with the
   seconds (as WSJT-X), and transmitting, the slot bar and the log go by the
-  TX slice's mode. A band button makes the
+  TX slice's mode. The slot bar turns red, as WSJT-X's, in a slot that is
+  yours to transmit in (a CQ or a QSO going) and while the radio
+  transmits (since build 249). A band button makes the
   active slice the TX slice, tunes it to the mode's dial frequency in DIGU,
   starts decoding and zooms the display to the 4 kHz audio band (again with
   *Zoom*). The bar shows where in the 15 s (FT4: 7.5 s) slot you are.
@@ -3604,8 +3615,15 @@ tab holds.
   (the strip at the foot of the spectrum: *Off*, *ARRL (US)*, *IARU Region
   1 / 2 / 3*, *RAC (Canada)* or *SSA (Sweden)*), **Band plan lock (mode)**
   (see [Band plan lock](#band-plan-lock)), **Felt taps (phones)** (see
-  *Felt taps*), **Hints** (*Show again*) and on Android **New versions**
-  (see [Android](#13-android)).
+  *Felt taps*), **Hints** (*Show again*), on Android **New versions**
+  (see [Android](#13-android)) and **Usage summary** (since build 249,
+  asked by Ian Gilchrist VK1HF): *Off* by default; *On*, the app counts on
+  this device how you use it (app starts, connections over the home
+  network or SmartLink, minutes connected and in each mode, FT8 / FT4 and
+  RADE, QSOs logged per mode, the radio's model; never your call,
+  frequencies or the radio's serial) and shows the summary in full under
+  the switch. **Send to the developer** opens your mail app with it, so
+  you decide whether it goes; **Clear** empties it.
 
   ![Radio Setup › App](manual/setup-app.jpg)
 - **Spots** — where this device reads spots from and puts them on the

@@ -9,13 +9,18 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- PTT sends this device's microphone after Disconnect and Connect: the radio could keep its own microphone input, and PTT sent nothing.
-- Refusals pop up in the middle of the display, also over Controls: a tune the tuning lock refuses says "Slice A's tuning lock is on: tap the padlock to tune"; a tuning step, a cable setting, a spot or an amplifier command that does not go says so too.
-- FT4: band buttons for 60 m (5.357) and 2 m (144.170), as in WSJT-X.
-- 247: FT8 / FT4 moves to the band's FT4 or FT8 frequency (40 m: 7.074 and 7.0475); decoding ends in LSB also after the slices were made again.
-- 246: SSTV no longer crashes after its decoder restarts (Android 17).
+- SmartLink: a session that still receives is kept when the device reports a network change; RADE goes on again after a reconnect the app made itself.
+- Disconnect asks "Disconnect from the radio?" first.
+- Setup > App > Usage summary (off by default): a count of how you use the app, kept on the device, sent by you by mail if you wish.
+- FTx: the slot bar turns red in a slot that is yours to transmit in and while the radio transmits, as in WSJT-X.
+- Meters: the red transmit names in a new style: Pe / Pt / Pa power (radio, tuner, amp), Se / Sa SWR, Te / Ta, Ve / Va.
+- ATU: its result goes into the log, and a failed tune pops up as a notice.
+- FT8 / FT4: a spot the FTx tab cannot answer says why.
+- No crash when closing after a SmartLink session.
+- 248: PTT sends this device's microphone after Disconnect and Connect; refusals pop up (the tuning lock's first); FT4 on 60 m and 2 m.
 
-RECENT (builds 94-245)
+RECENT (builds 94-247)
+- 247: FT8 / FT4 moves to the band's FT4 or FT8 frequency; 246: SSTV no longer crashes after its decoder restarts.
 - 245: SSTV pictures (Controls > Digi > Mode > SSTV); contest mode for every mode (Setup > Logging > Contest); a KiwiSDR as a slice's receive antenna; sleep timer; a Profiles block for own layouts; - and + beside the View tab's sliders; meters name their transmit reading; PTT gives way in DIGU / DIGL.
 - 244: contest serial numbers ({NR}); Log tab > All contacts...; FT8 / FT4 spots follow Tune / Answer; Skip Tx1.
 
