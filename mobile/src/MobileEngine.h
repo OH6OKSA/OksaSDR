@@ -1291,6 +1291,14 @@ public:
         m_netChangePackets = m_connected ? m_session.radioModel().packetTotalCount() : -1;
         m_networkChangeTimer.start();
     }
+    // The render tool's netdrop (roadmap 366): the session taken down as a
+    // network change did before 366 (not the operator's Disconnect), so the
+    // app connects again by itself, RADE's resume with it.
+    void testNetworkDrop()
+    {
+        m_disconnectWhy = QStringLiteral("the app: a test network drop, connecting again");
+        m_session.radioModel().disconnectFromRadio();
+    }
     // The render tool's DX cluster at HOST:PORT for this run only (the
     // settings untouched): a stand-in cluster that refuses logins.
     void testDxConnect(const QString& host, quint16 port);
