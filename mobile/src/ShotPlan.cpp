@@ -1875,11 +1875,12 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // The FTx state into the log: state, the station, the one waited
         // for, the status line, the next message, the period.
         const QVariantMap q = m_engine.digi();
-        qInfo().noquote() << QStringLiteral("shot-plan: digi state=%1 dx=%2 waitFor=%3 status=\"%4\" txMsg=\"%5\" parity=%6 transmitting=%7")
+        qInfo().noquote() << QStringLiteral("shot-plan: digi state=%1 dx=%2 waitFor=%3 status=\"%4\" txMsg=\"%5\" parity=%6 transmitting=%7 decodes=%8")
                                  .arg(q.value(QStringLiteral("state")).toString(), q.value(QStringLiteral("dx")).toString(),
                                       q.value(QStringLiteral("waitFor")).toString(), q.value(QStringLiteral("status")).toString(),
                                       q.value(QStringLiteral("txMsg")).toString(), q.value(QStringLiteral("parity")).toString())
-                                 .arg(q.value(QStringLiteral("transmitting")).toBool() ? 1 : 0);
+                                 .arg(q.value(QStringLiteral("transmitting")).toBool() ? 1 : 0)
+                                 .arg(m_engine.digiDecodes().size());
         *delayMs = 100;
     } else if (command == QLatin1String("addbuttons")) {
         // addbuttons on|off: the waterfall's + Slice / + Pan shown whatever

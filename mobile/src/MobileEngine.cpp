@@ -13130,6 +13130,21 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         noteSessionEnd();
     } else if (connected) {
         rememberLastRadio();
+        // Roadmap 374 (Ranjith VU2OY, build 249: "the FT8 decodes have not
+        // changed after I logged off from one radio, a 6600 of my friend,
+        // and logged in to my radio, a 6400, both on the same SmartLink"):
+        // a decode is kept by its slice's id and band, and the next radio's
+        // slice A on the same band matched both. Another radio's decodes go;
+        // the same radio again (a reconnect) keeps them.
+        const QString radioKey = m_connectWay.value(QStringLiteral("key")).toString();
+        if (radioKey != m_digiDecodesRadio) {
+            if (!m_digiDecodes.isEmpty()) {
+                qCInfo(lcMobile).noquote() << QStringLiteral("digi: %1 decodes heard through another radio cleared").arg(m_digiDecodes.size());
+                m_digiDecodes.clear();
+                emit digiDecodesChanged();
+            }
+            m_digiDecodesRadio = radioKey;
+        }
         // Roadmap 368: a connection in the usage summary, the radio's model
         // once its status has named it.
         addUsage(QStringLiteral("connects"));

@@ -3698,6 +3698,9 @@ private:
     // 2 a call not in the log, 1 not on this band, 0 worked on it (CQs only).
     int digiNewCall(const QString& call, bool cq, const QString& band);
     QVariantList m_digiDecodes;
+    // The radio the decodes were heard through (the connect way's key: its
+    // serial, or the address typed): another radio clears them (374).
+    QString m_digiDecodesRadio;
     QString m_digiFilter{QStringLiteral("all")};
     QString m_digiState{QStringLiteral("idle")};
     QString m_digiDx;
