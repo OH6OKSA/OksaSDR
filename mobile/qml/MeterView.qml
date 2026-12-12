@@ -359,6 +359,12 @@ Item {
         parent: meter
         y: meter.height + 4
         margins: Theme.spacing
+        // Roadmap 353 (Larry Averbeck W9FLA: "I was in the meter window and
+        // hit Close. It did and then the Disconnect button under it
+        // activated"): a chooser too tall for the room under its meter was
+        // pushed up over the top row, its Close right on Disconnect. It
+        // stays below the meter's own top now (it scrolls instead).
+        onAboutToShow: topMargin = Math.max(Theme.spacing, meter.mapToItem(null, 0, 0).y)
         // Above the window's unsafe bottom (Android's navigation bar or a
         // OnePlus taskbar; the home indicator), as the pages keep: a tall
         // panel scrolls instead of going under it.
