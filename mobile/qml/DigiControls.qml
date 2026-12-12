@@ -13,6 +13,8 @@ ColumnLayout {
     readonly property var qso: Engine.digi
     readonly property real slotSeconds: qso.slotSeconds || 15
     property real slotPos: 0
+    // The slot now an odd one (counted from the minute; FT4 too), for the bar.
+    property bool slotOdd: false
 
     // The drawer's view height (ControlsPanel gives it to a tab shown on its
     // own; 0 in the tablet's pinned panel). With List only (Michael Whaley's
@@ -56,7 +58,11 @@ ColumnLayout {
         interval: 200
         repeat: true
         running: digi.visible && Engine.digiRunning
-        onTriggered: digi.slotPos = (Date.now() / 1000) % digi.slotSeconds
+        onTriggered: {
+            const t = Date.now() / 1000
+            digi.slotPos = t % digi.slotSeconds
+            digi.slotOdd = Math.floor(t / digi.slotSeconds) % 2 === 1
+        }
     }
     // Answer CQ or Keep CQ running: the presence limit counts down in the
     // status box (a touch anywhere starts it again).
@@ -149,11 +155,26 @@ ColumnLayout {
 
     // The slot: where in it we are, and whether the next one is ours.
     ProgressBar {
+        id: slotBar
+        objectName: "digiSlotBar"
         Layout.fillWidth: true
         visible: Engine.digiRunning
         from: 0
         to: digi.slotSeconds
         value: digi.slotPos
+        // Roadmap 362 (the user, 2026-12-12, "kuten wsjt-x"): red while the
+        // slot is a transmit one, ours with a QSO or CQ going, or while the
+        // radio transmits, as WSJT-X's progress bar turns red in its
+        // transmit period (widgets/mainwindow.cpp guiUpdate).
+        readonly property bool txSlot: !!digi.qso.transmitting || Engine.transmitting
+                                       || (!!digi.qso.state && digi.qso.state !== "idle"
+                                           && (digi.qso.parity === "odd") === digi.slotOdd)
+        // Only then: the bar keeps its own colour otherwise.
+        Binding on palette.dark {
+            when: slotBar.txSlot
+            value: Theme.transmit
+            restoreMode: Binding.RestoreBindingOrValue
+        }
     }
 
     // The row's labels in the buttons' type, and how much of that fits: with
