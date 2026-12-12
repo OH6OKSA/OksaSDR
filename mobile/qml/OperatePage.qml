@@ -25,7 +25,7 @@ Page {
         controls: qsTr("Controls"), macros: qsTr("Macros"), ptt: qsTr("PTT"),
         zoom: qsTr("Zoom − +"), tune: qsTr("TUNE, ATU, MEM"), band: qsTr("Band button"), bs: qsTr("B/S"), addslice: qsTr("+ Slice"), addpan: qsTr("+ Pan"),
         infoicons: qsTr("Slice and icons"), infoflags: qsTr("SPLIT and DSP"),
-        knob: qsTr("VFO knob"), profiles: qsTr("Profiles")
+        knob: qsTr("VFO knob"), profiles: qsTr("Profiles"), calls: qsTr("Calls pad")
     })
     readonly property var closedBlocks: {
         const out = []
@@ -557,7 +557,7 @@ Page {
         // Each orientation is a surface of its own: build 197's slice row
         // is split there too when first shown, and 268's buttons too.
         Qt.callLater(migrateSlices)
-        Qt.callLater(migratePanButtons); Qt.callLater(migrateInfo); Qt.callLater(migrateKnob)
+        Qt.callLater(migratePanButtons); Qt.callLater(migrateInfo); Qt.callLater(migrateKnob); Qt.callLater(migrateCalls)
     }
     Connections {
         target: page.ws
@@ -652,6 +652,8 @@ Page {
         add("knob", null)
         // Roadmap 335: the Global profile's button, not on Classic either.
         add("profiles", null)
+        // The calls pad's chip, where Classic shows it (a voice mode), else under + Add.
+        add("calls", classicRect(classicCalls))
         return list
     }
 
@@ -697,6 +699,9 @@ Page {
 
             RowLayout {
                 id: freqRow
+                // The row's full width: the room at its end holds the calls
+                // pad's chip.
+                Layout.fillWidth: true
                 spacing: page.compact ? Theme.spacing : 2 * Theme.spacing
                 TextMetrics {
                     id: freqMetrics
@@ -749,7 +754,21 @@ Page {
                     Layout.leftMargin: Theme.spacing
                     Layout.maximumWidth: Math.max(0, page.infoRoom - freqMetrics.advanceWidth * page.infoScale)
                 }
-                Item { Layout.fillWidth: true }
+                // The calls pad's chip (CallChip.qml) in the room at the row's
+                // end, on a voice mode, when Setup › App turns it on.
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    CallChip {
+                        id: classicCalls
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(parent.width, 130)
+                        height: Math.min(parent.height, 64)
+                        visible: Engine.callsPad && parent.width >= 64 && parent.height >= 36
+                                 && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
+                    }
+                }
             }
             // Clipped rather than widening the page if even one line runs
             // out of room.
@@ -973,6 +992,21 @@ Page {
                 id: modeBlock
                 anchors.fill: parent
                 ref: ({ font: classicMode.fontSize, w: classicMode.implicitWidth, h: classicMode.implicitHeight })
+            }
+        }
+        // The calls pad (CallChip.qml) as a block of its own; migrateCalls
+        // puts it beside the step size the first time, where there is room.
+        CanvasBlock {
+            id: blockCalls
+            block: "calls"
+            canvas: canvasArea
+            title: page.blockTitles.calls
+            minW: 72
+            minH: 36
+            fits: (w, h) => w >= 72 && h >= 36
+            CallChip {
+                anchors.fill: parent
+                visible: Engine.callsPad && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
             }
         }
         CanvasBlock {
@@ -1344,7 +1378,7 @@ Page {
             sliceProbe.active = false
         }
     }
-    onCanvasOnChanged: { Qt.callLater(migrateSlices); Qt.callLater(migratePanButtons); Qt.callLater(migrateInfo); Qt.callLater(migrateKnob); Qt.callLater(applyTuneRows, false) }
+    onCanvasOnChanged: { Qt.callLater(migrateSlices); Qt.callLater(migratePanButtons); Qt.callLater(migrateInfo); Qt.callLater(migrateKnob); Qt.callLater(migrateCalls); Qt.callLater(applyTuneRows, false) }
     // B/S in an own layout (268), as on Classic: the Bands and Steps blocks
     // hidden, their room given to the blocks beside them (the display
     // grows), and back where they were at the next press. Only a press
@@ -1430,6 +1464,32 @@ Page {
     function migrateKnob() {
         if (!canvasOn || canvasArea.itemFor("knob")) return
         page.ws.addClosedBlock(page.orientation, "knob")
+    }
+    // The calls pad's block, new to a layout made before it: in the free room
+    // right of the step size (else the mode, else the frequency), as tall as
+    // that row, at most 140 px wide; hidden (Edit › its list) when no room.
+    function migrateCalls() {
+        if (!canvasOn || canvasArea.width <= 0 || canvasArea.itemFor("calls")) return
+        page.ws.addClosedBlock(page.orientation, "calls")
+        const open = (b) => { const it = canvasArea.itemFor(b); return it && !it.closed && it.w > 0 ? it : null }
+        const a = open("stepsize") || open("mode") || open("frequency")
+        if (!a) return
+        const f = open("frequency")
+        const gap = 6 / canvasArea.width
+        const x = a.x + a.w + gap
+        const w = Math.min(1 - gap - x, 140 / canvasArea.width)
+        if (w * canvasArea.width < 72) return
+        const tries = []
+        if (f) tries.push({ y: Math.min(a.y, f.y), h: Math.max(a.y + a.h, f.y + f.h) - Math.min(a.y, f.y) })
+        tries.push({ y: a.y, h: a.h })
+        for (const t of tries) {
+            const r = { x: x, y: t.y, w: w, h: t.h }
+            if (t.h * canvasArea.height >= 36 && !canvasArea.overlapsAny("calls", r)) {
+                page.ws.setRect(page.orientation, "calls", r)
+                page.ws.setClosed(page.orientation, "calls", false)
+                return
+            }
+        }
     }
     function migratePanButtons() {
         if (!canvasOn || canvasArea.width <= 0 || canvasArea.height <= 0) return

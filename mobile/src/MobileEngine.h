@@ -242,6 +242,17 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QString updateApkUrl READ updateApkUrl NOTIFY updateChanged)
     Q_PROPERTY(QString updateNotesUrl READ updateNotesUrl NOTIFY updateChanged)
     Q_PROPERTY(QString updateStatus READ updateStatus NOTIFY updateChanged)
+    // The version dialog (a tap on the start page's title, Ian Gilchrist
+    // VK1HF): the newest release whatever this one is (latestBeta 0: not
+    // read yet), its date, its APK; this build's date; and the APK fetched
+    // by Android's download manager into Downloads, to install now or later
+    // (apkDownload "", "running", "done" or "failed").
+    Q_PROPERTY(int latestBeta READ latestBeta NOTIFY updateChanged)
+    Q_PROPERTY(QString latestDate READ latestDate NOTIFY updateChanged)
+    Q_PROPERTY(QString latestApkUrl READ latestApkUrl NOTIFY updateChanged)
+    Q_PROPERTY(QString buildDate READ buildDate CONSTANT)
+    Q_PROPERTY(QString apkDownload READ apkDownload NOTIFY apkDownloadChanged)
+    Q_PROPERTY(int apkDownloadPercent READ apkDownloadPercent NOTIFY apkDownloadChanged)
     // The online manual (docs/mobile/MANUAL.md on the fork's GitHub).
     Q_PROPERTY(QString manualUrl READ manualUrl CONSTANT)
     // The operator's callsign (the radio's; {CALL} in CW memories).
@@ -300,6 +311,18 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QVariantList smartLinkRadios READ smartLinkRadios NOTIFY smartLinkRadiosChanged)
     Q_PROPERTY(QVariantList smartLinkAccounts READ smartLinkAccounts NOTIFY smartLinkChanged)
     Q_PROPERTY(QVariantList smartLinkFavourites READ smartLinkFavourites NOTIFY smartLinkFavouritesChanged)
+    // The simple start page (Ian Gilchrist VK1HF): the favourite radios alone,
+    // one card each, the rest of the radio list behind a menu. Off by
+    // default; Setup › App. lastRadioKey is the radio used last as
+    // "kind:key" ("smartlink:SERIAL"), for its card's "last used".
+    Q_PROPERTY(bool simpleStart READ simpleStart WRITE setSimpleStart NOTIFY simpleStartChanged)
+    Q_PROPERTY(QString lastRadioKey READ lastRadioKey NOTIFY lastRadioChanged)
+    // The calls pad (Ian Gilchrist VK1HF; CallChip.qml): who is being worked
+    // on a voice mode, up to five calls in net order, one on the chip, one
+    // net control. Kept on the device until cleared, never logged.
+    // scratchCalls is its JSON ({"calls":[{"c":"VK3ABC/P","nc":false}],"cur":0}).
+    Q_PROPERTY(bool callsPad READ callsPad WRITE setCallsPad NOTIFY callsPadChanged)
+    Q_PROPERTY(QString scratchCalls READ scratchCalls WRITE setScratchCalls NOTIFY scratchCallsChanged)
     // The connection doctor (MobileEngineDoctor.cpp): what blocks a connection
     // to the last radio tried, step by step in plain words. Each step is
     // {title, state: "running" | "ok" | "warn" | "fail" | "info", detail}.
@@ -1350,6 +1373,14 @@ public:
     Q_INVOKABLE void checkForUpdate();
     // Later on the offer: not offered again until a newer beta.
     Q_INVOKABLE void dismissUpdate();
+    int latestBeta() const { return m_latestBeta; }
+    QString latestDate() const { return m_latestDate; }
+    QString latestApkUrl() const { return m_latestApkUrl; }
+    QString buildDate() const;
+    QString apkDownload() const { return m_apkDownload; }
+    int apkDownloadPercent() const { return m_apkDownloadPercent; }
+    Q_INVOKABLE void downloadLatestApk();
+    Q_INVOKABLE void installDownloadedApk();
     QString manualUrl() const;
     // Writes the callsign to the radio (`radio callsign`, as SmartSDR's Radio
     // Setup) and keeps the client-side copy in step.
@@ -2651,6 +2682,17 @@ public:
     // The radio at `index` in smartLinkRadios in or out of the favourites.
     Q_INVOKABLE void toggleSmartLinkFavourite(int index);
     Q_INVOKABLE void removeSmartLinkFavourite(int index);
+    // Edit my radios (the simple start page): a favourite moved in the list,
+    // and a name of its own on this device ("" gives the radio's back).
+    Q_INVOKABLE void moveSmartLinkFavourite(int from, int to);
+    Q_INVOKABLE void renameSmartLinkFavourite(int index, const QString& alias);
+    bool simpleStart() const;
+    void setSimpleStart(bool on);
+    QString lastRadioKey() const;
+    bool callsPad() const;
+    void setCallsPad(bool on);
+    QString scratchCalls() const;
+    void setScratchCalls(const QString& json);
     // Connect to a favourite: its account made active first if it is not,
     // then its radio once the account's list has it.
     Q_INVOKABLE void connectSmartLinkFavourite(int index);
@@ -2844,6 +2886,10 @@ signals:
     void smartLinkChanged();
     void smartLinkRadiosChanged();
     void smartLinkFavouritesChanged();
+    void simpleStartChanged();
+    void lastRadioChanged();
+    void callsPadChanged();
+    void scratchCallsChanged();
     // The radio presented a different TLS certificate than the one pinned
     // for it; the connect waits for answerCertificate().
     void certificateChanged(const QString& host, const QString& expected, const QString& presented);
@@ -2944,6 +2990,7 @@ signals:
     void huntedParksChanged();
     void preTuneChanged();
     void updateChanged();
+    void apkDownloadChanged();
     void profilesChanged();
     void appSetupsChanged();
     void agcAutoChanged();
@@ -4099,6 +4146,14 @@ private:
     QTimer m_updateTimer;
     class MobileWorkspace* m_workspace{nullptr};
     int m_updateBeta{0};
+    int m_latestBeta{0};
+    QString m_latestDate;
+    QString m_latestApkUrl;
+    QString m_apkDownload;
+    int m_apkDownloadPercent{0};
+    qint64 m_apkDownloadId{-1};
+    QTimer m_apkDownloadTimer;
+    void pollApkDownload();
     bool m_updateSameBeta{false};
     QString m_updateApkUrl;
     QString m_updateNotesUrl;

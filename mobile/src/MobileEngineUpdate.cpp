@@ -19,7 +19,14 @@
 
 #include "core/AppSettings.h"
 
+#include <QDate>
+#include <QDesktopServices>
 #include <QDateTime>
+#ifdef Q_OS_ANDROID
+#include <QCoreApplication>
+#include <QJniEnvironment>
+#include <QJniObject>
+#endif
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -134,6 +141,8 @@ void MobileEngine::dismissUpdate()
 
 void MobileEngine::setupUpdateCheck()
 {
+    m_apkDownloadTimer.setInterval(1000);
+    connect(&m_apkDownloadTimer, &QTimer::timeout, this, &MobileEngine::pollApkDownload);
     if (!updateCheckBuilt()) {
         return;
     }
@@ -200,6 +209,9 @@ void MobileEngine::readLatestRelease(const QByteArray& body)
         return;
     }
     const int latest = m.captured(1).toInt();
+    m_latestBeta = latest;
+    m_latestDate = QDateTime::fromString(release.value(QStringLiteral("published_at")).toString(), Qt::ISODate)
+                       .toLocalTime().date().toString(QStringLiteral("d MMM yyyy"));
     // This device's file: the APK on Android, the AppImage for this
     // processor on Linux (roadmap 280; the release carries
     // OksaSDR-linux-betaN-x86_64.AppImage beside the APK).
@@ -217,6 +229,7 @@ void MobileEngine::readLatestRelease(const QByteArray& body)
         }
     }
     const QString page = release.value(QStringLiteral("html_url")).toString();
+    m_latestApkUrl = apk;
     const int own = ownBeta();
     // The release's build: the CI writes "android_run: N" (an HTML comment,
     // unseen on the page) into its notes from beta 113 on (roadmap 133). A
@@ -249,6 +262,82 @@ void MobileEngine::readLatestRelease(const QByteArray& body)
     qCInfo(lcMobile).noquote() << "update check:"
                                << (m_updateBeta == 0 ? "nothing to offer" : m_updateSameBeta ? "offered, a newer build of this beta" : "offered, a newer beta");
     emit updateChanged();
+}
+
+// The day this file was compiled (the build script touches it each build).
+QString MobileEngine::buildDate() const
+{
+    const QDate d = QDate::fromString(QStringLiteral(__DATE__).simplified(), QStringLiteral("MMM d yyyy"));
+    return d.isValid() ? d.toString(QStringLiteral("d MMM yyyy")) : QString();
+}
+
+// The newest release's APK into Downloads by Android's download manager:
+// it keeps going with the app in the background, shows its own progress
+// and, when done, a notification that opens Android's installer.
+void MobileEngine::downloadLatestApk()
+{
+    if (m_latestApkUrl.isEmpty() || m_apkDownload == QLatin1String("running")) {
+        return;
+    }
+#ifdef Q_OS_ANDROID
+    const QString file = QUrl(m_latestApkUrl).fileName();
+    const jlong id = QJniObject::callStaticMethod<jlong>("fi/oh6oksa/oksasdr/Platform", "downloadApk",
+                                                         "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)J",
+                                                         QNativeInterface::QAndroidApplication::context().object(),
+                                                         QJniObject::fromString(m_latestApkUrl).object<jstring>(),
+                                                         QJniObject::fromString(file).object<jstring>(),
+                                                         QJniObject::fromString(tr("OksaSDR beta %1").arg(m_latestBeta)).object<jstring>());
+    QJniEnvironment env;
+    env.checkAndClearExceptions();
+    m_apkDownloadId = id;
+    m_apkDownload = id >= 0 ? QStringLiteral("running") : QStringLiteral("failed");
+    m_apkDownloadPercent = 0;
+    qCInfo(lcMobile).noquote() << "APK download:" << (id >= 0 ? "started" : "not started") << file;
+    if (id >= 0) {
+        m_apkDownloadTimer.start();
+    }
+    emit apkDownloadChanged();
+#else
+    QDesktopServices::openUrl(QUrl(m_latestApkUrl));
+#endif
+}
+
+void MobileEngine::pollApkDownload()
+{
+#ifdef Q_OS_ANDROID
+    // -1 failed, 0-100 running, 101 done.
+    const jint p = QJniObject::callStaticMethod<jint>("fi/oh6oksa/oksasdr/Platform", "downloadProgress",
+                                                      "(Landroid/content/Context;J)I",
+                                                      QNativeInterface::QAndroidApplication::context().object(),
+                                                      jlong(m_apkDownloadId));
+    QJniEnvironment env;
+    env.checkAndClearExceptions();
+    if (p < 0 || p > 100) {
+        m_apkDownloadTimer.stop();
+        m_apkDownload = p < 0 ? QStringLiteral("failed") : QStringLiteral("done");
+        m_apkDownloadPercent = p < 0 ? 0 : 100;
+        qCInfo(lcMobile) << "APK download:" << m_apkDownload;
+    } else {
+        m_apkDownloadPercent = p;
+    }
+    emit apkDownloadChanged();
+#endif
+}
+
+void MobileEngine::installDownloadedApk()
+{
+#ifdef Q_OS_ANDROID
+    if (m_apkDownloadId < 0) {
+        return;
+    }
+    const bool ok = QJniObject::callStaticMethod<jboolean>("fi/oh6oksa/oksasdr/Platform", "installDownload",
+                                                           "(Landroid/content/Context;J)Z",
+                                                           QNativeInterface::QAndroidApplication::context().object(),
+                                                           jlong(m_apkDownloadId));
+    QJniEnvironment env;
+    env.checkAndClearExceptions();
+    qCInfo(lcMobile) << "APK install:" << (ok ? "installer opened" : "could not open the installer");
+#endif
 }
 
 } // namespace AetherSDR::mobile

@@ -16,11 +16,20 @@ Page {
     property string connectFrom: ""
     readonly property bool statusShown: Engine.connectionState !== "idle" || Engine.lastError.length > 0
                                         || Engine.disconnectCause.length > 0 || Engine.startConnectWaiting.length > 0
+    // The simple start page (SimpleStart.qml, Setup › App): the favourites
+    // alone, this full list behind its ⋯ (showAll) until the next connect.
+    property bool showAll: false
+    readonly property bool simpleShown: Engine.simpleStart && Engine.smartLinkFavourites.length > 0
+                                        && !page.showAll && !page.addingAccount
     Connections {
         target: Engine
         function onSmartLinkChanged() {
             if (Engine.smartLinkState === "signingIn")
                 page.addingAccount = false
+        }
+        function onConnectionStateChanged() {
+            if (Engine.connectionState === "connected")
+                page.showAll = false
         }
     }
 
@@ -145,8 +154,29 @@ Page {
                                            - Theme.spacing - (chipMetrics.advanceWidth(qsTr("Connect ›")) + 2 * Theme.spacing)
     readonly property bool stackCards: nameRoomBeside < 12 * Theme.px(20)
 
+    SimpleStart {
+        anchors.fill: parent
+        visible: page.simpleShown
+        statusComponent: connectStatusComp
+        connectFrom: page.connectFrom
+        statusShown: page.statusShown
+        onConnectFavourite: (index) => { page.connectFrom = "favourite:" + index; Engine.connectSmartLinkFavourite(index) }
+        onMenuRequested: startMenu.open()
+        onTitleTapped: versionDialog.open()
+    }
+    VersionDialog { id: versionDialog }
+    StartMenu {
+        id: startMenu
+        onAllRadios: page.showAll = true
+        onEditRadios: editRadios.open()
+        onCheckConnection: { Engine.checkConnection(); connectionCheck.open() }
+        onOpenLog: logPage.open()
+    }
+    EditRadios { id: editRadios }
+
     PageScroll {
         id: scroll
+        visible: !page.simpleShown
         anchors.fill: parent
         // Clear of the notch / Dynamic Island and the home indicator.
         // The page's safe area, not the ScrollView's own: margins taken from
@@ -163,6 +193,14 @@ Page {
             x: (scroll.availableWidth - width) / 2
             spacing: Theme.spacing
 
+            // Back to the simple start page from the full list.
+            AppButton {
+                objectName: "backToMyRadios"
+                visible: Engine.simpleStart && Engine.smartLinkFavourites.length > 0 && page.showAll
+                text: qsTr("‹ My radios")
+                focusPolicy: Qt.NoFocus
+                onClicked: page.showAll = false
+            }
             RowLayout {
                 Layout.fillWidth: true
                 // Smaller to fit beside the version and the buttons: with a
@@ -187,12 +225,14 @@ Page {
                     // beside it.
                     Accessible.role: Accessible.Link
                     objectName: "connectTitleLink"
-                    Accessible.name: qsTr("OksaSDR, the project's page")
-                    Accessible.onPressAction: Qt.openUrlExternally("https://github.com/OH6OKSA/OksaSDR#readme")
+                    // The version dialog (VersionDialog.qml): this version, the
+                    // newest, Download; the project's page is a link in it.
+                    Accessible.name: qsTr("OksaSDR, version and updates")
+                    Accessible.onPressAction: versionDialog.open()
                     Item {
                         width: parent.contentWidth
                         height: parent.height
-                        TapHandler { onTapped: Qt.openUrlExternally("https://github.com/OH6OKSA/OksaSDR#readme") }
+                        TapHandler { onTapped: versionDialog.open() }
                     }
                 }
                 Label {

@@ -172,6 +172,69 @@ public final class Platform {
         }
     }
 
+    // ---- A newer APK fetched in the background (the version dialog)
+
+    // Android's download manager puts it in Downloads with its own progress
+    // and, when done, a notification whose tap opens the installer. -1 when
+    // it could not be started.
+    public static long downloadApk(Context context, String url, String fileName, String title) {
+        try {
+            android.app.DownloadManager dm = (android.app.DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
+            android.app.DownloadManager.Request req = new android.app.DownloadManager.Request(Uri.parse(url))
+                    .setTitle(title)
+                    .setDescription(fileName)
+                    .setMimeType("application/vnd.android.package-archive")
+                    .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, fileName);
+            return dm.enqueue(req);
+        } catch (Exception e) {
+            android.util.Log.w("OksaSDR", "APK download: " + e);
+            return -1;
+        }
+    }
+
+    // 0-100 while it runs, 101 done, -1 failed or gone.
+    public static int downloadProgress(Context context, long id) {
+        android.app.DownloadManager dm = (android.app.DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
+        try (android.database.Cursor c = dm.query(new android.app.DownloadManager.Query().setFilterById(id))) {
+            if (c == null || !c.moveToFirst()) {
+                return -1;
+            }
+            int status = c.getInt(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_STATUS));
+            if (status == android.app.DownloadManager.STATUS_SUCCESSFUL) {
+                return 101;
+            }
+            if (status == android.app.DownloadManager.STATUS_FAILED) {
+                return -1;
+            }
+            long done = c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+            long total = c.getLong(c.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+            return total > 0 ? (int) Math.min(100, done * 100 / total) : 0;
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    // Android's installer on the fetched APK (it asks once to allow this app
+    // to install apps).
+    public static boolean installDownload(Context context, long id) {
+        try {
+            android.app.DownloadManager dm = (android.app.DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
+            Uri uri = dm.getUriForDownloadedFile(id);
+            if (uri == null) {
+                return false;
+            }
+            Intent install = new Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(install);
+            return true;
+        } catch (Exception e) {
+            android.util.Log.w("OksaSDR", "APK install: " + e);
+            return false;
+        }
+    }
+
     public static boolean share(Context context, String subject, String text) {
         try {
             Intent send = new Intent(Intent.ACTION_SEND);
