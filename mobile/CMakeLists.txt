@@ -51,6 +51,7 @@ qt_add_executable(aether-mobile
     src/FramePacer.cpp
     src/MobileEngineAtuPreTune.cpp
     src/MobileEngineUpdate.cpp
+    src/MobileEngineCalls.cpp
     src/MobileWorkspace.cpp
     src/MobileWorkspace.h
     # The desktop's Workspace Canvas model (RFC #4887), widget-free: the own
@@ -240,6 +241,7 @@ qt_add_qml_module(aether-mobile
         qml/StartMenu.qml
         qml/EditRadios.qml
         qml/VersionDialog.qml
+        qml/CallChip.qml
         qml/LayoutCanvas.qml
         qml/CanvasBlock.qml
         qml/FrequencyBlock.qml

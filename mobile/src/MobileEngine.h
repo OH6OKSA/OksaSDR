@@ -317,6 +317,12 @@ class MobileEngine : public QObject {
     // "kind:key" ("smartlink:SERIAL"), for its card's "last used".
     Q_PROPERTY(bool simpleStart READ simpleStart WRITE setSimpleStart NOTIFY simpleStartChanged)
     Q_PROPERTY(QString lastRadioKey READ lastRadioKey NOTIFY lastRadioChanged)
+    // The calls pad (Ian Gilchrist VK1HF; CallChip.qml): who is being worked
+    // on a voice mode, up to five calls in net order, one on the chip, one
+    // net control. Kept on the device until cleared, never logged.
+    // scratchCalls is its JSON ({"calls":[{"c":"VK3ABC/P","nc":false}],"cur":0}).
+    Q_PROPERTY(bool callsPad READ callsPad WRITE setCallsPad NOTIFY callsPadChanged)
+    Q_PROPERTY(QString scratchCalls READ scratchCalls WRITE setScratchCalls NOTIFY scratchCallsChanged)
     // The connection doctor (MobileEngineDoctor.cpp): what blocks a connection
     // to the last radio tried, step by step in plain words. Each step is
     // {title, state: "running" | "ok" | "warn" | "fail" | "info", detail}.
@@ -2683,6 +2689,10 @@ public:
     bool simpleStart() const;
     void setSimpleStart(bool on);
     QString lastRadioKey() const;
+    bool callsPad() const;
+    void setCallsPad(bool on);
+    QString scratchCalls() const;
+    void setScratchCalls(const QString& json);
     // Connect to a favourite: its account made active first if it is not,
     // then its radio once the account's list has it.
     Q_INVOKABLE void connectSmartLinkFavourite(int index);
@@ -2878,6 +2888,8 @@ signals:
     void smartLinkFavouritesChanged();
     void simpleStartChanged();
     void lastRadioChanged();
+    void callsPadChanged();
+    void scratchCallsChanged();
     // The radio presented a different TLS certificate than the one pinned
     // for it; the connect waits for answerCertificate().
     void certificateChanged(const QString& host, const QString& expected, const QString& presented);

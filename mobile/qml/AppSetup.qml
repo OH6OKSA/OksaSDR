@@ -177,6 +177,29 @@ ColumnLayout {
             onClicked: Engine.simpleStart = true
         }
     }
+    // The calls pad (CallChip.qml): a chip beside the frequency on voice modes.
+    RowLayout {
+        Layout.fillWidth: true
+        Label { text: qsTr("Calls pad"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+        AppButton {
+            objectName: "callsPadOff"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Calls pad")).arg(text)
+            text: qsTr("Off")
+            checked: !Engine.callsPad
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.callsPad = false
+        }
+        AppButton {
+            objectName: "callsPadOn"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Calls pad")).arg(text)
+            text: qsTr("On")
+            checked: Engine.callsPad
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.callsPad = true
+        }
+    }
     // Band plan strip along the bottom of the spectrum.
     Label { text: qsTr("Band plan"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16) }
     Flow {
