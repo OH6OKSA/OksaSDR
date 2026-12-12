@@ -908,19 +908,30 @@ MobileEngine::MobileEngine(QObject* parent)
     m_speechTimer.setSingleShot(true);
     connect(&m_speechTimer, &QTimer::timeout, this, &MobileEngine::voiceInputStop);
     connect(m_audio, &AudioEngine::txClipFinished, this, &MobileEngine::onVoiceClipFinished);
-    // Receive that could not be opened is tried again: every 5 s, and at
-    // once when the app comes to the front (roadmap 181 b, 201).
-    m_rxRetryTimer.setInterval(5000);
-    connect(&m_rxRetryTimer, &QTimer::timeout, this, [this] { retryReceiveOpen("the 5 s retry"); });
+    // Receive that could not be opened is tried again: once after 5 s, then
+    // at twice the wait each time up to once a minute, and at once (with the
+    // audio engine's own few seconds of tries) when the app comes to the
+    // front (roadmap 181 b, 201). Roadmap 357 (Mikko Lahti's OnePlus,
+    // beta 140): a 5 s timer that each time began the engine's seven tries
+    // in 3 s opened a broken route 1.4 times a second for minutes.
+    m_rxRetryTimer.setSingleShot(true);
+    connect(&m_rxRetryTimer, &QTimer::timeout, this, [this] { retryReceiveOpen(nullptr); });
     connect(m_audio, &AudioEngine::rxOpenFailed, this, [this] {
-        if (m_connected && !m_rxRetryTimer.isActive()) {
-            qCWarning(lcMobile) << "receive could not be opened: tried again every 5 s and when the app comes to the front";
-            m_rxRetryTimer.start();
+        if (!m_connected || m_rxRetryTimer.isActive()) {
+            return;
         }
+        if (m_rxRetryMs == 0) {
+            m_rxRetryMs = 5000;
+            qCWarning(lcMobile) << "receive could not be opened: tried again in 5 s, then less often (up to a minute apart), and when the app comes to the front";
+        } else {
+            m_rxRetryMs = qMin(m_rxRetryMs * 2, 60000);
+        }
+        m_rxRetryTimer.start(m_rxRetryMs);
     });
     connect(m_audio, &AudioEngine::rxStarted, this, [this] {
-        if (m_rxRetryTimer.isActive()) {
+        if (m_rxRetryMs != 0) {
             m_rxRetryTimer.stop();
+            m_rxRetryMs = 0;
             qCInfo(lcMobile) << "receive opened again";
         }
     });
@@ -1632,7 +1643,7 @@ MobileEngine::MobileEngine(QObject* parent)
                 m_discovery->refresh();
             }
         }
-        if (state == Qt::ApplicationActive && m_rxRetryTimer.isActive()) {
+        if (state == Qt::ApplicationActive && m_rxRetryMs != 0) {
             retryReceiveOpen("the app came to the front");
         }
         // Nobody sees the display once the app is in the background: stop
@@ -13148,6 +13159,10 @@ void MobileEngine::onConnectionStateChanged(bool connected)
     if (!connected) {
         m_sliceFt4.clear();  // slice ids are the radio's, per session
         m_narrowPans.clear();
+        // The receive retry is per session (roadmap 357): the next one
+        // starts at 5 s again.
+        m_rxRetryTimer.stop();
+        m_rxRetryMs = 0;
     }
     m_connected = connected;
     checkTxFlags();   // micMeterLive is false while not connected
@@ -14969,17 +14984,39 @@ void MobileEngine::reopenRxOnHeadsetLink(qint64 linkUpMs)
 #endif
 }
 
+void MobileEngine::testReceiveFailures(int n)
+{
+    if (!m_audio) {
+        return;
+    }
+    QMetaObject::invokeMethod(m_audio, [audio = m_audio, n] {
+        audio->testFailRxOpens(n);
+        audio->reopenRx();
+    }, Qt::QueuedConnection);
+}
+
 // Receive that could not be opened, tried again (AudioEngine::rxOpenFailed).
+// why: nullptr for the slow retry (one open, the wait doubles), else the
+// reason (the app came to the front: the wait starts again at 5 s and the
+// engine tries for a few seconds, as a route that just came back needs).
 void MobileEngine::retryReceiveOpen(const char* why)
 {
     if (!m_connected || !m_audio) {
         m_rxRetryTimer.stop();
+        m_rxRetryMs = 0;
         return;
     }
-    qCInfo(lcMobile).noquote() << "receive: opening it again," << why;
     // The play-and-record session first (iOS: lost to an interruption).
     configureAudioSession();
-    QMetaObject::invokeMethod(m_audio, [audio = m_audio] { audio->restartRxSoon(); }, Qt::QueuedConnection);
+    if (why) {
+        qCInfo(lcMobile).noquote() << "receive: opening it again," << why;
+        m_rxRetryTimer.stop();
+        m_rxRetryMs = 0;
+        QMetaObject::invokeMethod(m_audio, [audio = m_audio] { audio->restartRxSoon(); }, Qt::QueuedConnection);
+    } else {
+        qCInfo(lcMobile).noquote() << "receive: opening it again after" << m_rxRetryMs / 1000 << "s";
+        QMetaObject::invokeMethod(m_audio, [audio = m_audio] { audio->tryRxOnce(); }, Qt::QueuedConnection);
+    }
 }
 
 // Android, twice a second: a Bluetooth headset's route kept while it is the

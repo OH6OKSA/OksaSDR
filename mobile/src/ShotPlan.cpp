@@ -1164,6 +1164,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
     } else if (command == QLatin1String("netchange")) {
         m_engine.testNetworkChange();
         *delayMs = 500;
+    } else if (command == QLatin1String("rxfail")) {
+        // N: receive opened again with its next N opens failing (357).
+        m_engine.testReceiveFailures(arg.toInt());
+        *delayMs = 500;
     } else if (command == QLatin1String("netdrop")) {
         m_engine.testNetworkDrop();
         *delayMs = 500;

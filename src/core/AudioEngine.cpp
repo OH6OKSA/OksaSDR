@@ -4108,6 +4108,11 @@ void AudioEngine::captureAutomationAudio(const QString& point,
 bool AudioEngine::startRxStream()
 {
     if (m_audioSink) return true;   // already running
+    if (m_testRxFailures > 0) {
+        --m_testRxFailures;
+        qCWarning(lcAudio) << "AudioEngine: failed to open RX audio sink on any negotiated format (the render tool's rxfail," << m_testRxFailures << "more)";
+        return false;
+    }
 
     m_rxBuffer.clear();
     m_rxPackets.clear();
@@ -4477,6 +4482,11 @@ void AudioEngine::restartRxSoon()
     m_rxRouteRestartWindowMs = QDateTime::currentMSecsSinceEpoch();
 #endif
     retryRxStart(6);
+}
+
+void AudioEngine::tryRxOnce()
+{
+    retryRxStart(0);
 }
 
 void AudioEngine::reopenRx()

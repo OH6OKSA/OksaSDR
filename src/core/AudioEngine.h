@@ -126,6 +126,13 @@ public:
     // few seconds: while Android changes the route (a Bluetooth link starting
     // or ending) the first opens can fail on every format.
     Q_INVOKABLE void restartRxSoon();
+    // OksaSDR (roadmap 357): one open of RX when it is not running, no
+    // retries of its own; rxOpenFailed when it fails. The app's slow retry
+    // uses it, so a route that stays broken is not tried twice a second.
+    Q_INVOKABLE void tryRxOnce();
+    // OksaSDR's render tool (rxfail N): the next N opens of RX fail as a
+    // broken route does, to time the app's retries.
+    void testFailRxOpens(int n) { m_testRxFailures = n; }
     // Opens RX again even when it runs: a route that came up after it opened
     // does not move it (Android: a stream opened while a headset switched
     // from its music link to hands-free stayed on the music link).
@@ -1202,6 +1209,7 @@ private:
     qint64 m_rxRouteRestartWindowMs{0};
     std::atomic<qint64> m_rxStartedAtMs{0};
     void retryRxStart(int triesLeft);
+    int m_testRxFailures{0};
     struct RxSinkRateRequest {
         int producerRate{DEFAULT_SAMPLE_RATE};
         quint64 sinkGeneration{0};

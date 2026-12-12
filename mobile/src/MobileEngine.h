@@ -1294,6 +1294,9 @@ public:
     // The render tool's netdrop (roadmap 366): the session taken down as a
     // network change did before 366 (not the operator's Disconnect), so the
     // app connects again by itself, RADE's resume with it.
+    // The render tool's rxfail N (roadmap 357): receive opened again with
+    // its next N opens failing, as a broken Bluetooth route did.
+    void testReceiveFailures(int n);
     void testNetworkDrop()
     {
         m_disconnectWhy = QStringLiteral("the app: a test network drop, connecting again");
@@ -3141,9 +3144,12 @@ private:
     bool m_headsetRouteSeen{false};
     bool m_phoneCall{false};
     // Receive that could not be opened (AudioEngine::rxOpenFailed): tried
-    // again every 5 s and when the app comes to the front (roadmap 181 b: an
-    // iPad's receive stayed shut after an interruption in the background).
+    // again after 5 s, then at twice the wait up to a minute, and when the
+    // app comes to the front (roadmap 181 b: an iPad's receive stayed shut
+    // after an interruption in the background; 357: no faster than that).
     QTimer m_rxRetryTimer;
+    // The slow retry's present wait in ms; 0 while receive is not failing.
+    int m_rxRetryMs{0};
     // Android: Qt's default output, to reopen receive when a USB-C or wired
     // headset comes or goes.
     QByteArray m_defaultOutputId;
