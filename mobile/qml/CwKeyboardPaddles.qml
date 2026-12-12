@@ -24,8 +24,8 @@ QtObject {
                                   + " modifiers 0x" + event.modifiers.toString(16)
                                   + (event.text.length > 0 ? " text \"" + event.text + "\"" : "")
                                   + " -> " + (s !== "" ? s + (s === "left" ? " (dit)" : " (dah)")
-                                              : Engine.nativeKeyboardSides && Engine.cwKeyboardPaddles !== "brackets"
-                                                ? "sides from GameController" : "not a paddle")
+                                              : Engine.nativePaddleSides && Engine.cwKeyboardPaddles !== "brackets"
+                                                ? "sides from the platform" : "not a paddle")
                                   + " (" + Engine.cwKeyboardPaddles + ")")
     }
 
@@ -36,11 +36,13 @@ QtObject {
             if (event.key === Qt.Key_BracketRight) return "right"
             return ""
         }
-        // iOS: Qt passes no scan code there, so the engine reads left and
-        // right from GameController (Engine.nativeKeyboardSides) itself.
-        if (Engine.nativeKeyboardSides) return ""
+        // iOS and Android: Qt passes no scan code there, so the engine reads
+        // left and right itself, from GameController on iOS and from the
+        // Android key codes (OksaActivity) on Android (roadmap 354: Hal
+        // Reid's right Ctrl keyed dits).
+        if (Engine.nativePaddleSides) return ""
         // Qt reports both Ctrl (or Alt) keys as one key: the hardware code
-        // tells them apart (evdev/Android, X11, macOS).
+        // tells them apart (evdev, X11, macOS).
         const sc = event.nativeScanCode
         if (Engine.cwKeyboardPaddles === "alt") {
             // Right Alt is AltGr on many PC layouts.

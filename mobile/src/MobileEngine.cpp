@@ -1948,7 +1948,7 @@ MobileEngine::MobileEngine(QObject* parent)
     connect(&m_radios, &RadioListModel::countChanged, this, &MobileEngine::lanRadiosChanged);
     wireSmartLink();
     wireCw();
-    if (sideKeysAvailable()) {
+    if (paddleSideKeysAvailable()) {
         const QPointer<MobileEngine> self = this;
         startSideKeys([self](SideKey key, bool pressed) {
             if (self) {
@@ -12460,6 +12460,11 @@ bool MobileEngine::nativeKeyboardSides() const
     return sideKeysAvailable();
 }
 
+bool MobileEngine::nativePaddleSides() const
+{
+    return paddleSideKeysAvailable();
+}
+
 void MobileEngine::setKeyboardOnPage(bool on)
 {
     if (on == m_keyboardOnPage) {
@@ -12544,7 +12549,12 @@ void MobileEngine::onSideKey(int keyValue, bool pressed)
     if (pressed && m_sideKeysLogged < 6) {
         ++m_sideKeysLogged;
         qCInfo(lcMobile).noquote() << "CW keyboard paddles:" << (left ? "dit from left" : "dah from right")
-                                   << (control ? "Control" : "Option") << "(GameController)";
+                                   << (control ? "Control" : "Option")
+#ifdef Q_OS_ANDROID
+                                   << "(Android key codes)";
+#else
+                                   << "(GameController)";
+#endif
     }
     setCwPaddleState(m_sideDit, m_sideDah);
 }

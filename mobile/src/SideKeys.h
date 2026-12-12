@@ -20,6 +20,12 @@ enum class SideKey { LeftControl, RightControl, LeftOption, RightOption, Space, 
 
 // True where startSideKeys() reports keys (iOS).
 bool sideKeysAvailable();
+// True where startSideKeys() reports the CW keyboard paddles' side keys
+// (left and right Control and Option / Alt): iOS, from GameController, and
+// Android, from OksaActivity (roadmap 354: Qt 6.12's Android plugin hands
+// key events on with no scan code, so left and right came as one key).
+// Android reports only these four, never Space.
+bool paddleSideKeysAvailable();
 // Calls back on the main thread with each press and release of the keys
 // above while the app is in the foreground. Call once.
 void startSideKeys(std::function<void(SideKey key, bool pressed)> callback);

@@ -798,6 +798,9 @@ class MobileEngine : public QObject {
     // iOS: left and right Control / Option come from GameController, as Qt
     // cannot tell them apart there; the engine keys them itself.
     Q_PROPERTY(bool nativeKeyboardSides READ nativeKeyboardSides CONSTANT)
+    // The CW keyboard paddles' left and right Control / Alt come from the
+    // platform, not Qt's key events (iOS and Android, roadmap 354).
+    Q_PROPERTY(bool nativePaddleSides READ nativePaddleSides CONSTANT)
     // The tablet page has the keyboard (no dialog, no text entry): only then
     // does Space from GameController key PTT (iOS). Set by OperatePage.
     Q_PROPERTY(bool keyboardOnPage READ keyboardOnPage WRITE setKeyboardOnPage NOTIFY keyboardOnPageChanged)
@@ -1561,6 +1564,7 @@ public:
     int cwIambicMode() const;
     void setCwIambicMode(int mode);
     bool nativeKeyboardSides() const;
+    bool nativePaddleSides() const;
     bool keyboardOnPage() const { return m_keyboardOnPage; }
     void setKeyboardOnPage(bool on);
     bool cwSwapPaddles() const;
