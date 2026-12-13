@@ -1441,6 +1441,11 @@ MobileEngine::MobileEngine(QObject* parent)
     connect(&rm, &RadioModel::connectionStateChanged, this, &MobileEngine::onConnectionStateChanged);
     connect(&rm, &RadioModel::profileLoadStarted, this, [this] { emit radioReshaping(); });
     connect(&rm, &RadioModel::profileLoadCompleted, this, [this] { emit radioReshaping(); });
+    // Roadmap 380: the radio's profile auto-save as it reports it.
+    connect(&rm, &RadioModel::autoSaveChanged, this, [this](bool on) {
+        qCInfo(lcMobile) << "profiles: the radio's auto-save" << (on ? "on" : "off");
+        emit profilesChanged();
+    });
     // The radio refused this app as a station (multiFLEX off with another on
     // it, or no station slot left): no retry, which only met the same refusal
     // again, and an answer saying what to do.
@@ -6136,6 +6141,10 @@ void MobileEngine::tuneTo(double mhz)
         return;
     }
     m_slice->setFrequency(mhz);
+    if (centreLock()) {
+        panTo(mhz);
+        return;
+    }
     // Near or past an edge the view follows, keeping the whole passband
     // kPanFollowEdge of a span inside it, so dragging keeps going up or down
     // the band instead of stopping at the edge of the display. The passband,
@@ -6177,6 +6186,12 @@ void MobileEngine::tuneToCentred(double mhz)
         return;
     }
     m_slice->setFrequency(mhz);
+    // Centre lock (359): the slice itself in the middle, not its passband.
+    if (centreLock()) {
+        cancelCentring();
+        panTo(mhz);
+        return;
+    }
     // At once on the passband as it is now; again if the band plan changes
     // the mode (and so the filter) as the slice lands.
     m_centredMhz = passbandCentreMhz(mhz);
@@ -6217,6 +6232,11 @@ void MobileEngine::centreOnPassband()
     if (!within || !m_slice || !m_pan || m_pan->bandwidthMhz() <= 0.0) {
         return;
     }
+    // Centre lock (359) keeps the slice itself in the middle.
+    if (centreLock()) {
+        applyCentreLock();
+        return;
+    }
     const double centre = passbandCentreMhz(m_slice->frequency());
     // Already there (a typed frequency centred at once): no second move.
     if (std::abs(centre - m_centredMhz) < 1e-6 && std::abs(centre - panCenterMhz()) < m_pan->bandwidthMhz() * 0.01) {
@@ -6229,6 +6249,29 @@ void MobileEngine::centreOnPassband()
                                       .arg(m_slice->filterHigh());
     m_centredMhz = centre;
     panTo(centre);
+}
+
+// Roadmap 380 (Joe N9VX, 356): the Prof tab's Auto-save, the radio's own
+// setting (SmartSDR's): on, every change goes into the TX and Mic profiles
+// in use. The radio's status confirms it (autoSaveChanged).
+void MobileEngine::setProfileAutoSave(bool on)
+{
+    if (!m_connected || on == profileAutoSave()) {
+        return;
+    }
+    qCInfo(lcMobile) << "profiles: auto-save" << (on ? "on" : "off") << "asked of the radio";
+    m_session.radioModel().sendCommand(QStringLiteral("profile autosave %1").arg(on ? QStringLiteral("on") : QStringLiteral("off")));
+}
+
+void MobileEngine::applyCentreLock()
+{
+    if (!centreLock() || !m_slice || !m_pan || m_pan->bandwidthMhz() <= 0.0) {
+        return;
+    }
+    const double mhz = m_slice->frequency();
+    if (std::abs(panCenterMhz() - mhz) > m_pan->bandwidthMhz() * 0.001) {
+        panTo(mhz);
+    }
 }
 
 void MobileEngine::panTo(double centerMhz)
@@ -9876,6 +9919,8 @@ int MobileEngine::sendUsage()
         return 1;
     case DeveloperMail::ShareSheet:
         return 2;
+    case DeveloperMail::SavedFile:
+        return 3;
     case DeveloperMail::NotShown:
         break;
     }
@@ -13184,8 +13229,9 @@ void MobileEngine::onConnectionStateChanged(bool connected)
     }
     // A station waited for (roadmap 224) is not waited for across a
     // disconnect: a call must not start by itself after a later connect.
-    if (!connected && (!m_digiWaitCall.isEmpty() || !m_digiSpotCall.isEmpty())) {
-        m_digiWaitCall.clear();
+    if (!connected && (!m_digiWaitCalls.isEmpty() || !m_digiSpotCall.isEmpty())) {
+        m_digiWaitCalls.clear();
+        m_digiWaitAddedMs.clear();
         m_digiSpotCall.clear();
         emit digiChanged();
     }
@@ -13699,6 +13745,12 @@ void MobileEngine::bindSlice(SliceModel* slice)
         m_sliceConnections.append(connect(slice, &SliceModel::modeChanged, this, &MobileEngine::noteSliceState));
         m_sliceConnections.append(connect(slice, &SliceModel::filterChanged, this, &MobileEngine::noteSliceState));
         m_sliceConnections.append(connect(slice, &SliceModel::frequencyChanged, this, &MobileEngine::frequencyChanged));
+        // Centre lock (359): tuned from anywhere (the knob, a spot, CAT, the
+        // radio itself), the display follows the slice to its middle. Queued,
+        // so it comes after a tune path's own pan move (direct entry centres
+        // the passband: 1.5 kHz off in DIGU when this ran first).
+        m_sliceConnections.append(connect(slice, &SliceModel::frequencyChanged, this, [this] { applyCentreLock(); },
+                                          Qt::QueuedConnection));
         m_sliceConnections.append(connect(slice, &SliceModel::modeChanged, this, &MobileEngine::modeChanged));
         m_sliceConnections.append(connect(slice, &SliceModel::frequencyChanged, this, &MobileEngine::followBandPlanMode));
         m_sliceConnections.append(connect(slice, &SliceModel::frequencyChanged, this, &MobileEngine::noteCentreChange));

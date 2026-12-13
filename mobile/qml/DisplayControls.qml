@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import AetherMobile
 
@@ -11,6 +12,7 @@ import AetherMobile
 // device.
 // Meter styles are chosen on each meter (tap it).
 ColumnLayout {
+    id: view
     spacing: Theme.spacing / 2
     implicitWidth: 200
 
@@ -92,6 +94,12 @@ ColumnLayout {
                 text: modelData.label
                 checked: ws.canvas && ws.active === modelData.id
                 focusPolicy: Qt.NoFocus
+                // Roadmap 344: a press and hold for its own menu.
+                onPressAndHold: {
+                    layoutMenu.layoutId = modelData.id
+                    layoutMenu.layoutLabel = modelData.label
+                    layoutMenu.popup(this, 0, height)
+                }
                 onClicked: {
                     ws.active = modelData.id
                     ws.canvas = true
@@ -116,11 +124,141 @@ ColumnLayout {
             focusPolicy: Qt.NoFocus
             onClicked: ws.requestEdit(true)
         }
+        // Roadmap 344 (Larry Averbeck W9FLA): a layout file back in, from
+        // another device or a friend (Export in a layout's hold menu).
+        AppButton {
+            objectName: "layoutImport"
+            text: qsTr("Import…")
+            Layout.fillWidth: true
+            focusPolicy: Qt.NoFocus
+            onClicked: {
+                layoutTools.picking = Engine.pickDocument("layoutImport")
+                if (!layoutTools.picking) importLayoutDialog.open()
+            }
+        }
+    }
+    // What the last export or import did (a desktop shows where the file
+    // went); gone after a while.
+    Label {
+        id: layoutNote
+        objectName: "layoutNote"
+        visible: text.length > 0
+        Layout.fillWidth: true
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+        Timer { id: layoutNoteTimer; interval: 8000; onTriggered: layoutNote.text = "" }
+        function show(t) { text = t; layoutNoteTimer.restart() }
+    }
+    // Roadmap 344: a layout's own menu, from a press and hold on its button.
+    Menu {
+        id: layoutMenu
+        objectName: "layoutMenu"
+        property string layoutId: ""
+        property string layoutLabel: ""
+        MenuItem {
+            objectName: "layoutMenuRename"
+            text: qsTr("Rename…")
+            onTriggered: {
+                renameLayoutField.text = layoutMenu.layoutLabel
+                renameLayoutDialog.open()
+            }
+        }
+        MenuItem {
+            objectName: "layoutMenuDuplicate"
+            text: qsTr("Duplicate")
+            onTriggered: {
+                const copy = ws.duplicate(layoutMenu.layoutId)
+                if (copy.length > 0) layoutNote.show(qsTr("A copy of “%1” made.").arg(layoutMenu.layoutLabel))
+            }
+        }
+        MenuItem {
+            objectName: "layoutMenuExport"
+            text: qsTr("Export…")
+            onTriggered: {
+                const r = ws.exportLayout(layoutMenu.layoutId)
+                layoutNote.show(r.ok ? "" : r.error)
+            }
+        }
+        MenuItem {
+            objectName: "layoutMenuDelete"
+            text: qsTr("Delete…")
+            onTriggered: deleteLayoutAsk.open()
+        }
+    }
+    QtObject {
+        id: layoutTools
+        // Android's picker answers every copy of this tab: only the one that
+        // asked takes the file.
+        property bool picking: false
+    }
+    Connections {
+        target: Engine
+        function onDocumentPicked(purpose, url) {
+            if (purpose !== "layoutImport" || !layoutTools.picking) return
+            layoutTools.picking = false
+            view.importLayoutFrom(url)
+        }
+    }
+    function importLayoutFrom(url) {
+        const r = ws.importLayout(url)
+        layoutNote.show(r.ok ? qsTr("Imported “%1”: tap it above to use it.").arg(r.name) : r.error)
+    }
+    FileDialog {
+        id: importLayoutDialog
+        title: qsTr("Import a layout")
+        fileMode: FileDialog.OpenFile
+        nameFilters: Qt.platform.os === "android" ? []
+                     : [qsTr("OksaSDR layouts (*.json)"), qsTr("All files (*)")]
+        onAccepted: view.importLayoutFrom(selectedFile)
+    }
+    Dialog {
+        id: renameLayoutDialog
+        objectName: "renameLayoutDialog"
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(parent ? parent.width - 2 * Theme.spacing : 400, 420)
+        modal: true
+        title: qsTr("Rename “%1”").arg(layoutMenu.layoutLabel)
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        contentItem: ColumnLayout {
+            TextField {
+                id: renameLayoutField
+                objectName: "renameLayoutField"
+                Layout.fillWidth: true
+                selectByMouse: true
+                onAccepted: renameLayoutDialog.accept()
+            }
+        }
+        onOpened: { renameLayoutField.forceActiveFocus(); renameLayoutField.selectAll() }
+        onAccepted: {
+            const name = renameLayoutField.text.trim()
+            if (name.length > 0) ws.rename(layoutMenu.layoutId, name)
+        }
+    }
+    Dialog {
+        id: deleteLayoutAsk
+        objectName: "deleteLayoutAsk"
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(parent ? parent.width - 2 * Theme.spacing : 400, 420)
+        modal: true
+        title: qsTr("Delete “%1”?").arg(layoutMenu.layoutLabel)
+        standardButtons: Dialog.Yes | Dialog.No
+        contentItem: ColumnLayout {
+            Label {
+                Layout.fillWidth: true
+                text: qsTr("It cannot be undone. Export keeps a copy as a file.")
+                wrapMode: Text.Wrap
+                color: Theme.text
+            }
+        }
+        onAccepted: ws.remove(layoutMenu.layoutId)
     }
     Label {
         visible: !Theme.phoneLayout
         Layout.fillWidth: true
-        text: qsTr("Arrange the screen yourself: in Edit drag a part to move it, tap it and drag its corners or edges to resize it, × hides it and + Add brings it back. Each layout keeps landscape and portrait apart; Classic stays as it is.")
+        text: qsTr("Hold a layout to rename, duplicate, export or delete it. ") + qsTr("Arrange the screen yourself: in Edit drag a part to move it, tap it and drag its corners or edges to resize it, × hides it and + Add brings it back. Each layout keeps landscape and portrait apart; Classic stays as it is.")
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
@@ -212,6 +350,29 @@ ColumnLayout {
             leftPadding: 10
             rightPadding: 10
             onClicked: Engine.noiseFloorLine = !Engine.noiseFloorLine
+        }
+    }
+    // Roadmap 359 (Joe N9VX): the slice kept in the display's middle while
+    // tuning, the desktop's Center Lock; off, the display follows only near
+    // its edges. Agreed on pictures 2026-12-13 (A: here, not Setup › App).
+    RowLayout {
+        Layout.fillWidth: true
+        Label {
+            Layout.fillWidth: true
+            text: qsTr("Slice centred")
+            color: Theme.textDim
+            font.pixelSize: Theme.px(15)
+            wrapMode: Text.WordWrap
+        }
+        AppButton {
+            objectName: "centreLock"
+            text: Engine.centreLock ? qsTr("On") : qsTr("Off")
+            checked: Engine.centreLock
+            focusPolicy: Qt.NoFocus
+            Accessible.name: qsTr("Slice centred, %1").arg(Engine.centreLock ? qsTr("on") : qsTr("off"))
+            leftPadding: 10
+            rightPadding: 10
+            onClicked: Engine.centreLock = !Engine.centreLock
         }
     }
     // The desktop's 3D Floor: how far under the noise the 3D zero sits (also

@@ -28,7 +28,11 @@ Popup {
     // A phone on its side: the description only for a notice, so the log
     // keeps its lines.
     readonly property bool low: height < 500
-    readonly property string sendNote: sent === 2 ? qsTr("No Mail account: the address %1 is copied, paste it as the recipient.").arg(LogBuffer.developerAddress)
+    // A desktop (Linux, 379): the report saved in Documents, where it is.
+    readonly property string savedAt: sent === 1 || sent === 3 ? LogBuffer.savedReport() : ""
+    readonly property string sendNote: sent === 3 ? qsTr("Saved as %1 and its folder opened; the address %2 is copied: attach the file to a mail to it.").arg(savedAt).arg(LogBuffer.developerAddress)
+        : sent === 1 && savedAt.length > 0 ? qsTr("A mail to %1 with this log attached; it is also saved as %2, to attach if your mail left it out.").arg(LogBuffer.developerAddress).arg(savedAt)
+        : sent === 2 ? qsTr("No Mail account: the address %1 is copied, paste it as the recipient.").arg(LogBuffer.developerAddress)
         : sent === 0 ? qsTr("No mail could be opened. The address %1 is copied.").arg(LogBuffer.developerAddress)
         : LogBuffer.previousRun.length > 0 ? qsTr("A mail to %1 with this log and the previous run's attached.").arg(LogBuffer.developerAddress)
         : qsTr("A mail to %1 with this log attached.").arg(LogBuffer.developerAddress)
@@ -74,7 +78,7 @@ Popup {
         }
         Label {
             Layout.fillWidth: true
-            visible: !popup.wide || !popup.low || popup.sent === 0 || popup.sent === 2
+            visible: !popup.wide || !popup.low || popup.sent === 0 || popup.sent === 2 || popup.sent === 3
             text: popup.sendNote
             color: popup.sent === 0 ? Theme.warning : Theme.textDim
             font.pixelSize: Theme.px(15)

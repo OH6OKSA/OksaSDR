@@ -21,10 +21,29 @@ ColumnLayout {
         property var names: []
         property string active
         property string hint
+        // Roadmap 380: the radio's Auto-save beside this section's title.
+        property bool showAutoSave: false
         Layout.fillWidth: true
         spacing: Theme.spacing / 2
 
-        Label { visible: !profiles.globalOnly; text: section.title; Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16) }
+        // The title, and for TX the radio's Auto-save at its end (380):
+        // the room beside a title, no row of its own.
+        RowLayout {
+            Layout.fillWidth: true
+            Label { Layout.fillWidth: true; visible: !profiles.globalOnly; text: section.title; Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16) }
+            AppButton {
+                objectName: "profileAutoSave"
+                visible: section.showAutoSave && !profiles.globalOnly
+                text: Engine.profileAutoSave ? qsTr("Auto-save: On") : qsTr("Auto-save: Off")
+                checked: Engine.profileAutoSave
+                Accessible.name: Engine.profileAutoSave ? qsTr("The radio's profile auto-save is on; turn it off")
+                                                        : qsTr("The radio's profile auto-save is off; turn it on")
+                leftPadding: 10
+                rightPadding: 10
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.profileAutoSave = !Engine.profileAutoSave
+            }
+        }
         AppComboBox {
             id: picker
             objectName: "profilePicker_" + section.type
@@ -111,7 +130,12 @@ ColumnLayout {
         title: qsTr("TX profile")
         names: Engine.txProfiles
         active: Engine.activeTxProfile
-        hint: qsTr("Save with no name saves over the profile chosen above.")
+        showAutoSave: true
+        // With the radio's auto-save on, a change is already in the profile
+        // in use (380: Joe's EQ that stayed in RE27 after Save as Rtest).
+        hint: Engine.profileAutoSave
+              ? qsTr("Auto-save is on: every change goes straight into the TX and Mic profiles in use. To start a new one, Save as… first, then change it.")
+              : qsTr("Save with no name saves over the profile chosen above.")
     }
     ProfileSection {
         visible: !profiles.globalOnly

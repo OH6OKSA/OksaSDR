@@ -24,6 +24,7 @@
 #include <QObject>
 #include <QStringList>
 #include <QTimer>
+#include <QUrl>
 #include <QVariant>
 
 namespace AetherSDR::mobile {
@@ -40,6 +41,8 @@ class MobileWorkspace : public QObject {
     // Bumped on every change, for bindings that read items().
     Q_PROPERTY(int revision READ revision NOTIFY changed)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY changed)
+    // Roadmap 347 (Larry Averbeck W9FLA): the editor's grid, on this device.
+    Q_PROPERTY(bool grid READ grid WRITE setGrid NOTIFY gridChanged)
 
 public:
     static const QString kSettingsKey;
@@ -72,6 +75,11 @@ public:
     Q_INVOKABLE QString duplicate(const QString& id);
     // Refuses nothing: the last own layout removed leaves Classic.
     Q_INVOKABLE void remove(const QString& id);
+    // Roadmap 344 (Larry Averbeck W9FLA): one layout as a file to keep or
+    // share (both orientations and their fill), and a file back in under a
+    // name of its own; {ok, error} / {ok, name, id}.
+    Q_INVOKABLE QVariantMap exportLayout(const QString& id);
+    Q_INVOKABLE QVariantMap importLayout(const QUrl& url);
 
     // A gesture in progress: the rect it would give, not stored. zone is
     // "move", "n", "s", "e", "w", "ne", "nw", "se" or "sw"; start and the
@@ -79,7 +87,8 @@ public:
     // tolerance in fractions too. Returns {x, y, w, h, vguides, hguides}.
     Q_INVOKABLE QVariantMap drag(const QString& orientation, const QString& block, const QString& zone,
                                  const QVariantMap& start, double dx, double dy, double minW, double minH,
-                                 double tolX, double tolY) const;
+                                 double tolX, double tolY,
+                                     double gridX = 0.0, double gridY = 0.0) const;
     // Before a change the operator can undo (a gesture's start, a hide).
     Q_INVOKABLE void checkpoint();
     Q_INVOKABLE void undo();
@@ -121,7 +130,11 @@ public:
     // Classic when newLayout, or when Classic is in use).
     Q_INVOKABLE void requestEdit(bool newLayout) { emit editRequested(newLayout); }
 
+    bool grid() const;
+    void setGrid(bool on);
+
 signals:
+    void gridChanged();
     void changed();
     void editRequested(bool newLayout);
 

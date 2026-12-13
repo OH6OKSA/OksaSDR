@@ -374,11 +374,28 @@ int LogBuffer::sendToDeveloper() const
         return 1;
     case DeveloperMail::ShareSheet:
         return 2;
+    case DeveloperMail::SavedFile:
+        return 3;
     case DeveloperMail::NotShown:
         break;
     }
     copyText(developerAddress());  // the page says so
     return 0;
+}
+
+QString LogBuffer::savedReport() const
+{
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    // As the operator writes it: ~/Documents/OksaSDR-log-....txt.
+    QString path = AetherSDR::mobile::savedReportPath();
+    const QString home = QDir::homePath();
+    if (path.startsWith(home + QLatin1Char('/'))) {
+        path = QStringLiteral("~") + path.mid(home.size());
+    }
+    return path;
+#else
+    return {};
+#endif
 }
 
 void LogBuffer::clear()

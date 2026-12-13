@@ -300,6 +300,12 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QVariantList smartLinkRadios READ smartLinkRadios NOTIFY smartLinkRadiosChanged)
     Q_PROPERTY(QVariantList smartLinkAccounts READ smartLinkAccounts NOTIFY smartLinkChanged)
     Q_PROPERTY(QVariantList smartLinkFavourites READ smartLinkFavourites NOTIFY smartLinkFavouritesChanged)
+    // The calls pad (Ian Gilchrist VK1HF; CallChip.qml): who is being worked
+    // on a voice mode, up to five calls in net order, one on the chip, one
+    // net control. Kept on the device until cleared, never logged.
+    // scratchCalls is its JSON ({"calls":[{"c":"VK3ABC/P","nc":false}],"cur":0}).
+    Q_PROPERTY(bool callsPad READ callsPad WRITE setCallsPad NOTIFY callsPadChanged)
+    Q_PROPERTY(QString scratchCalls READ scratchCalls WRITE setScratchCalls NOTIFY scratchCallsChanged)
     // The connection doctor (MobileEngineDoctor.cpp): what blocks a connection
     // to the last radio tried, step by step in plain words. Each step is
     // {title, state: "running" | "ok" | "warn" | "fail" | "info", detail}.
@@ -845,6 +851,9 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QStringList appSetups READ appSetups NOTIFY appSetupsChanged)
     Q_PROPERTY(QString activeAppSetup READ activeAppSetup NOTIFY appSetupsChanged)
     Q_PROPERTY(QString activeMicProfile READ activeMicProfile NOTIFY profilesChanged)
+    // Roadmap 380 (Joe N9VX, 356): the radio's own profile auto-save, which
+    // writes every change into the TX and Mic profiles in use.
+    Q_PROPERTY(bool profileAutoSave READ profileAutoSave WRITE setProfileAutoSave NOTIFY profilesChanged)
     // TX audio passband (radio: transmit filter_low/filter_high).
     Q_PROPERTY(int txFilterLow READ txFilterLow WRITE setTxFilterLow NOTIFY txFilterChanged)
     Q_PROPERTY(int txFilterHigh READ txFilterHigh WRITE setTxFilterHigh NOTIFY txFilterChanged)
@@ -888,6 +897,7 @@ class MobileEngine : public QObject {
     // The mouse wheel's tuning the other way round (roadmap 360, Joe N9VX's
     // trackball: clockwise tuned down); zoom with Ctrl / Cmd as it was.
     Q_PROPERTY(bool wheelReversed READ wheelReversed WRITE setWheelReversed NOTIFY displayLevelsChanged)
+    Q_PROPERTY(bool centreLock READ centreLock WRITE setCentreLock NOTIFY displayLevelsChanged)
     // Where a phone's PTT sits (roadmap 191, Antonio Ferrulli IZ7LDG: a big
     // phone in the left hand does not reach PTT at the right): "right" as
     // it has always been, "left" with the bottom row mirrored, "wide" across
@@ -1307,6 +1317,9 @@ public:
     // The render tool's rxfail N (roadmap 357): receive opened again with
     // its next N opens failing, as a broken Bluetooth route did.
     void testReceiveFailures(int n);
+    // The render tool's midiaction ID [VALUE] (roadmap 358): a bound MIDI
+    // control's action, as the controller fires it.
+    void testMidiAction(const QString& paramId, float value) { midiAction(paramId, value); }
     void testNetworkDrop()
     {
         m_disconnectWhy = QStringLiteral("the app: a test network drop, connecting again");
@@ -2335,6 +2348,20 @@ public:
     bool distanceMiles() const;
     bool wheelReversed() const { return displayInt("MobileWheelReversed", 0) != 0; }
     void setWheelReversed(bool on) { setDisplayInt("MobileWheelReversed", on ? 1 : 0); }
+    bool profileAutoSave() const { return m_session.radioModel().autoSave(); }
+    void setProfileAutoSave(bool on);
+    // Roadmap 359 (Joe N9VX): the active slice kept in the panadapter's
+    // middle however it is tuned, as the desktop's Center Lock; off, the
+    // display follows only near its edges (kPanFollowEdge).
+    bool centreLock() const { return displayInt("MobileCentreLock", 0) != 0; }
+    void setCentreLock(bool on)
+    {
+        setDisplayInt("MobileCentreLock", on ? 1 : 0);
+        if (on) {
+            applyCentreLock();
+        }
+    }
+    void applyCentreLock();
     void setDistanceMiles(bool on) { setDisplayInt("MobileDistanceMiles", on ? 1 : 0); }
     void setDisplayButtonsRight(bool on) { setDisplayInt("MobileDisplayButtonsRight", on ? 1 : 0); }
     QString pttPlace() const
@@ -2672,6 +2699,10 @@ public:
     // The radio at `index` in smartLinkRadios in or out of the favourites.
     Q_INVOKABLE void toggleSmartLinkFavourite(int index);
     Q_INVOKABLE void removeSmartLinkFavourite(int index);
+    bool callsPad() const;
+    void setCallsPad(bool on);
+    QString scratchCalls() const;
+    void setScratchCalls(const QString& json);
     // Connect to a favourite: its account made active first if it is not,
     // then its radio once the account's list has it.
     Q_INVOKABLE void connectSmartLinkFavourite(int index);
@@ -2865,6 +2896,8 @@ signals:
     void smartLinkChanged();
     void smartLinkRadiosChanged();
     void smartLinkFavouritesChanged();
+    void callsPadChanged();
+    void scratchCallsChanged();
     // The radio presented a different TLS certificate than the one pinned
     // for it; the connect waits for answerCertificate().
     void certificateChanged(const QString& host, const QString& expected, const QString& presented);
@@ -4535,8 +4568,13 @@ private:
     bool digiWaitTry(int newRows);
     void digiEndWait(const QString& status);
     int digiRowFrom(const QString& call, const QString& band, qint64 maxAgeMs, int limit) const;
-    QString m_digiWaitCall;       // the station waited for, its base call; empty: none
+    // Roadmap 378 (Sloan Davis N3UPS): up to three spotted stations waited
+    // for at once, base calls in the order tapped; the first one heard is
+    // called, the others keep waiting. Empty: none.
+    QStringList m_digiWaitCalls;
+    QHash<QString, qint64> m_digiWaitAddedMs;  // a double tap's second half does not take one out
     QString m_digiWaitBand;
+    QString digiWaitStatus() const;
     QString m_digiSpotCall;       // a spot tap's call on its way through digiTune
     qint64 m_digiSpotCallMs{0};
     // FT8 / FT4 keying its own tones: past setPtt's voice-only check (DIGU

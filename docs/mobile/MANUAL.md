@@ -157,6 +157,22 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    contest or POTA) until PTT, Stop or any key.
 5. A headset: Controls → Audio → Audio output (Bluetooth, USB-C on
    Android, or the speaker).
+6. **The calls pad** (since build 251 / Android and Linux beta 143, by
+   Ian Gilchrist VK1HF): for a net or a pile-up with no pen at hand.
+   Turn it on in Setup › App › **Calls pad**. In a voice mode a chip by
+   the frequency shows the call being worked (on a phone it moves to the
+   flags line when the frequency row is full; on a tablet it takes the
+   room at the end of the row, so with the controls pinned beside the
+   display it may have none; in an own layout it is a block of its own,
+   *Calls pad*, under + Add). Up to five calls stand in order, *1 of 3*,
+   **›** for the next, one marked net control (★). A tap opens the pad:
+   add a call, tap one to put it on the chip, **≡** to reorder, hold one
+   to make it net control, change or remove it; **Clear** empties the pad,
+   which otherwise stays on the device. A call goes into the log only
+   when you ask: hold it in the pad › *Log this contact*, or swipe the chip
+   sideways for the one on air. It is logged at once with 59 / 59 (change
+   it later in the Log tab), after a few seconds in which **Undo** takes it
+   back; a logged call keeps a ✓ on the pad.
 
 ### CW
 
@@ -264,7 +280,11 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    Hound mode keeps its own call. A tap on the station's **spot** in the display
    calls it too (since build 223 / Android beta 123): at once when it was
    heard in the last two minutes, else the app shows *… : called when heard*
-   and calls from its next decoded transmission. **Halt TX** ends the wait.
+   and calls from its next decoded transmission. Up to three spots can wait
+   at once (since build 251 / Android and Linux beta 143, asked by Sloan Davis N3UPS): *Called when
+   heard: D8JJ2 · VK9XY · 3B8M*; the first one heard is called and the
+   others wait for the QSO's end. Tap a waiting spot again to take it out;
+   a fourth pushes the oldest out. **Halt TX** ends the wait.
 4. **Call CQ**: **CQ** (in the **CQ slot** you choose); **Keep CQ** goes
    back to CQ after each QSO. **CQ to** (FTx settings) directs it: *CQ DX*,
    *CQ NA*, *CQ EU* or your own.
@@ -853,10 +873,22 @@ Workspace Canvas). A phone keeps its own screen.
 
 **Controls → View → Layout** lists **Classic** (the screen described
 above, always there and never changed) and your own layouts; tap one to
-use it. **New** makes a layout from Classic's arrangement and opens it in
+use it; the top row then names it after the radio's name or address
+(*192.168.0.40 · Layout 1*; since build 251 / Android and Linux beta 143, Larry Averbeck's
+request), and Classic shows the radio's alone. **New** makes a layout from Classic's arrangement and opens it in
 the editor. **Edit** edits the layout in use; with Classic in use it reads
 **Edit a copy** and makes a new layout to edit. In a window narrow enough
 to put Setup and the rest behind **⋯**, **⋯ → Edit layout** does the same.
+
+A **press and hold** on a layout's button opens its menu (since the next
+build, asked by Larry Averbeck W9FLA): **Rename…**, **Duplicate** (a copy
+named *Layout 1 (2)*), **Export…** (the layout, upright and on its side,
+as a file to keep or share: the share sheet on an iPhone, iPad or
+Android; on a desktop it is saved in the app's folder and its path is
+copied) and **Delete…** (asked first; it cannot be undone). **Import…**
+beside **Edit** and **New** takes such a file back in, from this device
+or another, under a name of its own (*Contest (2)* when *Contest* is
+there); a line under the buttons says what was done.
 
 The screen is made of blocks: *Frequency*, *Mode*, *Step size*, *Antennas
 and AGC* (the antennas, filter width and AGC), *SPLIT and DSP*, *Slice and
@@ -899,6 +931,12 @@ In the editor:
   edges and to the other blocks' edges and centres (a thin line shows
   which). The frame is orange while it moves and red where it would cover
   another block; it never drops there, but stays at the last free place.
+- **Grid** in the top row (since build 251 / Android and Linux beta 143, asked by Larry Averbeck
+  W9FLA) lays a light grid over the screen, 40-point squares with every
+  fourth line stronger; while it shows (*Grid ✓*), a moved or sized
+  block's edges go to the nearest grid line (the window's edges count as
+  lines) instead of to the other blocks, so what you place lines up. The
+  choice is remembered on the device.
 - **Tap a block** to select it: handles show at its corners and edges;
   drag one to size it. A block stops at the size its content still fits
   (the frequency's digits, the buttons, the meters, the display's least
@@ -1145,7 +1183,7 @@ is a touch target with its choices behind it:
 | **SPLIT** | Split on (amber) or off (grey); shown while the radio can transmit and has a slice free for it (always with split by XIT) | Start or end [split](#6-split); hold to pick the offset |
 | **QSK** | In CW modes: break-in on (bright) or off | — |
 | **NB NR ANF BC** | The DSP flags, bright when on: NB, NR, ANF (APF in CW) and BC always, the rarer ones (NRL, ANFL, ANFT …) only while on, on every device | Filters and DSP (all of them) |
-| **TUNE** | Dark red with a red edge, as PTT, when it can transmit (since build 241; grey before); bright red with ● while it sends the tune carrier; grey in transmit-lock standby (*TUNE · SB*) and where it cannot transmit | Send the carrier at the tune power; tap again to stop (in standby hold a second to arm) |
+| **TUNE** | Yellow-orange when it can transmit (since build 251 / Android and Linux beta 143; dark red as PTT from build 241, which users took for PTT; grey before); bright red with ● while it sends the tune carrier; grey in transmit-lock standby (*TUNE · SB*) and where it cannot transmit | Send the carrier at the tune power; tap again to stop (in standby hold a second to arm) |
 | **ATU** | **ATU ✓** on green once the radio's tuner has tuned for the frequency (green since build 236) | Start the tuner's cycle (it transmits briefly at the tune power) |
 | **MEM** | Lit while the tuner's memories are on | Turn the tuner's memories on or off (shown only where the radio has them) |
 
@@ -1401,7 +1439,9 @@ a FLEX-6600M, whose fan idles near 800).
 0-2000 W, red from 1500 W (in STANDBY the radio's own again).
 With an amplifier set up ([Radio Setup › Amp](#9-radio-setup)), every
 meter, in receive and in transmit, also offers its readings under
-**Amplifier**: *Power* (0-1600 W), *Refl* (0-200 W, red from 2:1 at the
+**Amplifier**, and the radio's own readings then stand under **Exciter**
+(the e of the meters' Pe, Se…; since build 251 / Android and Linux beta 143, Larry Averbeck
+W9FLA's request; with the radio alone there is no heading): *Power* (0-1600 W), *Refl* (0-200 W, red from 2:1 at the
 present power), *SWR* (red from 2:1, – below 1 W), *Temp* (0-100 °C, red
 from 70: the RF2K-S goes to standby at 72 °C), *Volts* (40-60 V) and
 *Current* (0-60 A; 0-70 A for a KPA1500; its *Temp* 0-120 °C, red from
@@ -1630,6 +1670,14 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
   spectrum, *noise -127 dBm* at its right edge; in 3D it lies at the
   surface's front row. Off by default; the AGC panel's **Noise line** is
   the same switch.
+
+- **Slice centred** — *On* keeps the active slice in the middle of the
+  panadapter however you tune it (the knob, − / +, the mouse wheel, a typed
+  frequency, a band button, a spot, a logging program over CAT), as the
+  desktop's Center Lock (since build 251 / Android and Linux beta 143, asked by Joe N9VX). *Off*,
+  the display moves only when the slice nears its edge, and a typed
+  frequency centres the slice's passband. A MIDI button can switch it
+  (*Slice centred* in Setup › MIDI).
 
 - **Spectrum** — *Auto* keeps the noise floor a quarter of the way up and
   follows it calmly: it rises only once a change has lasted over a second
@@ -2096,7 +2144,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   them; **Change** moves each stage up or down (a stage that is off is
   passed by). The radio's own audio
   settings stay where they are: its 8-band transmit EQ in Audio, PROC and
-  the TX filter in TX. While the tab is open the microphone is open, so the
+  the TX filter in TX. When two of a kind would run in a row (since the
+  next build, asked by Ian Gilchrist VK1HF), the tab's heading says so in
+  orange instead: *Double compression: the radio's PROC is on too* with
+  **PROC off** and **Comp off**, *Double gating: the radio's DEXP is on
+  too* with **DEXP off** and **Gate off** (with both pairs, the
+  compressors first). A button turns that side off; nothing changes by
+  itself. While the tab is open the microphone is open, so the
   Mic meter moves as you set the gate and compressor (nothing is sent
   before PTT). In CW the tab says it is not used. Check the result with
   MON or a second receiver at low power first.
@@ -2210,7 +2264,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   chosen in the list above, after asking *Save over “…”?* with its name,
   so a small change is saved again without typing the name (since build
   215 / Android beta 120; asked by Larry Averbeck W9FLA). A typed name
-  that exists asks the same. Under them, **App setups** (thanks Larry
+  that exists asks the same. **Auto-save** at the end of the *TX profile*
+  title (since build 251 / Android and Linux beta 143, after Joe N9VX's Mic profiles) is the
+  radio's own setting, as in SmartSDR: *On* (the radio's default), every
+  change goes straight into the TX and Mic profiles in use, so to make a
+  new profile from one, **Save as…** first and change it then; otherwise
+  the change stays in the profile you started from too. *Off*, a profile
+  changes only when you save it. Under them, **App setups** (thanks Larry
   Averbeck W9FLA) do the same for this app's own settings: type a name in
   *Save as…* and tap **Save** (an existing name asks before replacing it;
   with no name typed, **Save** goes over the setup chosen in the list,
@@ -3533,7 +3593,11 @@ tab holds.
     tune down / up a step (one detent of the VFO knob, for keys; since
     build 233 / Android beta 130), up / down 1 MHz, zoom in / out, split, band up / down and each band,
     mode next / previous and each mode, filter wider / narrower, slice
-    volume, mute, AGC-T, NB, NR, ANF, RF power, CW speed, MOX, TUNE, ATU,
+    volume, mute, AGC-T, NB, NR, ANF, and since build 251 / Android and Linux beta 143 the DSP
+    chooser's other kinds: NRL, NRS, RNN, NRF, ANFL, ANFT, APF, WNB and BC
+    (asked by Peter W2JV; a kind your radio or the mode does not offer,
+    such as RNN on a FLEX-6000 or BC in a data mode, leaves the button
+    doing nothing, as the chooser leaves it out or dims it), RF power, CW speed, MOX, TUNE, ATU,
     Tuner Genius XL Tune, PTT (hold), the CW paddles (dit, dah) and the
     straight key; and under
     **Macros** **F1**–**F12** and **Stop (Esc)** (asked by Christoph
@@ -3759,7 +3823,12 @@ tab holds.
     on that row; not heard, the app waits (*… : called when heard*, in the
     FTx tab and in the amber line at the top of the display) and calls
     from its next decoded transmission, since only that tells which period
-    to answer in. **Halt TX**, another band, a CQ of your own, a tap on
+    to answer in. Up to three spotted stations wait at once (since the next
+    build, Sloan Davis N3UPS: work the DX instead of watching it move on),
+    listed in the same places (*Called when heard: D8JJ2 · VK9XY · 3B8M*):
+    the first one heard is called, the others keep waiting through that
+    QSO; a second tap on a waiting spot takes it out (not the second half
+    of a double tap), and a fourth tap pushes the oldest out. **Halt TX**, another band, a CQ of your own, a tap on
     another station's row or the FTx auto stop's minutes without a touch
     end the wait; a QSO under way is finished first. With transmit locked
     (SB) the tap only tunes. **A CW, RTTY or PSK spot is answered too**
@@ -4000,8 +4069,16 @@ this run's and the previous run's in one file. Write what you were doing
 and send it. On an iPhone or iPad without an account in Apple's Mail (Gmail
 or Outlook instead) the share sheet opens with the file and the address is
 copied: paste it as the recipient. Nothing is sent until you send the mail.
+On Linux (since Linux beta 143, asked by Joe N9VX) the log is saved
+as *~/Documents/OksaSDR-log-….txt* (only the newest stays) and the address
+is copied; your desktop's mail program opens with the file attached
+(Thunderbird, Evolution, KMail …), and with no mail program (a webmail in
+the browser) the Documents folder opens instead: attach the file to a
+mail to the address. The page says which. Before, it only copied the
+address.
 **Share** gives this run's log as text to any other app (Messages, Notes,
-AirDrop to a Mac; *Copy* is in its sheet).
+AirDrop to a Mac; *Copy* is in its sheet; on Linux it copies the log to the
+clipboard).
 
 ![Log page](manual/log-page.jpg)
 

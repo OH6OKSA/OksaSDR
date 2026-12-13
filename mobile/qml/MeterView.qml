@@ -518,6 +518,16 @@ Item {
                                 font.pixelSize: Math.round(Theme.buttonFont * 0.85)
                             }
                         }
+                        // Roadmap 372 (Larry Averbeck W9FLA): the radio's own
+                        // readings under "Exciter" (the e of 352's Pe, Se ...)
+                        // when an amplifier's or a tuner's group follows; with
+                        // the radio alone it would say nothing new.
+                        Label {
+                            visible: section.ampKinds.length > 0 || section.tunerKinds.length > 0
+                            text: qsTr("Exciter")
+                            color: Theme.textDim
+                            font.pixelSize: Math.round(Theme.buttonFont * 0.8)
+                        }
                         GridLayout {
                             columns: 4
                             columnSpacing: 4

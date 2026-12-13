@@ -52,6 +52,8 @@ public:
     // Returns 1 when a mail app took it, 2 for the share sheet (no mail
     // account: the address is on the clipboard), 0 when nothing was shown.
     Q_INVOKABLE int sendToDeveloper() const;
+    // Where a desktop saved the report it sent (379); empty elsewhere.
+    Q_INVOKABLE QString savedReport() const;
     // GUI thread only; the message handler queues calls here.
     void append(const QString& line);
 

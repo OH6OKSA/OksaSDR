@@ -367,6 +367,38 @@ void MobileEngine::registerMidiFunctions()
     reg("rx.nbEnable", tr("NB"), receive, P::Toggle, 0, 1, [this](float) { setNb(!nb()); });
     reg("rx.nrEnable", tr("NR"), receive, P::Toggle, 0, 1, [this](float) { setNr(!nr()); });
     reg("rx.anfEnable", tr("ANF"), receive, P::Toggle, 0, 1, [this](float) { setAnf(!anf()); });
+    // Roadmap 358 (Peter W2JV, CTR2-MIDI on an iPad): the DSP chooser's
+    // other kinds on a button too, the radio's noise reductions (NRL, NRS,
+    // RNN, NRF), its notches and peaking filter, the panadapter's WNB and
+    // this app's beat cancel. NR2, DFNR and NNR, which he asked for, are the
+    // desktop AetherSDR's own computer-side ones, not in this app. A kind
+    // this radio or mode does not offer (dspKeys, as the chooser) is left
+    // alone and logged.
+    const auto dspToggle = [this](const QString& key) {
+        if (!dspKeys().contains(key)) {
+            qCInfo(lcMobile) << "MIDI:" << key << "is not offered on this radio or mode";
+            return;
+        }
+        // BC idles while a slice that is heard is in CW or data, and the
+        // chooser dims it then: left alone too (its on state reads off there,
+        // so a toggle would only ever turn the setting on).
+        if (key == QLatin1String("BC") && !beatCancelMode()) {
+            qCInfo(lcMobile) << "MIDI: BC idles in CW and data modes";
+            return;
+        }
+        setDsp(key, !dspOn(key));
+    };
+    reg("rx.nrlEnable", tr("NRL"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("NRL")); });
+    reg("rx.nrsEnable", tr("NRS"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("NRS")); });
+    reg("rx.rnnEnable", tr("RNN"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("RNN")); });
+    reg("rx.nrfEnable", tr("NRF"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("NRF")); });
+    reg("rx.anflEnable", tr("ANFL"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("ANFL")); });
+    reg("rx.anftEnable", tr("ANFT"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("ANFT")); });
+    reg("rx.apfEnable", tr("APF"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("APF")); });
+    reg("rx.wnbEnable", tr("WNB"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("WNB")); });
+    reg("rx.bcEnable", tr("BC"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("BC")); });
+    // The View tab's Slice centred (359), under the desktop's id.
+    reg("rx.centerLock", tr("Slice centred"), receive, P::Toggle, 0, 1, [this](float) { setCentreLock(!centreLock()); });
 
     // ---- Transmit ----
     // A setting, not a transmission: allowed with transmitting from MIDI off.

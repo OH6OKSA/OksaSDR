@@ -127,7 +127,13 @@ Item {
         return canvas.ws.drag(canvas.orientation, cb.block, zone, startRect,
                               tx / canvas.width, ty / canvas.height,
                               minW / canvas.width, minH / canvas.height,
-                              canvas.snapPx / canvas.width, canvas.snapPx / canvas.height)
+                              // With the grid on (347) the grid decides: the
+                              // other blocks' edges, always within reach in a
+                              // full layout, would otherwise win every time.
+                              canvas.gridOn ? 0 : canvas.snapPx / canvas.width,
+                              canvas.gridOn ? 0 : canvas.snapPx / canvas.height,
+                              canvas.gridOn ? canvas.gridPx / canvas.width : 0,
+                              canvas.gridOn ? canvas.gridPx / canvas.height : 0)
     }
     function fitsRect(r) { return !fits || fits(r.w * canvas.width, r.h * canvas.height) }
     function update(zone, tx, ty) {

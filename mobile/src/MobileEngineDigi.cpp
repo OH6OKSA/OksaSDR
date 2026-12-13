@@ -402,8 +402,8 @@ void MobileEngine::syncDigiAudio()
                 setDigiStatus(tr("Hound off: the band changed"));
             }
             // A station waited for is waited for on its spot's band.
-            if (!m_digiWaitCall.isEmpty() && dec.slice == digiSlice() && band != m_digiWaitBand) {
-                digiEndWait(tr("%1 is no longer waited for: the band changed").arg(m_digiWaitCall));
+            if (!m_digiWaitCalls.isEmpty() && dec.slice == digiSlice() && band != m_digiWaitBand) {
+                digiEndWait(tr("%1 no longer waited for: the band changed").arg(m_digiWaitCalls.join(QStringLiteral(", "))));
             }
             const qsizetype before = m_digiDecodes.size();
             m_digiDecodes.erase(std::remove_if(m_digiDecodes.begin(), m_digiDecodes.end(),
@@ -1397,9 +1397,9 @@ void MobileEngine::digiAutoAnswerPick(const QVariantList& decodes)
     m_digiAutoTried.insert(call, now);
     // A station waited for (roadmap 224) stays waited for through Answer
     // CQ's own QSOs; only a row tapped by hand ends the wait.
-    const QString waitCall = m_digiWaitCall;
+    const QStringList waitCalls = m_digiWaitCalls;
     digiAnswer(best);
-    m_digiWaitCall = waitCall;
+    m_digiWaitCalls = waitCalls;
     if (m_digiState == QLatin1String("answer") && m_digiDx == call) {
         m_digiAutoQso = true;
         setDigiStatus(tr("Answer CQ: calling %1, %2 calls at most").arg(call).arg(m_digiAnswerCalls));
@@ -1644,8 +1644,9 @@ QVariantMap MobileEngine::digi() const
             {QStringLiteral("rxHz"), m_digiRxHz > 0 ? m_digiRxHz : m_digiTxHz},
             {QStringLiteral("txMsg"), m_digiTxMsg},
             {QStringLiteral("status"), m_digiStatus},
-            // The station that is called when heard (roadmap 224); "": none.
-            {QStringLiteral("waitFor"), m_digiWaitCall},
+            // The stations called when heard (roadmap 224, 378); "": none.
+            {QStringLiteral("waitFor"), m_digiWaitCalls.join(QStringLiteral(" · "))},
+            {QStringLiteral("waitForList"), m_digiWaitCalls},
             {QStringLiteral("transmitting"), m_digiTransmitting},
             {QStringLiteral("parity"), m_digiTxParity == 1 ? QStringLiteral("odd") : QStringLiteral("even")},
             {QStringLiteral("slotSeconds"), m_ft8 ? m_ft8->slotSeconds() : 15.0},
@@ -1931,9 +1932,10 @@ void MobileEngine::digiCallCq()
     }
     // A CQ of our own ends a wait for a spotted station (roadmap 224): one
     // thing at a time, and the operator has chosen this one.
-    if (!m_digiWaitCall.isEmpty()) {
-        qCInfo(lcMobile).noquote() << "digi: no longer waiting for" << m_digiWaitCall << "(a CQ of our own)";
-        m_digiWaitCall.clear();
+    if (!m_digiWaitCalls.isEmpty()) {
+        qCInfo(lcMobile).noquote() << "digi: no longer waiting for" << m_digiWaitCalls.join(QStringLiteral(", ")) << "(a CQ of our own)";
+        m_digiWaitCalls.clear();
+        m_digiWaitAddedMs.clear();
     }
     const qint64 slotLen = qint64(m_ft8->slotSeconds() * 1000);
     m_digiState = QStringLiteral("cq");
@@ -1973,9 +1975,11 @@ void MobileEngine::digiAnswer(int index)
     if (p.de.isEmpty() || p.de == my || d.value(QStringLiteral("hl")) == QLatin1String("tx")) {
         return;
     }
-    // A wait for a spotted station (roadmap 224) ends here: this row is its
-    // own, or the operator has tapped another station's.
-    m_digiWaitCall.clear();
+    // A wait for spotted stations (roadmap 224) ends here: this row is one
+    // of theirs, or the operator has tapped another station's. (A call the
+    // queue itself starts puts the others back, 378.)
+    m_digiWaitCalls.clear();
+    m_digiWaitAddedMs.clear();
     // Heard on another slice: TX and the display go there (the key waits
     // for the radio to confirm the TX move).
     const int sliceId = d.value(QStringLiteral("sliceId"), -1).toInt();
@@ -2194,8 +2198,12 @@ void MobileEngine::digiCallSpotted(const QString& spotted, const QString& band)
                                               .arg(call)
                                               .arg((Ft8Engine::nowMs() - d.value(QStringLiteral("slotMs")).toLongLong()) / 1000)
                                               .arg(d.value(QStringLiteral("text")).toString());
-            m_digiWaitCall.clear();
+            // The others in the queue keep waiting (378).
+            const QStringList others = m_digiWaitCalls;
             digiAnswer(row);
+            m_digiWaitCalls = others;
+            m_digiWaitCalls.removeAll(call);
+            m_digiWaitAddedMs.remove(call);
             // Refused (digiAnswer says why): a line of its own, not an old
             // "called when heard".
             if (!(m_digiState == QLatin1String("answer") && plainCall(m_digiDx) == call) && m_digiState == QLatin1String("idle")) {
@@ -2204,17 +2212,56 @@ void MobileEngine::digiCallSpotted(const QString& spotted, const QString& band)
             return;
         }
     }
-    if (m_digiWaitCall != call || m_digiWaitBand != band) {
+    // Roadmap 378 (Sloan Davis N3UPS): up to three waited for at once, the
+    // first one heard called; another band starts the queue again. A second
+    // tap on one waited for takes it out (not a double tap's second half,
+    // within two seconds); a fourth tap pushes the oldest out.
+    constexpr int kMaxWaited = 3;
+    constexpr qint64 kWaitToggleGuardMs = 2000;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (band != m_digiWaitBand) {
+        m_digiWaitCalls.clear();
+        m_digiWaitAddedMs.clear();
+    }
+    m_digiWaitBand = band;
+    if (m_digiWaitCalls.contains(call)) {
+        if (now - m_digiWaitAddedMs.value(call) >= kWaitToggleGuardMs) {
+            m_digiWaitCalls.removeAll(call);
+            m_digiWaitAddedMs.remove(call);
+            qCInfo(lcMobile).noquote() << "digi:" << call << "no longer waited for (its spot tapped again);"
+                                       << (m_digiWaitCalls.isEmpty() ? QStringLiteral("none left")
+                                                                     : QStringLiteral("waiting for ") + m_digiWaitCalls.join(QStringLiteral(", ")));
+            if (!inQso && !m_digiAutoAnswer) {
+                setDigiStatus(m_digiWaitCalls.isEmpty() ? tr("%1: no longer waited for").arg(call) : digiWaitStatus());
+            } else {
+                emit digiChanged();
+            }
+            return;
+        }
+    } else {
         qCInfo(lcMobile).noquote() << QStringLiteral("digi: %1 not heard on %2 in the last two minutes: called when heard (a tap on its spot)%3")
                                           .arg(call, band, inQso ? QStringLiteral(", after the QSO under way") : QString());
+        m_digiWaitCalls.append(call);
+        m_digiWaitAddedMs.insert(call, now);
+        while (m_digiWaitCalls.size() > kMaxWaited) {
+            const QString dropped = m_digiWaitCalls.takeFirst();
+            m_digiWaitAddedMs.remove(dropped);
+            qCInfo(lcMobile).noquote() << "digi:" << dropped << "no longer waited for: a fourth spot was tapped";
+        }
     }
-    m_digiWaitCall = call;
-    m_digiWaitBand = band;
     if (!inQso && !m_digiAutoAnswer) {
-        setDigiStatus(tr("%1: called when heard").arg(call));
+        setDigiStatus(digiWaitStatus());
     } else {
         emit digiChanged();
     }
+}
+
+QString MobileEngine::digiWaitStatus() const
+{
+    if (m_digiWaitCalls.size() == 1) {
+        return tr("%1: called when heard").arg(m_digiWaitCalls.first());
+    }
+    return tr("Called when heard: %1").arg(m_digiWaitCalls.join(QStringLiteral(" · ")));
 }
 
 // New decodes with a station waited for: its own transmission among the
@@ -2222,7 +2269,7 @@ void MobileEngine::digiCallSpotted(const QString& spotted, const QString& band)
 // the wait too, with the reason). True when the call started.
 bool MobileEngine::digiWaitTry(int newRows)
 {
-    const QString call = m_digiWaitCall;
+    const QString waited = m_digiWaitCalls.join(QStringLiteral(", "));
     // Not in the middle of a QSO; a CQ of our own gives way, as to a tapped row.
     const bool free = m_digiState == QLatin1String("idle") || (m_digiState == QLatin1String("cq") && m_digiDx.isEmpty());
     if (!free) {
@@ -2231,12 +2278,21 @@ bool MobileEngine::digiWaitTry(int newRows)
     if (digiOperatorAway()) {
         digiEndWait(tr("%1 was not heard: no longer waited for, no touch on the app for %n min (the presence limit)", nullptr,
                        m_digiPresenceMin)
-                        .arg(call));
+                        .arg(waited));
         return false;
     }
-    const int row = digiRowFrom(call, m_digiWaitBand, 0, newRows);
+    // 378: the first of them heard is called; the others keep waiting.
+    QString call;
+    int row = -1;
+    for (const QString& c : m_digiWaitCalls) {
+        row = digiRowFrom(c, m_digiWaitBand, 0, newRows);
+        if (row >= 0) {
+            call = c;
+            break;
+        }
+    }
     if (row < 0) {
-        const QString waiting = tr("%1: called when heard").arg(call);
+        const QString waiting = digiWaitStatus();
         if (m_digiState == QLatin1String("idle") && !m_digiAutoAnswer && m_digiStatus != waiting) {
             setDigiStatus(waiting);
         }
@@ -2252,8 +2308,15 @@ bool MobileEngine::digiWaitTry(int newRows)
     }
     qCInfo(lcMobile).noquote() << QStringLiteral("digi: %1 heard (%2): the call a tap on its spot asked for starts")
                                       .arg(call, m_digiDecodes.at(row).toMap().value(QStringLiteral("text")).toString());
-    m_digiWaitCall.clear();
+    // digiAnswer ends every wait (a tapped row); the others are put back.
+    const QStringList others = m_digiWaitCalls;
     digiAnswer(row);
+    m_digiWaitCalls = others;
+    m_digiWaitCalls.removeAll(call);
+    m_digiWaitAddedMs.remove(call);
+    if (!m_digiWaitCalls.isEmpty()) {
+        qCInfo(lcMobile).noquote() << "digi: still waiting for" << m_digiWaitCalls.join(QStringLiteral(", ")) << "after this QSO";
+    }
     const bool started = m_digiState == QLatin1String("answer") && plainCall(m_digiDx) == call;
     if (!started) {
         qCInfo(lcMobile).noquote() << "digi: the call to" << call << "did not start: no longer waited for";
@@ -2268,11 +2331,12 @@ bool MobileEngine::digiWaitTry(int newRows)
 
 void MobileEngine::digiEndWait(const QString& status)
 {
-    if (m_digiWaitCall.isEmpty()) {
+    if (m_digiWaitCalls.isEmpty()) {
         return;
     }
-    qCInfo(lcMobile).noquote() << "digi: no longer waiting for" << m_digiWaitCall << "-" << status;
-    m_digiWaitCall.clear();
+    qCInfo(lcMobile).noquote() << "digi: no longer waiting for" << m_digiWaitCalls.join(QStringLiteral(", ")) << "-" << status;
+    m_digiWaitCalls.clear();
+    m_digiWaitAddedMs.clear();
     if (m_digiState == QLatin1String("idle")) {
         setDigiStatus(status);
     } else {
@@ -2336,7 +2400,7 @@ void MobileEngine::ftxMomentOver()
     if (ftxPresence(QGuiApplication::applicationState()) == FtxPresence::Front) {
         return;
     }
-    const bool had = m_digiState != QLatin1String("idle") || m_digiAutoAnswer || !m_digiWaitCall.isEmpty();
+    const bool had = m_digiState != QLatin1String("idle") || m_digiAutoAnswer || !m_digiWaitCalls.isEmpty();
     if (!had) {
         return;
     }
@@ -2365,10 +2429,11 @@ void MobileEngine::digiHalt()
         qCInfo(lcMobile) << "digi: Answer CQ off (halted)";
     }
     // ... and a wait for a spotted station (roadmap 224).
-    const bool wasWaiting = !m_digiWaitCall.isEmpty();
+    const bool wasWaiting = !m_digiWaitCalls.isEmpty();
     if (wasWaiting) {
-        qCInfo(lcMobile).noquote() << "digi: no longer waiting for" << m_digiWaitCall << "(halted)";
-        m_digiWaitCall.clear();
+        qCInfo(lcMobile).noquote() << "digi: no longer waiting for" << m_digiWaitCalls.join(QStringLiteral(", ")) << "(halted)";
+        m_digiWaitCalls.clear();
+        m_digiWaitAddedMs.clear();
     }
     if (m_digiState != QLatin1String("idle")) {
         digiEnd(tr("Stopped"));
@@ -2793,7 +2858,7 @@ void MobileEngine::handleDigiDecodes(const QVariantList& decodes, qint64 slotMs)
 
     // A station waited for (roadmap 224): its own transmission among these
     // rows starts the call a tap on its spot asked for.
-    if (!m_digiWaitCall.isEmpty() && digiWaitTry(int(decodes.size()))) {
+    if (!m_digiWaitCalls.isEmpty() && digiWaitTry(int(decodes.size()))) {
         return;
     }
 

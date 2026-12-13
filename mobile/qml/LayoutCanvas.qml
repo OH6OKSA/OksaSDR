@@ -14,6 +14,10 @@ Item {
     property bool editing: false
     // Snapping reach and the corner handles, in px.
     readonly property real snapPx: 12
+    // Roadmap 347 (Larry Averbeck W9FLA): the editor's grid, 40 px squares
+    // (every fourth line stronger); the blocks' edges snap to its lines.
+    readonly property real gridPx: 40
+    readonly property bool gridOn: editing && !!ws && ws.grid
     readonly property real gripPx: 30
     // {v: [x fractions], h: [y fractions]} while a gesture holds a snap.
     property var guides: null
@@ -146,6 +150,38 @@ Item {
             width: canvas.width
             color: Theme.warning
             z: 10000
+        }
+    }
+
+    // The grid while editing with Grid on, over the blocks (they fill the
+    // canvas, a grid under them would not show), taking no touches. Agreed
+    // on pictures 2026-12-13.
+    Item {
+        objectName: "layoutGridLines"
+        anchors.fill: parent
+        visible: canvas.gridOn
+        z: 50
+        Repeater {
+            model: canvas.gridOn ? Math.floor(canvas.width / canvas.gridPx) + 1 : 0
+            Rectangle {
+                required property int index
+                x: index * canvas.gridPx
+                width: 1
+                height: parent.height
+                color: Theme.text
+                opacity: index % 4 === 0 ? 0.30 : 0.14
+            }
+        }
+        Repeater {
+            model: canvas.gridOn ? Math.floor(canvas.height / canvas.gridPx) + 1 : 0
+            Rectangle {
+                required property int index
+                y: index * canvas.gridPx
+                height: 1
+                width: parent.width
+                color: Theme.text
+                opacity: index % 4 === 0 ? 0.30 : 0.14
+            }
         }
     }
 }

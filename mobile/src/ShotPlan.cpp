@@ -1183,6 +1183,34 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // N: receive opened again with its next N opens failing (357).
         m_engine.testReceiveFailures(arg.toInt());
         *delayMs = 500;
+    } else if (command == QLatin1String("txeq")) {
+        // The transmit EQ as the app holds it (356: does a Mic profile load
+        // reach the app's EQ?).
+        QStringList bands;
+        for (const QVariant& v : m_engine.eqTxBands()) {
+            bands << v.toString();
+        }
+        qInfo().noquote() << "shot-plan: txeq" << (m_engine.eqTxEnabled() ? "on" : "off") << bands.join(QLatin1Char(' '));
+    } else if (command == QLatin1String("layoutimport")) {
+        // PATH: a layout file in, as Import… does with a picked file (344).
+        auto* ws = qobject_cast<MobileWorkspace*>(m_engine.workspace());
+        const QVariantMap r = ws ? ws->importLayout(QUrl::fromLocalFile(arg)) : QVariantMap{};
+        qInfo().noquote() << "shot-plan: layoutimport" << arg << "-> ok" << r.value(QStringLiteral("ok")).toBool()
+                          << r.value(QStringLiteral("name")).toString() << r.value(QStringLiteral("id")).toString()
+                          << r.value(QStringLiteral("error")).toString();
+        *delayMs = 800;
+    } else if (command == QLatin1String("midiaction")) {
+        // ID [VALUE]: a MIDI control's action as the controller fires it
+        // (358), then the slice's DSP kinds on / off.
+        m_engine.testMidiAction(arg, args.value(1, QStringLiteral("1")).toFloat());
+        *delayMs = 800;
+        QTimer::singleShot(700, this, [this, arg] {
+            QStringList on;
+            for (const QString& k : m_engine.dspKeys()) {
+                on << k + (m_engine.dspOn(k) ? QStringLiteral("=on") : QStringLiteral("=off"));
+            }
+            qInfo().noquote() << "shot-plan: midiaction" << arg << "->" << on.join(QLatin1Char(' '));
+        });
     } else if (command == QLatin1String("netdrop")) {
         m_engine.testNetworkDrop();
         *delayMs = 500;
