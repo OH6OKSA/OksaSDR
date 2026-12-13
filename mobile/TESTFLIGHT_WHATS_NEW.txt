@@ -9,21 +9,14 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- FT8 / FT4: tap up to three spots; the first one heard is called, the others wait (tap one again to take it out).
-- Controls > View > Slice centred: the slice stays in the middle of the display however you tune.
-- eSSB: the heading warns when the radio's PROC or DEXP doubles Comp or Gate, with a button for either side.
-- Prof: Auto-save On / Off (the radio's own): while on, every change goes into the profiles in use, so Save as... first.
-- TUNE rests yellow-orange, no longer taken for PTT.
-- Own layouts (iPad, Mac): the layout's name in the top row; hold a layout for Rename, Duplicate, Export, Delete; Import; Grid in the editor.
-- Meter chooser: an Exciter heading over the radio's own readings when an amplifier or tuner is there.
-- Calls pad (Setup > App): the call being worked on a chip beside the frequency (Ian Gilchrist).
-- MIDI: NRL, NRS, RNN, NRF, ANFL, ANFT, APF, WNB, BC and Slice centred.
+- Filters and DSP (tap the filter width or a DSP flag in the info panel): this device's own noise reduction, as in the desktop AetherSDR: NR2, NR4, RN2, NNR and DFNR, one at a time, on voice modes, with a slider for the one on.
+- NNR and DFNR are heavy (about a whole processor core on a computer): please watch battery and heat, and send a log from Log if the sound breaks up.
+- MIDI: buttons for NR2, NR4, RN2, NNR and DFNR.
 
-RECENT (builds 94-250)
-- 250: FTx Clear; km / mi; mouse wheel reversed; no crash in Setup > Logging after New log.
-- 249: SmartLink keeps a working session; Disconnect asks first; usage summary; the FTx slot bar turns red in your TX slot. 248: PTT after Disconnect and Connect.
-- 247: FT8 / FT4 moves to the band's FT4 or FT8 frequency; 246: SSTV no longer crashes after its decoder restarts.
-- 245: SSTV pictures; contest mode (Setup > Logging > Contest); a KiwiSDR as a receive antenna; sleep timer.
+RECENT (builds 94-251)
+- 251: FT8 / FT4 calls up to three spots when heard; Slice centred; eSSB warns of double processing; the profile Auto-save; TUNE yellow-orange; own layouts: hold menu, Import, Grid; the calls pad.
+- 250: FTx Clear; km / mi; mouse wheel reversed. 249: SmartLink keeps a working session; Disconnect asks first; usage summary; the FTx slot bar red in your TX slot.
+- 248: PTT after Disconnect and Connect. 247: FT8 / FT4 moves to the band's FT4 or FT8 frequency. 245: SSTV; contest mode; a KiwiSDR as a receive antenna; sleep timer.
 
 PLEASE TRY
 - Receive on a few bands with zoom, Band and the 3D view.
