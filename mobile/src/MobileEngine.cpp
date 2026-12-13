@@ -1441,6 +1441,11 @@ MobileEngine::MobileEngine(QObject* parent)
     connect(&rm, &RadioModel::connectionStateChanged, this, &MobileEngine::onConnectionStateChanged);
     connect(&rm, &RadioModel::profileLoadStarted, this, [this] { emit radioReshaping(); });
     connect(&rm, &RadioModel::profileLoadCompleted, this, [this] { emit radioReshaping(); });
+    // Roadmap 380: the radio's profile auto-save as it reports it.
+    connect(&rm, &RadioModel::autoSaveChanged, this, [this](bool on) {
+        qCInfo(lcMobile) << "profiles: the radio's auto-save" << (on ? "on" : "off");
+        emit profilesChanged();
+    });
     // The radio refused this app as a station (multiFLEX off with another on
     // it, or no station slot left): no retry, which only met the same refusal
     // again, and an answer saying what to do.
@@ -6243,6 +6248,18 @@ void MobileEngine::centreOnPassband()
                                       .arg(m_slice->filterHigh());
     m_centredMhz = centre;
     panTo(centre);
+}
+
+// Roadmap 380 (Joe N9VX, 356): the Prof tab's Auto-save, the radio's own
+// setting (SmartSDR's): on, every change goes into the TX and Mic profiles
+// in use. The radio's status confirms it (autoSaveChanged).
+void MobileEngine::setProfileAutoSave(bool on)
+{
+    if (!m_connected || on == profileAutoSave()) {
+        return;
+    }
+    qCInfo(lcMobile) << "profiles: auto-save" << (on ? "on" : "off") << "asked of the radio";
+    m_session.radioModel().sendCommand(QStringLiteral("profile autosave %1").arg(on ? QStringLiteral("on") : QStringLiteral("off")));
 }
 
 void MobileEngine::applyCentreLock()

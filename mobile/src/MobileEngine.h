@@ -851,6 +851,9 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QStringList appSetups READ appSetups NOTIFY appSetupsChanged)
     Q_PROPERTY(QString activeAppSetup READ activeAppSetup NOTIFY appSetupsChanged)
     Q_PROPERTY(QString activeMicProfile READ activeMicProfile NOTIFY profilesChanged)
+    // Roadmap 380 (Joe N9VX, 356): the radio's own profile auto-save, which
+    // writes every change into the TX and Mic profiles in use.
+    Q_PROPERTY(bool profileAutoSave READ profileAutoSave WRITE setProfileAutoSave NOTIFY profilesChanged)
     // TX audio passband (radio: transmit filter_low/filter_high).
     Q_PROPERTY(int txFilterLow READ txFilterLow WRITE setTxFilterLow NOTIFY txFilterChanged)
     Q_PROPERTY(int txFilterHigh READ txFilterHigh WRITE setTxFilterHigh NOTIFY txFilterChanged)
@@ -2345,6 +2348,8 @@ public:
     bool distanceMiles() const;
     bool wheelReversed() const { return displayInt("MobileWheelReversed", 0) != 0; }
     void setWheelReversed(bool on) { setDisplayInt("MobileWheelReversed", on ? 1 : 0); }
+    bool profileAutoSave() const { return m_session.radioModel().autoSave(); }
+    void setProfileAutoSave(bool on);
     // Roadmap 359 (Joe N9VX): the active slice kept in the panadapter's
     // middle however it is tuned, as the desktop's Center Lock; off, the
     // display follows only near its edges (kPanFollowEdge).

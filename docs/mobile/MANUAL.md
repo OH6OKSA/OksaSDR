@@ -2248,7 +2248,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   chosen in the list above, after asking *Save over “…”?* with its name,
   so a small change is saved again without typing the name (since build
   215 / Android beta 120; asked by Larry Averbeck W9FLA). A typed name
-  that exists asks the same. Under them, **App setups** (thanks Larry
+  that exists asks the same. **Auto-save** at the end of the *TX profile*
+  title (since the next build, after Joe N9VX's Mic profiles) is the
+  radio's own setting, as in SmartSDR: *On* (the radio's default), every
+  change goes straight into the TX and Mic profiles in use, so to make a
+  new profile from one, **Save as…** first and change it then; otherwise
+  the change stays in the profile you started from too. *Off*, a profile
+  changes only when you save it. Under them, **App setups** (thanks Larry
   Averbeck W9FLA) do the same for this app's own settings: type a name in
   *Save as…* and tap **Save** (an existing name asks before replacing it;
   with no name typed, **Save** goes over the setup chosen in the list,
