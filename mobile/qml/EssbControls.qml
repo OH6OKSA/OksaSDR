@@ -54,6 +54,9 @@ ColumnLayout {
         }
         FineSlider {
             id: csSlider
+            // essb_bass, essb_bassDown, essb_bassUp ...: for the render tool
+            // (roadmap 363's Bass that crept back).
+            objectName: "essb_" + cs.key
             // With an on / off button beside it named the title, the
             // slider is the stage's level, not a second "Gate".
             accessibleName: cs.toggleKey.length > 0 ? qsTr("%1 level").arg(cs.spokenTitle) : cs.spokenTitle
