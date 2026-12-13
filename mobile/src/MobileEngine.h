@@ -4563,8 +4563,13 @@ private:
     bool digiWaitTry(int newRows);
     void digiEndWait(const QString& status);
     int digiRowFrom(const QString& call, const QString& band, qint64 maxAgeMs, int limit) const;
-    QString m_digiWaitCall;       // the station waited for, its base call; empty: none
+    // Roadmap 378 (Sloan Davis N3UPS): up to three spotted stations waited
+    // for at once, base calls in the order tapped; the first one heard is
+    // called, the others keep waiting. Empty: none.
+    QStringList m_digiWaitCalls;
+    QHash<QString, qint64> m_digiWaitAddedMs;  // a double tap's second half does not take one out
     QString m_digiWaitBand;
+    QString digiWaitStatus() const;
     QString m_digiSpotCall;       // a spot tap's call on its way through digiTune
     qint64 m_digiSpotCallMs{0};
     // FT8 / FT4 keying its own tones: past setPtt's voice-only check (DIGU

@@ -13211,8 +13211,9 @@ void MobileEngine::onConnectionStateChanged(bool connected)
     }
     // A station waited for (roadmap 224) is not waited for across a
     // disconnect: a call must not start by itself after a later connect.
-    if (!connected && (!m_digiWaitCall.isEmpty() || !m_digiSpotCall.isEmpty())) {
-        m_digiWaitCall.clear();
+    if (!connected && (!m_digiWaitCalls.isEmpty() || !m_digiSpotCall.isEmpty())) {
+        m_digiWaitCalls.clear();
+        m_digiWaitAddedMs.clear();
         m_digiSpotCall.clear();
         emit digiChanged();
     }

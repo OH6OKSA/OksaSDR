@@ -264,7 +264,11 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    Hound mode keeps its own call. A tap on the station's **spot** in the display
    calls it too (since build 223 / Android beta 123): at once when it was
    heard in the last two minutes, else the app shows *… : called when heard*
-   and calls from its next decoded transmission. **Halt TX** ends the wait.
+   and calls from its next decoded transmission. Up to three spots can wait
+   at once (since the next build, asked by Sloan Davis N3UPS): *Called when
+   heard: D8JJ2 · VK9XY · 3B8M*; the first one heard is called and the
+   others wait for the QSO's end. Tap a waiting spot again to take it out;
+   a fourth pushes the oldest out. **Halt TX** ends the wait.
 4. **Call CQ**: **CQ** (in the **CQ slot** you choose); **Keep CQ** goes
    back to CQ after each QSO. **CQ to** (FTx settings) directs it: *CQ DX*,
    *CQ NA*, *CQ EU* or your own.
@@ -3797,7 +3801,12 @@ tab holds.
     on that row; not heard, the app waits (*… : called when heard*, in the
     FTx tab and in the amber line at the top of the display) and calls
     from its next decoded transmission, since only that tells which period
-    to answer in. **Halt TX**, another band, a CQ of your own, a tap on
+    to answer in. Up to three spotted stations wait at once (since the next
+    build, Sloan Davis N3UPS: work the DX instead of watching it move on),
+    listed in the same places (*Called when heard: D8JJ2 · VK9XY · 3B8M*):
+    the first one heard is called, the others keep waiting through that
+    QSO; a second tap on a waiting spot takes it out (not the second half
+    of a double tap), and a fourth tap pushes the oldest out. **Halt TX**, another band, a CQ of your own, a tap on
     another station's row or the FTx auto stop's minutes without a touch
     end the wait; a QSO under way is finished first. With transmit locked
     (SB) the tap only tunes. **A CW, RTTY or PSK spot is answered too**
