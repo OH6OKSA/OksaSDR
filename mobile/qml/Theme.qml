@@ -79,6 +79,11 @@ QtObject {
     readonly property color buttonTextMuted: light ? "#4c5966" : darkButtons ? "#9aa6b2" : "#5a5a5a"
     readonly property color sliceTag: "#2a72c2"
     readonly property color pttReady: "#7a1f22"
+    // TUNE at rest (roadmap 377, the user 2026-12-13: PTT's dark red made
+    // users take TUNE for PTT): yellow-orange with dark text, its own colour
+    // beside ATU's green and MEM's blue; red only while it tunes.
+    readonly property color tuneReady: light ? "#e8960c" : "#f5a524"
+    readonly property color tuneReadyText: "#1d1300"
     readonly property color warning: light ? "#8a4d00" : dark.warning
     readonly property color passband: "#ffd75e"
 

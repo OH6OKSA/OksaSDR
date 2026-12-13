@@ -27,7 +27,7 @@ Row {
         property bool lit: false
         property color litColor: Theme.buttonFaceOn
         property bool active: true
-        // Ready to transmit (TUNE): PTT's ready face while not lit.
+        // Ready to transmit (TUNE): its own yellow-orange while not lit (377).
         property bool txReady: false
         readonly property bool readyFace: txReady && !lit
         signal tapped()
@@ -36,10 +36,10 @@ Row {
         implicitHeight: tg.chipHeight
         radius: 4
         color: lit ? litColor
-             : readyFace ? (chipTap.pressed ? Theme.transmit : Theme.pttReady)
+             : readyFace ? (chipTap.pressed ? Theme.transmit : Theme.tuneReady)
              : (chipTap.pressed ? Theme.buttonFaceDown : Theme.buttonFace)
         // Lit as a checked button: the lit style's edge (roadmap 230).
-        border.width: lit && litColor === Theme.buttonFaceOn ? Theme.litEdgeWidth : readyFace ? 1 : 0
+        border.width: lit && litColor === Theme.buttonFaceOn ? Theme.litEdgeWidth : 0
         border.color: readyFace ? Theme.transmit : Theme.litEdge
         opacity: active ? 1.0 : 0.5
         Accessible.role: Accessible.Button
@@ -50,7 +50,7 @@ Row {
             text: chip.label
             font.pixelSize: Math.round(Theme.buttonFont * 0.72 * tg.fontScale)
             font.bold: true
-            color: chip.lit ? Theme.buttonTextOn : chip.readyFace ? "white" : Theme.buttonText
+            color: chip.lit ? Theme.buttonTextOn : chip.readyFace ? (chipTap.pressed ? "white" : Theme.tuneReadyText) : Theme.buttonText
             Accessible.ignored: true
         }
         TapHandler {
