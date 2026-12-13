@@ -16,6 +16,11 @@ ColumnLayout {
     // Never ask for more width than the column gives; rows share what is there.
     implicitWidth: 200
     readonly property bool acts: !Engine.cwMode && Engine.transmitAvailable
+    // Roadmap 375 (Ian Gilchrist VK1HF): two of a kind in a row, this
+    // device's Comp after the radio's PROC (double compression) or its Gate
+    // with the radio's DEXP.
+    readonly property bool doubleComp: !!Engine.txChain.compOn && Engine.procEnabled
+    readonly property bool doubleGate: !!Engine.txChain.gateOn && !!Engine.phone.dexpOn
 
     component ChainSlider: RowLayout {
         id: cs
@@ -110,12 +115,62 @@ ColumnLayout {
         visible: essb.acts
         Layout.fillWidth: true
         spacing: Theme.spacing / 2
-        Label {
+        // The heading, or in its place while a pair doubles up (375): what
+        // is doubled and a button for either side; nothing changes by
+        // itself. Agreed on pictures 2026-12-13. With both pairs on, the
+        // compressors' buttons first, the gate's when those are settled.
+        RowLayout {
             Layout.fillWidth: true
-            text: qsTr("This device's microphone: processing before it is sent")
-            color: Theme.textDim
-            font.pixelSize: Theme.px(15)
-            wrapMode: Text.WordWrap
+            Label {
+                Layout.fillWidth: true
+                text: essb.doubleComp && essb.doubleGate ? qsTr("Double processing: the radio's PROC and DEXP are on too")
+                      : essb.doubleComp ? qsTr("Double compression: the radio's PROC is on too")
+                      : essb.doubleGate ? qsTr("Double gating: the radio's DEXP is on too")
+                      : qsTr("This device's microphone: processing before it is sent")
+                color: essb.doubleComp || essb.doubleGate ? Theme.warning : Theme.textDim
+                font.pixelSize: Theme.px(15)
+                wrapMode: Text.WordWrap
+            }
+            AppButton {
+                objectName: "essbProcOff"
+                visible: essb.doubleComp
+                text: qsTr("PROC off")
+                Accessible.name: qsTr("Turn the radio's speech processor off")
+                leftPadding: 8
+                rightPadding: 8
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.procEnabled = false
+            }
+            AppButton {
+                objectName: "essbCompOff"
+                visible: essb.doubleComp
+                text: qsTr("Comp off")
+                Accessible.name: qsTr("Turn this device's compressor off")
+                leftPadding: 8
+                rightPadding: 8
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.setTxChain("compOn", false)
+            }
+            AppButton {
+                objectName: "essbDexpOff"
+                visible: essb.doubleGate && !essb.doubleComp
+                text: qsTr("DEXP off")
+                Accessible.name: qsTr("Turn the radio's downward expander off")
+                leftPadding: 8
+                rightPadding: 8
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.setPhone("dexpOn", 0)
+            }
+            AppButton {
+                objectName: "essbGateOff"
+                visible: essb.doubleGate && !essb.doubleComp
+                text: qsTr("Gate off")
+                Accessible.name: qsTr("Turn this device's gate off")
+                leftPadding: 8
+                rightPadding: 8
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.setTxChain("gateOn", false)
+            }
         }
         ChainSlider { title: qsTr("Gate"); toggleKey: "gateOn"; key: "gateThreshold"; from: -80; to: 0 }
         RowLayout {

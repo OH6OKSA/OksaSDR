@@ -2108,7 +2108,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   them; **Change** moves each stage up or down (a stage that is off is
   passed by). The radio's own audio
   settings stay where they are: its 8-band transmit EQ in Audio, PROC and
-  the TX filter in TX. While the tab is open the microphone is open, so the
+  the TX filter in TX. When two of a kind would run in a row (since the
+  next build, asked by Ian Gilchrist VK1HF), the tab's heading says so in
+  orange instead: *Double compression: the radio's PROC is on too* with
+  **PROC off** and **Comp off**, *Double gating: the radio's DEXP is on
+  too* with **DEXP off** and **Gate off** (with both pairs, the
+  compressors first). A button turns that side off; nothing changes by
+  itself. While the tab is open the microphone is open, so the
   Mic meter moves as you set the gate and compressor (nothing is sent
   before PTT). In CW the tab says it is not used. Check the result with
   MON or a second receiver at low power first.
