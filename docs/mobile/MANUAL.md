@@ -3537,7 +3537,11 @@ tab holds.
     tune down / up a step (one detent of the VFO knob, for keys; since
     build 233 / Android beta 130), up / down 1 MHz, zoom in / out, split, band up / down and each band,
     mode next / previous and each mode, filter wider / narrower, slice
-    volume, mute, AGC-T, NB, NR, ANF, RF power, CW speed, MOX, TUNE, ATU,
+    volume, mute, AGC-T, NB, NR, ANF, and since the next build the DSP
+    chooser's other kinds: NRL, NRS, RNN, NRF, ANFL, ANFT, APF, WNB and BC
+    (asked by Peter W2JV; a kind your radio or the mode does not offer,
+    such as RNN on a FLEX-6000 or BC in a data mode, leaves the button
+    doing nothing, as the chooser leaves it out or dims it), RF power, CW speed, MOX, TUNE, ATU,
     Tuner Genius XL Tune, PTT (hold), the CW paddles (dit, dah) and the
     straight key; and under
     **Macros** **F1**–**F12** and **Stop (Esc)** (asked by Christoph

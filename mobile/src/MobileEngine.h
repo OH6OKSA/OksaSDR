@@ -1313,6 +1313,9 @@ public:
     // The render tool's rxfail N (roadmap 357): receive opened again with
     // its next N opens failing, as a broken Bluetooth route did.
     void testReceiveFailures(int n);
+    // The render tool's midiaction ID [VALUE] (roadmap 358): a bound MIDI
+    // control's action, as the controller fires it.
+    void testMidiAction(const QString& paramId, float value) { midiAction(paramId, value); }
     void testNetworkDrop()
     {
         m_disconnectWhy = QStringLiteral("the app: a test network drop, connecting again");

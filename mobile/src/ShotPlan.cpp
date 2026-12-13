@@ -1183,6 +1183,18 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // N: receive opened again with its next N opens failing (357).
         m_engine.testReceiveFailures(arg.toInt());
         *delayMs = 500;
+    } else if (command == QLatin1String("midiaction")) {
+        // ID [VALUE]: a MIDI control's action as the controller fires it
+        // (358), then the slice's DSP kinds on / off.
+        m_engine.testMidiAction(arg, args.value(1, QStringLiteral("1")).toFloat());
+        *delayMs = 800;
+        QTimer::singleShot(700, this, [this, arg] {
+            QStringList on;
+            for (const QString& k : m_engine.dspKeys()) {
+                on << k + (m_engine.dspOn(k) ? QStringLiteral("=on") : QStringLiteral("=off"));
+            }
+            qInfo().noquote() << "shot-plan: midiaction" << arg << "->" << on.join(QLatin1Char(' '));
+        });
     } else if (command == QLatin1String("netdrop")) {
         m_engine.testNetworkDrop();
         *delayMs = 500;
