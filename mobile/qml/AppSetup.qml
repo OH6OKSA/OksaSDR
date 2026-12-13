@@ -104,6 +104,31 @@ ColumnLayout {
             onClicked: Engine.displayButtonsRight = true
         }
     }
+    // Roadmap 361 (Sloan Davis: POTA distances in miles): every distance
+    // the app shows, in one unit; the region's until chosen. Not both at
+    // once: a decode row drops the distance first when its line is full.
+    RowLayout {
+        Layout.fillWidth: true
+        Label { text: qsTr("Distances"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+        AppButton {
+            objectName: "distanceKm"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Distances")).arg(qsTr("kilometres"))
+            text: "km"
+            checked: !Engine.distanceMiles
+            Layout.preferredWidth: Theme.buttonWidth
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.distanceMiles = false
+        }
+        AppButton {
+            objectName: "distanceMi"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Distances")).arg(qsTr("miles"))
+            text: "mi"
+            checked: Engine.distanceMiles
+            Layout.preferredWidth: Theme.buttonWidth
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.distanceMiles = true
+        }
+    }
     // Where a phone's PTT sits (roadmap 191, Antonio Ferrulli IZ7LDG: a
     // big phone held in the left hand): at the left (the bottom row
     // mirrored, the Controls drawer's own row with it), across the page

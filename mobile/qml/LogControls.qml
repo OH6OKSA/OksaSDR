@@ -251,7 +251,7 @@ ColumnLayout {
                 text: {
                     const parts = []
                     if (card.info.grid) parts.push(card.info.grid)
-                    if (card.info.distanceKm !== undefined) parts.push(card.info.distanceKm + " km " + card.info.bearing + "°")
+                    if (card.info.distanceKm !== undefined) parts.push(Theme.distance(card.info.distanceKm) + " " + card.info.bearing + "°")
                     if (card.info.continent) parts.push(card.info.continent)
                     if (card.info.cqZone) parts.push("CQ " + card.info.cqZone)
                     if (card.info.lotw) parts.push("LoTW")

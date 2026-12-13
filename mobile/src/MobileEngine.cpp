@@ -31,6 +31,7 @@
 #include <QJniObject>
 #endif
 #include <QSet>
+#include <QLocale>
 #include <QRegularExpression>
 #include <QTime>
 #include <QUrl>
@@ -12235,6 +12236,12 @@ int MobileEngine::displayInt(const char* key, int fallback) const
     bool ok = false;
     const int v = AppSettings::instance().value(QLatin1String(key), QString::number(fallback)).toString().toInt(&ok);
     return ok ? v : fallback;
+}
+
+bool MobileEngine::distanceMiles() const
+{
+    // The region's own unit until chosen (QLocale's ImperialUS / UK systems).
+    return displayInt("MobileDistanceMiles", QLocale::system().measurementSystem() == QLocale::MetricSystem ? 0 : 1) != 0;
 }
 
 void MobileEngine::setDisplayInt(const char* key, int value)

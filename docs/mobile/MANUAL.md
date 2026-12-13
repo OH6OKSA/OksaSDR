@@ -3612,7 +3612,11 @@ tab holds.
   a 13" iPad, a Mac window or an external display shows larger type
   throughout; an iPhone with Display Zoom set to *Larger Text* gets the
   whole app, scaled to its screen)), **Zoom
-  buttons** (*Left* or *Right*: the display's corner buttons), on a phone
+  buttons** (*Left* or *Right*: the display's corner buttons), **Distances**
+  (*km* or *mi*: every distance the app shows, the FT8 / FT4 decodes,
+  FreeDV Reporter's stations, the Log tab's call card and who heard you on
+  the Spots tab; until you choose, your device's region decides, miles in
+  the US; since the next build, Sloan Davis's request), on a phone
   **PTT** (*Left*, *Wide* or *Right*: see
   [Transmitting](#7-transmitting-ptt-key-and-tune)), **At start** (*Radio
   list* or *Last radio*: see [Connecting](#1-connecting)), **Band plan**

@@ -881,6 +881,10 @@ class MobileEngine : public QObject {
     // The display's corner buttons mirrored for a right hand (Larry
     // Averbeck): zoom, Band and B/S at the right, + Slice / + Pan at the left.
     Q_PROPERTY(bool displayButtonsRight READ displayButtonsRight WRITE setDisplayButtonsRight NOTIFY displayLevelsChanged)
+    // Distances in miles instead of kilometres (roadmap 361, Sloan Davis):
+    // FT8 / FT4 decodes, FreeDV Reporter, the Log tab's call card, Spots.
+    // Until chosen in Setup › App, by the device's region (the US: miles).
+    Q_PROPERTY(bool distanceMiles READ distanceMiles WRITE setDistanceMiles NOTIFY displayLevelsChanged)
     // Where a phone's PTT sits (roadmap 191, Antonio Ferrulli IZ7LDG: a big
     // phone in the left hand does not reach PTT at the right): "right" as
     // it has always been, "left" with the bottom row mirrored, "wide" across
@@ -2325,6 +2329,8 @@ public:
     bool wfAutoLevel() const { return displayInt("MobileWfAuto", 1) != 0; }
     void setWfAutoLevel(bool on) { setDisplayInt("MobileWfAuto", on ? 1 : 0); }
     bool displayButtonsRight() const { return displayInt("MobileDisplayButtonsRight", 0) != 0; }
+    bool distanceMiles() const;
+    void setDistanceMiles(bool on) { setDisplayInt("MobileDistanceMiles", on ? 1 : 0); }
     void setDisplayButtonsRight(bool on) { setDisplayInt("MobileDisplayButtonsRight", on ? 1 : 0); }
     QString pttPlace() const
     {

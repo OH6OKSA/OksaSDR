@@ -863,7 +863,7 @@ ColumnLayout {
         const brg = (Math.atan2(Math.sin(dl) * Math.cos(f2),
                                 Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl)) / r + 360) % 360
         const km = 6371 * Math.acos(Math.min(1, Math.sin(f1) * Math.sin(f2) + Math.cos(f1) * Math.cos(f2) * Math.cos(dl)))
-        return Math.round(brg) + "°|" + Math.round(km) + " km"
+        return Math.round(brg) + "°|" + Theme.distance(km)
     }
 
     // Decodes from every DIGU slice, newest first: slice, UTC, SNR, DT,

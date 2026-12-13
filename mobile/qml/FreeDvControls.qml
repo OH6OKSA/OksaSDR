@@ -186,7 +186,7 @@ ColumnLayout {
                                     ? (modelData.txAgoMin < 1 ? qsTr("TX just now") : qsTr("TX %1 min ago").arg(modelData.txAgoMin))
                                   : (modelData.rxOnly ? qsTr("receive only") : ""),
                               modelData.grid || "",
-                              modelData.km !== undefined ? qsTr("%1 km").arg(modelData.km) : "",
+                              modelData.km !== undefined ? Theme.distance(modelData.km) : "",
                               modelData.mode || "",
                               modelData.heard ? qsTr("hears %1 (%2 dB)").arg(modelData.heard).arg(modelData.snr) : "",
                               modelData.message || ""]
@@ -215,7 +215,7 @@ ColumnLayout {
                         Accessible.ignored: true
                         Layout.fillWidth: true
                         text: [station.modelData.grid,
-                               station.modelData.km !== undefined ? qsTr("%1 km").arg(station.modelData.km) : ""]
+                               station.modelData.km !== undefined ? Theme.distance(station.modelData.km) : ""]
                               .filter(s => s && s.length > 0).join(" · ")
                         color: Theme.textDim
                         font.pixelSize: Theme.px(12)
