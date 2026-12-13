@@ -202,6 +202,12 @@ Page {
             // line.
             RowLayout {
                 Layout.fillWidth: true
+                // Its own height, as before the calls pad: the chip's room
+                // fills the row's height, and a layout fills in a direction
+                // when any child does, so without this the row grew and took
+                // the display's room on every phone (roadmap 376, as on a
+                // tablet; found by classic-check before build 251).
+                Layout.fillHeight: false
                 spacing: Theme.spacing / 2
                 Label {
                     text: page.formatMhz(Engine.frequencyMhz)
