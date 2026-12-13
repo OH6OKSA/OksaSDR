@@ -1183,6 +1183,14 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // N: receive opened again with its next N opens failing (357).
         m_engine.testReceiveFailures(arg.toInt());
         *delayMs = 500;
+    } else if (command == QLatin1String("txeq")) {
+        // The transmit EQ as the app holds it (356: does a Mic profile load
+        // reach the app's EQ?).
+        QStringList bands;
+        for (const QVariant& v : m_engine.eqTxBands()) {
+            bands << v.toString();
+        }
+        qInfo().noquote() << "shot-plan: txeq" << (m_engine.eqTxEnabled() ? "on" : "off") << bands.join(QLatin1Char(' '));
     } else if (command == QLatin1String("layoutimport")) {
         // PATH: a layout file in, as Import… does with a picked file (344).
         auto* ws = qobject_cast<MobileWorkspace*>(m_engine.workspace());
