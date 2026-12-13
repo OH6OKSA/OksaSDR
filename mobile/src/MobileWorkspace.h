@@ -24,6 +24,7 @@
 #include <QObject>
 #include <QStringList>
 #include <QTimer>
+#include <QUrl>
 #include <QVariant>
 
 namespace AetherSDR::mobile {
@@ -72,6 +73,11 @@ public:
     Q_INVOKABLE QString duplicate(const QString& id);
     // Refuses nothing: the last own layout removed leaves Classic.
     Q_INVOKABLE void remove(const QString& id);
+    // Roadmap 344 (Larry Averbeck W9FLA): one layout as a file to keep or
+    // share (both orientations and their fill), and a file back in under a
+    // name of its own; {ok, error} / {ok, name, id}.
+    Q_INVOKABLE QVariantMap exportLayout(const QString& id);
+    Q_INVOKABLE QVariantMap importLayout(const QUrl& url);
 
     // A gesture in progress: the rect it would give, not stored. zone is
     // "move", "n", "s", "e", "w", "ne", "nw", "se" or "sw"; start and the

@@ -1,10 +1,15 @@
 #include "MobileWorkspace.h"
 
+#include "ShareText.h"
 #include "core/AppSettings.h"
 #include "gui/workspace/CanvasInteraction.h"
 
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QLoggingCategory>
+#include <QStandardPaths>
 
 #include <algorithm>
 #include <cmath>
@@ -321,6 +326,88 @@ QString MobileWorkspace::duplicate(const QString& id)
         touch();
     }
     return copy;
+}
+
+QVariantMap MobileWorkspace::exportLayout(const QString& id)
+{
+    const auto fail = [](const QString& why) { return QVariantMap{{QStringLiteral("ok"), false}, {QStringLiteral("error"), why}}; };
+    const Workspace* w = m_doc.workspace(id);
+    if (!w) {
+        return fail(tr("That layout is gone."));
+    }
+    flush();
+    // The layout alone in a document of its own, in the stored form, and
+    // its fill (where hidden blocks' room went) without the id prefix.
+    WorkspaceDocument one;
+    one.workspaces = {*w};
+    one.activeWorkspace = w->id;
+    one.canvasEnabled = true;
+    QJsonObject root = one.toJson();
+    QJsonObject fill;
+    const QString prefix = id + QLatin1Char('|');
+    for (auto it = m_fill.constBegin(); it != m_fill.constEnd(); ++it) {
+        if (it.key().startsWith(prefix)) {
+            fill.insert(it.key().mid(prefix.size()), it.value());
+        }
+    }
+    root.insert(QStringLiteral("oksasdrLayout"), 1);
+    root.insert(QStringLiteral("oksasdrFill"), fill);
+    // In the app's files folder (Android shares only from there); the next
+    // export of the same name replaces it.
+    const QString dir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("share"));
+    QDir().mkpath(dir);
+    QString base = w->label;
+    for (QChar& c : base) {
+        if (!c.isLetterOrNumber() && c != QLatin1Char('-')) {
+            c = QLatin1Char('-');
+        }
+    }
+    const QString path = QDir(dir).filePath(QStringLiteral("OksaSDR-layout-%1.json").arg(base));
+    QFile out(path);
+    if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate) || out.write(QJsonDocument(root).toJson()) < 0) {
+        return fail(tr("The layout could not be prepared for sharing."));
+    }
+    out.close();
+    qCInfo(lcMobile).noquote() << "layouts: exported" << w->label << "as" << QFileInfo(path).fileName();
+    if (!shareFile(tr("OksaSDR layout %1").arg(w->label), path, QStringLiteral("application/json"))) {
+        // A desktop without a share sheet: the file's path is copied.
+        return fail(tr("Saved as %1 (the path is copied).").arg(path));
+    }
+    return {{QStringLiteral("ok"), true}};
+}
+
+QVariantMap MobileWorkspace::importLayout(const QUrl& url)
+{
+    const auto fail = [](const QString& why) { return QVariantMap{{QStringLiteral("ok"), false}, {QStringLiteral("error"), why}}; };
+    // Android hands a content:// URL, which QFile reads as it is.
+    QFile in(url.isLocalFile() ? url.toLocalFile() : url.toString());
+    if (!in.open(QIODevice::ReadOnly)) {
+        qCWarning(lcMobile) << "layouts: import could not read" << url;
+        return fail(tr("The file could not be read."));
+    }
+    const QJsonDocument json = QJsonDocument::fromJson(in.readAll());
+    WorkspaceDocument doc;
+    QString error;
+    if (!json.isObject() || !WorkspaceDocument::fromJson(json.object(), &doc, &error) || doc.workspaces.isEmpty()) {
+        qCWarning(lcMobile).noquote() << "layouts: import refused:" << error;
+        return fail(tr("This is not an OksaSDR layout."));
+    }
+    checkpoint();
+    // Never over a layout of the same name or id: "Contest (2)".
+    Workspace w = doc.workspaces.first();
+    w.id = m_doc.uniqueWorkspaceId();
+    w.label = m_doc.uniqueLabel(w.label.trimmed().isEmpty() ? tr("Imported") : w.label);
+    m_doc.workspaces.append(w);
+    if (m_doc.activeWorkspace.isEmpty()) {
+        m_doc.activeWorkspace = w.id;
+    }
+    const QJsonObject fill = json.object().value(QStringLiteral("oksasdrFill")).toObject();
+    for (auto it = fill.constBegin(); it != fill.constEnd(); ++it) {
+        m_fill.insert(w.id + QLatin1Char('|') + it.key(), it.value());
+    }
+    qCInfo(lcMobile).noquote() << "layouts: imported" << w.label << "as" << w.id;
+    touch();
+    return {{QStringLiteral("ok"), true}, {QStringLiteral("name"), w.label}, {QStringLiteral("id"), w.id}};
 }
 
 void MobileWorkspace::remove(const QString& id)

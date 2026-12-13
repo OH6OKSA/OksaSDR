@@ -860,6 +860,16 @@ the editor. **Edit** edits the layout in use; with Classic in use it reads
 **Edit a copy** and makes a new layout to edit. In a window narrow enough
 to put Setup and the rest behind **⋯**, **⋯ → Edit layout** does the same.
 
+A **press and hold** on a layout's button opens its menu (since the next
+build, asked by Larry Averbeck W9FLA): **Rename…**, **Duplicate** (a copy
+named *Layout 1 (2)*), **Export…** (the layout, upright and on its side,
+as a file to keep or share: the share sheet on an iPhone, iPad or
+Android; on a desktop it is saved in the app's folder and its path is
+copied) and **Delete…** (asked first; it cannot be undone). **Import…**
+beside **Edit** and **New** takes such a file back in, from this device
+or another, under a name of its own (*Contest (2)* when *Contest* is
+there); a line under the buttons says what was done.
+
 The screen is made of blocks: *Frequency*, *Mode*, *Step size*, *Antennas
 and AGC* (the antennas, filter width and AGC), *SPLIT and DSP*, *Slice and
 icons* (the slice letter and TX, volume, lock, record, play), *TUNE, ATU,

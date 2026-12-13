@@ -1183,6 +1183,14 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // N: receive opened again with its next N opens failing (357).
         m_engine.testReceiveFailures(arg.toInt());
         *delayMs = 500;
+    } else if (command == QLatin1String("layoutimport")) {
+        // PATH: a layout file in, as Import… does with a picked file (344).
+        auto* ws = qobject_cast<MobileWorkspace*>(m_engine.workspace());
+        const QVariantMap r = ws ? ws->importLayout(QUrl::fromLocalFile(arg)) : QVariantMap{};
+        qInfo().noquote() << "shot-plan: layoutimport" << arg << "-> ok" << r.value(QStringLiteral("ok")).toBool()
+                          << r.value(QStringLiteral("name")).toString() << r.value(QStringLiteral("id")).toString()
+                          << r.value(QStringLiteral("error")).toString();
+        *delayMs = 800;
     } else if (command == QLatin1String("midiaction")) {
         // ID [VALUE]: a MIDI control's action as the controller fires it
         // (358), then the slice's DSP kinds on / off.
