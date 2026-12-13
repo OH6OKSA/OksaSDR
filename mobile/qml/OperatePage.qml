@@ -705,6 +705,11 @@ Page {
                 // The row's full width: the room at its end holds the calls
                 // pad's chip.
                 Layout.fillWidth: true
+                // Its own height, as before the chip: a layout fills in a
+                // direction when any child does, and the chip's holder fills
+                // the row's height, so without this the row took the
+                // display's room on a tablet (roadmap 376).
+                Layout.fillHeight: false
                 spacing: page.compact ? Theme.spacing : 2 * Theme.spacing
                 TextMetrics {
                     id: freqMetrics
