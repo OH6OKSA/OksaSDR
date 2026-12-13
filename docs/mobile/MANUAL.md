@@ -853,7 +853,9 @@ Workspace Canvas). A phone keeps its own screen.
 
 **Controls → View → Layout** lists **Classic** (the screen described
 above, always there and never changed) and your own layouts; tap one to
-use it. **New** makes a layout from Classic's arrangement and opens it in
+use it; the top row then names it after the radio's name or address
+(*192.168.0.40 · Layout 1*; since the next build, Larry Averbeck's
+request), and Classic shows the radio's alone. **New** makes a layout from Classic's arrangement and opens it in
 the editor. **Edit** edits the layout in use; with Classic in use it reads
 **Edit a copy** and makes a new layout to edit. In a window narrow enough
 to put Setup and the rest behind **⋯**, **⋯ → Edit layout** does the same.
@@ -1401,7 +1403,9 @@ a FLEX-6600M, whose fan idles near 800).
 0-2000 W, red from 1500 W (in STANDBY the radio's own again).
 With an amplifier set up ([Radio Setup › Amp](#9-radio-setup)), every
 meter, in receive and in transmit, also offers its readings under
-**Amplifier**: *Power* (0-1600 W), *Refl* (0-200 W, red from 2:1 at the
+**Amplifier**, and the radio's own readings then stand under **Exciter**
+(the e of the meters' Pe, Se…; since the next build, Larry Averbeck
+W9FLA's request; with the radio alone there is no heading): *Power* (0-1600 W), *Refl* (0-200 W, red from 2:1 at the
 present power), *SWR* (red from 2:1, – below 1 W), *Temp* (0-100 °C, red
 from 70: the RF2K-S goes to standby at 72 °C), *Volts* (40-60 V) and
 *Current* (0-60 A; 0-70 A for a KPA1500; its *Temp* 0-120 °C, red from

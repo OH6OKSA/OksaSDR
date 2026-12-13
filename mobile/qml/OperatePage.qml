@@ -296,7 +296,10 @@ Page {
             anchors.leftMargin: Theme.spacing
             anchors.rightMargin: Theme.spacing
             Label {
-                text: Engine.radioName
+                // Roadmap 371 (Larry Averbeck W9FLA): with an own layout in
+                // use its name follows the radio's ("192.168.0.40 ·
+                // Layout 1"); Classic shows the radio alone, as before.
+                text: Engine.radioName + (page.ws.canvas ? "  ·  " + page.ws.activeLabel : "")
                 color: Theme.textDim
                 font.pixelSize: 18
                 elide: Text.ElideRight
