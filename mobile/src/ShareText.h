@@ -23,11 +23,17 @@ bool shareFile(const QString& subject, const QString& path, const QString& mimeT
 // file, the address copied for pasting. Android: the mail apps (ACTION_SEND
 // to the address, the file through the FileProvider), any share target when
 // no mail app takes it. Elsewhere the address is copied.
-enum class DeveloperMail { NotShown, Mail, ShareSheet };
+// SavedFile: a desktop without a mail program (Linux, roadmap 379): the
+// report saved where the operator finds it, its folder opened.
+enum class DeveloperMail { NotShown, Mail, ShareSheet, SavedFile };
 DeveloperMail sendToDeveloper(const QString& address, const QString& subject, const QString& body,
                               const QString& path);
 
 // The device's model for a report ("iPhone16,1", "OnePlus CPH2551").
 QString deviceModel();
+
+// Linux (roadmap 379): where the last report sent to the developer was
+// saved for the operator to attach by hand; empty elsewhere.
+QString savedReportPath();
 
 } // namespace AetherSDR::mobile

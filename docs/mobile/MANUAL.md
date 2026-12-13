@@ -4038,8 +4038,16 @@ this run's and the previous run's in one file. Write what you were doing
 and send it. On an iPhone or iPad without an account in Apple's Mail (Gmail
 or Outlook instead) the share sheet opens with the file and the address is
 copied: paste it as the recipient. Nothing is sent until you send the mail.
+On Linux (since the next Linux beta, asked by Joe N9VX) the log is saved
+as *~/Documents/OksaSDR-log-….txt* (only the newest stays) and the address
+is copied; your desktop's mail program opens with the file attached
+(Thunderbird, Evolution, KMail …), and with no mail program (a webmail in
+the browser) the Documents folder opens instead: attach the file to a
+mail to the address. The page says which. Before, it only copied the
+address.
 **Share** gives this run's log as text to any other app (Messages, Notes,
-AirDrop to a Mac; *Copy* is in its sheet).
+AirDrop to a Mac; *Copy* is in its sheet; on Linux it copies the log to the
+clipboard).
 
 ![Log page](manual/log-page.jpg)
 

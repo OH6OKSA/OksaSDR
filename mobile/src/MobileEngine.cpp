@@ -9901,6 +9901,8 @@ int MobileEngine::sendUsage()
         return 1;
     case DeveloperMail::ShareSheet:
         return 2;
+    case DeveloperMail::SavedFile:
+        return 3;
     case DeveloperMail::NotShown:
         break;
     }
