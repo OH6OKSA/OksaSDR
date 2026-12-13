@@ -441,6 +441,14 @@ Page {
                 focusPolicy: Qt.NoFocus
                 onClicked: page.ws.undo()
             }
+            // Roadmap 347: the grid on / off (✓ while on), remembered.
+            TopButton {
+                objectName: "layoutGrid"
+                text: page.ws.grid ? qsTr("Grid ✓") : qsTr("Grid")
+                Accessible.name: page.ws.grid ? qsTr("Grid on, tap to turn it off") : qsTr("Grid off, tap to turn it on")
+                focusPolicy: Qt.NoFocus
+                onClicked: page.ws.grid = !page.ws.grid
+            }
             TopButton {
                 objectName: "layoutReset"
                 text: qsTr("Reset")

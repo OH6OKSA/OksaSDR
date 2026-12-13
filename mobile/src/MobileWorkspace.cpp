@@ -431,9 +431,67 @@ void MobileWorkspace::remove(const QString& id)
     touch();
 }
 
+namespace {
+// The nearest grid line to v: multiples of step from 0, and 1 (the far edge).
+double nearestLine(double v, double step)
+{
+    const double line = std::round(v / step) * step;
+    return std::abs(1.0 - v) < std::abs(line - v) ? 1.0 : std::clamp(line, 0.0, 1.0);
+}
+
+NormRect snapToGrid(NormRect r, HitZone z, double gx, double gy, const QSizeF& minNorm, bool xHeld, bool yHeld)
+{
+    const bool move = z == HitZone::Move;
+    const bool left = move || z == HitZone::W || z == HitZone::NW || z == HitZone::SW;
+    const bool right = z == HitZone::E || z == HitZone::NE || z == HitZone::SE;
+    const bool top = move || z == HitZone::N || z == HitZone::NW || z == HitZone::NE;
+    const bool bottom = z == HitZone::S || z == HitZone::SW || z == HitZone::SE;
+    if (!xHeld) {
+        if (move) {
+            r.x = std::clamp(nearestLine(r.x, gx), 0.0, 1.0 - r.w);
+        } else if (left) {
+            const double edge = std::min(nearestLine(r.x, gx), r.right() - minNorm.width());
+            r.w = r.right() - edge;
+            r.x = edge;
+        } else if (right) {
+            r.w = std::max(nearestLine(r.right(), gx) - r.x, minNorm.width());
+        }
+    }
+    if (!yHeld) {
+        if (move) {
+            r.y = std::clamp(nearestLine(r.y, gy), 0.0, 1.0 - r.h);
+        } else if (top) {
+            const double edge = std::min(nearestLine(r.y, gy), r.bottom() - minNorm.height());
+            r.h = r.bottom() - edge;
+            r.y = edge;
+        } else if (bottom) {
+            r.h = std::max(nearestLine(r.bottom(), gy) - r.y, minNorm.height());
+        }
+    }
+    return r;
+}
+} // namespace
+
+bool MobileWorkspace::grid() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileLayoutGrid"), QStringLiteral("False")).toString()
+        == QLatin1String("True");
+}
+
+void MobileWorkspace::setGrid(bool on)
+{
+    if (on == grid()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileLayoutGrid"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "layouts: grid" << (on ? "on" : "off");
+    emit gridChanged();
+}
+
 QVariantMap MobileWorkspace::drag(const QString& orientation, const QString& block, const QString& zone,
                                   const QVariantMap& start, double dx, double dy, double minW, double minH,
-                                  double tolX, double tolY) const
+                                  double tolX, double tolY, double gridX, double gridY) const
 {
     const HitZone z = zoneFrom(zone);
     const QSizeF minNorm(minW, minH);
@@ -450,7 +508,13 @@ QVariantMap MobileWorkspace::drag(const QString& orientation, const QString& blo
             }
         }
     }
-    const SnapResult snapped = snapRect(moved, z, peers, tolX, tolY, minNorm);
+    SnapResult snapped = snapRect(moved, z, peers, tolX, tolY, minNorm);
+    // Roadmap 347: with the grid on, an edge that did not snap to another
+    // block goes to the nearest grid line (the canvas edges count as lines).
+    if (gridX > 0.0 && gridY > 0.0) {
+        snapped.rect = snapToGrid(snapped.rect, z, gridX, gridY, minNorm,
+                                  !snapped.verticalGuides.isEmpty(), !snapped.horizontalGuides.isEmpty());
+    }
     QVariantMap out = rectMap(snapped.rect);
     out.insert(QStringLiteral("vguides"), doubles(snapped.verticalGuides));
     out.insert(QStringLiteral("hguides"), doubles(snapped.horizontalGuides));

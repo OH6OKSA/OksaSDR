@@ -911,6 +911,12 @@ In the editor:
   edges and to the other blocks' edges and centres (a thin line shows
   which). The frame is orange while it moves and red where it would cover
   another block; it never drops there, but stays at the last free place.
+- **Grid** in the top row (since the next build, asked by Larry Averbeck
+  W9FLA) lays a light grid over the screen, 40-point squares with every
+  fourth line stronger; while it shows (*Grid ✓*), a moved or sized
+  block's edges go to the nearest grid line (the window's edges count as
+  lines) instead of to the other blocks, so what you place lines up. The
+  choice is remembered on the device.
 - **Tap a block** to select it: handles show at its corners and edges;
   drag one to size it. A block stops at the size its content still fits
   (the frequency's digits, the buttons, the meters, the display's least

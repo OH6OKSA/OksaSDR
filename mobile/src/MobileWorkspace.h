@@ -41,6 +41,8 @@ class MobileWorkspace : public QObject {
     // Bumped on every change, for bindings that read items().
     Q_PROPERTY(int revision READ revision NOTIFY changed)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY changed)
+    // Roadmap 347 (Larry Averbeck W9FLA): the editor's grid, on this device.
+    Q_PROPERTY(bool grid READ grid WRITE setGrid NOTIFY gridChanged)
 
 public:
     static const QString kSettingsKey;
@@ -85,7 +87,8 @@ public:
     // tolerance in fractions too. Returns {x, y, w, h, vguides, hguides}.
     Q_INVOKABLE QVariantMap drag(const QString& orientation, const QString& block, const QString& zone,
                                  const QVariantMap& start, double dx, double dy, double minW, double minH,
-                                 double tolX, double tolY) const;
+                                 double tolX, double tolY,
+                                     double gridX = 0.0, double gridY = 0.0) const;
     // Before a change the operator can undo (a gesture's start, a hide).
     Q_INVOKABLE void checkpoint();
     Q_INVOKABLE void undo();
@@ -127,7 +130,11 @@ public:
     // Classic when newLayout, or when Classic is in use).
     Q_INVOKABLE void requestEdit(bool newLayout) { emit editRequested(newLayout); }
 
+    bool grid() const;
+    void setGrid(bool on);
+
 signals:
+    void gridChanged();
     void changed();
     void editRequested(bool newLayout);
 
