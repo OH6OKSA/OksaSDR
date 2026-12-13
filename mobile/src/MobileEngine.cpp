@@ -906,6 +906,8 @@ MobileEngine::MobileEngine(QObject* parent)
     m_audioThread->setObjectName(QStringLiteral("AudioEngine"));
     m_audio = new AudioEngine;
     m_audio->moveToThread(m_audioThread);
+    // DFNR comes on on the audio thread once its model is loaded (381).
+    connect(m_audio, &AudioEngine::dfnrEnabledChanged, this, &MobileEngine::dspChanged, Qt::QueuedConnection);
     connect(m_audio, &AudioEngine::txClipRecorded, this, &MobileEngine::onVoiceClipRecorded);
     m_speechTimer.setSingleShot(true);
     connect(&m_speechTimer, &QTimer::timeout, this, &MobileEngine::voiceInputStop);
@@ -12979,7 +12981,12 @@ void MobileEngine::applyBeatCancel()
 }
 
 namespace {
-const QStringList kClientNrKeys{QStringLiteral("NR2"), QStringLiteral("NR4"), QStringLiteral("RN2"), QStringLiteral("NNR")};
+// DFNR (DeepFilterNet3) where the build found its library (HAVE_DFNR).
+const QStringList kClientNrKeys{QStringLiteral("NR2"), QStringLiteral("NR4"), QStringLiteral("RN2"), QStringLiteral("NNR")
+#ifdef HAVE_DFNR
+                                , QStringLiteral("DFNR")
+#endif
+};
 const QString kClientNrKey = QStringLiteral("MobileClientNr");
 }
 
@@ -13002,6 +13009,9 @@ int MobileEngine::clientNrLevel(const QString& key) const
     }
     if (key == QLatin1String("NNR")) {
         return m_audio ? m_audio->nnrStrength() : 38;
+    }
+    if (key == QLatin1String("DFNR")) {
+        return AppSettings::instance().value(QStringLiteral("MobileDfnrLevel"), QStringLiteral("100")).toInt();
     }
     return 0;
 }
@@ -13052,7 +13062,7 @@ void MobileEngine::applyClientNrPolicy()
     const QString want = restricted ? QString() : clientNrChoice();
     const QString now = m_audio->nr2Enabled() ? QStringLiteral("NR2") : m_audio->nr4Enabled() ? QStringLiteral("NR4")
                       : m_audio->rn2Enabled() ? QStringLiteral("RN2") : m_audio->nnrEnabled() ? QStringLiteral("NNR")
-                      : QString();
+                      : m_audio->dfnrEnabled() ? QStringLiteral("DFNR") : QString();
     if (want == now) {
         return;
     }
@@ -13060,6 +13070,19 @@ void MobileEngine::applyClientNrPolicy()
     m_audio->setNr4Enabled(want == QLatin1String("NR4"));
     m_audio->setRn2Enabled(want == QLatin1String("RN2"));
     m_audio->setNnrEnabled(want == QLatin1String("NNR"));
+    if (want == QLatin1String("DFNR")) {
+        // DeepFilterNet loads its model for a second or two (2 s on the Linux
+        // test machine): on the audio engine's own thread, so the display
+        // never stands still; the button lights when it is ready
+        // (dfnrEnabledChanged -> dspChanged).
+        const float limit = float(clientNrLevel(want));
+        QMetaObject::invokeMethod(m_audio, [audio = m_audio, limit] {
+            audio->setDfnrEnabled(true);
+            audio->setDfnrAttenLimit(limit);
+        }, Qt::QueuedConnection);
+    } else if (m_audio->dfnrEnabled()) {
+        m_audio->setDfnrEnabled(false);
+    }
     if (want == QLatin1String("NR4")) {
         m_audio->setNr4ReductionAmount(float(clientNrLevel(want)));
     } else if (want == QLatin1String("RN2")) {
@@ -13132,6 +13155,7 @@ bool MobileEngine::dspOn(const QString& key) const
         if (key == QLatin1String("NR4")) return m_audio->nr4Enabled();
         if (key == QLatin1String("RN2")) return m_audio->rn2Enabled();
         if (key == QLatin1String("NNR")) return m_audio->nnrEnabled();
+        if (key == QLatin1String("DFNR")) return m_audio->dfnrEnabled();
     }
     return false;
 }
@@ -13141,7 +13165,8 @@ bool MobileEngine::dspHasLevel(const QString& key) const
     static const QStringList kWithLevel{QStringLiteral("NR"),  QStringLiteral("NB"),   QStringLiteral("ANF"),
                                         QStringLiteral("APF"), QStringLiteral("NRL"),  QStringLiteral("ANFL"),
                                         QStringLiteral("NRS"), QStringLiteral("NRF"),  QStringLiteral("WNB"),
-                                        QStringLiteral("NR4"), QStringLiteral("RN2"),  QStringLiteral("NNR")};
+                                        QStringLiteral("NR4"), QStringLiteral("RN2"),  QStringLiteral("NNR"),
+                                        QStringLiteral("DFNR")};
     return kWithLevel.contains(key);
 }
 
@@ -13186,6 +13211,9 @@ void MobileEngine::setDspLevel(const QString& key, int level)
             if (m_audio) m_audio->setRn2DryMix(level / 100.0f);
         } else if (key == QLatin1String("NNR") && m_audio) {
             m_audio->setNnrStrength(level);
+        } else if (key == QLatin1String("DFNR")) {
+            AppSettings::instance().setValue(QStringLiteral("MobileDfnrLevel"), QString::number(level));
+            if (m_audio) m_audio->setDfnrAttenLimit(float(level));
         }
         AppSettings::instance().save();
         qCInfo(lcMobile).noquote() << "client NR:" << key << "level" << level;

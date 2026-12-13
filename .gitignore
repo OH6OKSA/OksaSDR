@@ -92,3 +92,7 @@ third_party/macos-deps/
 
 # Vosk speech model for the Android build (roadmap 81): put there by CI
 mobile/android/assets/vosk/
+
+# DFNR for the phones (roadmap 381): built by mobile/tools/build-dfnr.sh, cached in CI
+third_party/deepfilter/lib/android-arm64/
+third_party/deepfilter/lib/ios-arm64/

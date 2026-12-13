@@ -13,6 +13,8 @@ Popup {
     modal: true
     dim: false
     readonly property real cellWidth: Math.max(Theme.buttonWidth * 0.8, 60)
+    // This device's own noise reduction (381), on a row of its own.
+    readonly property var clientNrKeys: ["NR2", "NR4", "RN2", "NNR", "DFNR"]
     function label(hz) {
         if (hz >= 1000) {
             return (hz / 1000).toFixed(1).replace(/\.0$/, "") + "k"
@@ -66,30 +68,47 @@ Popup {
             color: Theme.textDim
             font.pixelSize: Math.round(Theme.buttonFont * 0.85)
         }
-        // Toggles stay open: several are often set together.
+        // Toggles stay open: several are often set together. The radio's
+        // DSP in a grid of four; this device's own noise reduction (381:
+        // NR2 / NR4 / RN2 / NNR, DFNR where built) as one row under it,
+        // the buttons sharing the grid's width (five on the same row levels
+        // as the four agreed on the picture, 2026-12-13).
+        component DspButton: AppButton {
+            required property string modelData
+            // For the render tool's click (dsp_NR).
+            objectName: "dsp_" + modelData
+            text: modelData
+            // Re-read on every DSP change (dspOn is a method).
+            checked: Engine.dspKeys.length >= 0 && Engine.dspOn(modelData)
+            // BC only works on voice; in CW and data it shows idle, as this
+            // device's own noise reduction while another slice heard is in one.
+            enabled: modelData === "BC" ? Engine.beatCancelAvailable
+                   : chooser.clientNrKeys.indexOf(modelData) >= 0 ? Engine.clientNrAvailable
+                   : true
+            focusPolicy: Qt.NoFocus
+            Layout.preferredHeight: Theme.touchTarget
+            onClicked: Engine.setDsp(modelData, !checked)
+        }
         GridLayout {
             columns: 4
             columnSpacing: 4
             rowSpacing: 4
             Repeater {
-                model: Engine.dspKeys
-                delegate: AppButton {
-                    required property string modelData
-                    // For the render tool's click (dsp_NR).
-                    objectName: "dsp_" + modelData
-                    text: modelData
-                    // Re-read on every DSP change (dspOn is a method).
-                    checked: Engine.dspKeys.length >= 0 && Engine.dspOn(modelData)
-                    // BC only works on voice; in CW and data it shows idle,
-                    // as this device's own NR2 / NR4 / RN2 / NNR (381) while
-                    // another slice heard is in one.
-                    enabled: modelData === "BC" ? Engine.beatCancelAvailable
-                           : ["NR2", "NR4", "RN2", "NNR"].indexOf(modelData) >= 0 ? Engine.clientNrAvailable
-                           : true
-                    focusPolicy: Qt.NoFocus
+                model: Engine.dspKeys.filter(k => chooser.clientNrKeys.indexOf(k) < 0)
+                delegate: DspButton {
                     Layout.preferredWidth: chooser.cellWidth
-                    Layout.preferredHeight: Theme.touchTarget
-                    onClicked: Engine.setDsp(modelData, !checked)
+                }
+            }
+        }
+        RowLayout {
+            id: clientNrRow
+            readonly property var keys: Engine.dspKeys.filter(k => chooser.clientNrKeys.indexOf(k) >= 0)
+            visible: keys.length > 0
+            spacing: 4
+            Repeater {
+                model: clientNrRow.keys
+                delegate: DspButton {
+                    Layout.preferredWidth: (chooser.cellWidth * 4 + 12 - (clientNrRow.keys.length - 1) * 4) / Math.max(1, clientNrRow.keys.length)
                 }
             }
         }
@@ -126,7 +145,7 @@ Popup {
                     // NR4 reduces in dB, RN2 leaves a % of the original
                     // under it (this device's own, 381).
                     text: Math.round(levelSlider.shown)
-                          + (levelRow.modelData === "NR4" ? " dB" : levelRow.modelData === "RN2" ? " %" : "")
+                          + (["NR4", "DFNR"].indexOf(levelRow.modelData) >= 0 ? " dB" : levelRow.modelData === "RN2" ? " %" : "")
                     color: Theme.textDim
                     font.pixelSize: Math.round(Theme.buttonFont * 0.85)
                     horizontalAlignment: Text.AlignRight

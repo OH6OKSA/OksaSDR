@@ -65,7 +65,14 @@ option(ENABLE_RADE "Build with RADE digital voice support (uses vendored Opus sn
 option(ENABLE_DSTAR "Build the local D-STAR waveform helper (vendored smartsdr-dsp/ThumbDV)" ${_aether_desktop_feature_default})
 option(AETHER_GPU_SPECTRUM "Enable QRhi GPU spectrum rendering" ${_aether_desktop_feature_default})
 option(ENABLE_SPECBLEACH "Enable NR4 spectral bleach noise reduction" ON)
-option(ENABLE_DFNR "Enable DFNR DeepFilterNet3 noise reduction" ${_aether_desktop_feature_default})
+# OksaSDR (roadmap 381): DFNR on the phones too, where mobile/tools/build-dfnr.sh
+# built the library (CI does; it falls back off below when missing).
+if(AETHER_MOBILE)
+    set(_aether_dfnr_default ON)
+else()
+    set(_aether_dfnr_default ${_aether_desktop_feature_default})
+endif()
+option(ENABLE_DFNR "Enable DFNR DeepFilterNet3 noise reduction" ${_aether_dfnr_default})
 # ON by default (like the other NR engines) so the pre-compiled release images
 # all ship BNR — the runtime is download-on-demand, so this only compiles a small
 # dlopen wrapper (no NVIDIA SDK at build time). Compiled on Linux/Windows only
@@ -268,7 +275,9 @@ option(AETHER_FIRMWARE_DEV_OVERRIDES
        OFF)
 option(MQTT_TLS "Enable MQTT TLS via OpenSSL (disable for AppImage)" ON)
 option(LOWER_CASE_BINARY_NAME "Make the output binary lower case. Only affects Linux" OFF)
-if(WIN32)
+if(WIN32 OR AETHER_MOBILE)
+    # The phones have no loose files beside the app: the model rides in the
+    # resources and is unpacked to the app's data folder (DeepFilterFilter).
     set(AETHER_EMBED_DFNR_MODEL_DEFAULT ON)
 else()
     set(AETHER_EMBED_DFNR_MODEL_DEFAULT OFF)
@@ -830,6 +839,12 @@ if(ENABLE_DFNR)
             endif()
             set(DFNR_DLL "${DFNR_LIB_DIR}/deepfilter.dll")
         endif()
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        set(DFNR_LIB_DIR "${DEEPFILTER_DIR}/lib/ios-arm64")
+        set(DFNR_LIB "${DFNR_LIB_DIR}/libdeepfilter.a")
+    elseif(ANDROID)
+        set(DFNR_LIB_DIR "${DEEPFILTER_DIR}/lib/android-arm64")
+        set(DFNR_LIB "${DFNR_LIB_DIR}/libdeepfilter.a")
     elseif(APPLE)
         if(CMAKE_SYSTEM_PROCESSOR STREQUAL "arm64")
             set(DFNR_LIB_DIR "${DEEPFILTER_DIR}/lib/darwin-arm64")
@@ -3427,8 +3442,11 @@ if(ENABLE_DFNR)
     if(WIN32)
         target_link_libraries(aethercore PRIVATE ws2_32 bcrypt userenv ntdll)
     elseif(APPLE)
-        # Rust runtime deps on macOS
+        # Rust runtime deps on macOS (and iOS)
         target_link_libraries(aethercore PRIVATE "-framework Security" "-framework CoreFoundation")
+    elseif(ANDROID)
+        # Bionic has threads in libc; the Rust std wants dl, m and log.
+        target_link_libraries(aethercore PRIVATE dl m log)
     else()
         # Rust runtime deps on Linux
         target_link_libraries(aethercore PRIVATE pthread dl m)

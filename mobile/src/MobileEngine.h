@@ -1505,7 +1505,7 @@ public:
     bool beatCancelMode() const;
     void applyBeatCancel();
     // Roadmap 381: this device's own noise reduction on receive (the
-    // desktop's AetherDSP NR2, NR4, RN2, NNR), one at a time; the choice is
+    // desktop's AetherDSP NR2, NR4, RN2, NNR, DFNR), one at a time; the choice is
     // kept, and in CW and data modes (the desktop's AetherDspModePolicy) it
     // is off until a voice mode again.
     QString clientNrChoice() const;

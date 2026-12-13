@@ -81,7 +81,7 @@ Item {
         // everywhere); a tap opens the chooser with them all.
         const base = ["NB", "NR", "ANF", "APF", "BC"]
         // NR2 / NR4 / RN2 / NNR: this device's own (381), shown while on.
-        for (const k of ["NB", "NR", "ANF", "NRL", "ANFL", "ANFT", "NRS", "RNN", "NRF", "APF", "BC", "NR2", "NR4", "RN2", "NNR"]) {
+        for (const k of ["NB", "NR", "ANF", "NRL", "ANFL", "ANFT", "NRS", "RNN", "NRF", "APF", "BC", "NR2", "NR4", "RN2", "NNR", "DFNR"]) {
             if (keys.indexOf(k) < 0) continue
             const on = Engine.dspOn(k)
             if (!on && base.indexOf(k) < 0) continue
