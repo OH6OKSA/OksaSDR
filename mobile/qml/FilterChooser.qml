@@ -80,8 +80,12 @@ Popup {
                     text: modelData
                     // Re-read on every DSP change (dspOn is a method).
                     checked: Engine.dspKeys.length >= 0 && Engine.dspOn(modelData)
-                    // BC only works on voice; in CW and data it shows idle.
-                    enabled: modelData !== "BC" || Engine.beatCancelAvailable
+                    // BC only works on voice; in CW and data it shows idle,
+                    // as this device's own NR2 / NR4 / RN2 / NNR (381) while
+                    // another slice heard is in one.
+                    enabled: modelData === "BC" ? Engine.beatCancelAvailable
+                           : ["NR2", "NR4", "RN2", "NNR"].indexOf(modelData) >= 0 ? Engine.clientNrAvailable
+                           : true
                     focusPolicy: Qt.NoFocus
                     Layout.preferredWidth: chooser.cellWidth
                     Layout.preferredHeight: Theme.touchTarget
@@ -119,11 +123,14 @@ Popup {
                     onMoved: (v) => Engine.setDspLevel(levelRow.modelData, Math.round(v))
                 }
                 Label {
+                    // NR4 reduces in dB, RN2 leaves a % of the original
+                    // under it (this device's own, 381).
                     text: Math.round(levelSlider.shown)
+                          + (levelRow.modelData === "NR4" ? " dB" : levelRow.modelData === "RN2" ? " %" : "")
                     color: Theme.textDim
                     font.pixelSize: Math.round(Theme.buttonFont * 0.85)
                     horizontalAlignment: Text.AlignRight
-                    Layout.preferredWidth: chooser.cellWidth * 0.5
+                    Layout.preferredWidth: Math.max(chooser.cellWidth * 0.5, implicitWidth)
                 }
             }
         }

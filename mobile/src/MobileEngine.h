@@ -467,6 +467,8 @@ class MobileEngine : public QObject {
     // Beat cancel can run (every audible slice in a voice mode); the BC
     // button shows dimmed when not.
     Q_PROPERTY(bool beatCancelAvailable READ beatCancelMode NOTIFY dspChanged)
+    // 381: false while a slice heard is in CW or data (its buttons dimmed).
+    Q_PROPERTY(bool clientNrAvailable READ clientNrAvailable NOTIFY dspChanged)
     // The QSO: state ("idle", "cq", "answer"), dx, next message, status line,
     // transmitting, seconds into the slot, slot parity of our transmissions.
     Q_PROPERTY(QVariantMap digi READ digi NOTIFY digiChanged)
@@ -1320,6 +1322,10 @@ public:
     // The render tool's midiaction ID [VALUE] (roadmap 358): a bound MIDI
     // control's action, as the controller fires it.
     void testMidiAction(const QString& paramId, float value) { midiAction(paramId, value); }
+    // The render tool's clientnr KEY (roadmap 381): this device's own noise
+    // reduction on receive (NR2, NR4, RN2, NNR; off: none), as the chooser's
+    // buttons choose it, to measure its cost.
+    void testClientNr(const QString& key);
     void testNetworkDrop()
     {
         m_disconnectWhy = QStringLiteral("the app: a test network drop, connecting again");
@@ -1498,6 +1504,16 @@ public:
     bool beatCancelSetting() const;
     bool beatCancelMode() const;
     void applyBeatCancel();
+    // Roadmap 381: this device's own noise reduction on receive (the
+    // desktop's AetherDSP NR2, NR4, RN2, NNR), one at a time; the choice is
+    // kept, and in CW and data modes (the desktop's AetherDspModePolicy) it
+    // is off until a voice mode again.
+    QString clientNrChoice() const;
+    bool clientNrAvailable() const;
+    void setClientNr(const QString& key, bool on);
+    void applyClientNrPolicy();
+    int clientNrLevel(const QString& key) const;
+    bool m_clientNrRestricted{false};
     // AGC by mode: when this app changes the mode (mode chooser, band
     // button, FT8 band, RADE), the slice takes the AGC kept for that kind of
     // mode: fast for data and CW, slow for voice, until the user picks

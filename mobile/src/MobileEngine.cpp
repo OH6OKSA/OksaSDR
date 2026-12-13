@@ -6,6 +6,7 @@
 #include "MobileWorkspace.h"
 
 #ifdef HAVE_MIDI
+#include "core/AetherDspModePolicy.h"
 #include "core/MidiControlManager.h"
 #endif
 #include "TextScale.h"
@@ -12972,6 +12973,102 @@ void MobileEngine::applyBeatCancel()
     if (m_audio) {
         m_audio->setBeatCancelEnabled(beatCancelSetting() && beatCancelMode());
     }
+    // The same moments (a mode, a mute, the slice) decide this device's
+    // noise reduction (381).
+    applyClientNrPolicy();
+}
+
+namespace {
+const QStringList kClientNrKeys{QStringLiteral("NR2"), QStringLiteral("NR4"), QStringLiteral("RN2"), QStringLiteral("NNR")};
+const QString kClientNrKey = QStringLiteral("MobileClientNr");
+}
+
+QString MobileEngine::clientNrChoice() const
+{
+    const QString key = AppSettings::instance().value(kClientNrKey).toString();
+    return kClientNrKeys.contains(key) ? key : QString();
+}
+
+// Roadmap 381: the level a key keeps (NR4's reduction in dB, RN2's noise
+// floor in % of the original, NNR's strength), the desktop's ranges and
+// defaults.
+int MobileEngine::clientNrLevel(const QString& key) const
+{
+    if (key == QLatin1String("NR4")) {
+        return AppSettings::instance().value(QStringLiteral("MobileNr4Level"), QStringLiteral("10")).toInt();
+    }
+    if (key == QLatin1String("RN2")) {
+        return AppSettings::instance().value(QStringLiteral("MobileRn2Level"), QStringLiteral("0")).toInt();
+    }
+    if (key == QLatin1String("NNR")) {
+        return m_audio ? m_audio->nnrStrength() : 38;
+    }
+    return 0;
+}
+
+void MobileEngine::testClientNr(const QString& key)
+{
+    if (kClientNrKeys.contains(key)) {
+        setClientNr(key, true);
+    } else if (!clientNrChoice().isEmpty()) {
+        setClientNr(clientNrChoice(), false);
+    }
+}
+
+void MobileEngine::setClientNr(const QString& key, bool on)
+{
+    if (!kClientNrKeys.contains(key)) {
+        return;
+    }
+    const QString chosen = on ? key : QString();
+    AppSettings::instance().setValue(kClientNrKey, chosen);
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "client NR:" << (chosen.isEmpty() ? QStringLiteral("off") : chosen) << "chosen";
+    applyClientNrPolicy();
+    emit dspChanged();
+}
+
+bool MobileEngine::clientNrAvailable() const
+{
+    // Off while a slice heard is in CW or data (FT8 and RTTY decode the raw
+    // audio; NNR digs a hole where a carrier is), as the desktop's policy.
+    QList<AetherDspSliceAudioState> heard;
+    for (SliceModel* s : m_session.radioModel().slices()) {
+        heard.append({s->mode(), s->audioMute(), s->audioMute() ? 0.0f : 1.0f});
+    }
+    return !((m_slice && aetherDspModeRequiresDisable(m_slice->mode())) || aetherDspMixRequiresDisable(heard));
+}
+
+void MobileEngine::applyClientNrPolicy()
+{
+    if (!m_audio) {
+        return;
+    }
+    const bool restricted = !clientNrAvailable();
+    if (restricted != m_clientNrRestricted) {
+        m_clientNrRestricted = restricted;
+        emit dspChanged();  // the buttons dim or wake
+    }
+    const QString want = restricted ? QString() : clientNrChoice();
+    const QString now = m_audio->nr2Enabled() ? QStringLiteral("NR2") : m_audio->nr4Enabled() ? QStringLiteral("NR4")
+                      : m_audio->rn2Enabled() ? QStringLiteral("RN2") : m_audio->nnrEnabled() ? QStringLiteral("NNR")
+                      : QString();
+    if (want == now) {
+        return;
+    }
+    m_audio->setNr2Enabled(want == QLatin1String("NR2"));
+    m_audio->setNr4Enabled(want == QLatin1String("NR4"));
+    m_audio->setRn2Enabled(want == QLatin1String("RN2"));
+    m_audio->setNnrEnabled(want == QLatin1String("NNR"));
+    if (want == QLatin1String("NR4")) {
+        m_audio->setNr4ReductionAmount(float(clientNrLevel(want)));
+    } else if (want == QLatin1String("RN2")) {
+        m_audio->setRn2DryMix(clientNrLevel(want) / 100.0f);
+    }
+    qCInfo(lcMobile).noquote() << "client NR:" << (now.isEmpty() ? QStringLiteral("off") : now) << "->"
+                               << (want.isEmpty() ? QStringLiteral("off") : want)
+                               << (restricted && !clientNrChoice().isEmpty() ? QStringLiteral("(off in CW / data)") : QString());
+    emit dspChanged();
 }
 
 QStringList MobileEngine::dspKeys() const
@@ -13005,6 +13102,11 @@ QStringList MobileEngine::dspKeys() const
     // Client-side: beat cancel (this app's audio, not the radio): offered
     // always, dimmed and idle while a slice that is heard is in CW or data.
     keys << QStringLiteral("BC");
+    // This device's own noise reduction (381), in voice modes (in CW and data
+    // the desktop's policy keeps it off).
+    if (!aetherDspModeRequiresDisable(m)) {
+        keys << kClientNrKeys;
+    }
     return keys;
 }
 
@@ -13025,6 +13127,12 @@ bool MobileEngine::dspOn(const QString& key) const
     if (key == QLatin1String("NRF")) return m_slice->nrfOn();
     if (key == QLatin1String("WNB")) return m_pan && m_pan->wnbActive();
     if (key == QLatin1String("BC")) return beatCancelSetting() && beatCancelMode();
+    if (m_audio) {
+        if (key == QLatin1String("NR2")) return m_audio->nr2Enabled();
+        if (key == QLatin1String("NR4")) return m_audio->nr4Enabled();
+        if (key == QLatin1String("RN2")) return m_audio->rn2Enabled();
+        if (key == QLatin1String("NNR")) return m_audio->nnrEnabled();
+    }
     return false;
 }
 
@@ -13032,13 +13140,15 @@ bool MobileEngine::dspHasLevel(const QString& key) const
 {
     static const QStringList kWithLevel{QStringLiteral("NR"),  QStringLiteral("NB"),   QStringLiteral("ANF"),
                                         QStringLiteral("APF"), QStringLiteral("NRL"),  QStringLiteral("ANFL"),
-                                        QStringLiteral("NRS"), QStringLiteral("NRF"),  QStringLiteral("WNB")};
+                                        QStringLiteral("NRS"), QStringLiteral("NRF"),  QStringLiteral("WNB"),
+                                        QStringLiteral("NR4"), QStringLiteral("RN2"),  QStringLiteral("NNR")};
     return kWithLevel.contains(key);
 }
 
 int MobileEngine::dspLevel(const QString& key) const
 {
     if (key == QLatin1String("WNB")) return m_pan ? m_pan->wnbLevel() : 0;
+    if (kClientNrKeys.contains(key)) return clientNrLevel(key);
     if (!m_slice) {
         return 0;
     }
@@ -13058,12 +13168,30 @@ int MobileEngine::dspLevelMaximum(const QString& key) const
     if (key == QLatin1String("NRS") && m_slice) {
         return m_slice->nrsLevelMaximum();
     }
+    // 381: NR4 to 40 dB, RN2's noise floor to 50 %, as the desktop.
+    if (key == QLatin1String("NR4")) return 40;
+    if (key == QLatin1String("RN2")) return 50;
     return 100;
 }
 
 void MobileEngine::setDspLevel(const QString& key, int level)
 {
     level = std::clamp(level, 0, dspLevelMaximum(key));
+    if (kClientNrKeys.contains(key)) {
+        if (key == QLatin1String("NR4")) {
+            AppSettings::instance().setValue(QStringLiteral("MobileNr4Level"), QString::number(level));
+            if (m_audio) m_audio->setNr4ReductionAmount(float(level));
+        } else if (key == QLatin1String("RN2")) {
+            AppSettings::instance().setValue(QStringLiteral("MobileRn2Level"), QString::number(level));
+            if (m_audio) m_audio->setRn2DryMix(level / 100.0f);
+        } else if (key == QLatin1String("NNR") && m_audio) {
+            m_audio->setNnrStrength(level);
+        }
+        AppSettings::instance().save();
+        qCInfo(lcMobile).noquote() << "client NR:" << key << "level" << level;
+        emit dspChanged();
+        return;
+    }
     if (key == QLatin1String("WNB")) {
         if (m_pan) {
             m_session.radioModel().setPanWnbLevel(level);
@@ -13099,6 +13227,7 @@ void MobileEngine::setDsp(const QString& key, bool on)
     else if (key == QLatin1String("RNN")) m_slice->setRnn(on);
     else if (key == QLatin1String("NRF")) m_slice->setNrf(on);
     else if (key == QLatin1String("WNB")) m_session.radioModel().setPanWnb(on);
+    else if (kClientNrKeys.contains(key)) setClientNr(key, on);
     else if (key == QLatin1String("BC")) {
         AppSettings::instance().setValue(QStringLiteral("MobileBeatCancel"), on ? QStringLiteral("1") : QStringLiteral("0"));
         AppSettings::instance().save();

@@ -1237,6 +1237,27 @@ whenever another audible slice is in one) it is off and its button shows
 dimmed, since it would remove the signal itself; back in a voice mode it
 returns as you left it.
 
+**NR2, NR4, RN2, NNR — this device's own noise reduction**, worked out in
+the phone, tablet or computer on the received audio, as in the desktop
+AetherSDR's AetherDSP (the radio's NR, NRL, NRS, RNN, NRF work in the radio
+itself). One at a time: choosing one turns the other off.
+
+- **NR2**: spectral noise reduction (WDSP's).
+- **NR4**: libspecbleach's; its slider is how many dB it takes off the noise,
+  0–40 (10 by default).
+- **RN2**: RNNoise, a neural network trained on speech; its slider is how much
+  of the original audio stays under the cleaned one, 0 % (all the noise
+  away, the default) to 50 %, for a receiver that still sounds alive.
+- **NNR**: WDSP's neural noise reduction; its slider is the strength, 0–100.
+
+Voice modes only: in CW and data modes they are not offered (FT8, RTTY and
+the CW decoder need the raw audio), and while another audible slice is in
+one they show dimmed and stay off; back in voice the one you chose returns.
+The choice is kept over restarts. NNR takes the most processor (about a
+whole core of a desktop computer when tested), RN2 a third of that, NR2 and
+NR4 little; nothing runs while all are off. The one on shows as a flag in
+the info panel (e.g. NR4), and Radio Setup › MIDI has a button for each.
+
 **AGC** — off / slow / med / fast, the AGC threshold (AGC-T) and the
 panadapter's RF gain (preamp or attenuator, in the radio's steps). When
 the app changes the mode (the mode chooser, a band button, an FTx band

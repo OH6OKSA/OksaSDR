@@ -1183,6 +1183,11 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // N: receive opened again with its next N opens failing (357).
         m_engine.testReceiveFailures(arg.toInt());
         *delayMs = 500;
+    } else if (command == QLatin1String("clientnr")) {
+        // KEY: NR2 / NR4 / RN2 / NNR on (the others off), off: none (381).
+        m_engine.testClientNr(arg.toUpper());
+        qInfo().noquote() << "shot-plan: clientnr" << arg;
+        *delayMs = 500;
     } else if (command == QLatin1String("txeq")) {
         // The transmit EQ as the app holds it (356: does a Mic profile load
         // reach the app's EQ?).
