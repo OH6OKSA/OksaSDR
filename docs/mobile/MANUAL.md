@@ -1635,6 +1635,14 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
   surface's front row. Off by default; the AGC panel's **Noise line** is
   the same switch.
 
+- **Slice centred** — *On* keeps the active slice in the middle of the
+  panadapter however you tune it (the knob, − / +, the mouse wheel, a typed
+  frequency, a band button, a spot, a logging program over CAT), as the
+  desktop's Center Lock (since the next build, asked by Joe N9VX). *Off*,
+  the display moves only when the slice nears its edge, and a typed
+  frequency centres the slice's passband. A MIDI button can switch it
+  (*Slice centred* in Setup › MIDI).
+
 - **Spectrum** — *Auto* keeps the noise floor a quarter of the way up and
   follows it calmly: it rises only once a change has lasted over a second
   (a lightning crash does not lift it), falls quickly, and re-locks after a

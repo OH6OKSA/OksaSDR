@@ -894,6 +894,7 @@ class MobileEngine : public QObject {
     // The mouse wheel's tuning the other way round (roadmap 360, Joe N9VX's
     // trackball: clockwise tuned down); zoom with Ctrl / Cmd as it was.
     Q_PROPERTY(bool wheelReversed READ wheelReversed WRITE setWheelReversed NOTIFY displayLevelsChanged)
+    Q_PROPERTY(bool centreLock READ centreLock WRITE setCentreLock NOTIFY displayLevelsChanged)
     // Where a phone's PTT sits (roadmap 191, Antonio Ferrulli IZ7LDG: a big
     // phone in the left hand does not reach PTT at the right): "right" as
     // it has always been, "left" with the bottom row mirrored, "wide" across
@@ -2344,6 +2345,18 @@ public:
     bool distanceMiles() const;
     bool wheelReversed() const { return displayInt("MobileWheelReversed", 0) != 0; }
     void setWheelReversed(bool on) { setDisplayInt("MobileWheelReversed", on ? 1 : 0); }
+    // Roadmap 359 (Joe N9VX): the active slice kept in the panadapter's
+    // middle however it is tuned, as the desktop's Center Lock; off, the
+    // display follows only near its edges (kPanFollowEdge).
+    bool centreLock() const { return displayInt("MobileCentreLock", 0) != 0; }
+    void setCentreLock(bool on)
+    {
+        setDisplayInt("MobileCentreLock", on ? 1 : 0);
+        if (on) {
+            applyCentreLock();
+        }
+    }
+    void applyCentreLock();
     void setDistanceMiles(bool on) { setDisplayInt("MobileDistanceMiles", on ? 1 : 0); }
     void setDisplayButtonsRight(bool on) { setDisplayInt("MobileDisplayButtonsRight", on ? 1 : 0); }
     QString pttPlace() const

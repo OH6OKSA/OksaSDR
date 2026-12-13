@@ -214,6 +214,29 @@ ColumnLayout {
             onClicked: Engine.noiseFloorLine = !Engine.noiseFloorLine
         }
     }
+    // Roadmap 359 (Joe N9VX): the slice kept in the display's middle while
+    // tuning, the desktop's Center Lock; off, the display follows only near
+    // its edges. Agreed on pictures 2026-12-13 (A: here, not Setup › App).
+    RowLayout {
+        Layout.fillWidth: true
+        Label {
+            Layout.fillWidth: true
+            text: qsTr("Slice centred")
+            color: Theme.textDim
+            font.pixelSize: Theme.px(15)
+            wrapMode: Text.WordWrap
+        }
+        AppButton {
+            objectName: "centreLock"
+            text: Engine.centreLock ? qsTr("On") : qsTr("Off")
+            checked: Engine.centreLock
+            focusPolicy: Qt.NoFocus
+            Accessible.name: qsTr("Slice centred, %1").arg(Engine.centreLock ? qsTr("on") : qsTr("off"))
+            leftPadding: 10
+            rightPadding: 10
+            onClicked: Engine.centreLock = !Engine.centreLock
+        }
+    }
     // The desktop's 3D Floor: how far under the noise the 3D zero sits (also
     // set by dragging the dBm scale on the display).
     Label {

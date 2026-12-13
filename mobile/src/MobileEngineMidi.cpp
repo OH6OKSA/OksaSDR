@@ -397,6 +397,8 @@ void MobileEngine::registerMidiFunctions()
     reg("rx.apfEnable", tr("APF"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("APF")); });
     reg("rx.wnbEnable", tr("WNB"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("WNB")); });
     reg("rx.bcEnable", tr("BC"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("BC")); });
+    // The View tab's Slice centred (359), under the desktop's id.
+    reg("rx.centerLock", tr("Slice centred"), receive, P::Toggle, 0, 1, [this](float) { setCentreLock(!centreLock()); });
 
     // ---- Transmit ----
     // A setting, not a transmission: allowed with transmitting from MIDI off.
