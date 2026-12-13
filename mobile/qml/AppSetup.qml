@@ -104,6 +104,33 @@ ColumnLayout {
             onClicked: Engine.displayButtonsRight = true
         }
     }
+    // Roadmap 360 (Joe N9VX: his trackball's ring tuned down when turned
+    // clockwise; AetherSDR's Reverse Mouse-Wheel Tuning Direction): the
+    // wheel's tuning on the display the other way round. Not on a phone's
+    // page (no mouse there).
+    RowLayout {
+        Layout.fillWidth: true
+        visible: !Theme.phoneLayout
+        Label { text: qsTr("Mouse wheel"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+        AppButton {
+            objectName: "wheelNormal"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Mouse wheel")).arg(text)
+            text: qsTr("Normal")
+            checked: !Engine.wheelReversed
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.wheelReversed = false
+        }
+        AppButton {
+            objectName: "wheelReversed"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Mouse wheel")).arg(text)
+            text: qsTr("Reversed")
+            checked: Engine.wheelReversed
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.wheelReversed = true
+        }
+    }
     // Roadmap 361 (Sloan Davis: POTA distances in miles): every distance
     // the app shows, in one unit; the region's until chosen. Not both at
     // once: a decode row drops the distance first when its line is full.

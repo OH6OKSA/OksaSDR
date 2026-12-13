@@ -568,6 +568,18 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             nativeMouse(window, p, g, Qt::NoButton, Qt::LeftButton, QEvent::MouseButtonRelease);
             QWindowSystemInterface::flushWindowSystemEvents();
         }
+    } else if (command == QLatin1String("wheel")) {
+        // wheel X,Y,DY: a mouse wheel turned at X,Y (fractions of the window),
+        // DY in eighths of a degree as Qt counts them (120 = one notch away
+        // from the user), through the window system as a real wheel.
+        const QStringList parts = arg.split(QLatin1Char(','));
+        if (window && parts.size() == 3) {
+            const QPointF p(parts.at(0).toDouble() * window->width(), parts.at(1).toDouble() * window->height());
+            const qreal dpr = window->devicePixelRatio();
+            QWindowSystemInterface::handleWheelEvent(window, p * dpr, window->mapToGlobal(p) * dpr, QPoint(),
+                                                     QPoint(0, parts.at(2).toInt()));
+            QWindowSystemInterface::flushWindowSystemEvents();
+        }
     } else if (command == QLatin1String("tapmhz") || command == QLatin1String("holdmhz")) {
         // On the spectrum at that frequency, a quarter down its height: a tap
         // at a known distance from a signal (CW autotune), wherever the view

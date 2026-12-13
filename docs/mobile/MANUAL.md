@@ -3612,7 +3612,11 @@ tab holds.
   a 13" iPad, a Mac window or an external display shows larger type
   throughout; an iPhone with Display Zoom set to *Larger Text* gets the
   whole app, scaled to its screen)), **Zoom
-  buttons** (*Left* or *Right*: the display's corner buttons), **Distances**
+  buttons** (*Left* or *Right*: the display's corner buttons), on a tablet,
+  an iPad, a Mac or Linux **Mouse wheel** (*Normal* or *Reversed*: which
+  way a mouse wheel or a trackball's ring tunes on the display, one step a
+  notch; zooming with Ctrl or Cmd held stays as it is; since the next
+  build, Joe N9VX's request), **Distances**
   (*km* or *mi*: every distance the app shows, the FT8 / FT4 decodes,
   FreeDV Reporter's stations, the Log tab's call card and who heard you on
   the Spots tab; until you choose, your device's region decides, miles in

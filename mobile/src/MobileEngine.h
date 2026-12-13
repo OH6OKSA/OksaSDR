@@ -885,6 +885,9 @@ class MobileEngine : public QObject {
     // FT8 / FT4 decodes, FreeDV Reporter, the Log tab's call card, Spots.
     // Until chosen in Setup › App, by the device's region (the US: miles).
     Q_PROPERTY(bool distanceMiles READ distanceMiles WRITE setDistanceMiles NOTIFY displayLevelsChanged)
+    // The mouse wheel's tuning the other way round (roadmap 360, Joe N9VX's
+    // trackball: clockwise tuned down); zoom with Ctrl / Cmd as it was.
+    Q_PROPERTY(bool wheelReversed READ wheelReversed WRITE setWheelReversed NOTIFY displayLevelsChanged)
     // Where a phone's PTT sits (roadmap 191, Antonio Ferrulli IZ7LDG: a big
     // phone in the left hand does not reach PTT at the right): "right" as
     // it has always been, "left" with the bottom row mirrored, "wide" across
@@ -2330,6 +2333,8 @@ public:
     void setWfAutoLevel(bool on) { setDisplayInt("MobileWfAuto", on ? 1 : 0); }
     bool displayButtonsRight() const { return displayInt("MobileDisplayButtonsRight", 0) != 0; }
     bool distanceMiles() const;
+    bool wheelReversed() const { return displayInt("MobileWheelReversed", 0) != 0; }
+    void setWheelReversed(bool on) { setDisplayInt("MobileWheelReversed", on ? 1 : 0); }
     void setDistanceMiles(bool on) { setDisplayInt("MobileDistanceMiles", on ? 1 : 0); }
     void setDisplayButtonsRight(bool on) { setDisplayInt("MobileDisplayButtonsRight", on ? 1 : 0); }
     QString pttPlace() const

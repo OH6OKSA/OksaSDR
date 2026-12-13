@@ -1865,7 +1865,8 @@ Rectangle {
             if (event.modifiers & (Qt.ControlModifier | Qt.MetaModifier)) {
                 Engine.zoom(dy > 0 ? 0.8 : 1.25)
             } else {
-                Engine.tuneBySteps(dy > 0 ? 1 : -1)
+                // Setup › App › Mouse wheel (roadmap 360).
+                Engine.tuneBySteps((dy > 0) !== Engine.wheelReversed ? 1 : -1)
             }
         }
     }
