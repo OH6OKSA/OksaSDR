@@ -1,4 +1,4 @@
-**OksaSDR for Android and Linux — beta 142.** One app runs the whole station: the radio, FT8 / FT4, CW, RTTY, PSK, RADE, a voice keyer, the log, the spots, the amplifier and the tuner, with no WSJT-X, logging program or cluster client beside it. The same app as on the iPhone, iPad and Mac (TestFlight build 250), from the same code, built on the [AetherSDR](https://github.com/aethersdr/AetherSDR) engine.
+**OksaSDR for Android and Linux — beta 143.** One app runs the whole station: the radio, FT8 / FT4, CW, RTTY, PSK, RADE, a voice keyer, the log, the spots, the amplifier and the tuner, with no WSJT-X, logging program or cluster client beside it. The same app as on the iPhone, iPad and Mac (TestFlight build 251), from the same code, built on the [AetherSDR](https://github.com/aethersdr/AetherSDR) engine.
 
 📺 **A video tour of the whole app** (26 minutes, English subtitles): [youtu.be/RqsEaMzjZ30](https://youtu.be/RqsEaMzjZ30)
 
@@ -6,13 +6,25 @@
 
 | For | File | To start |
 |---|---|---|
-| **Android** phone or tablet (Android 9 or newer, 64-bit ARM) | **[OksaSDR-android-beta142.apk](https://github.com/OH6OKSA/OksaSDR/releases/download/android-beta-142/OksaSDR-android-beta142.apk)** | Open the file on the device and allow the install. It goes over an earlier beta and keeps your settings. [Steps](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md#android) |
-| **Linux** desktop (x86_64; Ubuntu 22.04, Linux Mint 21 or newer) | **[OksaSDR-linux-beta142-x86_64.AppImage](https://github.com/OH6OKSA/OksaSDR/releases/download/android-beta-142/OksaSDR-linux-beta142-x86_64.AppImage)** | Allow it to run (right-click › *Properties* › *Permissions*, or `chmod +x`), then double-click it. [Steps](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md#linux) |
+| **Android** phone or tablet (Android 9 or newer, 64-bit ARM) | **[OksaSDR-android-beta143.apk](https://github.com/OH6OKSA/OksaSDR/releases/download/android-beta-143/OksaSDR-android-beta143.apk)** | Open the file on the device and allow the install. It goes over an earlier beta and keeps your settings. [Steps](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md#android) |
+| **Linux** desktop (x86_64; Ubuntu 22.04, Linux Mint 21 or newer) | **[OksaSDR-linux-beta143-x86_64.AppImage](https://github.com/OH6OKSA/OksaSDR/releases/download/android-beta-143/OksaSDR-linux-beta143-x86_64.AppImage)** | Allow it to run (right-click › *Properties* › *Permissions*, or `chmod +x`), then double-click it. [Steps](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md#linux) |
 | **iPhone, iPad, Mac** | TestFlight | [How to join the test group](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md) |
 
 The same two files are under *Assets* at the foot of this page. The app says so itself when a newer beta is out (Setup › App › New versions).
 
-## New in beta 142
+## New in beta 143
+- **FT8 / FT4: up to three spots called when heard** (roadmap 378; Sloan Davis N3UPS: "a great way to work DX's instead of just sitting there"): a tap on the spot of a station not heard lately now puts it in a queue of up to three (*Called when heard: D8JJ2 · VK9XY · 3B8M*); the first one heard is called and the others wait for that QSO's end. Tap a waiting spot again to take it out; a fourth pushes the oldest out; Halt TX, another band or a CQ of your own clear it.
+- **Slice centred** (roadmap 359; Joe N9VX, the desktop's Center Lock): Controls › View › **Slice centred** keeps the active slice in the middle of the panadapter however you tune it (the knob, the wheel, a typed frequency, a band button, a spot, CAT). A MIDI button can switch it.
+- **eSSB says when the radio doubles it** (roadmap 375; Ian Gilchrist VK1HF): while this device's Comp runs after the radio's PROC, or its Gate with the radio's DEXP, the eSSB tab's heading turns orange (*Double compression: the radio's PROC is on too*) with a button for either side; nothing changes by itself.
+- **The radio's profile auto-save on the Prof tab** (roadmap 380; Joe N9VX's Mic profiles): **Auto-save** *On / Off* at the end of the TX profile title is the radio's own setting. While it is on, every change goes straight into the TX and Mic profiles in use, so an EQ changed and then saved under a new name stayed in the profile it was made in: **Save as…** first, then change it.
+- **TUNE rests yellow-orange** (roadmap 377): the dark red of PTT made it look like PTT; pressed and tuning it is red as before.
+- **Own layouts** (Larry Averbeck W9FLA): the layout's name in the top row (*192.168.0.40 · Layout 1*, roadmap 371); a press and hold on a layout's button for **Rename… / Duplicate / Export… / Delete…** and **Import…** beside Edit and New (344); **Grid** in the editor, the blocks' edges snapping to it (347).
+- **An Exciter heading in the meter chooser** (roadmap 372; Larry): over the radio's own readings when an amplifier's or a tuner's group follows.
+- **The calls pad** (Ian Gilchrist VK1HF, pull request #27; Setup › App): the call being worked on a chip beside the frequency, the net in order on a tap, a swipe logs it (376 keeps Classic's frequency row its own height on a tablet).
+- **MIDI buttons for the DSP chooser's other kinds** (roadmap 358; Peter W2JV): NRL, NRS, RNN, NRF, ANFL, ANFT, APF, WNB and BC, and Slice centred.
+- **Linux: Send to the developer works without a mail app** (roadmap 379; Joe N9VX): the log is saved as *~/Documents/OksaSDR-log-….txt* and your desktop's mail opens with it attached; with no mail program the folder opens and the page says where the file is.
+
+## New in beta 142 (out 2026-12-13; also in beta 143)
 - **FT8 / FT4: a Clear for the decode list** (roadmap 369; Ranjith Unnikrishnan VU2OY: "a button to clear / erase the ongoing decodes like in JTDX"): **Clear** at the end of the row Decode · FT8 · FT4 empties the list; decoding goes on and the next slot fills it again. With *List only* it is under **More** while decoding runs, with the rest of that row.
 - **Distances in km or mi** (roadmap 361; Sloan Davis): Setup › App › **Distances** gives every distance the app shows (FT8 / FT4 decodes, FreeDV Reporter's stations, the Log tab's call card, who heard you on the Spots tab) in *km* or *mi*; until you choose, your device's region decides (miles in the US).
 - **The mouse wheel's tuning reversed if you wish** (roadmap 360; Joe N9VX, a trackball whose ring tuned down when turned clockwise): Setup › App › **Mouse wheel** *Normal* or *Reversed*, on Linux and on tablets; zooming with Ctrl held stays as it is.

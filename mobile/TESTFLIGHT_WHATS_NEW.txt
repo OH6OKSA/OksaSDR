@@ -9,18 +9,21 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- FTx: Clear (beside FT8 / FT4) empties the decode list, as JTDX's Erase; with List only it is under More.
-- Setup > App > Distances: km or mi for every distance shown; your region's unit until you choose.
-- Setup > App > Mouse wheel: Normal or Reversed tuning (iPad, Mac; Android tablets, Linux).
-- Decodes heard through another radio are cleared when you connect to a different one.
-- No crash opening Setup > Logging right after New log.
-- Own layouts: B/S works again; the meter chooser no longer rises over the top row.
+- FT8 / FT4: tap up to three spots; the first one heard is called, the others wait (tap one again to take it out).
+- Controls > View > Slice centred: the slice stays in the middle of the display however you tune.
+- eSSB: the heading warns when the radio's PROC or DEXP doubles Comp or Gate, with a button for either side.
+- Prof: Auto-save On / Off (the radio's own): while on, every change goes into the profiles in use, so Save as... first.
+- TUNE rests yellow-orange, no longer taken for PTT.
+- Own layouts (iPad, Mac): the layout's name in the top row; hold a layout for Rename, Duplicate, Export, Delete; Import; Grid in the editor.
+- Meter chooser: an Exciter heading over the radio's own readings when an amplifier or tuner is there.
+- Calls pad (Setup > App): the call being worked on a chip beside the frequency (Ian Gilchrist).
+- MIDI: NRL, NRS, RNN, NRF, ANFL, ANFT, APF, WNB, BC and Slice centred.
 
-RECENT (builds 94-249)
-- 249: SmartLink keeps a session that still receives; Disconnect asks first; Setup > App > Usage summary; the FTx slot bar turns red in your TX slot; meters name transmit readings Pe / Pa, Se / Sa; ATU results in the log. 248: PTT after Disconnect and Connect; refusals pop up.
+RECENT (builds 94-250)
+- 250: FTx Clear; km / mi; mouse wheel reversed; no crash in Setup > Logging after New log.
+- 249: SmartLink keeps a working session; Disconnect asks first; usage summary; the FTx slot bar turns red in your TX slot. 248: PTT after Disconnect and Connect.
 - 247: FT8 / FT4 moves to the band's FT4 or FT8 frequency; 246: SSTV no longer crashes after its decoder restarts.
-- 245: SSTV pictures (Controls > Digi > Mode > SSTV); contest mode for every mode (Setup > Logging > Contest); a KiwiSDR as a slice's receive antenna; sleep timer; a Profiles block for own layouts; - and + beside the View tab's sliders; meters name their transmit reading; PTT gives way in DIGU / DIGL.
-- 244: contest serial numbers ({NR}); Log tab > All contacts...; FT8 / FT4 spots follow Tune / Answer; Skip Tx1.
+- 245: SSTV pictures; contest mode (Setup > Logging > Contest); a KiwiSDR as a receive antenna; sleep timer.
 
 PLEASE TRY
 - Receive on a few bands with zoom, Band and the 3D view.
@@ -32,7 +35,7 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: FTx > Clear while decoding, and Setup > App > Distances (km / mi) and Mouse wheel.
+- New: tap two or three FT8 spots of stations you do not hear yet; Controls > View > Slice centred while tuning.
 - SSTV on 14.230 USB (Controls > Digi > Mode > SSTV), and Contest mode (Setup > Logging > Contest).
 
 REPORTING A PROBLEM
