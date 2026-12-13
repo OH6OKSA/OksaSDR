@@ -1,9 +1,10 @@
 # Joining the OksaSDR test group
 
-OksaSDR is tested through Apple's **TestFlight** (iPhone, iPad, Mac) by a small
+OksaSDR is tested through Apple's **TestFlight** (iPhone, iPad, Mac) by a
 group of amateur radio operators, and as an Android beta anyone can download
-(see [Android](#android)). This page explains what you need, what to send,
-and what happens after you join.
+(see [Android](#android)). Anyone can join the TestFlight group with its
+public link: **https://testflight.apple.com/join/NevPHEWt**. This page
+explains what you need, how to join and what happens after you join.
 
 ## What you need
 
@@ -24,8 +25,15 @@ and what happens after you join.
 
 ## How to join
 
-Send an email to **oh6oksa@gmail.com** with the subject
-**"OksaSDR tester"** and these details:
+**The quickest way: the public link.** On your iPhone, iPad or Mac, open
+**https://testflight.apple.com/join/NevPHEWt**, install the free
+**TestFlight** app from the App Store if asked, then tap **Accept** and
+**Install**. Nothing needs to be sent first. A short email afterwards
+(callsign, radio, what you would like to test) is still welcome: it helps
+to know which radios and connections are being tested.
+
+**Or by email:** send an email to **oh6oksa@gmail.com** with the subject
+**"OksaSDR tester"** and these details, and you get an invitation by email:
 
 1. **Your name and callsign.**
 2. **The email address for the TestFlight invitation.** You can accept it
@@ -55,13 +63,14 @@ What I would like to test:
 
 ## What happens next
 
-1. You receive an email invitation from TestFlight.
-2. Install the free **TestFlight** app from the App Store, then open the
-   invitation on your device and tap **Accept** and **Install**.
-3. New builds arrive in TestFlight; it shows what is new in each one
+1. With the public link you are in at once. By email, you receive an
+   invitation from TestFlight: install the free **TestFlight** app from the
+   App Store, then open the invitation on your device and tap **Accept** and
+   **Install**.
+2. New builds arrive in TestFlight; it shows what is new in each one
    (*What to Test*). Turn on automatic updates in TestFlight, or update by
    hand.
-4. Each build works for 90 days, so keep updating.
+3. Each build works for 90 days, so keep updating.
 
 The [user manual](MANUAL.md) (also the app's **Manual** button) describes
 every function.
@@ -144,8 +153,9 @@ devices (*Log → Share*), and say "Linux" and your distribution.
 
 ## Privacy
 
-The app collects no data ([privacy policy](../../mobile/PRIVACY.md)). Your
-email address is used only to send the TestFlight invitation. As with any
+The app collects no data ([privacy policy](../../mobile/PRIVACY.md)). Joining
+by the public link needs no email to the developer; an address sent by email
+is used only to send the TestFlight invitation. As with any
 TestFlight app, Apple shows the developer your name and email address, your
 device model and iOS version, and the crash reports and feedback you choose
 to send through TestFlight.
