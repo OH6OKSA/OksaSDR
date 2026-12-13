@@ -318,6 +318,11 @@ bool runningAsIosAppOnMac()
     return false;
 }
 
+bool paddleSideKeysAvailable()
+{
+    return sideKeysAvailable();
+}
+
 bool sideKeysAvailable()
 {
     return !runningAsIosAppOnMac();  // on a Mac Qt's key events serve (startSideKeys)

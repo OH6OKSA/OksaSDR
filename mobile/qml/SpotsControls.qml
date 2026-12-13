@@ -210,7 +210,7 @@ ColumnLayout {
             Layout.fillWidth: true
             // 20m FT8: 34 heard you · farthest VK3XX 15800 km · best +5 dB (OH1XX) · 2 min ago
             text: qsTr("%1 %2: %3 heard you").arg(modelData.band).arg(modelData.modes).arg(modelData.count)
-                  + (modelData.farKm > 0 ? qsTr(" · farthest %1 %2 km").arg(modelData.farCall).arg(modelData.farKm) : "")
+                  + (modelData.farKm > 0 ? qsTr(" · farthest %1 %2").arg(modelData.farCall).arg(Theme.distance(modelData.farKm)) : "")
                   + (modelData.bestSnr > -999 ? qsTr(" · best %1 dB (%2)").arg(modelData.bestSnr > 0 ? "+" + modelData.bestSnr : modelData.bestSnr).arg(modelData.bestCall) : "")
                   + (modelData.agoMin > 0 ? qsTr(" · %1 min ago").arg(modelData.agoMin) : qsTr(" · now"))
             color: Theme.text

@@ -9,17 +9,15 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- SmartLink: a session that still receives is kept when the device reports a network change; RADE goes on again after a reconnect the app made itself.
-- Disconnect asks "Disconnect from the radio?" first.
-- Setup > App > Usage summary (off by default): a count of how you use the app, kept on the device, sent by you by mail if you wish.
-- FTx: the slot bar turns red in a slot that is yours to transmit in and while the radio transmits, as in WSJT-X.
-- Meters: the red transmit names in a new style: Pe / Pt / Pa power (radio, tuner, amp), Se / Sa SWR, Te / Ta, Ve / Va.
-- ATU: its result goes into the log, and a failed tune pops up as a notice.
-- FT8 / FT4: a spot the FTx tab cannot answer says why.
-- No crash when closing after a SmartLink session.
-- 248: PTT sends this device's microphone after Disconnect and Connect; refusals pop up (the tuning lock's first); FT4 on 60 m and 2 m.
+- FTx: Clear (beside FT8 / FT4) empties the decode list, as JTDX's Erase; with List only it is under More.
+- Setup > App > Distances: km or mi for every distance shown; your region's unit until you choose.
+- Setup > App > Mouse wheel: Normal or Reversed tuning (iPad, Mac; Android tablets, Linux).
+- Decodes heard through another radio are cleared when you connect to a different one.
+- No crash opening Setup > Logging right after New log.
+- Own layouts: B/S works again; the meter chooser no longer rises over the top row.
 
-RECENT (builds 94-247)
+RECENT (builds 94-249)
+- 249: SmartLink keeps a session that still receives; Disconnect asks first; Setup > App > Usage summary; the FTx slot bar turns red in your TX slot; meters name transmit readings Pe / Pa, Se / Sa; ATU results in the log. 248: PTT after Disconnect and Connect; refusals pop up.
 - 247: FT8 / FT4 moves to the band's FT4 or FT8 frequency; 246: SSTV no longer crashes after its decoder restarts.
 - 245: SSTV pictures (Controls > Digi > Mode > SSTV); contest mode for every mode (Setup > Logging > Contest); a KiwiSDR as a slice's receive antenna; sleep timer; a Profiles block for own layouts; - and + beside the View tab's sliders; meters name their transmit reading; PTT gives way in DIGU / DIGL.
 - 244: contest serial numbers ({NR}); Log tab > All contacts...; FT8 / FT4 spots follow Tune / Answer; Skip Tx1.
@@ -34,8 +32,8 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: SSTV: listen on 14.230 USB (Controls > Digi > Mode > SSTV) and watch a picture come in; then send one from F1 at low power. [TX]
-- New: Contest mode: make a new log (Log tab > New log...), turn Contest mode On, log a few contacts and share the Cabrillo file.
+- New: FTx > Clear while decoding, and Setup > App > Distances (km / mi) and Mouse wheel.
+- SSTV on 14.230 USB (Controls > Digi > Mode > SSTV), and Contest mode (Setup > Logging > Contest).
 
 REPORTING A PROBLEM
 Right after it happens, open Log in the top row and tap Send to the developer: a mail to oh6oksa@gmail.com opens with the log attached. Add your radio model and what you were doing. Screenshots or a screen recording help a lot.

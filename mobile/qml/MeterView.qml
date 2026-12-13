@@ -12,6 +12,16 @@ Item {
     // "left2" / "right2", the second reading: the lower bar in the two-bar
     // style, the inner face in the two-analog style.
     property string side: "left"
+    // The bottom of the page's top row (its header: address, Setup ...
+    // Disconnect) in window coordinates; 0 outside a page. The meter
+    // chooser stays under it (roadmap 353).
+    function pageHeaderBottom() {
+        for (let p = meter.parent; p; p = p.parent) {
+            if (p.header !== undefined && p.header && p.header.visible && p.header.height > 0)
+                return p.header.mapToItem(null, 0, p.header.height).y
+        }
+        return 0
+    }
     readonly property string baseSide: side.startsWith("right") ? "right" : "left"
     readonly property bool lower: side === "left2" || side === "right2"
     // "analog", "bar", "two" (two bars) or "analog2" (two analog faces side
@@ -359,6 +369,14 @@ Item {
         parent: meter
         y: meter.height + 4
         margins: Theme.spacing
+        // Roadmap 353 (Larry Averbeck W9FLA: "I was in the meter window and
+        // hit Close. It did and then the Disconnect button under it
+        // activated"): a chooser too tall for the room under its meter was
+        // pushed up over the top row, its Close right on Disconnect. It may
+        // still rise over the meter and the rows under the top row (a meter
+        // low in an own layout keeps its room), never over the page's top
+        // row: below it, a taller one scrolls.
+        onAboutToShow: topMargin = Math.max(Theme.spacing, meter.pageHeaderBottom())
         // Above the window's unsafe bottom (Android's navigation bar or a
         // OnePlus taskbar; the home indicator), as the pages keep: a tall
         // panel scrolls instead of going under it.

@@ -100,6 +100,19 @@ ColumnLayout {
                 onClicked: Engine.digiProtocol = modelData
             }
         }
+        // Roadmap 369 (Ranjith Unnikrishnan VU2OY: "a button to clear / erase
+        // the ongoing decodes like in JTDX"): in the row that is already
+        // there; with List only it is behind More while decoding runs, as
+        // the rest of this row.
+        AppButton {
+            objectName: "digiClear"
+            text: qsTr("Clear")
+            Accessible.name: qsTr("Clear the decode list")
+            enabled: Engine.digiDecodes.length > 0
+            Layout.preferredWidth: Math.max(64, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.clearDigiDecodes()
+        }
     }
 
     // A decoding slice on another band than its panadapter (roadmap 92):
@@ -850,7 +863,7 @@ ColumnLayout {
         const brg = (Math.atan2(Math.sin(dl) * Math.cos(f2),
                                 Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl)) / r + 360) % 360
         const km = 6371 * Math.acos(Math.min(1, Math.sin(f1) * Math.sin(f2) + Math.cos(f1) * Math.cos(f2) * Math.cos(dl)))
-        return Math.round(brg) + "°|" + Math.round(km) + " km"
+        return Math.round(brg) + "°|" + Theme.distance(km)
     }
 
     // Decodes from every DIGU slice, newest first: slice, UTC, SNR, DT,

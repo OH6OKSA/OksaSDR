@@ -277,6 +277,30 @@ public class OksaActivity extends QtActivity {
         }
     }
 
+    // The CW keyboard paddles' side keys (roadmap 354, Hal Reid's Galaxy S25
+    // FE with a Vail paddle adapter): Qt 6.12's Android plugin hands key
+    // events on with no scan code, so left and right Ctrl (and Alt) reached
+    // the app as one key and the right one keyed dits. Their Android key
+    // codes go to the engine as well (0 left Ctrl, 1 right Ctrl, 2 left Alt,
+    // 3 right Alt: SideKeys.h's order); the event still goes on to Qt. On
+    // from C++ once its native sideKey is registered (SideKeys.cpp).
+    private static volatile boolean sideKeysOn = false;
+    private static native void sideKey(int key, boolean pressed);
+
+    public static void setSideKeysOn(boolean on) {
+        sideKeysOn = on;
+    }
+
+    private static int sideKeyOf(int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_CTRL_LEFT: return 0;
+            case KeyEvent.KEYCODE_CTRL_RIGHT: return 1;
+            case KeyEvent.KEYCODE_ALT_LEFT: return 2;
+            case KeyEvent.KEYCODE_ALT_RIGHT: return 3;
+            default: return -1;
+        }
+    }
+
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (ulanziOn) {
@@ -292,6 +316,14 @@ public class OksaActivity extends QtActivity {
                     }
                 }
                 return true;
+            }
+        }
+        if (sideKeysOn) {
+            int side = sideKeyOf(event.getKeyCode());
+            int action = event.getAction();
+            if (side >= 0 && event.getRepeatCount() == 0
+                    && (action == KeyEvent.ACTION_DOWN || action == KeyEvent.ACTION_UP)) {
+                sideKey(side, action == KeyEvent.ACTION_DOWN);
             }
         }
         logKey(event);

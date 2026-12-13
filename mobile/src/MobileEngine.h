@@ -798,6 +798,9 @@ class MobileEngine : public QObject {
     // iOS: left and right Control / Option come from GameController, as Qt
     // cannot tell them apart there; the engine keys them itself.
     Q_PROPERTY(bool nativeKeyboardSides READ nativeKeyboardSides CONSTANT)
+    // The CW keyboard paddles' left and right Control / Alt come from the
+    // platform, not Qt's key events (iOS and Android, roadmap 354).
+    Q_PROPERTY(bool nativePaddleSides READ nativePaddleSides CONSTANT)
     // The tablet page has the keyboard (no dialog, no text entry): only then
     // does Space from GameController key PTT (iOS). Set by OperatePage.
     Q_PROPERTY(bool keyboardOnPage READ keyboardOnPage WRITE setKeyboardOnPage NOTIFY keyboardOnPageChanged)
@@ -878,6 +881,13 @@ class MobileEngine : public QObject {
     // The display's corner buttons mirrored for a right hand (Larry
     // Averbeck): zoom, Band and B/S at the right, + Slice / + Pan at the left.
     Q_PROPERTY(bool displayButtonsRight READ displayButtonsRight WRITE setDisplayButtonsRight NOTIFY displayLevelsChanged)
+    // Distances in miles instead of kilometres (roadmap 361, Sloan Davis):
+    // FT8 / FT4 decodes, FreeDV Reporter, the Log tab's call card, Spots.
+    // Until chosen in Setup › App, by the device's region (the US: miles).
+    Q_PROPERTY(bool distanceMiles READ distanceMiles WRITE setDistanceMiles NOTIFY displayLevelsChanged)
+    // The mouse wheel's tuning the other way round (roadmap 360, Joe N9VX's
+    // trackball: clockwise tuned down); zoom with Ctrl / Cmd as it was.
+    Q_PROPERTY(bool wheelReversed READ wheelReversed WRITE setWheelReversed NOTIFY displayLevelsChanged)
     // Where a phone's PTT sits (roadmap 191, Antonio Ferrulli IZ7LDG: a big
     // phone in the left hand does not reach PTT at the right): "right" as
     // it has always been, "left" with the bottom row mirrored, "wide" across
@@ -1294,6 +1304,9 @@ public:
     // The render tool's netdrop (roadmap 366): the session taken down as a
     // network change did before 366 (not the operator's Disconnect), so the
     // app connects again by itself, RADE's resume with it.
+    // The render tool's rxfail N (roadmap 357): receive opened again with
+    // its next N opens failing, as a broken Bluetooth route did.
+    void testReceiveFailures(int n);
     void testNetworkDrop()
     {
         m_disconnectWhy = QStringLiteral("the app: a test network drop, connecting again");
@@ -1558,6 +1571,7 @@ public:
     int cwIambicMode() const;
     void setCwIambicMode(int mode);
     bool nativeKeyboardSides() const;
+    bool nativePaddleSides() const;
     bool keyboardOnPage() const { return m_keyboardOnPage; }
     void setKeyboardOnPage(bool on);
     bool cwSwapPaddles() const;
@@ -1814,6 +1828,9 @@ public:
     Q_INVOKABLE void removeDigiCqTarget(const QString& target);
     QVariantMap digi() const;
     QVariantList digiDecodes() const { return m_digiDecodes; }
+    // The FTx tab's Clear (roadmap 369, Ranjith VU2OY; JTDX's Erase): every
+    // decode goes from the list; decoding goes on.
+    Q_INVOKABLE void clearDigiDecodes();
     QString digiFilter() const { return m_digiFilter; }
     void setDigiFilter(const QString& filter);
     bool digiListScroll() const;
@@ -2315,6 +2332,10 @@ public:
     bool wfAutoLevel() const { return displayInt("MobileWfAuto", 1) != 0; }
     void setWfAutoLevel(bool on) { setDisplayInt("MobileWfAuto", on ? 1 : 0); }
     bool displayButtonsRight() const { return displayInt("MobileDisplayButtonsRight", 0) != 0; }
+    bool distanceMiles() const;
+    bool wheelReversed() const { return displayInt("MobileWheelReversed", 0) != 0; }
+    void setWheelReversed(bool on) { setDisplayInt("MobileWheelReversed", on ? 1 : 0); }
+    void setDistanceMiles(bool on) { setDisplayInt("MobileDistanceMiles", on ? 1 : 0); }
     void setDisplayButtonsRight(bool on) { setDisplayInt("MobileDisplayButtonsRight", on ? 1 : 0); }
     QString pttPlace() const
     {
@@ -3141,9 +3162,12 @@ private:
     bool m_headsetRouteSeen{false};
     bool m_phoneCall{false};
     // Receive that could not be opened (AudioEngine::rxOpenFailed): tried
-    // again every 5 s and when the app comes to the front (roadmap 181 b: an
-    // iPad's receive stayed shut after an interruption in the background).
+    // again after 5 s, then at twice the wait up to a minute, and when the
+    // app comes to the front (roadmap 181 b: an iPad's receive stayed shut
+    // after an interruption in the background; 357: no faster than that).
     QTimer m_rxRetryTimer;
+    // The slow retry's present wait in ms; 0 while receive is not failing.
+    int m_rxRetryMs{0};
     // Android: Qt's default output, to reopen receive when a USB-C or wired
     // headset comes or goes.
     QByteArray m_defaultOutputId;
@@ -3688,6 +3712,9 @@ private:
     // 2 a call not in the log, 1 not on this band, 0 worked on it (CQs only).
     int digiNewCall(const QString& call, bool cq, const QString& band);
     QVariantList m_digiDecodes;
+    // The radio the decodes were heard through (the connect way's key: its
+    // serial, or the address typed): another radio clears them (374).
+    QString m_digiDecodesRadio;
     QString m_digiFilter{QStringLiteral("all")};
     QString m_digiState{QStringLiteral("idle")};
     QString m_digiDx;

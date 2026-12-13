@@ -2,6 +2,13 @@
 
 #include <QTimer>
 
+#ifdef Q_OS_ANDROID
+#include <QCoreApplication>
+#include <QJniEnvironment>
+#include <QJniObject>
+#include <QtDebug>
+#endif
+
 #if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
 #include <QDir>
 #include <QFile>
@@ -22,14 +29,68 @@ Q_LOGGING_CATEGORY(lcUlanziEvdev, "oksa.mobile.ulanzi")
 
 namespace AetherSDR::mobile {
 
-// Qt's scan codes tell left and right apart here (Android, desktop).
+#ifdef Q_OS_ANDROID
+namespace {
+std::function<void(SideKey, bool)> s_sideCallback;
+
+// OksaActivity's native sideKey(int, boolean), on Android's UI thread: 0
+// left Control, 1 right Control, 2 left Alt, 3 right Alt (SideKey's order).
+void JNICALL sideKeyFromJava(JNIEnv*, jclass, jint key, jboolean pressed)
+{
+    if (key < 0 || key > static_cast<int>(SideKey::RightOption)) {
+        return;
+    }
+    QCoreApplication* app = QCoreApplication::instance();
+    if (!app) {
+        return;
+    }
+    const bool down = pressed;
+    const int k = key;
+    QMetaObject::invokeMethod(app, [k, down] {
+        if (s_sideCallback) {
+            s_sideCallback(static_cast<SideKey>(k), down);
+        }
+    }, Qt::QueuedConnection);
+}
+} // namespace
+#endif
+
+// Qt's scan codes tell left and right apart on the desktop; Android's
+// plugin gives none (roadmap 354), so OksaActivity reports the side keys.
 bool sideKeysAvailable()
 {
     return false;
 }
 
-void startSideKeys(std::function<void(SideKey key, bool pressed)>)
+bool paddleSideKeysAvailable()
 {
+#ifdef Q_OS_ANDROID
+    return true;
+#else
+    return false;
+#endif
+}
+
+void startSideKeys(std::function<void(SideKey key, bool pressed)> callback)
+{
+#ifdef Q_OS_ANDROID
+    if (s_sideCallback) {
+        return;  // once
+    }
+    s_sideCallback = std::move(callback);
+    // Java is told to call sideKey only once the native is registered (an
+    // unregistered one would throw in dispatchKeyEvent and close the app).
+    QJniEnvironment env;
+    const JNINativeMethod methods[] = {
+        {"sideKey", "(IZ)V", reinterpret_cast<void*>(sideKeyFromJava)}};
+    if (env.registerNativeMethods("fi/oh6oksa/oksasdr/OksaActivity", methods, 1)) {
+        QJniObject::callStaticMethod<void>("fi/oh6oksa/oksasdr/OksaActivity", "setSideKeysOn", "(Z)V", jboolean(true));
+    } else {
+        qWarning() << "CW keyboard paddles: the side-key bridge to Android did not register; left and right Ctrl / Alt come as one key";
+    }
+#else
+    Q_UNUSED(callback);
+#endif
 }
 
 void setSideKeysSuspended(bool)

@@ -12,6 +12,13 @@ QtObject {
     // stays pixel for pixel the same (classic-check). Light is the operator's
     // choice for daylight and tired eyes (Larry Averbeck W9FLA).
     readonly property bool light: Engine.lightTheme
+    // A distance in the unit of Setup › App › Distances (roadmap 361):
+    // "1234 km" or "767 mi"; "" for none. Bindings that call it follow the
+    // setting (Engine.distanceMiles is read here).
+    function distance(km) {
+        if (km === undefined || km === null || isNaN(km) || km < 0) return ""
+        return Engine.distanceMiles ? Math.round(km * 0.621371) + " mi" : Math.round(km) + " km"
+    }
     // The display (spectrum, waterfall, 3D and what is drawn on them) stays
     // dark in both, as a radio's screen: the waterfall's palette is made on
     // black, and its overlays keep one set of colours. Items on the display

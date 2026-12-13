@@ -1369,7 +1369,7 @@ Page {
     }
     Connections {
         target: Engine
-        function onTuneRowsShownChanged() { page.applyTuneRows(true) }
+        function onTuneRowsChanged() { page.applyTuneRows(true) }
     }
     Connections {
         target: page.ws

@@ -498,6 +498,9 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                     // is 12 px above the bottom.
                     const qreal y = px < 0 ? room + px : px;
                     flick->setProperty("contentY", std::clamp(y, 0.0, std::max(0.0, room)));
+                    qInfo().noquote() << "shot-plan: scroll" << scroll->objectName() << "to"
+                                      << flick->property("contentY").toReal() << "of content"
+                                      << flick->property("contentHeight").toReal() << "in" << item->height();
                 }
             }
         }
@@ -563,6 +566,18 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             const QPointF g = window->mapToGlobal(p);
             nativeMouse(window, p, g, Qt::LeftButton, Qt::LeftButton, QEvent::MouseButtonPress);
             nativeMouse(window, p, g, Qt::NoButton, Qt::LeftButton, QEvent::MouseButtonRelease);
+            QWindowSystemInterface::flushWindowSystemEvents();
+        }
+    } else if (command == QLatin1String("wheel")) {
+        // wheel X,Y,DY: a mouse wheel turned at X,Y (fractions of the window),
+        // DY in eighths of a degree as Qt counts them (120 = one notch away
+        // from the user), through the window system as a real wheel.
+        const QStringList parts = arg.split(QLatin1Char(','));
+        if (window && parts.size() == 3) {
+            const QPointF p(parts.at(0).toDouble() * window->width(), parts.at(1).toDouble() * window->height());
+            const qreal dpr = window->devicePixelRatio();
+            QWindowSystemInterface::handleWheelEvent(window, p * dpr, window->mapToGlobal(p) * dpr, QPoint(),
+                                                     QPoint(0, parts.at(2).toInt()));
             QWindowSystemInterface::flushWindowSystemEvents();
         }
     } else if (command == QLatin1String("tapmhz") || command == QLatin1String("holdmhz")) {
@@ -1163,6 +1178,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         *delayMs = 500;
     } else if (command == QLatin1String("netchange")) {
         m_engine.testNetworkChange();
+        *delayMs = 500;
+    } else if (command == QLatin1String("rxfail")) {
+        // N: receive opened again with its next N opens failing (357).
+        m_engine.testReceiveFailures(arg.toInt());
         *delayMs = 500;
     } else if (command == QLatin1String("netdrop")) {
         m_engine.testNetworkDrop();
@@ -1871,11 +1890,12 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // The FTx state into the log: state, the station, the one waited
         // for, the status line, the next message, the period.
         const QVariantMap q = m_engine.digi();
-        qInfo().noquote() << QStringLiteral("shot-plan: digi state=%1 dx=%2 waitFor=%3 status=\"%4\" txMsg=\"%5\" parity=%6 transmitting=%7")
+        qInfo().noquote() << QStringLiteral("shot-plan: digi state=%1 dx=%2 waitFor=%3 status=\"%4\" txMsg=\"%5\" parity=%6 transmitting=%7 decodes=%8")
                                  .arg(q.value(QStringLiteral("state")).toString(), q.value(QStringLiteral("dx")).toString(),
                                       q.value(QStringLiteral("waitFor")).toString(), q.value(QStringLiteral("status")).toString(),
                                       q.value(QStringLiteral("txMsg")).toString(), q.value(QStringLiteral("parity")).toString())
-                                 .arg(q.value(QStringLiteral("transmitting")).toBool() ? 1 : 0);
+                                 .arg(q.value(QStringLiteral("transmitting")).toBool() ? 1 : 0)
+                                 .arg(m_engine.digiDecodes().size());
         *delayMs = 100;
     } else if (command == QLatin1String("addbuttons")) {
         // addbuttons on|off: the waterfall's + Slice / + Pan shown whatever
