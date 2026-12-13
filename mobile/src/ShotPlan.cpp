@@ -498,6 +498,9 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                     // is 12 px above the bottom.
                     const qreal y = px < 0 ? room + px : px;
                     flick->setProperty("contentY", std::clamp(y, 0.0, std::max(0.0, room)));
+                    qInfo().noquote() << "shot-plan: scroll" << scroll->objectName() << "to"
+                                      << flick->property("contentY").toReal() << "of content"
+                                      << flick->property("contentHeight").toReal() << "in" << item->height();
                 }
             }
         }
