@@ -2589,7 +2589,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   **Clear** at the end of the Decode row empties the decode list, as
   JTDX's Erase; decoding goes on and the next slot's decodes fill it again
   (with *List only* it is under **More** while decoding runs, with the rest
-  of that row). Since the next build (Ranjith Unnikrishnan VU2OY's request).
+  of that row). Since build 250 / Android and Linux beta 142 (Ranjith Unnikrishnan VU2OY's request).
 
   **Scroll**: *Whole tab* scrolls the tab in one piece, as before. *List
   only* means the list: while decoding runs, only the slot bar, the row
@@ -3615,12 +3615,12 @@ tab holds.
   buttons** (*Left* or *Right*: the display's corner buttons), on a tablet,
   an iPad, a Mac or Linux **Mouse wheel** (*Normal* or *Reversed*: which
   way a mouse wheel or a trackball's ring tunes on the display, one step a
-  notch; zooming with Ctrl or Cmd held stays as it is; since the next
-  build, Joe N9VX's request), **Distances**
+  notch; zooming with Ctrl or Cmd held stays as it is; since build 250 /
+  Android and Linux beta 142, Joe N9VX's request), **Distances**
   (*km* or *mi*: every distance the app shows, the FT8 / FT4 decodes,
   FreeDV Reporter's stations, the Log tab's call card and who heard you on
   the Spots tab; until you choose, your device's region decides, miles in
-  the US; since the next build, Sloan Davis's request), on a phone
+  the US; since build 250 / Android and Linux beta 142, Sloan Davis's request), on a phone
   **PTT** (*Left*, *Wide* or *Right*: see
   [Transmitting](#7-transmitting-ptt-key-and-tune)), **At start** (*Radio
   list* or *Last radio*: see [Connecting](#1-connecting)), **Band plan**
