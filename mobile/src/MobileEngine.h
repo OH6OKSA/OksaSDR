@@ -1821,6 +1821,9 @@ public:
     Q_INVOKABLE void removeDigiCqTarget(const QString& target);
     QVariantMap digi() const;
     QVariantList digiDecodes() const { return m_digiDecodes; }
+    // The FTx tab's Clear (roadmap 369, Ranjith VU2OY; JTDX's Erase): every
+    // decode goes from the list; decoding goes on.
+    Q_INVOKABLE void clearDigiDecodes();
     QString digiFilter() const { return m_digiFilter; }
     void setDigiFilter(const QString& filter);
     bool digiListScroll() const;

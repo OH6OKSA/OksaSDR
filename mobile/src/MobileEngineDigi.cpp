@@ -132,6 +132,17 @@ struct MobileEngine::DigiDecoder {
     }
 };
 
+// The FTx tab's Clear (roadmap 369): the list empties, decoding goes on.
+void MobileEngine::clearDigiDecodes()
+{
+    if (m_digiDecodes.isEmpty()) {
+        return;
+    }
+    qCInfo(lcMobile).noquote() << QStringLiteral("digi: the decode list cleared by hand (%1 decodes)").arg(m_digiDecodes.size());
+    m_digiDecodes.clear();
+    emit digiDecodesChanged();
+}
+
 // The FT8 / FT4 choices kept in the settings: at start, and again when an
 // app setup is applied (roadmap 17).
 void MobileEngine::loadDigiSettings()

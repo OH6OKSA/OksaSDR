@@ -2586,13 +2586,17 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   active slice the TX slice, tunes it to the mode's dial frequency in DIGU,
   starts decoding and zooms the display to the 4 kHz audio band (again with
   *Zoom*). The bar shows where in the 15 s (FT4: 7.5 s) slot you are.
+  **Clear** at the end of the Decode row empties the decode list, as
+  JTDX's Erase; decoding goes on and the next slot's decodes fill it again
+  (with *List only* it is under **More** while decoding runs, with the rest
+  of that row). Since the next build (Ranjith Unnikrishnan VU2OY's request).
 
   **Scroll**: *Whole tab* scrolls the tab in one piece, as before. *List
   only* means the list: while decoding runs, only the slot bar, the row
   CQ, Keep CQ, Answer CQ, Halt TX and **More**, and the QSO's state stay
   at the top, and the decode list takes all the rest with its own scroll
   bar (on a phone with the drawer at full screen about twelve rows). The
-  rest opens in place with **More**: Decode and FT8 / FT4, the bands,
+  rest opens in place with **More**: Decode, FT8 / FT4 and Clear, the bands,
   Show, DXpedition, CQ slot, the time line, TX Hz and TX level, the
   colours, and the button to Setup › FTx, which names the settings it
   opens: *Auto stops 10 min · 5 calls · PSK Reporter off…* (the presence
