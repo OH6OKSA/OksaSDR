@@ -103,12 +103,17 @@ Popup {
         RowLayout {
             id: clientNrRow
             readonly property var keys: Engine.dspKeys.filter(k => chooser.clientNrKeys.indexOf(k) >= 0)
+            readonly property real buttonWidth: (chooser.cellWidth * 4 + 12 - (keys.length - 1) * 4) / Math.max(1, keys.length)
+            // The row's words as large as the narrower buttons hold "DFNR"
+            // whole (a 13" iPad's button font elided it to "DF…").
+            readonly property int fontPx: Math.min(Theme.buttonFont, Math.floor((buttonWidth - 8) / 2.7))
             visible: keys.length > 0
             spacing: 4
             Repeater {
                 model: clientNrRow.keys
                 delegate: DspButton {
-                    Layout.preferredWidth: (chooser.cellWidth * 4 + 12 - (clientNrRow.keys.length - 1) * 4) / Math.max(1, clientNrRow.keys.length)
+                    Layout.preferredWidth: clientNrRow.buttonWidth
+                    font.pixelSize: clientNrRow.fontPx
                 }
             }
         }

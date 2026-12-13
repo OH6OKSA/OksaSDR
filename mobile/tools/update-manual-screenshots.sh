@@ -191,7 +191,9 @@ if want "${ipad_shots[@]}"; then
     {
         echo "wait $FILL"
         if want overview infopanel slicerow spectrum; then echo "shot overview"; fi
-        popup_shot filter filterChooser
+        # In USB: a voice mode shows every DSP, this device's own noise
+        # reduction too (roadmap 381); back to the station's DIGU after.
+        if want filter; then printf 'mode USB\nwait 2500\npopup filterChooser\nshot filter\nclose\nmode DIGU\nwait 2500\n'; fi
         popup_shot agc agcChooser
         popup_shot antenna rxAntennaChooser
         popup_shot mode modeChooser
@@ -678,7 +680,7 @@ fi
 jpg infopanel 500x95+485+45
 jpg slicerow 985x140+0+205
 jpg spectrum 985x600+0+340 800x
-jpg filter 620x420+470+40
+jpg filter 620x497+470+40
 jpg agc 560x545+470+40
 jpg antenna 620x270+470+40
 jpg mode 520x230+320+40
