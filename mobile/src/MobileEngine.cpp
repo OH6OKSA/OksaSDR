@@ -1726,6 +1726,7 @@ MobileEngine::MobileEngine(QObject* parent)
     // The radio's name and model for its saved entry, as they arrive.
     connect(&rm, &RadioModel::infoChanged, this, &MobileEngine::noteSavedRadioName);
     connect(this, &MobileEngine::connectionStateChanged, this, refreshBands);
+    connect(this, &MobileEngine::connectionStateChanged, this, &MobileEngine::radioTitleChanged);  // 383
     connect(&rm, &RadioModel::sliceRemoved, this, [this](int id) {
         applyBeatCancel();
         m_sliceFt4.remove(id);  // a slice made later with this id starts afresh
@@ -2224,6 +2225,7 @@ void MobileEngine::connectToAddress(const QString& host)
     }
     setLastError({});
     m_radioName = entered;
+    m_radioAddress = entered;
     setConnectionState(QStringLiteral("connecting"));
     m_hostLookupId = QHostInfo::lookupHost(entered, this, [this, entered](const QHostInfo& info) {
         if (info.lookupId() != m_hostLookupId) {
@@ -2265,16 +2267,17 @@ void MobileEngine::connectToHostAddress(const QString& entered, const QHostAddre
     m_savedRadioAddress = entered;
     qCInfo(lcMobile).noquote() << "connect: by address," << entered;
     noteConnectWay(QStringLiteral("address"), entered, {}, entered);
-    connectWithInfo(info, entered);
+    connectWithInfo(info, entered, entered);
 }
 
-void MobileEngine::connectWithInfo(const RadioInfo& info, const QString& displayName)
+void MobileEngine::connectWithInfo(const RadioInfo& info, const QString& displayName, const QString& address)
 {
     endStartConnect({});  // a card tapped while the start waited for another radio
     applyAudioCompression(info.address, false);
     m_wanActive = false;
     m_wanReconnectTimer.stop();
     m_radioName = displayName;
+    m_radioAddress = address.isEmpty() ? info.address.toString() : address;
     setLastError({});
     setConnectionState(QStringLiteral("connecting"));
     m_session.radioModel().connectToRadio(info);
@@ -3054,6 +3057,7 @@ void MobileEngine::connectSmartLinkRadioNow(int index, const QList<quint32>& dis
     m_wanValidateRetried = false;
     m_wan.setValidateDelay(0);
     m_radioName = radio.nickname.isEmpty() ? radio.model : radio.nickname;
+    m_radioAddress = radio.publicIp;
     setLastError({});
     qCInfo(lcMobile).noquote() << "connect: over SmartLink," << radio.model;
     setConnectionState(QStringLiteral("connecting"));
@@ -3205,9 +3209,39 @@ void MobileEngine::noteSavedRadioName()
                 radios.replace(i, o);
                 storeSavedRadios(radios);
             }
+            // Roadmap 383 (the user, 2026-12-14: every radio has a name of
+            // its own in its setup): the top row shows the name given here,
+            // else the radio's own, no longer the address it was reached at.
+            const QString given = o.value(QStringLiteral("name")).toString().trimmed();
+            const QString title = !given.isEmpty() ? given : !nickname.isEmpty() ? nickname : model;
+            if (title != m_radioName) {
+                m_radioName = title;
+                emit radioTitleChanged();
+            }
             return;
         }
     }
+}
+
+QString MobileEngine::radioTitle() const
+{
+    return topRowAddress() && !m_radioAddress.isEmpty() ? m_radioAddress : m_radioName;
+}
+
+bool MobileEngine::topRowAddress() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileTopRowAddress"), QStringLiteral("False")).toString()
+        == QLatin1String("True");
+}
+
+void MobileEngine::setTopRowAddress(bool on)
+{
+    if (on == topRowAddress()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileTopRowAddress"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    emit radioTitleChanged();
 }
 
 bool MobileEngine::editSavedRadio(int index, const QString& address, const QString& name)

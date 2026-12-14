@@ -120,11 +120,19 @@ Page {
             anchors.leftMargin: Theme.spacing
             anchors.rightMargin: Theme.spacing
             Label {
-                text: Engine.radioName
+                // Roadmap 383: the radio's name (given on the Connect page,
+                // else its own); a tap shows the address, and back.
+                objectName: "radioTitle"
+                text: Engine.radioTitle
                 color: Theme.textDim
                 font.pixelSize: 15
                 elide: Text.ElideRight
                 Layout.fillWidth: true
+                Accessible.role: Accessible.Button
+                Accessible.name: Engine.topRowAddress ? qsTr("%1: show the radio's name").arg(Engine.radioTitle)
+                                                      : qsTr("%1: show the address").arg(Engine.radioTitle)
+                Accessible.onPressAction: Engine.topRowAddress = !Engine.topRowAddress
+                TapHandler { onTapped: Engine.topRowAddress = !Engine.topRowAddress }
             }
             // Network quality (dot and ms); tap for the details.
             NetworkBadge {

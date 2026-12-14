@@ -156,7 +156,7 @@ if want connect; then
     mkdir -p "$CH/.config/OksaSDR" "$CH/.local/share"
     if [ "$DRY" = 0 ] && [ -f "$HOME/.config/OksaSDR/AetherSDR.db" ]; then
         cp "$HOME/.config/OksaSDR/AetherSDR.db" "$CH/.config/OksaSDR/"
-        python3 - "$CH/.config/OksaSDR/AetherSDR.db" <<'CONNECT_SETTINGS'
+        python3 - "$CH/.config/OksaSDR/AetherSDR.db" "$RADIO" <<'CONNECT_SETTINGS'
 import json
 import sqlite3
 import sys
@@ -166,7 +166,13 @@ row = db.execute("select value from app_settings where key='MobileSavedRadios'")
 if row:
     radios = json.loads(row[0] or '[]')
     for radio in radios:
-        radio.pop('name', None)
+        # Roadmap 383: the top row shows a saved radio's name; the radio the
+        # pictures are taken on gets a neutral one, so no picture shows the
+        # radio's own nickname. Other names stay out.
+        if radio.get('address') == sys.argv[2]:
+            radio['name'] = 'Home'
+        else:
+            radio.pop('name', None)
         learned = radio.pop('radio', '')
         if ' \u2014 ' in learned:          # "nickname \u2014 model": the model
             radio['radio'] = learned.split(' \u2014 ')[-1]

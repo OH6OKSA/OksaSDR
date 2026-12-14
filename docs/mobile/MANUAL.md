@@ -668,7 +668,9 @@ downloads; since build 230 / Android beta 129).
   name, or a Tailscale MagicDNS name (with the Tailscale app on, e.g. a
   friend's radio shared on your tailnet). A name is looked up at each
   connect, so it keeps following the radio. **✎** beside a card gives it a
-  name of your own, changes its address (on the keypad, *OK*) or removes
+  name of your own (the top row shows it while connected, in place of
+  the radio's own name; useful when two addresses lead to one radio, such
+  as your home network and Tailscale), changes its address (on the keypad, *OK*) or removes
   it (*Remove*, then *Remove it?*). The list is kept on this device only.
   A hardware keyboard types digits and letters on the keypad too. (Several
   radios asked by Mike Walker VA3MW.)
@@ -740,7 +742,7 @@ mode, a DSP that runs, the shown tab) is **lit blue**; the others are dark.
 
 | Area | What it is |
 |---|---|
-| Top row | Radio name, [network quality](#network-quality), app version, **Controls** (open or hide the controls), **Setup** ([Radio Setup](#9-radio-setup)), **Manual**, **Log**, **Disconnect** (it asks *Disconnect from the radio?* first, since build 249; on a phone, and in a window under about 1000 points wide such as most iPads in portrait or a foldable's inner screen, Setup, Manual, Log and Disconnect are behind **⋯**; on a phone the controls open from the button beside PTT) |
+| Top row | The radio's name: yours from the Connect page's **✎**, otherwise the radio's own (Radio Setup › *Radio name*); a tap on it shows the address the radio was reached at, and another tap the name again (remembered; since build 253 / Android and Linux beta 144, Larry Averbeck W9FLA's request). Then [network quality](#network-quality), app version, **Controls** (open or hide the controls), **Setup** ([Radio Setup](#9-radio-setup)), **Manual**, **Log**, **Disconnect** (it asks *Disconnect from the radio?* first, since build 249; on a phone, and in a window under about 1000 points wide such as most iPads in portrait or a foldable's inner screen, Setup, Manual, Log and Disconnect are behind **⋯**; on a phone the controls open from the button beside PTT) |
 | Frequency row | Frequency, mode, and the [info panel](#3-frequency-mode-and-the-info-panel) |
 | Band buttons | 160 m … 6 m, the radio's transverter (XVTR) bands, WWV, GEN |
 | Slice row | The two [meters](#4-meters-and-slices) at the ends, the slices in between |
@@ -873,8 +875,8 @@ Workspace Canvas). A phone keeps its own screen.
 
 **Controls → View → Layout** lists **Classic** (the screen described
 above, always there and never changed) and your own layouts; tap one to
-use it; the top row then names it after the radio's name or address
-(*192.168.0.40 · Layout 1*; since build 251 / Android and Linux beta 143, Larry Averbeck's
+use it; the top row then names it after the radio's name
+(*Home · Layout 1*; since build 251 / Android and Linux beta 143, Larry Averbeck's
 request), and Classic shows the radio's alone. **New** makes a layout from Classic's arrangement and opens it in
 the editor. **Edit** edits the layout in use; with Classic in use it reads
 **Edit a copy** and makes a new layout to edit. In a window narrow enough

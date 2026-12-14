@@ -247,6 +247,12 @@ class MobileEngine : public QObject {
     // The operator's callsign (the radio's; {CALL} in CW memories).
     Q_PROPERTY(QString callsign READ callsign NOTIFY callsignChanged)
     Q_PROPERTY(QString radioName READ radioName NOTIFY connectionStateChanged)
+    // Roadmap 383 (Larry Averbeck W9FLA): the top row's left. The radio's
+    // name (the user's own for a saved address, else what the radio calls
+    // itself once connected), or with topRowAddress the address it was
+    // reached at; a tap on it switches the two, remembered.
+    Q_PROPERTY(QString radioTitle READ radioTitle NOTIFY radioTitleChanged)
+    Q_PROPERTY(bool topRowAddress READ topRowAddress WRITE setTopRowAddress NOTIFY radioTitleChanged)
     Q_PROPERTY(double frequencyMhz READ frequencyMhz WRITE setFrequencyMhz NOTIFY frequencyChanged)
     Q_PROPERTY(QString mode READ mode WRITE setMode NOTIFY modeChanged)
     Q_PROPERTY(QStringList modes READ modes NOTIFY modesChanged)
@@ -1391,6 +1397,9 @@ public:
     // Setup) and keeps the client-side copy in step.
     Q_INVOKABLE void setCallsign(const QString& callsign);
     QString radioName() const { return m_radioName; }
+    QString radioTitle() const;
+    bool topRowAddress() const;
+    void setTopRowAddress(bool on);
 
     double frequencyMhz() const;
     void setFrequencyMhz(double mhz);
@@ -2910,6 +2919,7 @@ signals:
     void filterChanged();
     void lastAddressChanged();
     void savedRadiosChanged();
+    void radioTitleChanged();
     void connectAtStartChanged();
     void startConnectChanged();
     void smartLinkResetChanged();
@@ -3083,7 +3093,7 @@ private:
     void setConnectionState(const QString& state);
     void setLastError(const QString& error);
     void connectToHostAddress(const QString& entered, const QHostAddress& address);
-    void connectWithInfo(const RadioInfo& info, const QString& displayName);
+    void connectWithInfo(const RadioInfo& info, const QString& displayName, const QString& address = {});
     void wireTransmit();
     void wireTxPacketSink();
     void applyTxAudioCapabilities(bool connected, const RadioCapabilities& caps);
@@ -4685,6 +4695,9 @@ private:
     QString m_disconnectCause;
     void noteSessionEnd();
     QString m_radioName;
+    // Where this connection reached the radio (383): the address or host
+    // name entered, the found radio's address, SmartLink's public address.
+    QString m_radioAddress;
     // The saved radio's address this connection was made to, to learn what
     // the radio calls itself (empty for SmartLink and the radios found on
     // the network).
