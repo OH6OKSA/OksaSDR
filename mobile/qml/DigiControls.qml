@@ -700,26 +700,30 @@ ColumnLayout {
 
     // WSJT-X's highlighting colours (its defaults, in its priority order):
     // a light ground with dark text, so a row reads at a glance.
+    // A decode's colour (roadmap 389): as WSJT-X, the first of its kinds
+    // (Engine: hls, in WSJT-X's order of priority) that has a colour; a kind
+    // set to none, or with none by default, gives way to the next. Own
+    // colours from Radio Setup › FTx › Decode colours, else WSJT-X's
+    // defaults; Colours off: none at all.
     function hlColor(hl) {
-        // Colours of one's own (roadmap 389, Radio Setup › FTx › Decode
-        // colours): off, none at all; a key set, its colour ("none": none).
-        if (!Engine.decodeColoursOn || !hl) return "transparent"
         const own = Engine.decodeColours[hl]
-        if (own) return own === "none" ? "transparent" : own
-        switch (hl) {
-        case "mycall": return "#ff6666"
-        case "continent": return "#ff0063"
-        case "continentBand": return "#ff99c2"
-        case "cqzone": return "#ffbf00"
-        case "cqzoneBand": return "#ffe499"
-        case "dxcc": return "#ff00ff"
-        case "dxccBand": return "#ffaaff"
-        case "newcall": return "#00ffff"
-        case "newcallBand": return "#99ffff"
-        case "cq": return "#66ff66"
-        case "tx": return "#ffff00"
-        default: return "transparent"
+        if (own) return own === "none" ? "" : own
+        return Engine.decodeColourDefaults[hl] || ""
+    }
+    function rowColour(row) {
+        if (!Engine.decodeColoursOn) return "transparent"
+        let kinds = row.hls
+        if (!kinds) {
+            // Rows made without the chain (the test decodes): their kind,
+            // then CQ for a CQ.
+            kinds = row.hl ? [row.hl] : []
+            if (row.cq && row.hl !== "cq" && row.hl !== "mycall") kinds = kinds.concat(["cq"])
         }
+        for (let i = 0; i < kinds.length; ++i) {
+            const c = hlColor(kinds[i])
+            if (c) return c
+        }
+        return "transparent"
     }
     // What a highlight colour means, in words for a screen reader (a CQ's
     // own green is left out: the message says CQ).
@@ -844,7 +848,7 @@ ColumnLayout {
         // The colours' words only while they are the defaults (389).
         text: !Engine.decodeColoursOn ? qsTr("Decode colours off (Radio Setup › FTx › Decode colours).")
               : Object.keys(Engine.decodeColours).length > 0 ? qsTr("Decode colours as set in Radio Setup › FTx › Decode colours.")
-              : qsTr("Green CQ · pink / magenta new DXCC · amber new CQ zone · red new continent or your call · cyan a new call (light: new on this band) · yellow your TX · grey worked before on this band and mode")
+              : qsTr("WSJT-X's colours: green CQ · magenta new DXCC (light: new on this band) · amber new CQ zone · red new continent or your call · yellow your TX")
         color: Theme.textDim
         font.pixelSize: Theme.px(11)
         wrapMode: Text.WordWrap
@@ -918,7 +922,7 @@ ColumnLayout {
                 flashAnim.restart()
             }
         }
-        readonly property color ground: digi.hlColor(row.hl)
+        readonly property color ground: digi.rowColour(row)
         readonly property bool lit: ground.a > 0
         Layout.fillWidth: true
         implicitHeight: Math.max(32, decodeText.implicitHeight + 8)

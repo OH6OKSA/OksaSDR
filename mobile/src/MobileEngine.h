@@ -294,6 +294,10 @@ class MobileEngine : public QObject {
     // highlight key -> "#rrggbb" or "none"; empty = the default. Off: no
     // colours at all.
     Q_PROPERTY(QVariantMap decodeColours READ decodeColours NOTIFY decodeColoursChanged)
+    // WSJT-X's default colours (its DecodeHighlightingModel defaults_): the
+    // kinds it has on; its New call, New call on band and LoTW user are off,
+    // and it has no worked before, confirmed or new mode (none here).
+    Q_PROPERTY(QVariantMap decodeColourDefaults READ decodeColourDefaults CONSTANT)
     Q_PROPERTY(bool decodeColoursOn READ decodeColoursOn WRITE setDecodeColoursOn NOTIFY decodeColoursChanged)
     Q_PROPERTY(QStringList bands READ bands NOTIFY bandsChanged)
     // The bands the band rows show (roadmap 392, Ian Gilchrist VK1HF:
@@ -1455,6 +1459,7 @@ public:
     QStringList shownBands() const;
     bool standbyOnDisconnect() const;
     QVariantMap decodeColours() const;
+    QVariantMap decodeColourDefaults() const;
     bool decodeColoursOn() const;
     void setDecodeColoursOn(bool on);
     Q_INVOKABLE void setDecodeColour(const QString& key, const QString& colour);
@@ -3518,6 +3523,7 @@ private:
     // Roadmap 5: LoTW's confirmed QSOs, and the confirmed DXCC sets.
     QList<QsoEntry> m_lotwKnown;
     QSet<QString> m_cfmDxcc, m_cfmDxccBand;
+    QSet<QString> m_cfmCallBandMode;   // roadmap 389: Confirmed (LoTW or a card), call|band|mode
     // Roadmap 320: an entity's key in the worked / confirmed sets: its ADIF
     // DXCC code (cty.dat's WAE-only areas under their DXCC entity), "p:" and
     // the prefix for one the code table lacks; empty without an entity.
@@ -3836,6 +3842,7 @@ private:
     bool m_wkDirty{true};
     void rebuildWorked();
     QString digiHighlight(const QString& call, bool cq, bool toMe, const QString& band, const QString& modeKey);
+    QStringList digiHighlightChain(const QString& call, bool cq, bool toMe, const QString& band, const QString& modeKey);
     int digiNewDxcc(const QString& call, bool cq, const QString& band);
     // 2 a call not in the log, 1 not on this band, 0 worked on it (CQs only).
     int digiNewCall(const QString& call, bool cq, const QString& band);

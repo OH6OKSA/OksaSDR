@@ -6618,6 +6618,15 @@ bool MobileEngine::decodeColoursOn() const
     return AppSettings::instance().value(QStringLiteral("MobileDecodeColoursOn"), QStringLiteral("True")).toString() == QLatin1String("True");
 }
 
+QVariantMap MobileEngine::decodeColourDefaults() const
+{
+    return {{QStringLiteral("mycall"), QStringLiteral("#ff6666")},     {QStringLiteral("continent"), QStringLiteral("#ff0063")},
+            {QStringLiteral("continentBand"), QStringLiteral("#ff99c2")}, {QStringLiteral("cqzone"), QStringLiteral("#ffbf00")},
+            {QStringLiteral("cqzoneBand"), QStringLiteral("#ffe499")},  {QStringLiteral("dxcc"), QStringLiteral("#ff00ff")},
+            {QStringLiteral("dxccBand"), QStringLiteral("#ffaaff")},    {QStringLiteral("cq"), QStringLiteral("#66ff66")},
+            {QStringLiteral("tx"), QStringLiteral("#ffff00")}};
+}
+
 void MobileEngine::setDecodeColoursOn(bool on)
 {
     if (on == decodeColoursOn()) {

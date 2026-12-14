@@ -234,28 +234,38 @@ ColumnLayout {
             onClicked: Engine.decodeColoursOn = true
         }
     }
-    // WSJT-X's order of importance; the defaults are the list's colours as
-    // before (DigiControls.hlColor). CQ is a CQ from a station worked on
-    // this band in another mode: never worked is New call, worked in this
-    // mode Worked before.
+    // WSJT-X's order of priority (DecodeHighlightingModel), with the kinds
+    // WSJT-X has not (new mode, confirmed, worked before) before its last,
+    // CQ. A decode takes the colour of the first kind it is that has one;
+    // the defaults are WSJT-X's (Engine.decodeColourDefaults).
+    Label {
+        visible: Engine.decodeColoursOn
+        Layout.fillWidth: true
+        text: qsTr("As in WSJT-X, a decode takes the colour of the first kind it is, from the top; a kind with none gives way to the next, so every CQ is at least green. The defaults are WSJT-X's own.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
     Repeater {
-        model: [{ k: "mycall", n: qsTr("My call"), d: "#ff6666" },
-                { k: "continent", n: qsTr("New continent"), d: "#ff0063" },
-                { k: "continentBand", n: qsTr("New continent on this band"), d: "#ff99c2" },
-                { k: "cqzone", n: qsTr("New CQ zone"), d: "#ffbf00" },
-                { k: "cqzoneBand", n: qsTr("New CQ zone on this band"), d: "#ffe499" },
-                { k: "dxcc", n: qsTr("New DXCC"), d: "#ff00ff" },
-                { k: "dxccBand", n: qsTr("New DXCC on this band"), d: "#ffaaff" },
-                { k: "newcall", n: qsTr("New call"), d: "#00ffff" },
-                { k: "newcallBand", n: qsTr("New call on this band"), d: "#99ffff" },
-                { k: "cq", n: qsTr("CQ, new mode (worked here in another mode)"), d: "#66ff66" },
-                { k: "b4", n: qsTr("Worked before (this band and mode)"), d: "" },
-                { k: "tx", n: qsTr("My TX"), d: "#ffff00" }]
+        model: [{ k: "mycall", n: qsTr("My call") },
+                { k: "continent", n: qsTr("New continent") },
+                { k: "continentBand", n: qsTr("New continent on this band") },
+                { k: "cqzone", n: qsTr("New CQ zone") },
+                { k: "cqzoneBand", n: qsTr("New CQ zone on this band") },
+                { k: "dxcc", n: qsTr("New DXCC") },
+                { k: "dxccBand", n: qsTr("New DXCC on this band") },
+                { k: "newcall", n: qsTr("New call") },
+                { k: "newcallBand", n: qsTr("New call on this band") },
+                { k: "newmode", n: qsTr("New mode (worked on this band in another mode)") },
+                { k: "confirmed", n: qsTr("Worked before and confirmed (LoTW or a card)") },
+                { k: "b4", n: qsTr("Worked before (this band and mode)") },
+                { k: "cq", n: qsTr("CQ") },
+                { k: "tx", n: qsTr("My TX") }]
         delegate: RowLayout {
             id: colourRow
             required property var modelData
             readonly property string own: Engine.decodeColours[modelData.k] || ""
-            readonly property string shown: own === "none" ? "" : (own || modelData.d)
+            readonly property string shown: own === "none" ? "" : (own || Engine.decodeColourDefaults[modelData.k] || "")
             visible: Engine.decodeColoursOn
             Layout.fillWidth: true
             Label { text: colourRow.modelData.n; color: Theme.text; font.pixelSize: Theme.px(15); Layout.fillWidth: true; wrapMode: Text.Wrap }

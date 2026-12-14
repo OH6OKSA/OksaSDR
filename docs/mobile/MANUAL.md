@@ -2813,12 +2813,15 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   moves to another band, its decodes from the old band leave the list (the
   other slices' stay), and the slot it was hearing is dropped.
 
-  The colours are WSJT-X's: green a CQ, red your call, yellow your own
-  transmission, magenta a new DXCC (light pink: new on this band), amber a
-  new CQ zone (light amber: on this band), red-pink a new continent (light
-  pink-red: on this band), cyan a call never worked (light cyan: not on
-  this band; WSJT-X's New Call and New Call on Band); a CQ
-  from a station already in the log on this band and mode is grey. "New"
+  The colours are WSJT-X's own defaults (since build 254; before, a new
+  call was cyan and a worked-before CQ grey): green a CQ, red your call,
+  yellow your own transmission, magenta a new DXCC (light pink: new on
+  this band), amber a new CQ zone (light amber: on this band), red-pink a
+  new continent (light pink-red: on this band). As in WSJT-X, New call,
+  New call on this band and the kinds WSJT-X has not (new mode, worked
+  before and confirmed, worked before) have no colour until you give them
+  one in **Radio Setup › FTx › Decode colours**, so such a CQ is green.
+  "New"
   is counted from the Log tab's log, so import your logbook there (ADIF)
   or turn on **Worked before from the logbook** (Wavelog, QRZ.com) or a
   **Shared ADIF file** to see what you still need. **Show** filters the list: **All**, **CQ**
@@ -3987,7 +3990,7 @@ tab holds.
     ![Setup › Spots › Spot alerts](manual/setup-spot-alerts.jpg)
 
   ![Radio Setup › Spots](manual/setup-spots.jpg)
-- **FTx** — **Decode colours** at its end (since build 254; thanks Eddie K3CU): **Colours** *Off* draws every decode plain; *On* (the default) colours them by kind, in WSJT-X's order: My call, New continent, New CQ zone, New DXCC and New call (each also *on this band*), CQ (a station worked on this band in another mode: a new mode), Worked before (this band and mode; none by default) and My TX. A tap on a kind's colour opens sixteen colours, **None** and **Default**; **Default** below the list puts them all back. Not a setting of the radio: FT8 / FT4 in this app (from the
+- **FTx** — **Decode colours** at its end (since build 254; thanks Eddie K3CU): **Colours** *Off* draws every decode plain; *On* (the default) colours them by kind, in WSJT-X's order of priority: My call, New continent, New CQ zone, New DXCC, New call (each also *on this band*), New mode (worked on this band in another mode), Worked before and confirmed (LoTW or a card), Worked before (this band and mode), CQ and My TX. As in WSJT-X a decode takes the colour of the first kind it is that has one, and a kind with none gives way to the next, so every CQ is at least green. The defaults are WSJT-X's own: New call, New call on this band and the three kinds WSJT-X has not start with none. A tap on a kind's colour opens sixteen colours, **None** and **Default**; **Default** below the list puts them all back. Not a setting of the radio: FT8 / FT4 in this app (from the
   FTx tab since build 202; the FTx tab's settings button opens this tab):
   **Auto stops after … min untouched** (the presence limit), **Answer CQ
   calls each station … times**, **Answer a CQ with** *Grid* / *Report*
