@@ -968,6 +968,7 @@ MobileEngine::MobileEngine(QObject* parent)
     setupMidi();
     setupUlanzi();
     setupPttKey();
+    setupKeyMap();
     setupDocumentPicker();
     setupSpotAlerts();
     setupSpotFeeds();

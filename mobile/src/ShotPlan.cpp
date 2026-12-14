@@ -2068,6 +2068,9 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                 key = Qt::Key_F1 + m.captured(1).toInt() - 1;
             } else if (part.size() == 1 && part.at(0).isLetter()) {
                 key = part.at(0).toUpper().unicode();
+            } else if (part.size() == 1 && part.at(0).isDigit()) {
+                // A digit (roadmap 210's own keys: Ctrl+1).
+                key = Qt::Key_0 + part.at(0).digitValue();
             } else {
                 key = 0;
                 break;

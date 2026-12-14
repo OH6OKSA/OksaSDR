@@ -406,7 +406,7 @@ Popup {
             Accessible.name: Qt.platform.os === "ios" ? "" : qsTr("Radio Setup sections")
             Repeater {
                 id: setupTabButtons
-                model: [qsTr("Radio"), qsTr("Transmit"), qsTr("Phone/CW"), qsTr("Audio"), qsTr("RX"), qsTr("Network"), qsTr("XVTR"), qsTr("Amp"), qsTr("USB"), qsTr("MIDI"), qsTr("Logging"), qsTr("App"), qsTr("Spots"), qsTr("FTx")]
+                model: [qsTr("Radio"), qsTr("Transmit"), qsTr("Phone/CW"), qsTr("Audio"), qsTr("RX"), qsTr("Network"), qsTr("XVTR"), qsTr("Amp"), qsTr("USB"), qsTr("MIDI/Keys"), qsTr("Logging"), qsTr("App"), qsTr("Spots"), qsTr("FTx")]
                 delegate: SectionTab {
                     required property int index
                     required property string modelData
@@ -2453,8 +2453,9 @@ Popup {
                         }
                         Label {
                             Layout.fillWidth: true
-                            text: midiTab.m.dialOn ? qsTr("Learn, then turn or press the control on the controller or the Ulanzi Dial. A knob learned for the VFO tunes by the step; the dial's knob also runs a level (volume, AGC-T, RF power, CW speed).")
-                                                   : qsTr("Learn, then turn or press the control on the controller. A knob learned for the VFO tunes by the step.")
+                            text: (midiTab.m.dialOn ? qsTr("Learn, then turn or press the control on the controller or the Ulanzi Dial, or press a key or a combination on the keyboard. A knob learned for the VFO tunes by the step; the dial's knob also runs a level (volume, AGC-T, RF power, CW speed).")
+                                                    : qsTr("Learn, then turn or press the control on the controller, or press a key or a combination on the keyboard. A knob learned for the VFO tunes by the step."))
+                                  + " " + qsTr("A key learned here does this instead of what it did; the app's own keys show (default). Keys act while no text field has the keyboard; Esc cancels a Learn.")
                             color: Theme.textDim
                             font.pixelSize: Theme.px(12)
                             wrapMode: Text.WordWrap
@@ -2489,17 +2490,28 @@ Popup {
                                         spacing: 4
                                         RowLayout {
                                             Layout.fillWidth: true
-                                            Label {
-                                                text: midiRow.modelData.name
-                                                color: Theme.text
-                                                font.pixelSize: Theme.px(15)
+                                            // The name, and under it what it answers to:
+                                            // the MIDI control, the dial's, the key (a
+                                            // long combination did not fit beside the
+                                            // name on a 343 pt phone; roadmap 210).
+                                            ColumnLayout {
                                                 Layout.fillWidth: true
-                                                wrapMode: Text.Wrap
-                                            }
-                                            Label {
-                                                text: midiRow.learning ? qsTr("move it…") : (midiRow.modelData.source || "–")
-                                                color: midiRow.learning ? Theme.warning : Theme.textDim
-                                                font.pixelSize: Theme.px(13)
+                                                spacing: 0
+                                                Label {
+                                                    text: midiRow.modelData.name
+                                                    color: Theme.text
+                                                    font.pixelSize: Theme.px(15)
+                                                    Layout.fillWidth: true
+                                                    wrapMode: Text.Wrap
+                                                }
+                                                Label {
+                                                    text: midiRow.learning ? (midiRow.modelData.keyable ? qsTr("press a key or move it…") : qsTr("move it…"))
+                                                                           : (midiRow.modelData.source || "–")
+                                                    color: midiRow.learning ? Theme.warning : Theme.textDim
+                                                    font.pixelSize: Theme.px(13)
+                                                    Layout.fillWidth: true
+                                                    wrapMode: Text.Wrap
+                                                }
                                             }
                                             AppButton {
                                                 objectName: "midiLearn_" + midiRow.modelData.id.replace(/[^A-Za-z0-9]/g, "")
@@ -2513,7 +2525,8 @@ Popup {
                                                 objectName: "midiUnbind_" + midiRow.modelData.id.replace(/[^A-Za-z0-9]/g, "")
                                                 text: "×"
                                                 Accessible.name: qsTr("Clear %1").arg(midiRow.modelData.name)
-                                                enabled: (midiRow.modelData.source || "").length > 0
+                                                // Not for the app's own default key alone (210).
+                                                enabled: !!midiRow.modelData.bound
                                                 focusPolicy: Qt.NoFocus
                                                 Layout.preferredWidth: 44
                                                 onClicked: Engine.midiUnbind(midiRow.modelData.id)

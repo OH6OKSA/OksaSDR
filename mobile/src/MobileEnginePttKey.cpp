@@ -129,7 +129,9 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override
     {
         if ((event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease) && watched->isWindowType()) {
-            return m_engine->pttKeyEvent(static_cast<QKeyEvent*>(event));
+            // The learned PTT key first, then the own keys (roadmap 210).
+            auto* key = static_cast<QKeyEvent*>(event);
+            return m_engine->pttKeyEvent(key) || m_engine->keyMapEvent(key);
         }
         return false;
     }

@@ -1173,6 +1173,9 @@ public:
     void setLayoutEditing(bool editing);
     // The learned key's press or release (PttKeyFilter, every window): true = taken.
     bool pttKeyEvent(QKeyEvent* event);
+    // Own keys for the MIDI functions (roadmap 210, MobileEngineKeyMap.cpp):
+    // a learned key's press or release, or the key a Learn waits for.
+    bool keyMapEvent(QKeyEvent* event);
     // A file to open through Android's own picker (roadmap 129): true when it
     // opened (documentPicked follows), false where QML's FileDialog serves.
     Q_INVOKABLE bool pickDocument(const QString& purpose);
@@ -3068,6 +3071,8 @@ signals:
     void agcAutoChanged();
     void noiseFloorEstimateChanged();
     void midiChanged();
+    // Frequency entry from an own key or a MIDI button (roadmap 210).
+    void frequencyEntryRequested();
     void digitalMaxChanged();
     void bigButtonsChanged();
     void showDemoRadioChanged();
@@ -3914,6 +3919,13 @@ private:
     void applyColorScheme();
     // The learned PTT key (MobileEnginePttKey.cpp).
     void setupPttKey();
+    // Own keys (MobileEngineKeyMap.cpp, roadmap 210).
+    void setupKeyMap();
+    void keyMapSave();
+    void keyMapRelease(const QString& why);
+    QString keyMapSource(const QString& paramId) const;
+    static QString keyDefaultOwner(int key, Qt::KeyboardModifiers mods);
+    static QString keyDisplay(const QString& signature);
     void setupDocumentPicker();
     // Spot alerts and the spotter's place (MobileEngineSpotAlerts.cpp).
     void setupSpotAlerts();
@@ -4431,6 +4443,17 @@ private:
     // While learning: every modifier held so far.
     Qt::KeyboardModifiers m_pttKeyLearnMods;
     bool m_pttKeyLearning{false};
+    // Own keys (roadmap 210): key signature ("Ctrl+1", PortableText) ->
+    // MIDI function id; the function a Learn waits a key for; a key that
+    // caught another function's key (asked as a MIDI conflict is); a held
+    // function (PTT (hold), the paddles) and its key; a key running one.
+    QHash<QString, QString> m_keyMap;
+    QString m_keyLearnId;
+    QString m_keyConflictSig;
+    bool m_midiConflictIsKey{false};
+    QString m_keyGateId;
+    int m_keyGateKey{0};
+    bool m_keyActionRunning{false};
     bool m_pttKeyHeld{false};
     // The combination's own key went down with PTT: its release is taken.
     bool m_pttKeyMainDown{false};

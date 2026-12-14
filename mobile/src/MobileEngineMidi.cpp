@@ -40,7 +40,7 @@ namespace {
 // Ports are listed again this often while a controller is open or waited
 // for, so one switched on (or paired) later is opened by itself and one
 // switched off is closed. Each listing makes a CoreMIDI client, so not
-// when there is nothing to watch; Radio Setup › MIDI lists them itself.
+// when there is nothing to watch; Radio Setup › MIDI/Keys lists them itself.
 constexpr int kMidiWatchMs = 4000;
 // The VFO knob tunes from its own target while it turns: the radio's
 // frequency echo lags the commands (the desktop's 250 ms).
@@ -155,6 +155,7 @@ void MobileEngine::setupMidi()
         }
     });
     connect(m_midi, &MidiControlManager::learnCompleted, this, [this](const QString& paramId, const MidiBinding& b) {
+        m_keyLearnId.clear();
         const MidiParam* p = m_midi->findParam(paramId);
         // A control another function has: the dispatch answers only the one
         // learned last, so the other would stop without a word (Rich Yost
@@ -289,6 +290,8 @@ void MobileEngine::registerMidiFunctions()
     reg("global.panZoomIn", tr("Zoom in"), tuning, P::Trigger, 0, 1, [this](float) { zoom(0.5); });
     reg("global.panZoomOut", tr("Zoom out"), tuning, P::Trigger, 0, 1, [this](float) { zoom(2.0); });
     reg("global.splitToggle", tr("Split"), tuning, P::Trigger, 0, 1, [this](float) { toggleSplit(); });
+    // The frequency entry (the F key's), for an own key or a button (210).
+    reg("global.freqEntry", tr("Frequency entry"), tuning, P::Trigger, 0, 1, [this](float) { emit frequencyEntryRequested(); });
 
     // ---- Band and mode ----
     const auto bandStep = [this](int direction) {
@@ -608,7 +611,7 @@ void MobileEngine::midiVfoWatchPosition(int number, int value)
         qCInfo(lcMobile).noquote() << "MIDI: the VFO knob sends a position, not turns: CC" << number
                                    << "in one-count steps, now" << value
                                    << "- not tuned with it (a CTR2: its knob's Home mode sends CC 100)";
-        setLastError(tr("The MIDI controller's VFO knob sends a position, not turns: see Radio Setup › MIDI."));
+        setLastError(tr("The MIDI controller's VFO knob sends a position, not turns: see Radio Setup › MIDI/Keys."));
         emit midiChanged();
     } else if (m_midiVfoPosition && m_midiVfoSame >= 2) {
         m_midiVfoPosition = false;
@@ -619,10 +622,14 @@ void MobileEngine::midiVfoWatchPosition(int number, int value)
 
 bool MobileEngine::midiTransmitRefused()
 {
+    // An own key (roadmap 210) is learned on purpose, as the PTT key.
+    if (m_keyActionRunning) {
+        return false;
+    }
     if (AppSettings::instance().value(kMidiTransmitKey, false).toBool()) {
         return false;
     }
-    setLastError(tr("Transmitting from the controller (MIDI or the Ulanzi Dial) is off: turn it on in Radio Setup › MIDI."));
+    setLastError(tr("Transmitting from the controller (MIDI or the Ulanzi Dial) is off: turn it on in Radio Setup › MIDI/Keys."));
     return true;
 }
 
@@ -660,18 +667,28 @@ QVariantMap MobileEngine::midi() const
         if (!dial.isEmpty()) {
             source = source.isEmpty() ? dial : source + QStringLiteral(" · ") + dial;
         }
+        // Something × can clear: a MIDI control, the dial's, a learned key.
+        bool bound = !source.isEmpty() || std::any_of(m_keyMap.cbegin(), m_keyMap.cend(),
+                                                       [&p](const QString& id) { return id == p.id; });
+        // And its own key, learned or the app's default (roadmap 210).
+        const QString key = keyMapSource(p.id);
+        if (!key.isEmpty()) {
+            source = source.isEmpty() ? key : source + QStringLiteral(" · ") + key;
+        }
         functions << QVariantMap{{QStringLiteral("id"), p.id},
                                  {QStringLiteral("name"), p.displayName},
                                  {QStringLiteral("category"), p.category},
                                  {QStringLiteral("source"), source},
-                                 {QStringLiteral("tx"), m_midiTxFunctions.contains(p.id)}};
+                                 {QStringLiteral("tx"), m_midiTxFunctions.contains(p.id)},
+                                 {QStringLiteral("keyable"), p.type != MidiParamType::Slider},
+                                 {QStringLiteral("bound"), bound}};
     }
     m.insert(QStringLiteral("ports"), m_midiPorts);
     m.insert(QStringLiteral("port"), m_midi->isOpen() ? m_midi->currentPortName() : QString());
     m.insert(QStringLiteral("lastDevice"), MidiSettings::instance().lastDevice());
     m.insert(QStringLiteral("autoConnect"), MidiSettings::instance().autoConnect());
     m.insert(QStringLiteral("transmit"), AppSettings::instance().value(kMidiTransmitKey, false).toBool());
-    m.insert(QStringLiteral("learning"), m_midi->isLearning() ? m_midi->learningParamId() : QString());
+    m.insert(QStringLiteral("learning"), m_midi->isLearning() ? m_midi->learningParamId() : m_keyLearnId);
     m.insert(QStringLiteral("conflict"), m_midiConflictParam);
     m.insert(QStringLiteral("conflictText"), m_midiConflictText);
     m.insert(QStringLiteral("pairing"), bluetoothMidiPairingAvailable());
@@ -711,8 +728,12 @@ void MobileEngine::midiLearn(const QString& paramId)
         return;
     }
     m_midiConflictParam.clear();
+    m_midiConflictIsKey = false;
     m_midiBeforeLearn = std::make_shared<QVector<MidiBinding>>(m_midi->bindings());
     m_midi->startLearn(paramId);
+    // A key or a combination too (roadmap 210), except for a knob's or a
+    // slider's function: a key has no value to give.
+    m_keyLearnId = m_midi->findParam(paramId)->type != MidiParamType::Slider ? paramId : QString();
     qCInfo(lcMobile).noquote() << "MIDI: learn" << m_midi->findParam(paramId)->displayName;
     emit midiChanged();
 }
@@ -720,6 +741,8 @@ void MobileEngine::midiLearn(const QString& paramId)
 void MobileEngine::midiCancelLearn()
 {
     m_midi->cancelLearn();
+    m_keyLearnId.clear();
+    m_midiConflictIsKey = false;
     m_ulanziNote.clear();
     m_midiConflictParam.clear();
     emit midiChanged();
@@ -728,6 +751,22 @@ void MobileEngine::midiCancelLearn()
 // The learned control takes over: the other function loses it.
 void MobileEngine::midiConflictReplace()
 {
+    // A key another function had (roadmap 210): it is this one's now, and
+    // a key that was the app's own does the new function instead.
+    if (m_midiConflictIsKey && !m_midiConflictParam.isEmpty()) {
+        const QString id = m_midiConflictParam;
+        for (auto it = m_keyMap.begin(); it != m_keyMap.end();) {
+            it = it.value() == id || it.key() == m_keyConflictSig ? m_keyMap.erase(it) : std::next(it);
+        }
+        m_keyMap.insert(m_keyConflictSig, id);
+        keyMapSave();
+        const MidiParam* p = m_midi->findParam(id);
+        qCInfo(lcMobile).noquote() << QStringLiteral("keys: learned %1 for %2, taken over").arg(m_keyConflictSig, p ? p->displayName : id);
+        m_midiConflictIsKey = false;
+        m_midiConflictParam.clear();
+        emit midiChanged();
+        return;
+    }
     if (m_midiConflictParam.isEmpty() || !m_midiConflictBinding) {
         return;
     }
@@ -757,7 +796,9 @@ void MobileEngine::midiConflictLearnAgain()
     }
     const QString paramId = m_midiConflictParam;
     m_midiConflictParam.clear();
+    m_midiConflictIsKey = false;
     m_midi->startLearn(paramId);
+    m_keyLearnId = m_midi->findParam(paramId)->type != MidiParamType::Slider ? paramId : QString();
     qCInfo(lcMobile).noquote() << "MIDI: learn" << m_midi->findParam(paramId)->displayName << "again";
     emit midiChanged();
 }
@@ -765,6 +806,11 @@ void MobileEngine::midiConflictLearnAgain()
 void MobileEngine::midiUnbind(const QString& paramId)
 {
     m_midi->removeBinding(paramId);
+    // And its own key (roadmap 210).
+    for (auto it = m_keyMap.begin(); it != m_keyMap.end();) {
+        it = it.value() == paramId ? m_keyMap.erase(it) : std::next(it);
+    }
+    keyMapSave();
     // And the dial's control for it.
     for (auto it = m_ulanziMap.begin(); it != m_ulanziMap.end();) {
         it = it.value() == paramId ? m_ulanziMap.erase(it) : std::next(it);
@@ -778,6 +824,8 @@ void MobileEngine::midiUnbind(const QString& paramId)
 void MobileEngine::midiClearAll()
 {
     m_midi->clearBindings();
+    m_keyMap.clear();
+    keyMapSave();
     m_ulanziMap.clear();
     m_ulanziNote.clear();
     ulanziSave();

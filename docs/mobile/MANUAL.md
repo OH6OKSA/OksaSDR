@@ -1296,7 +1296,7 @@ Voice modes only: in CW and data modes they are not offered (FT8, RTTY and
 the CW decoder need the raw audio), and while another audible slice is in
 one they show dimmed and stay off; back in voice the one you chose returns.
 The choice is kept over restarts. The one on shows as a flag in the info
-panel (e.g. NR4), and Radio Setup › MIDI has a button for each.
+panel (e.g. NR4), and Radio Setup › MIDI/Keys has a button for each.
 
 **What they cost: processor, memory, battery.** These run on this device's
 own processor all the time one is on, so they use processor time, memory
@@ -1771,7 +1771,7 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
   desktop's Center Lock (since build 251 / Android and Linux beta 143, asked by Joe N9VX). *Off*,
   the display moves only when the slice nears its edge, and a typed
   frequency centres the slice's passband. A MIDI button can switch it
-  (*Slice centred* in Setup › MIDI).
+  (*Slice centred* in Setup › MIDI/Keys).
 
 - **Spectrum** — *Auto* keeps the noise floor a quarter of the way up and
   follows it calmly: it rises only once a change has lasted over a second
@@ -3659,7 +3659,7 @@ tab holds.
   ![Setup › Logging: Contest](manual/setup-contest.jpg)
 
   ![Setup › Logging](manual/setup-logging.jpg)
-- **MIDI** — not a setting of the radio: a MIDI controller as a VFO knob
+- **MIDI/Keys** (*MIDI* until build 253; the same list takes a keyboard key for each function, see [Own keys](#11-keyboard-and-apple-pencil)) — not a setting of the radio: a MIDI controller as a VFO knob
   and buttons on this device, such as Lynovation's **CTR2-MIDI** (asked by
   Hanno Vogels DK3HV and Michael Walker). On an iPhone, iPad, Mac and,
   since beta 93, Android.
@@ -3772,7 +3772,7 @@ tab holds.
     - On a **Mac** use Ulanzi Studio to give the dial the app's keys
       (below); the switch is not shown there.
 
-  ![Radio Setup › MIDI](manual/setup-midi.jpg)
+  ![Radio Setup › MIDI/Keys](manual/setup-midi.jpg)
 - **App** — not a setting of the radio: how this app looks and behaves on
   this device (from the View tab since build 202; its **Theme, text size,
   band plan…** opens this tab): **Theme** (*Dark*, *Light* or *Auto*, see
@@ -4107,6 +4107,22 @@ switches these letters off, so a stray key or a dictation keys nothing
 Mann AI5OS, WCAG 2.1.4). The heading above it, *This device: the
 keyboard*, also holds Space is PTT.
 
+**Own keys** (Radio Setup › **MIDI/Keys**; thanks Justin Mann AI5OS): any
+function on that list can take a key or a combination of its own, as a
+MIDI control does: tap **Learn** by the function and press the key (with
+Command, Control, Option or Shift held as you like; Esc cancels). The key
+shows under the function's name. A band (Band 160m … Band 6m), a mode
+(Mode USB, Mode LSB, Mode CW …), Frequency entry, TUNE, ATU, the macros
+F1–F12, Stop and the rest are there; a knob's function (the VFO knob,
+volume, RF power) takes no key. The keys above show by their functions as
+*(default)* and can be given away: learning ⌘1 for Band 160m asks first
+(*⌘1 is F1's key (default)*), and **Replace** makes ⌘1 the band's
+instead of macro F1's. A key already learned for another function asks
+the same; **×** clears a function's key with its MIDI control. Own keys
+act wherever the keyboard is except in a text field, which keeps its
+typing, and transmit as the PTT key does (Transmit from the controller
+is the MIDI controller's switch, not the keyboard's).
+
 **PTT key** (Setup › Transmit, this device's part: the TX tab's **PTT
 key…** opens it; since build 200, in the TX tab before build 202; thanks Rob Metallo VA3MET):
 any key a button sends can be PTT, for a handset's side PTT key, a
@@ -4151,7 +4167,7 @@ its window (since build 200). If a key sends Space only
 as a short press, choose **Tap on / off** under PTT on the TX tab: the
 first press keys, the next one unkeys. On an iPad or
 iPhone Ulanzi Studio does not run, and the dial's knob stays the
-device's volume; its side keys work there through Radio Setup › MIDI ›
+device's volume; its side keys work there through Radio Setup › MIDI/Keys ›
 **Ulanzi Dial**, as on Android every control of it.
 
 Sliders, switches and lists do not keep the keyboard: after one is used
