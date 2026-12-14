@@ -3999,6 +3999,8 @@ tab holds.
 
   ![Radio Setup › FTx](manual/setup-ftx.jpg)
 
+  ![Radio Setup › FTx › Decode colours: WSJT-X's defaults](manual/setup-ftx-colours.jpg)
+
 **A new radio.** When the app connects to a radio that has no callsign yet —
 a new or reset radio — it offers *Set up* once, a few seconds after
 connecting. *Later* skips it; Setup stays in the top row either way. A radio
