@@ -156,7 +156,7 @@ if want connect; then
     mkdir -p "$CH/.config/OksaSDR" "$CH/.local/share"
     if [ "$DRY" = 0 ] && [ -f "$HOME/.config/OksaSDR/AetherSDR.db" ]; then
         cp "$HOME/.config/OksaSDR/AetherSDR.db" "$CH/.config/OksaSDR/"
-        python3 - "$CH/.config/OksaSDR/AetherSDR.db" <<'CONNECT_SETTINGS'
+        python3 - "$CH/.config/OksaSDR/AetherSDR.db" "$RADIO" <<'CONNECT_SETTINGS'
 import json
 import sqlite3
 import sys
@@ -166,7 +166,13 @@ row = db.execute("select value from app_settings where key='MobileSavedRadios'")
 if row:
     radios = json.loads(row[0] or '[]')
     for radio in radios:
-        radio.pop('name', None)
+        # Roadmap 383: the top row shows a saved radio's name; the radio the
+        # pictures are taken on gets a neutral one, so no picture shows the
+        # radio's own nickname. Other names stay out.
+        if radio.get('address') == sys.argv[2]:
+            radio['name'] = 'Home'
+        else:
+            radio.pop('name', None)
         learned = radio.pop('radio', '')
         if ' \u2014 ' in learned:          # "nickname \u2014 model": the model
             radio['radio'] = learned.split(' \u2014 ')[-1]
@@ -191,7 +197,9 @@ if want "${ipad_shots[@]}"; then
     {
         echo "wait $FILL"
         if want overview infopanel slicerow spectrum; then echo "shot overview"; fi
-        popup_shot filter filterChooser
+        # In USB: a voice mode shows every DSP, this device's own noise
+        # reduction too (roadmap 381); back to the station's DIGU after.
+        if want filter; then printf 'mode USB\nwait 2500\npopup filterChooser\nshot filter\nclose\nmode DIGU\nwait 2500\n'; fi
         popup_shot agc agcChooser
         popup_shot antenna rxAntennaChooser
         popup_shot mode modeChooser
@@ -678,7 +686,7 @@ fi
 jpg infopanel 500x95+485+45
 jpg slicerow 985x140+0+205
 jpg spectrum 985x600+0+340 800x
-jpg filter 620x420+470+40
+jpg filter 620x497+470+40
 jpg agc 560x545+470+40
 jpg antenna 620x270+470+40
 jpg mode 520x230+320+40

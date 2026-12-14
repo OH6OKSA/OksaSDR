@@ -668,7 +668,9 @@ downloads; since build 230 / Android beta 129).
   name, or a Tailscale MagicDNS name (with the Tailscale app on, e.g. a
   friend's radio shared on your tailnet). A name is looked up at each
   connect, so it keeps following the radio. **✎** beside a card gives it a
-  name of your own, changes its address (on the keypad, *OK*) or removes
+  name of your own (the top row shows it while connected, in place of
+  the radio's own name; useful when two addresses lead to one radio, such
+  as your home network and Tailscale), changes its address (on the keypad, *OK*) or removes
   it (*Remove*, then *Remove it?*). The list is kept on this device only.
   A hardware keyboard types digits and letters on the keypad too. (Several
   radios asked by Mike Walker VA3MW.)
@@ -678,6 +680,25 @@ downloads; since build 230 / Android beta 129).
   and the spectrum and audio (UDP) seldom get through a mobile network to
   the phone anyway. SmartLink or a VPN is the way from outside. (Host
   names asked by Sebastian Schu DG5CST.)
+
+**My radios, a simple start page** (since build 253 / Android and Linux
+beta 144; made by Ian Gilchrist VK1HF). Setup › App › **Start page** ›
+*My radios* shows only your own radios, one big card each, and a tap
+anywhere on a card connects: your SmartLink favourites (☆ in the full list),
+the radios you saved by address, and a radio found on this network (the
+demo radio and a radio already on a card are not shown twice). A card
+shows the name large (yours, or the radio's own), the model and address
+small, and its state (*Available*, *In use by …*, *On this network*,
+*Tap to connect*); the radio used last is outlined. On a tablet the cards
+stand side by side. **⋯** (or *Other radios and settings*) has the full
+list, *Connect by IP address*, **Edit my radios**, the demo radio, the
+SmartLink accounts, the connection check, the log and the manual; *‹ My
+radios* brings the page back. **Edit my radios** puts the favourites in
+order (drag **≡**), gives any of your radios a name of its own (tap the
+name; kept on this device), removes one (**✕**) and has *Connect straight
+away* (the same as *At start* › *Last radio* below). The name you give
+shows in the top row while connected. *Full list* (the default) keeps
+this page as it was.
 
 **Straight to your radio at a start** (since build 215 / Android beta 120;
 asked by Tyler Akerman K0OTC). Setup › App › **At start** › *Last radio*
@@ -740,7 +761,7 @@ mode, a DSP that runs, the shown tab) is **lit blue**; the others are dark.
 
 | Area | What it is |
 |---|---|
-| Top row | Radio name, [network quality](#network-quality), app version, **Controls** (open or hide the controls), **Setup** ([Radio Setup](#9-radio-setup)), **Manual**, **Log**, **Disconnect** (it asks *Disconnect from the radio?* first, since build 249; on a phone, and in a window under about 1000 points wide such as most iPads in portrait or a foldable's inner screen, Setup, Manual, Log and Disconnect are behind **⋯**; on a phone the controls open from the button beside PTT) |
+| Top row | The radio's name: yours from the Connect page's **✎**, otherwise the radio's own (Radio Setup › *Radio name*); a tap on it shows the address the radio was reached at, and another tap the name again (remembered; since build 253 / Android and Linux beta 144, Larry Averbeck W9FLA's request). Then [network quality](#network-quality), app version, **Controls** (open or hide the controls), **Setup** ([Radio Setup](#9-radio-setup)), **Manual**, **Log**, **Disconnect** (it asks *Disconnect from the radio?* first, since build 249; on a phone, and in a window under about 1000 points wide such as most iPads in portrait or a foldable's inner screen, Setup, Manual, Log and Disconnect are behind **⋯**; on a phone the controls open from the button beside PTT) |
 | Frequency row | Frequency, mode, and the [info panel](#3-frequency-mode-and-the-info-panel) |
 | Band buttons | 160 m … 6 m, the radio's transverter (XVTR) bands, WWV, GEN |
 | Slice row | The two [meters](#4-meters-and-slices) at the ends, the slices in between |
@@ -873,8 +894,8 @@ Workspace Canvas). A phone keeps its own screen.
 
 **Controls → View → Layout** lists **Classic** (the screen described
 above, always there and never changed) and your own layouts; tap one to
-use it; the top row then names it after the radio's name or address
-(*192.168.0.40 · Layout 1*; since build 251 / Android and Linux beta 143, Larry Averbeck's
+use it; the top row then names it after the radio's name
+(*Home · Layout 1*; since build 251 / Android and Linux beta 143, Larry Averbeck's
 request), and Classic shows the radio's alone. **New** makes a layout from Classic's arrangement and opens it in
 the editor. **Edit** edits the layout in use; with Classic in use it reads
 **Edit a copy** and makes a new layout to edit. In a window narrow enough
@@ -1227,6 +1248,23 @@ WNB) gets a slider under the toggles, sent to the radio when released.
 NRS goes up to 50 on firmware 4.3.16 and later (the radio's own limit),
 up to 100 on older firmware.
 
+**Auto** (USB and LSB, beside *Close*; since build 253 / Android and Linux
+beta 144, the desktop AetherSDR's Adaptive RX filter) fits the receive
+filter to the station you listen to: it measures how wide the station's
+signal is, several times a second, and sets the filter as wide as that and
+no wider, smoothly, within your bounds. When no fit is sure (the station
+stops, a weak or crowded spot) it goes back to the width you chose, so
+choose your usual width first. While it fits, the info panel's width reads
+**A** and the width (*A3.5K*). Picking a width by hand turns Auto off; so
+does tapping Auto again, which also puts your width back. It moves the
+radio's filter only (no signal processing on this device), so it costs
+nothing worth measuring; while you transmit it holds. **Hold Auto** for its
+settings: *Lowest low cut* (0, 50, 100, 200 Hz), *Highest high cut* (3, 3.5,
+4, 6 kHz), *Fits signals* (*Weak*, *Normal*, *Strong*: how sure the fit must
+be), *Response* (*Fast*, *Normal*, *Slow*) and *Splatter* (*Tight*,
+*Normal*, *Wide*: how much of the station's edge it leaves in). Auto and
+the settings are kept for the next session.
+
 ![Filters and DSP](manual/filter.jpg)
 
 **BC — beat cancel**, as on Kenwood rigs: finds steady carriers in the
@@ -1236,6 +1274,62 @@ to four carriers at a time. Voice modes only: in CW and data modes (and
 whenever another audible slice is in one) it is off and its button shows
 dimmed, since it would remove the signal itself; back in a voice mode it
 returns as you left it.
+
+**NR2, NR4, RN2, NNR, DFNR — this device's own noise reduction**, worked out in
+the phone, tablet or computer on the received audio, as in the desktop
+AetherSDR's AetherDSP (the radio's NR, NRL, NRS, RNN, NRF work in the radio
+itself; since build 253 / Android and Linux beta 144, asked by Peter
+Portanova W2JV). One at a time: choosing one turns the other off.
+
+- **NR2**: spectral noise reduction (WDSP's).
+- **NR4**: libspecbleach's; its slider is how many dB it takes off the noise,
+  0–40 (10 by default).
+- **RN2**: RNNoise, a neural network trained on speech; its slider is how much
+  of the original audio stays under the cleaned one, 0 % (all the noise
+  away, the default) to 50 %, for a receiver that still sounds alive.
+- **NNR**: WDSP's neural noise reduction; its slider is the strength, 0–100.
+- **DFNR**: DeepFilterNet3, a neural network for speech; its slider is the
+  most it may take off the noise, 0–100 dB (100 by default; 20–30 dB keeps
+  weak signals natural).
+
+Voice modes only: in CW and data modes they are not offered (FT8, RTTY and
+the CW decoder need the raw audio), and while another audible slice is in
+one they show dimmed and stay off; back in voice the one you chose returns.
+The choice is kept over restarts. The one on shows as a flag in the info
+panel (e.g. NR4), and Radio Setup › MIDI has a button for each.
+
+**What they cost: processor, memory, battery.** These run on this device's
+own processor all the time one is on, so they use processor time, memory
+and battery; while all are off they cost nothing. Measured in December 2026
+(build 252 / beta 144), receiving SSB, each held on for full minutes:
+
+| | OnePlus Open (Android 17) | iPad Pro 12.9" 4th gen | Linux PC (virtual machine) |
+|---|---|---|---|
+| All off | 16 % | 52 % (whole app) | 5 % |
+| NR2 | 26 % | no difference | 10 % |
+| NR4 | 26 % | no difference | 13 % |
+| RN2 | 65 % | no difference | 33 % |
+| DFNR | 69 % | no difference | 97 % |
+| NNR | 84 % | 64 % (whole app) | 98 % |
+
+The figures are shares of one processor core: on Android and Linux the
+audio thread that runs the noise reduction, on the iPad the whole app
+(iOS reports no thread). Memory: DFNR adds 40–80 MB (its model), NNR about
+50 MB, the others little.
+
+- **NR2 and NR4** are light everywhere.
+- **RN2, DFNR and NNR** are neural networks: on the phone they took half
+  to two thirds of a core more than with all off, which shows in the
+  battery, while on the iPad Pro only NNR showed at all.
+- **A lighter or older device** (a smaller or older phone or tablet, an
+  older processor, a Linux PC without much to spare) has less headroom
+  and may strain more: the sound can break up, the display slow down or
+  the device warm up and drain its battery faster. Then choose NR2 or NR4,
+  or the radio's own NR, NRL, NRS, RNN or NRF, which cost this device
+  nothing.
+
+Performance figures for your own device are in the log (Log): a
+*performance* line once a minute while connected.
 
 **AGC** — off / slow / med / fast, the AGC threshold (AGC-T) and the
 panadapter's RF gain (preamp or attenuator, in the radio's steps). When
@@ -2142,10 +2236,23 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   harmonics, *Bass* the low end; *Even* / *Odd* harmonics) and **Reverb**
   (mix and decay). **Order** shows the order the microphone goes through
   them; **Change** moves each stage up or down (a stage that is off is
-  passed by). The radio's own audio
+  passed by). Each stage sits in a box of its own with its settings, its
+  button on the first row; while a stage is off its settings are dimmed
+  but can still be set, ready for when it is turned on (since build 253 /
+  Android and Linux beta 144, asked by Ian Gilchrist VK1HF). **Hold** a
+  stage's button for what the stage does, a starting point for a voice
+  and **Default** (all the stage's settings back to a new installation's
+  values); hold a setting's name (*Bass*, *Ratio*, *Band* ...) for that
+  setting alone. **Default** is greyed while the defaults are in use
+  (since build 253 / Android and Linux beta 144, Ian's request). In short:
+  *Gate* −40 dB, raised until the noise between words goes; *EQ* low cut
+  100–150 Hz, Presence +2 to +4 dB; *Comp* −18 dB and 3:1, Makeup until
+  the level matches with Comp off; *De-ess* −30 dB at 6k; *Tube* a few dB
+  of Drive at most; *EVO* 3–6 dB of Air, Bass low on HF; *Reverb* small or
+  off on the air. The radio's own audio
   settings stay where they are: its 8-band transmit EQ in Audio, PROC and
-  the TX filter in TX. When two of a kind would run in a row (since the
-  next build, asked by Ian Gilchrist VK1HF), the tab's heading says so in
+  the TX filter in TX. When two of a kind would run in a row (since build
+  251 / Android and Linux beta 143, asked by Ian Gilchrist VK1HF), the tab's heading says so in
   orange instead: *Double compression: the radio's PROC is on too* with
   **PROC off** and **Comp off**, *Double gating: the radio's DEXP is on
   too* with **DEXP off** and **Gate off** (with both pairs, the

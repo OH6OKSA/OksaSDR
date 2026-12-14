@@ -22,6 +22,7 @@ on:
       - 'mobile/shaders/**'
       - 'mobile/android/**'
       - 'mobile/tools/build-fftw-android.sh'
+      - 'mobile/tools/build-dfnr.sh'
       - '.github/workflows/mobile-android.yml'
 
 permissions:
@@ -173,6 +174,26 @@ jobs:
       - name: Build FFTW (Android)
         if: steps.cache-fftw.outputs.cache-hit != 'true'
         run: mobile/tools/build-fftw-android.sh "$ANDROID_ABI" "$RUNNER_TEMP/fftw-android"
+
+      # DFNR (roadmap 381): DeepFilterNet3's C library for arm64, built with
+      # Rust from the commit the desktop pins, cached by that commit.
+      - name: Restore DFNR (Android)
+        id: cache-dfnr
+        uses: actions/cache@v4
+        with:
+          path: third_party/deepfilter/lib/android-arm64
+          key: dfnr-${{ hashFiles('scripts/setup/setup-deepfilter.sh', 'mobile/tools/build-dfnr.sh') }}-android-arm64-ndk${{ env.NDK_VERSION }}-v1
+
+      - name: Build DFNR (Android)
+        if: steps.cache-dfnr.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          if ! command -v rustup >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
+          mobile/tools/build-dfnr.sh android "$RUNNER_TEMP/dfnr-build"
 
       - name: OpenSSL for the APK (KDAB android_openssl)
         run: |

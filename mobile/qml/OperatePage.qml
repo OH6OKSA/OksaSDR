@@ -297,13 +297,21 @@ Page {
             anchors.rightMargin: Theme.spacing
             Label {
                 // Roadmap 371 (Larry Averbeck W9FLA): with an own layout in
-                // use its name follows the radio's ("192.168.0.40 ·
-                // Layout 1"); Classic shows the radio alone, as before.
-                text: Engine.radioName + (page.ws.canvas ? "  ·  " + page.ws.activeLabel : "")
+                // use its name follows the radio's ("Home · Layout 1");
+                // Classic shows the radio alone, as before. Roadmap 383: the
+                // radio's name (given on the Connect page, else its own); a
+                // tap shows the address it was reached at, and back.
+                objectName: "radioTitle"
+                text: Engine.radioTitle + (page.ws.canvas ? "  ·  " + page.ws.activeLabel : "")
                 color: Theme.textDim
                 font.pixelSize: 18
                 elide: Text.ElideRight
                 Layout.fillWidth: true
+                Accessible.role: Accessible.Button
+                Accessible.name: Engine.topRowAddress ? qsTr("%1: show the radio's name").arg(Engine.radioTitle)
+                                                      : qsTr("%1: show the address").arg(Engine.radioTitle)
+                Accessible.onPressAction: Engine.topRowAddress = !Engine.topRowAddress
+                TapHandler { onTapped: Engine.topRowAddress = !Engine.topRowAddress }
             }
             // Network quality; tap for the details.
             NetworkBadge {

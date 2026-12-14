@@ -25,6 +25,7 @@ on:
       - 'mobile/qml/**'
       - 'mobile/ios/**'
       - 'mobile/shaders/**'
+      - 'mobile/tools/build-dfnr.sh'
       - '.github/workflows/mobile-ios.yml'
 
 permissions:
@@ -204,6 +205,26 @@ jobs:
             cmake --install "fftw-build-$prec"
           done
           ls -la "$RUNNER_TEMP/fftw-ios/lib"
+
+      # DFNR (roadmap 381): DeepFilterNet3's C library for iOS arm64, built
+      # with Rust from the commit the desktop pins, cached by that commit.
+      - name: Restore DFNR (iOS arm64)
+        id: cache-dfnr
+        uses: actions/cache@v4
+        with:
+          path: third_party/deepfilter/lib/ios-arm64
+          key: dfnr-${{ hashFiles('scripts/setup/setup-deepfilter.sh', 'mobile/tools/build-dfnr.sh') }}-ios-arm64-${{ env.IOS_DEPLOYMENT_TARGET }}-v1
+
+      - name: Build DFNR (iOS arm64)
+        if: steps.cache-dfnr.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          if ! command -v rustup >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
+          mobile/tools/build-dfnr.sh ios "$RUNNER_TEMP/dfnr-build"
 
       # Vosk for logging by voice (roadmap 81): Alphacephei's iOS libvosk as
       # react-native-vosk publishes it (its xcframework's device slice, at a

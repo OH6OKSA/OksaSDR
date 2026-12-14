@@ -16,11 +16,22 @@ Page {
     property string connectFrom: ""
     readonly property bool statusShown: Engine.connectionState !== "idle" || Engine.lastError.length > 0
                                         || Engine.disconnectCause.length > 0 || Engine.startConnectWaiting.length > 0
+    // The simple start page (SimpleStart.qml, Setup › App): the favourites
+    // alone, this full list behind its ⋯ (showAll) until the next connect.
+    property bool showAll: false
+    // Roadmap 385: shown with any radio on it (favourites, saved by
+    // address, found on this network).
+    readonly property bool simpleShown: Engine.simpleStart && simpleStart.cardCount > 0
+                                        && !page.showAll && !page.addingAccount
     Connections {
         target: Engine
         function onSmartLinkChanged() {
             if (Engine.smartLinkState === "signingIn")
                 page.addingAccount = false
+        }
+        function onConnectionStateChanged() {
+            if (Engine.connectionState === "connected")
+                page.showAll = false
         }
     }
 
@@ -145,8 +156,30 @@ Page {
                                            - Theme.spacing - (chipMetrics.advanceWidth(qsTr("Connect ›")) + 2 * Theme.spacing)
     readonly property bool stackCards: nameRoomBeside < 12 * Theme.px(20)
 
+    SimpleStart {
+        id: simpleStart
+        anchors.fill: parent
+        visible: page.simpleShown
+        statusComponent: connectStatusComp
+        connectFrom: page.connectFrom
+        statusShown: page.statusShown
+        onConnectFavourite: (index) => { page.connectFrom = "favourite:" + index; Engine.connectSmartLinkFavourite(index) }
+        onConnectSaved: (address) => { page.connectFrom = "saved:" + address; Engine.connectToAddress(address) }
+        onConnectFound: (row) => { page.connectFrom = "lan:" + row; Engine.connectToRadio(row) }
+        onMenuRequested: startMenu.open()
+    }
+    StartMenu {
+        id: startMenu
+        onAllRadios: page.showAll = true
+        onEditRadios: editRadios.open()
+        onCheckConnection: { Engine.checkConnection(); connectionCheck.open() }
+        onOpenLog: logPage.open()
+    }
+    EditRadios { id: editRadios }
+
     PageScroll {
         id: scroll
+        visible: !page.simpleShown
         anchors.fill: parent
         // Clear of the notch / Dynamic Island and the home indicator.
         // The page's safe area, not the ScrollView's own: margins taken from
@@ -163,6 +196,14 @@ Page {
             x: (scroll.availableWidth - width) / 2
             spacing: Theme.spacing
 
+            // Back to the simple start page from the full list.
+            AppButton {
+                objectName: "backToMyRadios"
+                visible: Engine.simpleStart && simpleStart.cardCount > 0 && page.showAll
+                text: qsTr("‹ My radios")
+                focusPolicy: Qt.NoFocus
+                onClicked: page.showAll = false
+            }
             RowLayout {
                 Layout.fillWidth: true
                 // Smaller to fit beside the version and the buttons: with a

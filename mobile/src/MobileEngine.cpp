@@ -6,6 +6,7 @@
 #include "MobileWorkspace.h"
 
 #ifdef HAVE_MIDI
+#include "core/AetherDspModePolicy.h"
 #include "core/MidiControlManager.h"
 #endif
 #include "TextScale.h"
@@ -127,6 +128,10 @@
 #include <limits>
 #include <memory>
 #if defined(Q_OS_LINUX) || defined(Q_OS_ANDROID)
+#include <cerrno>
+#include <cstring>
+#include <sys/resource.h>
+#include <sys/syscall.h>
 #include <unistd.h>
 #endif
 #if defined(Q_OS_IOS) || defined(Q_OS_MACOS)
@@ -905,6 +910,8 @@ MobileEngine::MobileEngine(QObject* parent)
     m_audioThread->setObjectName(QStringLiteral("AudioEngine"));
     m_audio = new AudioEngine;
     m_audio->moveToThread(m_audioThread);
+    // DFNR comes on on the audio thread once its model is loaded (381).
+    connect(m_audio, &AudioEngine::dfnrEnabledChanged, this, &MobileEngine::dspChanged, Qt::QueuedConnection);
     connect(m_audio, &AudioEngine::txClipRecorded, this, &MobileEngine::onVoiceClipRecorded);
     m_speechTimer.setSingleShot(true);
     connect(&m_speechTimer, &QTimer::timeout, this, &MobileEngine::voiceInputStop);
@@ -1437,6 +1444,9 @@ MobileEngine::MobileEngine(QObject* parent)
         }
     });
     startStreamThread(m_audioThread);
+    if (audioPriority()) {
+        applyAudioPriority();  // 384: the saved choice, on the audio thread
+    }
 
     connect(&rm, &RadioModel::connectionStateChanged, this, &MobileEngine::onConnectionStateChanged);
     connect(&rm, &RadioModel::profileLoadStarted, this, [this] { emit radioReshaping(); });
@@ -1716,6 +1726,7 @@ MobileEngine::MobileEngine(QObject* parent)
     // The radio's name and model for its saved entry, as they arrive.
     connect(&rm, &RadioModel::infoChanged, this, &MobileEngine::noteSavedRadioName);
     connect(this, &MobileEngine::connectionStateChanged, this, refreshBands);
+    connect(this, &MobileEngine::connectionStateChanged, this, &MobileEngine::radioTitleChanged);  // 383
     connect(&rm, &RadioModel::sliceRemoved, this, [this](int id) {
         applyBeatCancel();
         m_sliceFt4.remove(id);  // a slice made later with this id starts afresh
@@ -1893,9 +1904,10 @@ MobileEngine::MobileEngine(QObject* parent)
     });
 
     connect(&rm, &RadioModel::panFeedSpectrumReady, this,
-            [this](quint32 streamId, const QVector<float>& bins, qint64, const SpectrumDecodeScale&) {
+            [this](quint32 streamId, const QVector<float>& bins, qint64 emittedNs, const SpectrumDecodeScale&) {
         if (m_pan && m_pan->panStreamId() == streamId) {
             ++m_fftFramesSeen;
+            feedAdaptiveFilter(bins, emittedNs);  // roadmap 382; nothing while Auto is off
             // Auto AGC-T's clear-spot check reads an average of the frames
             // (a single frame's noise peaks stand 15-20 dB over its median),
             // restarted when the pan moves or changes width.
@@ -2190,7 +2202,8 @@ void MobileEngine::connectToRadio(int row)
     } else {
         noteConnectWay(QStringLiteral("found"), radio->serial, {}, radio->nickname.isEmpty() ? radio->model : radio->nickname);
     }
-    connectWithInfo(info, radio->nickname.isEmpty() ? radio->model : radio->nickname);
+    const QString alias = smartLinkAlias(radio->serial);  // 385 / 383: one own name per radio
+    connectWithInfo(info, !alias.isEmpty() ? alias : radio->nickname.isEmpty() ? radio->model : radio->nickname);
 }
 
 void MobileEngine::connectToAddress(const QString& host)
@@ -2215,6 +2228,7 @@ void MobileEngine::connectToAddress(const QString& host)
     }
     setLastError({});
     m_radioName = entered;
+    m_radioAddress = entered;
     setConnectionState(QStringLiteral("connecting"));
     m_hostLookupId = QHostInfo::lookupHost(entered, this, [this, entered](const QHostInfo& info) {
         if (info.lookupId() != m_hostLookupId) {
@@ -2256,16 +2270,17 @@ void MobileEngine::connectToHostAddress(const QString& entered, const QHostAddre
     m_savedRadioAddress = entered;
     qCInfo(lcMobile).noquote() << "connect: by address," << entered;
     noteConnectWay(QStringLiteral("address"), entered, {}, entered);
-    connectWithInfo(info, entered);
+    connectWithInfo(info, entered, entered);
 }
 
-void MobileEngine::connectWithInfo(const RadioInfo& info, const QString& displayName)
+void MobileEngine::connectWithInfo(const RadioInfo& info, const QString& displayName, const QString& address)
 {
     endStartConnect({});  // a card tapped while the start waited for another radio
     applyAudioCompression(info.address, false);
     m_wanActive = false;
     m_wanReconnectTimer.stop();
     m_radioName = displayName;
+    m_radioAddress = address.isEmpty() ? info.address.toString() : address;
     setLastError({});
     setConnectionState(QStringLiteral("connecting"));
     m_session.radioModel().connectToRadio(info);
@@ -3045,6 +3060,10 @@ void MobileEngine::connectSmartLinkRadioNow(int index, const QList<quint32>& dis
     m_wanValidateRetried = false;
     m_wan.setValidateDelay(0);
     m_radioName = radio.nickname.isEmpty() ? radio.model : radio.nickname;
+    if (const QString alias = smartLinkAlias(radio.serial); !alias.isEmpty()) {
+        m_radioName = alias;  // 385 / 383: the name given in Edit my radios
+    }
+    m_radioAddress = radio.publicIp;
     setLastError({});
     qCInfo(lcMobile).noquote() << "connect: over SmartLink," << radio.model;
     setConnectionState(QStringLiteral("connecting"));
@@ -3196,9 +3215,39 @@ void MobileEngine::noteSavedRadioName()
                 radios.replace(i, o);
                 storeSavedRadios(radios);
             }
+            // Roadmap 383 (the user, 2026-12-14: every radio has a name of
+            // its own in its setup): the top row shows the name given here,
+            // else the radio's own, no longer the address it was reached at.
+            const QString given = o.value(QStringLiteral("name")).toString().trimmed();
+            const QString title = !given.isEmpty() ? given : !nickname.isEmpty() ? nickname : model;
+            if (title != m_radioName) {
+                m_radioName = title;
+                emit radioTitleChanged();
+            }
             return;
         }
     }
+}
+
+QString MobileEngine::radioTitle() const
+{
+    return topRowAddress() && !m_radioAddress.isEmpty() ? m_radioAddress : m_radioName;
+}
+
+bool MobileEngine::topRowAddress() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileTopRowAddress"), QStringLiteral("False")).toString()
+        == QLatin1String("True");
+}
+
+void MobileEngine::setTopRowAddress(bool on)
+{
+    if (on == topRowAddress()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileTopRowAddress"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    emit radioTitleChanged();
 }
 
 bool MobileEngine::editSavedRadio(int index, const QString& address, const QString& name)
@@ -3811,6 +3860,21 @@ void MobileEngine::sampleThreads(quint64 elapsedUs)
             QString name = tid == int(getpid()) ? QStringLiteral("UI") : QString::fromUtf8(line.mid(open + 1, close - open - 1));
             if (name == QLatin1String("QSGRenderThread")) {
                 name = QStringLiteral("render");
+            }
+            // Roadmap 384: where the audio thread last ran (field 39) and
+            // that core's clock now and at most, to tell a small core at a
+            // low clock from a big one.
+            if (name == QLatin1String("AudioEngine") && fields.size() > 36) {
+                const int cpu = fields.at(36).toInt();
+                auto readKHz = [cpu](const char* file) {
+                    QFile f(QStringLiteral("/sys/devices/system/cpu/cpu%1/cpufreq/%2").arg(cpu).arg(QLatin1String(file)));
+                    return f.open(QIODevice::ReadOnly) ? f.readAll().trimmed().toLongLong() : 0LL;
+                };
+                const long long cur = readKHz("scaling_cur_freq");
+                const long long max = readKHz("cpuinfo_max_freq");
+                name += cur > 0 && max > 0
+                    ? QStringLiteral(" (cpu %1, %2 of %3 GHz)").arg(cpu).arg(cur / 1e6, 0, 'f', 2).arg(max / 1e6, 0, 'f', 2)
+                    : QStringLiteral(" (cpu %1)").arg(cpu);
             }
             busy.append({percent, name});
         }
@@ -12973,6 +13037,173 @@ void MobileEngine::applyBeatCancel()
     if (m_audio) {
         m_audio->setBeatCancelEnabled(beatCancelSetting() && beatCancelMode());
     }
+    // The same moments (a mode, a mute, the slice) decide this device's
+    // noise reduction (381).
+    applyClientNrPolicy();
+}
+
+namespace {
+// DFNR (DeepFilterNet3) where the build found its library (HAVE_DFNR).
+const QStringList kClientNrKeys{QStringLiteral("NR2"), QStringLiteral("NR4"), QStringLiteral("RN2"), QStringLiteral("NNR")
+#ifdef HAVE_DFNR
+                                , QStringLiteral("DFNR")
+#endif
+};
+const QString kClientNrKey = QStringLiteral("MobileClientNr");
+}
+
+QString MobileEngine::clientNrChoice() const
+{
+    const QString key = AppSettings::instance().value(kClientNrKey).toString();
+    return kClientNrKeys.contains(key) ? key : QString();
+}
+
+// Roadmap 381: the level a key keeps (NR4's reduction in dB, RN2's noise
+// floor in % of the original, NNR's strength), the desktop's ranges and
+// defaults.
+int MobileEngine::clientNrLevel(const QString& key) const
+{
+    if (key == QLatin1String("NR4")) {
+        return AppSettings::instance().value(QStringLiteral("MobileNr4Level"), QStringLiteral("10")).toInt();
+    }
+    if (key == QLatin1String("RN2")) {
+        return AppSettings::instance().value(QStringLiteral("MobileRn2Level"), QStringLiteral("0")).toInt();
+    }
+    if (key == QLatin1String("NNR")) {
+        return m_audio ? m_audio->nnrStrength() : 38;
+    }
+    if (key == QLatin1String("DFNR")) {
+        return AppSettings::instance().value(QStringLiteral("MobileDfnrLevel"), QStringLiteral("100")).toInt();
+    }
+    return 0;
+}
+
+void MobileEngine::testClientNr(const QString& key)
+{
+    if (kClientNrKeys.contains(key)) {
+        setClientNr(key, true);
+    } else if (!clientNrChoice().isEmpty()) {
+        setClientNr(clientNrChoice(), false);
+    }
+}
+
+// 384: the developer link's set clientNr ("" or an unknown key: none).
+void MobileEngine::setClientNrKey(const QString& key)
+{
+    const QString k = key.toUpper();
+    if (kClientNrKeys.contains(k)) {
+        setClientNr(k, true);
+    } else if (!clientNrChoice().isEmpty()) {
+        setClientNr(clientNrChoice(), false);
+    }
+}
+
+bool MobileEngine::audioPriority() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileAudioPriority"), QStringLiteral("0")).toString()
+        == QLatin1String("1");
+}
+
+void MobileEngine::setAudioPriority(bool on)
+{
+    if (on == audioPriority()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileAudioPriority"), on ? QStringLiteral("1") : QStringLiteral("0"));
+    AppSettings::instance().save();
+    applyAudioPriority();
+    emit audioPriorityChanged();
+}
+
+// Roadmap 384: the audio engine's thread at Android's audio priority (nice
+// -16, THREAD_PRIORITY_AUDIO; an app may lower its threads' nice that far),
+// or back to normal. Whether the scheduler then keeps it off the small
+// cores is what the performance line's core and clock show.
+void MobileEngine::applyAudioPriority()
+{
+#if defined(Q_OS_LINUX) || defined(Q_OS_ANDROID)
+    if (!m_audio) {
+        return;
+    }
+    const int nice = audioPriority() ? -16 : 0;
+    QMetaObject::invokeMethod(m_audio, [nice] {
+        const pid_t tid = pid_t(syscall(SYS_gettid));
+        const int rc = setpriority(PRIO_PROCESS, id_t(tid), nice);
+        const int err = rc == 0 ? 0 : errno;
+        qCInfo(lcMobile).noquote() << QStringLiteral("audio thread priority: nice %1 %2")
+                                          .arg(nice)
+                                          .arg(rc == 0 ? QStringLiteral("set") : QStringLiteral("refused: ") + QString::fromUtf8(strerror(err)));
+    }, Qt::QueuedConnection);
+#endif
+}
+
+void MobileEngine::setClientNr(const QString& key, bool on)
+{
+    if (!kClientNrKeys.contains(key)) {
+        return;
+    }
+    const QString chosen = on ? key : QString();
+    AppSettings::instance().setValue(kClientNrKey, chosen);
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "client NR:" << (chosen.isEmpty() ? QStringLiteral("off") : chosen) << "chosen";
+    applyClientNrPolicy();
+    emit dspChanged();
+}
+
+bool MobileEngine::clientNrAvailable() const
+{
+    // Off while a slice heard is in CW or data (FT8 and RTTY decode the raw
+    // audio; NNR digs a hole where a carrier is), as the desktop's policy.
+    QList<AetherDspSliceAudioState> heard;
+    for (SliceModel* s : m_session.radioModel().slices()) {
+        heard.append({s->mode(), s->audioMute(), s->audioMute() ? 0.0f : 1.0f});
+    }
+    return !((m_slice && aetherDspModeRequiresDisable(m_slice->mode())) || aetherDspMixRequiresDisable(heard));
+}
+
+void MobileEngine::applyClientNrPolicy()
+{
+    if (!m_audio) {
+        return;
+    }
+    const bool restricted = !clientNrAvailable();
+    if (restricted != m_clientNrRestricted) {
+        m_clientNrRestricted = restricted;
+        emit dspChanged();  // the buttons dim or wake
+    }
+    const QString want = restricted ? QString() : clientNrChoice();
+    const QString now = m_audio->nr2Enabled() ? QStringLiteral("NR2") : m_audio->nr4Enabled() ? QStringLiteral("NR4")
+                      : m_audio->rn2Enabled() ? QStringLiteral("RN2") : m_audio->nnrEnabled() ? QStringLiteral("NNR")
+                      : m_audio->dfnrEnabled() ? QStringLiteral("DFNR") : QString();
+    if (want == now) {
+        return;
+    }
+    m_audio->setNr2Enabled(want == QLatin1String("NR2"));
+    m_audio->setNr4Enabled(want == QLatin1String("NR4"));
+    m_audio->setRn2Enabled(want == QLatin1String("RN2"));
+    m_audio->setNnrEnabled(want == QLatin1String("NNR"));
+    if (want == QLatin1String("DFNR")) {
+        // DeepFilterNet loads its model for a second or two (2 s on the Linux
+        // test machine): on the audio engine's own thread, so the display
+        // never stands still; the button lights when it is ready
+        // (dfnrEnabledChanged -> dspChanged).
+        const float limit = float(clientNrLevel(want));
+        QMetaObject::invokeMethod(m_audio, [audio = m_audio, limit] {
+            audio->setDfnrEnabled(true);
+            audio->setDfnrAttenLimit(limit);
+        }, Qt::QueuedConnection);
+    } else if (m_audio->dfnrEnabled()) {
+        m_audio->setDfnrEnabled(false);
+    }
+    if (want == QLatin1String("NR4")) {
+        m_audio->setNr4ReductionAmount(float(clientNrLevel(want)));
+    } else if (want == QLatin1String("RN2")) {
+        m_audio->setRn2DryMix(clientNrLevel(want) / 100.0f);
+    }
+    qCInfo(lcMobile).noquote() << "client NR:" << (now.isEmpty() ? QStringLiteral("off") : now) << "->"
+                               << (want.isEmpty() ? QStringLiteral("off") : want)
+                               << (restricted && !clientNrChoice().isEmpty() ? QStringLiteral("(off in CW / data)") : QString());
+    emit dspChanged();
 }
 
 QStringList MobileEngine::dspKeys() const
@@ -13006,6 +13237,11 @@ QStringList MobileEngine::dspKeys() const
     // Client-side: beat cancel (this app's audio, not the radio): offered
     // always, dimmed and idle while a slice that is heard is in CW or data.
     keys << QStringLiteral("BC");
+    // This device's own noise reduction (381), in voice modes (in CW and data
+    // the desktop's policy keeps it off).
+    if (!aetherDspModeRequiresDisable(m)) {
+        keys << kClientNrKeys;
+    }
     return keys;
 }
 
@@ -13026,6 +13262,13 @@ bool MobileEngine::dspOn(const QString& key) const
     if (key == QLatin1String("NRF")) return m_slice->nrfOn();
     if (key == QLatin1String("WNB")) return m_pan && m_pan->wnbActive();
     if (key == QLatin1String("BC")) return beatCancelSetting() && beatCancelMode();
+    if (m_audio) {
+        if (key == QLatin1String("NR2")) return m_audio->nr2Enabled();
+        if (key == QLatin1String("NR4")) return m_audio->nr4Enabled();
+        if (key == QLatin1String("RN2")) return m_audio->rn2Enabled();
+        if (key == QLatin1String("NNR")) return m_audio->nnrEnabled();
+        if (key == QLatin1String("DFNR")) return m_audio->dfnrEnabled();
+    }
     return false;
 }
 
@@ -13033,13 +13276,16 @@ bool MobileEngine::dspHasLevel(const QString& key) const
 {
     static const QStringList kWithLevel{QStringLiteral("NR"),  QStringLiteral("NB"),   QStringLiteral("ANF"),
                                         QStringLiteral("APF"), QStringLiteral("NRL"),  QStringLiteral("ANFL"),
-                                        QStringLiteral("NRS"), QStringLiteral("NRF"),  QStringLiteral("WNB")};
+                                        QStringLiteral("NRS"), QStringLiteral("NRF"),  QStringLiteral("WNB"),
+                                        QStringLiteral("NR4"), QStringLiteral("RN2"),  QStringLiteral("NNR"),
+                                        QStringLiteral("DFNR")};
     return kWithLevel.contains(key);
 }
 
 int MobileEngine::dspLevel(const QString& key) const
 {
     if (key == QLatin1String("WNB")) return m_pan ? m_pan->wnbLevel() : 0;
+    if (kClientNrKeys.contains(key)) return clientNrLevel(key);
     if (!m_slice) {
         return 0;
     }
@@ -13059,12 +13305,33 @@ int MobileEngine::dspLevelMaximum(const QString& key) const
     if (key == QLatin1String("NRS") && m_slice) {
         return m_slice->nrsLevelMaximum();
     }
+    // 381: NR4 to 40 dB, RN2's noise floor to 50 %, as the desktop.
+    if (key == QLatin1String("NR4")) return 40;
+    if (key == QLatin1String("RN2")) return 50;
     return 100;
 }
 
 void MobileEngine::setDspLevel(const QString& key, int level)
 {
     level = std::clamp(level, 0, dspLevelMaximum(key));
+    if (kClientNrKeys.contains(key)) {
+        if (key == QLatin1String("NR4")) {
+            AppSettings::instance().setValue(QStringLiteral("MobileNr4Level"), QString::number(level));
+            if (m_audio) m_audio->setNr4ReductionAmount(float(level));
+        } else if (key == QLatin1String("RN2")) {
+            AppSettings::instance().setValue(QStringLiteral("MobileRn2Level"), QString::number(level));
+            if (m_audio) m_audio->setRn2DryMix(level / 100.0f);
+        } else if (key == QLatin1String("NNR") && m_audio) {
+            m_audio->setNnrStrength(level);
+        } else if (key == QLatin1String("DFNR")) {
+            AppSettings::instance().setValue(QStringLiteral("MobileDfnrLevel"), QString::number(level));
+            if (m_audio) m_audio->setDfnrAttenLimit(float(level));
+        }
+        AppSettings::instance().save();
+        qCInfo(lcMobile).noquote() << "client NR:" << key << "level" << level;
+        emit dspChanged();
+        return;
+    }
     if (key == QLatin1String("WNB")) {
         if (m_pan) {
             m_session.radioModel().setPanWnbLevel(level);
@@ -13100,6 +13367,7 @@ void MobileEngine::setDsp(const QString& key, bool on)
     else if (key == QLatin1String("RNN")) m_slice->setRnn(on);
     else if (key == QLatin1String("NRF")) m_slice->setNrf(on);
     else if (key == QLatin1String("WNB")) m_session.radioModel().setPanWnb(on);
+    else if (kClientNrKeys.contains(key)) setClientNr(key, on);
     else if (key == QLatin1String("BC")) {
         AppSettings::instance().setValue(QStringLiteral("MobileBeatCancel"), on ? QStringLiteral("1") : QStringLiteral("0"));
         AppSettings::instance().save();
@@ -13691,6 +13959,7 @@ void MobileEngine::bindSlice(SliceModel* slice)
                                    << "on pan" << slice->panId();
     }
     m_slice = slice;
+    bindAdaptiveSlice(slice);  // roadmap 382
     if (slice && std::exchange(m_restoreLostSlice, false)) {
         const SliceState lost = m_lostSlice;
         const bool there = std::abs(slice->frequency() - lost.mhz) < 1e-6 && slice->mode() == lost.mode

@@ -69,6 +69,7 @@ class PanadapterModel;
 class RadioDiscoverySource;
 class SliceModel;
 class AgcTCalibrator;
+class AdaptiveFilterEngine;
 class MidiControlManager;
 struct MidiBinding;
 class CtyDatParser;
@@ -247,6 +248,19 @@ class MobileEngine : public QObject {
     // The operator's callsign (the radio's; {CALL} in CW memories).
     Q_PROPERTY(QString callsign READ callsign NOTIFY callsignChanged)
     Q_PROPERTY(QString radioName READ radioName NOTIFY connectionStateChanged)
+    // Roadmap 382 (MobileEngineAdaptive.cpp): the desktop's Adaptive RX
+    // filter for the app's slice on SSB: on / off (kept), whether it fits
+    // now, and its settings {on, minLowCut, maxHighCut, minSnr, response,
+    // splatter}.
+    Q_PROPERTY(bool adaptiveFilter READ adaptiveFilter WRITE setAdaptiveFilter NOTIFY adaptiveFilterChanged)
+    Q_PROPERTY(bool adaptiveFilterActive READ adaptiveFilterActive NOTIFY adaptiveFilterChanged)
+    Q_PROPERTY(QVariantMap adaptiveFilterSettings READ adaptiveFilterSettings NOTIFY adaptiveFilterChanged)
+    // Roadmap 383 (Larry Averbeck W9FLA): the top row's left. The radio's
+    // name (the user's own for a saved address, else what the radio calls
+    // itself once connected), or with topRowAddress the address it was
+    // reached at; a tap on it switches the two, remembered.
+    Q_PROPERTY(QString radioTitle READ radioTitle NOTIFY radioTitleChanged)
+    Q_PROPERTY(bool topRowAddress READ topRowAddress WRITE setTopRowAddress NOTIFY radioTitleChanged)
     Q_PROPERTY(double frequencyMhz READ frequencyMhz WRITE setFrequencyMhz NOTIFY frequencyChanged)
     Q_PROPERTY(QString mode READ mode WRITE setMode NOTIFY modeChanged)
     Q_PROPERTY(QStringList modes READ modes NOTIFY modesChanged)
@@ -300,6 +314,12 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QVariantList smartLinkRadios READ smartLinkRadios NOTIFY smartLinkRadiosChanged)
     Q_PROPERTY(QVariantList smartLinkAccounts READ smartLinkAccounts NOTIFY smartLinkChanged)
     Q_PROPERTY(QVariantList smartLinkFavourites READ smartLinkFavourites NOTIFY smartLinkFavouritesChanged)
+    // The simple start page (Ian Gilchrist VK1HF): the favourite radios alone,
+    // one card each, the rest of the radio list behind a menu. Off by
+    // default; Setup › App. lastRadioKey is the radio used last as
+    // "kind:key" ("smartlink:SERIAL"), for its card's "last used".
+    Q_PROPERTY(bool simpleStart READ simpleStart WRITE setSimpleStart NOTIFY simpleStartChanged)
+    Q_PROPERTY(QString lastRadioKey READ lastRadioKey NOTIFY lastRadioChanged)
     // The calls pad (Ian Gilchrist VK1HF; CallChip.qml): who is being worked
     // on a voice mode, up to five calls in net order, one on the chip, one
     // net control. Kept on the device until cleared, never logged.
@@ -467,6 +487,12 @@ class MobileEngine : public QObject {
     // Beat cancel can run (every audible slice in a voice mode); the BC
     // button shows dimmed when not.
     Q_PROPERTY(bool beatCancelAvailable READ beatCancelMode NOTIFY dspChanged)
+    // 381: false while a slice heard is in CW or data (its buttons dimmed).
+    Q_PROPERTY(bool clientNrAvailable READ clientNrAvailable NOTIFY dspChanged)
+    // 384: the noise reduction chosen ("" for none) and the audio thread's
+    // raised priority (Android and Linux), for the developer link's set.
+    Q_PROPERTY(QString clientNr READ clientNrChoice WRITE setClientNrKey NOTIFY dspChanged)
+    Q_PROPERTY(bool audioPriority READ audioPriority WRITE setAudioPriority NOTIFY audioPriorityChanged)
     // The QSO: state ("idle", "cq", "answer"), dx, next message, status line,
     // transmitting, seconds into the slot, slot parity of our transmissions.
     Q_PROPERTY(QVariantMap digi READ digi NOTIFY digiChanged)
@@ -1320,6 +1346,10 @@ public:
     // The render tool's midiaction ID [VALUE] (roadmap 358): a bound MIDI
     // control's action, as the controller fires it.
     void testMidiAction(const QString& paramId, float value) { midiAction(paramId, value); }
+    // The render tool's clientnr KEY (roadmap 381): this device's own noise
+    // reduction on receive (NR2, NR4, RN2, NNR; off: none), as the chooser's
+    // buttons choose it, to measure its cost.
+    void testClientNr(const QString& key);
     void testNetworkDrop()
     {
         m_disconnectWhy = QStringLiteral("the app: a test network drop, connecting again");
@@ -1381,6 +1411,9 @@ public:
     // Setup) and keeps the client-side copy in step.
     Q_INVOKABLE void setCallsign(const QString& callsign);
     QString radioName() const { return m_radioName; }
+    QString radioTitle() const;
+    bool topRowAddress() const;
+    void setTopRowAddress(bool on);
 
     double frequencyMhz() const;
     void setFrequencyMhz(double mhz);
@@ -1498,6 +1531,25 @@ public:
     bool beatCancelSetting() const;
     bool beatCancelMode() const;
     void applyBeatCancel();
+    // Roadmap 381: this device's own noise reduction on receive (the
+    // desktop's AetherDSP NR2, NR4, RN2, NNR, DFNR), one at a time; the choice is
+    // kept, and in CW and data modes (the desktop's AetherDspModePolicy) it
+    // is off until a voice mode again.
+    QString clientNrChoice() const;
+    bool clientNrAvailable() const;
+    void setClientNr(const QString& key, bool on);
+    void setClientNrKey(const QString& key);
+    bool audioPriority() const;
+    void setAudioPriority(bool on);
+    bool adaptiveFilter() const;
+    void setAdaptiveFilter(bool on);
+    bool adaptiveFilterActive() const;
+    QVariantMap adaptiveFilterSettings() const;
+    Q_INVOKABLE void setAdaptiveFilterSetting(const QString& key, int value);
+    void applyAudioPriority();
+    void applyClientNrPolicy();
+    int clientNrLevel(const QString& key) const;
+    bool m_clientNrRestricted{false};
     // AGC by mode: when this app changes the mode (mode chooser, band
     // button, FT8 band, RADE), the slice takes the AGC kept for that kind of
     // mode: fast for data and CW, slow for voice, until the user picks
@@ -2699,6 +2751,14 @@ public:
     // The radio at `index` in smartLinkRadios in or out of the favourites.
     Q_INVOKABLE void toggleSmartLinkFavourite(int index);
     Q_INVOKABLE void removeSmartLinkFavourite(int index);
+    // Edit my radios (the simple start page): a favourite moved in the list,
+    // and a name of its own on this device ("" gives the radio's back).
+    Q_INVOKABLE void moveSmartLinkFavourite(int from, int to);
+    Q_INVOKABLE void renameSmartLinkFavourite(int index, const QString& alias);
+    QString smartLinkAlias(const QString& serial) const;
+    bool simpleStart() const;
+    void setSimpleStart(bool on);
+    QString lastRadioKey() const;
     bool callsPad() const;
     void setCallsPad(bool on);
     QString scratchCalls() const;
@@ -2826,6 +2886,8 @@ public:
     Q_INVOKABLE void setPanPixels(int width, int height);
 
 signals:
+    void audioPriorityChanged();
+    void adaptiveFilterChanged();
     void fmChanged();
     void audioDevicesChanged();
     void setupRequested(int section);
@@ -2885,6 +2947,7 @@ signals:
     void filterChanged();
     void lastAddressChanged();
     void savedRadiosChanged();
+    void radioTitleChanged();
     void connectAtStartChanged();
     void startConnectChanged();
     void smartLinkResetChanged();
@@ -2896,6 +2959,8 @@ signals:
     void smartLinkChanged();
     void smartLinkRadiosChanged();
     void smartLinkFavouritesChanged();
+    void simpleStartChanged();
+    void lastRadioChanged();
     void callsPadChanged();
     void scratchCallsChanged();
     // The radio presented a different TLS certificate than the one pinned
@@ -3058,7 +3123,7 @@ private:
     void setConnectionState(const QString& state);
     void setLastError(const QString& error);
     void connectToHostAddress(const QString& entered, const QHostAddress& address);
-    void connectWithInfo(const RadioInfo& info, const QString& displayName);
+    void connectWithInfo(const RadioInfo& info, const QString& displayName, const QString& address = {});
     void wireTransmit();
     void wireTxPacketSink();
     void applyTxAudioCapabilities(bool connected, const RadioCapabilities& caps);
@@ -4648,6 +4713,13 @@ private:
     double m_swr{1.0};
     bool m_swrValid{false};
     QPointer<SliceModel> m_slice;
+    // Roadmap 382: made at the first frame with Auto on; the slices fed while
+    // on (each gets one more frame after it goes off, to restore its filter).
+    AdaptiveFilterEngine* m_adaptiveEngine{nullptr};
+    QSet<int> m_adaptiveFed;
+    void applyAdaptiveSettings(SliceModel* slice);
+    void bindAdaptiveSlice(SliceModel* slice);
+    void feedAdaptiveFilter(const QVector<float>& bins, qint64 emittedNs);
     QPointer<PanadapterModel> m_pan;
     QString m_connectionState{QStringLiteral("idle")};
     QString m_lastError;
@@ -4660,6 +4732,9 @@ private:
     QString m_disconnectCause;
     void noteSessionEnd();
     QString m_radioName;
+    // Where this connection reached the radio (383): the address or host
+    // name entered, the found radio's address, SmartLink's public address.
+    QString m_radioAddress;
     // The saved radio's address this connection was made to, to learn what
     // the radio calls itself (empty for SmartLink and the radios found on
     // the network).

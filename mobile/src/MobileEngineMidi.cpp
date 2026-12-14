@@ -397,6 +397,14 @@ void MobileEngine::registerMidiFunctions()
     reg("rx.apfEnable", tr("APF"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("APF")); });
     reg("rx.wnbEnable", tr("WNB"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("WNB")); });
     reg("rx.bcEnable", tr("BC"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("BC")); });
+    // This device's own noise reduction (381), one at a time.
+    reg("rx.nr2Enable", tr("NR2"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("NR2")); });
+    reg("rx.nr4Enable", tr("NR4"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("NR4")); });
+    reg("rx.rn2Enable", tr("RN2"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("RN2")); });
+    reg("rx.nnrEnable", tr("NNR"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("NNR")); });
+#ifdef HAVE_DFNR
+    reg("rx.dfnrEnable", tr("DFNR"), receive, P::Toggle, 0, 1, [dspToggle](float) { dspToggle(QStringLiteral("DFNR")); });
+#endif
     // The View tab's Slice centred (359), under the desktop's id.
     reg("rx.centerLock", tr("Slice centred"), receive, P::Toggle, 0, 1, [this](float) { setCentreLock(!centreLock()); });
 

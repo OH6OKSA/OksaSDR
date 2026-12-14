@@ -9,21 +9,17 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- FT8 / FT4: tap up to three spots; the first one heard is called, the others wait (tap one again to take it out).
-- Controls > View > Slice centred: the slice stays in the middle of the display however you tune.
-- eSSB: the heading warns when the radio's PROC or DEXP doubles Comp or Gate, with a button for either side.
-- Prof: Auto-save On / Off (the radio's own): while on, every change goes into the profiles in use, so Save as... first.
-- TUNE rests yellow-orange, no longer taken for PTT.
-- Own layouts (iPad, Mac): the layout's name in the top row; hold a layout for Rename, Duplicate, Export, Delete; Import; Grid in the editor.
-- Meter chooser: an Exciter heading over the radio's own readings when an amplifier or tuner is there.
-- Calls pad (Setup > App): the call being worked on a chip beside the frequency (Ian Gilchrist).
-- MIDI: NRL, NRS, RNN, NRF, ANFL, ANFT, APF, WNB, BC and Slice centred.
+- Filters and DSP (tap the filter width or a DSP flag in the info panel): this device's own noise reduction, as in the desktop AetherSDR: NR2, NR4, RN2, NNR and DFNR, one at a time, on voice modes, with a slider for the one on.
+- What they cost (measured; table in the manual): NR2 and NR4 are light. RN2, DFNR and NNR are neural networks: on an Android phone they took half to two thirds of a processor core more, which shows in the battery and memory; on an iPad Pro only NNR showed. A lighter or older device may strain more: if the sound breaks up or the device warms, use NR2 / NR4 or the radio's own NR.
+- MIDI: buttons for NR2, NR4, RN2, NNR and DFNR.
+- My radios: a simple start page with only your radios, one big card each (Setup > App > Start page; Ian VK1HF).
+- Auto filter (USB / LSB, the filter window): fits the filter to the station you hear, as the desktop's Adaptive RX filter; hold Auto for its settings.
+- Top row: the radio's name, no longer its IP address (your own name for it on the Connect page, else the radio's own); tap it to see the address (Larry W9FLA).
+- eSSB: each stage in a box of its own, its settings dimmed while off; hold a stage's button or a setting's name for help and Default (Ian VK1HF).
 
-RECENT (builds 94-250)
-- 250: FTx Clear; km / mi; mouse wheel reversed; no crash in Setup > Logging after New log.
-- 249: SmartLink keeps a working session; Disconnect asks first; usage summary; the FTx slot bar turns red in your TX slot. 248: PTT after Disconnect and Connect.
-- 247: FT8 / FT4 moves to the band's FT4 or FT8 frequency; 246: SSTV no longer crashes after its decoder restarts.
-- 245: SSTV pictures; contest mode (Setup > Logging > Contest); a KiwiSDR as a receive antenna; sleep timer.
+RECENT (builds 249-251)
+- 251: FTx calls up to three spots when heard; Slice centred; eSSB double-processing warning; profile Auto-save; own layouts: hold menu, Import, Grid; the calls pad.
+- 250: FTx Clear; km / mi. 249: SmartLink keeps a working session; Disconnect asks first.
 
 PLEASE TRY
 - Receive on a few bands with zoom, Band and the 3D view.

@@ -67,6 +67,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineLoggerUdp.cpp
     src/MobileEngineSetups.cpp
     src/MobileEngineAgcAuto.cpp
+    src/MobileEngineAdaptive.cpp
     src/MobileEngineMidi.cpp
     src/MobileEngineUlanzi.cpp
     src/MobileEnginePttKey.cpp
@@ -237,6 +238,9 @@ qt_add_qml_module(aether-mobile
         qml/BigButtonsView.qml
         qml/SetupSuggestion.qml
         qml/UpdateOffer.qml
+        qml/SimpleStart.qml
+        qml/StartMenu.qml
+        qml/EditRadios.qml
         qml/CallChip.qml
         qml/LayoutCanvas.qml
         qml/CanvasBlock.qml
@@ -339,6 +343,14 @@ target_link_libraries(aether-mobile PRIVATE
 # so the iOS build needs no Qt ShaderTools.
 # The spot alert's sound (roadmap 132): two short tones made for the app.
 qt_add_resources(aether-mobile "alert_sound" PREFIX "/" BASE . FILES sounds/spot-alert.wav)
+# The DFNR model (roadmap 381), when ENABLE_DFNR found the library: in the
+# resources at :/models/DeepFilterNet3_onnx.dfmodel, where DeepFilterFilter
+# looks and unpacks it to the app's data folder. (The top level's
+# DFNR_RESOURCES is generated in its own directory, out of this target's reach.)
+if(ENABLE_DFNR AND AETHER_EMBED_DFNR_MODEL AND EXISTS "${DFNR_MODEL}")
+    set_source_files_properties("${DFNR_MODEL}" PROPERTIES QT_RESOURCE_ALIAS "${DFNR_EMBEDDED_MODEL_NAME}")
+    qt_add_resources(aether-mobile "dfnr_model" PREFIX "/models" BASE "${DEEPFILTER_DIR}/models" FILES "${DFNR_MODEL}")
+endif()
 qt_add_resources(aether-mobile "spectrum3d_shaders"
     PREFIX "/"
     FILES
