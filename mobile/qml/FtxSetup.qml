@@ -208,4 +208,130 @@ ColumnLayout {
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
     }
+
+    // ---- Decode colours of one's own (roadmap 389, Eddie K3CU: each colour
+    // chosen, and colouring on / off; the user's picture, "389 ok") ----
+    Label { text: qsTr("Decode colours"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16); Layout.topMargin: Theme.spacing }
+    RowLayout {
+        Layout.fillWidth: true
+        Label { text: qsTr("Colours"); color: Theme.text; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+        AppButton {
+            objectName: "decodeColoursOff"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Decode colours")).arg(text)
+            text: qsTr("Off")
+            checked: !Engine.decodeColoursOn
+            focusPolicy: Qt.NoFocus
+            Layout.preferredWidth: 64
+            onClicked: Engine.decodeColoursOn = false
+        }
+        AppButton {
+            objectName: "decodeColoursOn"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Decode colours")).arg(text)
+            text: qsTr("On")
+            checked: Engine.decodeColoursOn
+            focusPolicy: Qt.NoFocus
+            Layout.preferredWidth: 64
+            onClicked: Engine.decodeColoursOn = true
+        }
+    }
+    // WSJT-X's order of importance; the defaults are the list's colours as
+    // before (DigiControls.hlColor). CQ is a CQ from a station worked on
+    // this band in another mode: never worked is New call, worked in this
+    // mode Worked before.
+    Repeater {
+        model: [{ k: "mycall", n: qsTr("My call"), d: "#ff6666" },
+                { k: "continent", n: qsTr("New continent"), d: "#ff0063" },
+                { k: "continentBand", n: qsTr("New continent on this band"), d: "#ff99c2" },
+                { k: "cqzone", n: qsTr("New CQ zone"), d: "#ffbf00" },
+                { k: "cqzoneBand", n: qsTr("New CQ zone on this band"), d: "#ffe499" },
+                { k: "dxcc", n: qsTr("New DXCC"), d: "#ff00ff" },
+                { k: "dxccBand", n: qsTr("New DXCC on this band"), d: "#ffaaff" },
+                { k: "newcall", n: qsTr("New call"), d: "#00ffff" },
+                { k: "newcallBand", n: qsTr("New call on this band"), d: "#99ffff" },
+                { k: "cq", n: qsTr("CQ, new mode (worked here in another mode)"), d: "#66ff66" },
+                { k: "b4", n: qsTr("Worked before (this band and mode)"), d: "" },
+                { k: "tx", n: qsTr("My TX"), d: "#ffff00" }]
+        delegate: RowLayout {
+            id: colourRow
+            required property var modelData
+            readonly property string own: Engine.decodeColours[modelData.k] || ""
+            readonly property string shown: own === "none" ? "" : (own || modelData.d)
+            visible: Engine.decodeColoursOn
+            Layout.fillWidth: true
+            Label { text: colourRow.modelData.n; color: Theme.text; font.pixelSize: Theme.px(15); Layout.fillWidth: true; wrapMode: Text.Wrap }
+            AppButton {
+                objectName: "decodeColour_" + colourRow.modelData.k
+                Layout.preferredWidth: 72
+                Layout.preferredHeight: 34
+                text: colourRow.shown === "" ? qsTr("none") : ""
+                Accessible.name: qsTr("%1 colour: %2").arg(colourRow.modelData.n).arg(colourRow.shown === "" ? qsTr("none") : colourRow.shown)
+                background: Rectangle {
+                    radius: 4
+                    color: colourRow.shown === "" ? "transparent" : colourRow.shown
+                    border.color: Theme.textDim
+                    border.width: 1
+                }
+                focusPolicy: Qt.NoFocus
+                onClicked: colourPalette.openFor(colourRow.modelData.k, colourRow.modelData.n)
+            }
+        }
+    }
+    RowLayout {
+        visible: Engine.decodeColoursOn
+        Layout.fillWidth: true
+        Label {
+            text: qsTr("Tap a colour to choose another.")
+            color: Theme.textDim
+            font.pixelSize: Theme.px(12)
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+        }
+        AppButton {
+            objectName: "decodeColoursDefault"
+            text: qsTr("Default")
+            enabled: Object.keys(Engine.decodeColours).length > 0
+            focusPolicy: Qt.NoFocus
+            Layout.preferredWidth: Math.max(76, implicitWidth)
+            onClicked: Engine.resetDecodeColours()
+        }
+    }
+    Popup {
+        id: colourPalette
+        property string key: ""
+        property string name: ""
+        function openFor(k, n) { key = k; name = n; open() }
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        padding: Theme.spacing
+        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius }
+        contentItem: ColumnLayout {
+            spacing: Theme.spacing / 2
+            Label { text: colourPalette.name; color: Theme.text; font.pixelSize: Theme.px(15); font.bold: true; Layout.maximumWidth: 4 * 52 + 3 * 6; wrapMode: Text.Wrap }
+            GridLayout {
+                columns: 4
+                columnSpacing: 6
+                rowSpacing: 6
+                Repeater {
+                    model: ["#ff6666", "#ff0063", "#ff99c2", "#ff9933", "#ffbf00", "#ffe499", "#ffff00", "#66ff66",
+                            "#2e9d6a", "#00ffff", "#99ffff", "#4d9fff", "#b9a6ff", "#ff00ff", "#ffaaff", "#c0c4ca"]
+                    delegate: AppButton {
+                        required property string modelData
+                        objectName: "decodeSwatch_" + modelData.slice(1)
+                        Accessible.name: modelData
+                        Layout.preferredWidth: 52
+                        Layout.preferredHeight: 40
+                        background: Rectangle { radius: 4; color: modelData; border.color: Theme.textDim; border.width: 1 }
+                        focusPolicy: Qt.NoFocus
+                        onClicked: { Engine.setDecodeColour(colourPalette.key, modelData); colourPalette.close() }
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                AppButton { text: qsTr("None"); Layout.fillWidth: true; focusPolicy: Qt.NoFocus; onClicked: { Engine.setDecodeColour(colourPalette.key, "none"); colourPalette.close() } }
+                AppButton { text: qsTr("Default"); Layout.fillWidth: true; focusPolicy: Qt.NoFocus; onClicked: { Engine.setDecodeColour(colourPalette.key, ""); colourPalette.close() } }
+            }
+        }
+    }
 }

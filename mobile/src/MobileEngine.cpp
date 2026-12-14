@@ -6607,6 +6607,51 @@ double MobileEngine::frequencyFromEntry(const QString& entry) const
     return value < 100.0 ? asMhz : asKhz;
 }
 
+QVariantMap MobileEngine::decodeColours() const
+{
+    return QJsonDocument::fromJson(AppSettings::instance().value(QStringLiteral("MobileDecodeColours")).toString().toUtf8())
+        .object().toVariantMap();
+}
+
+bool MobileEngine::decodeColoursOn() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileDecodeColoursOn"), QStringLiteral("True")).toString() == QLatin1String("True");
+}
+
+void MobileEngine::setDecodeColoursOn(bool on)
+{
+    if (on == decodeColoursOn()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileDecodeColoursOn"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "decode colours:" << (on ? "on" : "off");
+    emit decodeColoursChanged();
+}
+
+void MobileEngine::setDecodeColour(const QString& key, const QString& colour)
+{
+    QVariantMap m = decodeColours();
+    if (colour.isEmpty()) {
+        m.remove(key);
+    } else {
+        m.insert(key, colour);
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileDecodeColours"),
+                                     QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(m)).toJson(QJsonDocument::Compact)));
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "decode colours:" << key << "->" << (colour.isEmpty() ? QStringLiteral("default") : colour);
+    emit decodeColoursChanged();
+}
+
+void MobileEngine::resetDecodeColours()
+{
+    AppSettings::instance().remove(QStringLiteral("MobileDecodeColours"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "decode colours: back to the defaults";
+    emit decodeColoursChanged();
+}
+
 bool MobileEngine::standbyOnDisconnect() const
 {
     return AppSettings::instance().value(QStringLiteral("MobileStandbyOnDisconnect"), QStringLiteral("False")).toString() == QLatin1String("True");

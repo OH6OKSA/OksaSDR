@@ -701,6 +701,11 @@ ColumnLayout {
     // WSJT-X's highlighting colours (its defaults, in its priority order):
     // a light ground with dark text, so a row reads at a glance.
     function hlColor(hl) {
+        // Colours of one's own (roadmap 389, Radio Setup › FTx › Decode
+        // colours): off, none at all; a key set, its colour ("none": none).
+        if (!Engine.decodeColoursOn || !hl) return "transparent"
+        const own = Engine.decodeColours[hl]
+        if (own) return own === "none" ? "transparent" : own
         switch (hl) {
         case "mycall": return "#ff6666"
         case "continent": return "#ff0063"
@@ -822,7 +827,10 @@ ColumnLayout {
     Label {
         Layout.fillWidth: true
         visible: digi.settingsShown && Engine.digiDecodes.length > 0
-        text: qsTr("Green CQ · pink / magenta new DXCC · amber new CQ zone · red new continent or your call · cyan a new call (light: new on this band) · yellow your TX · grey worked before on this band and mode")
+        // The colours' words only while they are the defaults (389).
+        text: !Engine.decodeColoursOn ? qsTr("Decode colours off (Radio Setup › FTx › Decode colours).")
+              : Object.keys(Engine.decodeColours).length > 0 ? qsTr("Decode colours as set in Radio Setup › FTx › Decode colours.")
+              : qsTr("Green CQ · pink / magenta new DXCC · amber new CQ zone · red new continent or your call · cyan a new call (light: new on this band) · yellow your TX · grey worked before on this band and mode")
         color: Theme.textDim
         font.pixelSize: Theme.px(11)
         wrapMode: Text.WordWrap
@@ -897,7 +905,7 @@ ColumnLayout {
             }
         }
         readonly property color ground: digi.hlColor(row.hl)
-        readonly property bool lit: row.hl && row.hl !== "b4"
+        readonly property bool lit: ground.a > 0
         Layout.fillWidth: true
         implicitHeight: Math.max(32, decodeText.implicitHeight + 8)
         padding: 2

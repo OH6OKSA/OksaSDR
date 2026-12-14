@@ -290,6 +290,11 @@ class MobileEngine : public QObject {
     // Roadmap 397 (Larry Averbeck W9FLA): Disconnect sets the amplifier and
     // the tuner to Standby; off by default (Radio Setup › Amp).
     Q_PROPERTY(bool standbyOnDisconnect READ standbyOnDisconnect WRITE setStandbyOnDisconnect NOTIFY standbyOnDisconnectChanged)
+    // The FTx decodes' colours of one's own (roadmap 389, Eddie K3CU):
+    // highlight key -> "#rrggbb" or "none"; empty = the default. Off: no
+    // colours at all.
+    Q_PROPERTY(QVariantMap decodeColours READ decodeColours NOTIFY decodeColoursChanged)
+    Q_PROPERTY(bool decodeColoursOn READ decodeColoursOn WRITE setDecodeColoursOn NOTIFY decodeColoursChanged)
     Q_PROPERTY(QStringList bands READ bands NOTIFY bandsChanged)
     // The bands the band rows show (roadmap 392, Ian Gilchrist VK1HF:
     // "hide bands that I NEVER use..like 160 and 60mtrs"): every band but
@@ -1449,6 +1454,11 @@ public:
     QStringList bands() const;
     QStringList shownBands() const;
     bool standbyOnDisconnect() const;
+    QVariantMap decodeColours() const;
+    bool decodeColoursOn() const;
+    void setDecodeColoursOn(bool on);
+    Q_INVOKABLE void setDecodeColour(const QString& key, const QString& colour);
+    Q_INVOKABLE void resetDecodeColours();
     void setStandbyOnDisconnect(bool on);
     QStringList hiddenBands() const;
     Q_INVOKABLE void setBandShown(const QString& band, bool shown);
@@ -3085,6 +3095,7 @@ signals:
     void noiseFloorEstimateChanged();
     void midiChanged();
     void standbyOnDisconnectChanged();
+    void decodeColoursChanged();
     // Frequency entry from an own key or a MIDI button (roadmap 210).
     void frequencyEntryRequested();
     void digitalMaxChanged();

@@ -3977,7 +3977,7 @@ tab holds.
     ![Setup › Spots › Spot alerts](manual/setup-spot-alerts.jpg)
 
   ![Radio Setup › Spots](manual/setup-spots.jpg)
-- **FTx** — not a setting of the radio: FT8 / FT4 in this app (from the
+- **FTx** — **Decode colours** at its end (since build 254; thanks Eddie K3CU): **Colours** *Off* draws every decode plain; *On* (the default) colours them by kind, in WSJT-X's order: My call, New continent, New CQ zone, New DXCC and New call (each also *on this band*), CQ (a station worked on this band in another mode: a new mode), Worked before (this band and mode; none by default) and My TX. A tap on a kind's colour opens sixteen colours, **None** and **Default**; **Default** below the list puts them all back. Not a setting of the radio: FT8 / FT4 in this app (from the
   FTx tab since build 202; the FTx tab's settings button opens this tab):
   **Auto stops after … min untouched** (the presence limit), **Answer CQ
   calls each station … times**, **Answer a CQ with** *Grid* / *Report*
