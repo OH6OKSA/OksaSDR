@@ -33,6 +33,9 @@ const QStringList kSettable = {
     QStringLiteral("traceRangeDb"), QStringLiteral("controlsVisible"), QStringLiteral("muted"),
     QStringLiteral("afGain"), QStringLiteral("locked"), QStringLiteral("cwDecoderEnabled"),
     QStringLiteral("meterLeft"), QStringLiteral("meterRight"), QStringLiteral("noiseFloorLine"),
+    // Roadmap 384: the device's own noise reduction and the audio thread's
+    // priority, switched from here to measure their cost on the device.
+    QStringLiteral("clientNr"), QStringLiteral("audioPriority"),
 };
 } // namespace
 

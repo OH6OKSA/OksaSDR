@@ -128,6 +128,10 @@
 #include <limits>
 #include <memory>
 #if defined(Q_OS_LINUX) || defined(Q_OS_ANDROID)
+#include <cerrno>
+#include <cstring>
+#include <sys/resource.h>
+#include <sys/syscall.h>
 #include <unistd.h>
 #endif
 #if defined(Q_OS_IOS) || defined(Q_OS_MACOS)
@@ -1440,6 +1444,9 @@ MobileEngine::MobileEngine(QObject* parent)
         }
     });
     startStreamThread(m_audioThread);
+    if (audioPriority()) {
+        applyAudioPriority();  // 384: the saved choice, on the audio thread
+    }
 
     connect(&rm, &RadioModel::connectionStateChanged, this, &MobileEngine::onConnectionStateChanged);
     connect(&rm, &RadioModel::profileLoadStarted, this, [this] { emit radioReshaping(); });
@@ -3813,6 +3820,21 @@ void MobileEngine::sampleThreads(quint64 elapsedUs)
             QString name = tid == int(getpid()) ? QStringLiteral("UI") : QString::fromUtf8(line.mid(open + 1, close - open - 1));
             if (name == QLatin1String("QSGRenderThread")) {
                 name = QStringLiteral("render");
+            }
+            // Roadmap 384: where the audio thread last ran (field 39) and
+            // that core's clock now and at most, to tell a small core at a
+            // low clock from a big one.
+            if (name == QLatin1String("AudioEngine") && fields.size() > 36) {
+                const int cpu = fields.at(36).toInt();
+                auto readKHz = [cpu](const char* file) {
+                    QFile f(QStringLiteral("/sys/devices/system/cpu/cpu%1/cpufreq/%2").arg(cpu).arg(QLatin1String(file)));
+                    return f.open(QIODevice::ReadOnly) ? f.readAll().trimmed().toLongLong() : 0LL;
+                };
+                const long long cur = readKHz("scaling_cur_freq");
+                const long long max = readKHz("cpuinfo_max_freq");
+                name += cur > 0 && max > 0
+                    ? QStringLiteral(" (cpu %1, %2 of %3 GHz)").arg(cpu).arg(cur / 1e6, 0, 'f', 2).arg(max / 1e6, 0, 'f', 2)
+                    : QStringLiteral(" (cpu %1)").arg(cpu);
             }
             busy.append({percent, name});
         }
@@ -13023,6 +13045,56 @@ void MobileEngine::testClientNr(const QString& key)
     } else if (!clientNrChoice().isEmpty()) {
         setClientNr(clientNrChoice(), false);
     }
+}
+
+// 384: the developer link's set clientNr ("" or an unknown key: none).
+void MobileEngine::setClientNrKey(const QString& key)
+{
+    const QString k = key.toUpper();
+    if (kClientNrKeys.contains(k)) {
+        setClientNr(k, true);
+    } else if (!clientNrChoice().isEmpty()) {
+        setClientNr(clientNrChoice(), false);
+    }
+}
+
+bool MobileEngine::audioPriority() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileAudioPriority"), QStringLiteral("0")).toString()
+        == QLatin1String("1");
+}
+
+void MobileEngine::setAudioPriority(bool on)
+{
+    if (on == audioPriority()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileAudioPriority"), on ? QStringLiteral("1") : QStringLiteral("0"));
+    AppSettings::instance().save();
+    applyAudioPriority();
+    emit audioPriorityChanged();
+}
+
+// Roadmap 384: the audio engine's thread at Android's audio priority (nice
+// -16, THREAD_PRIORITY_AUDIO; an app may lower its threads' nice that far),
+// or back to normal. Whether the scheduler then keeps it off the small
+// cores is what the performance line's core and clock show.
+void MobileEngine::applyAudioPriority()
+{
+#if defined(Q_OS_LINUX) || defined(Q_OS_ANDROID)
+    if (!m_audio) {
+        return;
+    }
+    const int nice = audioPriority() ? -16 : 0;
+    QMetaObject::invokeMethod(m_audio, [nice] {
+        const pid_t tid = pid_t(syscall(SYS_gettid));
+        const int rc = setpriority(PRIO_PROCESS, id_t(tid), nice);
+        const int err = rc == 0 ? 0 : errno;
+        qCInfo(lcMobile).noquote() << QStringLiteral("audio thread priority: nice %1 %2")
+                                          .arg(nice)
+                                          .arg(rc == 0 ? QStringLiteral("set") : QStringLiteral("refused: ") + QString::fromUtf8(strerror(err)));
+    }, Qt::QueuedConnection);
+#endif
 }
 
 void MobileEngine::setClientNr(const QString& key, bool on)

@@ -469,6 +469,10 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool beatCancelAvailable READ beatCancelMode NOTIFY dspChanged)
     // 381: false while a slice heard is in CW or data (its buttons dimmed).
     Q_PROPERTY(bool clientNrAvailable READ clientNrAvailable NOTIFY dspChanged)
+    // 384: the noise reduction chosen ("" for none) and the audio thread's
+    // raised priority (Android and Linux), for the developer link's set.
+    Q_PROPERTY(QString clientNr READ clientNrChoice WRITE setClientNrKey NOTIFY dspChanged)
+    Q_PROPERTY(bool audioPriority READ audioPriority WRITE setAudioPriority NOTIFY audioPriorityChanged)
     // The QSO: state ("idle", "cq", "answer"), dx, next message, status line,
     // transmitting, seconds into the slot, slot parity of our transmissions.
     Q_PROPERTY(QVariantMap digi READ digi NOTIFY digiChanged)
@@ -1511,6 +1515,10 @@ public:
     QString clientNrChoice() const;
     bool clientNrAvailable() const;
     void setClientNr(const QString& key, bool on);
+    void setClientNrKey(const QString& key);
+    bool audioPriority() const;
+    void setAudioPriority(bool on);
+    void applyAudioPriority();
     void applyClientNrPolicy();
     int clientNrLevel(const QString& key) const;
     bool m_clientNrRestricted{false};
@@ -2842,6 +2850,7 @@ public:
     Q_INVOKABLE void setPanPixels(int width, int height);
 
 signals:
+    void audioPriorityChanged();
     void fmChanged();
     void audioDevicesChanged();
     void setupRequested(int section);
