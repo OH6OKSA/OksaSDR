@@ -72,7 +72,7 @@ ColumnLayout {
             placeholderText: qsTr("Cluster server")
             text: Engine.dxCluster.host || ""
             font.pixelSize: Theme.px(14)
-            inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhUrlCharactersOnly
+            inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhUrlCharactersOnly | Qt.ImhNoPredictiveText
             onEditingFinished: if (text !== Engine.dxCluster.host) Engine.setDxCluster("host", text)
         }
         TextField {

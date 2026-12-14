@@ -678,7 +678,9 @@ Page {
 
     GridLayout {
         id: grid
-        visible: !page.canvasOn
+        // Hidden under Big buttons as well, so a screen reader does not walk
+        // the page under the overlay (roadmap 233, Justin Mann AI5OS).
+        visible: !page.canvasOn && !Engine.bigButtons
         anchors.fill: parent
         // Off under Big buttons, so no tap there reaches it.
         enabled: !Engine.bigButtons
@@ -981,7 +983,7 @@ Page {
         anchors.rightMargin: grid.anchors.rightMargin
         anchors.topMargin: grid.anchors.topMargin
         anchors.bottomMargin: grid.anchors.bottomMargin
-        visible: page.canvasOn
+        visible: page.canvasOn && !Engine.bigButtons
         enabled: !Engine.bigButtons
         ws: page.ws
         orientation: page.orientation

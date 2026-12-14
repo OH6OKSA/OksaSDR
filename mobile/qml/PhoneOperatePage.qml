@@ -177,8 +177,11 @@ Page {
     GridLayout {
         id: grid
         anchors.fill: parent
-        // Off under Big buttons, so no tap there reaches it.
+        // Off under Big buttons, so no tap there reaches it; and hidden, so a
+        // screen reader does not walk the page under the overlay (roadmap
+        // 233, Justin Mann AI5OS) and nothing under it is drawn.
         enabled: !Engine.bigButtons
+        visible: !Engine.bigButtons
         // The page's safe area, not the grid's own: the grid's margins move
         // the grid, which changes its own safe area (a binding loop that left
         // the layout unsettled after a rotation on Android).

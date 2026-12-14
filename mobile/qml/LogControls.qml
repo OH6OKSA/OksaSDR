@@ -684,6 +684,10 @@ ColumnLayout {
             elide: Text.ElideRight
             topPadding: 4
             bottomPadding: 4
+            // A full touch row (roadmap 233, Justin Mann AI5OS: 25 pt was
+            // under 44; the list grows in the drawer, not the waterfall).
+            Layout.minimumHeight: Theme.touchTarget
+            verticalAlignment: Text.AlignVCenter
             Accessible.role: Accessible.Button
             // The line as shown (time, call, band, mode, reports), and what a
             // double tap does in the description.
