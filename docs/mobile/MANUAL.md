@@ -1278,7 +1278,8 @@ returns as you left it.
 **NR2, NR4, RN2, NNR, DFNR — this device's own noise reduction**, worked out in
 the phone, tablet or computer on the received audio, as in the desktop
 AetherSDR's AetherDSP (the radio's NR, NRL, NRS, RNN, NRF work in the radio
-itself). One at a time: choosing one turns the other off.
+itself; since build 253 / Android and Linux beta 144, asked by Peter
+Portanova W2JV). One at a time: choosing one turns the other off.
 
 - **NR2**: spectral noise reduction (WDSP's).
 - **NR4**: libspecbleach's; its slider is how many dB it takes off the noise,
@@ -2250,8 +2251,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   of Drive at most; *EVO* 3–6 dB of Air, Bass low on HF; *Reverb* small or
   off on the air. The radio's own audio
   settings stay where they are: its 8-band transmit EQ in Audio, PROC and
-  the TX filter in TX. When two of a kind would run in a row (since the
-  next build, asked by Ian Gilchrist VK1HF), the tab's heading says so in
+  the TX filter in TX. When two of a kind would run in a row (since build
+  251 / Android and Linux beta 143, asked by Ian Gilchrist VK1HF), the tab's heading says so in
   orange instead: *Double compression: the radio's PROC is on too* with
   **PROC off** and **Comp off**, *Double gating: the radio's DEXP is on
   too* with **DEXP off** and **Gate off** (with both pairs, the
