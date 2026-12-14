@@ -314,6 +314,12 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QVariantList smartLinkRadios READ smartLinkRadios NOTIFY smartLinkRadiosChanged)
     Q_PROPERTY(QVariantList smartLinkAccounts READ smartLinkAccounts NOTIFY smartLinkChanged)
     Q_PROPERTY(QVariantList smartLinkFavourites READ smartLinkFavourites NOTIFY smartLinkFavouritesChanged)
+    // The simple start page (Ian Gilchrist VK1HF): the favourite radios alone,
+    // one card each, the rest of the radio list behind a menu. Off by
+    // default; Setup › App. lastRadioKey is the radio used last as
+    // "kind:key" ("smartlink:SERIAL"), for its card's "last used".
+    Q_PROPERTY(bool simpleStart READ simpleStart WRITE setSimpleStart NOTIFY simpleStartChanged)
+    Q_PROPERTY(QString lastRadioKey READ lastRadioKey NOTIFY lastRadioChanged)
     // The calls pad (Ian Gilchrist VK1HF; CallChip.qml): who is being worked
     // on a voice mode, up to five calls in net order, one on the chip, one
     // net control. Kept on the device until cleared, never logged.
@@ -2745,6 +2751,13 @@ public:
     // The radio at `index` in smartLinkRadios in or out of the favourites.
     Q_INVOKABLE void toggleSmartLinkFavourite(int index);
     Q_INVOKABLE void removeSmartLinkFavourite(int index);
+    // Edit my radios (the simple start page): a favourite moved in the list,
+    // and a name of its own on this device ("" gives the radio's back).
+    Q_INVOKABLE void moveSmartLinkFavourite(int from, int to);
+    Q_INVOKABLE void renameSmartLinkFavourite(int index, const QString& alias);
+    bool simpleStart() const;
+    void setSimpleStart(bool on);
+    QString lastRadioKey() const;
     bool callsPad() const;
     void setCallsPad(bool on);
     QString scratchCalls() const;
@@ -2945,6 +2958,8 @@ signals:
     void smartLinkChanged();
     void smartLinkRadiosChanged();
     void smartLinkFavouritesChanged();
+    void simpleStartChanged();
+    void lastRadioChanged();
     void callsPadChanged();
     void scratchCallsChanged();
     // The radio presented a different TLS certificate than the one pinned

@@ -277,6 +277,7 @@ QVariantList MobileEngine::smartLinkFavourites() const
             {QStringLiteral("name"), f.value(QStringLiteral("name")).toString()},
             {QStringLiteral("account"), a >= 0 ? label(accounts.at(a).toObject(), a) : QString()},
             {QStringLiteral("serial"), serial},
+            {QStringLiteral("alias"), f.value(QStringLiteral("alias")).toString()},
             {QStringLiteral("active"), active},
             {QStringLiteral("online"), online},
             {QStringLiteral("canConnect"), a >= 0 && !loadSecret(smartLinkTokenKey(account)).isEmpty()},
@@ -343,6 +344,37 @@ void MobileEngine::removeSmartLinkFavourite(int index)
     storeArray(kFavouritesKey, favourites);
     emit smartLinkFavouritesChanged();
     emit smartLinkRadiosChanged();
+}
+
+void MobileEngine::moveSmartLinkFavourite(int from, int to)
+{
+    QJsonArray favourites = loadArray(kFavouritesKey);
+    if (from < 0 || from >= favourites.size() || to < 0 || to >= favourites.size() || from == to) {
+        return;
+    }
+    const QJsonValue moved = favourites.at(from);
+    favourites.removeAt(from);
+    favourites.insert(to, moved);
+    storeArray(kFavouritesKey, favourites);
+    emit smartLinkFavouritesChanged();
+}
+
+void MobileEngine::renameSmartLinkFavourite(int index, const QString& alias)
+{
+    QJsonArray favourites = loadArray(kFavouritesKey);
+    if (index < 0 || index >= favourites.size()) {
+        return;
+    }
+    QJsonObject f = favourites.at(index).toObject();
+    const QString name = alias.simplified().left(24);
+    if (name.isEmpty()) {
+        f.remove(QStringLiteral("alias"));
+    } else {
+        f.insert(QStringLiteral("alias"), name);
+    }
+    favourites.replace(index, f);
+    storeArray(kFavouritesKey, favourites);
+    emit smartLinkFavouritesChanged();
 }
 
 void MobileEngine::connectSmartLinkFavourite(int index)
