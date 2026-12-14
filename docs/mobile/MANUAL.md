@@ -1256,10 +1256,41 @@ itself). One at a time: choosing one turns the other off.
 Voice modes only: in CW and data modes they are not offered (FT8, RTTY and
 the CW decoder need the raw audio), and while another audible slice is in
 one they show dimmed and stay off; back in voice the one you chose returns.
-The choice is kept over restarts. NNR and DFNR take the most processor
-(NNR about a whole core of a desktop computer when tested), RN2 a third of
-that, NR2 and NR4 little; nothing runs while all are off. The one on shows as a flag in
-the info panel (e.g. NR4), and Radio Setup › MIDI has a button for each.
+The choice is kept over restarts. The one on shows as a flag in the info
+panel (e.g. NR4), and Radio Setup › MIDI has a button for each.
+
+**What they cost: processor, memory, battery.** These run on this device's
+own processor all the time one is on, so they use processor time, memory
+and battery; while all are off they cost nothing. Measured in December 2026
+(build 252 / beta 144), receiving SSB, each held on for full minutes:
+
+| | OnePlus Open (Android 17) | iPad Pro 12.9" 4th gen | Linux PC (virtual machine) |
+|---|---|---|---|
+| All off | 16 % | 52 % (whole app) | 5 % |
+| NR2 | 26 % | no difference | 10 % |
+| NR4 | 26 % | no difference | 13 % |
+| RN2 | 65 % | no difference | 33 % |
+| DFNR | 69 % | no difference | 97 % |
+| NNR | 84 % | 64 % (whole app) | 98 % |
+
+The figures are shares of one processor core: on Android and Linux the
+audio thread that runs the noise reduction, on the iPad the whole app
+(iOS reports no thread). Memory: DFNR adds 40–80 MB (its model), NNR about
+50 MB, the others little.
+
+- **NR2 and NR4** are light everywhere.
+- **RN2, DFNR and NNR** are neural networks: on the phone they took half
+  to two thirds of a core more than with all off, which shows in the
+  battery, while on the iPad Pro only NNR showed at all.
+- **A lighter or older device** (a smaller or older phone or tablet, an
+  older processor, a Linux PC without much to spare) has less headroom
+  and may strain more: the sound can break up, the display slow down or
+  the device warm up and drain its battery faster. Then choose NR2 or NR4,
+  or the radio's own NR, NRL, NRS, RNN or NRF, which cost this device
+  nothing.
+
+Performance figures for your own device are in the log (Log): a
+*performance* line once a minute while connected.
 
 **AGC** — off / slow / med / fast, the AGC threshold (AGC-T) and the
 panadapter's RF gain (preamp or attenuator, in the radio's steps). When

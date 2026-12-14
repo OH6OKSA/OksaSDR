@@ -10,7 +10,7 @@ GETTING STARTED
 
 NEW IN THIS BUILD
 - Filters and DSP (tap the filter width or a DSP flag in the info panel): this device's own noise reduction, as in the desktop AetherSDR: NR2, NR4, RN2, NNR and DFNR, one at a time, on voice modes, with a slider for the one on.
-- NNR and DFNR are heavy (about a whole processor core on a computer): please watch battery and heat, and send a log from Log if the sound breaks up.
+- What they cost (measured; table in the manual): NR2 and NR4 are light. RN2, DFNR and NNR are neural networks: on an Android phone they took half to two thirds of a processor core more, which shows in the battery and memory; on an iPad Pro only NNR showed. A lighter or older device may strain more: if the sound breaks up or the device warms, use NR2 / NR4 or the radio's own NR.
 - MIDI: buttons for NR2, NR4, RN2, NNR and DFNR.
 
 RECENT (builds 94-251)
