@@ -1409,6 +1409,8 @@ Page {
     // hidden, their room given to the blocks beside them (the display
     // grows), and back where they were at the next press. Only a press
     // shows them: a block hidden with × stays hidden until then.
+    // B/S set to follow an own layout as it comes on (396): no press.
+    property bool tuneRowsFollowing: false
     function applyTuneRows(pressed) {
         // Roadmap 396: say when an own layout does not take B/S now, and
         // when it takes a hidden state without a press (a connect, a turn).
@@ -1416,7 +1418,21 @@ Page {
             if (pressed) Engine.logUi("B/S: not applied to an own layout now (" + (layoutEditing ? "editing" : "no own layout shown") + ")")
             return
         }
-        if (!pressed && !Engine.tuneRowsShown) Engine.logUi("B/S: hidden state applied as the own layout comes on")
+        // Roadmap 396 (Larry Averbeck W9FLA; the user: "396 tehdään"): an
+        // own layout's Steps and Bands are hidden only by a B/S press while
+        // it shows; a connect, a turn or a layout switch never hides them.
+        // B/S then follows what the layout shows, so its button tells it.
+        if (!pressed) {
+            const st = canvasArea.itemFor("steps")
+            const shown = st ? !st.closed : Engine.tuneRowsShown
+            if (shown !== Engine.tuneRowsShown) {
+                Engine.logUi("B/S: follows the own layout as it comes on: " + (shown ? "shown" : "hidden"))
+                tuneRowsFollowing = true
+                Engine.tuneRowsShown = shown
+                tuneRowsFollowing = false
+            }
+            return
+        }
         let changed = false
         // Back in the opposite order: each block's restore finds the blocks
         // grown for it as it left them (one grown again since keeps its size).
@@ -1435,7 +1451,7 @@ Page {
     }
     Connections {
         target: Engine
-        function onTuneRowsChanged() { page.applyTuneRows(true) }
+        function onTuneRowsChanged() { if (!page.tuneRowsFollowing) page.applyTuneRows(true) }
     }
     Connections {
         target: page.ws
