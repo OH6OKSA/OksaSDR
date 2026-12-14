@@ -16,6 +16,9 @@ Popup {
         open()
     }
     anchors.centerIn: Overlay.overlay
+    // No wider than the window (roadmap 395: on a 343 pt phone at 115 %
+    // text the popup ran past the right edge, Rename cut to "Renar").
+    width: Math.min(implicitWidth, Theme.windowWidth - 2 * Theme.spacing)
     modal: true
     margins: Theme.spacing
     // Above the window's unsafe bottom (Android's navigation bar or a
@@ -29,7 +32,9 @@ Popup {
         panel: dvkMenu
         rowSpacing: Theme.spacing / 2
         Label {
-            Layout.maximumWidth: 320
+            // Its width set from the window, not the popup's (that would
+            // loop), so its wrapped height counts in the popup's.
+            Layout.preferredWidth: Math.min(320, Theme.windowWidth - 2 * Theme.spacing - 2 * dvkMenu.padding)
             wrapMode: Text.Wrap
             color: Theme.textDim
             font.pixelSize: Theme.px(13)
