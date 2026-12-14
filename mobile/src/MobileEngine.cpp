@@ -1904,9 +1904,10 @@ MobileEngine::MobileEngine(QObject* parent)
     });
 
     connect(&rm, &RadioModel::panFeedSpectrumReady, this,
-            [this](quint32 streamId, const QVector<float>& bins, qint64, const SpectrumDecodeScale&) {
+            [this](quint32 streamId, const QVector<float>& bins, qint64 emittedNs, const SpectrumDecodeScale&) {
         if (m_pan && m_pan->panStreamId() == streamId) {
             ++m_fftFramesSeen;
+            feedAdaptiveFilter(bins, emittedNs);  // roadmap 382; nothing while Auto is off
             // Auto AGC-T's clear-spot check reads an average of the frames
             // (a single frame's noise peaks stand 15-20 dB over its median),
             // restarted when the pan moves or changes width.
@@ -13953,6 +13954,7 @@ void MobileEngine::bindSlice(SliceModel* slice)
                                    << "on pan" << slice->panId();
     }
     m_slice = slice;
+    bindAdaptiveSlice(slice);  // roadmap 382
     if (slice && std::exchange(m_restoreLostSlice, false)) {
         const SliceState lost = m_lostSlice;
         const bool there = std::abs(slice->frequency() - lost.mhz) < 1e-6 && slice->mode() == lost.mode

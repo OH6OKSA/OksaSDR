@@ -201,8 +201,10 @@ Item {
                 }
                 Hit {
                     visible: (info.showCore) && (Engine.filterPresets.length > 0)
-                    text: info.widthLabel(Engine.filterWidth)
-                    accessibleName: qsTr("Filter width %1 Hz").arg(Engine.filterWidth)
+                    // Roadmap 382: A before the width while Auto fits it.
+                    text: (Engine.adaptiveFilterActive ? "A" : "") + info.widthLabel(Engine.filterWidth)
+                    accessibleName: Engine.adaptiveFilterActive ? qsTr("Filter width %1 Hz, fitted by Auto").arg(Engine.filterWidth)
+                                                                : qsTr("Filter width %1 Hz").arg(Engine.filterWidth)
                     color: info.rxColor
                     fontPx: info.fontPx
                     rowH: info.rowH

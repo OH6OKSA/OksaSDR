@@ -1229,6 +1229,23 @@ WNB) gets a slider under the toggles, sent to the radio when released.
 NRS goes up to 50 on firmware 4.3.16 and later (the radio's own limit),
 up to 100 on older firmware.
 
+**Auto** (USB and LSB, beside *Close*; since build 253 / Android and Linux
+beta 144, the desktop AetherSDR's Adaptive RX filter) fits the receive
+filter to the station you listen to: it measures how wide the station's
+signal is, several times a second, and sets the filter as wide as that and
+no wider, smoothly, within your bounds. When no fit is sure (the station
+stops, a weak or crowded spot) it goes back to the width you chose, so
+choose your usual width first. While it fits, the info panel's width reads
+**A** and the width (*A3.5K*). Picking a width by hand turns Auto off; so
+does tapping Auto again, which also puts your width back. It moves the
+radio's filter only (no signal processing on this device), so it costs
+nothing worth measuring; while you transmit it holds. **Hold Auto** for its
+settings: *Lowest low cut* (0, 50, 100, 200 Hz), *Highest high cut* (3, 3.5,
+4, 6 kHz), *Fits signals* (*Weak*, *Normal*, *Strong*: how sure the fit must
+be), *Response* (*Fast*, *Normal*, *Slow*) and *Splatter* (*Tight*,
+*Normal*, *Wide*: how much of the station's edge it leaves in). Auto and
+the settings are kept for the next session.
+
 ![Filters and DSP](manual/filter.jpg)
 
 **BC — beat cancel**, as on Kenwood rigs: finds steady carriers in the

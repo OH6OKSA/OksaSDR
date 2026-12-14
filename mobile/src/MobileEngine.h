@@ -69,6 +69,7 @@ class PanadapterModel;
 class RadioDiscoverySource;
 class SliceModel;
 class AgcTCalibrator;
+class AdaptiveFilterEngine;
 class MidiControlManager;
 struct MidiBinding;
 class CtyDatParser;
@@ -247,6 +248,13 @@ class MobileEngine : public QObject {
     // The operator's callsign (the radio's; {CALL} in CW memories).
     Q_PROPERTY(QString callsign READ callsign NOTIFY callsignChanged)
     Q_PROPERTY(QString radioName READ radioName NOTIFY connectionStateChanged)
+    // Roadmap 382 (MobileEngineAdaptive.cpp): the desktop's Adaptive RX
+    // filter for the app's slice on SSB: on / off (kept), whether it fits
+    // now, and its settings {on, minLowCut, maxHighCut, minSnr, response,
+    // splatter}.
+    Q_PROPERTY(bool adaptiveFilter READ adaptiveFilter WRITE setAdaptiveFilter NOTIFY adaptiveFilterChanged)
+    Q_PROPERTY(bool adaptiveFilterActive READ adaptiveFilterActive NOTIFY adaptiveFilterChanged)
+    Q_PROPERTY(QVariantMap adaptiveFilterSettings READ adaptiveFilterSettings NOTIFY adaptiveFilterChanged)
     // Roadmap 383 (Larry Averbeck W9FLA): the top row's left. The radio's
     // name (the user's own for a saved address, else what the radio calls
     // itself once connected), or with topRowAddress the address it was
@@ -1527,6 +1535,11 @@ public:
     void setClientNrKey(const QString& key);
     bool audioPriority() const;
     void setAudioPriority(bool on);
+    bool adaptiveFilter() const;
+    void setAdaptiveFilter(bool on);
+    bool adaptiveFilterActive() const;
+    QVariantMap adaptiveFilterSettings() const;
+    Q_INVOKABLE void setAdaptiveFilterSetting(const QString& key, int value);
     void applyAudioPriority();
     void applyClientNrPolicy();
     int clientNrLevel(const QString& key) const;
@@ -2860,6 +2873,7 @@ public:
 
 signals:
     void audioPriorityChanged();
+    void adaptiveFilterChanged();
     void fmChanged();
     void audioDevicesChanged();
     void setupRequested(int section);
@@ -4683,6 +4697,13 @@ private:
     double m_swr{1.0};
     bool m_swrValid{false};
     QPointer<SliceModel> m_slice;
+    // Roadmap 382: made at the first frame with Auto on; the slices fed while
+    // on (each gets one more frame after it goes off, to restore its filter).
+    AdaptiveFilterEngine* m_adaptiveEngine{nullptr};
+    QSet<int> m_adaptiveFed;
+    void applyAdaptiveSettings(SliceModel* slice);
+    void bindAdaptiveSlice(SliceModel* slice);
+    void feedAdaptiveFilter(const QVector<float>& bins, qint64 emittedNs);
     QPointer<PanadapterModel> m_pan;
     QString m_connectionState{QStringLiteral("idle")};
     QString m_lastError;

@@ -15,6 +15,11 @@ Popup {
     readonly property real cellWidth: Math.max(Theme.buttonWidth * 0.8, 60)
     // This device's own noise reduction (381), on a row of its own.
     readonly property var clientNrKeys: ["NR2", "NR4", "RN2", "NNR", "DFNR"]
+    // Roadmap 382: Auto (the desktop's Adaptive RX filter) on USB and LSB,
+    // in the title row beside Close (the user's A on the pictures,
+    // 2026-12-14); a hold opens its settings.
+    readonly property bool autoShown: (Engine.mode === "USB" || Engine.mode === "LSB") && !Engine.rade
+                                      && Engine.filterPresets.length > 0
     function label(hz) {
         if (hz >= 1000) {
             return (hz / 1000).toFixed(1).replace(/\.0$/, "") + "k"
@@ -41,6 +46,20 @@ Popup {
         // The four columns' width less Close's: the RADE line wraps rather
         // than widening the panel.
         titleWidth: chooser.cellWidth * 4 + 12 - Theme.buttonWidth * 1.5 - Theme.spacing / 2
+                    - (chooser.autoShown ? Theme.buttonWidth * 1.5 + Theme.spacing / 2 : 0)
+        extras: AppButton {
+            objectName: "filterAuto"
+            visible: chooser.autoShown
+            text: qsTr("Auto")
+            checked: Engine.adaptiveFilter
+            focusPolicy: Qt.NoFocus
+            Layout.preferredWidth: Theme.buttonWidth * 1.5
+            Layout.preferredHeight: Theme.touchTarget
+            Accessible.name: Engine.adaptiveFilter ? qsTr("Auto filter, on") : qsTr("Auto filter, off")
+            Accessible.description: qsTr("Hold for its settings")
+            onClicked: Engine.adaptiveFilter = !Engine.adaptiveFilter
+            onPressAndHold: autoSettings.open()
+        }
         rowSpacing: Theme.spacing / 2
         GridLayout {
             columns: Math.min(4, Math.max(1, Engine.filterPresets.length))
@@ -157,6 +176,68 @@ Popup {
                     Layout.preferredWidth: Math.max(chooser.cellWidth * 0.5, implicitWidth)
                 }
             }
+        }
+    }
+    // Auto's settings (a hold on Auto): the desktop's bounds and behaviour,
+    // the same choices; kept for the next session.
+    Popup {
+        id: autoSettings
+        objectName: "filterAutoSettings"
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        dim: false
+        padding: Theme.spacing
+        width: Math.min(440, Theme.windowWidth - 2 * Theme.spacing)
+        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius }
+        component Choice: RowLayout {
+            id: ch
+            property string key
+            property string title
+            property var values: []
+            property var labels: []
+            Layout.fillWidth: true
+            spacing: 4
+            Label {
+                text: ch.title
+                color: Theme.textDim
+                font.pixelSize: Math.round(Theme.buttonFont * 0.85)
+                wrapMode: Text.Wrap
+                Layout.preferredWidth: chooser.cellWidth * 1.3
+            }
+            Repeater {
+                model: ch.values.length
+                delegate: AppButton {
+                    required property int index
+                    objectName: "filterAuto_" + ch.key + "_" + ch.values[index]
+                    text: ch.labels[index]
+                    Accessible.name: qsTr("%1: %2").arg(ch.title).arg(text)
+                    checked: (Engine.adaptiveFilterSettings[ch.key] ?? -1) === ch.values[index]
+                    focusPolicy: Qt.NoFocus
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    Layout.preferredHeight: Theme.touchTarget
+                    leftPadding: 2
+                    rightPadding: 2
+                    onClicked: Engine.setAdaptiveFilterSetting(ch.key, ch.values[index])
+                }
+            }
+        }
+        contentItem: PanelContent {
+            title: qsTr("Auto filter")
+            panel: autoSettings
+            Label {
+                Layout.fillWidth: true
+                text: qsTr("Fits the receive filter to the station you listen to, as wide as its signal and no wider, within these bounds. The width you chose is used when no fit is sure; picking a width by hand turns Auto off.")
+                color: Theme.textDim
+                font.pixelSize: Math.round(Theme.buttonFont * 0.85)
+                wrapMode: Text.Wrap
+            }
+            Choice { key: "minLowCut"; title: qsTr("Lowest low cut"); values: [0, 50, 100, 200]; labels: ["0", "50", "100", "200"] }
+            Choice { key: "maxHighCut"; title: qsTr("Highest high cut"); values: [3000, 3500, 4000, 6000]; labels: ["3k", "3.5k", "4k", "6k"] }
+            Choice { key: "minSnr"; title: qsTr("Fits signals"); values: [0, 1, 2]; labels: [qsTr("Weak"), qsTr("Normal"), qsTr("Strong")] }
+            Choice { key: "response"; title: qsTr("Response"); values: [0, 1, 2]; labels: [qsTr("Fast"), qsTr("Normal"), qsTr("Slow")] }
+            Choice { key: "splatter"; title: qsTr("Splatter"); values: [0, 1, 2]; labels: [qsTr("Tight"), qsTr("Normal"), qsTr("Wide")] }
         }
     }
 }

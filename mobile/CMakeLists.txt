@@ -67,6 +67,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineLoggerUdp.cpp
     src/MobileEngineSetups.cpp
     src/MobileEngineAgcAuto.cpp
+    src/MobileEngineAdaptive.cpp
     src/MobileEngineMidi.cpp
     src/MobileEngineUlanzi.cpp
     src/MobileEnginePttKey.cpp
