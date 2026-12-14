@@ -39,8 +39,14 @@ case "$TARGET" in
         ;;
 esac
 
-if [ -f "$OUT/libdeepfilter.a" ] && [ "$(cat "$OUT/COMMIT" 2>/dev/null)" = "$COMMIT" ]; then
-    echo "build-dfnr: $OUT already holds $COMMIT"
+# Roadmap 386: DeepFilterNet's own release-lto profile (fat LTO, panic abort)
+# with one codegen unit: the library linked into the app is 10.6 MB instead
+# of 12.6 MB (measured 2026-12-14 on aarch64-linux-android). The stamp names
+# the profile, so a library built the old way is rebuilt.
+PROFILE=release-lto
+STAMP="$COMMIT $PROFILE"
+if [ -f "$OUT/libdeepfilter.a" ] && [ "$(cat "$OUT/COMMIT" 2>/dev/null)" = "$STAMP" ]; then
+    echo "build-dfnr: $OUT already holds $STAMP"
     exit 0
 fi
 
@@ -53,9 +59,10 @@ git -C "$WORK/DeepFilterNet" fetch --quiet --depth 50 origin "$COMMIT" 2>/dev/nu
 git -C "$WORK/DeepFilterNet" checkout --quiet "$COMMIT"
 
 # The C API only (capi pulls in tract for the ONNX model, no Python, no wav).
-(cd "$WORK/DeepFilterNet" && cargo build --release -p deep_filter --features capi --target "$TRIPLE")
+(cd "$WORK/DeepFilterNet" && cargo build --profile "$PROFILE" --config "profile.$PROFILE.codegen-units=1" \
+    -p deep_filter --features capi --target "$TRIPLE")
 
 mkdir -p "$OUT"
-cp "$WORK/DeepFilterNet/target/$TRIPLE/release/libdf.a" "$OUT/libdeepfilter.a"
-echo "$COMMIT" > "$OUT/COMMIT"
-echo "build-dfnr: $OUT/libdeepfilter.a ($(du -h "$OUT/libdeepfilter.a" | cut -f1)) from $COMMIT"
+cp "$WORK/DeepFilterNet/target/$TRIPLE/$PROFILE/libdf.a" "$OUT/libdeepfilter.a"
+echo "$STAMP" > "$OUT/COMMIT"
+echo "build-dfnr: $OUT/libdeepfilter.a ($(du -h "$OUT/libdeepfilter.a" | cut -f1)) from $STAMP"
