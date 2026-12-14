@@ -2202,7 +2202,17 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   passed by). Each stage sits in a box of its own with its settings, its
   button on the first row; while a stage is off its settings are dimmed
   but can still be set, ready for when it is turned on (since build 253 /
-  Android and Linux beta 144, asked by Ian Gilchrist VK1HF). The radio's own audio
+  Android and Linux beta 144, asked by Ian Gilchrist VK1HF). **Hold** a
+  stage's button for what the stage does, a starting point for a voice
+  and **Default** (all the stage's settings back to a new installation's
+  values); hold a setting's name (*Bass*, *Ratio*, *Band* ...) for that
+  setting alone. **Default** is greyed while the defaults are in use
+  (since build 253 / Android and Linux beta 144, Ian's request). In short:
+  *Gate* −40 dB, raised until the noise between words goes; *EQ* low cut
+  100–150 Hz, Presence +2 to +4 dB; *Comp* −18 dB and 3:1, Makeup until
+  the level matches with Comp off; *De-ess* −30 dB at 6k; *Tube* a few dB
+  of Drive at most; *EVO* 3–6 dB of Air, Bass low on HF; *Reverb* small or
+  off on the air. The radio's own audio
   settings stay where they are: its 8-band transmit EQ in Audio, PROC and
   the TX filter in TX. When two of a kind would run in a row (since the
   next build, asked by Ian Gilchrist VK1HF), the tab's heading says so in

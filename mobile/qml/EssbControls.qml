@@ -48,7 +48,10 @@ ColumnLayout {
             text: cs.title
             checked: !!Engine.txChain[cs.toggleKey]
             Layout.preferredWidth: 64
+            Accessible.description: qsTr("Hold for help and the defaults")
             onClicked: Engine.setTxChain(cs.toggleKey, !checked)
+            // Roadmap 365: a hold explains the stage and offers its defaults.
+            onPressAndHold: essb.openHelp("stage:" + cs.toggleKey.replace(/On$/, ""))
         }
         Label {
             visible: cs.toggleKey.length === 0
@@ -58,6 +61,13 @@ ColumnLayout {
             font.pixelSize: Theme.px(13)
             elide: Text.ElideRight
             Layout.preferredWidth: Theme.px(64)
+            Layout.fillHeight: true
+            verticalAlignment: Text.AlignVCenter
+            Accessible.role: Accessible.Button
+            objectName: "essbName_" + cs.key
+            Accessible.name: qsTr("%1: help").arg(cs.spokenTitle)
+            Accessible.onPressAction: essb.openHelp(cs.key)
+            TapHandler { onLongPressed: essb.openHelp(cs.key) }
         }
         FineSlider {
             id: csSlider
@@ -93,7 +103,16 @@ ColumnLayout {
         property string stageKey: ""
         Layout.fillWidth: true
         opacity: stageKey.length > 0 && !Engine.txChain[stageKey] ? 0.45 : 1
-        Label { text: cc.title; color: Theme.textDim; font.pixelSize: Theme.px(13); Layout.preferredWidth: Theme.px(64) }
+        Label {
+            text: cc.title; color: Theme.textDim; font.pixelSize: Theme.px(13); Layout.preferredWidth: Theme.px(64)
+            Layout.fillHeight: true
+            verticalAlignment: Text.AlignVCenter
+            Accessible.role: Accessible.Button
+            objectName: "essbName_" + cc.key
+            Accessible.name: qsTr("%1: help").arg(cc.title)
+            Accessible.onPressAction: essb.openHelp(cc.key)
+            TapHandler { onLongPressed: essb.openHelp(cc.key) }
+        }
         Repeater {
             model: cc.values.length
             delegate: AppButton {
@@ -132,6 +151,105 @@ ColumnLayout {
             anchors.fill: parent
             anchors.margins: 4
             spacing: Theme.spacing / 2
+        }
+    }
+    // Roadmap 365 (Ian Gilchrist VK1HF: "a long press on something ... take
+    // it back to the defaults ... a little tool tip that shows you what that
+    // actually does, because not everyone's an audio engineer"; the user's A
+    // on the pictures, 2026-12-14): a hold on a stage's button explains the
+    // stage and offers all its defaults, a hold on a setting's name that
+    // setting alone. The defaults are a new installation's (AudioEngine's
+    // load*Settings fallbacks; the EQ flat with no low cut).
+    readonly property var defaults: ({
+        gateThreshold: -40, lowCut: 0, bass: 0, presence: 0,
+        compThreshold: -18, compRatio: 3, compMakeup: 0,
+        deessThreshold: -30, deessFreq: 6000,
+        tubeDrive: 0, tubeModel: 0, tubeMix: 100,
+        excAir: 6, excBass: 6, excMode: 0,
+        reverbMix: 15, reverbDecay: 1.2
+    })
+    readonly property var stageKeys: ({
+        gate: ["gateThreshold"], eq: ["lowCut", "bass", "presence"],
+        comp: ["compThreshold", "compRatio", "compMakeup"], deess: ["deessThreshold", "deessFreq"],
+        tube: ["tubeDrive", "tubeModel", "tubeMix"], exc: ["excAir", "excBass", "excMode"],
+        reverb: ["reverbMix", "reverbDecay"]
+    })
+    readonly property var helps: ({
+        "stage:gate": [qsTr("Gate"), qsTr("Mutes the background between your words: below the threshold the microphone is turned down, so fans, traffic and room noise stay off the air. For a voice: start at −40 dB and raise it until the noise between words goes while the ends of words still come through.")],
+        "stage:eq": [qsTr("EQ"), qsTr("Shapes your voice. Low cut takes away rumble and breath below the chosen frequency, Bass adds body, Presence adds clarity. For a voice: low cut 100 or 150 Hz, Bass 0 dB, Presence +2 to +4 dB.")],
+        "stage:comp": [qsTr("Comp (compressor)"), qsTr("Evens out the loud and quiet parts of your voice, so it stays at one level and carries further. Threshold is where it starts: lower squeezes more. Ratio is how hard. Makeup brings the level back up. For a voice: start at −18 dB and 3:1, then add Makeup until the level matches with Comp off.")],
+        "stage:deess": [qsTr("De-ess"), qsTr("Tames the sharp S and SH sounds that the EQ and the compressor bring forward. Band is where it listens for them. For a voice: −30 dB at 6k; lower the threshold if the S sounds still hiss.")],
+        "stage:tube": [qsTr("Tube"), qsTr("Warm saturation, as a valve stage gives: a little edge and density. Drive is how hard, Model one of three characters, Mix how much of it is heard. For a voice: a few dB of Drive at most; more distorts.")],
+        "stage:exc": [qsTr("EVO (exciter)"), qsTr("Adds harmonics. Air adds high ones for brightness, Bass low ones for weight; Even sounds smoother, Odd brighter. For a voice: 3 to 6 dB of Air, and Bass low on HF, where it takes power from the speech.")],
+        "stage:reverb": [qsTr("Reverb"), qsTr("Room sound behind your voice: Mix is how much, Decay how long it rings. On the air keep it small or off: it makes a weak signal harder to copy.")],
+        lowCut: [qsTr("Low cut (EQ)"), qsTr("Takes away everything below the chosen frequency: rumble, handling noise and breath pops. 100 or 150 Hz suits most voices; Off keeps it all.")],
+        bass: [qsTr("Bass (EQ)"), qsTr("More or less of the low end. A little adds body; too much makes a voice boomy and spends power on sound that carries little.")],
+        presence: [qsTr("Presence (EQ)"), qsTr("Lifts the band around 2 to 5 kHz, where the consonants are, for a clearer voice on a busy band. Too much sounds harsh. For a voice: +2 to +4 dB.")],
+        compRatio: [qsTr("Ratio (compressor)"), qsTr("How hard the compressor turns the loud parts down above the threshold: 2:1 is gentle, 3:1 natural for speech, 8:1 close to a limiter.")],
+        compMakeup: [qsTr("Makeup (compressor)"), qsTr("Brings the level back up after the compressor has turned it down. Set it so the level is about the same with Comp on and off.")],
+        deessFreq: [qsTr("Band (de-esser)"), qsTr("Where the de-esser listens for the S sounds: for most voices 5 to 7 kHz, lower for a low voice.")],
+        tubeModel: [qsTr("Model (tube)"), qsTr("Three characters of saturation. Try each with your own voice at a low Drive and keep the one that sounds best.")],
+        tubeMix: [qsTr("Mix (tube)"), qsTr("How much of the saturated sound is heard against the clean one: 100 % is all tube, lower blends it in.")],
+        excBass: [qsTr("Bass (EVO)"), qsTr("Low harmonics that make a voice sound fuller on small speakers. On HF keep it low: it takes power from the speech.")],
+        excMode: [qsTr("Mode (EVO)"), qsTr("Even harmonics sound smoother, odd ones brighter and more forward.")],
+        reverbDecay: [qsTr("Decay (reverb)"), qsTr("How long the reverb rings after a word. Short, under a second, keeps speech clear.")]
+    })
+    function shown(key, v) {
+        if (key === "lowCut") return v === 0 ? qsTr("Off") : v + " Hz"
+        if (key === "compRatio") return v + ":1"
+        if (key === "deessFreq") return (v / 1000) + "k"
+        if (key === "tubeModel") return ["A", "B", "C"][v] || ""
+        if (key === "excMode") return v === 0 ? qsTr("Even") : qsTr("Odd")
+        if (key === "tubeMix" || key === "reverbMix") return v + " %"
+        if (key === "reverbDecay") return v.toFixed(1) + " s"
+        return (v > 0 && (key === "bass" || key === "presence") ? "+" : "") + String(v).replace("-", "−") + " dB"
+    }
+    function openHelp(id) {
+        const h = helps[id]
+        if (!h) return
+        helpPanel.keys = id.startsWith("stage:") ? stageKeys[id.slice(6)] : [id]
+        helpPanel.title = h[0]
+        helpPanel.text = h[1]
+        helpPanel.open()
+    }
+    Popup {
+        id: helpPanel
+        objectName: "essbHelpPanel"
+        property var keys: []
+        property string title: ""
+        property string text: ""
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        dim: false
+        padding: Theme.spacing
+        width: Math.min(400, Theme.windowWidth - 2 * Theme.spacing)
+        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius }
+        contentItem: PanelContent {
+            title: helpPanel.title
+            panel: helpPanel
+            Label {
+                Layout.fillWidth: true
+                text: helpPanel.text
+                color: Theme.text
+                font.pixelSize: Theme.px(15)
+                wrapMode: Text.Wrap
+            }
+            // All the stage's defaults, or the one setting's; greyed while
+            // they are what is set.
+            AppButton {
+                objectName: "essbHelpDefault"
+                Layout.fillWidth: true
+                readonly property bool atDefault: helpPanel.keys.every(k => Math.abs((Engine.txChain[k] || 0) - essb.defaults[k]) < 0.05)
+                text: qsTr("Default: %1").arg(helpPanel.keys.map(k => essb.shown(k, essb.defaults[k])).join(" · "))
+                enabled: !atDefault
+                onClicked: {
+                    for (const k of helpPanel.keys) {
+                        Engine.setTxChain(k, essb.defaults[k])
+                    }
+                    helpPanel.close()
+                }
+            }
         }
     }
     readonly property var stageNames: ({
@@ -223,9 +341,20 @@ ColumnLayout {
                     text: qsTr("EQ")
                     checked: !!Engine.txChain.eqOn
                     Layout.preferredWidth: 64
+                    Accessible.description: qsTr("Hold for help and the defaults")
                     onClicked: Engine.setTxChain("eqOn", !checked)
+                    onPressAndHold: essb.openHelp("stage:eq")
                 }
-                Label { text: qsTr("Low cut"); color: Theme.textDim; font.pixelSize: Theme.px(13); opacity: Engine.txChain.eqOn ? 1 : 0.45 }
+                Label {
+                    text: qsTr("Low cut"); color: Theme.textDim; font.pixelSize: Theme.px(13); opacity: Engine.txChain.eqOn ? 1 : 0.45
+                    Layout.fillHeight: true
+                    verticalAlignment: Text.AlignVCenter
+                    Accessible.role: Accessible.Button
+                    objectName: "essbName_lowCut"
+                    Accessible.name: qsTr("%1: help").arg(qsTr("Low cut"))
+                    Accessible.onPressAction: essb.openHelp("lowCut")
+                    TapHandler { onLongPressed: essb.openHelp("lowCut") }
+                }
                 Repeater {
                     model: [0, 100, 150, 200, 300]
                     delegate: AppButton {
@@ -251,7 +380,16 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 opacity: Engine.txChain.compOn ? 1 : 0.45
-                Label { text: qsTr("Ratio"); color: Theme.textDim; font.pixelSize: Theme.px(13); Layout.preferredWidth: Theme.px(64) }
+                Label {
+                    text: qsTr("Ratio"); color: Theme.textDim; font.pixelSize: Theme.px(13); Layout.preferredWidth: Theme.px(64)
+                    Layout.fillHeight: true
+                    verticalAlignment: Text.AlignVCenter
+                    Accessible.role: Accessible.Button
+                    objectName: "essbName_compRatio"
+                    Accessible.name: qsTr("%1: help").arg(qsTr("Ratio"))
+                    Accessible.onPressAction: essb.openHelp("compRatio")
+                    TapHandler { onLongPressed: essb.openHelp("compRatio") }
+                }
                 Repeater {
                     model: [2, 3, 4, 8]
                     delegate: AppButton {

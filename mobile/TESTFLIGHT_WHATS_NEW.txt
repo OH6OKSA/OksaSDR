@@ -13,7 +13,7 @@ NEW IN THIS BUILD
 - What they cost (measured; table in the manual): NR2 and NR4 are light. RN2, DFNR and NNR are neural networks: on an Android phone they took half to two thirds of a processor core more, which shows in the battery and memory; on an iPad Pro only NNR showed. A lighter or older device may strain more: if the sound breaks up or the device warms, use NR2 / NR4 or the radio's own NR.
 - MIDI: buttons for NR2, NR4, RN2, NNR and DFNR.
 - Top row: the radio's name, no longer its IP address (yours from the Connect page's ✎, else the radio's own); tap it to see the address (Larry W9FLA).
-- eSSB: each stage in a box of its own, its settings dimmed while it is off (Ian VK1HF).
+- eSSB: each stage in a box of its own, its settings dimmed while off; hold a stage's button or a setting's name for help and Default (Ian VK1HF).
 
 RECENT (builds 94-251)
 - 251: FT8 / FT4 calls up to three spots when heard; Slice centred; eSSB warns of double processing; the profile Auto-save; TUNE yellow-orange; own layouts: hold menu, Import, Grid; the calls pad.
