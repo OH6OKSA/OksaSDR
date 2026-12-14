@@ -35,6 +35,12 @@ ColumnLayout {
         // What a screen reader calls the slider: the title, or more where
         // two would sound alike (EQ's Bass and EVO's).
         property string spokenTitle: title
+        // Roadmap 364 (Ian Gilchrist VK1HF; the user's B, 2026-12-14): the
+        // stage this setting belongs to; while it is off the setting is
+        // dimmed (still adjustable, to be set before it is turned on). Its
+        // on / off button stays bright.
+        property string stageKey: toggleKey
+        readonly property real dim: stageKey.length > 0 && !Engine.txChain[stageKey] ? 0.45 : 1
         Layout.fillWidth: true
         AppButton {
             objectName: "essb_" + cs.toggleKey
@@ -48,6 +54,7 @@ ColumnLayout {
             visible: cs.toggleKey.length === 0
             text: cs.title
             color: Theme.textDim
+            opacity: cs.dim
             font.pixelSize: Theme.px(13)
             elide: Text.ElideRight
             Layout.preferredWidth: Theme.px(64)
@@ -62,6 +69,7 @@ ColumnLayout {
             accessibleName: cs.toggleKey.length > 0 ? qsTr("%1 level").arg(cs.spokenTitle) : cs.spokenTitle
             valueText: (csSlider.shown > 0 && cs.from < 0 ? "+" : "") + csSlider.shown.toFixed(cs.decimals) + cs.unit
             Layout.fillWidth: true
+            opacity: cs.dim
             from: cs.from; to: cs.to; stepSize: cs.step
             value: Engine.txChain[cs.key] || 0
             onMoved: (v) => Engine.setTxChain(cs.key, v)
@@ -69,6 +77,7 @@ ColumnLayout {
         Label {
             text: (csSlider.shown > 0 && cs.from < 0 ? "+" : "") + csSlider.shown.toFixed(cs.decimals) + cs.unit
             color: Theme.textDim
+            opacity: cs.dim
             font.pixelSize: Theme.px(13)
             Layout.preferredWidth: Theme.px(52)
             horizontalAlignment: Text.AlignRight
@@ -81,7 +90,9 @@ ColumnLayout {
         property string title: ""
         property var values: []
         property var labels: []
+        property string stageKey: ""
         Layout.fillWidth: true
+        opacity: stageKey.length > 0 && !Engine.txChain[stageKey] ? 0.45 : 1
         Label { text: cc.title; color: Theme.textDim; font.pixelSize: Theme.px(13); Layout.preferredWidth: Theme.px(64) }
         Repeater {
             model: cc.values.length
@@ -97,6 +108,30 @@ ColumnLayout {
                 rightPadding: 2
                 onClicked: Engine.setTxChain(cc.key, cc.values[index])
             }
+        }
+    }
+    // Roadmap 364 (Ian Gilchrist VK1HF: "are bass and presence settings for
+    // EQ or for compressor?"; the user's B on the pictures, 2026-12-14): a
+    // stage's rows in a box of their own, a small gap between boxes, and no
+    // heading row: the stage's button stays on its first setting's row, so
+    // the tab keeps its 18 rows.
+    component StageBox: Rectangle {
+        id: sbox
+        property string name: ""
+        default property alias content: sboxCol.data
+        Layout.fillWidth: true
+        implicitHeight: sboxCol.implicitHeight + 8
+        color: "transparent"
+        radius: Theme.radius
+        border.width: 1
+        border.color: Theme.surfaceRaised
+        Accessible.role: Accessible.Grouping
+        Accessible.name: sbox.name
+        ColumnLayout {
+            id: sboxCol
+            anchors.fill: parent
+            anchors.margins: 4
+            spacing: Theme.spacing / 2
         }
     }
     readonly property var stageNames: ({
@@ -175,73 +210,96 @@ ColumnLayout {
                 onClicked: Engine.setTxChain("gateOn", false)
             }
         }
-        ChainSlider { title: qsTr("Gate"); toggleKey: "gateOn"; key: "gateThreshold"; from: -80; to: 0 }
-        RowLayout {
-            Layout.fillWidth: true
-            AppButton {
-                objectName: "essb_eqOn"
-                text: qsTr("EQ")
-                checked: !!Engine.txChain.eqOn
-                Layout.preferredWidth: 64
-                onClicked: Engine.setTxChain("eqOn", !checked)
-            }
-            Label { text: qsTr("Low cut"); color: Theme.textDim; font.pixelSize: Theme.px(13) }
-            Repeater {
-                model: [0, 100, 150, 200, 300]
-                delegate: AppButton {
-                    required property int modelData
-                    Accessible.name: qsTr("%1: %2").arg(qsTr("Low cut")).arg(modelData === 0 ? text : qsTr("%1 Hz").arg(modelData))
-                    text: modelData === 0 ? qsTr("Off") : modelData
-                    checked: (Engine.txChain.lowCut || 0) === modelData
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    leftPadding: 2
-                    rightPadding: 2
-                    onClicked: Engine.setTxChain("lowCut", modelData)
+        StageBox {
+            name: essb.stageNames.gate
+            ChainSlider { title: qsTr("Gate"); toggleKey: "gateOn"; key: "gateThreshold"; from: -80; to: 0 }
+        }
+        StageBox {
+            name: essb.stageNames.eq
+            RowLayout {
+                Layout.fillWidth: true
+                AppButton {
+                    objectName: "essb_eqOn"
+                    text: qsTr("EQ")
+                    checked: !!Engine.txChain.eqOn
+                    Layout.preferredWidth: 64
+                    onClicked: Engine.setTxChain("eqOn", !checked)
+                }
+                Label { text: qsTr("Low cut"); color: Theme.textDim; font.pixelSize: Theme.px(13); opacity: Engine.txChain.eqOn ? 1 : 0.45 }
+                Repeater {
+                    model: [0, 100, 150, 200, 300]
+                    delegate: AppButton {
+                        required property int modelData
+                        opacity: Engine.txChain.eqOn ? 1 : 0.45
+                        Accessible.name: qsTr("%1: %2").arg(qsTr("Low cut")).arg(modelData === 0 ? text : qsTr("%1 Hz").arg(modelData))
+                        text: modelData === 0 ? qsTr("Off") : modelData
+                        checked: (Engine.txChain.lowCut || 0) === modelData
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        leftPadding: 2
+                        rightPadding: 2
+                        onClicked: Engine.setTxChain("lowCut", modelData)
+                    }
                 }
             }
+            ChainSlider { title: qsTr("Bass"); spokenTitle: qsTr("EQ bass"); key: "bass"; stageKey: "eqOn"; from: -12; to: 12 }
+            ChainSlider { title: qsTr("Presence"); key: "presence"; stageKey: "eqOn"; from: -12; to: 12 }
         }
-        ChainSlider { title: qsTr("Bass"); spokenTitle: qsTr("EQ bass"); key: "bass"; from: -12; to: 12 }
-        ChainSlider { title: qsTr("Presence"); key: "presence"; from: -12; to: 12 }
-        ChainSlider { title: qsTr("Comp"); toggleKey: "compOn"; key: "compThreshold"; from: -60; to: 0 }
-        RowLayout {
-            Layout.fillWidth: true
-            Label { text: qsTr("Ratio"); color: Theme.textDim; font.pixelSize: Theme.px(13); Layout.preferredWidth: Theme.px(64) }
-            Repeater {
-                model: [2, 3, 4, 8]
-                delegate: AppButton {
-                    required property int modelData
-                    // "2:1" read as a time or "2 colon 1": "Ratio: 2 to 1".
-                    Accessible.name: qsTr("%1: %2").arg(qsTr("Ratio")).arg(qsTr("%1 to 1").arg(modelData))
-                    text: modelData + ":1"
-                    checked: Math.round(Engine.txChain.compRatio || 0) === modelData
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    onClicked: Engine.setTxChain("compRatio", modelData)
+        StageBox {
+            name: essb.stageNames.comp
+            ChainSlider { title: qsTr("Comp"); toggleKey: "compOn"; key: "compThreshold"; from: -60; to: 0 }
+            RowLayout {
+                Layout.fillWidth: true
+                opacity: Engine.txChain.compOn ? 1 : 0.45
+                Label { text: qsTr("Ratio"); color: Theme.textDim; font.pixelSize: Theme.px(13); Layout.preferredWidth: Theme.px(64) }
+                Repeater {
+                    model: [2, 3, 4, 8]
+                    delegate: AppButton {
+                        required property int modelData
+                        // "2:1" read as a time or "2 colon 1": "Ratio: 2 to 1".
+                        Accessible.name: qsTr("%1: %2").arg(qsTr("Ratio")).arg(qsTr("%1 to 1").arg(modelData))
+                        text: modelData + ":1"
+                        checked: Math.round(Engine.txChain.compRatio || 0) === modelData
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        onClicked: Engine.setTxChain("compRatio", modelData)
+                    }
+                }
+                // The compressor's work while on the air.
+                Label {
+                    text: Engine.radioTransmitting && Engine.txChain.compOn
+                          ? Engine.compReductionDb.toFixed(0) + " dB" : ""
+                    color: Theme.warning
+                    font.pixelSize: Theme.px(13)
+                    Layout.preferredWidth: Theme.px(52)
+                    horizontalAlignment: Text.AlignRight
                 }
             }
-            // The compressor's work while on the air.
-            Label {
-                text: Engine.radioTransmitting && Engine.txChain.compOn
-                      ? Engine.compReductionDb.toFixed(0) + " dB" : ""
-                color: Theme.warning
-                font.pixelSize: Theme.px(13)
-                Layout.preferredWidth: Theme.px(52)
-                horizontalAlignment: Text.AlignRight
-            }
+            ChainSlider { title: qsTr("Makeup"); key: "compMakeup"; stageKey: "compOn"; from: 0; to: 18 }
         }
-        ChainSlider { title: qsTr("Makeup"); key: "compMakeup"; from: 0; to: 18 }
         // The desktop's other stages: off until turned on.
-        ChainSlider { title: qsTr("De-ess"); toggleKey: "deessOn"; key: "deessThreshold"; from: -60; to: 0 }
-        ChainChoice { title: qsTr("Band"); key: "deessFreq"; values: [4000, 5000, 6000, 7000]; labels: ["4k", "5k", "6k", "7k"] }
-        ChainSlider { title: qsTr("Tube"); toggleKey: "tubeOn"; key: "tubeDrive"; from: 0; to: 24 }
-        ChainChoice { title: qsTr("Model"); key: "tubeModel"; values: [0, 1, 2]; labels: ["A", "B", "C"] }
-        ChainSlider { title: qsTr("Mix"); key: "tubeMix"; from: 0; to: 100; unit: " %" }
-        ChainSlider { title: qsTr("EVO"); toggleKey: "excOn"; key: "excAir"; from: 0; to: 24 }
-        ChainSlider { title: qsTr("Bass"); spokenTitle: qsTr("EVO bass"); key: "excBass"; from: 0; to: 24 }
-        ChainChoice { title: qsTr("Mode"); key: "excMode"; values: [0, 1]; labels: [qsTr("Even"), qsTr("Odd")] }
-        ChainSlider { title: qsTr("Reverb"); toggleKey: "reverbOn"; key: "reverbMix"; from: 0; to: 100; unit: " %" }
-        ChainSlider { title: qsTr("Decay"); key: "reverbDecay"; from: 0.3; to: 5; step: 0.1; unit: " s"; decimals: 1 }
+        StageBox {
+            name: essb.stageNames.deess
+            ChainSlider { title: qsTr("De-ess"); toggleKey: "deessOn"; key: "deessThreshold"; from: -60; to: 0 }
+            ChainChoice { title: qsTr("Band"); key: "deessFreq"; stageKey: "deessOn"; values: [4000, 5000, 6000, 7000]; labels: ["4k", "5k", "6k", "7k"] }
+        }
+        StageBox {
+            name: essb.stageNames.tube
+            ChainSlider { title: qsTr("Tube"); toggleKey: "tubeOn"; key: "tubeDrive"; from: 0; to: 24 }
+            ChainChoice { title: qsTr("Model"); key: "tubeModel"; stageKey: "tubeOn"; values: [0, 1, 2]; labels: ["A", "B", "C"] }
+            ChainSlider { title: qsTr("Mix"); key: "tubeMix"; stageKey: "tubeOn"; from: 0; to: 100; unit: " %" }
+        }
+        StageBox {
+            name: essb.stageNames.exc
+            ChainSlider { title: qsTr("EVO"); toggleKey: "excOn"; key: "excAir"; from: 0; to: 24 }
+            ChainSlider { title: qsTr("Bass"); spokenTitle: qsTr("EVO bass"); key: "excBass"; stageKey: "excOn"; from: 0; to: 24 }
+            ChainChoice { title: qsTr("Mode"); key: "excMode"; stageKey: "excOn"; values: [0, 1]; labels: [qsTr("Even"), qsTr("Odd")] }
+        }
+        StageBox {
+            name: essb.stageNames.reverb
+            ChainSlider { title: qsTr("Reverb"); toggleKey: "reverbOn"; key: "reverbMix"; from: 0; to: 100; unit: " %" }
+            ChainSlider { title: qsTr("Decay"); key: "reverbDecay"; stageKey: "reverbOn"; from: 0.3; to: 5; step: 0.1; unit: " s"; decimals: 1 }
+        }
         // The order the stages run in, and a way to change it.
         RowLayout {
             Layout.fillWidth: true

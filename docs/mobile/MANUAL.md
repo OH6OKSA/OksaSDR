@@ -2199,7 +2199,10 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   harmonics, *Bass* the low end; *Even* / *Odd* harmonics) and **Reverb**
   (mix and decay). **Order** shows the order the microphone goes through
   them; **Change** moves each stage up or down (a stage that is off is
-  passed by). The radio's own audio
+  passed by). Each stage sits in a box of its own with its settings, its
+  button on the first row; while a stage is off its settings are dimmed
+  but can still be set, ready for when it is turned on (since build 253 /
+  Android and Linux beta 144, asked by Ian Gilchrist VK1HF). The radio's own audio
   settings stay where they are: its 8-band transmit EQ in Audio, PROC and
   the TX filter in TX. When two of a kind would run in a row (since the
   next build, asked by Ian Gilchrist VK1HF), the tab's heading says so in
