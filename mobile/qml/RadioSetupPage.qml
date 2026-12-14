@@ -345,6 +345,11 @@ Popup {
         property string current
         property string hint
         property bool upper: true
+        // The keyboard a field asks for (roadmap 233, Justin Mann AI5OS: a
+        // number field had a letter keyboard, an address capitals). A
+        // number: iOS's numbers and punctuation (with Return and minus),
+        // Android's signed decimal pad; an address: no capitals, URL keys.
+        property string kind: "text"
         signal saved(string text)
         Layout.fillWidth: true
         spacing: 2
@@ -358,7 +363,9 @@ Popup {
                 Layout.fillWidth: true
                 font.pixelSize: Theme.px(17)
                 placeholderText: textSetting.current.length > 0 ? textSetting.current : textSetting.hint
-                inputMethodHints: textSetting.upper ? (Qt.ImhUppercaseOnly | Qt.ImhNoPredictiveText) : Qt.ImhNoPredictiveText
+                inputMethodHints: textSetting.kind === "number" ? (Qt.ImhFormattedNumbersOnly | Qt.ImhNoPredictiveText)
+                                  : textSetting.kind === "address" ? (Qt.ImhNoAutoUppercase | Qt.ImhUrlCharactersOnly | Qt.ImhNoPredictiveText)
+                                  : textSetting.upper ? (Qt.ImhUppercaseOnly | Qt.ImhNoPredictiveText) : Qt.ImhNoPredictiveText
                 // Android: Return, as its Done hides the keyboard before Enter arrives (Enter lost) and Next makes it a Tab (roadmap 142)
                 EnterKey.type: Qt.platform.os === "android" ? Qt.EnterKeyReturn : Qt.EnterKeyDefault
                 onAccepted: saveButton.clicked()
@@ -399,7 +406,7 @@ Popup {
             Accessible.name: Qt.platform.os === "ios" ? "" : qsTr("Radio Setup sections")
             Repeater {
                 id: setupTabButtons
-                model: [qsTr("Radio"), qsTr("Transmit"), qsTr("Phone/CW"), qsTr("Audio"), qsTr("RX"), qsTr("Network"), qsTr("XVTR"), qsTr("Amp"), qsTr("USB"), qsTr("MIDI"), qsTr("Logging"), qsTr("App"), qsTr("Spots"), qsTr("FTx")]
+                model: [qsTr("Radio"), qsTr("Transmit"), qsTr("Phone/CW"), qsTr("Audio"), qsTr("RX"), qsTr("Network"), qsTr("XVTR"), qsTr("Amp"), qsTr("USB"), qsTr("MIDI/Keys"), qsTr("Logging"), qsTr("App"), qsTr("Spots"), qsTr("FTx")]
                 delegate: SectionTab {
                     required property int index
                     required property string modelData
@@ -1047,6 +1054,7 @@ Popup {
                         wrapMode: Text.Wrap
                     }
                     TextSetting {
+                        kind: "number"
                         objectName: "setupCalFreq"
                         label: qsTr("Calibration frequency  (%1 MHz)").arg(Number(setup.d.calFreq || 0).toFixed(6))
                         current: Number(setup.d.calFreq || 0).toFixed(6)
@@ -1077,6 +1085,7 @@ Popup {
                         }
                     }
                     TextSetting {
+                        kind: "number"
                         objectName: "setupFreqError"
                         label: qsTr("Frequency offset  (%1 ppb)").arg(setup.d.freqErrorPpb || 0)
                         current: String(setup.d.freqErrorPpb || 0)
@@ -1486,30 +1495,35 @@ Popup {
                                 onSaved: (t) => xv.put("name", t)
                             }
                             TextSetting {
+                                kind: "number"
                                 label: qsTr("RF frequency, MHz  (%1)").arg(Number(xv.modelData.rfMhz).toFixed(3))
                                 current: Number(xv.modelData.rfMhz).toFixed(3)
                                 hint: "144.000"
                                 onSaved: (t) => xv.put("rf_freq", t)
                             }
                             TextSetting {
+                                kind: "number"
                                 label: qsTr("IF frequency, MHz  (%1; LO %2)").arg(Number(xv.modelData.ifMhz).toFixed(3)).arg(Number(xv.modelData.loMhz).toFixed(3))
                                 current: Number(xv.modelData.ifMhz).toFixed(3)
                                 hint: "28.000"
                                 onSaved: (t) => xv.put("if_freq", t)
                             }
                             TextSetting {
+                                kind: "number"
                                 label: qsTr("LO error, MHz  (%1)").arg(Number(xv.modelData.loErrorMhz).toFixed(6))
                                 current: Number(xv.modelData.loErrorMhz).toFixed(6)
                                 hint: "0.000000"
                                 onSaved: (t) => xv.put("lo_error", t)
                             }
                             TextSetting {
+                                kind: "number"
                                 label: qsTr("RX gain, dB  (%1)").arg(Number(xv.modelData.rxGain).toFixed(1))
                                 current: Number(xv.modelData.rxGain).toFixed(1)
                                 hint: "0.0"
                                 onSaved: (t) => xv.put("rx_gain", t)
                             }
                             TextSetting {
+                                kind: "number"
                                 label: qsTr("Max power, dBm  (%1; %2 to %3)").arg(Number(xv.modelData.maxPowerDbm).toFixed(1))
                                        .arg(Number(xv.modelData.maxPowerMin).toFixed(0)).arg(Number(xv.modelData.maxPowerMax).toFixed(0))
                                 current: Number(xv.modelData.maxPowerDbm).toFixed(1)
@@ -1569,6 +1583,20 @@ Popup {
                         const sorted = order.filter(m => ampTab.inUse[m]).concat(order.filter(m => !ampTab.inUse[m]))
                         return sorted.indexOf(maker)
                     }
+                    // Roadmap 397 (Larry Averbeck W9FLA): Standby at Disconnect.
+                    OnOff {
+                        objectName: "standbyOnDisconnect"
+                        label: qsTr("Standby at Disconnect")
+                        on: Engine.standbyOnDisconnect
+                        onToggled: (v) => Engine.standbyOnDisconnect = v
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("On: Disconnect sets the amplifier and the tuner to Standby (Power Genius XL, Tuner Genius XL, KPA1500, KPA500, RF2K-S), with their Control on. Closing the app without Disconnect may not reach them.")
+                        color: Theme.textDim
+                        font.pixelSize: Theme.px(12)
+                        wrapMode: Text.WordWrap
+                    }
                     Heading { text: qsTr("Manufacturer") }
                     Flow {
                         Layout.fillWidth: true
@@ -1610,6 +1638,7 @@ Popup {
                             spacing: Theme.spacing / 2
                             DeviceHeading { text: qsTr("Elecraft KPA1500") }
                             TextSetting {
+                                kind: "address"
                                 objectName: "kpaAddress"
                                 label: qsTr("Address  (%1)").arg(ampTab.kpaD.address || qsTr("not set"))
                                 current: ampTab.kpaD.address || ""
@@ -1680,6 +1709,7 @@ Popup {
                             // (MobileEngineElecraft.cpp).
                             DeviceHeading { text: qsTr("Elecraft KPA500") }
                             TextSetting {
+                                kind: "address"
                                 objectName: "kpa500Address"
                                 label: qsTr("Address  (%1)").arg(ampTab.kpa500D.address || qsTr("not set"))
                                 current: ampTab.kpa500D.address || ""
@@ -1742,6 +1772,7 @@ Popup {
 
                             DeviceHeading { text: qsTr("Elecraft KAT500") }
                             TextSetting {
+                                kind: "address"
                                 objectName: "kat500Address"
                                 label: qsTr("Address  (%1)").arg(ampTab.kat500D.address || qsTr("not set"))
                                 current: ampTab.kat500D.address || ""
@@ -1810,6 +1841,7 @@ Popup {
                             spacing: Theme.spacing / 2
                             DeviceHeading { text: qsTr("RF-KIT RF2K-S") }
                             TextSetting {
+                                kind: "address"
                                 objectName: "ampAddress"
                                 label: qsTr("Address  (%1)").arg(ampTab.ampD.address || qsTr("not set"))
                                 current: ampTab.ampD.address || ""
@@ -1931,6 +1963,7 @@ Popup {
                                         wrapMode: Text.Wrap
                                     }
                                     TextSetting {
+                                        kind: "address"
                                         objectName: modelData.id + "Address"
                                         // The device's own address: the radio only reports it.
                                         label: d.manualIp ? qsTr("Address  (your own: %1)").arg(d.manualIp)
@@ -1992,6 +2025,7 @@ Popup {
                                     onToggled: (v) => Engine.setGeniusSetting("ag", "control", v)
                                 }
                                 TextSetting {
+                                    kind: "address"
                                     objectName: "agAddress"
                                     label: qsTr("Address  (the device's own)")
                                     current: parent.a.manualIp || ""
@@ -2162,6 +2196,7 @@ Popup {
                                 onChosen: (v) => setup.setUsbBit("band", v)
                             }
                             TextSetting {
+                                kind: "number"
                                 visible: parent.b.output === "freq_range"
                                 label: qsTr("From, MHz  (%1)").arg(Number(parent.b.lowMhz || 0).toFixed(3))
                                 current: Number(parent.b.lowMhz || 0).toFixed(3)
@@ -2170,6 +2205,7 @@ Popup {
                                 onSaved: (t) => setup.setUsbBit("low_freq", Number(t.replace(",", ".")).toFixed(3))
                             }
                             TextSetting {
+                                kind: "number"
                                 visible: parent.b.output === "freq_range"
                                 label: qsTr("To, MHz  (%1)").arg(Number(parent.b.highMhz || 0).toFixed(3))
                                 current: Number(parent.b.highMhz || 0).toFixed(3)
@@ -2431,8 +2467,9 @@ Popup {
                         }
                         Label {
                             Layout.fillWidth: true
-                            text: midiTab.m.dialOn ? qsTr("Learn, then turn or press the control on the controller or the Ulanzi Dial. A knob learned for the VFO tunes by the step; the dial's knob also runs a level (volume, AGC-T, RF power, CW speed).")
-                                                   : qsTr("Learn, then turn or press the control on the controller. A knob learned for the VFO tunes by the step.")
+                            text: (midiTab.m.dialOn ? qsTr("Learn, then turn or press the control on the controller or the Ulanzi Dial, or press a key or a combination on the keyboard. A knob learned for the VFO tunes by the step; the dial's knob also runs a level (volume, AGC-T, RF power, CW speed).")
+                                                    : qsTr("Learn, then turn or press the control on the controller, or press a key or a combination on the keyboard. A knob learned for the VFO tunes by the step."))
+                                  + " " + qsTr("A key learned here does this instead of what it did; the app's own keys show (default). Keys act while no text field has the keyboard; Esc cancels a Learn.")
                             color: Theme.textDim
                             font.pixelSize: Theme.px(12)
                             wrapMode: Text.WordWrap
@@ -2467,17 +2504,28 @@ Popup {
                                         spacing: 4
                                         RowLayout {
                                             Layout.fillWidth: true
-                                            Label {
-                                                text: midiRow.modelData.name
-                                                color: Theme.text
-                                                font.pixelSize: Theme.px(15)
+                                            // The name, and under it what it answers to:
+                                            // the MIDI control, the dial's, the key (a
+                                            // long combination did not fit beside the
+                                            // name on a 343 pt phone; roadmap 210).
+                                            ColumnLayout {
                                                 Layout.fillWidth: true
-                                                wrapMode: Text.Wrap
-                                            }
-                                            Label {
-                                                text: midiRow.learning ? qsTr("move it…") : (midiRow.modelData.source || "–")
-                                                color: midiRow.learning ? Theme.warning : Theme.textDim
-                                                font.pixelSize: Theme.px(13)
+                                                spacing: 0
+                                                Label {
+                                                    text: midiRow.modelData.name
+                                                    color: Theme.text
+                                                    font.pixelSize: Theme.px(15)
+                                                    Layout.fillWidth: true
+                                                    wrapMode: Text.Wrap
+                                                }
+                                                Label {
+                                                    text: midiRow.learning ? (midiRow.modelData.keyable ? qsTr("press a key or move it…") : qsTr("move it…"))
+                                                                           : (midiRow.modelData.source || "–")
+                                                    color: midiRow.learning ? Theme.warning : Theme.textDim
+                                                    font.pixelSize: Theme.px(13)
+                                                    Layout.fillWidth: true
+                                                    wrapMode: Text.Wrap
+                                                }
                                             }
                                             AppButton {
                                                 objectName: "midiLearn_" + midiRow.modelData.id.replace(/[^A-Za-z0-9]/g, "")
@@ -2491,7 +2539,8 @@ Popup {
                                                 objectName: "midiUnbind_" + midiRow.modelData.id.replace(/[^A-Za-z0-9]/g, "")
                                                 text: "×"
                                                 Accessible.name: qsTr("Clear %1").arg(midiRow.modelData.name)
-                                                enabled: (midiRow.modelData.source || "").length > 0
+                                                // Not for the app's own default key alone (210).
+                                                enabled: !!midiRow.modelData.bound
                                                 focusPolicy: Qt.NoFocus
                                                 Layout.preferredWidth: 44
                                                 onClicked: Engine.midiUnbind(midiRow.modelData.id)

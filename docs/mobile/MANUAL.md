@@ -623,7 +623,12 @@ downloads; since build 230 / Android beta 129).
   by the system in the background (the slice is kept in the app's
   settings): the next connect to the same radio within two hours puts
   the slice back where you left it, instead of the radio's memory
-  (Ranjith again: 15 m CW at every new session). The eye in the password field
+  (Ranjith again: 15 m CW at every new session). A phone call takes the
+  audio and the microphone while it lasts; to keep calls out of a QSO,
+  switch on the device's own **Do Not Disturb** (Android) or a **Focus**
+  such as Do Not Disturb (iPhone, iPad) while you operate, with the
+  callers you want let through. The app does not switch it itself (asked
+  by Ian Gilchrist VK1HF; since build 254 this line). The eye in the password field
   shows what you typed (dots again when you leave the field); the QRZ.com
   password and the Wavelog / Cloudlog API key have the same eye. The
   logbook address and the Wavelog / Cloudlog and QRZ.com Logbook API key
@@ -1042,7 +1047,8 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   the menu (*Make TX slice*, *Close slice*). With three or more slices the
   chips have a row of their own.
 - **The mode** at the top right and **the frequency** large at the left,
-  the **tuning lock** at its right (since build 239; the user's idea): a
+  the **tuning lock** at its right (on its side in the top row beside the
+  slices, since build 254, so PTT has the middle's width; since build 239; the user's idea): a
   tap locks the frequency (the lock closes, in amber) and another opens
   it; it flashes when a tune is refused, and a notice says the lock is
   on (build 248). A tap on the mode opens the mode
@@ -1061,6 +1067,13 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   shows, in receive and in transmit, apart from the main screen's meters;
   its **Peak hold** draws the main meters' amber mark on the bar (since
   build 237; thanks Tommy Pierson).
+- **Tune**, **Calls** and **Mute** between − and + (on its side beside −;
+  since build 254; asked by Ian Gilchrist VK1HF for a motorbike): **Tune**
+  sends the tune carrier as the main screen's TUNE (*Tune ●* while it
+  sends, a tap stops it), **Calls** is the calls pad's chip (the call
+  being worked; a tap opens the pad; shown with Setup › App › Calls pad
+  on and in a voice mode), **Mute** mutes receive (*Muted*). PTT keeps its
+  size.
 - **−** and **+** tune one step a tap (held, they repeat). Or a **VFO
   knob** in their place (since build 234; asked by Peter Portanova W2JV):
   **View › Tune with: VFO knob** (under the Big buttons button; **− and
@@ -1296,7 +1309,7 @@ Voice modes only: in CW and data modes they are not offered (FT8, RTTY and
 the CW decoder need the raw audio), and while another audible slice is in
 one they show dimmed and stay off; back in voice the one you chose returns.
 The choice is kept over restarts. The one on shows as a flag in the info
-panel (e.g. NR4), and Radio Setup › MIDI has a button for each.
+panel (e.g. NR4), and Radio Setup › MIDI/Keys has a button for each.
 
 **What they cost: processor, memory, battery.** These run on this device's
 own processor all the time one is on, so they use processor time, memory
@@ -1771,7 +1784,7 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
   desktop's Center Lock (since build 251 / Android and Linux beta 143, asked by Joe N9VX). *Off*,
   the display moves only when the slice nears its edge, and a typed
   frequency centres the slice's passband. A MIDI button can switch it
-  (*Slice centred* in Setup › MIDI).
+  (*Slice centred* in Setup › MIDI/Keys).
 
 - **Spectrum** — *Auto* keeps the noise floor a quarter of the way up and
   follows it calmly: it rises only once a change has lasted over a second
@@ -2175,8 +2188,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
     radio that reports SmartSDR+'s voice keyer these are the radio's own
     DVK slots (up to 10 s, shared with other programs); otherwise (no
     SmartSDR+, or a radio that does not say) the app keeps them on this
-    device (up to 15 s) and plays them into the transmit audio as if
-    spoken. They ride on this device's microphone audio: when the
+    device (up to 30 s) and plays them into the transmit audio as if
+    spoken. While one records, **Record** reads **Stop** with the seconds
+    left, and receive is silent so the speaker stays out of the recording. They ride on this device's microphone audio: when the
     microphone gives none (a call has it, or the system has stopped it), the
     macro ends after three seconds, PTT is let go and a notice says so,
     rather than leaving the radio keyed with nothing to send.
@@ -2755,8 +2769,14 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   *Zoom*). The bar shows where in the 15 s (FT4: 7.5 s) slot you are.
   **Clear** at the end of the Decode row empties the decode list, as
   JTDX's Erase; decoding goes on and the next slot's decodes fill it again
-  (with *List only* it is under **More** while decoding runs, with the rest
-  of that row). Since build 250 / Android and Linux beta 142 (Ranjith Unnikrishnan VU2OY's request).
+  (with *List only* while decoding runs, that row is under **More**, so
+  **Clear** is also at the end of the CQ row, beside **More**; since build
+  254, thanks Eddie K3CU). Since build 250 / Android and Linux beta 142 (Ranjith Unnikrishnan VU2OY's request).
+
+  **My QSO** (since build 254; thanks Eddie K3CU): a blue line ends the
+  band's decodes, and this station's own traffic shows apart under it, as
+  WSJT-X's Rx Frequency window: its transmissions (yellow) and the decodes
+  calling it (red), the last three. Shown while there is any.
 
   **Scroll**: *Whole tab* scrolls the tab in one piece, as before. *List
   only* means the list: while decoding runs, only the slot bar, the row
@@ -2793,12 +2813,15 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   moves to another band, its decodes from the old band leave the list (the
   other slices' stay), and the slot it was hearing is dropped.
 
-  The colours are WSJT-X's: green a CQ, red your call, yellow your own
-  transmission, magenta a new DXCC (light pink: new on this band), amber a
-  new CQ zone (light amber: on this band), red-pink a new continent (light
-  pink-red: on this band), cyan a call never worked (light cyan: not on
-  this band; WSJT-X's New Call and New Call on Band); a CQ
-  from a station already in the log on this band and mode is grey. "New"
+  The colours are WSJT-X's own defaults (since build 254; before, a new
+  call was cyan and a worked-before CQ grey): green a CQ, red your call,
+  yellow your own transmission, magenta a new DXCC (light pink: new on
+  this band), amber a new CQ zone (light amber: on this band), red-pink a
+  new continent (light pink-red: on this band). As in WSJT-X, New call,
+  New call on this band and the kinds WSJT-X has not (new mode, worked
+  before and confirmed, worked before) have no colour until you give them
+  one in **Radio Setup › FTx › Decode colours**, so such a CQ is green.
+  "New"
   is counted from the Log tab's log, so import your logbook there (ADIF)
   or turn on **Worked before from the logbook** (Wavelog, QRZ.com) or a
   **Shared ADIF file** to see what you still need. **Show** filters the list: **All**, **CQ**
@@ -3512,7 +3535,7 @@ tab holds.
   max power (dBm of drive to the transverter at its IF, kept within what the
   radio allows) and *Receive only*; *Remove* deletes it. The radio says when
   a transverter is valid.
-- **Amp** — not a setting of the radio: the amplifier this device reads
+- **Amp** — **Standby at Disconnect** at its top (off by default; since build 254, thanks Larry Averbeck W9FLA): on, Disconnect sets the amplifier and the tuner (Power Genius XL, Tuner Genius XL, KPA1500, KPA500, RF2K-S) to Standby first, with their Control on; closing the app without Disconnect may not reach them. Not a setting of the radio: the amplifier this device reads
   for the [Amp tab](#8-controls) and the meters, kept on this device.
   First **Manufacturer**: tap **4O3A** (Power Genius XL, Tuner Genius XL,
   Antenna Genius), **Elecraft** (KPA1500, KPA500, KAT500) or **RF-KIT** (RF2K-S) to show
@@ -3658,7 +3681,7 @@ tab holds.
   ![Setup › Logging: Contest](manual/setup-contest.jpg)
 
   ![Setup › Logging](manual/setup-logging.jpg)
-- **MIDI** — not a setting of the radio: a MIDI controller as a VFO knob
+- **MIDI/Keys** (*MIDI* until build 253; the same list takes a keyboard key for each function, see [Own keys](#11-keyboard-and-apple-pencil)) — not a setting of the radio: a MIDI controller as a VFO knob
   and buttons on this device, such as Lynovation's **CTR2-MIDI** (asked by
   Hanno Vogels DK3HV and Michael Walker). On an iPhone, iPad, Mac and,
   since beta 93, Android.
@@ -3771,7 +3794,7 @@ tab holds.
     - On a **Mac** use Ulanzi Studio to give the dial the app's keys
       (below); the switch is not shown there.
 
-  ![Radio Setup › MIDI](manual/setup-midi.jpg)
+  ![Radio Setup › MIDI/Keys](manual/setup-midi.jpg)
 - **App** — not a setting of the radio: how this app looks and behaves on
   this device (from the View tab since build 202; its **Theme, text size,
   band plan…** opens this tab): **Theme** (*Dark*, *Light* or *Auto*, see
@@ -3794,7 +3817,7 @@ tab holds.
   the US; since build 250 / Android and Linux beta 142, Sloan Davis's request), on a phone
   **PTT** (*Left*, *Wide* or *Right*: see
   [Transmitting](#7-transmitting-ptt-key-and-tune)), **At start** (*Radio
-  list* or *Last radio*: see [Connecting](#1-connecting)), **Band plan**
+  list* or *Last radio*: see [Connecting](#1-connecting)), **Band buttons** (the bands lit show on the band row and in an own layout's Bands block, the others give them their room; the **Band** button's chooser keeps every band; since build 254, thanks Ian Gilchrist VK1HF), **Band plan**
   (the strip at the foot of the spectrum: *Off*, *ARRL (US)*, *IARU Region
   1 / 2 / 3*, *RAC (Canada)* or *SSA (Sweden)*), **Band plan lock (mode)**
   (see [Band plan lock](#band-plan-lock)), **Felt taps (phones)** (see
@@ -3967,7 +3990,7 @@ tab holds.
     ![Setup › Spots › Spot alerts](manual/setup-spot-alerts.jpg)
 
   ![Radio Setup › Spots](manual/setup-spots.jpg)
-- **FTx** — not a setting of the radio: FT8 / FT4 in this app (from the
+- **FTx** — **Decode colours** at its end (since build 254; thanks Eddie K3CU): **Colours** *Off* draws every decode plain; *On* (the default) colours them by kind, in WSJT-X's order of priority: My call, New continent, New CQ zone, New DXCC, New call (each also *on this band*), New mode (worked on this band in another mode), Worked before and confirmed (LoTW or a card), Worked before (this band and mode), CQ and My TX. As in WSJT-X a decode takes the colour of the first kind it is that has one, and a kind with none gives way to the next, so every CQ is at least green. The defaults are WSJT-X's own: New call, New call on this band and the three kinds WSJT-X has not start with none. A tap on a kind's colour opens sixteen colours, **None** and **Default**; **Default** below the list puts them all back. Not a setting of the radio: FT8 / FT4 in this app (from the
   FTx tab since build 202; the FTx tab's settings button opens this tab):
   **Auto stops after … min untouched** (the presence limit), **Answer CQ
   calls each station … times**, **Answer a CQ with** *Grid* / *Report*
@@ -3975,6 +3998,8 @@ tab holds.
   described under [Controls › FTx](#8-controls).
 
   ![Radio Setup › FTx](manual/setup-ftx.jpg)
+
+  ![Radio Setup › FTx › Decode colours: WSJT-X's defaults](manual/setup-ftx-colours.jpg)
 
 **A new radio.** When the app connects to a radio that has no callsign yet —
 a new or reset radio — it offers *Set up* once, a few seconds after
@@ -4106,6 +4131,22 @@ switches these letters off, so a stray key or a dictation keys nothing
 Mann AI5OS, WCAG 2.1.4). The heading above it, *This device: the
 keyboard*, also holds Space is PTT.
 
+**Own keys** (Radio Setup › **MIDI/Keys**; thanks Justin Mann AI5OS): any
+function on that list can take a key or a combination of its own, as a
+MIDI control does: tap **Learn** by the function and press the key (with
+Command, Control, Option or Shift held as you like; Esc cancels). The key
+shows under the function's name. A band (Band 160m … Band 6m), a mode
+(Mode USB, Mode LSB, Mode CW …), Frequency entry, TUNE, ATU, the macros
+F1–F12, Stop and the rest are there; a knob's function (the VFO knob,
+volume, RF power) takes no key. The keys above show by their functions as
+*(default)* and can be given away: learning ⌘1 for Band 160m asks first
+(*⌘1 is F1's key (default)*), and **Replace** makes ⌘1 the band's
+instead of macro F1's. A key already learned for another function asks
+the same; **×** clears a function's key with its MIDI control. Own keys
+act wherever the keyboard is except in a text field, which keeps its
+typing, and transmit as the PTT key does (Transmit from the controller
+is the MIDI controller's switch, not the keyboard's).
+
 **PTT key** (Setup › Transmit, this device's part: the TX tab's **PTT
 key…** opens it; since build 200, in the TX tab before build 202; thanks Rob Metallo VA3MET):
 any key a button sends can be PTT, for a handset's side PTT key, a
@@ -4150,7 +4191,7 @@ its window (since build 200). If a key sends Space only
 as a short press, choose **Tap on / off** under PTT on the TX tab: the
 first press keys, the next one unkeys. On an iPad or
 iPhone Ulanzi Studio does not run, and the dial's knob stays the
-device's volume; its side keys work there through Radio Setup › MIDI ›
+device's volume; its side keys work there through Radio Setup › MIDI/Keys ›
 **Ulanzi Dial**, as on Android every control of it.
 
 Sliders, switches and lists do not keep the keyboard: after one is used

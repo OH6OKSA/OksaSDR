@@ -175,7 +175,7 @@ radio interface, with no computer running alongside.
   daylight and tired eyes, text at 4.5:1 or more; the display stays dark as
   a radio's screen. Dark stays the default; **Auto** follows the device's
   own appearance and switches with it.
-- **MIDI controllers** (iPhone, iPad, Mac, Android): Radio Setup › MIDI takes a
+- **MIDI controllers** (iPhone, iPad, Mac, Android): Radio Setup › MIDI/Keys takes a
   controller such as Lynovation's CTR2-MIDI over Bluetooth (paired there
   on an iPhone or iPad, found by the app's own search on Android) or USB,
   as a VFO knob and buttons: Learn each

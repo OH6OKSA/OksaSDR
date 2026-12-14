@@ -26,6 +26,11 @@ Item {
     property bool spaceNotPtt: false
 
     CwKeyboardPaddles { id: paddles }
+    // Frequency entry from an own key or a MIDI button (roadmap 210).
+    Connections {
+        target: Engine
+        function onFrequencyEntryRequested() { if (keys.freqDialog) keys.freqDialog.open() }
+    }
 
 
     function press(event) {

@@ -472,6 +472,7 @@ void MobileEngine::syncDigiAudio()
                                         {QStringLiteral("cq"), p.cq},
                                         {QStringLiteral("toMe"), toMe},
                                         {QStringLiteral("hl"), digiHighlight(p.de, p.cq, toMe, band, modeKey)},
+                                        {QStringLiteral("hls"), digiHighlightChain(p.de, p.cq, toMe, band, modeKey)},
                                         {QStringLiteral("newDxcc"), digiNewDxcc(p.de, p.cq, band)},
                                         {QStringLiteral("newCall"), digiNewCall(p.de, p.cq, band)},
                                         {QStringLiteral("sliceId"), id},
@@ -607,6 +608,7 @@ void MobileEngine::rebuildWorked()
     m_wkDxccBand.clear();
     m_cfmDxcc.clear();
     m_cfmDxccBand.clear();
+    m_cfmCallBandMode.clear();
     m_wkCont.clear();
     m_wkContBand.clear();
     m_wkZone.clear();
@@ -619,6 +621,9 @@ void MobileEngine::rebuildWorked()
         const QString& band = q.band;
         const QString& mode = q.submode.isEmpty() ? q.mode : q.submode;
         m_wkCallBandMode.insert(call + QLatin1Char('|') + band + QLatin1Char('|') + mode);
+        if (q.confirmed) {
+            m_cfmCallBandMode.insert(call + QLatin1Char('|') + band + QLatin1Char('|') + mode);
+        }
         m_wkCall.insert(call);
         // Roadmap 274: the parks hunted, from any band and mode.
         if (!q.parks.isEmpty()) {
@@ -679,23 +684,41 @@ void MobileEngine::rebuildWorked()
 QString MobileEngine::workedAudit(const QString& call, const QString& band, const QString& modeKey)
 {
     const QVariantMap info = workedInfo(call);
-    return QStringLiteral("%1 %2 %3: highlight %4, newcall %5, worked %6, dupe %7 (own log %8, read back %9)")
+    return QStringLiteral("%1 %2 %3: highlight %4 (colours: %10), newcall %5, worked %6, dupe %7 (own log %8, read back %9)")
         .arg(call.toUpper(), band, modeKey, digiHighlight(call, true, false, band, modeKey))
         .arg(digiNewCall(call, true, band))
         .arg(info.value(QStringLiteral("worked")).toInt())
         .arg(info.value(QStringLiteral("dupe")).toBool() ? QStringLiteral("yes") : QStringLiteral("no"))
         .arg(m_qsoLog->count())
-        .arg(m_knownQsos.size() + m_qrzKnown.size() + m_fileKnown.size() + m_pastKnown.size() + m_lotwKnown.size());
+        .arg(m_knownQsos.size() + m_qrzKnown.size() + m_fileKnown.size() + m_pastKnown.size() + m_lotwKnown.size())
+        .arg(digiHighlightChain(call, true, false, band, modeKey).join(QLatin1Char(' ')));
 }
 
 QString MobileEngine::digiHighlight(const QString& call, bool cq, bool toMe, const QString& band, const QString& modeKey)
 {
-    // WSJT-X's default highlighting, in its order: my call; for a CQ a new
-    // continent, CQ zone or DXCC (overall, then on the band); a CQ from a
-    // station already worked on this band and mode marked worked (B4);
-    // any other CQ.
+    // The decode's kind for the app's own logic (Auto's picks, the Show
+    // filter): the first of the chain, leaving out the colour-only kinds
+    // (roadmap 389) so a worked-before CQ stays "b4" and a new mode "cq".
+    for (const QString& k : digiHighlightChain(call, cq, toMe, band, modeKey)) {
+        if (k != QLatin1String("newmode") && k != QLatin1String("confirmed")) {
+            return k;
+        }
+    }
+    return {};
+}
+
+QStringList MobileEngine::digiHighlightChain(const QString& call, bool cq, bool toMe, const QString& band, const QString& modeKey)
+{
+    // Every kind the decode is, in WSJT-X's order of priority (its
+    // DecodeHighlightingModel): my call; for a CQ a new continent, CQ zone
+    // or DXCC (overall, then on the band), a new call (overall, then on the
+    // band); the kinds WSJT-X has not (roadmap 389, Eddie K3CU): a new mode
+    // (worked on this band in another mode), confirmed (worked in this band
+    // and mode, confirmed by LoTW or a card), worked before (this band and
+    // mode); last any CQ. The list takes the colour of the first kind that
+    // has one, as WSJT-X skips a kind switched off.
     if (toMe) {
-        return QStringLiteral("mycall");
+        return {QStringLiteral("mycall")};
     }
     if (!cq || call.isEmpty()) {
         return {};
@@ -703,44 +726,48 @@ QString MobileEngine::digiHighlight(const QString& call, bool cq, bool toMe, con
     if (m_wkDirty) {
         rebuildWorked();
     }
+    QStringList out;
     const QString b = band.toLower();
     if (const DxccEntity* e = m_cty ? m_cty->entityForCallsign(call) : nullptr) {
         const QString zone = QString::number(e->cqZone);
         if (!m_wkCont.contains(e->continent)) {
-            return QStringLiteral("continent");
+            out << QStringLiteral("continent");
         }
         if (!m_wkContBand.contains(e->continent + QLatin1Char('|') + b)) {
-            return QStringLiteral("continentBand");
+            out << QStringLiteral("continentBand");
         }
         if (!m_wkZone.contains(zone)) {
-            return QStringLiteral("cqzone");
+            out << QStringLiteral("cqzone");
         }
         if (!m_wkZoneBand.contains(zone + QLatin1Char('|') + b)) {
-            return QStringLiteral("cqzoneBand");
+            out << QStringLiteral("cqzoneBand");
         }
         // Roadmap 5: New DXCC can mean not confirmed (LoTW or a card).
         const bool cfm = newDxccConfirmed();
         const QString dxcc = dxccKey(e);
         if (!(cfm ? m_cfmDxcc : m_wkDxcc).contains(dxcc)) {
-            return QStringLiteral("dxcc");
+            out << QStringLiteral("dxcc");
         }
         if (!(cfm ? m_cfmDxccBand : m_wkDxccBand).contains(dxcc + QLatin1Char('|') + b)) {
-            return QStringLiteral("dxccBand");
+            out << QStringLiteral("dxccBand");
         }
     }
-    // A call never worked, or not on this band (WSJT-X's New Call and New
-    // Call on Band), after the new continent, zone and DXCC.
     const QString c = call.toUpper();
     if (!m_wkCall.contains(c)) {
-        return QStringLiteral("newcall");
+        out << QStringLiteral("newcall");
     }
     if (!m_wkCallBand.contains(c + QLatin1Char('|') + b)) {
-        return QStringLiteral("newcallBand");
+        out << QStringLiteral("newcallBand");
+    } else if (!m_wkCallBandMode.contains(c + QLatin1Char('|') + b + QLatin1Char('|') + modeKey)) {
+        out << QStringLiteral("newmode");
+    } else {
+        if (m_cfmCallBandMode.contains(c + QLatin1Char('|') + b + QLatin1Char('|') + modeKey)) {
+            out << QStringLiteral("confirmed");
+        }
+        out << QStringLiteral("b4");
     }
-    if (m_wkCallBandMode.contains(c + QLatin1Char('|') + b + QLatin1Char('|') + modeKey)) {
-        return QStringLiteral("b4");
-    }
-    return QStringLiteral("cq");
+    out << QStringLiteral("cq");
+    return out;
 }
 
 int MobileEngine::digiNewCall(const QString& call, bool cq, const QString& band)
@@ -2588,6 +2615,23 @@ void MobileEngine::startDigiTx(qint64 slotMs)
         m_digiSentMsg = m_digiTxMsg;
         m_digiSentHz = m_digiTxHz;
         ++m_digiTries;
+        // The row a real transmission adds, so a dry run shows what would
+        // have gone out (and My QSO, roadmap 388, can be seen without RF).
+        {
+            SliceModel* own = digiSlice();
+            m_digiDecodes.prepend(QVariantMap{{QStringLiteral("utc"), QDateTime::fromMSecsSinceEpoch(slotMs, QTimeZone::UTC).toString(QStringLiteral("HHmmss"))},
+                                              {QStringLiteral("snr"), QString()},
+                                              {QStringLiteral("dt"), QString()},
+                                              {QStringLiteral("freq"), m_digiTxHz},
+                                              {QStringLiteral("text"), m_digiTxMsg},
+                                              {QStringLiteral("hl"), QStringLiteral("tx")},
+                                              {QStringLiteral("sliceId"), own ? own->sliceId() : -1},
+                                              {QStringLiteral("slice"), own ? own->letter() : QString()}});
+            while (m_digiDecodes.size() > kMaxDecodes) {
+                m_digiDecodes.removeLast();
+            }
+            emit digiDecodesChanged();
+        }
         const int ms = int(qint64(audio.size() / int(sizeof(float))) * 1000 / Ft8Engine::kTxSampleRate);
         qCInfo(lcMobile).noquote() << QStringLiteral("digi: dry TX \"%1\" at %4 Hz, try %2, %3 slot, %5 s into it, %6 ms of audio%7")
                                           .arg(m_digiTxMsg)

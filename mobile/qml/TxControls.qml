@@ -649,7 +649,7 @@ ColumnLayout {
 
     // ---- Voice keyer: the radio's DVK where it is licensed (12 slots of up
     // to 10 s kept in the radio), otherwise the app's own voice macros (12
-    // slots of up to 15 s on this device, played into the TX audio). Tap
+    // slots of up to 30 s on this device, played into the TX audio). Tap
     // plays (transmits), tap again stops; press and hold for record, listen
     // (radio only), rename and clear. F1-F12 on a keyboard play them in voice
     // modes, Esc stops. ----

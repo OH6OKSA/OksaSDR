@@ -968,6 +968,7 @@ MobileEngine::MobileEngine(QObject* parent)
     setupMidi();
     setupUlanzi();
     setupPttKey();
+    setupKeyMap();
     setupDocumentPicker();
     setupSpotAlerts();
     setupSpotFeeds();
@@ -2337,6 +2338,19 @@ void MobileEngine::disconnectRadio(const QString& why)
         return;
     }
     stopTransmit(QStringLiteral("operator disconnect"));
+    // Roadmap 397 (Larry Averbeck W9FLA): the amplifier and the tuner to
+    // Standby before the link goes (the 4O3A devices' commands go through
+    // the radio, ahead of the client's disconnect), with Control on (each
+    // command checks it, as its button does).
+    if (m_connected && standbyOnDisconnect()) {
+        QStringList sent;
+        if (hasPgxl()) { pgxlSetOperate(false); sent << QStringLiteral("Power Genius XL"); }
+        if (hasTgxl()) { tgxlSetOperate(false); sent << QStringLiteral("Tuner Genius XL"); }
+        if (hasKpa()) { kpaSetOperate(false); sent << QStringLiteral("KPA1500"); }
+        if (hasKpa500()) { kpa500SetOperate(false); sent << QStringLiteral("KPA500"); }
+        if (hasAmp()) { ampSetOperate(false); sent << QStringLiteral("RF2K-S"); }
+        qCInfo(lcMobile).noquote() << "Standby at Disconnect:" << (sent.isEmpty() ? QStringLiteral("no amplifier or tuner") : sent.join(QStringLiteral(", ")));
+    }
     restoreDvkMic(QStringLiteral("disconnect"));
     restoreRadioMicOnLeave(QStringLiteral("disconnect"));
     // RADE's unmute must reach the radio before the link goes, or the radio
@@ -3318,6 +3332,10 @@ void MobileEngine::setTuneRowsShown(bool shown)
     }
     AppSettings::instance().setValue(kTuneRowsShownKey, shown ? QStringLiteral("True") : QStringLiteral("False"));
     AppSettings::instance().save();
+    // Roadmap 396 (Larry Averbeck W9FLA): the Steps hidden at a reconnect
+    // with no press in his log; every change is logged, with where from
+    // (the buttons log it, logUi).
+    qCInfo(lcMobile) << "B/S: bands and steps" << (shown ? "shown" : "hidden");
     emit tuneRowsChanged();
 }
 
@@ -3607,6 +3625,7 @@ void MobileEngine::wireTransmit()
             m_dvkRecordingMic = false;
             if (!m_pttHeld) {
                 stopDeviceMicrophoneCapture();
+                duckReceive(false, "voice keyer recorded");
             }
             const TxSendStats& st = *m_txSendStats;
             qCInfo(lcMobile).noquote() << QStringLiteral("DVK recorded slot %1: %2 mic packets sent, %3 stopped by the fence")
@@ -4831,7 +4850,8 @@ QString voiceClipPath(int id)
 }
 QString voiceNameKey(int id) { return QStringLiteral("MobileVoiceName%1").arg(id); }
 QString voiceRateKey(int id) { return QStringLiteral("MobileVoiceRate%1").arg(id); }
-constexpr int kVoiceClipMaxMs = 15000;
+// 30 s (roadmap 393, Ian Gilchrist VK1HF: a CQ did not fit in 15 s).
+constexpr int kVoiceClipMaxMs = 30000;
 } // namespace
 
 QVariantList MobileEngine::dvkSlots() const
@@ -5076,6 +5096,9 @@ void MobileEngine::dvkRecord(int id)
         m_voiceState = QStringLiteral("recording");
         m_voiceActiveId = id;
         startDeviceMicrophoneCapture();
+        // Receive silent while recording, as while the microphone is keyed
+        // (roadmap 393): the speaker's audio stays out of the clip.
+        duckReceive(true, "voice macro recording");
         QMetaObject::invokeMethod(audio, [audio] { audio->startTxClipRecording(kVoiceClipMaxMs); },
                                   Qt::QueuedConnection);
         qCInfo(lcMobile) << "voice macro record F" << id;
@@ -5096,6 +5119,7 @@ void MobileEngine::dvkRecord(int id)
     m_dvkRecordSlot = id;
     m_txSendStats->reset();
     startDeviceMicrophoneCapture();
+    duckReceive(true, "voice keyer recording");
     qCInfo(lcMobile) << "DVK record slot" << id;
     dvk.recStart(id);
 }
@@ -5114,6 +5138,7 @@ void MobileEngine::onVoiceClipRecorded(const QByteArray& clip, int rate)
     const int id = m_voiceActiveId;
     if (!m_pttHeld) {
         stopDeviceMicrophoneCapture();
+        duckReceive(false, "voice macro recorded");
     }
     m_voiceState = QStringLiteral("idle");
     if (id >= 1 && id <= DvkModel::kSlotCount && !clip.isEmpty() && rate > 0) {
@@ -6581,6 +6606,111 @@ double MobileEngine::frequencyFromEntry(const QString& entry) const
         return asMhz;
     }
     return value < 100.0 ? asMhz : asKhz;
+}
+
+QVariantMap MobileEngine::decodeColours() const
+{
+    return QJsonDocument::fromJson(AppSettings::instance().value(QStringLiteral("MobileDecodeColours")).toString().toUtf8())
+        .object().toVariantMap();
+}
+
+bool MobileEngine::decodeColoursOn() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileDecodeColoursOn"), QStringLiteral("True")).toString() == QLatin1String("True");
+}
+
+QVariantMap MobileEngine::decodeColourDefaults() const
+{
+    return {{QStringLiteral("mycall"), QStringLiteral("#ff6666")},     {QStringLiteral("continent"), QStringLiteral("#ff0063")},
+            {QStringLiteral("continentBand"), QStringLiteral("#ff99c2")}, {QStringLiteral("cqzone"), QStringLiteral("#ffbf00")},
+            {QStringLiteral("cqzoneBand"), QStringLiteral("#ffe499")},  {QStringLiteral("dxcc"), QStringLiteral("#ff00ff")},
+            {QStringLiteral("dxccBand"), QStringLiteral("#ffaaff")},    {QStringLiteral("cq"), QStringLiteral("#66ff66")},
+            {QStringLiteral("tx"), QStringLiteral("#ffff00")}};
+}
+
+void MobileEngine::setDecodeColoursOn(bool on)
+{
+    if (on == decodeColoursOn()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileDecodeColoursOn"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "decode colours:" << (on ? "on" : "off");
+    emit decodeColoursChanged();
+}
+
+void MobileEngine::setDecodeColour(const QString& key, const QString& colour)
+{
+    QVariantMap m = decodeColours();
+    if (colour.isEmpty()) {
+        m.remove(key);
+    } else {
+        m.insert(key, colour);
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileDecodeColours"),
+                                     QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(m)).toJson(QJsonDocument::Compact)));
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "decode colours:" << key << "->" << (colour.isEmpty() ? QStringLiteral("default") : colour);
+    emit decodeColoursChanged();
+}
+
+void MobileEngine::resetDecodeColours()
+{
+    AppSettings::instance().remove(QStringLiteral("MobileDecodeColours"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "decode colours: back to the defaults";
+    emit decodeColoursChanged();
+}
+
+bool MobileEngine::standbyOnDisconnect() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileStandbyOnDisconnect"), QStringLiteral("False")).toString() == QLatin1String("True");
+}
+
+void MobileEngine::setStandbyOnDisconnect(bool on)
+{
+    if (on == standbyOnDisconnect()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileStandbyOnDisconnect"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "Standby at Disconnect:" << (on ? "on" : "off");
+    emit standbyOnDisconnectChanged();
+}
+
+QStringList MobileEngine::hiddenBands() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileHiddenBands")).toString().split(QLatin1Char(','), Qt::SkipEmptyParts);
+}
+
+QStringList MobileEngine::shownBands() const
+{
+    const QStringList hidden = hiddenBands();
+    QStringList shown;
+    for (const QString& b : bands()) {
+        if (!hidden.contains(b)) {
+            shown << b;
+        }
+    }
+    return shown.isEmpty() ? bands() : shown;
+}
+
+void MobileEngine::setBandShown(const QString& band, bool shown)
+{
+    QStringList hidden = hiddenBands();
+    if (shown == !hidden.contains(band)) {
+        return;
+    }
+    if (shown) {
+        hidden.removeAll(band);
+    } else {
+        hidden << band;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileHiddenBands"), hidden.join(QLatin1Char(',')));
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "band buttons:" << band << (shown ? "shown" : "hidden")
+                               << (hidden.isEmpty() ? QString() : QStringLiteral("(hidden: %1)").arg(hidden.join(QStringLiteral(", "))));
+    emit bandsChanged();
 }
 
 QStringList MobileEngine::bands() const

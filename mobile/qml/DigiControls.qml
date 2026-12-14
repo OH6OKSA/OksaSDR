@@ -197,11 +197,12 @@ ColumnLayout {
         id: cqRowText
         font.pixelSize: Theme.buttonFont
         text: cqButton.text + qsTr("Keep CQ") + qsTr("Answer CQ") + qsTr("Halt TX") + (digi.wantList ? qsTr("More") : "")
+              + (digi.wantList && !digi.setupShown ? qsTr("Clear") : "")
     }
     // Only with More in the row (List only): without it the row is as it
     // always was.
     readonly property int cqRowFont: !wantList ? Theme.buttonFont : Math.round(Theme.buttonFont
-        * Math.max(0.7, Math.min(1, (width - 4 * 4 - 5 * 12) / Math.max(1, cqRowText.advanceWidth))))
+        * Math.max(0.7, Math.min(1, (width - (digi.wantList && !digi.setupShown ? 5 * 4 + 6 * 12 : 4 * 4 + 5 * 12)) / Math.max(1, cqRowText.advanceWidth))))
     RowLayout {
         Layout.fillWidth: true
         spacing: 4
@@ -292,6 +293,21 @@ ColumnLayout {
             Layout.fillWidth: true
             focusPolicy: Qt.NoFocus
             onClicked: digi.settingsOpen = !digi.settingsOpen
+        }
+        // Clear in sight with List only (roadmap 387, Eddie K3CU: he looked
+        // for it in vain; the Decode row with Clear is behind More while
+        // decoding runs). The user's choice B: at the end of this row.
+        AppButton {
+            objectName: "digiClearRow"
+            visible: digi.wantList && !digi.setupShown
+            Layout.preferredWidth: implicitContentWidth + 12
+            text: qsTr("Clear")
+            Accessible.name: qsTr("Clear the decode list")
+            font.pixelSize: digi.cqRowFont
+            enabled: Engine.digiDecodes.length > 0
+            Layout.fillWidth: true
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.clearDigiDecodes()
         }
     }
     // How the tab scrolls in the drawer: all of it, or the decode list only
@@ -684,21 +700,30 @@ ColumnLayout {
 
     // WSJT-X's highlighting colours (its defaults, in its priority order):
     // a light ground with dark text, so a row reads at a glance.
+    // A decode's colour (roadmap 389): as WSJT-X, the first of its kinds
+    // (Engine: hls, in WSJT-X's order of priority) that has a colour; a kind
+    // set to none, or with none by default, gives way to the next. Own
+    // colours from Radio Setup › FTx › Decode colours, else WSJT-X's
+    // defaults; Colours off: none at all.
     function hlColor(hl) {
-        switch (hl) {
-        case "mycall": return "#ff6666"
-        case "continent": return "#ff0063"
-        case "continentBand": return "#ff99c2"
-        case "cqzone": return "#ffbf00"
-        case "cqzoneBand": return "#ffe499"
-        case "dxcc": return "#ff00ff"
-        case "dxccBand": return "#ffaaff"
-        case "newcall": return "#00ffff"
-        case "newcallBand": return "#99ffff"
-        case "cq": return "#66ff66"
-        case "tx": return "#ffff00"
-        default: return "transparent"
+        const own = Engine.decodeColours[hl]
+        if (own) return own === "none" ? "" : own
+        return Engine.decodeColourDefaults[hl] || ""
+    }
+    function rowColour(row) {
+        if (!Engine.decodeColoursOn) return "transparent"
+        let kinds = row.hls
+        if (!kinds) {
+            // Rows made without the chain (the test decodes): their kind,
+            // then CQ for a CQ.
+            kinds = row.hl ? [row.hl] : []
+            if (row.cq && row.hl !== "cq" && row.hl !== "mycall") kinds = kinds.concat(["cq"])
         }
+        for (let i = 0; i < kinds.length; ++i) {
+            const c = hlColor(kinds[i])
+            if (c) return c
+        }
+        return "transparent"
     }
     // What a highlight colour means, in words for a screen reader (a CQ's
     // own green is left out: the message says CQ).
@@ -749,11 +774,25 @@ ColumnLayout {
     }
     // The shown rows with their index in Engine.digiDecodes (a tap answers
     // by that index).
+    // This station's own traffic, its TX and the calls to it, apart from
+    // the band's decodes (roadmap 388, Eddie K3CU; the user's choice B, as
+    // WSJT-X's Rx Frequency window): under the list, the last three.
+    function isOwn(row) { return row.hl === "tx" || row.hl === "mycall" }
     readonly property var shown: {
         const rows = Engine.digiDecodes
         const out = []
         for (let i = 0; i < rows.length && out.length < 40; ++i) {
-            if (passes(rows[i])) {
+            if (passes(rows[i]) && !isOwn(rows[i])) {
+                out.push({ row: rows[i], index: i })
+            }
+        }
+        return out
+    }
+    readonly property var ownShown: {
+        const rows = Engine.digiDecodes
+        const out = []
+        for (let i = 0; i < rows.length && out.length < 3; ++i) {
+            if (isOwn(rows[i])) {
                 out.push({ row: rows[i], index: i })
             }
         }
@@ -806,7 +845,10 @@ ColumnLayout {
     Label {
         Layout.fillWidth: true
         visible: digi.settingsShown && Engine.digiDecodes.length > 0
-        text: qsTr("Green CQ · pink / magenta new DXCC · amber new CQ zone · red new continent or your call · cyan a new call (light: new on this band) · yellow your TX · grey worked before on this band and mode")
+        // The colours' words only while they are the defaults (389).
+        text: !Engine.decodeColoursOn ? qsTr("Decode colours off (Radio Setup › FTx › Decode colours).")
+              : Object.keys(Engine.decodeColours).length > 0 ? qsTr("Decode colours as set in Radio Setup › FTx › Decode colours.")
+              : qsTr("WSJT-X's colours: green CQ · magenta new DXCC (light: new on this band) · amber new CQ zone · red new continent or your call · yellow your TX")
         color: Theme.textDim
         font.pixelSize: Theme.px(11)
         wrapMode: Text.WordWrap
@@ -880,8 +922,8 @@ ColumnLayout {
                 flashAnim.restart()
             }
         }
-        readonly property color ground: digi.hlColor(row.hl)
-        readonly property bool lit: row.hl && row.hl !== "b4"
+        readonly property color ground: digi.rowColour(row)
+        readonly property bool lit: ground.a > 0
         Layout.fillWidth: true
         implicitHeight: Math.max(32, decodeText.implicitHeight + 8)
         padding: 2
@@ -996,6 +1038,32 @@ ColumnLayout {
         ScrollBar.vertical: AppScrollBar { policy: decodeList.overflows ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
         delegate: DecodeRow {
             width: decodeList.width - (decodeList.overflows ? decodeList.ScrollBar.vertical.width + 2 : 0)
+        }
+    }
+    // The band's decodes end at a blue line; My QSO under it while this
+    // station's own traffic is in the list (388).
+    Rectangle {
+        visible: digi.shown.length > 0 || digi.ownShown.length > 0
+        Layout.fillWidth: true
+        Layout.preferredHeight: 2
+        Layout.bottomMargin: 3
+        color: Theme.accent
+    }
+    ColumnLayout {
+        objectName: "digiMyQso"
+        visible: digi.ownShown.length > 0
+        Layout.fillWidth: true
+        spacing: digi.spacing
+        Label {
+            text: qsTr("My QSO")
+            Accessible.role: Accessible.Heading
+            color: Theme.accent
+            font.pixelSize: Theme.px(12)
+            font.bold: true
+        }
+        Repeater {
+            model: digi.ownShown
+            delegate: DecodeRow { Layout.fillWidth: true }
         }
     }
 }

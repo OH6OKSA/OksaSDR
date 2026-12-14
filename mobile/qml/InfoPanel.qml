@@ -428,7 +428,10 @@ Item {
                             }
                             // Shackle: closed over the body, or swung open.
                             const r = w * 0.3
-                            const cx = locked ? w / 2 : w * 0.72
+                            // Open, the shackle stands as far right as its stroke stays inside
+                            // the box (0.72 of the width put its right side 0.085 of it past
+                            // the edge, cut off: roadmap 391, Ian Gilchrist VK1HF).
+                            const cx = locked ? w / 2 : w - r - lw / 2
                             ctx.beginPath()
                             ctx.moveTo(cx - r, locked ? bodyTop : h * 0.36)
                             ctx.lineTo(cx - r, h * 0.3)

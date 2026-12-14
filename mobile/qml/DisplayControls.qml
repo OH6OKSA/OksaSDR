@@ -277,7 +277,7 @@ ColumnLayout {
             leftPadding: 10
             rightPadding: 10
             focusPolicy: Qt.NoFocus
-            onClicked: Engine.tuneRowsShown = !Engine.tuneRowsShown
+            onClicked: { Engine.logUi("B/S pressed: View tab, Bands and steps"); Engine.tuneRowsShown = !Engine.tuneRowsShown }
         }
     }
     RowLayout {

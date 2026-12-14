@@ -287,7 +287,24 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool ctcssOn READ ctcssOn WRITE setCtcssOn NOTIFY fmChanged)
     Q_PROPERTY(QString ctcssTone READ ctcssTone WRITE setCtcssTone NOTIFY fmChanged)
     Q_PROPERTY(QStringList ctcssTones READ ctcssTones CONSTANT)
+    // Roadmap 397 (Larry Averbeck W9FLA): Disconnect sets the amplifier and
+    // the tuner to Standby; off by default (Radio Setup › Amp).
+    Q_PROPERTY(bool standbyOnDisconnect READ standbyOnDisconnect WRITE setStandbyOnDisconnect NOTIFY standbyOnDisconnectChanged)
+    // The FTx decodes' colours of one's own (roadmap 389, Eddie K3CU):
+    // highlight key -> "#rrggbb" or "none"; empty = the default. Off: no
+    // colours at all.
+    Q_PROPERTY(QVariantMap decodeColours READ decodeColours NOTIFY decodeColoursChanged)
+    // WSJT-X's default colours (its DecodeHighlightingModel defaults_): the
+    // kinds it has on; its New call, New call on band and LoTW user are off,
+    // and it has no worked before, confirmed or new mode (none here).
+    Q_PROPERTY(QVariantMap decodeColourDefaults READ decodeColourDefaults CONSTANT)
+    Q_PROPERTY(bool decodeColoursOn READ decodeColoursOn WRITE setDecodeColoursOn NOTIFY decodeColoursChanged)
     Q_PROPERTY(QStringList bands READ bands NOTIFY bandsChanged)
+    // The bands the band rows show (roadmap 392, Ian Gilchrist VK1HF:
+    // "hide bands that I NEVER use..like 160 and 60mtrs"): every band but
+    // the hidden ones (never none); the band chooser keeps every band.
+    Q_PROPERTY(QStringList shownBands READ shownBands NOTIFY bandsChanged)
+    Q_PROPERTY(QStringList hiddenBands READ hiddenBands NOTIFY bandsChanged)
     // The band button the active slice's frequency falls in, lit as the
     // desktop's: a transverter's whole band, WWV's frequencies, else GEN.
     Q_PROPERTY(QString activeBand READ activeBand NOTIFY frequencyChanged)
@@ -1173,6 +1190,9 @@ public:
     void setLayoutEditing(bool editing);
     // The learned key's press or release (PttKeyFilter, every window): true = taken.
     bool pttKeyEvent(QKeyEvent* event);
+    // Own keys for the MIDI functions (roadmap 210, MobileEngineKeyMap.cpp):
+    // a learned key's press or release, or the key a Learn waits for.
+    bool keyMapEvent(QKeyEvent* event);
     // A file to open through Android's own picker (roadmap 129): true when it
     // opened (documentPicked follows), false where QML's FileDialog serves.
     Q_INVOKABLE bool pickDocument(const QString& purpose);
@@ -1436,6 +1456,17 @@ public:
     int activeFilterPreset() const;
     int filterWidth() const;
     QStringList bands() const;
+    QStringList shownBands() const;
+    bool standbyOnDisconnect() const;
+    QVariantMap decodeColours() const;
+    QVariantMap decodeColourDefaults() const;
+    bool decodeColoursOn() const;
+    void setDecodeColoursOn(bool on);
+    Q_INVOKABLE void setDecodeColour(const QString& key, const QString& colour);
+    Q_INVOKABLE void resetDecodeColours();
+    void setStandbyOnDisconnect(bool on);
+    QStringList hiddenBands() const;
+    Q_INVOKABLE void setBandShown(const QString& band, bool shown);
     bool bandsAvailable() const;
     QString lastAddress() const;
     QVariantList savedRadios() const;
@@ -3068,6 +3099,10 @@ signals:
     void agcAutoChanged();
     void noiseFloorEstimateChanged();
     void midiChanged();
+    void standbyOnDisconnectChanged();
+    void decodeColoursChanged();
+    // Frequency entry from an own key or a MIDI button (roadmap 210).
+    void frequencyEntryRequested();
     void digitalMaxChanged();
     void bigButtonsChanged();
     void showDemoRadioChanged();
@@ -3488,6 +3523,7 @@ private:
     // Roadmap 5: LoTW's confirmed QSOs, and the confirmed DXCC sets.
     QList<QsoEntry> m_lotwKnown;
     QSet<QString> m_cfmDxcc, m_cfmDxccBand;
+    QSet<QString> m_cfmCallBandMode;   // roadmap 389: Confirmed (LoTW or a card), call|band|mode
     // Roadmap 320: an entity's key in the worked / confirmed sets: its ADIF
     // DXCC code (cty.dat's WAE-only areas under their DXCC entity), "p:" and
     // the prefix for one the code table lacks; empty without an entity.
@@ -3806,6 +3842,7 @@ private:
     bool m_wkDirty{true};
     void rebuildWorked();
     QString digiHighlight(const QString& call, bool cq, bool toMe, const QString& band, const QString& modeKey);
+    QStringList digiHighlightChain(const QString& call, bool cq, bool toMe, const QString& band, const QString& modeKey);
     int digiNewDxcc(const QString& call, bool cq, const QString& band);
     // 2 a call not in the log, 1 not on this band, 0 worked on it (CQs only).
     int digiNewCall(const QString& call, bool cq, const QString& band);
@@ -3914,6 +3951,13 @@ private:
     void applyColorScheme();
     // The learned PTT key (MobileEnginePttKey.cpp).
     void setupPttKey();
+    // Own keys (MobileEngineKeyMap.cpp, roadmap 210).
+    void setupKeyMap();
+    void keyMapSave();
+    void keyMapRelease(const QString& why);
+    QString keyMapSource(const QString& paramId) const;
+    static QString keyDefaultOwner(int key, Qt::KeyboardModifiers mods);
+    static QString keyDisplay(const QString& signature);
     void setupDocumentPicker();
     // Spot alerts and the spotter's place (MobileEngineSpotAlerts.cpp).
     void setupSpotAlerts();
@@ -4431,6 +4475,17 @@ private:
     // While learning: every modifier held so far.
     Qt::KeyboardModifiers m_pttKeyLearnMods;
     bool m_pttKeyLearning{false};
+    // Own keys (roadmap 210): key signature ("Ctrl+1", PortableText) ->
+    // MIDI function id; the function a Learn waits a key for; a key that
+    // caught another function's key (asked as a MIDI conflict is); a held
+    // function (PTT (hold), the paddles) and its key; a key running one.
+    QHash<QString, QString> m_keyMap;
+    QString m_keyLearnId;
+    QString m_keyConflictSig;
+    bool m_midiConflictIsKey{false};
+    QString m_keyGateId;
+    int m_keyGateKey{0};
+    bool m_keyActionRunning{false};
     bool m_pttKeyHeld{false};
     // The combination's own key went down with PTT: its release is taken.
     bool m_pttKeyMainDown{false};

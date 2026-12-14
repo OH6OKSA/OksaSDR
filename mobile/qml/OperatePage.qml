@@ -262,7 +262,7 @@ Page {
     // window) it opens as the drawer. The grid could not shrink the left
     // column below them and pushed the panel off the right edge.
     readonly property bool sideFits: innerWidth - sideWidth - Theme.spacing
-                                     >= Math.max(560, Engine.bands.length * 40 + (Engine.bands.length - 1) * Theme.spacing / 2)
+                                     >= Math.max(560, Engine.shownBands.length * 40 + (Engine.shownBands.length - 1) * Theme.spacing / 2)
     // In portrait it pins under the display only in a tall window (an
     // iPad, the mini's 1089 pt too): lower, the panel's share left the
     // display no height (640 x 700, 683 x 1004); the drawer then.
@@ -678,7 +678,9 @@ Page {
 
     GridLayout {
         id: grid
-        visible: !page.canvasOn
+        // Hidden under Big buttons as well, so a screen reader does not walk
+        // the page under the overlay (roadmap 233, Justin Mann AI5OS).
+        visible: !page.canvasOn && !Engine.bigButtons
         anchors.fill: parent
         // Off under Big buttons, so no tap there reaches it.
         enabled: !Engine.bigButtons
@@ -815,7 +817,7 @@ Page {
                 spacing: Theme.spacing / 2
                 visible: Engine.bandsAvailable && page.tuneRowsOnPage
                 Repeater {
-                    model: Engine.bands
+                    model: Engine.shownBands
                     delegate: AppButton {
                         required property string modelData
                         text: modelData
@@ -981,7 +983,7 @@ Page {
         anchors.rightMargin: grid.anchors.rightMargin
         anchors.topMargin: grid.anchors.topMargin
         anchors.bottomMargin: grid.anchors.bottomMargin
-        visible: page.canvasOn
+        visible: page.canvasOn && !Engine.bigButtons
         enabled: !Engine.bigButtons
         ws: page.ws
         orientation: page.orientation
@@ -1407,8 +1409,30 @@ Page {
     // hidden, their room given to the blocks beside them (the display
     // grows), and back where they were at the next press. Only a press
     // shows them: a block hidden with × stays hidden until then.
+    // B/S set to follow an own layout as it comes on (396): no press.
+    property bool tuneRowsFollowing: false
     function applyTuneRows(pressed) {
-        if (!canvasOn || layoutEditing) return
+        // Roadmap 396: say when an own layout does not take B/S now, and
+        // when it takes a hidden state without a press (a connect, a turn).
+        if (!canvasOn || layoutEditing) {
+            if (pressed) Engine.logUi("B/S: not applied to an own layout now (" + (layoutEditing ? "editing" : "no own layout shown") + ")")
+            return
+        }
+        // Roadmap 396 (Larry Averbeck W9FLA; the user: "396 tehdään"): an
+        // own layout's Steps and Bands are hidden only by a B/S press while
+        // it shows; a connect, a turn or a layout switch never hides them.
+        // B/S then follows what the layout shows, so its button tells it.
+        if (!pressed) {
+            const st = canvasArea.itemFor("steps")
+            const shown = st ? !st.closed : Engine.tuneRowsShown
+            if (shown !== Engine.tuneRowsShown) {
+                Engine.logUi("B/S: follows the own layout as it comes on: " + (shown ? "shown" : "hidden"))
+                tuneRowsFollowing = true
+                Engine.tuneRowsShown = shown
+                tuneRowsFollowing = false
+            }
+            return
+        }
         let changed = false
         // Back in the opposite order: each block's restore finds the blocks
         // grown for it as it left them (one grown again since keeps its size).
@@ -1427,7 +1451,7 @@ Page {
     }
     Connections {
         target: Engine
-        function onTuneRowsChanged() { page.applyTuneRows(true) }
+        function onTuneRowsChanged() { if (!page.tuneRowsFollowing) page.applyTuneRows(true) }
     }
     Connections {
         target: page.ws
@@ -1613,7 +1637,7 @@ Page {
                 else if (modelData === "band") {
                     if (panView.bandPicker) panView.openBandChooser()
                     else Engine.setPanDisplay("bandZoom", checked ? 0 : 1)
-                } else if (modelData === "bs") Engine.tuneRowsShown = !Engine.tuneRowsShown
+                } else if (modelData === "bs") { Engine.logUi("B/S pressed: the display's button"); Engine.tuneRowsShown = !Engine.tuneRowsShown }
                 else if (modelData === "slice") Engine.addSlice()
                 else Engine.addPanadapter()
             }

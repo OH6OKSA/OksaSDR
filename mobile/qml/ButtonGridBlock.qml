@@ -11,7 +11,7 @@ Item {
 
     // "bands" or "steps".
     required property string kind
-    readonly property var buttons: kind === "bands" ? Engine.bands
+    readonly property var buttons: kind === "bands" ? Engine.shownBands
                                                     : Theme.stepButtons(Engine.stepHz, Engine.radioStepButtons)
     // The steps keep their pairs: 8, 4, 2 or 1 columns; the bands any.
     readonly property var columnChoices: kind === "steps" ? [8, 4, 2, 1] : null

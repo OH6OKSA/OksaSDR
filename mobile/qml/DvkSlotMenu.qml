@@ -16,6 +16,9 @@ Popup {
         open()
     }
     anchors.centerIn: Overlay.overlay
+    // No wider than the window (roadmap 395: on a 343 pt phone at 115 %
+    // text the popup ran past the right edge, Rename cut to "Renar").
+    width: Math.min(implicitWidth, Theme.windowWidth - 2 * Theme.spacing)
     modal: true
     margins: Theme.spacing
     // Above the window's unsafe bottom (Android's navigation bar or a
@@ -29,19 +32,41 @@ Popup {
         panel: dvkMenu
         rowSpacing: Theme.spacing / 2
         Label {
-            Layout.maximumWidth: 320
+            // Its width set from the window, not the popup's (that would
+            // loop), so its wrapped height counts in the popup's.
+            Layout.preferredWidth: Math.min(320, Theme.windowWidth - 2 * Theme.spacing - 2 * dvkMenu.padding)
             wrapMode: Text.Wrap
             color: Theme.textDim
             font.pixelSize: Theme.px(13)
             text: Engine.dvkOnRadio
                   ? qsTr("Record speaks into this device's microphone; the radio keeps up to 10 s. "
                          + "Recording and listening do not transmit.")
-                  : qsTr("Record speaks into this device's microphone; this device keeps up to 15 s "
+                  : qsTr("Record speaks into this device's microphone; this device keeps up to 30 s "
                          + "(the radio's own voice keyer needs SmartSDR+). Recording and listening do not transmit.")
+        }
+        // While recording, the seconds left in the Record button itself
+        // (roadmap 393, Ian Gilchrist VK1HF: "I just ran out of time
+        // recording my CQ"): 30 s on this device, the radio's 10 s.
+        Timer {
+            id: recClock
+            property real startedAt: 0
+            property int left: 0
+            readonly property int maxSeconds: Engine.dvkOnRadio ? 10 : 30
+            interval: 250
+            repeat: true
+            triggeredOnStart: true
+            running: Engine.dvkState === "recording" && dvkMenu.visible
+            onRunningChanged: if (!running) startedAt = 0
+            onTriggered: {
+                if (startedAt === 0) startedAt = Date.now()
+                left = Math.max(0, Math.ceil(maxSeconds - (Date.now() - startedAt) / 1000))
+            }
         }
         RowLayout {
             AppButton {
-                text: Engine.dvkState === "recording" ? qsTr("Stop recording") : qsTr("Record")
+                objectName: "dvkRecord"
+                text: Engine.dvkState === "recording" ? qsTr("Stop · %1 s").arg(recClock.left) : qsTr("Record")
+                Accessible.name: Engine.dvkState === "recording" ? qsTr("Stop recording, %1 seconds left").arg(recClock.left) : qsTr("Record")
                 Layout.fillWidth: true
                 onClicked: Engine.dvkRecord(dvkMenu.slotId)
             }
