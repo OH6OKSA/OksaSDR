@@ -9,6 +9,11 @@ import AetherMobile
 // SmartLink radio, accounts, by address, the demo radio, the connection
 // check, the log, the manual) is behind ⋯ and "Other radios and settings",
 // for the many who connect to the same radio or two every time.
+// Roadmap 385 (the user's B on the pictures, 2026-12-14): every kind of
+// radio one has, not the SmartLink favourites alone: the radios saved by
+// address (a Tailscale or home network address, with their own names) and
+// the ones found on this network, each once; on a tablet the cards side by
+// side across the page.
 Item {
     id: simple
 
@@ -19,6 +24,26 @@ Item {
     property bool statusShown: false
 
     signal connectFavourite(int index)
+    signal connectSaved(string address)
+    signal connectFound(int row)
+    // The cards on the page (the connect page shows this page only with one).
+    readonly property int cardCount: favRep.count + savedVisible + foundVisible
+    property int savedVisible: 0
+    property int foundVisible: 0
+    // A found radio already on a card by its address or its SmartLink serial
+    // is not shown twice.
+    function savedAddress(addr) {
+        const saved = Engine.savedRadios
+        for (let i = 0; i < saved.length; ++i)
+            if ((saved[i].address || "").toLowerCase() === (addr || "").toLowerCase()) return true
+        return false
+    }
+    function favouriteSerial(serial) {
+        const favs = Engine.smartLinkFavourites
+        for (let i = 0; i < favs.length; ++i)
+            if (favs[i].serial === serial) return true
+        return false
+    }
     signal titleTapped()
     signal menuRequested()
     signal allRadiosRequested()
@@ -56,6 +81,98 @@ Item {
         return fav.account.split(" ")[0]
     }
 
+    // A card of a saved or found radio, as the favourites' (roadmap 385).
+    component SimpleCard: ColumnLayout {
+        id: sc
+        property string title
+        property string detail
+        property string stateText
+        property color stateDot
+        property bool last: false
+        property string statusKey
+        signal tapped()
+        Layout.fillWidth: true
+        Layout.preferredWidth: 1
+        Layout.alignment: Qt.AlignTop
+        spacing: Theme.spacing / 2
+        ItemDelegate {
+            id: scTap
+            Layout.fillWidth: true
+            enabled: Engine.connectionState === "idle"
+            implicitHeight: Math.max(2 * Theme.touchTarget, implicitContentHeight + topPadding + bottomPadding)
+            topPadding: 16
+            bottomPadding: 16
+            leftPadding: 20
+            rightPadding: 12
+            Accessible.role: Accessible.Button
+            Accessible.name: [sc.title, sc.detail, sc.stateText, sc.last ? qsTr("last used") : ""].filter(t => t && t.length > 0).join(", ")
+            Accessible.onPressAction: if (scTap.enabled) scTap.clicked()
+            background: Rectangle {
+                color: scTap.down ? Theme.surfaceRaised : Theme.surface
+                radius: 18
+                border.width: sc.last ? 2 : 0
+                border.color: Theme.accent
+            }
+            contentItem: RowLayout {
+                spacing: 12
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Label {
+                            Accessible.ignored: true
+                            text: sc.title
+                            color: Theme.text
+                            font.pixelSize: Theme.px(28)
+                            font.bold: true
+                            elide: Text.ElideRight
+                            Layout.maximumWidth: scTap.availableWidth * 0.7
+                        }
+                        Label {
+                            Accessible.ignored: true
+                            text: sc.detail
+                            color: Theme.textDim
+                            font.pixelSize: Theme.px(14)
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                    }
+                    RowLayout {
+                        spacing: 8
+                        Rectangle { implicitWidth: 10; implicitHeight: 10; radius: 5; color: sc.stateDot }
+                        Label {
+                            Accessible.ignored: true
+                            text: sc.stateText
+                            color: Theme.text
+                            font.pixelSize: Theme.px(16)
+                        }
+                        Label {
+                            Accessible.ignored: true
+                            visible: sc.last
+                            text: qsTr("· last used")
+                            color: Theme.textDim
+                            font.pixelSize: Theme.px(16)
+                        }
+                    }
+                }
+                Label {
+                    Accessible.ignored: true
+                    text: "›"
+                    color: scTap.enabled ? Theme.textDim : Theme.surfaceRaised
+                    font.pixelSize: Theme.px(34)
+                }
+            }
+            onClicked: sc.tapped()
+        }
+        Loader {
+            Layout.fillWidth: true
+            active: simple.connectFrom === sc.statusKey && simple.statusShown
+            visible: active
+            sourceComponent: simple.statusComponent
+        }
+    }
     ColumnLayout {
         anchors.fill: parent
         anchors.leftMargin: 2 * Theme.spacing + simple.SafeArea.margins.left
@@ -66,8 +183,6 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            Layout.maximumWidth: 560
-            Layout.alignment: Qt.AlignHCenter
             Label {
                 objectName: "simpleTitle"
                 text: qsTr("OksaSDR")
@@ -99,12 +214,15 @@ Item {
             contentHeight: cards.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            ColumnLayout {
+            GridLayout {
                 id: cards
-                width: Math.min(parent.width, 560)
-                x: (parent.width - width) / 2
-                spacing: Theme.spacing + 4
+                width: parent.width
+                // A tablet's width holds two or three cards side by side.
+                columns: Math.max(1, Math.min(3, Math.floor(width / 380)))
+                columnSpacing: Theme.spacing + 4
+                rowSpacing: Theme.spacing + 4
                 Repeater {
+                    id: favRep
                     model: Engine.smartLinkFavourites
                     delegate: ColumnLayout {
                         id: card
@@ -115,6 +233,8 @@ Item {
                         readonly property bool last: Engine.lastRadioKey === "smartlink:" + modelData.serial
                         readonly property string owner: simple.ownerOf(modelData)
                         Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        Layout.alignment: Qt.AlignTop
                         spacing: Theme.spacing / 2
                         ItemDelegate {
                             id: tap
@@ -197,11 +317,71 @@ Item {
                         }
                     }
                 }
+                // Roadmap 385: the radios saved by address.
+                Repeater {
+                    id: savedRep
+                    model: Engine.savedRadios
+                    onItemAdded: simple.savedVisible = count
+                    onItemRemoved: simple.savedVisible = count
+                    delegate: SimpleCard {
+                        required property int index
+                        required property var modelData
+                        readonly property string learned: modelData.radio || ""
+                        readonly property int cut: learned.indexOf(" — ")
+                        objectName: "simpleSaved" + index
+                        title: modelData.name || (cut > 0 ? learned.slice(0, cut) : learned) || modelData.address
+                        detail: [cut > 0 ? learned.slice(cut + 3) : "", title === modelData.address ? "" : modelData.address]
+                                .filter(t => t.length > 0).join(" · ")
+                        stateText: qsTr("Tap to connect")
+                        stateDot: Theme.textDim
+                        last: Engine.lastRadioKey.toLowerCase() === ("address:" + modelData.address).toLowerCase()
+                        statusKey: "saved:" + modelData.address
+                        onTapped: simple.connectSaved(modelData.address)
+                    }
+                }
+                // Roadmap 385: the radios found on this network (not the demo
+                // radio, not one already on a card above).
+                Repeater {
+                    id: foundRep
+                    model: Engine.radios
+                    function countShown() {
+                        let n = 0
+                        for (let i = 0; i < count; ++i)
+                            if (itemAt(i) && itemAt(i).shown) ++n
+                        simple.foundVisible = n
+                    }
+                    onItemAdded: Qt.callLater(countShown)
+                    onItemRemoved: Qt.callLater(countShown)
+                    delegate: SimpleCard {
+                        required property int index
+                        required property string serial
+                        required property string nickname
+                        required property string model
+                        required property string name
+                        required property string address
+                        required property string transport
+                        required property bool inUse
+                        readonly property bool shown: transport !== "sim" && !simple.savedAddress(address)
+                                                      && !simple.favouriteSerial(serial)
+                        onShownChanged: Qt.callLater(foundRep.countShown)
+                        visible: shown
+                        objectName: "simpleFound" + index
+                        title: nickname.length > 0 ? nickname : (model.length > 0 ? model : name)
+                        detail: [nickname.length > 0 ? model : "", address].filter(t => t.length > 0).join(" · ")
+                        stateText: inUse ? qsTr("On this network, in use") : qsTr("On this network")
+                        stateDot: inUse ? Theme.warning : Theme.good
+                        last: Engine.lastRadioKey === "found:" + serial
+                        statusKey: "lan:" + index
+                        onTapped: simple.connectFound(index)
+                    }
+                }
                 // A start's wait for the radio used last, or a session from
                 // elsewhere: the status with no card to stand under.
                 Loader {
                     Layout.fillWidth: true
-                    active: simple.connectFrom.indexOf("favourite:") !== 0 && simple.statusShown
+                    Layout.columnSpan: cards.columns
+                    active: simple.connectFrom.indexOf("favourite:") !== 0 && simple.connectFrom.indexOf("saved:") !== 0
+                            && simple.connectFrom.indexOf("lan:") !== 0 && simple.statusShown
                     visible: active
                     sourceComponent: simple.statusComponent
                 }

@@ -8,6 +8,9 @@ import AetherMobile
 // it a name of its own on this device ("A2518299010057" becomes "ALAMO"),
 // the bin to take it off the list, and the start's own choice of
 // connecting straight to the radio used last (Setup › App's "At start").
+// Roadmap 385 (the user's B, 2026-12-14): the radios saved by address are
+// here too, their own names and removal (the Connect page's ✎ does the
+// same); the names show in the top row while connected (383).
 Popup {
     id: edit
     parent: Overlay.overlay
@@ -55,7 +58,7 @@ Popup {
         }
         Label {
             Layout.fillWidth: true
-            text: qsTr("Drag ≡ to reorder. Tap a name to change it; the new name is kept on this phone only.")
+            text: qsTr("Drag ≡ to reorder. Tap a name to change it; the new name is kept on this device only.")
             color: Theme.textDim
             font.pixelSize: Theme.px(15)
             wrapMode: Text.Wrap
@@ -176,6 +179,72 @@ Popup {
             }
         }
 
+        // The radios saved by address: a name of one's own, and ✕.
+        Repeater {
+            model: Engine.savedRadios
+            delegate: Rectangle {
+                id: srow
+                required property int index
+                required property var modelData
+                readonly property string learned: {
+                    const n = modelData.radio || ""
+                    const cut = n.indexOf(" — ")
+                    return cut > 0 ? n.slice(0, cut) : n
+                }
+                Layout.fillWidth: true
+                implicitHeight: 64
+                radius: 14
+                color: Theme.surface
+                border.width: snameField.activeFocus ? 2 : 0
+                border.color: Theme.accent
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 4 + Theme.touchTarget + 6
+                    anchors.rightMargin: 4
+                    spacing: 6
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+                        TextField {
+                            id: snameField
+                            objectName: "editSavedName" + srow.index
+                            Layout.fillWidth: true
+                            text: srow.modelData.name || srow.learned || srow.modelData.address
+                            color: Theme.text
+                            font.pixelSize: Theme.px(19)
+                            maximumLength: 24
+                            inputMethodHints: Qt.ImhNoPredictiveText
+                            background: Rectangle { color: snameField.activeFocus ? Theme.background : "transparent"; radius: 8 }
+                            Accessible.name: qsTr("Name of %1").arg(srow.modelData.address)
+                            onEditingFinished: {
+                                const t = text.trim()
+                                const own = (t === srow.learned || t === srow.modelData.address) ? "" : t
+                                if (own !== (srow.modelData.name || ""))
+                                    Engine.editSavedRadio(srow.index, srow.modelData.address, own)
+                            }
+                        }
+                        Label {
+                            Layout.leftMargin: 8
+                            Layout.fillWidth: true
+                            text: [srow.modelData.name && srow.learned ? qsTr("Was “%1”").arg(srow.learned) : "",
+                                   srow.modelData.address].filter(t => t && t.length > 0).join(" · ")
+                            color: Theme.textDim
+                            font.pixelSize: Theme.px(13)
+                            elide: Text.ElideRight
+                        }
+                    }
+                    AppButton {
+                        text: "✕"
+                        flat: true
+                        palette.buttonText: Theme.transmitText
+                        Accessible.name: qsTr("Remove %1").arg(srow.modelData.name || srow.modelData.address)
+                        Layout.preferredWidth: Theme.touchTarget
+                        focusPolicy: Qt.NoFocus
+                        onClicked: Engine.removeSavedRadio(srow.index)
+                    }
+                }
+            }
+        }
         Item { Layout.fillHeight: true }
 
         Rectangle {

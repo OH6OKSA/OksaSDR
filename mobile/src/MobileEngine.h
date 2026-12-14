@@ -2755,6 +2755,7 @@ public:
     // and a name of its own on this device ("" gives the radio's back).
     Q_INVOKABLE void moveSmartLinkFavourite(int from, int to);
     Q_INVOKABLE void renameSmartLinkFavourite(int index, const QString& alias);
+    QString smartLinkAlias(const QString& serial) const;
     bool simpleStart() const;
     void setSimpleStart(bool on);
     QString lastRadioKey() const;

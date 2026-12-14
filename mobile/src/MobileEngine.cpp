@@ -2201,7 +2201,8 @@ void MobileEngine::connectToRadio(int row)
     } else {
         noteConnectWay(QStringLiteral("found"), radio->serial, {}, radio->nickname.isEmpty() ? radio->model : radio->nickname);
     }
-    connectWithInfo(info, radio->nickname.isEmpty() ? radio->model : radio->nickname);
+    const QString alias = smartLinkAlias(radio->serial);  // 385 / 383: one own name per radio
+    connectWithInfo(info, !alias.isEmpty() ? alias : radio->nickname.isEmpty() ? radio->model : radio->nickname);
 }
 
 void MobileEngine::connectToAddress(const QString& host)
@@ -3058,6 +3059,9 @@ void MobileEngine::connectSmartLinkRadioNow(int index, const QList<quint32>& dis
     m_wanValidateRetried = false;
     m_wan.setValidateDelay(0);
     m_radioName = radio.nickname.isEmpty() ? radio.model : radio.nickname;
+    if (const QString alias = smartLinkAlias(radio.serial); !alias.isEmpty()) {
+        m_radioName = alias;  // 385 / 383: the name given in Edit my radios
+    }
     m_radioAddress = radio.publicIp;
     setLastError({});
     qCInfo(lcMobile).noquote() << "connect: over SmartLink," << radio.model;

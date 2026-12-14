@@ -359,6 +359,23 @@ void MobileEngine::moveSmartLinkFavourite(int from, int to)
     emit smartLinkFavouritesChanged();
 }
 
+// Roadmap 385 / 383: the name of one's own given to a radio (Edit my
+// radios), by its serial, for the top row while connected to it over
+// SmartLink or on this network; "" when none.
+QString MobileEngine::smartLinkAlias(const QString& serial) const
+{
+    if (serial.isEmpty()) {
+        return {};
+    }
+    for (const QJsonValue& v : loadArray(kFavouritesKey)) {
+        const QJsonObject f = v.toObject();
+        if (f.value(QStringLiteral("serial")).toString() == serial) {
+            return f.value(QStringLiteral("alias")).toString();
+        }
+    }
+    return {};
+}
+
 void MobileEngine::renameSmartLinkFavourite(int index, const QString& alias)
 {
     QJsonArray favourites = loadArray(kFavouritesKey);

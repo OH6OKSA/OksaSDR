@@ -681,6 +681,25 @@ downloads; since build 230 / Android beta 129).
   the phone anyway. SmartLink or a VPN is the way from outside. (Host
   names asked by Sebastian Schu DG5CST.)
 
+**My radios, a simple start page** (since build 253 / Android and Linux
+beta 144; made by Ian Gilchrist VK1HF). Setup › App › **Start page** ›
+*My radios* shows only your own radios, one big card each, and a tap
+anywhere on a card connects: your SmartLink favourites (☆ in the full list),
+the radios you saved by address, and a radio found on this network (the
+demo radio and a radio already on a card are not shown twice). A card
+shows the name large (yours, or the radio's own), the model and address
+small, and its state (*Available*, *In use by …*, *On this network*,
+*Tap to connect*); the radio used last is outlined. On a tablet the cards
+stand side by side. **⋯** (or *Other radios and settings*) has the full
+list, *Connect by IP address*, **Edit my radios**, the demo radio, the
+SmartLink accounts, the connection check, the log and the manual; *‹ My
+radios* brings the page back. **Edit my radios** puts the favourites in
+order (drag **≡**), gives any of your radios a name of its own (tap the
+name; kept on this device), removes one (**✕**) and has *Connect straight
+away* (the same as *At start* › *Last radio* below). The name you give
+shows in the top row while connected. *Full list* (the default) keeps
+this page as it was.
+
 **Straight to your radio at a start** (since build 215 / Android beta 120;
 asked by Tyler Akerman K0OTC). Setup › App › **At start** › *Last radio*
 makes the app connect, when it is started, to the radio you used last,

@@ -19,7 +19,9 @@ Page {
     // The simple start page (SimpleStart.qml, Setup › App): the favourites
     // alone, this full list behind its ⋯ (showAll) until the next connect.
     property bool showAll: false
-    readonly property bool simpleShown: Engine.simpleStart && Engine.smartLinkFavourites.length > 0
+    // Roadmap 385: shown with any radio on it (favourites, saved by
+    // address, found on this network).
+    readonly property bool simpleShown: Engine.simpleStart && simpleStart.cardCount > 0
                                         && !page.showAll && !page.addingAccount
     Connections {
         target: Engine
@@ -155,12 +157,15 @@ Page {
     readonly property bool stackCards: nameRoomBeside < 12 * Theme.px(20)
 
     SimpleStart {
+        id: simpleStart
         anchors.fill: parent
         visible: page.simpleShown
         statusComponent: connectStatusComp
         connectFrom: page.connectFrom
         statusShown: page.statusShown
         onConnectFavourite: (index) => { page.connectFrom = "favourite:" + index; Engine.connectSmartLinkFavourite(index) }
+        onConnectSaved: (address) => { page.connectFrom = "saved:" + address; Engine.connectToAddress(address) }
+        onConnectFound: (row) => { page.connectFrom = "lan:" + row; Engine.connectToRadio(row) }
         onMenuRequested: startMenu.open()
     }
     StartMenu {
@@ -194,7 +199,7 @@ Page {
             // Back to the simple start page from the full list.
             AppButton {
                 objectName: "backToMyRadios"
-                visible: Engine.simpleStart && Engine.smartLinkFavourites.length > 0 && page.showAll
+                visible: Engine.simpleStart && simpleStart.cardCount > 0 && page.showAll
                 text: qsTr("‹ My radios")
                 focusPolicy: Qt.NoFocus
                 onClicked: page.showAll = false
