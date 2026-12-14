@@ -36,12 +36,32 @@ Popup {
             text: Engine.dvkOnRadio
                   ? qsTr("Record speaks into this device's microphone; the radio keeps up to 10 s. "
                          + "Recording and listening do not transmit.")
-                  : qsTr("Record speaks into this device's microphone; this device keeps up to 15 s "
+                  : qsTr("Record speaks into this device's microphone; this device keeps up to 30 s "
                          + "(the radio's own voice keyer needs SmartSDR+). Recording and listening do not transmit.")
+        }
+        // While recording, the seconds left in the Record button itself
+        // (roadmap 393, Ian Gilchrist VK1HF: "I just ran out of time
+        // recording my CQ"): 30 s on this device, the radio's 10 s.
+        Timer {
+            id: recClock
+            property real startedAt: 0
+            property int left: 0
+            readonly property int maxSeconds: Engine.dvkOnRadio ? 10 : 30
+            interval: 250
+            repeat: true
+            triggeredOnStart: true
+            running: Engine.dvkState === "recording" && dvkMenu.visible
+            onRunningChanged: if (!running) startedAt = 0
+            onTriggered: {
+                if (startedAt === 0) startedAt = Date.now()
+                left = Math.max(0, Math.ceil(maxSeconds - (Date.now() - startedAt) / 1000))
+            }
         }
         RowLayout {
             AppButton {
-                text: Engine.dvkState === "recording" ? qsTr("Stop recording") : qsTr("Record")
+                objectName: "dvkRecord"
+                text: Engine.dvkState === "recording" ? qsTr("Stop · %1 s").arg(recClock.left) : qsTr("Record")
+                Accessible.name: Engine.dvkState === "recording" ? qsTr("Stop recording, %1 seconds left").arg(recClock.left) : qsTr("Record")
                 Layout.fillWidth: true
                 onClicked: Engine.dvkRecord(dvkMenu.slotId)
             }

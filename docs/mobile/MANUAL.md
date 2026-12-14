@@ -2175,8 +2175,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
     radio that reports SmartSDR+'s voice keyer these are the radio's own
     DVK slots (up to 10 s, shared with other programs); otherwise (no
     SmartSDR+, or a radio that does not say) the app keeps them on this
-    device (up to 15 s) and plays them into the transmit audio as if
-    spoken. They ride on this device's microphone audio: when the
+    device (up to 30 s) and plays them into the transmit audio as if
+    spoken. While one records, **Record** reads **Stop** with the seconds
+    left, and receive is silent so the speaker stays out of the recording. They ride on this device's microphone audio: when the
     microphone gives none (a call has it, or the system has stopped it), the
     macro ends after three seconds, PTT is let go and a notice says so,
     rather than leaving the radio keyed with nothing to send.

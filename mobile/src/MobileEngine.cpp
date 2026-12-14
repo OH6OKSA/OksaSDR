@@ -3606,6 +3606,7 @@ void MobileEngine::wireTransmit()
             m_dvkRecordingMic = false;
             if (!m_pttHeld) {
                 stopDeviceMicrophoneCapture();
+                duckReceive(false, "voice keyer recorded");
             }
             const TxSendStats& st = *m_txSendStats;
             qCInfo(lcMobile).noquote() << QStringLiteral("DVK recorded slot %1: %2 mic packets sent, %3 stopped by the fence")
@@ -4830,7 +4831,8 @@ QString voiceClipPath(int id)
 }
 QString voiceNameKey(int id) { return QStringLiteral("MobileVoiceName%1").arg(id); }
 QString voiceRateKey(int id) { return QStringLiteral("MobileVoiceRate%1").arg(id); }
-constexpr int kVoiceClipMaxMs = 15000;
+// 30 s (roadmap 393, Ian Gilchrist VK1HF: a CQ did not fit in 15 s).
+constexpr int kVoiceClipMaxMs = 30000;
 } // namespace
 
 QVariantList MobileEngine::dvkSlots() const
@@ -5075,6 +5077,9 @@ void MobileEngine::dvkRecord(int id)
         m_voiceState = QStringLiteral("recording");
         m_voiceActiveId = id;
         startDeviceMicrophoneCapture();
+        // Receive silent while recording, as while the microphone is keyed
+        // (roadmap 393): the speaker's audio stays out of the clip.
+        duckReceive(true, "voice macro recording");
         QMetaObject::invokeMethod(audio, [audio] { audio->startTxClipRecording(kVoiceClipMaxMs); },
                                   Qt::QueuedConnection);
         qCInfo(lcMobile) << "voice macro record F" << id;
@@ -5095,6 +5100,7 @@ void MobileEngine::dvkRecord(int id)
     m_dvkRecordSlot = id;
     m_txSendStats->reset();
     startDeviceMicrophoneCapture();
+    duckReceive(true, "voice keyer recording");
     qCInfo(lcMobile) << "DVK record slot" << id;
     dvk.recStart(id);
 }
@@ -5113,6 +5119,7 @@ void MobileEngine::onVoiceClipRecorded(const QByteArray& clip, int rate)
     const int id = m_voiceActiveId;
     if (!m_pttHeld) {
         stopDeviceMicrophoneCapture();
+        duckReceive(false, "voice macro recorded");
     }
     m_voiceState = QStringLiteral("idle");
     if (id >= 1 && id <= DvkModel::kSlotCount && !clip.isEmpty() && rate > 0) {
