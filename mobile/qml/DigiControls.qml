@@ -197,11 +197,12 @@ ColumnLayout {
         id: cqRowText
         font.pixelSize: Theme.buttonFont
         text: cqButton.text + qsTr("Keep CQ") + qsTr("Answer CQ") + qsTr("Halt TX") + (digi.wantList ? qsTr("More") : "")
+              + (digi.wantList && !digi.setupShown ? qsTr("Clear") : "")
     }
     // Only with More in the row (List only): without it the row is as it
     // always was.
     readonly property int cqRowFont: !wantList ? Theme.buttonFont : Math.round(Theme.buttonFont
-        * Math.max(0.7, Math.min(1, (width - 4 * 4 - 5 * 12) / Math.max(1, cqRowText.advanceWidth))))
+        * Math.max(0.7, Math.min(1, (width - (digi.wantList && !digi.setupShown ? 5 * 4 + 6 * 12 : 4 * 4 + 5 * 12)) / Math.max(1, cqRowText.advanceWidth))))
     RowLayout {
         Layout.fillWidth: true
         spacing: 4
@@ -292,6 +293,21 @@ ColumnLayout {
             Layout.fillWidth: true
             focusPolicy: Qt.NoFocus
             onClicked: digi.settingsOpen = !digi.settingsOpen
+        }
+        // Clear in sight with List only (roadmap 387, Eddie K3CU: he looked
+        // for it in vain; the Decode row with Clear is behind More while
+        // decoding runs). The user's choice B: at the end of this row.
+        AppButton {
+            objectName: "digiClearRow"
+            visible: digi.wantList && !digi.setupShown
+            Layout.preferredWidth: implicitContentWidth + 12
+            text: qsTr("Clear")
+            Accessible.name: qsTr("Clear the decode list")
+            font.pixelSize: digi.cqRowFont
+            enabled: Engine.digiDecodes.length > 0
+            Layout.fillWidth: true
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.clearDigiDecodes()
         }
     }
     // How the tab scrolls in the drawer: all of it, or the decode list only

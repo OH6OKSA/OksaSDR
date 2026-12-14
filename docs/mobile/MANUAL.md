@@ -2756,8 +2756,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   *Zoom*). The bar shows where in the 15 s (FT4: 7.5 s) slot you are.
   **Clear** at the end of the Decode row empties the decode list, as
   JTDX's Erase; decoding goes on and the next slot's decodes fill it again
-  (with *List only* it is under **More** while decoding runs, with the rest
-  of that row). Since build 250 / Android and Linux beta 142 (Ranjith Unnikrishnan VU2OY's request).
+  (with *List only* while decoding runs, that row is under **More**, so
+  **Clear** is also at the end of the CQ row, beside **More**; since build
+  254, thanks Eddie K3CU). Since build 250 / Android and Linux beta 142 (Ranjith Unnikrishnan VU2OY's request).
 
   **Scroll**: *Whole tab* scrolls the tab in one piece, as before. *List
   only* means the list: while decoding runs, only the slot bar, the row
