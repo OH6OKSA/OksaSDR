@@ -142,8 +142,10 @@ ColumnLayout {
         implicitHeight: sboxCol.implicitHeight + 8
         color: "transparent"
         radius: Theme.radius
+        // Ian, beta 144: the theme's raised surface was hard to see in dark
+        // mode; the dimmed text colour at half strength reads in both themes.
         border.width: 1
-        border.color: Theme.surfaceRaised
+        border.color: Qt.rgba(Theme.textDim.r, Theme.textDim.g, Theme.textDim.b, 0.5)
         Accessible.role: Accessible.Grouping
         Accessible.name: sbox.name
         ColumnLayout {
