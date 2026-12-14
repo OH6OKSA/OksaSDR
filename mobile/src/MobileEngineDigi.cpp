@@ -2588,6 +2588,23 @@ void MobileEngine::startDigiTx(qint64 slotMs)
         m_digiSentMsg = m_digiTxMsg;
         m_digiSentHz = m_digiTxHz;
         ++m_digiTries;
+        // The row a real transmission adds, so a dry run shows what would
+        // have gone out (and My QSO, roadmap 388, can be seen without RF).
+        {
+            SliceModel* own = digiSlice();
+            m_digiDecodes.prepend(QVariantMap{{QStringLiteral("utc"), QDateTime::fromMSecsSinceEpoch(slotMs, QTimeZone::UTC).toString(QStringLiteral("HHmmss"))},
+                                              {QStringLiteral("snr"), QString()},
+                                              {QStringLiteral("dt"), QString()},
+                                              {QStringLiteral("freq"), m_digiTxHz},
+                                              {QStringLiteral("text"), m_digiTxMsg},
+                                              {QStringLiteral("hl"), QStringLiteral("tx")},
+                                              {QStringLiteral("sliceId"), own ? own->sliceId() : -1},
+                                              {QStringLiteral("slice"), own ? own->letter() : QString()}});
+            while (m_digiDecodes.size() > kMaxDecodes) {
+                m_digiDecodes.removeLast();
+            }
+            emit digiDecodesChanged();
+        }
         const int ms = int(qint64(audio.size() / int(sizeof(float))) * 1000 / Ft8Engine::kTxSampleRate);
         qCInfo(lcMobile).noquote() << QStringLiteral("digi: dry TX \"%1\" at %4 Hz, try %2, %3 slot, %5 s into it, %6 ms of audio%7")
                                           .arg(m_digiTxMsg)

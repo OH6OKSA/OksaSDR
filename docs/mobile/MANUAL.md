@@ -2768,6 +2768,11 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   **Clear** is also at the end of the CQ row, beside **More**; since build
   254, thanks Eddie K3CU). Since build 250 / Android and Linux beta 142 (Ranjith Unnikrishnan VU2OY's request).
 
+  **My QSO** (since build 254; thanks Eddie K3CU): a blue line ends the
+  band's decodes, and this station's own traffic shows apart under it, as
+  WSJT-X's Rx Frequency window: its transmissions (yellow) and the decodes
+  calling it (red), the last three. Shown while there is any.
+
   **Scroll**: *Whole tab* scrolls the tab in one piece, as before. *List
   only* means the list: while decoding runs, only the slot bar, the row
   CQ, Keep CQ, Answer CQ, Halt TX and **More**, and the QSO's state stay

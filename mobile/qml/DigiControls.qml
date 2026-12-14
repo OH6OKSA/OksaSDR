@@ -770,11 +770,25 @@ ColumnLayout {
     }
     // The shown rows with their index in Engine.digiDecodes (a tap answers
     // by that index).
+    // This station's own traffic, its TX and the calls to it, apart from
+    // the band's decodes (roadmap 388, Eddie K3CU; the user's choice B, as
+    // WSJT-X's Rx Frequency window): under the list, the last three.
+    function isOwn(row) { return row.hl === "tx" || row.hl === "mycall" }
     readonly property var shown: {
         const rows = Engine.digiDecodes
         const out = []
         for (let i = 0; i < rows.length && out.length < 40; ++i) {
-            if (passes(rows[i])) {
+            if (passes(rows[i]) && !isOwn(rows[i])) {
+                out.push({ row: rows[i], index: i })
+            }
+        }
+        return out
+    }
+    readonly property var ownShown: {
+        const rows = Engine.digiDecodes
+        const out = []
+        for (let i = 0; i < rows.length && out.length < 3; ++i) {
+            if (isOwn(rows[i])) {
                 out.push({ row: rows[i], index: i })
             }
         }
@@ -1020,6 +1034,32 @@ ColumnLayout {
         ScrollBar.vertical: AppScrollBar { policy: decodeList.overflows ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
         delegate: DecodeRow {
             width: decodeList.width - (decodeList.overflows ? decodeList.ScrollBar.vertical.width + 2 : 0)
+        }
+    }
+    // The band's decodes end at a blue line; My QSO under it while this
+    // station's own traffic is in the list (388).
+    Rectangle {
+        visible: digi.shown.length > 0 || digi.ownShown.length > 0
+        Layout.fillWidth: true
+        Layout.preferredHeight: 2
+        Layout.bottomMargin: 3
+        color: Theme.accent
+    }
+    ColumnLayout {
+        objectName: "digiMyQso"
+        visible: digi.ownShown.length > 0
+        Layout.fillWidth: true
+        spacing: digi.spacing
+        Label {
+            text: qsTr("My QSO")
+            Accessible.role: Accessible.Heading
+            color: Theme.accent
+            font.pixelSize: Theme.px(12)
+            font.bold: true
+        }
+        Repeater {
+            model: digi.ownShown
+            delegate: DecodeRow { Layout.fillWidth: true }
         }
     }
 }
