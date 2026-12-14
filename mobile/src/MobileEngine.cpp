@@ -2337,6 +2337,19 @@ void MobileEngine::disconnectRadio(const QString& why)
         return;
     }
     stopTransmit(QStringLiteral("operator disconnect"));
+    // Roadmap 397 (Larry Averbeck W9FLA): the amplifier and the tuner to
+    // Standby before the link goes (the 4O3A devices' commands go through
+    // the radio, ahead of the client's disconnect), with Control on (each
+    // command checks it, as its button does).
+    if (m_connected && standbyOnDisconnect()) {
+        QStringList sent;
+        if (hasPgxl()) { pgxlSetOperate(false); sent << QStringLiteral("Power Genius XL"); }
+        if (hasTgxl()) { tgxlSetOperate(false); sent << QStringLiteral("Tuner Genius XL"); }
+        if (hasKpa()) { kpaSetOperate(false); sent << QStringLiteral("KPA1500"); }
+        if (hasKpa500()) { kpa500SetOperate(false); sent << QStringLiteral("KPA500"); }
+        if (hasAmp()) { ampSetOperate(false); sent << QStringLiteral("RF2K-S"); }
+        qCInfo(lcMobile).noquote() << "Standby at Disconnect:" << (sent.isEmpty() ? QStringLiteral("no amplifier or tuner") : sent.join(QStringLiteral(", ")));
+    }
     restoreDvkMic(QStringLiteral("disconnect"));
     restoreRadioMicOnLeave(QStringLiteral("disconnect"));
     // RADE's unmute must reach the radio before the link goes, or the radio
@@ -6592,6 +6605,22 @@ double MobileEngine::frequencyFromEntry(const QString& entry) const
         return asMhz;
     }
     return value < 100.0 ? asMhz : asKhz;
+}
+
+bool MobileEngine::standbyOnDisconnect() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileStandbyOnDisconnect"), QStringLiteral("False")).toString() == QLatin1String("True");
+}
+
+void MobileEngine::setStandbyOnDisconnect(bool on)
+{
+    if (on == standbyOnDisconnect()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileStandbyOnDisconnect"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "Standby at Disconnect:" << (on ? "on" : "off");
+    emit standbyOnDisconnectChanged();
 }
 
 QStringList MobileEngine::hiddenBands() const

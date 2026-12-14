@@ -3522,7 +3522,7 @@ tab holds.
   max power (dBm of drive to the transverter at its IF, kept within what the
   radio allows) and *Receive only*; *Remove* deletes it. The radio says when
   a transverter is valid.
-- **Amp** — not a setting of the radio: the amplifier this device reads
+- **Amp** — **Standby at Disconnect** at its top (off by default; since build 254, thanks Larry Averbeck W9FLA): on, Disconnect sets the amplifier and the tuner (Power Genius XL, Tuner Genius XL, KPA1500, KPA500, RF2K-S) to Standby first, with their Control on; closing the app without Disconnect may not reach them. Not a setting of the radio: the amplifier this device reads
   for the [Amp tab](#8-controls) and the meters, kept on this device.
   First **Manufacturer**: tap **4O3A** (Power Genius XL, Tuner Genius XL,
   Antenna Genius), **Elecraft** (KPA1500, KPA500, KAT500) or **RF-KIT** (RF2K-S) to show

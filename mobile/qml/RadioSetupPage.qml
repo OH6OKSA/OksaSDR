@@ -1583,6 +1583,20 @@ Popup {
                         const sorted = order.filter(m => ampTab.inUse[m]).concat(order.filter(m => !ampTab.inUse[m]))
                         return sorted.indexOf(maker)
                     }
+                    // Roadmap 397 (Larry Averbeck W9FLA): Standby at Disconnect.
+                    OnOff {
+                        objectName: "standbyOnDisconnect"
+                        label: qsTr("Standby at Disconnect")
+                        on: Engine.standbyOnDisconnect
+                        onToggled: (v) => Engine.standbyOnDisconnect = v
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("On: Disconnect sets the amplifier and the tuner to Standby (Power Genius XL, Tuner Genius XL, KPA1500, KPA500, RF2K-S), with their Control on. Closing the app without Disconnect may not reach them.")
+                        color: Theme.textDim
+                        font.pixelSize: Theme.px(12)
+                        wrapMode: Text.WordWrap
+                    }
                     Heading { text: qsTr("Manufacturer") }
                     Flow {
                         Layout.fillWidth: true

@@ -287,6 +287,9 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool ctcssOn READ ctcssOn WRITE setCtcssOn NOTIFY fmChanged)
     Q_PROPERTY(QString ctcssTone READ ctcssTone WRITE setCtcssTone NOTIFY fmChanged)
     Q_PROPERTY(QStringList ctcssTones READ ctcssTones CONSTANT)
+    // Roadmap 397 (Larry Averbeck W9FLA): Disconnect sets the amplifier and
+    // the tuner to Standby; off by default (Radio Setup › Amp).
+    Q_PROPERTY(bool standbyOnDisconnect READ standbyOnDisconnect WRITE setStandbyOnDisconnect NOTIFY standbyOnDisconnectChanged)
     Q_PROPERTY(QStringList bands READ bands NOTIFY bandsChanged)
     // The bands the band rows show (roadmap 392, Ian Gilchrist VK1HF:
     // "hide bands that I NEVER use..like 160 and 60mtrs"): every band but
@@ -1445,6 +1448,8 @@ public:
     int filterWidth() const;
     QStringList bands() const;
     QStringList shownBands() const;
+    bool standbyOnDisconnect() const;
+    void setStandbyOnDisconnect(bool on);
     QStringList hiddenBands() const;
     Q_INVOKABLE void setBandShown(const QString& band, bool shown);
     bool bandsAvailable() const;
@@ -3079,6 +3084,7 @@ signals:
     void agcAutoChanged();
     void noiseFloorEstimateChanged();
     void midiChanged();
+    void standbyOnDisconnectChanged();
     // Frequency entry from an own key or a MIDI button (roadmap 210).
     void frequencyEntryRequested();
     void digitalMaxChanged();
