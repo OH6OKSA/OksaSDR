@@ -548,6 +548,60 @@ Rectangle {
     }
 
     // One step down or up a tap, repeating while held.
+    // Tune, the calls pad and Mute (roadmap 390, Ian Gilchrist VK1HF, for
+    // a motorbike: "Could we have a Tune somewhere, and maybe the callsign
+    // chip feature you added. And a mute button please."): upright between
+    // − and +, on its side beside −, taking their room, so PTT keeps its
+    // size (the user's picture, "390 ok"). Calls only where the calls pad
+    // shows (Setup › App, a voice mode); the other two share its room then.
+    component BigExtras: ColumnLayout {
+        spacing: Theme.spacing / 2
+        readonly property int labelPx: Math.round(Math.max(Theme.px(17), big.readingPx * 0.6))
+        AppButton {
+            objectName: "bigTune"
+            text: Engine.tuning ? qsTr("Tune ●") : qsTr("Tune")
+            Accessible.name: Engine.tuning ? qsTr("Tune, sending; tap to stop") : qsTr("Tune")
+            checked: Engine.tuning
+            font.pixelSize: parent.labelPx
+            leftPadding: 2
+            rightPadding: 2
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            // Equal shares of the column (the chip has no height of its own).
+            Layout.preferredHeight: Theme.touchTarget
+            Layout.minimumHeight: 36
+            Layout.verticalStretchFactor: 1
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.toggleTune()
+        }
+        CallChip {
+            objectName: "bigCalls"
+            visible: Engine.callsPad && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            // Equal shares of the column (the chip has no height of its own).
+            Layout.preferredHeight: Theme.touchTarget
+            Layout.minimumHeight: 36
+            Layout.verticalStretchFactor: 1
+        }
+        AppButton {
+            objectName: "bigMute"
+            text: Engine.muted ? qsTr("Muted") : qsTr("Mute")
+            Accessible.name: Engine.muted ? qsTr("Receive muted; tap to hear it") : qsTr("Mute receive")
+            checked: Engine.muted
+            font.pixelSize: parent.labelPx
+            leftPadding: 2
+            rightPadding: 2
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            // Equal shares of the column (the chip has no height of its own).
+            Layout.preferredHeight: Theme.touchTarget
+            Layout.minimumHeight: 36
+            Layout.verticalStretchFactor: 1
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.muted = !Engine.muted
+        }
+    }
     component TuneButton: AppButton {
         id: tune
         property int direction: 1
@@ -643,6 +697,12 @@ Rectangle {
                     Layout.minimumWidth: implicitWidth - Theme.touchTarget * (slice.tx ? 0.6 : 0.4) + 6
                 }
             }
+            // On its side the lock between the slice and the step (390).
+            BigLock {
+                visible: big.landscape
+                Layout.alignment: Qt.AlignVCenter
+                iconPx: Theme.px(22)
+            }
             Item { Layout.fillWidth: true }
             StepBar {
                 visible: big.lowLandscape
@@ -682,10 +742,18 @@ Rectangle {
             Layout.columnSpan: 3
         }
         // Landscape: − at the left, the rest in the middle, + at the right.
-        TuneButton {
+        RowLayout {
             visible: big.landscape && !big.knob
-            direction: -1
+            Layout.fillHeight: true
+            Layout.fillWidth: true
             Layout.horizontalStretchFactor: 1
+            spacing: Theme.spacing / 2
+            TuneButton { direction: -1; Layout.fillWidth: true; Layout.fillHeight: true }
+            BigExtras {
+                Layout.fillHeight: true
+                Layout.preferredWidth: Theme.buttonWidth * 1.1
+                Layout.maximumWidth: Layout.preferredWidth
+            }
         }
 
         ColumnLayout {
@@ -718,6 +786,8 @@ Rectangle {
                     TapHandler { onTapped: big.frequencyTapped() }
                 }
                 BigLock {
+                    // On its side in the top row (390: PTT keeps the room).
+                    visible: !big.landscape
                     Layout.alignment: Qt.AlignVCenter
                     iconPx: Math.round(bigFreqLabel.font.pixelSize * 0.62)
                 }
@@ -754,6 +824,12 @@ Rectangle {
                 // Big buttons is either − and + or the knob alone (the user,
                 // 2026-12-04).
                 TuneButton { direction: -1; visible: !big.knob }
+                BigExtras {
+                    visible: !big.knob
+                    Layout.fillHeight: true
+                    Layout.preferredWidth: Math.max(Theme.buttonWidth * 1.3, big.width * 0.26)
+                    Layout.maximumWidth: Layout.preferredWidth
+                }
                 KnobStep { direction: -1 }
                 VfoKnob {
                     label: big.stepText(Engine.stepHz)
