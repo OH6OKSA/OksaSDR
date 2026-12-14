@@ -262,7 +262,7 @@ Page {
     // window) it opens as the drawer. The grid could not shrink the left
     // column below them and pushed the panel off the right edge.
     readonly property bool sideFits: innerWidth - sideWidth - Theme.spacing
-                                     >= Math.max(560, Engine.bands.length * 40 + (Engine.bands.length - 1) * Theme.spacing / 2)
+                                     >= Math.max(560, Engine.shownBands.length * 40 + (Engine.shownBands.length - 1) * Theme.spacing / 2)
     // In portrait it pins under the display only in a tall window (an
     // iPad, the mini's 1089 pt too): lower, the panel's share left the
     // display no height (640 x 700, 683 x 1004); the drawer then.
@@ -817,7 +817,7 @@ Page {
                 spacing: Theme.spacing / 2
                 visible: Engine.bandsAvailable && page.tuneRowsOnPage
                 Repeater {
-                    model: Engine.bands
+                    model: Engine.shownBands
                     delegate: AppButton {
                         required property string modelData
                         text: modelData

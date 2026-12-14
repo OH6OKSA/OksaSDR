@@ -3796,7 +3796,7 @@ tab holds.
   the US; since build 250 / Android and Linux beta 142, Sloan Davis's request), on a phone
   **PTT** (*Left*, *Wide* or *Right*: see
   [Transmitting](#7-transmitting-ptt-key-and-tune)), **At start** (*Radio
-  list* or *Last radio*: see [Connecting](#1-connecting)), **Band plan**
+  list* or *Last radio*: see [Connecting](#1-connecting)), **Band buttons** (the bands lit show on the band row and in an own layout's Bands block, the others give them their room; the **Band** button's chooser keeps every band; since build 254, thanks Ian Gilchrist VK1HF), **Band plan**
   (the strip at the foot of the spectrum: *Off*, *ARRL (US)*, *IARU Region
   1 / 2 / 3*, *RAC (Canada)* or *SSA (Sweden)*), **Band plan lock (mode)**
   (see [Band plan lock](#band-plan-lock)), **Felt taps (phones)** (see

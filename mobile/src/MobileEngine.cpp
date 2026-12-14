@@ -6594,6 +6594,41 @@ double MobileEngine::frequencyFromEntry(const QString& entry) const
     return value < 100.0 ? asMhz : asKhz;
 }
 
+QStringList MobileEngine::hiddenBands() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileHiddenBands")).toString().split(QLatin1Char(','), Qt::SkipEmptyParts);
+}
+
+QStringList MobileEngine::shownBands() const
+{
+    const QStringList hidden = hiddenBands();
+    QStringList shown;
+    for (const QString& b : bands()) {
+        if (!hidden.contains(b)) {
+            shown << b;
+        }
+    }
+    return shown.isEmpty() ? bands() : shown;
+}
+
+void MobileEngine::setBandShown(const QString& band, bool shown)
+{
+    QStringList hidden = hiddenBands();
+    if (shown == !hidden.contains(band)) {
+        return;
+    }
+    if (shown) {
+        hidden.removeAll(band);
+    } else {
+        hidden << band;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileHiddenBands"), hidden.join(QLatin1Char(',')));
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "band buttons:" << band << (shown ? "shown" : "hidden")
+                               << (hidden.isEmpty() ? QString() : QStringLiteral("(hidden: %1)").arg(hidden.join(QStringLiteral(", "))));
+    emit bandsChanged();
+}
+
 QStringList MobileEngine::bands() const
 {
     QStringList list{QStringLiteral("160m"), QStringLiteral("80m"), QStringLiteral("60m"), QStringLiteral("40m"),

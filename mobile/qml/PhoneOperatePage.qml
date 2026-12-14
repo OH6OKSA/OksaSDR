@@ -350,7 +350,7 @@ Page {
                     spacing: 4
                     clip: true
                     visible: Engine.bandsAvailable
-                    model: Engine.bands
+                    model: Engine.shownBands
                     delegate: AppButton {
                         required property string modelData
                         text: modelData

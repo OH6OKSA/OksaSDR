@@ -288,6 +288,11 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QString ctcssTone READ ctcssTone WRITE setCtcssTone NOTIFY fmChanged)
     Q_PROPERTY(QStringList ctcssTones READ ctcssTones CONSTANT)
     Q_PROPERTY(QStringList bands READ bands NOTIFY bandsChanged)
+    // The bands the band rows show (roadmap 392, Ian Gilchrist VK1HF:
+    // "hide bands that I NEVER use..like 160 and 60mtrs"): every band but
+    // the hidden ones (never none); the band chooser keeps every band.
+    Q_PROPERTY(QStringList shownBands READ shownBands NOTIFY bandsChanged)
+    Q_PROPERTY(QStringList hiddenBands READ hiddenBands NOTIFY bandsChanged)
     // The band button the active slice's frequency falls in, lit as the
     // desktop's: a transverter's whole band, WWV's frequencies, else GEN.
     Q_PROPERTY(QString activeBand READ activeBand NOTIFY frequencyChanged)
@@ -1439,6 +1444,9 @@ public:
     int activeFilterPreset() const;
     int filterWidth() const;
     QStringList bands() const;
+    QStringList shownBands() const;
+    QStringList hiddenBands() const;
+    Q_INVOKABLE void setBandShown(const QString& band, bool shown);
     bool bandsAvailable() const;
     QString lastAddress() const;
     QVariantList savedRadios() const;

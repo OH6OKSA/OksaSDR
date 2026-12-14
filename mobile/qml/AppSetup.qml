@@ -252,6 +252,34 @@ ColumnLayout {
             onClicked: Engine.callsPad = true
         }
     }
+    // The band rows' bands (roadmap 392, Ian Gilchrist VK1HF): a band not
+    // lit leaves the band row, Bands blocks and the phone's row; the band
+    // button's chooser keeps every band.
+    Label { text: qsTr("Band buttons"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16) }
+    Flow {
+        Layout.fillWidth: true
+        spacing: 4
+        Repeater {
+            model: Engine.bands
+            delegate: AppButton {
+                required property string modelData
+                objectName: "bandShown_" + modelData
+                text: modelData
+                checked: Engine.hiddenBands.indexOf(modelData) < 0
+                Accessible.name: qsTr("%1: %2").arg(modelData).arg(checked ? qsTr("shown") : qsTr("hidden"))
+                width: Theme.buttonWidth
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.setBandShown(modelData, !checked)
+            }
+        }
+    }
+    Label {
+        Layout.fillWidth: true
+        text: qsTr("The bands lit show as buttons; a band not lit gives its room to the others. Every band stays in the Band button's chooser.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
     // Band plan strip along the bottom of the spectrum.
     Label { text: qsTr("Band plan"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16) }
     Flow {
