@@ -46,14 +46,18 @@ Popup {
         // The four columns' width less Close's: the RADE line wraps rather
         // than widening the panel.
         titleWidth: chooser.cellWidth * 4 + 12 - Theme.buttonWidth * 1.5 - Theme.spacing / 2
-                    - (chooser.autoShown ? Theme.buttonWidth * 1.5 + Theme.spacing / 2 : 0)
+                    - (chooser.autoShown ? autoButton.width + Theme.spacing / 2 : 0)
         extras: AppButton {
+            id: autoButton
             objectName: "filterAuto"
             visible: chooser.autoShown
             text: qsTr("Auto")
             checked: Engine.adaptiveFilter
             focusPolicy: Qt.NoFocus
-            Layout.preferredWidth: Theme.buttonWidth * 1.5
+            // As wide as its word, so the title keeps its one line.
+            leftPadding: 10
+            rightPadding: 10
+            Layout.preferredWidth: implicitWidth
             Layout.preferredHeight: Theme.touchTarget
             Accessible.name: Engine.adaptiveFilter ? qsTr("Auto filter, on") : qsTr("Auto filter, off")
             Accessible.description: qsTr("Hold for its settings")
