@@ -1410,7 +1410,13 @@ Page {
     // grows), and back where they were at the next press. Only a press
     // shows them: a block hidden with × stays hidden until then.
     function applyTuneRows(pressed) {
-        if (!canvasOn || layoutEditing) return
+        // Roadmap 396: say when an own layout does not take B/S now, and
+        // when it takes a hidden state without a press (a connect, a turn).
+        if (!canvasOn || layoutEditing) {
+            if (pressed) Engine.logUi("B/S: not applied to an own layout now (" + (layoutEditing ? "editing" : "no own layout shown") + ")")
+            return
+        }
+        if (!pressed && !Engine.tuneRowsShown) Engine.logUi("B/S: hidden state applied as the own layout comes on")
         let changed = false
         // Back in the opposite order: each block's restore finds the blocks
         // grown for it as it left them (one grown again since keeps its size).
@@ -1615,7 +1621,7 @@ Page {
                 else if (modelData === "band") {
                     if (panView.bandPicker) panView.openBandChooser()
                     else Engine.setPanDisplay("bandZoom", checked ? 0 : 1)
-                } else if (modelData === "bs") Engine.tuneRowsShown = !Engine.tuneRowsShown
+                } else if (modelData === "bs") { Engine.logUi("B/S pressed: the display's button"); Engine.tuneRowsShown = !Engine.tuneRowsShown }
                 else if (modelData === "slice") Engine.addSlice()
                 else Engine.addPanadapter()
             }

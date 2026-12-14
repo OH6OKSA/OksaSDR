@@ -1014,7 +1014,7 @@ Rectangle {
             rightPadding: 8
             opacity: 0.85
             focusPolicy: Qt.NoFocus
-            onClicked: Engine.tuneRowsShown = !Engine.tuneRowsShown
+            onClicked: { Engine.logUi("B/S pressed: the waterfall's button"); Engine.tuneRowsShown = !Engine.tuneRowsShown }
             Rectangle {
                 anchors.fill: parent
                 visible: !Engine.tuneRowsShown

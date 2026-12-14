@@ -3318,6 +3318,10 @@ void MobileEngine::setTuneRowsShown(bool shown)
     }
     AppSettings::instance().setValue(kTuneRowsShownKey, shown ? QStringLiteral("True") : QStringLiteral("False"));
     AppSettings::instance().save();
+    // Roadmap 396 (Larry Averbeck W9FLA): the Steps hidden at a reconnect
+    // with no press in his log; every change is logged, with where from
+    // (the buttons log it, logUi).
+    qCInfo(lcMobile) << "B/S: bands and steps" << (shown ? "shown" : "hidden");
     emit tuneRowsChanged();
 }
 
