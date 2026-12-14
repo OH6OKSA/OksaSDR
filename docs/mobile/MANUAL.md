@@ -623,7 +623,12 @@ downloads; since build 230 / Android beta 129).
   by the system in the background (the slice is kept in the app's
   settings): the next connect to the same radio within two hours puts
   the slice back where you left it, instead of the radio's memory
-  (Ranjith again: 15 m CW at every new session). The eye in the password field
+  (Ranjith again: 15 m CW at every new session). A phone call takes the
+  audio and the microphone while it lasts; to keep calls out of a QSO,
+  switch on the device's own **Do Not Disturb** (Android) or a **Focus**
+  such as Do Not Disturb (iPhone, iPad) while you operate, with the
+  callers you want let through. The app does not switch it itself (asked
+  by Ian Gilchrist VK1HF; since build 254 this line). The eye in the password field
   shows what you typed (dots again when you leave the field); the QRZ.com
   password and the Wavelog / Cloudlog API key have the same eye. The
   logbook address and the Wavelog / Cloudlog and QRZ.com Logbook API key
