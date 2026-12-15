@@ -242,6 +242,7 @@ qt_add_qml_module(aether-mobile
         qml/SimpleStart.qml
         qml/PullToCheck.qml
         qml/MacroButton.qml
+        qml/CwxColoursSetup.qml
         qml/StartMenu.qml
         qml/EditRadios.qml
         qml/CallChip.qml

@@ -7829,8 +7829,16 @@ void MobileEngine::wireCw()
             m_cwxLocalKeyer->start(text, wpm);
         }
     });
+    // Roadmap 411: each character the radio keys turns its letter.
+    connect(&rm.cwxModel(), &CwxModel::charSent, this, [this](int) {
+        if (!m_cwxTxText.isEmpty() && m_cwxTxKeyed < m_cwxTxMap.size()) {
+            ++m_cwxTxKeyed;
+            emit cwxTxChanged();
+        }
+    });
     // Also emitted by the disconnect at shutdown, after the keyer is gone.
     connect(&rm.cwxModel(), &CwxModel::transmissionCancelled, this, [this] {
+        cwxTxDone("stopped");
         if (m_cwxLocalKeyer) {
             m_cwxLocalKeyer->stop();
         }
@@ -7844,6 +7852,7 @@ void MobileEngine::wireCw()
     // gap is timed from the unkey, as Ian Gilchrist VK1HF's own build did
     // (roadmap 176): a long memory had a gap shorter than set by that much.
     connect(&rm.cwxModel(), &CwxModel::queueEmpty, this, [this] {
+        cwxTxDone("keyed");
         if (m_repeatSending && m_repeatKind == QLatin1String("cw")) {
             if (m_session.radioModel().isRadioTransmitting()) {
                 m_repeatAwaitUnkey = true;
@@ -12932,12 +12941,84 @@ bool MobileEngine::sendCwx(const QString& text)
         return false;
     }
     qCInfo(lcMobile) << "CWX sent" << trimmed.size() << "characters";
+    cwxTxAdd(trimmed.toUpper(), spaced);
     m_cwxLiveInDecoder = false;
     // What we send shows in the decoder's text too, marked, so the exchange
     // reads both ways (the receiver hears nothing of it while transmitting).
     appendCwDecoded(QStringLiteral("\n[TX] %1\n").arg(trimmed.toUpper()));
     emit cwDecoderChanged();
     return true;
+}
+
+void MobileEngine::cwxTxAdd(const QString& typed, const QString& sent)
+{
+    // Each character the radio keys (sent, with Farnsworth's extra spaces)
+    // belongs to a typed one: the extra spaces to the character before.
+    const int base = m_cwxTxText.size();
+    int j = 0;
+    for (int i = 0; i < sent.size(); ++i) {
+        if (j < typed.size() && sent.at(i) == typed.at(j)) {
+            m_cwxTxMap.append(base + j);
+            ++j;
+        } else {
+            m_cwxTxMap.append(base + std::max(0, j - 1));
+        }
+    }
+    m_cwxTxText += typed;
+    emit cwxTxChanged();
+}
+
+void MobileEngine::cwxTxDone(const char* why)
+{
+    if (m_cwxTxText.isEmpty()) {
+        return;
+    }
+    qCInfo(lcMobile).noquote() << QStringLiteral("CWX text %1: %2 of %3 characters keyed")
+                                      .arg(QLatin1String(why)).arg(cwxTxSent()).arg(m_cwxTxText.size());
+    m_cwxTxText.clear();
+    m_cwxTxMap.clear();
+    m_cwxTxKeyed = 0;
+    emit cwxTxChanged();
+}
+
+int MobileEngine::cwxTxSent() const
+{
+    return m_cwxTxKeyed <= 0 || m_cwxTxMap.isEmpty() ? 0 : m_cwxTxMap.at(std::min(m_cwxTxKeyed, int(m_cwxTxMap.size())) - 1) + 1;
+}
+
+namespace {
+const QString kCwxQueuedColourKey = QStringLiteral("MobileCwxQueuedColour");
+const QString kCwxSentColourKey = QStringLiteral("MobileCwxSentColour");
+} // namespace
+
+QString MobileEngine::cwxQueuedColour() const
+{
+    return AppSettings::instance().value(kCwxQueuedColourKey, QStringLiteral("#4d9fff")).toString();
+}
+
+void MobileEngine::setCwxQueuedColour(const QString& colour)
+{
+    if (colour == cwxQueuedColour()) {
+        return;
+    }
+    AppSettings::instance().setValue(kCwxQueuedColourKey, colour);
+    AppSettings::instance().save();
+    emit cwxColoursChanged();
+}
+
+QString MobileEngine::cwxSentColour() const
+{
+    return AppSettings::instance().value(kCwxSentColourKey, QStringLiteral("#ff6666")).toString();
+}
+
+void MobileEngine::setCwxSentColour(const QString& colour)
+{
+    if (colour == cwxSentColour()) {
+        return;
+    }
+    AppSettings::instance().setValue(kCwxSentColourKey, colour);
+    AppSettings::instance().save();
+    emit cwxColoursChanged();
 }
 
 void MobileEngine::sendCwxChar(const QString& ch)
@@ -12959,6 +13040,7 @@ void MobileEngine::sendCwxChar(const QString& ch)
     if (!m_cwxInput.sendChar(ch.toUpper())) {
         return;
     }
+    cwxTxAdd(ch.toUpper(), ch.toUpper());
     // Typed text joins the decoder's text under one [TX] mark per burst.
     if (!m_cwxLiveInDecoder) {
         appendCwDecoded(QStringLiteral("\n[TX] "));

@@ -141,6 +141,50 @@ ColumnLayout {
             objectName: "cwxText"
             Accessible.name: qsTr("CW text to send")
             property string sentText: ""
+            // Roadmap 411 (Ian Gilchrist VK1HF, as fldigi: "when characters
+            // are actually sent, they change color ... Blue to Red"): Send
+            // leaves the text in the field while the radio keys it, the
+            // letters waiting in the operator's queued colour and those keyed
+            // in the sent colour (Setup › Phone/CW); done, the sent part goes.
+            // Live: every typed letter waits, then turns as it is keyed.
+            property int sendingLen: 0
+            readonly property int queuedLen: liveButton.checked ? text.length : sendingLen
+            readonly property bool colouring: Engine.cwxTxText.length > 0 || (liveButton.checked && text.length > 0)
+            readonly property int sentLen: Math.max(0, Math.min(queuedLen,
+                                           Engine.cwxTxSent - (Engine.cwxTxText.length - queuedLen)))
+            clip: colouring
+            color: colouring ? Engine.cwxQueuedColour : palette.text
+            function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
+            Text {
+                id: sentOverlay
+                visible: cwxText.colouring
+                readonly property rect first: cwxText.text.length >= 0 ? cwxText.positionToRectangle(0) : Qt.rect(0, 0, 0, 0)
+                // positionToRectangle is in the text's own coordinates,
+                // inside the field's padding.
+                x: cwxText.leftPadding + first.x
+                y: cwxText.topPadding + first.y
+                height: first.height
+                verticalAlignment: Text.AlignVCenter
+                font: cwxText.font
+                textFormat: Text.StyledText
+                // Keyed | waiting (the field's own colour shows) | typed
+                // after Send, not yet sent (the normal colour).
+                text: "<font color='" + Engine.cwxSentColour + "'>" + cwxText.esc(cwxText.text.substring(0, cwxText.sentLen)) + "</font>"
+                      + "<font color='#00000000'>" + cwxText.esc(cwxText.text.substring(cwxText.sentLen, cwxText.queuedLen)) + "</font>"
+                      + "<font color='" + String(cwxText.palette.text) + "'>" + cwxText.esc(cwxText.text.substring(cwxText.queuedLen)) + "</font>"
+                Accessible.ignored: true
+            }
+            Connections {
+                target: Engine
+                // The radio has keyed it all (or Stop): the sent part leaves
+                // the field, what was typed after it stays.
+                function onCwxTxChanged() {
+                    if (Engine.cwxTxText.length === 0 && !liveButton.checked && cwxText.sendingLen > 0) {
+                        cwxText.text = cwxText.text.substring(cwxText.sendingLen).replace(/^\s+/, "")
+                        cwxText.sendingLen = 0
+                    }
+                }
+            }
             Layout.fillWidth: true
             Layout.columnSpan: cwxRow.oneRow ? 1 : 3
             placeholderText: liveButton.checked ? qsTr("Type: each letter goes now") : qsTr("CW text to send")
@@ -161,6 +205,11 @@ ColumnLayout {
             // cannot be unsent.
             onTextEdited: {
                 if (!liveButton.checked) {
+                    // Edited into the text being keyed: the colours follow
+                    // what is left of it (411).
+                    if (sendingLen > text.length) {
+                        sendingLen = text.length
+                    }
                     return
                 }
                 if (text.startsWith(sentText) && text.length > sentText.length) {
@@ -195,6 +244,7 @@ ColumnLayout {
             onToggled: {
                 cwxText.text = ""
                 cwxText.sentText = ""
+                cwxText.sendingLen = 0
             }
         }
         AppButton {
@@ -202,11 +252,15 @@ ColumnLayout {
             objectName: "cwxSend"
             visible: !liveButton.checked
             text: qsTr("Send")
-            enabled: cwxText.text.length > 0
+            // Something typed after what is being sent (411).
+            enabled: cwxText.text.length > cwxText.sendingLen
             Layout.fillWidth: !cwxRow.oneRow
             onClicked: {
-                Engine.sendCwx(cwxText.text)
-                cwxText.text = ""
+                // What was typed after the text being keyed goes on after it;
+                // the field keeps it all until the radio is done (411).
+                if (Engine.sendCwx(cwxText.text.substring(cwxText.sendingLen))) {
+                    cwxText.sendingLen = cwxText.text.length
+                }
             }
         }
         AppButton {

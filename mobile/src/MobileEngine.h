@@ -833,6 +833,16 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool textTransmitting READ textTransmitting NOTIFY textTxChanged)
     Q_PROPERTY(bool cwKeyAvailable READ cwKeyAvailable NOTIFY transmitStateChanged)
     Q_PROPERTY(bool cwxAvailable READ cwxAvailable NOTIFY transmitStateChanged)
+    // Roadmap 411 (Ian Gilchrist VK1HF, as fldigi: "when characters are
+    // actually sent, they change color"): the CW text in the radio's keyer
+    // now (Send's and Live's, upper case, as typed; empty when it is done or
+    // stopped) and how many of its characters the radio has keyed.
+    Q_PROPERTY(QString cwxTxText READ cwxTxText NOTIFY cwxTxChanged)
+    Q_PROPERTY(int cwxTxSent READ cwxTxSent NOTIFY cwxTxChanged)
+    // The colours of the letters waiting and keyed, the operator's own
+    // (Setup › Phone/CW; blue and red by default, Ian's wish).
+    Q_PROPERTY(QString cwxQueuedColour READ cwxQueuedColour WRITE setCwxQueuedColour NOTIFY cwxColoursChanged)
+    Q_PROPERTY(QString cwxSentColour READ cwxSentColour WRITE setCwxSentColour NOTIFY cwxColoursChanged)
     Q_PROPERTY(bool cwKeyDown READ cwKeyDown NOTIFY cwKeyDownChanged)
     // CW keying on the screen: a straight key (KEY) or paddles (dit, dah)
     // driving the app's iambic keyer (the desktop's IambicKeyer: mode,
@@ -1650,6 +1660,12 @@ public:
     bool cwMode() const;
     bool cwKeyAvailable() const;
     bool cwxAvailable() const;
+    QString cwxTxText() const { return m_cwxTxText; }
+    int cwxTxSent() const;
+    QString cwxQueuedColour() const;
+    void setCwxQueuedColour(const QString& colour);
+    QString cwxSentColour() const;
+    void setCwxSentColour(const QString& colour);
     bool cwKeyDown() const { return m_cwKeyHeld || m_paddleKeyDown.load(std::memory_order_relaxed); }
     bool cwPaddles() const;
     void setCwPaddles(bool on);
@@ -3044,6 +3060,8 @@ signals:
     void spotTapAnswersChanged();
     void cwKeyDownChanged();
     void cwDecoderChanged();
+    void cwxTxChanged();
+    void cwxColoursChanged();
     void rttyDecoderChanged();
     void sstvChanged();
     void sstvGalleryChanged();
@@ -3454,6 +3472,13 @@ private:
     TxController::Input m_cwKeyInput;
     TxController::Input m_cwxInput;
     bool m_cwxLiveInDecoder{false};
+    // Roadmap 411: the text in the keyer, which typed character each sent
+    // one belongs to (Farnsworth adds spaces), and how many were keyed.
+    QString m_cwxTxText;
+    QVector<int> m_cwxTxMap;
+    int m_cwxTxKeyed{0};
+    void cwxTxAdd(const QString& typed, const QString& sent);
+    void cwxTxDone(const char* why);
     bool m_dvkRecordingMic{false};
     // What the log has said of the radio's license features and
     // subscription, so each is logged once and again on a change.

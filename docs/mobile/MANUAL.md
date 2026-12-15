@@ -2313,7 +2313,12 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
     sidetone on this device too.
   - **CW text** — type and *Send*; with **Live** on, each letter goes as you
     type it (Return sends a space). *Stop*, or Esc, clears what is still
-    queued.
+    queued. Since build 255 (asked by Ian Gilchrist VK1HF, as fldigi does)
+    the letters change colour as the radio keys them: waiting in blue,
+    keyed in red; after *Send* the text stays in the field until the radio
+    is done, and what you type meanwhile goes on after it with the next
+    *Send*. The two colours are your own in Setup › Phone/CW › **CW text
+    colours** (*Waiting*, *Sent*, *Default* in the palette).
   - **Keying…** — names the key (*Keying: paddles…* or *straight key…*)
     and opens Setup › Phone/CW, where this device's **Key** (*Straight key*
     or *Paddles*) and **Paddles on a keyboard** are, above the radio's

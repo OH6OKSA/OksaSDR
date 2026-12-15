@@ -948,6 +948,8 @@ Popup {
                         on: !!setup.d.syncCwx
                         onToggled: (v) => setup.set("syncCwx", v)
                     }
+                    // Roadmap 411: the CW text's waiting and keyed letters.
+                    CwxColoursSetup { Layout.fillWidth: true }
                     Heading { text: qsTr("Microphone") }
                     OnOff { label: qsTr("Mic bias (electret microphones)"); on: !!setup.d.micBias; onToggled: (v) => setup.set("micBias", v) }
                     OnOff { label: qsTr("Mic boost (+20 dB)"); on: !!setup.d.micBoost; onToggled: (v) => setup.set("micBoost", v) }
