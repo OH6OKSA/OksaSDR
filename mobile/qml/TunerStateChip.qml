@@ -56,7 +56,12 @@ Rectangle {
     implicitWidth: label.implicitWidth + (mode ? 10 : 0)
     implicitHeight: Math.round(fontPx * 1.4)
     radius: 3
-    color: mode === "INLINE" || mode === "TUNING" ? Theme.stateOperate : mode === "STANDBY" ? Theme.stateStandby
+    // Roadmap 400: a Tuner Genius XL in FlexRadio's colours (in line green,
+    // red while it tunes, Standby yellow; Bypass keeps its blue).
+    readonly property bool flexColours: tgxl
+    color: mode === "INLINE" ? (flexColours ? Theme.flexOperate : Theme.stateOperate)
+         : mode === "TUNING" ? (flexColours ? Theme.flexKeyed : Theme.stateOperate)
+         : mode === "STANDBY" ? (flexColours ? Theme.flexStandby : Theme.stateStandby)
          : mode === "BYPASS" ? Theme.stateBypass : mode === "FAULT" ? Theme.stateFault : "transparent"
 
     Text {
@@ -66,7 +71,8 @@ Rectangle {
         text: chip.shown
         font.pixelSize: chip.fontPx
         font.bold: true
-        color: chip.mode === "INLINE" || chip.mode === "TUNING" || chip.mode === "BYPASS" ? "white"
+        color: chip.mode === "INLINE" && chip.flexColours ? "#101010"
+             : chip.mode === "INLINE" || chip.mode === "TUNING" || chip.mode === "BYPASS" ? "white"
              : chip.mode ? "#101010" : chip.lightFace ? Theme.accent : "#3fb6ff"
     }
     Accessible.role: Accessible.Button
@@ -116,9 +122,9 @@ Rectangle {
                     ? [{ id: "inline", text: qsTr("In line"), on: chip.stateWord === "IN LINE", face: Theme.stateOperate, ink: "white" },
                        { id: "bypass", text: qsTr("Bypass"), on: chip.stateWord === "BYPASS", face: Theme.stateBypass, ink: "white" }]
                     : chip.tgxl
-                    ? [{ id: "standby", text: qsTr("Standby"), on: chip.stateWord === "STANDBY", face: Theme.stateStandby, ink: "#101010" },
+                    ? [{ id: "standby", text: qsTr("Standby"), on: chip.stateWord === "STANDBY", face: Theme.flexStandby, ink: "#101010" },
                        { id: "bypass", text: qsTr("Bypass"), on: chip.stateWord === "BYPASS", face: Theme.stateBypass, ink: "white" },
-                       { id: "operate", text: qsTr("Operate"), on: chip.stateWord === "OPERATE", face: Theme.stateOperate, ink: "white" }]
+                       { id: "operate", text: qsTr("Operate"), on: chip.stateWord === "OPERATE", face: Theme.flexOperate, ink: "#101010" }]
                     : [{ id: "auto", text: qsTr("Auto"), on: chip.stateWord === "AUTO", face: Theme.stateOperate, ink: "white" },
                        { id: "manual", text: qsTr("Manual"), on: chip.stateWord === "MANUAL", face: Theme.stateOperate, ink: "white" },
                        { id: "bypass", text: qsTr("Bypass"), on: chip.stateWord === "BYPASS", face: Theme.stateBypass, ink: "white" }]

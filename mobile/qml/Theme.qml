@@ -60,6 +60,15 @@ QtObject {
     readonly property color stateStandby: "#00cc66"
     readonly property color stateFault: "#ff9800"
     readonly property color stateBypass: "#1976d2"
+    // Roadmap 400 (the user, 2026-12-15: "käytetään valmistajakohtaisia
+    // värejä"): the 4O3A Power Genius XL and Tuner Genius XL in FlexRadio's
+    // own scheme, as their front panels and SmartSDR show them (Larry
+    // Averbeck W9FLA: "Standby are Yellow with Green for Operate and Red when
+    // keyed"); the others (Elecraft, RF-KIT) keep the lamp colours above.
+    // Dark text on the yellow and the green, white on the red.
+    readonly property color flexStandby: "#f5c518"
+    readonly property color flexOperate: "#00cc66"
+    readonly property color flexKeyed: transmitTag
     // The ATU's match for the frequency (roadmap 295): white text on it is
     // 5.1 : 1.
     readonly property color stateTuned: "#1a7f37"

@@ -1578,7 +1578,10 @@ other, so the same as *Amp SWR*), with the ATU's state on its name (since
 build 233 / Android beta 130).
 An amplifier reading's name is filled with the amplifier's state, in the
 colours amplifiers' own lamps use: **red** Operate, **green** Standby,
-**orange** a fault (*Amp !* on a small phone); where the meter has room
+**orange** a fault (*Amp !* on a small phone); a Power Genius XL in
+FlexRadio's own scheme instead (since build 255, as its front panel and
+SmartSDR; thanks Larry Averbeck W9FLA): **yellow** Standby, **green**
+Operate, **red** while the radio transmits; where the meter has room
 the state's word is in it too (*Amp Power OPER*), and a screen reader says
 it. A tap on that name (the rest of the meter still chooses what it shows)
 opens the amplifier's modes: its model and mode (*KPA1500: OPERATE*) with
@@ -1595,7 +1598,9 @@ Sergio LU7YS); every one since build 233 / Android beta 130.
 A **Tuner** reading's name is filled with the tuner's state the same way:
 **red** in line (a Tuner Genius XL's Operate, a KAT500's Auto or Manual)
 and while it tunes, **green** Standby, **blue** Bypass, **orange** a fault,
-the word where the meter has room (*Tuner SWR BYP*). A tap on it opens
+the word where the meter has room (*Tuner SWR BYP*); a Tuner Genius XL in
+FlexRadio's scheme since build 255 (**green** in line, **red** while it
+tunes, **yellow** Standby, **blue** Bypass). A tap on it opens
 the tuner's modes: a Tuner Genius XL's **Standby** / **Bypass** /
 **Operate**, a KAT500's **Auto** / **Manual** / **Bypass** (after its
 fault **Reset fault** beside the fault), a KPA1500's ATU **In line** /

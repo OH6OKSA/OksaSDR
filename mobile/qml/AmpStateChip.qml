@@ -46,6 +46,10 @@ Rectangle {
     readonly property string mode: !reading ? ""
         : faultText.length > 0 ? "FAULT" : operateWord === "OPERATE" ? "OPERATE"
         : operateWord === "STANDBY" ? "STANDBY" : ""   // a KPA500 / KPA1500 switched off ("POWER OFF"): no state colour
+    // Roadmap 400: a Power Genius XL in FlexRadio's colours (Standby yellow,
+    // Operate green, red while keyed); the others in the lamp colours.
+    readonly property bool flexColours: ampKind === "pgxl"
+    readonly property bool keyed: flexColours && mode === "OPERATE" && Engine.radioTransmitting
     readonly property string word: mode === "OPERATE" ? qsTr("OPER") : mode === "STANDBY" ? qsTr("STBY")
                                   : mode === "FAULT" ? qsTr("FAULT") : ""
     TextMetrics { id: fullMetrics; font: label.font; text: chip.name + " " + chip.word }
@@ -60,7 +64,8 @@ Rectangle {
     // is 3.3 : 1 or more against its ground; on a light one the chip's word
     // carries it (no dark edge: it made the fault's colour look brown, the user
     // 2026-12-03).
-    color: mode === "OPERATE" ? Theme.stateOperate : mode === "STANDBY" ? Theme.stateStandby
+    color: mode === "OPERATE" ? (!flexColours ? Theme.stateOperate : keyed ? Theme.flexKeyed : Theme.flexOperate)
+         : mode === "STANDBY" ? (flexColours ? Theme.flexStandby : Theme.stateStandby)
          : mode === "FAULT" ? Theme.stateFault : "transparent"   // orange in both themes (the user, 2026-12-03: B)
 
     Text {
@@ -70,7 +75,8 @@ Rectangle {
         text: chip.shown
         font.pixelSize: chip.fontPx
         font.bold: true
-        color: chip.mode === "OPERATE" ? "white" : chip.mode ? "#101010" : chip.lightFace ? Theme.accent : "#3fb6ff"
+        color: chip.mode === "OPERATE" && (!chip.flexColours || chip.keyed) ? "white"
+             : chip.mode ? "#101010" : chip.lightFace ? Theme.accent : "#3fb6ff"
     }
     Accessible.role: Accessible.Button
     Accessible.name: chip.mode === "OPERATE" ? qsTr("Amplifier: operate") : chip.mode === "STANDBY" ? qsTr("Amplifier: standby")
@@ -196,7 +202,7 @@ Rectangle {
                             visible: modes.asking === ""
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
-                            faceOn: Theme.stateStandby
+                            faceOn: chip.flexColours ? Theme.flexStandby : Theme.stateStandby
                             textOn: "#101010"
                             text: qsTr("Standby")
                             checked: chip.operateWord === "STANDBY"
@@ -208,8 +214,8 @@ Rectangle {
                             visible: modes.asking === ""
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
-                            faceOn: Theme.stateOperate
-                            textOn: "white"
+                            faceOn: chip.flexColours ? Theme.flexOperate : Theme.stateOperate
+                            textOn: chip.flexColours ? "#101010" : "white"
                             text: qsTr("Operate")
                             checked: chip.operateWord === "OPERATE"
                             enabled: modes.canCommand
