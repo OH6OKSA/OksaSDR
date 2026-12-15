@@ -840,14 +840,18 @@ Item {
     // controls row (the phone's): it follows that one's choice.
     property var recPlayFrom: null
     readonly property bool recPlayUp: recPlayFrom ? recPlayFrom.recPlayUp : recPlayPlaced
+    // The panel's whole width with them up (what a layout gives it room
+    // for), from where they are now: the rows' own sums missed the grid's
+    // spacing and cut the phone on its side by 11 px (classic-check).
+    readonly property real widthUp: recPlayUp ? info.implicitWidth : info.implicitWidth + recPairW
     readonly property bool recPlayWanted: (info.showOptions && info.showControls)
                                           ? (info.singleLine ? true
-                                             : flagsRoom >= 0 ? mainBaseW + recPairW <= flagsRoom
+                                             : flagsRoom >= 0 ? widthUp <= flagsRoom
                                              : Math.max(mainBaseW + recPairW, secondBaseW) <= Math.max(mainBaseW, secondBaseW + recPairW))
                                           // The flags row alone: only where a page pairs it with a
                                           // controls row (the phone's); an own layout's SPLIT and DSP
                                           // block leaves them to its Slice and icons block.
-                                          : info.showOptions ? (flagsRoom >= 0 && mainBaseW + recPairW <= flagsRoom)
+                                          : info.showOptions ? (flagsRoom >= 0 && widthUp <= flagsRoom)
                                           : false
     // Settled after the layout pass, not inside it: the room is a layout's
     // width, and moving the pair changes the rows' widths (bound directly,
