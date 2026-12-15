@@ -49,7 +49,9 @@ int relativeCcDelta(int value)
 
 bool MidiControlManager::isVfoTuneKnob(const QString& paramId)
 {
-    return paramId == QLatin1String("rx.tuneKnob");
+    // OksaSDR's per-slice knobs (rx.tuneKnobSliceA ... D, roadmap 412: a DJ
+    // controller's two jogs on two slices) are VFO knobs too.
+    return paramId == QLatin1String("rx.tuneKnob") || paramId.startsWith(QLatin1String("rx.tuneKnobSlice"));
 }
 
 // ── MidiBinding helpers ─────────────────────────────────────────────────────

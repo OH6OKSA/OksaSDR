@@ -3988,6 +3988,9 @@ private:
     void registerMidiFunctions();
     void midiAction(const QString& paramId, float value);
     void midiTune(int steps);
+    // Roadmap 412: a knob on one slice by its letter, whichever is active.
+    void midiTuneSlice(const QString& letter, int steps);
+    QHash<QString, QPair<double, qint64>> m_midiSliceTargets;
     void midiWatch();
     void midiSaveBindings();
     bool midiTransmitRefused();

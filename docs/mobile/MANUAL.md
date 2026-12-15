@@ -3742,7 +3742,10 @@ tab holds.
     Vogels DK3HV).
   - **Functions**: tap **Learn** by a function, then turn or press the
     control on the controller; a knob learned for the **VFO knob** tunes
-    by the tuning step. A control another function already has is not
+    by the tuning step. Since build 255 the functions also have **VFO knob,
+    slice A** to **D**: a knob learned for one tunes that slice by the
+    tuning step whether it is the active slice or not (a DJ controller's two
+    jogs on slices A and B; asked by Juan Carlos EA5WA). A control another function already has is not
     taken over silently (thanks Rich Yost N2RY): the row names it (*Ch 1
     CC #100 is already the VFO knob's.*) and nothing changes until you tap
     **Replace** (it moves to this function) or **Learn again** (the other
