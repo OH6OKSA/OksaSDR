@@ -1600,7 +1600,11 @@ A **Tuner** reading's name is filled with the tuner's state the same way:
 and while it tunes, **green** Standby, **blue** Bypass, **orange** a fault,
 the word where the meter has room (*Tuner SWR BYP*); a Tuner Genius XL in
 FlexRadio's scheme since build 255 (**green** in line, **red** while it
-tunes, **yellow** Standby, **blue** Bypass). A tap on it opens
+tunes, **yellow** Standby, **blue** Bypass). Without an Amp or Tuner meter in view the same
+states show as small **Pa** and **Tnr** marks at the end of the info
+panel's flags row, each while its device is there, in the same colours; a
+tap opens its modes as on a meter's name (since build 255, asked by Larry
+Averbeck W9FLA). A tap on it opens
 the tuner's modes: a Tuner Genius XL's **Standby** / **Bypass** /
 **Operate**, a KAT500's **Auto** / **Manual** / **Bypass** (after its
 fault **Reset fault** beside the fault), a KPA1500's ATU **In line** /

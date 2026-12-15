@@ -278,6 +278,41 @@ Item {
                     MouseArea { id: flagArea; anchors.fill: parent; onClicked: filterChooser.open() }
                 }
             }
+            // Roadmap 399 C (Larry Averbeck W9FLA: no Tuner meter in view while
+            // receiving, so no tuner state; the user chose C): the amplifier's
+            // and the tuner's state as small Pa and Tnr marks after the flags, in
+            // their state colours, each only while its device is there; a
+            // tap opens its modes, as on a meter's name. At the flags row's
+            // end, which has room on every device (on a phone's controls row
+            // they pushed MEM off the 343 pt screen).
+            Item {
+                id: devicesSlot
+                objectName: "infoDevices"
+                visible: info.showOptions && (paMark.mode !== "" || tnrMark.mode !== "")
+                implicitWidth: devicesRow.implicitWidth + (info.singleLine ? 6 : 12)
+                implicitHeight: info.rowH
+                Row {
+                    id: devicesRow
+                    anchors.centerIn: parent
+                    spacing: 6
+                    AmpStateChip {
+                        id: paMark
+                        objectName: "infoPa"
+                        visible: mode !== ""
+                        name: qsTr("Pa")
+                        fontPx: Math.round(info.fontPx * 0.85)
+                        roomWidth: 0
+                    }
+                    TunerStateChip {
+                        id: tnrMark
+                        objectName: "infoTnr"
+                        visible: mode !== ""
+                        name: qsTr("Tnr")
+                        fontPx: Math.round(info.fontPx * 0.85)
+                        roomWidth: 0
+                    }
+                }
+            }
         }
         // Second row: the slice letter and TX, speaker, lock, record and
         // play, then TUNE, ATU and MEM.
