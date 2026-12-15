@@ -1256,10 +1256,14 @@ Gilchrist VK1HF; since build 245 / Android beta 137).
 The panel is the same on every device, only scaled (since build 228 /
 Android beta 128; the user's rule, as one operator may use a phone, a
 tablet and a Mac): its first row has the antennas, filter width and AGC,
-then SPLIT and the DSP flags; its second row the slice letter and TX, the
-speaker, lock, record and play, then TUNE, ATU and MEM (thanks Tommy
-Pierson W6TPR, who asked for the tuner on the main page for band hopping
-with a multiband antenna). On a tablet and a Mac the two rows stand beside
+then SPLIT and the DSP flags, and record and play while that row has room
+for them; its second row the slice letter and TX, the speaker and lock
+(record and play here when the first row is full: CW's APF and QSK, more
+DSP kinds on, or the calls pad's chip at a phone's row end), an
+amplifier's and tuner's **Pa** and **Tnr** marks, then TUNE, ATU and MEM
+(thanks Tommy Pierson W6TPR, who asked for the tuner on the main page for
+band hopping with a multiband antenna; record and play move by the room
+since build 255, the user's idea, so the marks fit on a 343 pt phone). On a tablet and a Mac the two rows stand beside
 the frequency, mode and STEP. On a phone upright the frequency, the mode
 and STEP are one row, as tall as the digits, and the two rows follow under
 it; on its side they stand beside the frequency, one over the other. The
@@ -1610,8 +1614,8 @@ and while it tunes, **green** Standby, **blue** Bypass, **orange** a fault,
 the word where the meter has room (*Tuner SWR BYP*); a Tuner Genius XL in
 FlexRadio's scheme since build 255 (**green** in line, **red** while it
 tunes, **yellow** Standby, **blue** Bypass). Without an Amp or Tuner meter in view the same
-states show as small **Pa** and **Tnr** marks at the end of the info
-panel's flags row, each while its device is there, in the same colours; a
+states show as small **Pa** and **Tnr** marks before TUNE in the info
+panel's second row, each while its device is there, in the same colours; a
 tap opens its modes as on a meter's name (since build 255, asked by Larry
 Averbeck W9FLA). A tap on it opens
 the tuner's modes: a Tuner Genius XL's **Standby** / **Bypass** /

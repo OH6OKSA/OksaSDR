@@ -779,6 +779,9 @@ Page {
                     clip: true
                     Layout.leftMargin: Theme.spacing
                     Layout.maximumWidth: Math.max(0, page.infoRoom - freqMetrics.advanceWidth * page.infoScale)
+                    // Roadmap 399: record and play in the flags row while it
+                    // has room for them here (as on a phone), else below.
+                    flagsRoom: Layout.maximumWidth
                 }
                 // The calls pad's chip (CallChip.qml) in the room at the row's
                 // end, on a voice mode, when Setup › App turns it on.
