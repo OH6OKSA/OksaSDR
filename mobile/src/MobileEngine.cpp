@@ -1542,6 +1542,9 @@ MobileEngine::MobileEngine(QObject* parent)
         qCWarning(lcMobile).noquote() << "link lost:" << why;
         m_lastLinkError = why;
         m_lastLinkErrorAge.start();
+#ifdef Q_OS_ANDROID
+        callLinkLossCheck();
+#endif
     });
     connect(&rm, &RadioModel::connectionError, this, [this](const QString& msg) {
         m_lastLinkError = msg;
@@ -13768,6 +13771,9 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         m_rxRetryMs = 0;
     }
     m_connected = connected;
+    if (connected) {
+        m_connectedClock.start();  // roadmap 404: how long a session held
+    }
     checkTxFlags();   // micMeterLive is false while not connected
     if (!connected) {
         setMacroRepeat(false);
@@ -15615,6 +15621,40 @@ void MobileEngine::reopenRxOnHeadsetLink(qint64 linkUpMs)
     }, Qt::QueuedConnection);
 #else
     Q_UNUSED(linkUpMs);
+#endif
+}
+
+// Roadmap 404 (Larry Averbeck W9FLA, beta 144, a Galaxy Tab SM-X230 with
+// Soundcore earbuds on Audio output Auto): the headset's hands-free (call)
+// link shares the tablet's 2.4 GHz radio with its Wi-Fi, and its fixed time
+// slots starved the Wi-Fi: the radio's packets went missing about 2 s after
+// the link came up and the radio stopped answering pings about 11 s into
+// each session, seven sessions in two minutes. A link lost within a minute
+// of connecting with that link up, twice in a row: Bluetooth media instead
+// (the headset's music link, this device's microphone), saying why. On 5 GHz
+// Wi-Fi the call link held a whole session.
+void MobileEngine::callLinkLossCheck()
+{
+#ifdef Q_OS_ANDROID
+    const qint64 linkUpMs = QJniObject::callStaticMethod<jlong>("fi/oh6oksa/oksasdr/Platform", "scoUpAt");
+    const qint64 heldMs = m_connectedClock.isValid() ? m_connectedClock.elapsed() : -1;
+    if (audioOutput() != QLatin1String("Auto") || linkUpMs == 0 || heldMs < 0 || heldMs > 60000) {
+        m_callLinkLosses = 0;
+        return;
+    }
+    ++m_callLinkLosses;
+    qCInfo(lcMobile).noquote() << QStringLiteral("link lost %1 s into the session with the headset's call link up (%2 in a row)")
+                                      .arg(heldMs / 1000.0, 0, 'f', 1)
+                                      .arg(m_callLinkLosses);
+    if (m_callLinkLosses < 2) {
+        return;
+    }
+    m_callLinkLosses = 0;
+    qCInfo(lcMobile) << "the headset's call link stopped the network twice: audio output Bluetooth media";
+    setAudioOutput(QStringLiteral("Bluetooth"));
+    setLastError(tr("The Bluetooth headset's call link stopped the network twice: Audio output is now Bluetooth "
+                    "media (the headset's music link, this device's microphone). 5 GHz Wi-Fi lets the call link "
+                    "work; Auto again in Controls › Audio."));
 #endif
 }
 

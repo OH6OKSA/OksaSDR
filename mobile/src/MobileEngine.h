@@ -3217,6 +3217,8 @@ private:
     void headsetKeeperTick();
     void retryReceiveOpen(const char* why);
     void reopenRxOnHeadsetLink(qint64 linkUpMs);
+    // Roadmap 404: a link lost early with the headset's call link up.
+    void callLinkLossCheck();
     void releasePtt(const QString& reason);
     void duckReceive(bool on, const char* why);
     void wireSmartLink();
@@ -3285,6 +3287,10 @@ private:
     bool m_outputDeviceApplied{false};
     QTimer m_headsetLinkTimer;
     int m_headsetLinkTicks{0};
+    // Roadmap 404: when this session connected, and the sessions in a row
+    // lost early with the headset's call link up.
+    QElapsedTimer m_connectedClock;
+    int m_callLinkLosses{0};
     // Android, a Bluetooth headset as the Auto route (roadmap 201). Its call
     // link is the only way receive reaches a headset used hands-free, and it
     // dropped whenever the microphone closed; only a PTT release took the

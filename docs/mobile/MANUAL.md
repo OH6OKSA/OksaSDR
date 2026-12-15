@@ -2143,7 +2143,14 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   on some phones, the choice stayed on the phone's speaker or was silent);
   while the headset is off, or its *Media audio* is off in Android's
   Bluetooth settings, the phone's speaker plays, and the headset takes over
-  again by itself when it is back. The
+  again by itself when it is back. A headset's call link (*Auto* with a
+  Bluetooth headset) shares the device's 2.4 GHz radio with its Wi-Fi and
+  can starve it on some Android tablets and phones: the radio's packets go
+  missing and the link is lost within seconds. Use 5 GHz Wi-Fi there (on
+  2.4 GHz, *Bluetooth media*). Since build 255, when the link is lost
+  twice in a row within a minute of connecting with the call link up, the
+  app turns **Audio output** to *Bluetooth media* itself and says so
+  (thanks Larry Averbeck W9FLA). The
   choice applies at once and is remembered. Low latency is for a
   wired or very steady link only; on ordinary Wi-Fi it stutters. If Normal
   stutters, try Smooth. Every 10 s with stutter the log gets an
@@ -4073,6 +4080,7 @@ there too, with the SWR it ended on.
 | *This slice is muted on this band …* | The radio remembers the band's slice muted | Tap the speaker on the info panel |
 | *The radio's CW pitch was 0 Hz …* | The radio had a CW pitch of 0 stored for this app, so CW at zero beat was silent | Nothing: the app set 600 Hz; change it under Controls → CW → Pitch |
 | *Microphone access is off …* | The device does not let the app use the microphone | Allow it in the device's settings (Settings › OksaSDR › Microphone) |
+| *The Bluetooth headset's call link stopped the network twice …*, or the link lost again and again seconds after connecting with a Bluetooth headset (Android) | The headset's call link and the device's 2.4 GHz Wi-Fi share one radio, and the call link starves the Wi-Fi | Use 5 GHz Wi-Fi; on 2.4 GHz keep **Audio output** on *Bluetooth media* (Controls › Audio), which the app chose itself |
 | Bluetooth headphones silent now and then, or Bluetooth media silent (Android) | The headphones are connected to another phone, tablet or computer at the same time, with media audio on there too: that device takes the music link, for example for a message's sound | Disconnect the headphones from the other device, or switch its media audio off for them in that device's Bluetooth settings; on this phone, check that the headphones' media audio (on some phones just Audio) is on in Android's Bluetooth settings |
 | Receive stays silent after a call, an alarm, Siri, dictation or another app's sound, with the app in the background (iPhone, iPad) | iOS does not let the app take its microphone's audio session back in the background | The app takes a playing-only session there instead, one that mixes with other sound (since build 233; the one of build 221 did not mix and iOS refused it), trying again for a few seconds while nothing else plays, so receive should come back by itself when the other sound ends (the microphone's session returns when the app is in front). Since build 234 only when iOS says the other app is done: after dictation in another app iOS does not always say so, and taking the sound back anyway put the radio's audio into the middle of that app's recording. If it stays silent, open the app; if it still does, send the log |
 | At home the radio is missing from *On this network* after the app was in the background, and over SmartLink the display shows spots but no signals (iPhone, iPad) | iOS takes the app's network listener away in the background; over SmartLink from inside the radio's own network many home routers do not pass the radio's data back in | Since build 234 the app listens for the radio again when it comes back to the front, and the radio returns to *On this network* within a few seconds: at home, connect there, not through SmartLink. With an older build, close the app fully and open it again |
