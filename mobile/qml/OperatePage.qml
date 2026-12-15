@@ -861,17 +861,32 @@ Page {
                     model: Theme.stepButtons(Engine.stepHz, Engine.radioStepButtons)
                     delegate: AppButton {
                         required property int modelData
-                        text: (modelData > 0 ? "+" : "−") + Theme.stepLabel(Math.abs(modelData))
+                        required property int index
+                        // Roadmap 407 B: the smallest pair (the middle two) as
+                        // one Mute, twice as wide, when chosen (View tab).
+                        readonly property int half: Theme.stepButtons(Engine.stepHz, Engine.radioStepButtons).length / 2
+                        readonly property bool muteSlot: Engine.stepMuteButton && (index === half - 1 || index === half)
+                        objectName: muteSlot ? "stepMute" : "step" + index
+                        visible: !(muteSlot && index === half)
+                        text: muteSlot ? (Engine.muted ? qsTr("Muted") : qsTr("Mute"))
+                                       : (modelData > 0 ? "+" : "−") + Theme.stepLabel(Math.abs(modelData))
+                        checked: muteSlot && Engine.muted
+                        Accessible.name: muteSlot ? (Engine.muted ? qsTr("Receive muted; tap to hear it") : qsTr("Mute receive")) : text
                         Layout.fillWidth: true
-                        Layout.minimumWidth: 40
-                        Layout.preferredWidth: Theme.buttonWidth
+                        Layout.minimumWidth: muteSlot ? 80 : 40
+                        Layout.preferredWidth: muteSlot ? 2 * Theme.buttonWidth + Theme.spacing / 2 : Theme.buttonWidth
                         Layout.preferredHeight: Theme.touchTarget
                         focusPolicy: Qt.NoFocus
-                        // Held: steps on (Larry Averbeck), from 0.4 s, 8 a second.
-                        autoRepeat: true
+                        // Held: steps on (Larry Averbeck), from 0.4 s, 8 a second
+                        // (Mute does not repeat).
+                        autoRepeat: !muteSlot
                         autoRepeatDelay: 400
                         autoRepeatInterval: 125
                         onClicked: {
+                            if (muteSlot) {
+                                Engine.muted = !Engine.muted
+                                return
+                            }
                             Engine.haptic("step")
                             Engine.tuneByHz(modelData)
                         }

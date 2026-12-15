@@ -3372,6 +3372,23 @@ void MobileEngine::setRadioStepButtons(bool radio)
     emit tuneRowsChanged();
 }
 
+bool MobileEngine::stepMuteButton() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileStepMuteButton"), QStringLiteral("False")).toString()
+        == QLatin1String("True");
+}
+
+void MobileEngine::setStepMuteButton(bool on)
+{
+    if (on == stepMuteButton()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileStepMuteButton"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "step row: Mute in place of the smallest step" << (on ? "on" : "off");
+    emit tuneRowsChanged();
+}
+
 // ---- transmit -------------------------------------------------------------
 
 void MobileEngine::wireTransmit()

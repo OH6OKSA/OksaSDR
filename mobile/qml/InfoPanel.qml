@@ -337,6 +337,7 @@ Item {
                 // number was cramped and 100 did not fit.
                 Item {
                     id: controlsStart
+                    objectName: "speakerHit"
                     visible: info.showControls
                     implicitWidth: (info.singleLine ? 10 : 12) + speaker.width + 3 + volumeText.implicitWidth
                     implicitHeight: info.rowH
@@ -385,7 +386,19 @@ Item {
                         font.pixelSize: Math.round(info.fontPx * 0.8)
                         font.bold: true
                     }
-                    MouseArea { anchors.fill: parent; onClicked: volumePopup.open() }
+                    // Roadmap 407 A (Ian Gilchrist VK1HF: "a big mute button
+                    // somewhere, rather than having to go into volume"): a
+                    // press and hold mutes and unmutes, nothing new on screen.
+                    Accessible.description: qsTr("hold to mute or unmute")
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: volumePopup.open()
+                        onPressAndHold: {
+                            Engine.haptic("step")
+                            Engine.muted = !Engine.muted
+                            console.info("speaker: held,", Engine.muted ? "muted" : "unmuted")
+                        }
+                    }
                 }
                 // Tuning lock: tap to lock; flashes when a tune is refused.
                 Item {

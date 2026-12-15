@@ -1213,7 +1213,7 @@ is a touch target with its choices behind it:
 | **ANT1** (red) | Transmit antenna | Choose the TX antenna |
 | **2.7K** | Receive filter width | Filters and DSP |
 | **AGC-M** | AGC mode: F, M, S (fast, medium, slow) or OFF; **AGC-A** while AGC-T is set automatically, by the radio's own Auto AGC-T or by Follow (in the AGC panel, below) as it follows the noise (thanks Tommy W6TPR) | AGC mode, AGC threshold and RF gain |
-| Speaker | Audio on (blue) / muted (red), with this slice's volume beside it (0–100; a new slice starts at 50) | Every slice's volume (AF gain), Mute and pan (left–right, read as C, L n or R n; it snaps to centre near the middle, and double-tap centres), and the [sleep timer](#sleep-timer) |
+| Speaker | Audio on (blue) / muted (red), with this slice's volume beside it (0–100; a new slice starts at 50) | Every slice's volume (AF gain), Mute and pan (left–right, read as C, L n or R n; it snaps to centre near the middle, and double-tap centres), and the [sleep timer](#sleep-timer). **Press and hold** mutes and unmutes at once (since build 255, asked by Ian Gilchrist VK1HF) |
 | Lock | Tuning lock open / locked | Lock or unlock tuning. A tune the lock refuses (a band button, Band, a step, the VFO, a drag) makes it flash, and a notice in the middle of the display says *Slice A's tuning lock is on*, also over an open Controls panel (build 248) |
 | Dot | Record: hollow, red and blinking while recording | Record this slice's receive audio in the radio (tap again to stop) |
 | Triangle | Play: dim until something is recorded, filled while playing | Play the recording back; with PTT held during playback it goes on the air (the radio's quick record, as SmartSDR's REC / PLAY) |
@@ -2352,7 +2352,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   **Big buttons** (see [Big buttons](#big-buttons)), **Layout** (tablets:
   Classic and your own layouts, Edit, New; see [Own layouts](#own-layouts)),
   **Bands and steps** (shown or hidden, and *1 Hz – 1 kHz* or *STEP ×1 ×10
-  ×100*), **Theme, text size, band plan…** (opens Setup › App: Theme,
+  ×100*; **Mute in place of the smallest step** *On* makes the middle pair,
+  −1 and +1 or ±STEP, one wide **Mute** button: since build 255, asked by
+  Ian Gilchrist VK1HF, handy on a tablet), **Theme, text size, band plan…** (opens Setup › App: Theme,
   Text size, Zoom buttons, Band plan and its lock, Felt taps, Hints and on
   Android and Linux New versions), 2D waterfall or 3D, waterfall levels,
   spectrum range, trace colour, FFT smooth and De-comb, 3D floor,

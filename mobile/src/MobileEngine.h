@@ -363,6 +363,10 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool controlsDrawerOpen READ controlsDrawerOpen WRITE setControlsDrawerOpen NOTIFY controlsDrawerOpenChanged)
     Q_PROPERTY(bool tuneRowsShown READ tuneRowsShown WRITE setTuneRowsShown NOTIFY tuneRowsChanged)
     Q_PROPERTY(bool radioStepButtons READ radioStepButtons WRITE setRadioStepButtons NOTIFY tuneRowsChanged)
+    // Roadmap 407 B (Ian Gilchrist VK1HF: "maybe you could allow me to use
+    // the +1 and -1 tuning buttons and reassign those..? I never use them"):
+    // the step row's smallest pair as one Mute button; off by default.
+    Q_PROPERTY(bool stepMuteButton READ stepMuteButton WRITE setStepMuteButton NOTIFY tuneRowsChanged)
     Q_PROPERTY(bool transmitAvailable READ transmitAvailable NOTIFY transmitStateChanged)
     Q_PROPERTY(QString transmitUnavailableReason READ transmitUnavailableReason NOTIFY transmitStateChanged)
     // Roadmap 246 (Christoph Steinert DM5HF): voice PTT also with the radio's
@@ -1547,6 +1551,8 @@ public:
     // 1 kHz (Larry Averbeck); remembered.
     bool radioStepButtons() const;
     void setRadioStepButtons(bool radio);
+    bool stepMuteButton() const;
+    void setStepMuteButton(bool on);
 
     // PTT is offered only when connected, the radio can transmit and its mic
     // input is this device (mic_selection=PC); the reason says which is missing.
