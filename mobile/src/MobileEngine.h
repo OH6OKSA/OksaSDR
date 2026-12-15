@@ -243,6 +243,8 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QString updateApkUrl READ updateApkUrl NOTIFY updateChanged)
     Q_PROPERTY(QString updateNotesUrl READ updateNotesUrl NOTIFY updateChanged)
     Q_PROPERTY(QString updateStatus READ updateStatus NOTIFY updateChanged)
+    // A check asked now is running (roadmap 403: Check now, the pull down).
+    Q_PROPERTY(bool updateChecking READ updateChecking NOTIFY updateChanged)
     // The online manual (docs/mobile/MANUAL.md on the fork's GitHub).
     Q_PROPERTY(QString manualUrl READ manualUrl CONSTANT)
     // The operator's callsign (the radio's; {CALL} in CW memories).
@@ -1425,7 +1427,12 @@ public:
     QString updateApkUrl() const { return m_updateApkUrl; }
     QString updateNotesUrl() const { return m_updateNotesUrl; }
     QString updateStatus() const { return m_updateStatus; }
+    bool updateChecking() const { return m_updateChecking; }
     Q_INVOKABLE void checkForUpdate();
+    // Roadmap 403 (Ian Gilchrist VK1HF, who follows every beta): asks GitHub
+    // at once, also with the daily check Off (asked by hand), from Setup ›
+    // App › Check now or a pull down on the radio list.
+    Q_INVOKABLE void checkForUpdateNow();
     // Later on the offer: not offered again until a newer beta.
     Q_INVOKABLE void dismissUpdate();
     QString manualUrl() const;
@@ -4279,6 +4286,8 @@ private:
     QString m_updateApkUrl;
     QString m_updateNotesUrl;
     QString m_updateStatus;
+    bool m_updateChecking = false;
+    void requestLatestRelease(bool asked);
     void setupUpdateCheck();
     void readLatestRelease(const QByteArray& body);
     // Roadmap 274: the parks this station has hunted. pota.app's My Hunter

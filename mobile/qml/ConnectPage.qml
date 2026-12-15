@@ -177,8 +177,22 @@ Page {
     }
     EditRadios { id: editRadios }
 
+    // Roadmap 403: a pull down on the radio list checks for a new version
+    // (where the app looks for its own updates).
+    Binding {
+        target: scroll.contentItem
+        property: "boundsBehavior"
+        value: Flickable.DragOverBounds
+        when: Engine.updateCheckBuilt
+    }
+    PullToCheck {
+        parent: scroll
+        flick: scroll.contentItem
+    }
+
     PageScroll {
         id: scroll
+        objectName: "connectScroll"
         visible: !page.simpleShown
         anchors.fill: parent
         // Clear of the notch / Dynamic Island and the home indicator.

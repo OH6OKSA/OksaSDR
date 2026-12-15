@@ -240,6 +240,7 @@ qt_add_qml_module(aether-mobile
         qml/SetupSuggestion.qml
         qml/UpdateOffer.qml
         qml/SimpleStart.qml
+        qml/PullToCheck.qml
         qml/StartMenu.qml
         qml/EditRadios.qml
         qml/CallChip.qml

@@ -368,6 +368,16 @@ ColumnLayout {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
         }
+        // Roadmap 403 (Ian Gilchrist VK1HF): at once, also with the daily
+        // check Off; the result in the line under the row.
+        AppButton {
+            objectName: "updateCheckNow"
+            text: Engine.updateChecking ? qsTr("Checking…") : qsTr("Check now")
+            enabled: !Engine.updateChecking
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.checkForUpdateNow()
+        }
         AppButton {
             objectName: "updateCheckOn"
             Accessible.name: qsTr("%1: %2").arg(qsTr("New versions")).arg(text)

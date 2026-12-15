@@ -4269,7 +4269,12 @@ beta. Since build 204 a newer build of the same beta number is offered
 too (*A newer build of Android beta N*): a preview's APK has the coming
 release's number, and the released one is the newer build. **Setup › App
 → New versions** shows the last check and *Download beta N*, and turns the
-check off (GitHub then sees nothing from the app). On the iPhone, iPad and Mac TestFlight updates the app.
+check off (GitHub then sees nothing from the app). Since build 255 (asked
+by Ian Gilchrist VK1HF) **Check now** beside it asks at once, also with the
+daily check off, and on a touch screen a **pull down on the radio list**
+(the full list and My radios) does the same before connecting: a line at
+the list's top says *Let go to check for a new version*, then the result.
+On the iPhone, iPad and Mac TestFlight updates the app.
 The Linux AppImage asks the same since build 236 (*Linux beta N is out*):
 **Download** gets the new AppImage, which you make executable and start
 in place of the old one (your settings stay).
