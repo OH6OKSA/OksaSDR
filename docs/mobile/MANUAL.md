@@ -2189,7 +2189,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   is open. (Christoph DM5HF asked for it.)
   - **Voice keyer** (voice modes) — twelve voice macros F1–F12. Tap one to
     transmit it, tap again to stop; press and hold to record (from this
-    device's microphone; recording does not transmit), rename or clear. On a
+    device's microphone; recording does not transmit), rename or clear (a
+    named slot shows its name in up to two lines, such as *CQ 80*, with
+    F1–F12 small in its corner; since build 255). On a
     radio that reports SmartSDR+'s voice keyer these are the radio's own
     DVK slots (up to 10 s, shared with other programs); otherwise (no
     SmartSDR+, or a radio that does not say) the app keeps them on this
@@ -2296,7 +2298,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
     set speed), press and hold to edit, or F1–F12 on a keyboard. `{CALL}`
     becomes your callsign and `{HIS}` the call being worked (e.g.
     `{HIS} 5NN TU`). They are the app's own; the radio's stored CWX
-    macros are left alone.
+    macros are left alone. Since build 255 (asked by Ian Gilchrist VK1HF)
+    each button shows its text in up to two lines with M1-M12 small in its
+    corner; an empty memory shows its number alone.
     **Contest serial numbers** (since build 242 / Android beta 136, asked
     by Sebastian Schumann DG5CST): `{NR}` sends the serial number,
     three digits at least (*5NN {NR}* sends *5NN 017*). The memory editor

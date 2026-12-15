@@ -93,12 +93,15 @@ ColumnLayout {
         rowSpacing: Theme.spacing / 2
         Repeater {
             model: Engine.cwMemories
-            delegate: AppButton {
+            delegate: MacroButton {
                 required property int index
                 required property string modelData
                 objectName: "cwMemory_" + index
                 // Roadmap 8: the serial number in place of {NR} while it is on.
-                text: "M" + (index + 1) + "  " + (Engine.cwSerialOn ? modelData.replace("{NR}", Engine.cwSerialText) : modelData)
+                // Roadmap 415: the text in up to two lines, M1 in the corner.
+                corner: "M" + (index + 1)
+                name: Engine.cwSerialOn ? modelData.replace("{NR}", Engine.cwSerialText) : modelData
+                plain: corner
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.preferredHeight: Theme.touchTarget

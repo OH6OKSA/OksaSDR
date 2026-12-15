@@ -331,16 +331,19 @@ Popup {
                 model: macros.kind === "cw" ? Engine.cwMemories
                      : macros.kind === "text" ? Engine.textMacros
                      : macros.kind === "voice" ? Engine.dvkSlots : []
-                delegate: AppButton {
+                delegate: MacroButton {
                     required property int index
                     required property var modelData
                     readonly property bool voiceActive: macros.kind === "voice"
                         && Engine.dvkActiveId === modelData.id && Engine.dvkState !== "idle"
                     objectName: "macro" + index
-                    text: macros.kind === "cw" ? "M" + (index + 1) + "  " + (Engine.cwSerialOn ? modelData.replace("{NR}", Engine.cwSerialText) : modelData)
-                        : macros.kind === "text" ? (modelData.label.length > 0 ? modelData.label : "F" + (index + 1))
-                        : "F" + modelData.id + "  " + modelData.name
-                          + (modelData.seconds > 0 ? "  " + modelData.seconds.toFixed(1) + " s" : "")
+                    // Roadmap 415: a voice slot's name or a CW memory's text
+                    // in up to two lines, F1 / M1 in the corner.
+                    corner: macros.kind === "cw" ? "M" + (index + 1) : macros.kind === "voice" ? "F" + modelData.id : ""
+                    name: macros.kind === "cw" ? (Engine.cwSerialOn ? modelData.replace("{NR}", Engine.cwSerialText) : modelData)
+                        : macros.kind === "voice" ? modelData.name : ""
+                    plain: macros.kind === "text" ? (modelData.label.length > 0 ? modelData.label : "F" + (index + 1))
+                         : corner + (macros.kind === "voice" && modelData.seconds > 0 ? "  " + modelData.seconds.toFixed(1) + " s" : "")
                     checked: voiceActive
                     warn: macros.repeating && Engine.macroRepeatSlot
                           === (macros.kind === "cw" ? "M" + (index + 1) : macros.kind === "voice" ? "F" + modelData.id : "")
