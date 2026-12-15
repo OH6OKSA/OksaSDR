@@ -1043,7 +1043,9 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool radioTransmitting READ radioTransmitting NOTIFY txFlagsChanged)
     // The radio's RF power setting is a percentage, not watts: an Aurora
     // (AU-510 / AU-520, a 500 W PA) where 29 gives about 145 W.
-    Q_PROPERTY(bool rfPowerIsPercent READ rfPowerIsPercent NOTIFY connectionStateChanged)
+    // Changes at the connect and when the radio's info names its model
+    // (roadmap 406: the previous radio's model stayed until a refresh).
+    Q_PROPERTY(bool rfPowerIsPercent READ rfPowerIsPercent NOTIFY rfPowerUnitChanged)
     Q_PROPERTY(double compressionDb READ compressionDb NOTIFY txMetersChanged)
     Q_PROPERTY(double alcDbfs READ alcDbfs NOTIFY txMetersChanged)
     Q_PROPERTY(bool alcAvailable READ alcAvailable NOTIFY txMetersChanged)
@@ -3006,6 +3008,7 @@ signals:
     // the radio transmits ran again with each meter packet).
     void txFlagsChanged();
     void ratedPowerChanged();
+    void rfPowerUnitChanged();
     void dspChanged();
     void meterSelectionChanged();
     void tuneStateChanged();

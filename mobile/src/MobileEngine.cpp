@@ -1723,6 +1723,12 @@ MobileEngine::MobileEngine(QObject* parent)
     connect(&rm, &RadioModel::infoChanged, this, refreshBands);
     // The Power meter's scale follows the radio's model and power limit.
     connect(&rm, &RadioModel::infoChanged, this, &MobileEngine::ratedPowerChanged);
+    // The RF power's unit (W, or % on an Aurora) follows the model name, which
+    // the info reply brings after the connect; the previous radio's stayed in
+    // view until something else refreshed it (roadmap 406, Ian Gilchrist
+    // VK1HF: "91 W" on his Aurora 510 after a FLEX, then "92 %").
+    connect(&rm, &RadioModel::infoChanged, this, &MobileEngine::rfPowerUnitChanged);
+    connect(this, &MobileEngine::connectionStateChanged, this, &MobileEngine::rfPowerUnitChanged);
     connect(&rm.transmitModel(), &TransmitModel::maxPowerLevelChanged, this, &MobileEngine::ratedPowerChanged);
     // The radio's name and model for its saved entry, as they arrive.
     connect(&rm, &RadioModel::infoChanged, this, &MobileEngine::noteSavedRadioName);
