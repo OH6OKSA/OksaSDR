@@ -557,11 +557,23 @@ Rectangle {
     component BigExtras: ColumnLayout {
         spacing: Theme.spacing / 2
         readonly property int labelPx: Math.round(Math.max(Theme.px(17), big.readingPx * 0.6))
+        // Roadmap 402 (Ian Gilchrist VK1HF, after build 254: "the TUNE button
+        // needs to be the ATU button ... the button you press to kick off a
+        // tune process"): with the radio's ATU it is ATU, as the ATU button
+        // in the normal view (the user, 2026-12-15: the same colour codes):
+        // green with ✓ while the frequency is tuned, a press starts the
+        // tuner's cycle. A radio without an ATU keeps Tune (the carrier).
         AppButton {
             objectName: "bigTune"
-            text: Engine.tuning ? qsTr("Tune ●") : qsTr("Tune")
-            Accessible.name: Engine.tuning ? qsTr("Tune, sending; tap to stop") : qsTr("Tune")
-            checked: Engine.tuning
+            readonly property bool atu: Engine.hasTuner
+            text: atu ? (Engine.atuTuned ? qsTr("ATU ✓") : qsTr("ATU"))
+                      : Engine.tuning ? qsTr("Tune ●") : qsTr("Tune")
+            Accessible.name: atu ? (Engine.atuTuned ? qsTr("ATU, tuned") : qsTr("ATU"))
+                                 : Engine.tuning ? qsTr("Tune, sending; tap to stop") : qsTr("Tune")
+            checked: atu ? Engine.atuTuned : Engine.tuning
+            faceOn: atu ? Theme.stateTuned : Theme.buttonFaceOn
+            textOn: atu ? "white" : Theme.buttonTextOn
+            enabled: !atu || Engine.tuneAvailable
             font.pixelSize: parent.labelPx
             leftPadding: 2
             rightPadding: 2
@@ -572,7 +584,7 @@ Rectangle {
             Layout.minimumHeight: 36
             Layout.verticalStretchFactor: 1
             focusPolicy: Qt.NoFocus
-            onClicked: Engine.toggleTune()
+            onClicked: atu ? Engine.atuPressed() : Engine.toggleTune()
         }
         CallChip {
             objectName: "bigCalls"

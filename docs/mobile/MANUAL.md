@@ -1067,10 +1067,13 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   shows, in receive and in transmit, apart from the main screen's meters;
   its **Peak hold** draws the main meters' amber mark on the bar (since
   build 237; thanks Tommy Pierson).
-- **Tune**, **Calls** and **Mute** between − and + (on its side beside −;
-  since build 254; asked by Ian Gilchrist VK1HF for a motorbike): **Tune**
-  sends the tune carrier as the main screen's TUNE (*Tune ●* while it
-  sends, a tap stops it), **Calls** is the calls pad's chip (the call
+- **ATU** (or **Tune**), **Calls** and **Mute** between − and + (on its
+  side beside −; since build 254; asked by Ian Gilchrist VK1HF for a
+  motorbike): **ATU** (since build 255) starts the radio's ATU as the main
+  screen's ATU does, green with ✓ while the frequency is tuned; a radio
+  without an ATU has **Tune** there, which sends the tune carrier as the
+  main screen's TUNE (*Tune ●* while it sends, a tap stops it). **Calls**
+  is the calls pad's chip (the call
   being worked; a tap opens the pad; shown with Setup › App › Calls pad
   on and in a voice mode), **Mute** mutes receive (*Muted*). PTT keeps its
   size.
