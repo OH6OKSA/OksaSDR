@@ -344,6 +344,12 @@ class MobileEngine : public QObject {
     // net control. Kept on the device until cleared, never logged.
     // scratchCalls is its JSON ({"calls":[{"c":"VK3ABC/P","nc":false}],"cur":0}).
     Q_PROPERTY(bool callsPad READ callsPad WRITE setCallsPad NOTIFY callsPadChanged)
+    // Roadmap 408 (Ian Gilchrist VK1HF, two FLEX stations: "I would like the
+    // frequency and mode to go over with me..ie make that persistent to the
+    // device, more than the radio"): on, a connect to another radio within
+    // two hours takes the last session's frequency, mode and filter, from
+    // whichever radio it was; off by default (each radio keeps its own).
+    Q_PROPERTY(bool sliceFollowsMe READ sliceFollowsMe WRITE setSliceFollowsMe NOTIFY sliceFollowsMeChanged)
     Q_PROPERTY(QString scratchCalls READ scratchCalls WRITE setScratchCalls NOTIFY scratchCallsChanged)
     // The connection doctor (MobileEngineDoctor.cpp): what blocks a connection
     // to the last radio tried, step by step in plain words. Each step is
@@ -3067,6 +3073,7 @@ signals:
     void cwKeyDownChanged();
     void cwDecoderChanged();
     void cwxTxChanged();
+    void sliceFollowsMeChanged();
     void cwxColoursChanged();
     void rttyDecoderChanged();
     void sstvChanged();
@@ -4638,6 +4645,10 @@ private:
     static constexpr qint64 kLostSliceKeepMs = 2 * 60 * 60 * 1000;
     // Whether the lost session's slice is to be put back on this radio now.
     bool lostSliceWanted() const;
+public:
+    bool sliceFollowsMe() const;
+    void setSliceFollowsMe(bool on);
+private:
     qint64 lostSliceAgeMs() const;
     // The slice as a session ended (or the app went away while connected)
     // into the settings, and back from them at the start (roadmap 242).

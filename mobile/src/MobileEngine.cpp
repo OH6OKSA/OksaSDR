@@ -13869,7 +13869,9 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         // 15 m CW after it, and 21.0755 CW at each new session).
         if (lostSliceWanted()) {
             m_restoreLostSlice = true;
-            qCInfo(lcMobile).noquote() << "slice recovery: the last session on this radio ended"
+            qCInfo(lcMobile).noquote() << (m_lostSlice.radio != sliceRadioId()
+                                               ? "slice recovery (Slice follows me): the last session, on another radio, ended"
+                                               : "slice recovery: the last session on this radio ended")
                                        << QString::number(lostSliceAgeMs() / 1000) << "s ago; its slice goes back to"
                                        << QString::number(m_lostSlice.mhz, 'f', 6) << m_lostSlice.mode;
         } else if (m_lostSlice.mhz > 0.0) {
@@ -14118,6 +14120,23 @@ QString MobileEngine::sliceRadioId() const
     return !serial.isEmpty() ? serial : m_lastTarget.isEmpty() ? QString() : QStringLiteral("address ") + m_lastTarget;
 }
 
+bool MobileEngine::sliceFollowsMe() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileSliceFollowsMe"), QStringLiteral("False")).toString()
+        == QLatin1String("True");
+}
+
+void MobileEngine::setSliceFollowsMe(bool on)
+{
+    if (on == sliceFollowsMe()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileSliceFollowsMe"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "slice follows me:" << (on ? "on" : "off");
+    emit sliceFollowsMeChanged();
+}
+
 qint64 MobileEngine::lostSliceAgeMs() const
 {
     return m_lostSliceAtMs > 0 ? QDateTime::currentMSecsSinceEpoch() - m_lostSliceAtMs : -1;
@@ -14125,8 +14144,13 @@ qint64 MobileEngine::lostSliceAgeMs() const
 
 bool MobileEngine::lostSliceWanted() const
 {
-    if (m_lostSlice.mhz <= 0.0 || m_lostSliceAtMs <= 0 || m_lostSlice.radio.isEmpty()
-        || m_lostSlice.radio != sliceRadioId()) {
+    if (m_lostSlice.mhz <= 0.0 || m_lostSliceAtMs <= 0 || m_lostSlice.radio.isEmpty()) {
+        return false;
+    }
+    // Another radio's last slice follows only with Slice follows me (408),
+    // and only on HF and 6 m, which every FLEX has (an XVTR's band would
+    // not be there): otherwise this radio keeps its own.
+    if (m_lostSlice.radio != sliceRadioId() && !(sliceFollowsMe() && m_lostSlice.mhz <= 54.0)) {
         return false;
     }
     // A clock set back gives a negative age: not put back then.

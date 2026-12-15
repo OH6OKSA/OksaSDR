@@ -623,7 +623,12 @@ downloads; since build 230 / Android beta 129).
   by the system in the background (the slice is kept in the app's
   settings): the next connect to the same radio within two hours puts
   the slice back where you left it, instead of the radio's memory
-  (Ranjith again: 15 m CW at every new session). A phone call takes the
+  (Ranjith again: 15 m CW at every new session). With two stations,
+  Setup › App › **Slice follows me** *On* (since build 255, asked by Ian
+  Gilchrist VK1HF) takes the frequency, mode and filter over to the other
+  radio too: a connect to another radio within two hours puts its slice
+  where you were on the last one (HF and 6 m; *Off*, the default, each
+  radio comes back where it was on it). A phone call takes the
   audio and the microphone while it lasts; to keep calls out of a QSO,
   switch on the device's own **Do Not Disturb** (Android) or a **Focus**
   such as Do Not Disturb (iPhone, iPad) while you operate, with the
