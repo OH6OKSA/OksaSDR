@@ -251,7 +251,7 @@ ColumnLayout {
     // filled in (or why one cannot be).
     GridLayout {
         Layout.fillWidth: true
-        columns: 2
+        columns: 3
         columnSpacing: 4
         rowSpacing: 2
         Label {
@@ -277,6 +277,12 @@ ColumnLayout {
             color: p.error ? Theme.warning : Theme.textDim
             font.pixelSize: Theme.smallFont
         }
+        Label {
+            id: cwIdCaption
+            text: qsTr("CW ID")
+            color: Theme.textDim
+            font.pixelSize: Theme.smallFont
+        }
         AppButton {
             objectName: "sstvTxMode"
             readonly property var mode: Engine.sstvModes.find(m => m.id === Engine.sstvTxMode)
@@ -300,6 +306,92 @@ ColumnLayout {
             text: Engine.sstvTxText
             inputMethodHints: Qt.ImhNoPredictiveText
             onEditingFinished: Engine.sstvTxText = text
+        }
+        // Roadmap 405 (Charles Reiche N3CRT): "DE" and the call in Morse
+        // after the picture, as MMSSTV's CW ID; its speed in the button.
+        AppButton {
+            objectName: "sstvCwId"
+            Layout.preferredWidth: Math.max(implicitWidth, cwIdCaption.implicitWidth)
+            Layout.preferredHeight: Theme.touchTarget
+            text: Engine.sstvCwId ? qsTr("%1 WPM").arg(Engine.sstvCwIdWpm) : qsTr("Off")
+            checked: Engine.sstvCwId
+            Accessible.name: qsTr("%1: %2").arg(qsTr("CW ID after the picture")).arg(text)
+            leftPadding: 10
+            rightPadding: 10
+            focusPolicy: Qt.NoFocus
+            onClicked: cwIdPopup.open()
+        }
+    }
+
+    // The CW ID: on or off, its speed and tone, and what it sends.
+    Popup {
+        id: cwIdPopup
+        objectName: "sstvCwIdPopup"
+        anchors.centerIn: Overlay.overlay
+        modal: true
+        margins: Theme.spacing
+        padding: Theme.spacing
+        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius }
+        contentItem: PanelContent {
+            title: qsTr("CW ID after the picture")
+            panel: cwIdPopup
+            rowSpacing: Theme.spacing / 2
+            Label {
+                Layout.preferredWidth: 300
+                text: Engine.callsign.length > 0
+                      ? qsTr("Sends “DE %1” in Morse after the picture, in the same transmission.").arg(Engine.callsign)
+                      : qsTr("Set your callsign in Setup › Radio first.")
+                color: Engine.callsign.length > 0 ? Theme.textDim : Theme.warning
+                font.pixelSize: Theme.smallFont
+                wrapMode: Text.Wrap
+            }
+            RowLayout {
+                spacing: 4
+                Repeater {
+                    model: [{ on: false, label: qsTr("Off") }, { on: true, label: qsTr("On") }]
+                    delegate: AppButton {
+                        required property var modelData
+                        objectName: "sstvCwId" + (modelData.on ? "On" : "Off")
+                        text: modelData.label
+                        checked: Engine.sstvCwId === modelData.on
+                        Layout.preferredWidth: 72
+                        focusPolicy: Qt.NoFocus
+                        onClicked: Engine.sstvCwId = modelData.on
+                    }
+                }
+            }
+            Label { text: qsTr("Speed (WPM)"); color: Theme.textDim; font.pixelSize: Theme.smallFont }
+            RowLayout {
+                spacing: 4
+                Repeater {
+                    model: [15, 20, 25, 30]
+                    delegate: AppButton {
+                        required property int modelData
+                        objectName: "sstvCwIdWpm" + modelData
+                        text: modelData
+                        checked: Engine.sstvCwIdWpm === modelData
+                        Layout.preferredWidth: 56
+                        focusPolicy: Qt.NoFocus
+                        onClicked: Engine.sstvCwIdWpm = modelData
+                    }
+                }
+            }
+            Label { text: qsTr("Tone (Hz)"); color: Theme.textDim; font.pixelSize: Theme.smallFont }
+            RowLayout {
+                spacing: 4
+                Repeater {
+                    model: [800, 1000, 1200, 1500]
+                    delegate: AppButton {
+                        required property int modelData
+                        objectName: "sstvCwIdHz" + modelData
+                        text: modelData
+                        checked: Engine.sstvCwIdHz === modelData
+                        Layout.preferredWidth: 56
+                        focusPolicy: Qt.NoFocus
+                        onClicked: Engine.sstvCwIdHz = modelData
+                    }
+                }
+            }
         }
     }
 

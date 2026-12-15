@@ -483,7 +483,14 @@ USB (20 m), 21.340 and 28.680 USB, and 7.165 (Europe) or 7.171 and 3.735 /
    **Mode · 1:54** says how long a picture takes in that mode and **On the
    picture:** the text as it will go out, the macros filled in (in orange
    when one cannot be, with where to fix it). The status says the seconds
-   sent; **Stop** ends it.
+   sent; **Stop** ends it. **CW ID** at the end of the row (since build 255,
+   asked by Charles Reiche N3CRT): *Off* by default; tap it for **On**, the
+   **Speed** (15, 20, 25 or 30 WPM; 20 unless chosen) and the **Tone** (800,
+   1000, 1200 or 1500 Hz; 1000 unless chosen, as MMSSTV's CW ID). On, each
+   picture ends with "DE" and your callsign in Morse a quarter second after
+   it, in the same transmission (about 6 s at 20 WPM, counted in the
+   status's seconds); the button shows the speed. Without a callsign (Setup
+   › Radio) the picture goes alone and a notice says why.
 
    ![SSTV Send slots](manual/sstv-send.jpg)
 5. **Power**: an SSTV picture is a full carrier for 36 s to almost 5 min.

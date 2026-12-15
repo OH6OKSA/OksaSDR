@@ -38,6 +38,11 @@ const QHash<QChar, QString>& morseTable()
 
 } // namespace
 
+QString CwxLocalKeyer::morseFor(QChar c)
+{
+    return morseTable().value(c.toUpper());
+}
+
 CwxLocalKeyer::CwxLocalKeyer() : CwxLocalKeyer(true) {}
 
 CwxLocalKeyer::CwxLocalKeyer(bool spawnWorker) : m_spawnWorker(spawnWorker) {}

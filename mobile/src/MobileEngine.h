@@ -829,6 +829,11 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QVariantList sstvSlots READ sstvSlots NOTIFY sstvChanged)
     Q_PROPERTY(QString sstvTxMode READ sstvTxMode WRITE setSstvTxMode NOTIFY sstvChanged)
     Q_PROPERTY(QString sstvTxText READ sstvTxText WRITE setSstvTxText NOTIFY sstvChanged)
+    // Roadmap 405: a CW ID after the picture ("DE " and the call), its
+    // speed and tone.
+    Q_PROPERTY(bool sstvCwId READ sstvCwId WRITE setSstvCwId NOTIFY sstvChanged)
+    Q_PROPERTY(int sstvCwIdWpm READ sstvCwIdWpm WRITE setSstvCwIdWpm NOTIFY sstvChanged)
+    Q_PROPERTY(int sstvCwIdHz READ sstvCwIdHz WRITE setSstvCwIdHz NOTIFY sstvChanged)
     Q_PROPERTY(bool sstvCamera READ sstvCamera CONSTANT)
     Q_PROPERTY(bool pskActive READ pskActive NOTIFY rttyDecoderChanged)
     Q_PROPERTY(QVariantMap psk READ psk NOTIFY rttyDecoderChanged)
@@ -1828,6 +1833,12 @@ public:
     void setSstvTxMode(const QString& id);
     QString sstvTxText() const;
     void setSstvTxText(const QString& text);
+    bool sstvCwId() const;
+    void setSstvCwId(bool on);
+    int sstvCwIdWpm() const;
+    void setSstvCwIdWpm(int wpm);
+    int sstvCwIdHz() const;
+    void setSstvCwIdHz(int hz);
     bool sstvCamera() const;
     // A slot's picture: from a file or content URL (the file dialog's, or
     // Android's picker), copied in; or chosen in the device's own photo

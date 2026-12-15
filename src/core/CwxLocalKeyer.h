@@ -25,6 +25,9 @@ namespace AetherSDR {
 // (e.g. CwSidetoneGenerator::setKeyDown).
 class CwxLocalKeyer {
 public:
+    // The ITU Morse code of one character (".-"), empty when it has none;
+    // the table this keyer sends from (also OksaSDR's SSTV CW ID).
+    static QString morseFor(QChar c);
     using KeyDownCallback =
         std::function<void(bool down, std::chrono::steady_clock::time_point when)>;
 
