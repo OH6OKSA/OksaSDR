@@ -849,6 +849,22 @@ Page {
                 // Close under the slice row: the meters at its top corners
                 // sit right below the buttons.
                 Layout.topMargin: -Math.round(Theme.spacing / 2)
+                // Roadmap 417 (Ian Gilchrist VK1HF: "I can't see it ...
+                // where is it hiding?"; the user chose the place from the
+                // pictures): when the frequency row leaves the calls pad's
+                // chip no room (a tablet with the controls pinned and a long
+                // info line), it shows at the spectrum's top left corner,
+                // across from RF GAIN, taking no room from the waterfall.
+                CallChip {
+                    objectName: "callsOverSpectrum"
+                    x: Theme.spacing / 2
+                    y: Theme.spacing / 2
+                    z: 50
+                    width: 130
+                    height: 40
+                    visible: !page.canvasOn && !Engine.bigButtons && !classicCalls.visible && Engine.callsPad
+                             && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
+                }
             }
 
             // Step buttons: land on round frequencies (tuneByHz).

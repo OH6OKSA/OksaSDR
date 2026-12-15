@@ -162,8 +162,10 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    Turn it on in Setup › App › **Calls pad**. In a voice mode a chip by
    the frequency shows the call being worked (on a phone it moves to the
    flags line when the frequency row is full; on a tablet it takes the
-   room at the end of the row, so with the controls pinned beside the
-   display it may have none; in an own layout it is a block of its own,
+   room at the end of the row, and where the row has none, as with the
+   controls pinned beside the display, it shows at the spectrum's top left
+   corner since build 255 (asked by Ian Gilchrist VK1HF); in an own layout
+   it is a block of its own,
    *Calls pad*, under + Add). Up to five calls stand in order, *1 of 3*,
    **›** for the next, one marked net control (★). A tap opens the pad:
    add a call, tap one to put it on the chip, **≡** to reorder, hold one
