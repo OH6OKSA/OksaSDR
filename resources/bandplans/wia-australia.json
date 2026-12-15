@@ -1,0 +1,1291 @@
+{
+  "name": "WIA (Australia)",
+  "description": "Wireless Institute of Australia: Australian Amateur Radio Band Plan, revision 2026-1 (February 2026): 160 m to 6 m, 2 m and 70 cm",
+  "version": 1,
+  "segments": [
+    {
+      "low": 1.8,
+      "high": 1.81,
+      "label": "DATA",
+      "license": "",
+      "color": "#c03030"
+    },
+    {
+      "low": 1.81,
+      "high": 1.835,
+      "label": "CW",
+      "license": "",
+      "color": "#3060ff"
+    },
+    {
+      "low": 1.835,
+      "high": 1.84,
+      "label": "DATA",
+      "license": "",
+      "color": "#c03030"
+    },
+    {
+      "low": 1.84,
+      "high": 1.843,
+      "label": "DATA",
+      "license": "",
+      "color": "#c03030"
+    },
+    {
+      "low": 1.843,
+      "high": 1.875,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 3.5,
+      "high": 3.535,
+      "label": "CW",
+      "license": "",
+      "color": "#3060ff"
+    },
+    {
+      "low": 3.535,
+      "high": 3.57,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 3.57,
+      "high": 3.6,
+      "label": "DATA",
+      "license": "",
+      "color": "#c03030"
+    },
+    {
+      "low": 3.6,
+      "high": 3.7,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 3.776,
+      "high": 3.8,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 7.0,
+      "high": 7.04,
+      "label": "CW",
+      "license": "",
+      "color": "#3060ff"
+    },
+    {
+      "low": 7.04,
+      "high": 7.06,
+      "label": "DATA",
+      "license": "",
+      "color": "#c03030"
+    },
+    {
+      "low": 7.06,
+      "high": 7.074,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 7.074,
+      "high": 7.08,
+      "label": "DATA",
+      "license": "",
+      "color": "#c03030"
+    },
+    {
+      "low": 7.08,
+      "high": 7.1,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 7.1,
+      "high": 7.2,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 7.2,
+      "high": 7.3,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 10.1,
+      "high": 10.12,
+      "label": "CW",
+      "license": "",
+      "color": "#3060ff"
+    },
+    {
+      "low": 10.12,
+      "high": 10.131,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 10.131,
+      "high": 10.15,
+      "label": "DATA",
+      "license": "",
+      "color": "#c03030"
+    },
+    {
+      "low": 14.0,
+      "high": 14.07,
+      "label": "CW",
+      "license": "",
+      "color": "#3060ff"
+    },
+    {
+      "low": 14.07,
+      "high": 14.099,
+      "label": "DATA",
+      "license": "",
+      "color": "#c03030"
+    },
+    {
+      "low": 14.099,
+      "high": 14.101,
+      "label": "BCN",
+      "license": "",
+      "color": "#00d0d0"
+    },
+    {
+      "low": 14.101,
+      "high": 14.112,
+      "label": "DATA",
+      "license": "",
+      "color": "#c03030"
+    },
+    {
+      "low": 14.112,
+      "high": 14.35,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 18.068,
+      "high": 18.095,
+      "label": "CW",
+      "license": "",
+      "color": "#3060ff"
+    },
+    {
+      "low": 18.095,
+      "high": 18.109,
+      "label": "DATA",
+      "license": "",
+      "color": "#c03030"
+    },
+    {
+      "low": 18.109,
+      "high": 18.111,
+      "label": "BCN",
+      "license": "",
+      "color": "#00d0d0"
+    },
+    {
+      "low": 18.111,
+      "high": 18.168,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 21.0,
+      "high": 21.07,
+      "label": "CW",
+      "license": "",
+      "color": "#3060ff"
+    },
+    {
+      "low": 21.07,
+      "high": 21.149,
+      "label": "DATA",
+      "license": "",
+      "color": "#c03030"
+    },
+    {
+      "low": 21.149,
+      "high": 21.151,
+      "label": "BCN",
+      "license": "",
+      "color": "#00d0d0"
+    },
+    {
+      "low": 21.151,
+      "high": 21.45,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 24.89,
+      "high": 24.91,
+      "label": "CW",
+      "license": "",
+      "color": "#3060ff"
+    },
+    {
+      "low": 24.91,
+      "high": 24.929,
+      "label": "DATA",
+      "license": "",
+      "color": "#c03030"
+    },
+    {
+      "low": 24.929,
+      "high": 24.931,
+      "label": "BCN",
+      "license": "",
+      "color": "#00d0d0"
+    },
+    {
+      "low": 24.931,
+      "high": 24.99,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 28.0,
+      "high": 28.07,
+      "label": "CW",
+      "license": "",
+      "color": "#3060ff"
+    },
+    {
+      "low": 28.07,
+      "high": 28.19,
+      "label": "DATA",
+      "license": "",
+      "color": "#c03030"
+    },
+    {
+      "low": 28.19,
+      "high": 28.2,
+      "label": "BCN",
+      "license": "",
+      "color": "#00d0d0"
+    },
+    {
+      "low": 28.2,
+      "high": 28.3,
+      "label": "BCN",
+      "license": "",
+      "color": "#00d0d0"
+    },
+    {
+      "low": 28.3,
+      "high": 29.1,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 29.1,
+      "high": 29.3,
+      "label": "RPT",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 29.3,
+      "high": 29.51,
+      "label": "SAT",
+      "license": "",
+      "color": "#9030c0"
+    },
+    {
+      "low": 29.51,
+      "high": 29.59,
+      "label": "RPT IN",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 29.59,
+      "high": 29.61,
+      "label": "FM",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 29.61,
+      "high": 29.7,
+      "label": "RPT OUT",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 50.0,
+      "high": 50.03,
+      "label": "BCN",
+      "license": "",
+      "color": "#00d0d0"
+    },
+    {
+      "low": 50.03,
+      "high": 50.08,
+      "label": "BCN",
+      "license": "",
+      "color": "#00d0d0"
+    },
+    {
+      "low": 50.08,
+      "high": 50.105,
+      "label": "CW",
+      "license": "",
+      "color": "#3060ff"
+    },
+    {
+      "low": 50.105,
+      "high": 50.22,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 50.22,
+      "high": 50.33,
+      "label": "DATA",
+      "license": "",
+      "color": "#c03030"
+    },
+    {
+      "low": 50.33,
+      "high": 50.4,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 50.4,
+      "high": 50.5,
+      "label": "BCN",
+      "license": "",
+      "color": "#00d0d0"
+    },
+    {
+      "low": 50.5,
+      "high": 52.0,
+      "label": "ALL",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 52.0,
+      "high": 52.5,
+      "label": "EXPER",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 52.5,
+      "high": 52.5375,
+      "label": "FM",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 52.5375,
+      "high": 53.0,
+      "label": "RPT IN",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 53.0,
+      "high": 53.55,
+      "label": "FM",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 53.55,
+      "high": 54.0,
+      "label": "RPT OUT",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 144.0,
+      "high": 144.025,
+      "label": "SAT",
+      "license": "",
+      "color": "#9030c0"
+    },
+    {
+      "low": 144.025,
+      "high": 144.1,
+      "label": "CW",
+      "license": "",
+      "color": "#3060ff"
+    },
+    {
+      "low": 144.1,
+      "high": 144.4,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 144.4,
+      "high": 144.6,
+      "label": "BCN",
+      "license": "",
+      "color": "#00d0d0"
+    },
+    {
+      "low": 144.6,
+      "high": 144.7,
+      "label": "ALL",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 144.7,
+      "high": 144.8875,
+      "label": "DATA",
+      "license": "",
+      "color": "#c03030"
+    },
+    {
+      "low": 144.8875,
+      "high": 145.0625,
+      "label": "RPT OUT",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 145.0625,
+      "high": 145.2125,
+      "label": "DV",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 145.2125,
+      "high": 145.4125,
+      "label": "FM",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 145.4125,
+      "high": 145.4875,
+      "label": "FM",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 145.4875,
+      "high": 145.6625,
+      "label": "RPT IN",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 145.6625,
+      "high": 145.8,
+      "label": "FM",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 145.8,
+      "high": 146.0,
+      "label": "SAT",
+      "license": "",
+      "color": "#9030c0"
+    },
+    {
+      "low": 146.0,
+      "high": 146.4125,
+      "label": "RPT IN",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 146.4125,
+      "high": 146.6125,
+      "label": "FM",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 146.6125,
+      "high": 147.0125,
+      "label": "RPT OUT",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 147.0125,
+      "high": 147.0875,
+      "label": "RPT OUT",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 147.0875,
+      "high": 147.2625,
+      "label": "RPT OUT",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 147.2625,
+      "high": 147.3875,
+      "label": "RPT OUT",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 147.3875,
+      "high": 147.5625,
+      "label": "FM",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 147.5625,
+      "high": 147.6125,
+      "label": "DATA",
+      "license": "",
+      "color": "#c03030"
+    },
+    {
+      "low": 147.6125,
+      "high": 148.0,
+      "label": "RPT IN",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 430.0,
+      "high": 431.0,
+      "label": "RPT LINK",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 431.0,
+      "high": 431.9375,
+      "label": "RPT IN",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 431.9375,
+      "high": 432.1,
+      "label": "CW",
+      "license": "",
+      "color": "#3060ff"
+    },
+    {
+      "low": 432.1,
+      "high": 432.3,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 432.3,
+      "high": 432.4,
+      "label": "DATA",
+      "license": "",
+      "color": "#c03030"
+    },
+    {
+      "low": 432.4,
+      "high": 432.6,
+      "label": "BCN",
+      "license": "",
+      "color": "#00d0d0"
+    },
+    {
+      "low": 432.6,
+      "high": 433.05,
+      "label": "RPT IN",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 433.05,
+      "high": 434.0,
+      "label": "ALL",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 434.0,
+      "high": 434.5,
+      "label": "RPT LINK",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 434.5,
+      "high": 434.79,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 434.79,
+      "high": 435.0,
+      "label": "RPT IN",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 435.0,
+      "high": 438.0,
+      "label": "SAT",
+      "license": "",
+      "color": "#9030c0"
+    },
+    {
+      "low": 438.0,
+      "high": 438.9375,
+      "label": "RPT OUT",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 438.9375,
+      "high": 439.0375,
+      "label": "FM",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 439.0375,
+      "high": 439.2375,
+      "label": "FM",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 439.2375,
+      "high": 439.6125,
+      "label": "FM",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 439.6125,
+      "high": 439.79,
+      "label": "RPT OUT",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 439.79,
+      "high": 440.0,
+      "label": "RPT OUT",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 440.0,
+      "high": 441.0,
+      "label": "RPT LINK",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 441.0,
+      "high": 441.5,
+      "label": "ALL",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 441.5,
+      "high": 441.79,
+      "label": "PHONE",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 441.8,
+      "high": 442.0,
+      "label": "FM",
+      "license": "",
+      "color": "#ffd000"
+    },
+    {
+      "low": 442.0,
+      "high": 449.0,
+      "label": "ALL",
+      "license": "",
+      "color": "#ff8000"
+    },
+    {
+      "low": 449.0,
+      "high": 450.0,
+      "label": "RPT LINK",
+      "license": "",
+      "color": "#ffd000"
+    }
+  ],
+  "spots": [
+    {
+      "freq": 1.835,
+      "label": "FT8 Fox/MSHV Expedition Mode"
+    },
+    {
+      "freq": 1.836,
+      "label": "CW QRP CoA"
+    },
+    {
+      "freq": 1.8366,
+      "label": "WSPR"
+    },
+    {
+      "freq": 1.84,
+      "label": "FT8 primary global network"
+    },
+    {
+      "freq": 1.842,
+      "label": "JS8Call"
+    },
+    {
+      "freq": 1.87,
+      "label": "AM VOICE"
+    },
+    {
+      "freq": 3.53,
+      "label": "CW QRP (VK)"
+    },
+    {
+      "freq": 3.56,
+      "label": "CW QRP CoA"
+    },
+    {
+      "freq": 3.5686,
+      "label": "WSPR"
+    },
+    {
+      "freq": 3.573,
+      "label": "FT8 Primary (3573 kHz USB Dial)"
+    },
+    {
+      "freq": 3.575,
+      "label": "FT4"
+    },
+    {
+      "freq": 3.576,
+      "label": "JT65 Modes (3576 kHz USB Dial)"
+    },
+    {
+      "freq": 3.578,
+      "label": "JS8Call"
+    },
+    {
+      "freq": 3.6,
+      "label": "Emergency Communications"
+    },
+    {
+      "freq": 3.61,
+      "label": "Emergency Communications (VK)"
+    },
+    {
+      "freq": 3.686,
+      "label": "AM VOICE activity"
+    },
+    {
+      "freq": 3.69,
+      "label": "Digital Voice / SSB QRP CoA"
+    },
+    {
+      "freq": 3.699,
+      "label": "CW Training Beacon"
+    },
+    {
+      "freq": 3.795,
+      "label": "DX Phone CoA"
+    },
+    {
+      "freq": 7.03,
+      "label": "CW QRP"
+    },
+    {
+      "freq": 7.0386,
+      "label": "WSPR"
+    },
+    {
+      "freq": 7.041,
+      "label": "Japan Domestic FT8"
+    },
+    {
+      "freq": 7.0469,
+      "label": "APRS 300 Baud"
+    },
+    {
+      "freq": 7.0475,
+      "label": "FT4"
+    },
+    {
+      "freq": 7.07,
+      "label": "Digital Voice CoA"
+    },
+    {
+      "freq": 7.074,
+      "label": "FT8"
+    },
+    {
+      "freq": 7.078,
+      "label": "JS8Call"
+    },
+    {
+      "freq": 7.09,
+      "label": "SSB QRP CoA"
+    },
+    {
+      "freq": 7.095,
+      "label": "DX Phone CoA"
+    },
+    {
+      "freq": 7.11,
+      "label": "Emergency CoA"
+    },
+    {
+      "freq": 7.165,
+      "label": "Image CoA"
+    },
+    {
+      "freq": 10.116,
+      "label": "CW QRP CoA"
+    },
+    {
+      "freq": 10.13,
+      "label": "JS8Call"
+    },
+    {
+      "freq": 10.136,
+      "label": "Global FT8 Primary"
+    },
+    {
+      "freq": 10.1387,
+      "label": "WSPR"
+    },
+    {
+      "freq": 10.14,
+      "label": "Global FT4 Primary"
+    },
+    {
+      "freq": 14.06,
+      "label": "CW QRP"
+    },
+    {
+      "freq": 14.074,
+      "label": "FT8 Global Primary"
+    },
+    {
+      "freq": 14.077,
+      "label": "JT modes Global Primary"
+    },
+    {
+      "freq": 14.078,
+      "label": "JS8Call"
+    },
+    {
+      "freq": 14.08,
+      "label": "FT4 Global Primary"
+    },
+    {
+      "freq": 14.09,
+      "label": "FT8 DXpedition Primary"
+    },
+    {
+      "freq": 14.0956,
+      "label": "WSPR"
+    },
+    {
+      "freq": 14.1,
+      "label": "International CW Beacon Network"
+    },
+    {
+      "freq": 14.13,
+      "label": "Digital Voice CoA"
+    },
+    {
+      "freq": 14.195,
+      "label": "DX priority"
+    },
+    {
+      "freq": 14.23,
+      "label": "SSTV"
+    },
+    {
+      "freq": 14.285,
+      "label": "VOICE/ SSB QRP"
+    },
+    {
+      "freq": 14.3,
+      "label": "IARU R3 / WICEN Emergency"
+    },
+    {
+      "freq": 18.086,
+      "label": "CW QRP CoA"
+    },
+    {
+      "freq": 18.095,
+      "label": "FT8 DXpedition Mode"
+    },
+    {
+      "freq": 18.1,
+      "label": "FT8 Global Primary"
+    },
+    {
+      "freq": 18.104,
+      "label": "FT4 Global Primary"
+    },
+    {
+      "freq": 18.1046,
+      "label": "WSPR"
+    },
+    {
+      "freq": 18.11,
+      "label": "International CW Beacon Network"
+    },
+    {
+      "freq": 18.13,
+      "label": "SSB QRP CoA"
+    },
+    {
+      "freq": 18.16,
+      "label": "IARU R3 Emergency Calling"
+    },
+    {
+      "freq": 21.06,
+      "label": "CW QRP"
+    },
+    {
+      "freq": 21.074,
+      "label": "FT8 Global Primary"
+    },
+    {
+      "freq": 21.078,
+      "label": "JS8Call"
+    },
+    {
+      "freq": 21.09,
+      "label": "FT8 DXPedition frequency"
+    },
+    {
+      "freq": 21.0946,
+      "label": "WSPR"
+    },
+    {
+      "freq": 21.14,
+      "label": "FT4 Global Primary"
+    },
+    {
+      "freq": 21.15,
+      "label": "International CW Beacon Network"
+    },
+    {
+      "freq": 21.18,
+      "label": "Digital Voice CoA"
+    },
+    {
+      "freq": 21.295,
+      "label": "DX priority"
+    },
+    {
+      "freq": 21.34,
+      "label": "SSTV"
+    },
+    {
+      "freq": 21.36,
+      "label": "IARU R3 Emergency Calling"
+    },
+    {
+      "freq": 21.385,
+      "label": "SSB/VOICE QRP"
+    },
+    {
+      "freq": 24.906,
+      "label": "CW QRP CoA"
+    },
+    {
+      "freq": 24.911,
+      "label": "FT8 DXpedition Primary"
+    },
+    {
+      "freq": 24.915,
+      "label": "FT8 Global Primary"
+    },
+    {
+      "freq": 24.919,
+      "label": "FT4 Global Primary"
+    },
+    {
+      "freq": 24.9246,
+      "label": "WSPR"
+    },
+    {
+      "freq": 24.93,
+      "label": "International CW Beacon Network"
+    },
+    {
+      "freq": 24.95,
+      "label": "Emergency Calling Frequency"
+    },
+    {
+      "freq": 24.96,
+      "label": "Digital Voice CoA"
+    },
+    {
+      "freq": 28.055,
+      "label": "CW QRS CoA"
+    },
+    {
+      "freq": 28.06,
+      "label": "CW QRP"
+    },
+    {
+      "freq": 28.074,
+      "label": "FT8 Global Primary"
+    },
+    {
+      "freq": 28.078,
+      "label": "JS8Call"
+    },
+    {
+      "freq": 28.1246,
+      "label": "WSPR"
+    },
+    {
+      "freq": 28.18,
+      "label": "FT4 Global Primary"
+    },
+    {
+      "freq": 28.2,
+      "label": "International CW Beacon Network"
+    },
+    {
+      "freq": 28.33,
+      "label": "Digital VOICE (Narrowband)"
+    },
+    {
+      "freq": 28.36,
+      "label": "VOICE QRP"
+    },
+    {
+      "freq": 28.45,
+      "label": "Emergency Communications (WICEN)"
+    },
+    {
+      "freq": 28.495,
+      "label": "DX Phone CoA"
+    },
+    {
+      "freq": 28.68,
+      "label": "SSTV"
+    },
+    {
+      "freq": 29.6,
+      "label": "FM calling channel"
+    },
+    {
+      "freq": 50.09,
+      "label": "International CW Calling Frequency"
+    },
+    {
+      "freq": 50.11,
+      "label": "International SSB Calling"
+    },
+    {
+      "freq": 50.15,
+      "label": "National SSB Calling Frequency"
+    },
+    {
+      "freq": 50.223,
+      "label": "Q65 EME Global Expedition"
+    },
+    {
+      "freq": 50.23,
+      "label": "FSK441 Meteor Scatter"
+    },
+    {
+      "freq": 50.276,
+      "label": "JT65 / Q65 Global Primary"
+    },
+    {
+      "freq": 50.2936,
+      "label": "WSPR"
+    },
+    {
+      "freq": 50.313,
+      "label": "FT8 Global Primary"
+    },
+    {
+      "freq": 50.318,
+      "label": "FT4 / JS8Call"
+    },
+    {
+      "freq": 50.323,
+      "label": "FT8 Global Secondary"
+    },
+    {
+      "freq": 52.05,
+      "label": "APRS AX.25 AFSK"
+    },
+    {
+      "freq": 52.525,
+      "label": "International FM Call Channel"
+    },
+    {
+      "freq": 53.1,
+      "label": "AM Centre of Activity"
+    },
+    {
+      "freq": 53.15,
+      "label": "WICEN Emergency Communications"
+    },
+    {
+      "freq": 53.3,
+      "label": "ARDF Centre of Activity"
+    },
+    {
+      "freq": 144.1,
+      "label": "National SSB Calling Frequency"
+    },
+    {
+      "freq": 144.174,
+      "label": "FT8 Data domestic"
+    },
+    {
+      "freq": 144.2,
+      "label": "New Zealand SSB Calling Frequency"
+    },
+    {
+      "freq": 144.23,
+      "label": "MSK441 Meteor Scatter Data"
+    },
+    {
+      "freq": 144.75,
+      "label": "SIMPLEX High Power hotspot area"
+    },
+    {
+      "freq": 145.175,
+      "label": "National AX.25 APRS"
+    },
+    {
+      "freq": 145.2,
+      "label": "National AX.25 WICEN APRS"
+    },
+    {
+      "freq": 145.25,
+      "label": "CW Training and News Beacons"
+    },
+    {
+      "freq": 145.3,
+      "label": "National ARDF Frequency"
+    },
+    {
+      "freq": 145.325,
+      "label": "SIMPLEX Internet voice gateways"
+    },
+    {
+      "freq": 145.35,
+      "label": "SIMPLEX Internet voice gateways"
+    },
+    {
+      "freq": 145.375,
+      "label": "SIMPLEX Internet voice gateways"
+    },
+    {
+      "freq": 145.65,
+      "label": "Legacy CW Training and News"
+    },
+    {
+      "freq": 145.7,
+      "label": "National Secondary ARDF Frequency"
+    },
+    {
+      "freq": 146.5,
+      "label": "National FM SIMPLEX Call Channel"
+    },
+    {
+      "freq": 147.4,
+      "label": "ATV Liaison"
+    },
+    {
+      "freq": 147.525,
+      "label": "SIMPLEX Internet voice gateways"
+    },
+    {
+      "freq": 147.55,
+      "label": "SIMPLEX Internet voice gateways"
+    },
+    {
+      "freq": 147.575,
+      "label": "AX.25 DATA"
+    },
+    {
+      "freq": 147.6,
+      "label": "AX.25 DATA"
+    },
+    {
+      "freq": 432.1,
+      "label": "Domestic SSB Call Channel"
+    },
+    {
+      "freq": 432.313,
+      "label": "Domestic FT8"
+    },
+    {
+      "freq": 438.95,
+      "label": "WICEN FM (Analogue)"
+    },
+    {
+      "freq": 439.0,
+      "label": "National FM (Analogue) Call"
+    },
+    {
+      "freq": 439.1,
+      "label": "National 70cm ARPS Channel"
+    },
+    {
+      "freq": 439.125,
+      "label": "SIMPLEX Internet voice gateways"
+    },
+    {
+      "freq": 439.15,
+      "label": "SIMPLEX Internet voice gateways"
+    },
+    {
+      "freq": 439.2,
+      "label": "VOICE Digital Call Channel"
+    },
+    {
+      "freq": 439.4,
+      "label": "ARDF Channel"
+    },
+    {
+      "freq": 445.5,
+      "label": "DVB-T ATV Channel 1"
+    }
+  ]
+}

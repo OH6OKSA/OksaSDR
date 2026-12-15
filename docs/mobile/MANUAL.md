@@ -3851,7 +3851,10 @@ tab holds.
   [Transmitting](#7-transmitting-ptt-key-and-tune)), **At start** (*Radio
   list* or *Last radio*: see [Connecting](#1-connecting)), **Band buttons** (the bands lit show on the band row and in an own layout's Bands block, the others give them their room; the **Band** button's chooser keeps every band; since build 254, thanks Ian Gilchrist VK1HF), **Band plan**
   (the strip at the foot of the spectrum: *Off*, *ARRL (US)*, *IARU Region
-  1 / 2 / 3*, *RAC (Canada)* or *SSA (Sweden)*), **Band plan lock (mode)**
+  1 / 2 / 3*, *RAC (Canada)*, *SSA (Sweden)* or *WIA (Australia)*: the
+  WIA's Australian Amateur Radio Band Plan 2026 on 160–6 m, 2 m and 70 cm,
+  with its centres of activity as spots, since build 255, asked by Ian
+  Gilchrist VK1HF; the licence classes are not marked yet), **Band plan lock (mode)**
   (see [Band plan lock](#band-plan-lock)), **Felt taps (phones)** (see
   *Felt taps*), **Hints** (*Show again*), on Android **New versions**
   (see [Android](#13-android)) and **Usage summary** (since build 249,
