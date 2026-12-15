@@ -1183,6 +1183,12 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // N: receive opened again with its next N opens failing (357).
         m_engine.testReceiveFailures(arg.toInt());
         *delayMs = 500;
+    } else if (command == QLatin1String("dsp")) {
+        // dsp KEY on|off: a DSP kind on the active slice, as the chooser
+        // sets it (NRL, ANFL ...: the flags row at its fullest).
+        m_engine.setDsp(arg.toUpper(), args.value(1) != QLatin1String("off"));
+        qInfo().noquote() << "shot-plan: dsp" << arg.toUpper() << args.value(1);
+        *delayMs = 400;
     } else if (command == QLatin1String("clientnr")) {
         // KEY: NR2 / NR4 / RN2 / NNR on (the others off), off: none (381).
         m_engine.testClientNr(arg.toUpper());

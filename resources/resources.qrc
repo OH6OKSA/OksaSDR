@@ -22,6 +22,7 @@
         <file alias="iaru-region3.json">bandplans/iaru-region3.json</file>
         <file alias="rac-canada.json">bandplans/rac-canada.json</file>
         <file alias="ssa-sweden.json">bandplans/ssa-sweden.json</file>
+        <file alias="wia-australia.json">bandplans/wia-australia.json</file>
     </qresource>
     <qresource prefix="/sounds">
         <file alias="aetherial.wav">aetherial.wav</file>

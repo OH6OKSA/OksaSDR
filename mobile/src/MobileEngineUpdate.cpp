@@ -160,21 +160,42 @@ void MobileEngine::checkForUpdate()
     if (!updateCheckBuilt() || !updateCheck() || !m_onlineLogNet) {
         return;
     }
+    requestLatestRelease(false);
+}
+
+void MobileEngine::checkForUpdateNow()
+{
+    if (!updateCheckBuilt() || !m_onlineLogNet || m_updateChecking) {
+        return;
+    }
+    qCInfo(lcMobile) << "update check: asked now";
+    m_updateChecking = true;
+    m_updateStatus = tr("Checking for a new version…");
+    emit updateChanged();
+    requestLatestRelease(true);
+}
+
+void MobileEngine::requestLatestRelease(bool asked)
+{
     QNetworkRequest req(latestReleaseUrl());
     // A plain name, nothing about the user (GitHub wants a User-Agent).
     req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("OksaSDR"));
     req.setRawHeader("Accept", "application/vnd.github+json");
     req.setTransferTimeout(20000);
     QNetworkReply* reply = m_onlineLogNet->get(req);
-    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, asked] {
         reply->deleteLater();
-        // The next read in a day, whatever this one gave.
-        m_updateTimer.start(static_cast<int>(kCheckIntervalSec * 1000));
+        m_updateChecking = false;
+        // The next read in a day, whatever this one gave (with the daily
+        // check On; one asked by hand does not start it).
+        if (!asked || updateCheck()) {
+            m_updateTimer.start(static_cast<int>(kCheckIntervalSec * 1000));
+        }
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         if (reply->error() != QNetworkReply::NoError) {
             const QString why = status > 0 ? QStringLiteral("HTTP %1").arg(status) : reply->errorString();
             qCInfo(lcMobile).noquote() << "update check: not read -" << why;
-            m_updateStatus = tr("Not read (%1); tried again later.").arg(why);
+            m_updateStatus = asked ? tr("Not read (%1).").arg(why) : tr("Not read (%1); tried again later.").arg(why);
             emit updateChanged();
             return;
         }

@@ -107,7 +107,7 @@ The strip along the bottom of the spectrum shows band segments, colored by use. 
 
 - **Size:** Off, Small, Medium, Large or Huge.
 - **Show Spots:** turns the spot dots on or off.
-- **Region:** ARRL (US), IARU Region 1, IARU Region 2, IARU Region 3, RAC (Canada) or SSA (Sweden).
+- **Region:** ARRL (US), IARU Region 1, IARU Region 2, IARU Region 3, RAC (Canada), SSA (Sweden) or WIA (Australia).
 
 The ARRL and RAC plans mark license classes by brightness. The ARRL plan's 60 m band follows the FCC order effective 13 February 2026. The selected plan is remembered.
 

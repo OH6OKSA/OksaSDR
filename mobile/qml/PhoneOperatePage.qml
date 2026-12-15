@@ -250,6 +250,7 @@ Page {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     InfoPanel {
+                        id: besideFlags
                         showStep: false
                         showIdentity: false
                         showControls: false
@@ -258,6 +259,10 @@ Page {
                         clip: true
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
+                        // Roadmap 399: record and play up here while they fit;
+                        // this room narrows as the row widens, hence the margin.
+                        flagsRoom: page.infoBeside ? width : -1
+                        recPlayMargin: 0.5
                     }
                     RowLayout {
                         spacing: 4
@@ -269,6 +274,8 @@ Page {
                             singleLine: true
                             rowScale: 0.66
                             iconW: Math.round(Theme.touchTarget * 0.66)
+                            recPlayFrom: besideFlags
+                            compactWhenCrowded: true
                         }
                         // At the row's end, as upright.
                         Item { Layout.fillWidth: true }
@@ -289,6 +296,11 @@ Page {
                     readonly property real flagsFree: flagsLine.visible ? flagsLine.width - flagsLine.implicitWidth - 12 : 0
                     readonly property bool roomy: width >= 64
                     readonly property bool overFlags: flagsFree > Math.min(width, 130)
+                    // The chip wants the flags line's end (roadmap 399: record
+                    // and play then make way); from the frequency row's room
+                    // alone, never from the flags line's.
+                    readonly property bool chipOnFlags: Engine.callsPad && !roomy
+                        && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
                     CallChip {
                         anchors.right: parent.right
                         y: callsRoom.roomy ? 0 : parent.height
@@ -313,6 +325,13 @@ Page {
                 fontScale: page.headerScale
                 Layout.fillWidth: true
                 Layout.topMargin: -Theme.spacing / 2
+                // Roadmap 399: record and play up here while they fit (the
+                // grid's width: this row spans it), and while the calls
+                // pad's chip does not need the row's end (a wide frequency
+                // leaves it no room up in the frequency row): the chip has
+                // only this place, record and play have the controls row.
+                flagsRoom: page.infoBeside ? -1
+                           : grid.width - (callsRoom.chipOnFlags ? 130 + 12 : 0)
             }
             RowLayout {
                 visible: !page.infoBeside
@@ -329,6 +348,8 @@ Page {
                     // The icons' slots a little narrower, so the tune
                     // buttons fit on a 343 pt phone at 115 % text.
                     iconW: Math.round(Theme.touchTarget * 0.66 * page.headerScale)
+                    recPlayFrom: flagsLine
+                    compactWhenCrowded: true
                 }
                 Item { Layout.fillWidth: true }
                 TuneGroup {

@@ -299,6 +299,28 @@ ColumnLayout {
             onClicked: Engine.radioStepButtons = true
         }
     }
+    // Roadmap 407 B (Ian Gilchrist VK1HF: "use the +1 and -1 tuning
+    // buttons and reassign those"; the user: it suits the larger screens):
+    // the smallest pair as one Mute.
+    RowLayout {
+        Layout.fillWidth: true
+        Label {
+            text: qsTr("Mute in place of the smallest step")
+            color: Theme.text
+            font.pixelSize: Theme.px(15)
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
+        }
+        AppButton {
+            objectName: "stepMuteOn"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Mute in place of the smallest step")).arg(text)
+            text: Engine.stepMuteButton ? qsTr("On") : qsTr("Off")
+            checked: Engine.stepMuteButton
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.stepMuteButton = !Engine.stepMuteButton
+        }
+    }
     // This app's look and behaviour (Theme, Text size, Zoom buttons, Band
     // plan, Felt taps, Hints, New versions) are set seldom: Setup › App
     // (roadmap 131, the user: the Controls tabs keep what is used while

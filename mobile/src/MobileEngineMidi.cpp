@@ -103,7 +103,11 @@ void MobileEngine::setupMidi()
                                            << (steps > 0 ? QStringLiteral("+%1").arg(steps) : QString::number(steps))
                                            << "step(s) of" << stepHz() << "Hz";
             }
-            midiTune(steps);
+            if (paramId.startsWith(QLatin1String("rx.tuneKnobSlice"))) {
+                midiTuneSlice(paramId.mid(16), steps);
+            } else {
+                midiTune(steps);
+            }
         }
     });
     connect(m_midi, &MidiControlManager::midiActivity, this, [this](int channel, int type, int number, int value) {
@@ -254,6 +258,13 @@ void MobileEngine::registerMidiFunctions()
     // ---- Tuning ----
     // The knob itself comes through relativeAction (midiTune).
     reg("rx.tuneKnob", tr("VFO knob"), tuning, P::Slider, 0, 127, [](float) {});
+    // Roadmap 412 (Juan Carlos EA5WA, GitHub #28: a Hercules DJ Control
+    // Starlight's two jogs for two slices): a knob for each slice by its
+    // letter, tuning that slice whichever is active.
+    for (const char* letter : {"A", "B", "C", "D"}) {
+        reg(QByteArray("rx.tuneKnobSlice").append(letter).constData(), tr("VFO knob, slice %1").arg(QLatin1String(letter)),
+            tuning, P::Slider, 0, 127, [](float) {});
+    }
     const auto stepTo = [this](int direction) {
         QList<int> steps = stepList();
         std::sort(steps.begin(), steps.end());
@@ -543,6 +554,46 @@ void MobileEngine::midiTune(int steps)
     m_midiTuneTargetMhz += steps * step / 1e6;
     m_midiTuneIdle.start();
     tuneTo(m_midiTuneTargetMhz);
+}
+
+void MobileEngine::midiTuneSlice(const QString& letter, int steps)
+{
+    if (steps == 0) {
+        return;
+    }
+    SliceModel* target = nullptr;
+    for (SliceModel* s : m_session.radioModel().slices()) {
+        if (s->letter() == letter) {
+            target = s;
+            break;
+        }
+    }
+    if (!target) {
+        return;
+    }
+    // The active slice as its own knob does (the view follows it).
+    if (target == m_slice) {
+        midiTune(steps);
+        return;
+    }
+    const int step = stepHz();
+    if (step <= 0) {
+        return;
+    }
+    // From the knob's own target while it turns (the radio's echo of the
+    // last command would pull the next step back), as midiTune.
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    auto it = m_midiSliceTargets.find(letter);
+    double mhz = 0.0;
+    if (it != m_midiSliceTargets.end() && now - it->second < 400 && std::abs(it->first - target->frequency()) < 0.01) {
+        mhz = it->first;
+    } else {
+        const qint64 hz = std::llround(target->frequency() * 1e6);
+        mhz = static_cast<double>(((hz + step / 2) / step) * step) / 1e6;
+    }
+    mhz += steps * step / 1e6;
+    m_midiSliceTargets.insert(letter, {mhz, now});
+    target->setFrequency(mhz);
 }
 
 void MobileEngine::midiWatch()
@@ -902,6 +953,7 @@ void MobileEngine::setupMidi() {}
 void MobileEngine::registerMidiFunctions() {}
 void MobileEngine::midiAction(const QString&, float) {}
 void MobileEngine::midiTune(int) {}
+void MobileEngine::midiTuneSlice(const QString&, int) {}
 void MobileEngine::midiWatch() {}
 void MobileEngine::midiRefresh() {}
 void MobileEngine::midiSaveBindings() {}

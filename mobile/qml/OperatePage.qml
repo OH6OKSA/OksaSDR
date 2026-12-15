@@ -779,6 +779,9 @@ Page {
                     clip: true
                     Layout.leftMargin: Theme.spacing
                     Layout.maximumWidth: Math.max(0, page.infoRoom - freqMetrics.advanceWidth * page.infoScale)
+                    // Roadmap 399: record and play in the flags row while it
+                    // has room for them here (as on a phone), else below.
+                    flagsRoom: Layout.maximumWidth
                 }
                 // The calls pad's chip (CallChip.qml) in the room at the row's
                 // end, on a voice mode, when Setup › App turns it on.
@@ -849,6 +852,22 @@ Page {
                 // Close under the slice row: the meters at its top corners
                 // sit right below the buttons.
                 Layout.topMargin: -Math.round(Theme.spacing / 2)
+                // Roadmap 417 (Ian Gilchrist VK1HF: "I can't see it ...
+                // where is it hiding?"; the user chose the place from the
+                // pictures): when the frequency row leaves the calls pad's
+                // chip no room (a tablet with the controls pinned and a long
+                // info line), it shows at the spectrum's top left corner,
+                // across from RF GAIN, taking no room from the waterfall.
+                CallChip {
+                    objectName: "callsOverSpectrum"
+                    x: Theme.spacing / 2
+                    y: Theme.spacing / 2
+                    z: 50
+                    width: 130
+                    height: 40
+                    visible: !page.canvasOn && !Engine.bigButtons && !classicCalls.visible && Engine.callsPad
+                             && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
+                }
             }
 
             // Step buttons: land on round frequencies (tuneByHz).
@@ -861,17 +880,32 @@ Page {
                     model: Theme.stepButtons(Engine.stepHz, Engine.radioStepButtons)
                     delegate: AppButton {
                         required property int modelData
-                        text: (modelData > 0 ? "+" : "−") + Theme.stepLabel(Math.abs(modelData))
+                        required property int index
+                        // Roadmap 407 B: the smallest pair (the middle two) as
+                        // one Mute, twice as wide, when chosen (View tab).
+                        readonly property int half: Theme.stepButtons(Engine.stepHz, Engine.radioStepButtons).length / 2
+                        readonly property bool muteSlot: Engine.stepMuteButton && (index === half - 1 || index === half)
+                        objectName: muteSlot ? "stepMute" : "step" + index
+                        visible: !(muteSlot && index === half)
+                        text: muteSlot ? (Engine.muted ? qsTr("Muted") : qsTr("Mute"))
+                                       : (modelData > 0 ? "+" : "−") + Theme.stepLabel(Math.abs(modelData))
+                        checked: muteSlot && Engine.muted
+                        Accessible.name: muteSlot ? (Engine.muted ? qsTr("Receive muted; tap to hear it") : qsTr("Mute receive")) : text
                         Layout.fillWidth: true
-                        Layout.minimumWidth: 40
-                        Layout.preferredWidth: Theme.buttonWidth
+                        Layout.minimumWidth: muteSlot ? 80 : 40
+                        Layout.preferredWidth: muteSlot ? 2 * Theme.buttonWidth + Theme.spacing / 2 : Theme.buttonWidth
                         Layout.preferredHeight: Theme.touchTarget
                         focusPolicy: Qt.NoFocus
-                        // Held: steps on (Larry Averbeck), from 0.4 s, 8 a second.
-                        autoRepeat: true
+                        // Held: steps on (Larry Averbeck), from 0.4 s, 8 a second
+                        // (Mute does not repeat).
+                        autoRepeat: !muteSlot
                         autoRepeatDelay: 400
                         autoRepeatInterval: 125
                         onClicked: {
+                            if (muteSlot) {
+                                Engine.muted = !Engine.muted
+                                return
+                            }
                             Engine.haptic("step")
                             Engine.tuneByHz(modelData)
                         }

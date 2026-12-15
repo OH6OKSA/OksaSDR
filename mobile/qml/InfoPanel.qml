@@ -164,6 +164,7 @@ Item {
             // Tuning step (the desktop's STEP): tap to choose from the
             // radio's list. Tap-tune, the arrows and Pencil use it.
             Hit {
+                id: stepHitItem
                 objectName: "stepHit"
                 visible: info.showStep
                 text: info.stepLabel(Engine.stepHz)
@@ -278,6 +279,12 @@ Item {
                     MouseArea { id: flagArea; anchors.fill: parent; onClicked: filterChooser.open() }
                 }
             }
+            // Record and play here while the flags row has room for them
+            // (roadmap 399), else in the controls row: recPair below.
+            Row {
+                id: recRowUp
+                visible: info.showOptions
+            }
         }
         // Second row: the slice letter and TX, speaker, lock, record and
         // play, then TUNE, ATU and MEM.
@@ -290,6 +297,7 @@ Item {
                 visible: info.showIdentity || info.showControls
                 spacing: 0
                 Row {
+                    id: identityRow
                     visible: info.showIdentity
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 4
@@ -337,6 +345,7 @@ Item {
                 // number was cramped and 100 did not fit.
                 Item {
                     id: controlsStart
+                    objectName: "speakerHit"
                     visible: info.showControls
                     implicitWidth: (info.singleLine ? 10 : 12) + speaker.width + 3 + volumeText.implicitWidth
                     implicitHeight: info.rowH
@@ -385,12 +394,25 @@ Item {
                         font.pixelSize: Math.round(info.fontPx * 0.8)
                         font.bold: true
                     }
-                    MouseArea { anchors.fill: parent; onClicked: volumePopup.open() }
+                    // Roadmap 407 A (Ian Gilchrist VK1HF: "a big mute button
+                    // somewhere, rather than having to go into volume"): a
+                    // press and hold mutes and unmutes, nothing new on screen.
+                    Accessible.description: qsTr("hold to mute or unmute")
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: volumePopup.open()
+                        onPressAndHold: {
+                            Engine.haptic("step")
+                            Engine.muted = !Engine.muted
+                            console.info("speaker: held,", Engine.muted ? "muted" : "unmuted")
+                        }
+                    }
                 }
                 // Tuning lock: tap to lock; flashes when a tune is refused.
                 Item {
+                    id: lockItem
                     visible: info.showControls
-                    implicitWidth: info.singleLine ? Math.max(info.iconW, lockIcon.width + 12)
+                    implicitWidth: info.singleLine ? Math.max(info.slotMin, lockIcon.width + info.slotPad)
                                                    : Math.max(info.rowH * 0.9, lockIcon.width + 12)
                     implicitHeight: info.rowH
                     Accessible.role: Accessible.Button
@@ -446,91 +468,47 @@ Item {
                         function onTuneBlocked() { lockFlashAnim.restart() }
                     }
                 }
-                // The radio's quick record and playback (SmartSDR's REC / PLAY):
-                // a dot that records the slice's receive audio (red while it
-                // does), and a triangle that plays it back (lit once there is a
-                // recording); played while transmitting, it goes on the air.
-                Item {
-                    objectName: "recordHit"
-                    Accessible.ignored: info.measureOnly
+                // Record and play here when the flags row has no room for
+                // them (CW's APF and QSK, the SmartSDR+ filters on, a
+                // narrow phone): where they were before build 255.
+                Row {
+                    id: recRowDown
                     visible: info.showControls
-                    implicitWidth: info.singleLine ? Math.max(info.iconW, recIcon.width + 12) : recIcon.width + 16
-                    implicitHeight: info.rowH
-                    Accessible.role: Accessible.Button
-                    Accessible.name: Engine.recordOn ? qsTr("Stop recording") : qsTr("Record")
-                    Accessible.onPressAction: Engine.toggleRecord()
-                    Canvas {
-                        id: recIcon
-                        anchors.centerIn: parent
-                        width: Math.round(info.fontPx * 0.9)
-                        height: width
-                        property bool on: Engine.recordOn
-                        property color col: on ? Theme.transmit : info.rxColor
-                        onColChanged: requestPaint()
-                        onPaint: {
-                            const ctx = getContext("2d")
-                            ctx.reset()
-                            const lw = Math.max(1.5, width * 0.13)
-                            ctx.beginPath()
-                            ctx.arc(width / 2, height / 2, width / 2 - lw / 2, 0, Math.PI * 2)
-                            if (on) {
-                                ctx.fillStyle = col
-                                ctx.fill()
-                            } else {
-                                ctx.strokeStyle = col
-                                ctx.lineWidth = lw
-                                ctx.stroke()
-                            }
-                        }
-                        SequentialAnimation on opacity {
-                            running: recIcon.on
-                            loops: Animation.Infinite
-                            onRunningChanged: if (!running) recIcon.opacity = 1
-                            NumberAnimation { to: 0.35; duration: 600 }
-                            NumberAnimation { to: 1; duration: 600 }
-                        }
-                    }
-                    MouseArea { anchors.fill: parent; onClicked: Engine.toggleRecord() }
                 }
-                Item {
-                    objectName: "playHit"
-                    Accessible.ignored: info.measureOnly
-                    visible: info.showControls
-                    implicitWidth: info.singleLine ? Math.max(info.iconW, playIcon.width + 12) : playIcon.width + 16
-                    implicitHeight: info.rowH
-                    Accessible.role: Accessible.Button
-                    Accessible.name: Engine.playOn ? qsTr("Stop playback") : qsTr("Play the recording")
-                    Accessible.onPressAction: Engine.togglePlay()
-                    Canvas {
-                        id: playIcon
-                        anchors.centerIn: parent
-                        width: Math.round(info.fontPx * 0.9)
-                        height: width
-                        property bool on: Engine.playOn
-                        property color col: on ? Theme.accent : Engine.playAvailable ? info.rxColor : info.dim
-                        onColChanged: requestPaint()
-                        onOnChanged: requestPaint()
-                        onPaint: {
-                            const ctx = getContext("2d")
-                            ctx.reset()
-                            const lw = Math.max(1.5, width * 0.13)
-                            ctx.beginPath()
-                            ctx.moveTo(lw, lw)
-                            ctx.lineTo(width - lw / 2, height / 2)
-                            ctx.lineTo(lw, height - lw)
-                            ctx.closePath()
-                            ctx.lineJoin = "round"
-                            if (on) {
-                                ctx.fillStyle = col
-                                ctx.fill()
-                            } else {
-                                ctx.strokeStyle = col
-                                ctx.lineWidth = lw
-                                ctx.stroke()
-                            }
-                        }
+            }
+            // Roadmap 399 C (Larry Averbeck W9FLA: no Tuner meter in view while
+            // receiving, so no tuner state; the user chose C): the amplifier's
+            // and the tuner's state as small Pa and Tnr marks before TUNE, in
+            // their state colours, each only while its device is there; a
+            // tap opens its modes, as on a meter's name. Record and play go to
+            // the flags row while it has room, to give the marks theirs (on a
+            // 343 pt phone the marks pushed MEM off the screen).
+            Item {
+                id: devicesSlot
+                objectName: "infoDevices"
+                visible: info.showControls && (paMark.mode !== "" || tnrMark.mode !== "")
+                implicitWidth: devicesRow.implicitWidth + (info.singleLine ? 6 : 12)
+                implicitHeight: info.rowH
+                Row {
+                    id: devicesRow
+                    anchors.centerIn: parent
+                    spacing: 6
+                    AmpStateChip {
+                        id: paMark
+                        objectName: "infoPa"
+                        visible: mode !== ""
+                        name: qsTr("Pa")
+                        fontPx: Math.round(info.fontPx * 0.85)
+                        roomWidth: 0
                     }
-                    MouseArea { anchors.fill: parent; onClicked: Engine.togglePlay() }
+                    TunerStateChip {
+                        id: tnrMark
+                        objectName: "infoTnr"
+                        visible: mode !== ""
+                        name: qsTr("Tnr")
+                        fontPx: Math.round(info.fontPx * 0.85)
+                        roomWidth: 0
+                    }
                 }
             }
             // TUNE, ATU and MEM at the row's end (265), where the page asks
@@ -827,5 +805,171 @@ Item {
     AgcChooser {
         id: agcChooser
         y: info.height + 4
+    }
+
+    // Roadmap 399 (the user, 2026-12-15: "eikö alarivistä voi siirtää
+    // jotain yläriville kun siellä on tyhjää"): the radio's quick record and
+    // playback (SmartSDR's REC / PLAY) sit at the flags row's end while it
+    // has room for them, and in the controls row (after the lock, as before
+    // build 255) when the flags fill it: CW's APF and QSK, the SmartSDR+
+    // filters on, a narrow phone. A page that shows the flags row in a
+    // panel of its own gives its width as flagsRoom (and the same answer to
+    // its controls row's panel; the tablet's panel beside the frequency its
+    // room there); a panel with both rows and no room given (the tablet's
+    // probes, an own layout's block) puts them where its wider row grows
+    // least, so a probe never measures it narrower than it is; both rows
+    // side by side on one line (singleLine), up.
+    property real flagsRoom: -1
+    // A phone's controls row with record and play down and the amplifier's
+    // and tuner's marks too (a full flags row, a 343 pt phone at 115 %
+    // text): the lock's, record's and play's slots only as wide as their
+    // icons, so TUNE, ATU and MEM stay whole.
+    property bool compactWhenCrowded: false
+    readonly property bool compactIcons: compactWhenCrowded && !recPlayUp && devicesSlot.visible
+    readonly property real slotMin: compactIcons ? 0 : iconW
+    readonly property int slotPad: compactIcons ? 6 : 12
+    // The pair's width from its slots, not recPair.implicitWidth: in a
+    // hidden row (the controls row of a panel showing only the flags) its
+    // items count as hidden and the Row as 0 wide, and the choice swung up
+    // and down each turn (classic-check, 667 x 375 DIGU).
+    readonly property real recIconW: Math.round(info.fontPx * 0.9)
+    readonly property real recPairW: 2 * (info.singleLine ? Math.max(info.slotMin, recIconW + info.slotPad) : recIconW + 16)
+    readonly property real mainBaseW: (info.showStep ? stepHitItem.implicitWidth : 0)
+                                      + (info.showCore ? coreGroup.implicitWidth : 0)
+                                      + (info.showOptions ? optionsRow.implicitWidth : 0)
+    readonly property real secondBaseW: (info.showIdentity ? identityRow.implicitWidth : 0)
+                                        + (info.showControls ? controlsStart.implicitWidth + lockItem.implicitWidth : 0)
+                                        + (devicesSlot.visible ? devicesSlot.implicitWidth : 0)
+                                        + (tuneSlot.visible ? tuneSlot.implicitWidth : 0)
+    // The panel showing the flags row, for a panel showing only the
+    // controls row (the phone's): it follows that one's choice.
+    property var recPlayFrom: null
+    readonly property bool recPlayUp: recPlayFrom ? recPlayFrom.recPlayUp : recPlayPlaced
+    // The panel's whole width with them up (what a layout gives it room
+    // for), from where they are now: the rows' own sums missed the grid's
+    // spacing and cut the phone on its side by 11 px (classic-check).
+    // recPlayMargin: where the room is a layout's width that a wider flags
+    // row narrows (the phone on its side: 323 px with them down, 305 with
+    // them up, so they swung up and down every turn), down they go up only
+    // with that share of their width to spare.
+    property real recPlayMargin: 0
+    readonly property real widthUp: recPlayUp ? info.implicitWidth : info.implicitWidth + recPairW * (1 + recPlayMargin)
+    readonly property bool recPlayWanted: (info.showOptions && info.showControls)
+                                          ? (info.singleLine ? true
+                                             : flagsRoom >= 0 ? widthUp <= flagsRoom
+                                             : Math.max(mainBaseW + recPairW, secondBaseW) <= Math.max(mainBaseW, secondBaseW + recPairW))
+                                          // The flags row alone: only where a page pairs it with a
+                                          // controls row (the phone's); an own layout's SPLIT and DSP
+                                          // block leaves them to its Slice and icons block.
+                                          : info.showOptions ? (flagsRoom >= 0 && widthUp <= flagsRoom)
+                                          : false
+    // Settled after the layout pass, not inside it: the room is a layout's
+    // width, and moving the pair changes the rows' widths (bound directly,
+    // a full flags row with the amplifier's and tuner's marks below sent
+    // the phone's layout round in a loop).
+    // A timer of each panel's own, not Qt.callLater: that runs a function
+    // once however many callers asked for it in the same turn, and the
+    // panels share the method, so with several panels changing at once
+    // (the tablet's probes, a window resized) only one settled and the
+    // phone on its side kept them up with no room (classic-check, 667 x 375).
+    property bool recPlayPlaced: true
+    onRecPlayWantedChanged: recPlaySettle.restart()
+    Component.onCompleted: placeRecPlay()
+    function placeRecPlay() {
+        if (recPlayPlaced !== recPlayWanted)
+            recPlayPlaced = recPlayWanted
+    }
+    Timer {
+        id: recPlaySettle
+        interval: 0
+        onTriggered: info.placeRecPlay()
+    }
+    // A dot that records the slice's receive audio (red while it does), and
+    // a triangle that plays it back (lit once there is a recording); played
+    // while transmitting, it goes on the air.
+    Row {
+        id: recPair
+        parent: info.recPlayUp ? recRowUp : recRowDown
+        spacing: 0
+        Item {
+            objectName: "recordHit"
+            Accessible.ignored: info.measureOnly
+            implicitWidth: info.singleLine ? Math.max(info.slotMin, recIcon.width + info.slotPad) : recIcon.width + 16
+            implicitHeight: info.rowH
+            Accessible.role: Accessible.Button
+            Accessible.name: Engine.recordOn ? qsTr("Stop recording") : qsTr("Record")
+            Accessible.onPressAction: Engine.toggleRecord()
+            Canvas {
+                id: recIcon
+                anchors.centerIn: parent
+                width: Math.round(info.fontPx * 0.9)
+                height: width
+                property bool on: Engine.recordOn
+                property color col: on ? Theme.transmit : info.rxColor
+                onColChanged: requestPaint()
+                onPaint: {
+                    const ctx = getContext("2d")
+                    ctx.reset()
+                    const lw = Math.max(1.5, width * 0.13)
+                    ctx.beginPath()
+                    ctx.arc(width / 2, height / 2, width / 2 - lw / 2, 0, Math.PI * 2)
+                    if (on) {
+                        ctx.fillStyle = col
+                        ctx.fill()
+                    } else {
+                        ctx.strokeStyle = col
+                        ctx.lineWidth = lw
+                        ctx.stroke()
+                    }
+                }
+                SequentialAnimation on opacity {
+                    running: recIcon.on
+                    loops: Animation.Infinite
+                    onRunningChanged: if (!running) recIcon.opacity = 1
+                    NumberAnimation { to: 0.35; duration: 600 }
+                    NumberAnimation { to: 1; duration: 600 }
+                }
+            }
+            MouseArea { anchors.fill: parent; onClicked: Engine.toggleRecord() }
+        }
+        Item {
+            objectName: "playHit"
+            Accessible.ignored: info.measureOnly
+            implicitWidth: info.singleLine ? Math.max(info.slotMin, playIcon.width + info.slotPad) : playIcon.width + 16
+            implicitHeight: info.rowH
+            Accessible.role: Accessible.Button
+            Accessible.name: Engine.playOn ? qsTr("Stop playback") : qsTr("Play the recording")
+            Accessible.onPressAction: Engine.togglePlay()
+            Canvas {
+                id: playIcon
+                anchors.centerIn: parent
+                width: Math.round(info.fontPx * 0.9)
+                height: width
+                property bool on: Engine.playOn
+                property color col: on ? Theme.accent : Engine.playAvailable ? info.rxColor : info.dim
+                onColChanged: requestPaint()
+                onOnChanged: requestPaint()
+                onPaint: {
+                    const ctx = getContext("2d")
+                    ctx.reset()
+                    const lw = Math.max(1.5, width * 0.13)
+                    ctx.beginPath()
+                    ctx.moveTo(lw, lw)
+                    ctx.lineTo(width - lw / 2, height / 2)
+                    ctx.lineTo(lw, height - lw)
+                    ctx.closePath()
+                    ctx.lineJoin = "round"
+                    if (on) {
+                        ctx.fillStyle = col
+                        ctx.fill()
+                    } else {
+                        ctx.strokeStyle = col
+                        ctx.lineWidth = lw
+                        ctx.stroke()
+                    }
+                }
+            }
+            MouseArea { anchors.fill: parent; onClicked: Engine.togglePlay() }
+        }
     }
 }

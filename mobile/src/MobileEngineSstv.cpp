@@ -8,6 +8,7 @@
 #include "ShareText.h"
 #include "core/AppSettings.h"
 #include "core/AudioEngine.h"
+#include "core/CwxLocalKeyer.h"
 #include "core/SstvDecoder.h"
 #include "core/SstvEncoder.h"
 #include "core/SstvModes.h"
@@ -32,6 +33,7 @@
 
 #include <QStandardPaths>
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 
@@ -333,6 +335,55 @@ QImage sstvPicture(const QImage& src, const sstv::Mode& mode, const QString& tex
 }
 } // namespace
 
+namespace {
+
+// Roadmap 405 (Charles Reiche N3CRT: "Can we get a cwid at the end of sstv
+// transmissions?"): the CW ID after the picture as MMSSTV sends it (Option
+// > CW ID: "DE %m", a tone after a 250 ms pause, in the same
+// transmission). PARIS timing (a dot is 1.2 s / WPM; 3 dots between
+// letters, 7 between words) and 5 ms raised-cosine edges, so the keying
+// does not click. At the picture's level (the encoder's peak).
+QVector<float> cwIdSamples(const QString& text, int wpm, int hz, float amplitude, double rate)
+{
+    constexpr double kPi = 3.14159265358979323846;
+    QVector<float> out;
+    const int dot = int(std::lround(rate * 1.2 / std::max(5, wpm)));
+    const int edge = int(rate * 0.005);
+    const double step = 2.0 * kPi * hz / rate;
+    double phase = 0.0;
+    const auto silence = [&out](int n) { out.insert(out.size(), n, 0.0f); };
+    const auto tone = [&](int n) {
+        for (int i = 0; i < n; ++i) {
+            double g = 1.0;
+            if (i < edge) {
+                g = 0.5 - 0.5 * std::cos(kPi * i / edge);
+            } else if (i >= n - edge) {
+                g = 0.5 - 0.5 * std::cos(kPi * (n - 1 - i) / edge);
+            }
+            out.append(float(amplitude * g * std::sin(phase)));
+            phase += step;
+        }
+    };
+    silence(int(rate * 0.25));
+    for (const QChar c : text.toUpper()) {
+        if (c == QLatin1Char(' ')) {
+            silence(dot * 4);  // with the letter's 3: a word's 7
+            continue;
+        }
+        const QString code = CwxLocalKeyer::morseFor(c);
+        for (const QChar e : code) {
+            tone(e == QLatin1Char('-') ? dot * 3 : dot);
+            silence(dot);
+        }
+        if (!code.isEmpty()) {
+            silence(dot * 2);  // a letter's 3
+        }
+    }
+    return out;
+}
+
+} // namespace
+
 bool MobileEngine::sstvSend(const QString& file, const QString& modeId, const QString& text)
 {
     const auto refuse = [this](const QString& why) {
@@ -381,6 +432,19 @@ bool MobileEngine::sstvSend(const QString& file, const QString& modeId, const QS
         }
     }
     const QImage picture = sstvPicture(src, *mode, overlay);
+    // Roadmap 405: "DE" and the call after the picture; without a call the
+    // picture goes alone and the notice says why.
+    QString cwId;
+    if (sstvCwId()) {
+        if (callsign().isEmpty()) {
+            qCInfo(lcMobile) << "SSTV TX: no CW ID, no callsign set";
+            setLastError(tr("No CW ID after the picture: set your callsign in Setup › Radio."));
+        } else {
+            cwId = QStringLiteral("DE ") + callsign();
+        }
+    }
+    const int cwIdWpm = sstvCwIdWpm();
+    const int cwIdHz = sstvCwIdHz();
     m_sstvTransmitting = true;
     m_sstvState.insert(QStringLiteral("sending"), true);
     m_sstvState.insert(QStringLiteral("txMode"), mode->id);
@@ -397,9 +461,15 @@ bool MobileEngine::sstvSend(const QString& file, const QString& modeId, const QS
     const double amplitude = std::pow(10.0, m_digiTxLevelDb / 20.0);
     const sstv::Mode m = *mode;
     const int seq = ++m_sstvTxSeq;
-    QThread* worker = QThread::create([this, picture, m, amplitude, seq, keyDelayMs] {
+    QThread* worker = QThread::create([this, picture, m, amplitude, seq, keyDelayMs, cwId, cwIdWpm, cwIdHz] {
         sstv::SstvEncoder enc(picture, m, 24000.0, true, float(amplitude));
-        const QVector<float> samples = enc.renderAll();
+        QVector<float> samples = enc.renderAll();
+        if (!cwId.isEmpty()) {
+            const QVector<float> id = cwIdSamples(cwId, cwIdWpm, cwIdHz, float(amplitude), 24000.0);
+            qCInfo(lcMobile).noquote() << QStringLiteral("SSTV TX: CW ID \"%1\" after the picture, %2 WPM at %3 Hz, %4 s")
+                                              .arg(cwId).arg(cwIdWpm).arg(cwIdHz).arg(id.size() / 24000.0, 0, 'f', 1);
+            samples += id;
+        }
         const QByteArray audio(reinterpret_cast<const char*>(samples.constData()), samples.size() * int(sizeof(float)));
         const double seconds = samples.size() / 24000.0;
         QMetaObject::invokeMethod(this, [this, audio, picture, id = m.id, seconds, seq, keyDelayMs] {
@@ -437,6 +507,8 @@ void MobileEngine::startSstvTx(const QByteArray& audio, const QImage& picture, c
     AudioEngine* engine = m_audio;
     QMetaObject::invokeMethod(engine, [engine, audio] { engine->playTxDigital(audio); }, Qt::QueuedConnection);
     m_sstvState.insert(QStringLiteral("txStartMs"), QDateTime::currentMSecsSinceEpoch());
+    // The length sent, the CW ID's too (roadmap 405).
+    m_sstvState.insert(QStringLiteral("txSeconds"), int(std::lround(seconds)));
     emit sstvChanged();
     // Never left keyed: 3 s past its end, it stops.
     const int seq = m_sstvTxSeq;
@@ -498,6 +570,10 @@ namespace {
 const QString kSstvSlotsKey = QStringLiteral("MobileSstvSlots");
 const QString kSstvTxModeKey = QStringLiteral("MobileSstvTxMode");
 const QString kSstvTxTextKey = QStringLiteral("MobileSstvTxText");
+const QString kSstvCwIdKey = QStringLiteral("MobileSstvCwId");
+const QString kSstvCwIdWpmKey = QStringLiteral("MobileSstvCwIdWpm");
+const QString kSstvCwIdHzKey = QStringLiteral("MobileSstvCwIdHz");
+
 constexpr int kSstvSlots = 8;
 
 QVariantList readSlots()
@@ -561,6 +637,56 @@ void MobileEngine::setSstvTxText(const QString& text)
         return;
     }
     AppSettings::instance().setValue(kSstvTxTextKey, text);
+    AppSettings::instance().save();
+    emit sstvChanged();
+}
+
+// Roadmap 405: off by default; 20 WPM and 1000 Hz (MMSSTV's tone, in every
+// SSTV filter) until changed.
+bool MobileEngine::sstvCwId() const
+{
+    return AppSettings::instance().value(kSstvCwIdKey, QStringLiteral("False")).toString() == QLatin1String("True");
+}
+
+void MobileEngine::setSstvCwId(bool on)
+{
+    if (on == sstvCwId()) {
+        return;
+    }
+    AppSettings::instance().setValue(kSstvCwIdKey, on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "SSTV CW ID" << (on ? "on" : "off");
+    emit sstvChanged();
+}
+
+int MobileEngine::sstvCwIdWpm() const
+{
+    return std::clamp(AppSettings::instance().value(kSstvCwIdWpmKey, 20).toInt(), 10, 40);
+}
+
+void MobileEngine::setSstvCwIdWpm(int wpm)
+{
+    wpm = std::clamp(wpm, 10, 40);
+    if (wpm == sstvCwIdWpm()) {
+        return;
+    }
+    AppSettings::instance().setValue(kSstvCwIdWpmKey, wpm);
+    AppSettings::instance().save();
+    emit sstvChanged();
+}
+
+int MobileEngine::sstvCwIdHz() const
+{
+    return std::clamp(AppSettings::instance().value(kSstvCwIdHzKey, 1000).toInt(), 400, 2500);
+}
+
+void MobileEngine::setSstvCwIdHz(int hz)
+{
+    hz = std::clamp(hz, 400, 2500);
+    if (hz == sstvCwIdHz()) {
+        return;
+    }
+    AppSettings::instance().setValue(kSstvCwIdHzKey, hz);
     AppSettings::instance().save();
     emit sstvChanged();
 }

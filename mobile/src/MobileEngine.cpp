@@ -510,9 +510,22 @@ private:
                 releaseLater(f, textAtPress, waited + 1);   // the system's "Allow Paste" is up
                 return;
             }
-            if (f->property("text").toString() != textAtPress) {
-                qCInfo(lcMobile) << "keyboard: the field keeps its focus: its text changed after the press (a paste)";
-                return;
+            // A paste adds text; on an iPad the CW field's text changed after
+            // every press with nothing pasted (roadmap 410, Ian Gilchrist
+            // VK1HF's log, build 254: "keeps its focus ... (a paste)" at each
+            // press, so the keyboard never went), so only a gain of two or
+            // more characters counts as one.
+            const QString now = f->property("text").toString();
+            if (now != textAtPress) {
+                const bool paste = now.size() >= textAtPress.size() + 2;
+                qCInfo(lcMobile).noquote() << QStringLiteral("keyboard: the field's text changed after the press, %1 -> %2 characters%3: %4")
+                                                  .arg(textAtPress.size())
+                                                  .arg(now.size())
+                                                  .arg(now.startsWith(textAtPress) ? QStringLiteral(", added at the end") : QString())
+                                                  .arg(paste ? QStringLiteral("a paste, the field keeps its focus") : QStringLiteral("no paste, let go"));
+                if (paste) {
+                    return;
+                }
             }
             releaseNow(f);
         });
@@ -1529,6 +1542,9 @@ MobileEngine::MobileEngine(QObject* parent)
         qCWarning(lcMobile).noquote() << "link lost:" << why;
         m_lastLinkError = why;
         m_lastLinkErrorAge.start();
+#ifdef Q_OS_ANDROID
+        callLinkLossCheck();
+#endif
     });
     connect(&rm, &RadioModel::connectionError, this, [this](const QString& msg) {
         m_lastLinkError = msg;
@@ -1723,6 +1739,12 @@ MobileEngine::MobileEngine(QObject* parent)
     connect(&rm, &RadioModel::infoChanged, this, refreshBands);
     // The Power meter's scale follows the radio's model and power limit.
     connect(&rm, &RadioModel::infoChanged, this, &MobileEngine::ratedPowerChanged);
+    // The RF power's unit (W, or % on an Aurora) follows the model name, which
+    // the info reply brings after the connect; the previous radio's stayed in
+    // view until something else refreshed it (roadmap 406, Ian Gilchrist
+    // VK1HF: "91 W" on his Aurora 510 after a FLEX, then "92 %").
+    connect(&rm, &RadioModel::infoChanged, this, &MobileEngine::rfPowerUnitChanged);
+    connect(this, &MobileEngine::connectionStateChanged, this, &MobileEngine::rfPowerUnitChanged);
     connect(&rm.transmitModel(), &TransmitModel::maxPowerLevelChanged, this, &MobileEngine::ratedPowerChanged);
     // The radio's name and model for its saved entry, as they arrive.
     connect(&rm, &RadioModel::infoChanged, this, &MobileEngine::noteSavedRadioName);
@@ -3351,6 +3373,23 @@ void MobileEngine::setRadioStepButtons(bool radio)
     }
     AppSettings::instance().setValue(kRadioStepButtonsKey, radio ? QStringLiteral("True") : QStringLiteral("False"));
     AppSettings::instance().save();
+    emit tuneRowsChanged();
+}
+
+bool MobileEngine::stepMuteButton() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileStepMuteButton"), QStringLiteral("False")).toString()
+        == QLatin1String("True");
+}
+
+void MobileEngine::setStepMuteButton(bool on)
+{
+    if (on == stepMuteButton()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileStepMuteButton"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "step row: Mute in place of the smallest step" << (on ? "on" : "off");
     emit tuneRowsChanged();
 }
 
@@ -7811,8 +7850,16 @@ void MobileEngine::wireCw()
             m_cwxLocalKeyer->start(text, wpm);
         }
     });
+    // Roadmap 411: each character the radio keys turns its letter.
+    connect(&rm.cwxModel(), &CwxModel::charSent, this, [this](int) {
+        if (!m_cwxTxText.isEmpty() && m_cwxTxKeyed < m_cwxTxMap.size()) {
+            ++m_cwxTxKeyed;
+            emit cwxTxChanged();
+        }
+    });
     // Also emitted by the disconnect at shutdown, after the keyer is gone.
     connect(&rm.cwxModel(), &CwxModel::transmissionCancelled, this, [this] {
+        cwxTxDone("stopped");
         if (m_cwxLocalKeyer) {
             m_cwxLocalKeyer->stop();
         }
@@ -7826,6 +7873,7 @@ void MobileEngine::wireCw()
     // gap is timed from the unkey, as Ian Gilchrist VK1HF's own build did
     // (roadmap 176): a long memory had a gap shorter than set by that much.
     connect(&rm.cwxModel(), &CwxModel::queueEmpty, this, [this] {
+        cwxTxDone("keyed");
         if (m_repeatSending && m_repeatKind == QLatin1String("cw")) {
             if (m_session.radioModel().isRadioTransmitting()) {
                 m_repeatAwaitUnkey = true;
@@ -10088,6 +10136,15 @@ QString MobileEngine::usageText() const
                  .arg(hm(c.value(QStringLiteral("min.ftx")).toInt()), hm(c.value(QStringLiteral("min.rade")).toInt()));
     lines << QStringLiteral("QSOs logged: %1").arg(qsos.isEmpty() ? QStringLiteral("none") : qsos.join(QStringLiteral(", ")));
     return lines.join(QLatin1Char('\n'));
+}
+
+bool MobileEngine::shareUsage()
+{
+    const QString subject = QStringLiteral("OksaSDR %1 (%2) usage summary")
+                                .arg(QGuiApplication::applicationVersion(), QStringLiteral(AETHER_MOBILE_BUILD_NUMBER));
+    const bool shown = shareText(subject, usageText() + QStringLiteral("\n"));
+    qCInfo(lcMobile) << "usage summary: shared" << (shown ? "(share sheet)" : "(copied)");
+    return shown;
 }
 
 int MobileEngine::sendUsage()
@@ -12905,12 +12962,84 @@ bool MobileEngine::sendCwx(const QString& text)
         return false;
     }
     qCInfo(lcMobile) << "CWX sent" << trimmed.size() << "characters";
+    cwxTxAdd(trimmed.toUpper(), spaced);
     m_cwxLiveInDecoder = false;
     // What we send shows in the decoder's text too, marked, so the exchange
     // reads both ways (the receiver hears nothing of it while transmitting).
     appendCwDecoded(QStringLiteral("\n[TX] %1\n").arg(trimmed.toUpper()));
     emit cwDecoderChanged();
     return true;
+}
+
+void MobileEngine::cwxTxAdd(const QString& typed, const QString& sent)
+{
+    // Each character the radio keys (sent, with Farnsworth's extra spaces)
+    // belongs to a typed one: the extra spaces to the character before.
+    const int base = m_cwxTxText.size();
+    int j = 0;
+    for (int i = 0; i < sent.size(); ++i) {
+        if (j < typed.size() && sent.at(i) == typed.at(j)) {
+            m_cwxTxMap.append(base + j);
+            ++j;
+        } else {
+            m_cwxTxMap.append(base + std::max(0, j - 1));
+        }
+    }
+    m_cwxTxText += typed;
+    emit cwxTxChanged();
+}
+
+void MobileEngine::cwxTxDone(const char* why)
+{
+    if (m_cwxTxText.isEmpty()) {
+        return;
+    }
+    qCInfo(lcMobile).noquote() << QStringLiteral("CWX text %1: %2 of %3 characters keyed")
+                                      .arg(QLatin1String(why)).arg(cwxTxSent()).arg(m_cwxTxText.size());
+    m_cwxTxText.clear();
+    m_cwxTxMap.clear();
+    m_cwxTxKeyed = 0;
+    emit cwxTxChanged();
+}
+
+int MobileEngine::cwxTxSent() const
+{
+    return m_cwxTxKeyed <= 0 || m_cwxTxMap.isEmpty() ? 0 : m_cwxTxMap.at(std::min(m_cwxTxKeyed, int(m_cwxTxMap.size())) - 1) + 1;
+}
+
+namespace {
+const QString kCwxQueuedColourKey = QStringLiteral("MobileCwxQueuedColour");
+const QString kCwxSentColourKey = QStringLiteral("MobileCwxSentColour");
+} // namespace
+
+QString MobileEngine::cwxQueuedColour() const
+{
+    return AppSettings::instance().value(kCwxQueuedColourKey, QStringLiteral("#4d9fff")).toString();
+}
+
+void MobileEngine::setCwxQueuedColour(const QString& colour)
+{
+    if (colour == cwxQueuedColour()) {
+        return;
+    }
+    AppSettings::instance().setValue(kCwxQueuedColourKey, colour);
+    AppSettings::instance().save();
+    emit cwxColoursChanged();
+}
+
+QString MobileEngine::cwxSentColour() const
+{
+    return AppSettings::instance().value(kCwxSentColourKey, QStringLiteral("#ff6666")).toString();
+}
+
+void MobileEngine::setCwxSentColour(const QString& colour)
+{
+    if (colour == cwxSentColour()) {
+        return;
+    }
+    AppSettings::instance().setValue(kCwxSentColourKey, colour);
+    AppSettings::instance().save();
+    emit cwxColoursChanged();
 }
 
 void MobileEngine::sendCwxChar(const QString& ch)
@@ -12932,6 +13061,7 @@ void MobileEngine::sendCwxChar(const QString& ch)
     if (!m_cwxInput.sendChar(ch.toUpper())) {
         return;
     }
+    cwxTxAdd(ch.toUpper(), ch.toUpper());
     // Typed text joins the decoder's text under one [TX] mark per burst.
     if (!m_cwxLiveInDecoder) {
         appendCwDecoded(QStringLiteral("\n[TX] "));
@@ -13642,6 +13772,9 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         m_rxRetryMs = 0;
     }
     m_connected = connected;
+    if (connected) {
+        m_connectedClock.start();  // roadmap 404: how long a session held
+    }
     checkTxFlags();   // micMeterLive is false while not connected
     if (!connected) {
         setMacroRepeat(false);
@@ -13743,7 +13876,9 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         // 15 m CW after it, and 21.0755 CW at each new session).
         if (lostSliceWanted()) {
             m_restoreLostSlice = true;
-            qCInfo(lcMobile).noquote() << "slice recovery: the last session on this radio ended"
+            qCInfo(lcMobile).noquote() << (m_lostSlice.radio != sliceRadioId()
+                                               ? "slice recovery (Slice follows me): the last session, on another radio, ended"
+                                               : "slice recovery: the last session on this radio ended")
                                        << QString::number(lostSliceAgeMs() / 1000) << "s ago; its slice goes back to"
                                        << QString::number(m_lostSlice.mhz, 'f', 6) << m_lostSlice.mode;
         } else if (m_lostSlice.mhz > 0.0) {
@@ -13992,6 +14127,23 @@ QString MobileEngine::sliceRadioId() const
     return !serial.isEmpty() ? serial : m_lastTarget.isEmpty() ? QString() : QStringLiteral("address ") + m_lastTarget;
 }
 
+bool MobileEngine::sliceFollowsMe() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileSliceFollowsMe"), QStringLiteral("False")).toString()
+        == QLatin1String("True");
+}
+
+void MobileEngine::setSliceFollowsMe(bool on)
+{
+    if (on == sliceFollowsMe()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileSliceFollowsMe"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "slice follows me:" << (on ? "on" : "off");
+    emit sliceFollowsMeChanged();
+}
+
 qint64 MobileEngine::lostSliceAgeMs() const
 {
     return m_lostSliceAtMs > 0 ? QDateTime::currentMSecsSinceEpoch() - m_lostSliceAtMs : -1;
@@ -13999,8 +14151,13 @@ qint64 MobileEngine::lostSliceAgeMs() const
 
 bool MobileEngine::lostSliceWanted() const
 {
-    if (m_lostSlice.mhz <= 0.0 || m_lostSliceAtMs <= 0 || m_lostSlice.radio.isEmpty()
-        || m_lostSlice.radio != sliceRadioId()) {
+    if (m_lostSlice.mhz <= 0.0 || m_lostSliceAtMs <= 0 || m_lostSlice.radio.isEmpty()) {
+        return false;
+    }
+    // Another radio's last slice follows only with Slice follows me (408),
+    // and only on HF and 6 m, which every FLEX has (an XVTR's band would
+    // not be there): otherwise this radio keeps its own.
+    if (m_lostSlice.radio != sliceRadioId() && !(sliceFollowsMe() && m_lostSlice.mhz <= 54.0)) {
         return false;
     }
     // A clock set back gives a negative age: not put back then.
@@ -15465,6 +15622,40 @@ void MobileEngine::reopenRxOnHeadsetLink(qint64 linkUpMs)
     }, Qt::QueuedConnection);
 #else
     Q_UNUSED(linkUpMs);
+#endif
+}
+
+// Roadmap 404 (Larry Averbeck W9FLA, beta 144, a Galaxy Tab SM-X230 with
+// Soundcore earbuds on Audio output Auto): the headset's hands-free (call)
+// link shares the tablet's 2.4 GHz radio with its Wi-Fi, and its fixed time
+// slots starved the Wi-Fi: the radio's packets went missing about 2 s after
+// the link came up and the radio stopped answering pings about 11 s into
+// each session, seven sessions in two minutes. A link lost within a minute
+// of connecting with that link up, twice in a row: Bluetooth media instead
+// (the headset's music link, this device's microphone), saying why. On 5 GHz
+// Wi-Fi the call link held a whole session.
+void MobileEngine::callLinkLossCheck()
+{
+#ifdef Q_OS_ANDROID
+    const qint64 linkUpMs = QJniObject::callStaticMethod<jlong>("fi/oh6oksa/oksasdr/Platform", "scoUpAt");
+    const qint64 heldMs = m_connectedClock.isValid() ? m_connectedClock.elapsed() : -1;
+    if (audioOutput() != QLatin1String("Auto") || linkUpMs == 0 || heldMs < 0 || heldMs > 60000) {
+        m_callLinkLosses = 0;
+        return;
+    }
+    ++m_callLinkLosses;
+    qCInfo(lcMobile).noquote() << QStringLiteral("link lost %1 s into the session with the headset's call link up (%2 in a row)")
+                                      .arg(heldMs / 1000.0, 0, 'f', 1)
+                                      .arg(m_callLinkLosses);
+    if (m_callLinkLosses < 2) {
+        return;
+    }
+    m_callLinkLosses = 0;
+    qCInfo(lcMobile) << "the headset's call link stopped the network twice: audio output Bluetooth media";
+    setAudioOutput(QStringLiteral("Bluetooth"));
+    setLastError(tr("The Bluetooth headset's call link stopped the network twice: Audio output is now Bluetooth "
+                    "media (the headset's music link, this device's microphone). 5 GHz Wi-Fi lets the call link "
+                    "work; Auto again in Controls › Audio."));
 #endif
 }
 

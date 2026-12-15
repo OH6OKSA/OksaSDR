@@ -671,13 +671,15 @@ ColumnLayout {
         rowSpacing: Theme.spacing / 2
         Repeater {
             model: Engine.dvkSlots
-            delegate: AppButton {
+            delegate: MacroButton {
                 id: slotButton
                 required property var modelData
                 objectName: "dvkSlot_" + modelData.id
                 readonly property bool active: Engine.dvkActiveId === modelData.id && Engine.dvkState !== "idle"
-                text: "F" + modelData.id + "  " + modelData.name
-                      + (modelData.seconds > 0 ? "  " + modelData.seconds.toFixed(1) + " s" : "")
+                // Roadmap 415: the name in up to two lines, F1 in the corner.
+                corner: "F" + modelData.id
+                name: modelData.name
+                plain: corner + (modelData.seconds > 0 ? "  " + modelData.seconds.toFixed(1) + " s" : "")
                 checked: active
                 opacity: modelData.seconds > 0 || active ? 1.0 : 0.6
                 Layout.fillWidth: true

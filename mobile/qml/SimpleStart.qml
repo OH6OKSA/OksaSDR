@@ -209,11 +209,15 @@ Item {
         }
 
         Flickable {
+            id: cardsFlick
+            objectName: "simpleCards"
             Layout.fillWidth: true
             Layout.fillHeight: true
             contentHeight: cards.implicitHeight
             clip: true
-            boundsBehavior: Flickable.StopAtBounds
+            // Pulled down past its top it checks for a new version (403),
+            // where the app looks for its own updates.
+            boundsBehavior: Engine.updateCheckBuilt ? Flickable.DragOverBounds : Flickable.StopAtBounds
             GridLayout {
                 id: cards
                 width: parent.width
@@ -402,5 +406,10 @@ Item {
             }
             onClicked: simple.menuRequested()
         }
+    }
+    // Roadmap 403: a pull down on the cards checks for a new version.
+    PullToCheck {
+        parent: cardsFlick
+        flick: cardsFlick
     }
 }

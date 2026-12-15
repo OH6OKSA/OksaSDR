@@ -9,19 +9,23 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- FTx: My QSO under the decodes: your transmissions and the calls to you apart, as WSJT-X's Rx Frequency window (Eddie K3CU).
-- FTx: decode colours of your own (Setup > FTx > Decode colours). The defaults are now WSJT-X's own, so a new call or a worked-before CQ is green (Eddie).
-- FTx: Clear also in the CQ row with List only (Eddie).
-- Own keys (Setup > MIDI/Keys): Learn a hardware keyboard key for any function, as for MIDI (Justin AI5OS).
-- Big buttons: Tune, the calls pad and Mute beside PTT; the padlock no longer cut (Ian VK1HF).
-- Band buttons of your choice (Setup > App > Band buttons; Ian).
-- Voice macros up to 30 s, the seconds left on Record, receive silent while recording (Ian).
-- Standby at Disconnect (Setup > Amp): amplifier and tuner to Standby first (Larry W9FLA).
-- Fixes: Steps no longer hidden at a reconnect (Larry); a held - / + stops on release; number fields get a number keyboard; a voice slot's popup fits a small phone.
+- Pa and Tnr marks in the info panel: the amplifier's and tuner's state without their meters; a Power Genius XL and Tuner Genius XL in FlexRadio's colours (Larry W9FLA).
+- Record and play move up to the flags row when it has room.
+- Big buttons: ATU when there is an antenna tuner (Ian VK1HF).
+- RF power in watts on the slice, with the percentage in its window; an Aurora no longer shows % after another radio (Ian).
+- Mute: press and hold the speaker, or Controls > View > Mute in place of the smallest step (Ian).
+- Setup > App > Slice follows me: frequency and mode go with you to your next radio (Ian).
+- Band plan: WIA (Australia) (Ian).
+- CW text: letters change colour as the radio sends them; colours in Radio Setup > Phone/CW (Ian).
+- Voice keyer and CW memory buttons: the name gets the room, F1 / M1 small in the corner (Ian).
+- SSTV: CW ID after the picture, the button at the end of the SSTV row (Charles N3CRT).
+- MIDI/Keys: a VFO knob for each slice, A to D (Juan Carlos EA5WA).
+- Usage summary: Share beside Send (Ian).
+- iPad: the calls pad fits with the controls pinned (Ian); the CW text keyboard stays hidden when hidden (Ian).
 
-RECENT (builds 251-253)
+RECENT (builds 253-254)
+- 254: FTx My QSO and decode colours; Own keys (Setup > MIDI/Keys); Big buttons' Tune and Mute; Band buttons; voice macros up to 30 s; Standby at Disconnect.
 - 253: this device's own NR2, NR4, RN2, NNR and DFNR; Auto filter; My radios; the radio's name in the top row; eSSB boxes.
-- 251: FTx calls up to three spots; Slice centred; profile Auto-save; own layouts' menu; the calls pad.
 
 PLEASE TRY
 - Receive on a few bands with zoom, Band and the 3D view.
@@ -33,7 +37,7 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: FTx My QSO and Decode colours; Setup > MIDI/Keys with a keyboard; Big buttons' Tune and Mute.
+- New: the Pa and Tnr marks with an amplifier or tuner; Slice follows me with two radios; CW text colours; SSTV CW ID. [TX]
 - SSTV on 14.230 USB (Controls > Digi > Mode > SSTV), and Contest mode (Setup > Logging > Contest).
 
 REPORTING A PROBLEM

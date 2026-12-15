@@ -229,6 +229,30 @@ ColumnLayout {
             onClicked: Engine.simpleStart = true
         }
     }
+    // Roadmap 408 (Ian Gilchrist VK1HF, two stations): the frequency, mode
+    // and filter go over to the next radio (within two hours).
+    RowLayout {
+        Layout.fillWidth: true
+        Label { text: qsTr("Slice follows me"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+        AppButton {
+            objectName: "sliceFollowsMeOn"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Slice follows me")).arg(text)
+            text: Engine.sliceFollowsMe ? qsTr("On") : qsTr("Off")
+            checked: Engine.sliceFollowsMe
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.sliceFollowsMe = !Engine.sliceFollowsMe
+        }
+    }
+    Label {
+        Layout.fillWidth: true
+        text: Engine.sliceFollowsMe
+              ? qsTr("On: connecting to another radio within two hours, its slice takes the frequency, mode and filter you had last, on whichever radio.")
+              : qsTr("Off: each radio comes back where it was on it (within two hours).")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(13)
+        wrapMode: Text.Wrap
+    }
     // The calls pad (CallChip.qml): a chip beside the frequency on voice modes.
     RowLayout {
         Layout.fillWidth: true
@@ -368,6 +392,16 @@ ColumnLayout {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
         }
+        // Roadmap 403 (Ian Gilchrist VK1HF): at once, also with the daily
+        // check Off; the result in the line under the row.
+        AppButton {
+            objectName: "updateCheckNow"
+            text: Engine.updateChecking ? qsTr("Checking…") : qsTr("Check now")
+            enabled: !Engine.updateChecking
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.checkForUpdateNow()
+        }
         AppButton {
             objectName: "updateCheckOn"
             Accessible.name: qsTr("%1: %2").arg(qsTr("New versions")).arg(text)
@@ -448,6 +482,15 @@ ColumnLayout {
             Layout.fillWidth: true
             focusPolicy: Qt.NoFocus
             onClicked: Engine.sendUsage()
+        }
+        // Roadmap 414: any app (Ian Gilchrist VK1HF mails from the Gmail
+        // app; Send opens the system's Mail), as on the log page.
+        AppButton {
+            objectName: "usageShare"
+            text: qsTr("Share")
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.shareUsage()
         }
         AppButton {
             objectName: "usageClear"

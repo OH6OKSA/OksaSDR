@@ -243,6 +243,8 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QString updateApkUrl READ updateApkUrl NOTIFY updateChanged)
     Q_PROPERTY(QString updateNotesUrl READ updateNotesUrl NOTIFY updateChanged)
     Q_PROPERTY(QString updateStatus READ updateStatus NOTIFY updateChanged)
+    // A check asked now is running (roadmap 403: Check now, the pull down).
+    Q_PROPERTY(bool updateChecking READ updateChecking NOTIFY updateChanged)
     // The online manual (docs/mobile/MANUAL.md on the fork's GitHub).
     Q_PROPERTY(QString manualUrl READ manualUrl CONSTANT)
     // The operator's callsign (the radio's; {CALL} in CW memories).
@@ -342,6 +344,12 @@ class MobileEngine : public QObject {
     // net control. Kept on the device until cleared, never logged.
     // scratchCalls is its JSON ({"calls":[{"c":"VK3ABC/P","nc":false}],"cur":0}).
     Q_PROPERTY(bool callsPad READ callsPad WRITE setCallsPad NOTIFY callsPadChanged)
+    // Roadmap 408 (Ian Gilchrist VK1HF, two FLEX stations: "I would like the
+    // frequency and mode to go over with me..ie make that persistent to the
+    // device, more than the radio"): on, a connect to another radio within
+    // two hours takes the last session's frequency, mode and filter, from
+    // whichever radio it was; off by default (each radio keeps its own).
+    Q_PROPERTY(bool sliceFollowsMe READ sliceFollowsMe WRITE setSliceFollowsMe NOTIFY sliceFollowsMeChanged)
     Q_PROPERTY(QString scratchCalls READ scratchCalls WRITE setScratchCalls NOTIFY scratchCallsChanged)
     // The connection doctor (MobileEngineDoctor.cpp): what blocks a connection
     // to the last radio tried, step by step in plain words. Each step is
@@ -361,6 +369,10 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool controlsDrawerOpen READ controlsDrawerOpen WRITE setControlsDrawerOpen NOTIFY controlsDrawerOpenChanged)
     Q_PROPERTY(bool tuneRowsShown READ tuneRowsShown WRITE setTuneRowsShown NOTIFY tuneRowsChanged)
     Q_PROPERTY(bool radioStepButtons READ radioStepButtons WRITE setRadioStepButtons NOTIFY tuneRowsChanged)
+    // Roadmap 407 B (Ian Gilchrist VK1HF: "maybe you could allow me to use
+    // the +1 and -1 tuning buttons and reassign those..? I never use them"):
+    // the step row's smallest pair as one Mute button; off by default.
+    Q_PROPERTY(bool stepMuteButton READ stepMuteButton WRITE setStepMuteButton NOTIFY tuneRowsChanged)
     Q_PROPERTY(bool transmitAvailable READ transmitAvailable NOTIFY transmitStateChanged)
     Q_PROPERTY(QString transmitUnavailableReason READ transmitUnavailableReason NOTIFY transmitStateChanged)
     // Roadmap 246 (Christoph Steinert DM5HF): voice PTT also with the radio's
@@ -817,6 +829,11 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QVariantList sstvSlots READ sstvSlots NOTIFY sstvChanged)
     Q_PROPERTY(QString sstvTxMode READ sstvTxMode WRITE setSstvTxMode NOTIFY sstvChanged)
     Q_PROPERTY(QString sstvTxText READ sstvTxText WRITE setSstvTxText NOTIFY sstvChanged)
+    // Roadmap 405: a CW ID after the picture ("DE " and the call), its
+    // speed and tone.
+    Q_PROPERTY(bool sstvCwId READ sstvCwId WRITE setSstvCwId NOTIFY sstvChanged)
+    Q_PROPERTY(int sstvCwIdWpm READ sstvCwIdWpm WRITE setSstvCwIdWpm NOTIFY sstvChanged)
+    Q_PROPERTY(int sstvCwIdHz READ sstvCwIdHz WRITE setSstvCwIdHz NOTIFY sstvChanged)
     Q_PROPERTY(bool sstvCamera READ sstvCamera CONSTANT)
     Q_PROPERTY(bool pskActive READ pskActive NOTIFY rttyDecoderChanged)
     Q_PROPERTY(QVariantMap psk READ psk NOTIFY rttyDecoderChanged)
@@ -831,6 +848,16 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool textTransmitting READ textTransmitting NOTIFY textTxChanged)
     Q_PROPERTY(bool cwKeyAvailable READ cwKeyAvailable NOTIFY transmitStateChanged)
     Q_PROPERTY(bool cwxAvailable READ cwxAvailable NOTIFY transmitStateChanged)
+    // Roadmap 411 (Ian Gilchrist VK1HF, as fldigi: "when characters are
+    // actually sent, they change color"): the CW text in the radio's keyer
+    // now (Send's and Live's, upper case, as typed; empty when it is done or
+    // stopped) and how many of its characters the radio has keyed.
+    Q_PROPERTY(QString cwxTxText READ cwxTxText NOTIFY cwxTxChanged)
+    Q_PROPERTY(int cwxTxSent READ cwxTxSent NOTIFY cwxTxChanged)
+    // The colours of the letters waiting and keyed, the operator's own
+    // (Setup › Phone/CW; blue and red by default, Ian's wish).
+    Q_PROPERTY(QString cwxQueuedColour READ cwxQueuedColour WRITE setCwxQueuedColour NOTIFY cwxColoursChanged)
+    Q_PROPERTY(QString cwxSentColour READ cwxSentColour WRITE setCwxSentColour NOTIFY cwxColoursChanged)
     Q_PROPERTY(bool cwKeyDown READ cwKeyDown NOTIFY cwKeyDownChanged)
     // CW keying on the screen: a straight key (KEY) or paddles (dit, dah)
     // driving the app's iambic keyer (the desktop's IambicKeyer: mode,
@@ -1043,7 +1070,9 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool radioTransmitting READ radioTransmitting NOTIFY txFlagsChanged)
     // The radio's RF power setting is a percentage, not watts: an Aurora
     // (AU-510 / AU-520, a 500 W PA) where 29 gives about 145 W.
-    Q_PROPERTY(bool rfPowerIsPercent READ rfPowerIsPercent NOTIFY connectionStateChanged)
+    // Changes at the connect and when the radio's info names its model
+    // (roadmap 406: the previous radio's model stayed until a refresh).
+    Q_PROPERTY(bool rfPowerIsPercent READ rfPowerIsPercent NOTIFY rfPowerUnitChanged)
     Q_PROPERTY(double compressionDb READ compressionDb NOTIFY txMetersChanged)
     Q_PROPERTY(double alcDbfs READ alcDbfs NOTIFY txMetersChanged)
     Q_PROPERTY(bool alcAvailable READ alcAvailable NOTIFY txMetersChanged)
@@ -1423,7 +1452,12 @@ public:
     QString updateApkUrl() const { return m_updateApkUrl; }
     QString updateNotesUrl() const { return m_updateNotesUrl; }
     QString updateStatus() const { return m_updateStatus; }
+    bool updateChecking() const { return m_updateChecking; }
     Q_INVOKABLE void checkForUpdate();
+    // Roadmap 403 (Ian Gilchrist VK1HF, who follows every beta): asks GitHub
+    // at once, also with the daily check Off (asked by hand), from Setup ›
+    // App › Check now or a pull down on the radio list.
+    Q_INVOKABLE void checkForUpdateNow();
     // Later on the offer: not offered again until a newer beta.
     Q_INVOKABLE void dismissUpdate();
     QString manualUrl() const;
@@ -1528,6 +1562,8 @@ public:
     // 1 kHz (Larry Averbeck); remembered.
     bool radioStepButtons() const;
     void setRadioStepButtons(bool radio);
+    bool stepMuteButton() const;
+    void setStepMuteButton(bool on);
 
     // PTT is offered only when connected, the radio can transmit and its mic
     // input is this device (mic_selection=PC); the reason says which is missing.
@@ -1641,6 +1677,12 @@ public:
     bool cwMode() const;
     bool cwKeyAvailable() const;
     bool cwxAvailable() const;
+    QString cwxTxText() const { return m_cwxTxText; }
+    int cwxTxSent() const;
+    QString cwxQueuedColour() const;
+    void setCwxQueuedColour(const QString& colour);
+    QString cwxSentColour() const;
+    void setCwxSentColour(const QString& colour);
     bool cwKeyDown() const { return m_cwKeyHeld || m_paddleKeyDown.load(std::memory_order_relaxed); }
     bool cwPaddles() const;
     void setCwPaddles(bool on);
@@ -1791,6 +1833,12 @@ public:
     void setSstvTxMode(const QString& id);
     QString sstvTxText() const;
     void setSstvTxText(const QString& text);
+    bool sstvCwId() const;
+    void setSstvCwId(bool on);
+    int sstvCwIdWpm() const;
+    void setSstvCwIdWpm(int wpm);
+    int sstvCwIdHz() const;
+    void setSstvCwIdHz(int hz);
     bool sstvCamera() const;
     // A slot's picture: from a file or content URL (the file dialog's, or
     // Android's picker), copied in; or chosen in the device's own photo
@@ -2129,6 +2177,10 @@ public:
     QString usageText() const;
     // 1 a mail app, 2 the share sheet, 0 nothing shown (the address copied).
     Q_INVOKABLE int sendUsage();
+    // The summary to the share sheet, for any mail or message app (roadmap
+    // 414, Ian Gilchrist VK1HF: he mails from the Gmail app, and Send to the
+    // developer opens the system's Mail). False when no sheet could be shown.
+    Q_INVOKABLE bool shareUsage();
     Q_INVOKABLE void clearUsage();
     // Adds the contacts of an ADIF file (a file or content URL from the file
     // picker) to the log, skipping those already in it (call, date, time,
@@ -3006,6 +3058,7 @@ signals:
     // the radio transmits ran again with each meter packet).
     void txFlagsChanged();
     void ratedPowerChanged();
+    void rfPowerUnitChanged();
     void dspChanged();
     void meterSelectionChanged();
     void tuneStateChanged();
@@ -3030,6 +3083,9 @@ signals:
     void spotTapAnswersChanged();
     void cwKeyDownChanged();
     void cwDecoderChanged();
+    void cwxTxChanged();
+    void sliceFollowsMeChanged();
+    void cwxColoursChanged();
     void rttyDecoderChanged();
     void sstvChanged();
     void sstvGalleryChanged();
@@ -3172,6 +3228,8 @@ private:
     void headsetKeeperTick();
     void retryReceiveOpen(const char* why);
     void reopenRxOnHeadsetLink(qint64 linkUpMs);
+    // Roadmap 404: a link lost early with the headset's call link up.
+    void callLinkLossCheck();
     void releasePtt(const QString& reason);
     void duckReceive(bool on, const char* why);
     void wireSmartLink();
@@ -3240,6 +3298,10 @@ private:
     bool m_outputDeviceApplied{false};
     QTimer m_headsetLinkTimer;
     int m_headsetLinkTicks{0};
+    // Roadmap 404: when this session connected, and the sessions in a row
+    // lost early with the headset's call link up.
+    QElapsedTimer m_connectedClock;
+    int m_callLinkLosses{0};
     // Android, a Bluetooth headset as the Auto route (roadmap 201). Its call
     // link is the only way receive reaches a headset used hands-free, and it
     // dropped whenever the microphone closed; only a PTT release took the
@@ -3440,6 +3502,13 @@ private:
     TxController::Input m_cwKeyInput;
     TxController::Input m_cwxInput;
     bool m_cwxLiveInDecoder{false};
+    // Roadmap 411: the text in the keyer, which typed character each sent
+    // one belongs to (Farnsworth adds spaces), and how many were keyed.
+    QString m_cwxTxText;
+    QVector<int> m_cwxTxMap;
+    int m_cwxTxKeyed{0};
+    void cwxTxAdd(const QString& typed, const QString& sent);
+    void cwxTxDone(const char* why);
     bool m_dvkRecordingMic{false};
     // What the log has said of the radio's license features and
     // subscription, so each is logged once and again on a change.
@@ -3936,6 +4005,9 @@ private:
     void registerMidiFunctions();
     void midiAction(const QString& paramId, float value);
     void midiTune(int steps);
+    // Roadmap 412: a knob on one slice by its letter, whichever is active.
+    void midiTuneSlice(const QString& letter, int steps);
+    QHash<QString, QPair<double, qint64>> m_midiSliceTargets;
     void midiWatch();
     void midiSaveBindings();
     bool midiTransmitRefused();
@@ -4272,6 +4344,8 @@ private:
     QString m_updateApkUrl;
     QString m_updateNotesUrl;
     QString m_updateStatus;
+    bool m_updateChecking = false;
+    void requestLatestRelease(bool asked);
     void setupUpdateCheck();
     void readLatestRelease(const QByteArray& body);
     // Roadmap 274: the parks this station has hunted. pota.app's My Hunter
@@ -4591,6 +4665,10 @@ private:
     static constexpr qint64 kLostSliceKeepMs = 2 * 60 * 60 * 1000;
     // Whether the lost session's slice is to be put back on this radio now.
     bool lostSliceWanted() const;
+public:
+    bool sliceFollowsMe() const;
+    void setSliceFollowsMe(bool on);
+private:
     qint64 lostSliceAgeMs() const;
     // The slice as a session ended (or the app went away while connected)
     // into the settings, and back from them at the start (roadmap 242).
