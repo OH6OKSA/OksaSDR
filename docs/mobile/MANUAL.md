@@ -3829,7 +3829,8 @@ tab holds.
   RADE, QSOs logged per mode, the radio's model; never your call,
   frequencies or the radio's serial) and shows the summary in full under
   the switch. **Send to the developer** opens your mail app with it, so
-  you decide whether it goes; **Clear** empties it.
+  you decide whether it goes; **Share** (since build 255) hands it to any
+  app instead, such as the Gmail app or Messages; **Clear** empties it.
 
   ![Radio Setup › App](manual/setup-app.jpg)
 - **Spots** — where this device reads spots from and puts them on the

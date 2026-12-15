@@ -449,6 +449,15 @@ ColumnLayout {
             focusPolicy: Qt.NoFocus
             onClicked: Engine.sendUsage()
         }
+        // Roadmap 414: any app (Ian Gilchrist VK1HF mails from the Gmail
+        // app; Send opens the system's Mail), as on the log page.
+        AppButton {
+            objectName: "usageShare"
+            text: qsTr("Share")
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.shareUsage()
+        }
         AppButton {
             objectName: "usageClear"
             text: qsTr("Clear")

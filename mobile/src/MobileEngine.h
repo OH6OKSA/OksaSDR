@@ -2131,6 +2131,10 @@ public:
     QString usageText() const;
     // 1 a mail app, 2 the share sheet, 0 nothing shown (the address copied).
     Q_INVOKABLE int sendUsage();
+    // The summary to the share sheet, for any mail or message app (roadmap
+    // 414, Ian Gilchrist VK1HF: he mails from the Gmail app, and Send to the
+    // developer opens the system's Mail). False when no sheet could be shown.
+    Q_INVOKABLE bool shareUsage();
     Q_INVOKABLE void clearUsage();
     // Adds the contacts of an ADIF file (a file or content URL from the file
     // picker) to the log, skipping those already in it (call, date, time,

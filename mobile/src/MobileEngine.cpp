@@ -10108,6 +10108,15 @@ QString MobileEngine::usageText() const
     return lines.join(QLatin1Char('\n'));
 }
 
+bool MobileEngine::shareUsage()
+{
+    const QString subject = QStringLiteral("OksaSDR %1 (%2) usage summary")
+                                .arg(QGuiApplication::applicationVersion(), QStringLiteral(AETHER_MOBILE_BUILD_NUMBER));
+    const bool shown = shareText(subject, usageText() + QStringLiteral("\n"));
+    qCInfo(lcMobile) << "usage summary: shared" << (shown ? "(share sheet)" : "(copied)");
+    return shown;
+}
+
 int MobileEngine::sendUsage()
 {
     const QString text = usageText();
