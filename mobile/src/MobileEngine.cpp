@@ -510,9 +510,22 @@ private:
                 releaseLater(f, textAtPress, waited + 1);   // the system's "Allow Paste" is up
                 return;
             }
-            if (f->property("text").toString() != textAtPress) {
-                qCInfo(lcMobile) << "keyboard: the field keeps its focus: its text changed after the press (a paste)";
-                return;
+            // A paste adds text; on an iPad the CW field's text changed after
+            // every press with nothing pasted (roadmap 410, Ian Gilchrist
+            // VK1HF's log, build 254: "keeps its focus ... (a paste)" at each
+            // press, so the keyboard never went), so only a gain of two or
+            // more characters counts as one.
+            const QString now = f->property("text").toString();
+            if (now != textAtPress) {
+                const bool paste = now.size() >= textAtPress.size() + 2;
+                qCInfo(lcMobile).noquote() << QStringLiteral("keyboard: the field's text changed after the press, %1 -> %2 characters%3: %4")
+                                                  .arg(textAtPress.size())
+                                                  .arg(now.size())
+                                                  .arg(now.startsWith(textAtPress) ? QStringLiteral(", added at the end") : QString())
+                                                  .arg(paste ? QStringLiteral("a paste, the field keeps its focus") : QStringLiteral("no paste, let go"));
+                if (paste) {
+                    return;
+                }
             }
             releaseNow(f);
         });
