@@ -1041,8 +1041,8 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   buttons leave it too: they read **Exit Big buttons** while it is on
   (since build 212 / Android beta 118; thanks Kent Winrich).
 - **The slices** beside it as on the main screen: the transmit slice's
-  chip shows its letter and the set power (*TX 100 W*; a % on an Aurora,
-  AMP with an amplifier in Operate), the others their letter. A tap makes a
+  chip shows its letter and the set power (*TX 100 W*; on an Aurora its
+  watts, AMP with an amplifier in Operate), the others their letter. A tap makes a
   slice the active one, a tap on the red tag opens the power slider, a hold
   the menu (*Make TX slice*, *Close slice*). With three or more slices the
   chips have a row of their own.
@@ -1619,8 +1619,10 @@ for their span.
 **Slices.** Each slice is a button between the meters ("A 14.100 USB"; on a
 phone without the mode, which is beside the frequency); the
 transmit slice carries a red **TX** tag with the set power in it (thanks
-Evgeny R0ACS): *TX 100 W* on a 100 W radio, *TX 29 %* on an Aurora (a
-share of its 500 W PA), and *AMP* after it while an amplifier is in
+Evgeny R0ACS): *TX 100 W* on a 100 W radio, and on an Aurora, whose power
+is set as a share of its 500 W PA, the watts that share gives (*TX 465 W*
+at 93 %; since build 255, asked by Ian Gilchrist VK1HF; the TX power
+popup shows both, *RF power 93 % (465 W)*), and *AMP* after it while an amplifier is in
 Operate, as the radio's power is then its drive. Where the chip is narrow
 (three or four slices on a phone) the tag shows *100 W* alone, and narrower
 still *TX* over the power in small type. A tap on the tag

@@ -227,7 +227,8 @@ Rectangle {
                                              : qsTr("Makes it the active slice")
         Accessible.onPressAction: slice.active ? sliceMenu.popup(chip, 0, chip.height)
                                                : Engine.selectSlice(slice.id)
-        readonly property string powerText: Engine.rfPower + (Engine.rfPowerIsPercent ? " %" : " W")
+        // An Aurora in watts as the main slice box (roadmap 406 B).
+        readonly property string powerText: (Engine.rfPowerIsPercent ? Math.round(Engine.rfPower * 5) : Engine.rfPower) + " W"
                                             + (big.ampOperating ? " AMP" : "")
         onClicked: Engine.selectSlice(slice.id)
         onPressAndHold: sliceMenu.popup(chip, 0, chip.height)

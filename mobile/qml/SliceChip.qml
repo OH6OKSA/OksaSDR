@@ -59,7 +59,12 @@ AppButton {
     // leave a phone's chips about 90 px: the user's OnePlus), only
     // "TX" last. A tap on the tag opens the power slider.
     readonly property bool ampOperating: Engine.ampOperating
-    readonly property string powerText: Engine.rfPower + (Engine.rfPowerIsPercent ? " %" : " W")
+    // Roadmap 406 (Ian Gilchrist VK1HF, AU-510: "I actually like seeing the
+    // wattage ... 93 percent of 500 watts"; the user chose B): on an Aurora
+    // the watts in place of the percentage (both do not fit a chip), 5 W a
+    // percent of its 500 W as the log counts them; the TX power popup shows
+    // both.
+    readonly property string powerText: (Engine.rfPowerIsPercent ? Math.round(Engine.rfPower * 5) : Engine.rfPower) + " W"
                                         + (ampOperating ? " AMP" : "")
     // Roadmap 281: Keep TX on the TX slice draws a lock in the tag; roadmap
     // 282: the slice this one follows, "←B". With either the chip takes two
@@ -83,7 +88,7 @@ AppButton {
           - (chip.followText ? followBig.advanceWidth + chip.gap : 0)
     TextMetrics { id: tagFull; font.pixelSize: chip.tagPx; font.bold: true; text: "TX " + chip.powerText }
     TextMetrics { id: tagPower; font.pixelSize: chip.tagPx; font.bold: true; text: chip.powerText }
-    readonly property string shortPower: Engine.rfPower + (Engine.rfPowerIsPercent ? " %" : " W")
+    readonly property string shortPower: (Engine.rfPowerIsPercent ? Math.round(Engine.rfPower * 5) : Engine.rfPower) + " W"
     TextMetrics { id: tagSmall; font.pixelSize: chip.smallPx; font.bold: true; text: chip.shortPower }
     readonly property string tagStyle: !chip.slice.tx ? ""
         : tagFull.advanceWidth <= chip.tagRoom ? "full"

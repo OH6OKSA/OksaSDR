@@ -23,7 +23,9 @@ Popup {
         panel: powerPopup
         rowSpacing: Theme.spacing / 2
         Label {
-            text: Engine.rfPowerIsPercent ? qsTr("RF power  %1 %").arg(Engine.rfPower) : qsTr("RF power  %1 W").arg(Engine.rfPower)
+            // An Aurora's percentage and its watts (406: 5 W a percent).
+            text: Engine.rfPowerIsPercent ? qsTr("RF power  %1 % (%2 W)").arg(Engine.rfPower).arg(Math.round(Engine.rfPower * 5))
+                                          : qsTr("RF power  %1 W").arg(Engine.rfPower)
             color: Theme.textDim
             font.pixelSize: Theme.px(15)
         }
