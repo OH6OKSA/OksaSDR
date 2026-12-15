@@ -828,7 +828,12 @@ Item {
     readonly property bool compactIcons: compactWhenCrowded && !recPlayUp && devicesSlot.visible
     readonly property real slotMin: compactIcons ? 0 : iconW
     readonly property int slotPad: compactIcons ? 6 : 12
-    readonly property real recPairW: recPair.implicitWidth
+    // The pair's width from its slots, not recPair.implicitWidth: in a
+    // hidden row (the controls row of a panel showing only the flags) its
+    // items count as hidden and the Row as 0 wide, and the choice swung up
+    // and down each turn (classic-check, 667 x 375 DIGU).
+    readonly property real recIconW: Math.round(info.fontPx * 0.9)
+    readonly property real recPairW: 2 * (info.singleLine ? Math.max(info.slotMin, recIconW + info.slotPad) : recIconW + 16)
     readonly property real mainBaseW: (info.showStep ? stepHitItem.implicitWidth : 0)
                                       + (info.showCore ? coreGroup.implicitWidth : 0)
                                       + (info.showOptions ? optionsRow.implicitWidth : 0)
@@ -843,7 +848,12 @@ Item {
     // The panel's whole width with them up (what a layout gives it room
     // for), from where they are now: the rows' own sums missed the grid's
     // spacing and cut the phone on its side by 11 px (classic-check).
-    readonly property real widthUp: recPlayUp ? info.implicitWidth : info.implicitWidth + recPairW
+    // recPlayMargin: where the room is a layout's width that a wider flags
+    // row narrows (the phone on its side: 323 px with them down, 305 with
+    // them up, so they swung up and down every turn), down they go up only
+    // with that share of their width to spare.
+    property real recPlayMargin: 0
+    readonly property real widthUp: recPlayUp ? info.implicitWidth : info.implicitWidth + recPairW * (1 + recPlayMargin)
     readonly property bool recPlayWanted: (info.showOptions && info.showControls)
                                           ? (info.singleLine ? true
                                              : flagsRoom >= 0 ? widthUp <= flagsRoom

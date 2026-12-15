@@ -259,8 +259,10 @@ Page {
                         clip: true
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
-                        // Roadmap 399: record and play up here while they fit.
+                        // Roadmap 399: record and play up here while they fit;
+                        // this room narrows as the row widens, hence the margin.
                         flagsRoom: page.infoBeside ? width : -1
+                        recPlayMargin: 0.5
                     }
                     RowLayout {
                         spacing: 4
