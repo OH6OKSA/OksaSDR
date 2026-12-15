@@ -853,12 +853,22 @@ Item {
     // width, and moving the pair changes the rows' widths (bound directly,
     // a full flags row with the amplifier's and tuner's marks below sent
     // the phone's layout round in a loop).
+    // A timer of each panel's own, not Qt.callLater: that runs a function
+    // once however many callers asked for it in the same turn, and the
+    // panels share the method, so with several panels changing at once
+    // (the tablet's probes, a window resized) only one settled and the
+    // phone on its side kept them up with no room (classic-check, 667 x 375).
     property bool recPlayPlaced: true
-    onRecPlayWantedChanged: Qt.callLater(info.placeRecPlay)
+    onRecPlayWantedChanged: recPlaySettle.restart()
     Component.onCompleted: placeRecPlay()
     function placeRecPlay() {
         if (recPlayPlaced !== recPlayWanted)
             recPlayPlaced = recPlayWanted
+    }
+    Timer {
+        id: recPlaySettle
+        interval: 0
+        onTriggered: info.placeRecPlay()
     }
     // A dot that records the slice's receive audio (red while it does), and
     // a triangle that plays it back (lit once there is a recording); played
