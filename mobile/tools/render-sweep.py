@@ -32,8 +32,10 @@ from pathlib import Path
 
 # The checkout this script is in (its build-mobile/ runs); --root for another.
 ROOT = Path(__file__).resolve().parents[2]
-SIZES = ("390x844 375x667 440x956 412x915 466x678 626x890 844x390 667x375 956x440 915x412 678x466 "
-         "698x668 751x616 683x735 533x505 1366x1024 1024x1366 1180x820 820x1180 1440x900 1440x835 "
+# Roadmap 429: the foldables' inner screens both ways (iPhone Duo on its side,
+# Galaxy Z Fold sizes) and a Flip are in too.
+SIZES = ("390x844 375x667 440x956 412x915 466x678 626x890 890x626 412x1004 844x390 667x375 956x440 915x412 678x466 "
+         "698x668 751x616 683x735 673x841 841x673 748x832 832x748 533x505 1366x1024 1024x1366 1180x820 820x1180 1440x900 1440x835 "
          "1470x890 1512x915 1710x1045 1728x1050 1920x1015 2560x1375").split()
 LAYOUT = re.compile(r"shot-plan: layout window=(\d+x\d+)")
 

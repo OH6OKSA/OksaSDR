@@ -6,7 +6,9 @@
 # And Classic must stay as it is: when the pushed commits change mobile/qml or
 # mobile/src, the pushed commit's UI needs an approved classic-check.sh run
 # (~/.cache/oksasdr-baselines/ok-<its qml and src trees>). OKSA_CLASSIC_CHECK=
-# skip bypasses that one (say why in the commits).
+# skip bypasses that one (say why in the commits). And every view must fit
+# every screen size (mobile/tools/fit-check.py, fit-ok-<key>; roadmap 429);
+# OKSA_FIT_CHECK=skip bypasses that one.
 set -euo pipefail
 
 [ "${OKSA_DOCS_CHECK:-}" = "skip" ] && exit 0
@@ -32,6 +34,17 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             echo "pre-push: the UI changed and Classic is not checked against the last release:" >&2
             echo "  mobile/tools/classic-check.sh, look at the masks, then --approve \"...\"" >&2
             status=1
+        fi
+        # Roadmap 429: every view fits every screen size (foldables, split
+        # windows, small tablets too). OKSA_FIT_CHECK=skip bypasses it.
+        if [ "${OKSA_FIT_CHECK:-}" != "skip" ]; then
+            if [ -f "$HOME/.cache/oksasdr-baselines/fit-ok-$key" ]; then
+                echo "pre-push: fit checked: $(command grep '^approved' "$HOME/.cache/oksasdr-baselines/fit-ok-$key" | head -1)"
+            else
+                echo "pre-push: the UI changed and the fit at every screen size is not checked:" >&2
+                echo "  mobile/tools/fit-check.py, look at the pictures, then --approve \"...\"" >&2
+                status=1
+            fi
         fi
     fi
 done
