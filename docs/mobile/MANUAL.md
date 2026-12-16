@@ -1108,19 +1108,26 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   it, the VFO a line at its edge (the band moves under it as you turn;
   near the edge of the radio's view the view follows; since build 239,
   in 236 and 237 the VFO line was in the middle and an upper sideband's
-  passband beside it), then the knob with **▼** and **▲** beside it for the step (the
-  step itself in the knob's middle), and **Log** beside PTT. The knob,
-  ▼ ▲, Log and PTT are the same size on every phone (on a tablet 1.5
-  times); the room a larger screen has goes to the spectrum and the
-  waterfall. In the 3D mode it shows the 3D surface over its waterfall,
+  passband beside it), then the knob with **▲** over **▼** at its left for
+  the step (the step itself in the knob's middle) and **ATU**, **Calls**
+  (in a voice mode with the calls pad on) and **Mute** at its right (since
+  build 256; before, the knob view had none of them), and **Log** beside
+  PTT. The knob, ▲ ▼, Log and PTT are the same size on every phone; on a
+  larger screen they grow up to 1.5 times as far as its height holds them
+  (since build 256: a fold's inner screen, a split window or a small
+  window keeps every button on the screen; in a window lower than a
+  phone's page the two meters give way and the knob grows smaller); the
+  rest of the room goes to the spectrum and the waterfall. In the 3D mode it shows the 3D surface over its waterfall,
   as the main display does, which rests meanwhile (since build 237; in
   236 its top was empty in 3D), and the slice's filter shows on it as on
   the main display (since build 237). On a phone on its
   side ▼ Step ▲ and Log are in the top row, the knob at the right, the
-  spectrum between the frequency and PTT (on the lowest screens, such as
-  a fold's cover screen, the two meters give way). On a tablet on its
-  side the spectrum and waterfall run across the whole width and the knob
-  sits in the bottom right corner, Log, Step and PTT at its left.
+  spectrum between the frequency and PTT, ATU, Calls and Mute at PTT's
+  left (on the lowest screens, such as a fold's cover screen, the two
+  meters give way). On a tablet on its side the spectrum and waterfall
+  run across the whole width and the knob sits in the bottom right
+  corner, ATU and Mute in a column at its left, Log, Step and PTT left of
+  them.
 - **PTT** across the bottom works as the main screen's (hold to talk in the
   voice modes, KEY in CW, the transmit lock; TUNE shows on it while tuning).
 
