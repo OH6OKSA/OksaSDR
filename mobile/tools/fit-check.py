@@ -56,8 +56,9 @@ def plan(sizes):
         for mode, button in (("pm", "bigTunePlusMinus"), ("knob", "bigTuneKnob")):
             p += ["drawer View", "wait 1200", f"showname {button}", f"tapname {button}", "wait 500", "close",
                   "wait 2200", f"cuttext {mode}-{s}", "where @bigKnobSpectrum", f"shot {s}-{mode}"]
-    return p + ["drawer View", "wait 1200", "showname bigTunePlusMinus", "tapname bigTunePlusMinus",
-                "showname bigButtonsOpen", "tapname bigButtonsOpen", "wait 500", "close", "wait 1000"]
+    # No clean-up: the run's settings are a throwaway copy (in Big buttons the
+    # View tab's exit is not reachable by name, and a miss fails the run).
+    return p
 
 
 def main() -> int:
