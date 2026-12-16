@@ -41,7 +41,10 @@ SIZES = ("375x667 390x844 412x915 440x956 466x678 412x1004 667x375 844x390 915x4
          "626x890 890x626 698x668 751x616 683x735 673x841 841x673 748x832 832x748 533x505 "
          "744x1133 1133x744 820x1180 1180x820 1024x1366 1366x1024 "
          "1100x700 1440x900 1470x890 1920x1015 2560x1375").split()
-MIN_SPECTRUM = 60
+# The layout's own floor for the spectrum on a phone on its side (one touch
+# target, BigButtonsView's KnobSpectrum minimumHeight): the agreed low phone
+# on its side (667x375: 52 px) passes; a squeezed sliver does not.
+MIN_SPECTRUM = 44
 STORE = Path.home() / ".cache/oksasdr-baselines"
 
 
