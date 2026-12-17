@@ -2830,11 +2830,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   active slice the TX slice, tunes it to the mode's dial frequency in DIGU,
   starts decoding and zooms the display to the 4 kHz audio band (again with
   *Zoom*). The bar shows where in the 15 s (FT4: 7.5 s) slot you are.
-  **Clear** at the end of the Decode row empties the decode list, as
-  JTDX's Erase; decoding goes on and the next slot's decodes fill it again
-  (with *List only* while decoding runs, that row is under **More**, so
-  **Clear** is also at the end of the CQ row, beside **More**; since build
-  254, thanks Eddie K3CU). Since build 250 / Android and Linux beta 142 (Ranjith Unnikrishnan VU2OY's request).
+  **Clear** at the end of the CQ row (after *Halt TX*, and *More* with
+  *List only*) empties the decode list, as JTDX's Erase; decoding goes on
+  and the next slot's decodes fill it again. Since build 250 / Android and
+  Linux beta 142 (Ranjith Unnikrishnan VU2OY's request); in the same place
+  on every phone, tablet and computer and in both scroll modes since build
+  256 (before, a whole tab had it at the Decode row's end; thanks Eddie
+  K3CU and Ranjith).
 
   **My QSO** (since build 254; thanks Eddie K3CU): a blue line ends the
   band's decodes, and this station's own traffic shows apart under it, as

@@ -100,19 +100,6 @@ ColumnLayout {
                 onClicked: Engine.digiProtocol = modelData
             }
         }
-        // Roadmap 369 (Ranjith Unnikrishnan VU2OY: "a button to clear / erase
-        // the ongoing decodes like in JTDX"): in the row that is already
-        // there; with List only it is behind More while decoding runs, as
-        // the rest of this row.
-        AppButton {
-            objectName: "digiClear"
-            text: qsTr("Clear")
-            Accessible.name: qsTr("Clear the decode list")
-            enabled: Engine.digiDecodes.length > 0
-            Layout.preferredWidth: Math.max(64, implicitWidth)
-            focusPolicy: Qt.NoFocus
-            onClicked: Engine.clearDigiDecodes()
-        }
     }
 
     // A decoding slice on another band than its panadapter (roadmap 92):
@@ -294,12 +281,11 @@ ColumnLayout {
             focusPolicy: Qt.NoFocus
             onClicked: digi.settingsOpen = !digi.settingsOpen
         }
-        // Clear in sight with List only (roadmap 387, Eddie K3CU: he looked
-        // for it in vain; the Decode row with Clear is behind More while
-        // decoding runs). The user's choice B: at the end of this row.
+        // Clear at the end of this row on every device and in every scroll
+        // mode (roadmap 387 B, Eddie K3CU; roadmap 420, Ranjith Unnikrishnan
+        // VU2OY: his iPad had it at the Decode row's end, his iPhone here).
         AppButton {
             objectName: "digiClearRow"
-            visible: digi.wantList && !digi.setupShown
             Layout.preferredWidth: implicitContentWidth + 12
             text: qsTr("Clear")
             Accessible.name: qsTr("Clear the decode list")
