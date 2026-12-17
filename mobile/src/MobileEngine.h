@@ -2158,6 +2158,8 @@ public:
     // opened again (the one in use filed in its place) or shared.
     Q_INVOKABLE QString newLogName() const;
     Q_INVOKABLE bool startNewLog(const QString& name, const QUrl& importFrom = QUrl());
+    // Roadmap 422: every contact of the log in use deleted at once (asked first).
+    Q_INVOKABLE bool deleteAllQsos();
     Q_INVOKABLE bool openLogFile(const QString& file);
     Q_INVOKABLE bool shareLogFile(const QString& file);
     QString qsoLogName() const;

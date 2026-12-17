@@ -2589,7 +2589,17 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   *Delete it*. **All contacts…** beside *Log: N contacts* (since build
   242 / Android beta 136, thanks Christoph Steinert DM5HF) lists the whole
   log, newest first (the first 500; *Search call* narrows it to a call),
-  and a tap on one opens the same dialog with all of the contact. With a
+  and a tap on one opens the same dialog with all of the contact. Under
+  the list (since build 256, thanks Eddie K3CU): **Share ADIF** (the
+  whole log as a file), **New log…** (as on the Log tab) and **Delete
+  all…**, which asks first with the count (*Delete all 12 contacts?*),
+  offers Share ADIF before it and then empties this device's log (and
+  the shared ADIF file, if one is chosen) with no undo in the app; the
+  online logbooks keep their copies. The same list opens **without a
+  radio** from the Connect page: **Logbook** on its second row, beside
+  *Check the connection*, shows while the log has contacts (since build
+  256, Eddie K3CU's request: open the log, share it and empty it after
+  importing it into a main logger, as SmartSDR for iOS). With a
   logging program set (Setup › Logging: *Logging program (WSJT-X UDP)* or
   Logger32), the dialog's title row has **Send again**: it sends the
   contact to that program once more, as when it was logged (for a program

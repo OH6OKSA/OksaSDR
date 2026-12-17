@@ -10394,6 +10394,43 @@ bool MobileEngine::startNewLog(const QString& name, const QUrl& importFrom)
     return true;
 }
 
+// Roadmap 422 (Eddie K3CU, mails 2026-12-14/15: he shares the log into his
+// main logger and then empties it, "clear the log directly from within the
+// app", as SmartSDR for iOS): every contact of the log in use deleted at
+// once, the shared ADIF file following as it does for one deletion. A log
+// with a contact is never removed without a copy (QsoLog::startFile), so the
+// emptied one stays out of sight in logs/.deleted, the last one only, not
+// listed under Setup › Logging.
+bool MobileEngine::deleteAllQsos()
+{
+    if (!qsoLogSwitchable()) {
+        return false;
+    }
+    const qsizetype count = m_qsoLog->count();
+    if (count == 0) {
+        return true;
+    }
+    const QString path = m_qsoLog->path();
+    const QString mirror = m_qsoLog->mirrorPath();
+    const QString trash = QDir(logsDir()).filePath(QStringLiteral(".deleted"));
+    QDir(trash).removeRecursively();
+    QDir().mkpath(trash);
+    const QString archive = QDir(trash).filePath(QStringLiteral("deleted log.adi"));
+    if (!QsoLog::startFile(path, mirror, archive)) {
+        qCWarning(lcMobile) << "delete all: the log file could not be moved to" << archive;
+        setLastError(tr("The log could not be emptied: its file could not be moved."));
+        return false;
+    }
+    m_qsoLog = std::make_unique<QsoLog>(path, true);
+    m_qsoLog->setMirrorPath(mirror);
+    qCInfo(lcMobile).noquote() << QStringLiteral("log: all %1 contacts deleted (the last copy kept in logs/.deleted%2)")
+                                      .arg(count)
+                                      .arg(mirror.isEmpty() ? QString() : QStringLiteral(", the shared ADIF file emptied too"));
+    m_wkDirty = true;
+    emit qsoLogChanged();
+    return true;
+}
+
 bool MobileEngine::openLogFile(const QString& file)
 {
     const QFileInfo chosen(file);

@@ -272,6 +272,9 @@ qt_add_qml_module(aether-mobile
         qml/LogControls.qml
         qml/LoggingSetup.qml
         qml/NewLogDialog.qml
+        qml/ContactsDialog.qml
+        qml/QsoEditDialog.qml
+        qml/DeleteAllDialog.qml
         qml/AppSetup.qml
         qml/SpotsSetup.qml
         qml/FtxSetup.qml
