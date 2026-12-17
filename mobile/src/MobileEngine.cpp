@@ -2336,6 +2336,16 @@ void MobileEngine::disconnectRadio(const QString& why)
     // "crashes" were orderly disconnects with nothing in the log saying who).
     m_disconnectWhy = why.isEmpty() ? QStringLiteral("the operator's Disconnect") : why;
     qCInfo(lcMobile).noquote() << "disconnect asked:" << m_disconnectWhy;
+    // Roadmap 431 (Ranjith Unnikrishnan VU2OY, build 255: "I had disconnected
+    // the 6400 and reconnected, the prior decodes still stayed and did not
+    // clear"): a Disconnect asked for starts the next session with an empty
+    // FTx list; a reconnect after a drop (no Disconnect) still keeps the same
+    // radio's decodes (roadmap 374).
+    if (!m_digiDecodes.isEmpty()) {
+        qCInfo(lcMobile).noquote() << QStringLiteral("digi: %1 decodes cleared at the Disconnect").arg(m_digiDecodes.size());
+        m_digiDecodes.clear();
+        emit digiDecodesChanged();
+    }
     // Still looking up a host name: nothing is connected yet.
     if (m_hostLookupId >= 0) {
         QHostInfo::abortHostLookup(m_hostLookupId);

@@ -2849,7 +2849,10 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   Linux beta 142 (Ranjith Unnikrishnan VU2OY's request); in the same place
   on every phone, tablet and computer and in both scroll modes since build
   256 (before, a whole tab had it at the Decode row's end; thanks Eddie
-  K3CU and Ranjith).
+  K3CU and Ranjith). Since build 256 a **Disconnect** of your own empties
+  the list too, so the next session starts clean; a reconnect after a
+  dropped link keeps the same radio's decodes, and another radio's go
+  (Ranjith VU2OY).
 
   **My QSO** (since build 254; thanks Eddie K3CU): a blue line ends the
   band's decodes, and this station's own traffic shows apart under it, as
