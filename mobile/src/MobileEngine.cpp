@@ -1363,6 +1363,15 @@ MobileEngine::MobileEngine(QObject* parent)
             m_workspace->flush();
         }
     });
+    // Roadmap 423: a layout with its own meter style changes the meters as it
+    // comes or goes (only when the style a meter shows really changes).
+    connect(m_workspace, &MobileWorkspace::changed, this, [this] {
+        const QString styles = meterStyleLeft() + QLatin1Char('|') + meterStyleRight();
+        if (styles != m_shownMeterStyles) {
+            m_shownMeterStyles = styles;
+            emit displayLevelsChanged();
+        }
+    });
     setupQrzLog();
     setupLotw();
     setupSharedAdif();
@@ -4701,6 +4710,14 @@ QStringList MobileEngine::meterKindsFor(const QString& side, bool tx) const
 QString MobileEngine::meterStyle(const QString& side) const
 {
     const bool right = side.startsWith(QLatin1String("right"));
+    // Roadmap 423: an own layout with a meter style of its own (the ready
+    // Radio face's analog faces); Classic keeps the app's.
+    if (m_workspace) {
+        const QString own = m_workspace->layoutMeterStyle(side);
+        if (!own.isEmpty()) {
+            return own;
+        }
+    }
     // Stored 0 bar, 1 analog, 2 two bars, 3 two analog faces. Until chosen: the analog setting
     // (per side, else the older shared one); a left meter whose second
     // transmit bar was chosen (builds 107-112 stacked it while
@@ -4723,6 +4740,10 @@ QString MobileEngine::meterStyle(const QString& side) const
 
 void MobileEngine::setMeterStyle(const QString& side, const QString& style)
 {
+    if (m_workspace && m_workspace->setLayoutMeterStyle(side, style)) {
+        emit displayLevelsChanged();
+        return;
+    }
     const int v = style == QLatin1String("analog") ? 1 : style == QLatin1String("two") ? 2
                 : style == QLatin1String("analog2") ? 3 : 0;
     setDisplayInt(side.startsWith(QLatin1String("right")) ? "MobileMeterStyleRight" : "MobileMeterStyleLeft", v);

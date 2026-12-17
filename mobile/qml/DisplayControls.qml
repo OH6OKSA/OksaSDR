@@ -86,6 +86,20 @@ ColumnLayout {
             focusPolicy: Qt.NoFocus
             onClicked: ws.canvas = false
         }
+        // Roadmap 423 (Ian Gilchrist VK1HF: "an old school style radio,
+        // knobs and dials, no waterfall"): a ready-made layout beside
+        // Classic; the first tap adds it as an own layout (then listed
+        // below, editable as any other), one tap on Classic goes back.
+        AppButton {
+            objectName: "layoutRadioFace"
+            visible: { ws.revision; return !ws.hasPreset("radioface") }
+            text: qsTr("Radio face")
+            focusPolicy: Qt.NoFocus
+            onClicked: {
+                const r = ws.usePreset("radioface")
+                if (r.ok !== true && r.error) layoutNote.show(r.error)
+            }
+        }
         Repeater {
             model: ws.layouts
             delegate: AppButton {

@@ -4371,6 +4371,7 @@ private:
     // The newer-version check (roadmap 111).
     QTimer m_updateTimer;
     class MobileWorkspace* m_workspace{nullptr};
+    QString m_shownMeterStyles;  // roadmap 423: the styles last shown
     int m_updateBeta{0};
     bool m_updateSameBeta{false};
     QString m_updateApkUrl;

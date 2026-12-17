@@ -376,11 +376,71 @@ QVariantMap MobileWorkspace::exportLayout(const QString& id)
     return {{QStringLiteral("ok"), true}};
 }
 
+namespace {
+// Roadmap 423: the ready-made layouts and their names in the list.
+QString presetLabel(const QString& name)
+{
+    return name == QLatin1String("radioface") ? QStringLiteral("Radio face") : QString();
+}
+} // namespace
+
+bool MobileWorkspace::hasPreset(const QString& name) const
+{
+    const QString label = presetLabel(name);
+    return !label.isEmpty() && std::any_of(m_doc.workspaces.cbegin(), m_doc.workspaces.cend(),
+                                           [&label](const Workspace& w) { return w.label == label; });
+}
+
+QVariantMap MobileWorkspace::usePreset(const QString& name)
+{
+    const QString label = presetLabel(name);
+    if (label.isEmpty()) {
+        return {{QStringLiteral("ok"), false}};
+    }
+    for (const Workspace& w : std::as_const(m_doc.workspaces)) {
+        if (w.label == label) {
+            setActive(w.id);
+            setCanvas(true);
+            return {{QStringLiteral("ok"), true}, {QStringLiteral("id"), w.id}};
+        }
+    }
+    QVariantMap r = importLayout(QUrl(QStringLiteral("qrc:/layouts/%1.json").arg(name)));
+    if (r.value(QStringLiteral("ok")).toBool()) {
+        qCInfo(lcMobile).noquote() << "layouts: the ready-made" << label << "added";
+        setActive(r.value(QStringLiteral("id")).toString());
+        setCanvas(true);
+    }
+    return r;
+}
+
+QString MobileWorkspace::layoutMeterStyle(const QString& side) const
+{
+    if (!canvas()) {
+        return {};
+    }
+    const QString end = side.startsWith(QLatin1String("right")) ? QStringLiteral("right") : QStringLiteral("left");
+    return m_fill.value(m_doc.activeWorkspace + QStringLiteral("|meterStyle:") + end).toString();
+}
+
+bool MobileWorkspace::setLayoutMeterStyle(const QString& side, const QString& style)
+{
+    if (layoutMeterStyle(side).isEmpty()) {
+        return false;
+    }
+    const QString end = side.startsWith(QLatin1String("right")) ? QStringLiteral("right") : QStringLiteral("left");
+    m_fill.insert(m_doc.activeWorkspace + QStringLiteral("|meterStyle:") + end, style);
+    touch();
+    return true;
+}
+
 QVariantMap MobileWorkspace::importLayout(const QUrl& url)
 {
     const auto fail = [](const QString& why) { return QVariantMap{{QStringLiteral("ok"), false}, {QStringLiteral("error"), why}}; };
-    // Android hands a content:// URL, which QFile reads as it is.
-    QFile in(url.isLocalFile() ? url.toLocalFile() : url.toString());
+    // Android hands a content:// URL, which QFile reads as it is; a qrc: one
+    // (the ready-made layouts, roadmap 423) is the resource's :/ path.
+    QFile in(url.isLocalFile() ? url.toLocalFile()
+             : url.scheme() == QLatin1String("qrc") ? QLatin1Char(':') + url.path()
+                                                    : url.toString());
     if (!in.open(QIODevice::ReadOnly)) {
         qCWarning(lcMobile) << "layouts: import could not read" << url;
         return fail(tr("The file could not be read."));

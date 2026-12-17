@@ -920,6 +920,16 @@ the editor. **Edit** edits the layout in use; with Classic in use it reads
 **Edit a copy** and makes a new layout to edit. In a window narrow enough
 to put Setup and the rest behind **⋯**, **⋯ → Edit layout** does the same.
 
+**Radio face** beside Classic (since build 256, Ian Gilchrist VK1HF's
+idea: "an old school style radio, knobs and dials, no waterfall") is a
+ready-made layout: analog S and transmit meters, the frequency in large
+digits, mode and step, a large VFO knob, the bands, the step buttons,
+TUNE / ATU / MEM and PTT, upright and on its side, with no spectrum or
+waterfall. The first tap adds it to your layouts (then listed with
+them, to edit, rename or export as any other); Classic is one tap back.
+Its analog meters are its own: a meter style chosen while it is in use
+stays with it, and Classic keeps yours.
+
 A **press and hold** on a layout's button opens its menu (since the next
 build, asked by Larry Averbeck W9FLA): **Rename…**, **Duplicate** (a copy
 named *Layout 1 (2)*), **Export…** (the layout, upright and on its side,

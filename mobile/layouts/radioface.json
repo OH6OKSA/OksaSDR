@@ -1,0 +1,571 @@
+{
+ "version": 1,
+ "workspaces": [
+  {
+   "id": "radioface",
+   "label": "Radio face",
+   "surfaces": [
+    {
+     "id": "main",
+     "label": "Landscape",
+     "items": [
+      {
+       "id": "land:meter1",
+       "rect": [
+        0,
+        0,
+        0.32,
+        0.36
+       ],
+       "type": "meter1",
+       "z": 1
+      },
+      {
+       "id": "land:frequency",
+       "rect": [
+        0.335,
+        0.01,
+        0.33,
+        0.14
+       ],
+       "type": "frequency",
+       "z": 2
+      },
+      {
+       "id": "land:meter2",
+       "rect": [
+        0.68,
+        0,
+        0.32,
+        0.36
+       ],
+       "type": "meter2",
+       "z": 3
+      },
+      {
+       "id": "land:mode",
+       "rect": [
+        0.36,
+        0.155,
+        0.12,
+        0.075
+       ],
+       "type": "mode",
+       "z": 4
+      },
+      {
+       "id": "land:stepsize",
+       "rect": [
+        0.52,
+        0.155,
+        0.13,
+        0.075
+       ],
+       "type": "stepsize",
+       "z": 5
+      },
+      {
+       "id": "land:info",
+       "rect": [
+        0.32,
+        0.245,
+        0.36,
+        0.045
+       ],
+       "type": "info",
+       "z": 6
+      },
+      {
+       "id": "land:infoflags",
+       "rect": [
+        0.32,
+        0.29,
+        0.36,
+        0.045
+       ],
+       "type": "infoflags",
+       "z": 7
+      },
+      {
+       "id": "land:infoicons",
+       "rect": [
+        0.32,
+        0.335,
+        0.36,
+        0.045
+       ],
+       "type": "infoicons",
+       "z": 8
+      },
+      {
+       "id": "land:bands",
+       "rect": [
+        0,
+        0.38,
+        0.31,
+        0.42
+       ],
+       "type": "bands",
+       "z": 9
+      },
+      {
+       "id": "land:knob",
+       "rect": [
+        0.33,
+        0.385,
+        0.34,
+        0.505
+       ],
+       "type": "knob",
+       "z": 10
+      },
+      {
+       "id": "land:steps",
+       "rect": [
+        0.69,
+        0.38,
+        0.31,
+        0.3
+       ],
+       "type": "steps",
+       "z": 11
+      },
+      {
+       "id": "land:tune",
+       "rect": [
+        0.69,
+        0.7,
+        0.31,
+        0.1
+       ],
+       "type": "tune",
+       "z": 12
+      },
+      {
+       "id": "land:slices",
+       "rect": [
+        0,
+        0.82,
+        0.31,
+        0.08
+       ],
+       "type": "slices",
+       "z": 13
+      },
+      {
+       "id": "land:ptt",
+       "rect": [
+        0.33,
+        0.9,
+        0.34,
+        0.1
+       ],
+       "type": "ptt",
+       "z": 14
+      },
+      {
+       "id": "land:macros",
+       "rect": [
+        0,
+        0.9,
+        0.15,
+        0.1
+       ],
+       "type": "macros",
+       "z": 15
+      },
+      {
+       "id": "land:profiles",
+       "rect": [
+        0.69,
+        0.82,
+        0.31,
+        0.08
+       ],
+       "type": "profiles",
+       "z": 16
+      },
+      {
+       "id": "land:calls",
+       "rect": [
+        0.16,
+        0.9,
+        0.15,
+        0.1
+       ],
+       "type": "calls",
+       "z": 17
+      },
+      {
+       "id": "land:display",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "display",
+       "z": 18,
+       "closed": true
+      },
+      {
+       "id": "land:controls",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "controls",
+       "z": 19,
+       "closed": true
+      },
+      {
+       "id": "land:zoom",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "zoom",
+       "z": 20,
+       "closed": true
+      },
+      {
+       "id": "land:band",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "band",
+       "z": 21,
+       "closed": true
+      },
+      {
+       "id": "land:bs",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "bs",
+       "z": 22,
+       "closed": true
+      },
+      {
+       "id": "land:addslice",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "addslice",
+       "z": 23,
+       "closed": true
+      },
+      {
+       "id": "land:addpan",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "addpan",
+       "z": 24,
+       "closed": true
+      }
+     ]
+    },
+    {
+     "id": "portrait",
+     "label": "Portrait",
+     "items": [
+      {
+       "id": "port:meter1",
+       "rect": [
+        0,
+        0,
+        0.5,
+        0.17
+       ],
+       "type": "meter1",
+       "z": 25
+      },
+      {
+       "id": "port:meter2",
+       "rect": [
+        0.5,
+        0,
+        0.5,
+        0.17
+       ],
+       "type": "meter2",
+       "z": 26
+      },
+      {
+       "id": "port:frequency",
+       "rect": [
+        0.05,
+        0.17,
+        0.9,
+        0.09
+       ],
+       "type": "frequency",
+       "z": 27
+      },
+      {
+       "id": "port:mode",
+       "rect": [
+        0.05,
+        0.26,
+        0.28,
+        0.045
+       ],
+       "type": "mode",
+       "z": 28
+      },
+      {
+       "id": "port:stepsize",
+       "rect": [
+        0.36,
+        0.26,
+        0.28,
+        0.045
+       ],
+       "type": "stepsize",
+       "z": 29
+      },
+      {
+       "id": "port:tune",
+       "rect": [
+        0.67,
+        0.26,
+        0.33,
+        0.045
+       ],
+       "type": "tune",
+       "z": 30
+      },
+      {
+       "id": "port:info",
+       "rect": [
+        0,
+        0.31,
+        0.62,
+        0.04
+       ],
+       "type": "info",
+       "z": 31
+      },
+      {
+       "id": "port:infoflags",
+       "rect": [
+        0.62,
+        0.31,
+        0.38,
+        0.04
+       ],
+       "type": "infoflags",
+       "z": 32
+      },
+      {
+       "id": "port:infoicons",
+       "rect": [
+        0,
+        0.35,
+        1,
+        0.04
+       ],
+       "type": "infoicons",
+       "z": 33
+      },
+      {
+       "id": "port:knob",
+       "rect": [
+        0.12,
+        0.4,
+        0.76,
+        0.34
+       ],
+       "type": "knob",
+       "z": 34
+      },
+      {
+       "id": "port:bands",
+       "rect": [
+        0,
+        0.75,
+        1,
+        0.08
+       ],
+       "type": "bands",
+       "z": 35
+      },
+      {
+       "id": "port:steps",
+       "rect": [
+        0,
+        0.83,
+        1,
+        0.06
+       ],
+       "type": "steps",
+       "z": 36
+      },
+      {
+       "id": "port:slices",
+       "rect": [
+        0,
+        0.9,
+        0.3,
+        0.1
+       ],
+       "type": "slices",
+       "z": 37
+      },
+      {
+       "id": "port:ptt",
+       "rect": [
+        0.3,
+        0.9,
+        0.5,
+        0.1
+       ],
+       "type": "ptt",
+       "z": 38
+      },
+      {
+       "id": "port:macros",
+       "rect": [
+        0.8,
+        0.9,
+        0.2,
+        0.1
+       ],
+       "type": "macros",
+       "z": 39
+      },
+      {
+       "id": "port:display",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "display",
+       "z": 40,
+       "closed": true
+      },
+      {
+       "id": "port:controls",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "controls",
+       "z": 41,
+       "closed": true
+      },
+      {
+       "id": "port:zoom",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "zoom",
+       "z": 42,
+       "closed": true
+      },
+      {
+       "id": "port:band",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "band",
+       "z": 43,
+       "closed": true
+      },
+      {
+       "id": "port:bs",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "bs",
+       "z": 44,
+       "closed": true
+      },
+      {
+       "id": "port:addslice",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "addslice",
+       "z": 45,
+       "closed": true
+      },
+      {
+       "id": "port:addpan",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "addpan",
+       "z": 46,
+       "closed": true
+      },
+      {
+       "id": "port:profiles",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "profiles",
+       "z": 47,
+       "closed": true
+      },
+      {
+       "id": "port:calls",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "calls",
+       "z": 48,
+       "closed": true
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "oksasdrFill": {
+  "meterStyle:left": "analog",
+  "meterStyle:right": "analog"
+ }
+}

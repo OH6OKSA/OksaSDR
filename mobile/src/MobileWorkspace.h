@@ -80,6 +80,16 @@ public:
     // name of its own; {ok, error} / {ok, name, id}.
     Q_INVOKABLE QVariantMap exportLayout(const QString& id);
     Q_INVOKABLE QVariantMap importLayout(const QUrl& url);
+    // Roadmap 423: a ready-made layout ("radioface") added as an own layout
+    // (editable as any other) and shown; again it only shows the one there.
+    Q_INVOKABLE QVariantMap usePreset(const QString& name);
+    Q_INVOKABLE bool hasPreset(const QString& name) const;
+    // Roadmap 423: a layout's own meter style per end ("analog" ...), kept
+    // in its fill (exported and imported with it); empty: the app's style.
+    // Classic never has one.
+    QString layoutMeterStyle(const QString& side) const;
+    // True when the active layout keeps its own style (then set there).
+    bool setLayoutMeterStyle(const QString& side, const QString& style);
 
     // A gesture in progress: the rect it would give, not stored. zone is
     // "move", "n", "s", "e", "w", "ne", "nw", "se" or "sw"; start and the

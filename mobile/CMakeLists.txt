@@ -351,6 +351,8 @@ target_link_libraries(aether-mobile PRIVATE
 # so the iOS build needs no Qt ShaderTools.
 # The spot alert's sound (roadmap 132): two short tones made for the app.
 qt_add_resources(aether-mobile "alert_sound" PREFIX "/" BASE . FILES sounds/spot-alert.wav)
+# Roadmap 423: the ready-made layouts offered beside Classic (Controls › View).
+qt_add_resources(aether-mobile "layout_presets" PREFIX "/" BASE . FILES layouts/radioface.json)
 # The DFNR model (roadmap 381), when ENABLE_DFNR found the library: in the
 # resources at :/models/DeepFilterNet3_onnx.dfmodel, where DeepFilterFilter
 # looks and unpacks it to the app's data folder. (The top level's
