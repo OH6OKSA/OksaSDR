@@ -1562,6 +1562,17 @@ meter has one of these styles:
   SWR and Mic at the left, ALC and Power at the right. Where the window
   leaves too little room for two faces, they show as two bars until there
   is room again.
+- **3 analog**, **4 analog**, **3 bars**, **4 bars** (since build 256; on an
+  iPad, a Mac, Linux or a large Android tablet; the user's wish: power and
+  tuner readings on the air at once) — three or four meters at the end,
+  each with its own receive and transmit choice (tap one to choose): faces
+  side by side, or bars in columns of two. They show only where the row's
+  end has the room for them at the size two have: in a narrower window
+  fewer show (two, as 2 analog or 2 bars), never smaller, and the chooser
+  says *2 of 3 here*. On a 2560-pixel-wide window 3 analog fits at both
+  ends beside one slice; on an iPad 11" on its side two stay. An own
+  layout's Meter 1 and Meter 2 blocks take the same styles, as many as
+  the block holds.
 
 Each bar has the analog meter's scale under it — S1…S9 then +20/+40/+60 in
 red on the S meter, five values with the alarm range in red on the others —

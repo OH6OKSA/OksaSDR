@@ -4718,7 +4718,8 @@ QString MobileEngine::meterStyle(const QString& side) const
             return own;
         }
     }
-    // Stored 0 bar, 1 analog, 2 two bars, 3 two analog faces. Until chosen: the analog setting
+    // Stored 0 bar, 1 analog, 2 two bars, 3 two analog faces; roadmap 424:
+    // 4 three and 5 four analog faces, 6 three and 7 four bars. Until chosen: the analog setting
     // (per side, else the older shared one); a left meter whose second
     // transmit bar was chosen (builds 107-112 stacked it while
     // transmitting) keeps two bars.
@@ -4733,6 +4734,14 @@ QString MobileEngine::meterStyle(const QString& side) const
         return QStringLiteral("two");
     case 3:
         return QStringLiteral("analog2");
+    case 4:
+        return QStringLiteral("analog3");
+    case 5:
+        return QStringLiteral("analog4");
+    case 6:
+        return QStringLiteral("bars3");
+    case 7:
+        return QStringLiteral("bars4");
     default:
         return QStringLiteral("bar");
     }
@@ -4745,7 +4754,9 @@ void MobileEngine::setMeterStyle(const QString& side, const QString& style)
         return;
     }
     const int v = style == QLatin1String("analog") ? 1 : style == QLatin1String("two") ? 2
-                : style == QLatin1String("analog2") ? 3 : 0;
+                : style == QLatin1String("analog2") ? 3 : style == QLatin1String("analog3") ? 4
+                : style == QLatin1String("analog4") ? 5 : style == QLatin1String("bars3") ? 6
+                : style == QLatin1String("bars4") ? 7 : 0;
     setDisplayInt(side.startsWith(QLatin1String("right")) ? "MobileMeterStyleRight" : "MobileMeterStyleLeft", v);
 }
 
@@ -4782,6 +4793,10 @@ void MobileEngine::setMeter(const QString& side, bool tx, const QString& kind)
     const QString base = side == QLatin1String("left")     ? QStringLiteral("MobileMeterLeft")
                          : side == QLatin1String("left2")  ? QStringLiteral("MobileMeterLeft2")
                          : side == QLatin1String("right2") ? QStringLiteral("MobileMeterRight2")
+                         : side == QLatin1String("left3")  ? QStringLiteral("MobileMeterLeft3")
+                         : side == QLatin1String("left4")  ? QStringLiteral("MobileMeterLeft4")
+                         : side == QLatin1String("right3") ? QStringLiteral("MobileMeterRight3")
+                         : side == QLatin1String("right4") ? QStringLiteral("MobileMeterRight4")
                          : side == QLatin1String("big1")   ? QStringLiteral("MobileMeterBig1")
                          : side == QLatin1String("big2")   ? QStringLiteral("MobileMeterBig2")
                                                            : QStringLiteral("MobileMeterRight");

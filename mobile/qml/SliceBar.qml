@@ -57,10 +57,11 @@ RowLayout {
         const two = 2 * (Math.max(22, (dialHeight - 4) / 2 - 8) + 8) + 4
         if (style === "analog") return face >= 44 ? face + 8 : bar1
         if (style === "two") return two
-        if (style === "analog2") {
+        if (style === "analog2" || style === "analog3" || style === "analog4") {
             const pairFace = Math.min(dialHeight, ((meterRoom(1, 2 * 240 + 4) - 4) / 2 - 8) / 1.6)
             return pairFace >= 60 ? pairFace + 8 : two
         }
+        if (style === "bars3" || style === "bars4") return two
         return bar1
     }
     readonly property real meterRowHeight: Math.max(naturalHeight(Engine.meterStyleLeft),
@@ -89,10 +90,51 @@ RowLayout {
     // other.
     readonly property real pairMaxWidth: (meterRoom(chipColumns, 2 * 240 + 4) - 4) / 2
     readonly property bool pairFits: Math.min(rowHeight - 8, (pairMaxWidth - 8) / 1.6) >= 60
-    readonly property bool leftPair: Engine.meterStyleLeft === "analog2" && pairFits
-    readonly property bool rightPair: Engine.meterStyleRight === "analog2" && pairFits
-    readonly property bool leftStack: Engine.meterStyleLeft === "two" || Engine.meterStyleLeft === "analog2" && !pairFits
-    readonly property bool rightStack: Engine.meterStyleRight === "two" || Engine.meterStyleRight === "analog2" && !pairFits
+    // Roadmap 424: three or four at an end (3 / 4 analog side by side, 3 / 4
+    // bars in columns of two), as many as the end has room for at the size
+    // two of them have: the meters never get smaller for the others, and
+    // fewer show in a narrower window (two as before).
+    function styleCount(st) {
+        return st === "analog4" || st === "bars4" ? 4 : st === "analog3" || st === "bars3" ? 3
+             : st === "two" || st === "analog2" ? 2 : 1
+    }
+    function isFaces(st) { return st === "analog2" || st === "analog3" || st === "analog4" }
+    function isBars(st) { return st === "two" || st === "bars3" || st === "bars4" }
+    // Each of N faces side by side, each of C bar columns.
+    function faceRoom(n) { return (meterRoom(chipColumns, n * 240 + (n - 1) * 4) - (n - 1) * 4) / n }
+    function barRoom(c) { return (meterRoom(chipColumns, c * 320 + (c - 1) * 4) - (c - 1) * 4) / c }
+    function facesShown(st) {
+        if (!isFaces(st) || !pairFits) return 0
+        let n = styleCount(st)
+        while (n > 2 && faceRoom(n) < faceRoom(2) - 0.5) n--
+        return n
+    }
+    // Bars at an end: two for faces with no room (as before), else the
+    // style's, in as many columns of two as keep the bars' width.
+    function barsShown(st) {
+        if (isFaces(st)) return facesShown(st) > 0 ? 0 : 2
+        if (!isBars(st)) return 1
+        const n = styleCount(st)
+        let c = Math.ceil(n / 2)
+        while (c > 1 && barRoom(c) < barRoom(1) - 0.5) c--
+        return Math.min(n, 2 * c)
+    }
+    readonly property int leftFaces: facesShown(Engine.meterStyleLeft)
+    readonly property int rightFaces: facesShown(Engine.meterStyleRight)
+    readonly property int leftBars: barsShown(Engine.meterStyleLeft)
+    readonly property int rightBars: barsShown(Engine.meterStyleRight)
+    readonly property int leftCount: leftFaces > 0 ? leftFaces : leftBars
+    readonly property int rightCount: rightFaces > 0 ? rightFaces : rightBars
+    readonly property int leftBarColumns: Math.ceil(leftBars / 2)
+    readonly property int rightBarColumns: Math.ceil(rightBars / 2)
+    readonly property bool leftPair: leftFaces >= 2
+    readonly property bool rightPair: rightFaces >= 2
+    readonly property bool leftStack: leftFaces === 0 && leftBars >= 2
+    readonly property bool rightStack: rightFaces === 0 && rightBars >= 2
+    readonly property real leftFaceWidth: leftPair ? faceRoom(leftFaces) : meterMaxWidth
+    readonly property real rightFaceWidth: rightPair ? faceRoom(rightFaces) : meterMaxWidth
+    readonly property real leftBarWidth: leftPair ? faceRoom(leftFaces) : leftBarColumns > 1 ? barRoom(leftBarColumns) : barMaxWidth
+    readonly property real rightBarWidth: rightPair ? faceRoom(rightFaces) : rightBarColumns > 1 ? barRoom(rightBarColumns) : barMaxWidth
 
     // A meter in the two-bar style is two bars, one over the other, within
     // the dial's height (three or four readings at once: e.g. SWR and Mic
@@ -103,29 +145,27 @@ RowLayout {
     GridLayout {
         id: leftMeters
         Layout.alignment: Qt.AlignTop
-        columns: bar.leftPair ? 2 : 1
+        // Faces in a row; bars one over the other, in columns of two.
+        flow: bar.leftPair ? GridLayout.LeftToRight : GridLayout.TopToBottom
+        columns: bar.leftPair ? bar.leftFaces : Math.max(1, bar.leftBarColumns)
+        rows: bar.leftPair ? 1 : (bar.leftStack ? 2 : 1)
         columnSpacing: 4
         rowSpacing: 4
-        MeterBadge {
-            objectName: "meterLeft"
-            side: "left"
-            dialHeight: bar.rowHeight - 8
-            fillHeight: bar.rowHeight - 8
-            maxWidth: bar.leftPair ? bar.pairMaxWidth : bar.meterMaxWidth
-            barMaxWidth: bar.leftPair ? bar.pairMaxWidth : bar.barMaxWidth
-            analogRoom: Engine.meterStyleLeft !== "analog2" || bar.leftPair
-            barHeight: bar.leftStack ? bar.stackBarHeight : bar.singleBarHeight
-        }
-        MeterBadge {
-            objectName: "meterLeft2"
-            side: "left2"
-            visible: bar.leftStack || bar.leftPair
-            dialHeight: bar.rowHeight - 8
-            fillHeight: bar.rowHeight - 8
-            maxWidth: bar.leftPair ? bar.pairMaxWidth : bar.meterMaxWidth
-            barMaxWidth: bar.leftPair ? bar.pairMaxWidth : bar.barMaxWidth
-            analogRoom: bar.leftPair
-            barHeight: bar.stackBarHeight
+        Repeater {
+            model: 4
+            delegate: MeterBadge {
+                required property int index
+                objectName: index === 0 ? "meterLeft" : "meterLeft" + (index + 1)
+                side: index === 0 ? "left" : "left" + (index + 1)
+                visible: index < Math.max(1, bar.leftCount)
+                shownCount: bar.leftCount
+                dialHeight: bar.rowHeight - 8
+                fillHeight: bar.rowHeight - 8
+                maxWidth: bar.leftFaceWidth
+                barMaxWidth: bar.leftBarWidth
+                analogRoom: index === 0 ? !bar.isFaces(Engine.meterStyleLeft) || bar.leftPair : bar.leftPair
+                barHeight: index === 0 && !bar.leftStack ? bar.singleBarHeight : bar.stackBarHeight
+            }
         }
     }
 
@@ -162,34 +202,32 @@ RowLayout {
         }
     }
 
-    // Mirrored: a pair's main face at the outer edge, as on the left.
+    // Mirrored: a pair's main face (and the first bar column) at the outer
+    // edge, as on the left.
     GridLayout {
         id: rightMeters
         Layout.alignment: Qt.AlignTop
-        columns: bar.rightPair ? 2 : 1
+        flow: bar.rightPair ? GridLayout.LeftToRight : GridLayout.TopToBottom
+        columns: bar.rightPair ? bar.rightFaces : Math.max(1, bar.rightBarColumns)
+        rows: bar.rightPair ? 1 : (bar.rightStack ? 2 : 1)
         columnSpacing: 4
         rowSpacing: 4
-        layoutDirection: bar.rightPair ? Qt.RightToLeft : Qt.LeftToRight
-        MeterBadge {
-            objectName: "meterRight"
-            side: "right"
-            dialHeight: bar.rowHeight - 8
-            fillHeight: bar.rowHeight - 8
-            maxWidth: bar.rightPair ? bar.pairMaxWidth : bar.meterMaxWidth
-            barMaxWidth: bar.rightPair ? bar.pairMaxWidth : bar.barMaxWidth
-            analogRoom: Engine.meterStyleRight !== "analog2" || bar.rightPair
-            barHeight: bar.rightStack ? bar.stackBarHeight : bar.singleBarHeight
-        }
-        MeterBadge {
-            objectName: "meterRight2"
-            side: "right2"
-            visible: bar.rightStack || bar.rightPair
-            dialHeight: bar.rowHeight - 8
-            fillHeight: bar.rowHeight - 8
-            maxWidth: bar.rightPair ? bar.pairMaxWidth : bar.meterMaxWidth
-            barMaxWidth: bar.rightPair ? bar.pairMaxWidth : bar.barMaxWidth
-            analogRoom: bar.rightPair
-            barHeight: bar.stackBarHeight
+        layoutDirection: bar.rightPair || bar.rightBarColumns > 1 ? Qt.RightToLeft : Qt.LeftToRight
+        Repeater {
+            model: 4
+            delegate: MeterBadge {
+                required property int index
+                objectName: index === 0 ? "meterRight" : "meterRight" + (index + 1)
+                side: index === 0 ? "right" : "right" + (index + 1)
+                visible: index < Math.max(1, bar.rightCount)
+                shownCount: bar.rightCount
+                dialHeight: bar.rowHeight - 8
+                fillHeight: bar.rowHeight - 8
+                maxWidth: bar.rightFaceWidth
+                barMaxWidth: bar.rightBarWidth
+                analogRoom: index === 0 ? !bar.isFaces(Engine.meterStyleRight) || bar.rightPair : bar.rightPair
+                barHeight: index === 0 && !bar.rightStack ? bar.singleBarHeight : bar.stackBarHeight
+            }
         }
     }
 }

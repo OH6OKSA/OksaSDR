@@ -1106,6 +1106,16 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QString meterLeft2Tx READ meterLeft2Tx NOTIFY meterSelectionChanged)
     Q_PROPERTY(QString meterRight2 READ meterRight2 NOTIFY meterSelectionChanged)
     Q_PROPERTY(QString meterRight2Tx READ meterRight2Tx NOTIFY meterSelectionChanged)
+    // Roadmap 424: the third and fourth meter at each end (3 / 4 analog,
+    // 3 / 4 bars), each with its own receive and transmit reading.
+    Q_PROPERTY(QString meterLeft3 READ meterLeft3 NOTIFY meterSelectionChanged)
+    Q_PROPERTY(QString meterLeft3Tx READ meterLeft3Tx NOTIFY meterSelectionChanged)
+    Q_PROPERTY(QString meterLeft4 READ meterLeft4 NOTIFY meterSelectionChanged)
+    Q_PROPERTY(QString meterLeft4Tx READ meterLeft4Tx NOTIFY meterSelectionChanged)
+    Q_PROPERTY(QString meterRight3 READ meterRight3 NOTIFY meterSelectionChanged)
+    Q_PROPERTY(QString meterRight3Tx READ meterRight3Tx NOTIFY meterSelectionChanged)
+    Q_PROPERTY(QString meterRight4 READ meterRight4 NOTIFY meterSelectionChanged)
+    Q_PROPERTY(QString meterRight4Tx READ meterRight4Tx NOTIFY meterSelectionChanged)
     // Big buttons' two bars (roadmap 58), their own choices: S and the
     // supply voltage in receive, power and SWR in transmit.
     Q_PROPERTY(QString meterBig1 READ meterBig1 NOTIFY meterSelectionChanged)
@@ -2800,6 +2810,14 @@ public:
     QString meterLeft2Tx() const { return meterChoice("MobileMeterLeft2Tx", "Mic"); }
     QString meterRight2() const;
     QString meterRight2Tx() const { return meterChoice("MobileMeterRight2Tx", "ALC"); }
+    QString meterLeft3() const { return meterChoice("MobileMeterLeft3", "PA temp"); }
+    QString meterLeft3Tx() const { return meterChoice("MobileMeterLeft3Tx", "Comp"); }
+    QString meterLeft4() const { return meterChoice("MobileMeterLeft4", "Volts"); }
+    QString meterLeft4Tx() const { return meterChoice("MobileMeterLeft4Tx", "ALC"); }
+    QString meterRight3() const { return meterChoice("MobileMeterRight3", "PA temp"); }
+    QString meterRight3Tx() const { return meterChoice("MobileMeterRight3Tx", "SWR"); }
+    QString meterRight4() const { return meterChoice("MobileMeterRight4", "Volts"); }
+    QString meterRight4Tx() const { return meterChoice("MobileMeterRight4Tx", "Comp"); }
     QString meterBig1() const { return meterChoice("MobileMeterBig1", "S"); }
     QString meterBig1Tx() const { return meterChoice("MobileMeterBig1Tx", "Power"); }
     QString meterBig2() const { return meterChoice("MobileMeterBig2", "Volts"); }
