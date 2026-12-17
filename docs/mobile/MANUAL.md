@@ -953,7 +953,13 @@ Classic: it hides the *Bands* and *Steps* blocks and gives their room to
 the blocks beside them (the display grows); the next press puts them back
 where they were. *Slices* shows the slices in one line where its width
 allows, else in as many rows as its height holds, else in one line you
-scroll sideways; it never draws outside its block. A meter's face grows
+scroll sideways; it never draws outside its block. On a screen of
+another shape than the layout was made on (a tablet's layout on a
+foldable's nearly square inner screen) every block keeps its content
+inside: *TUNE, ATU, MEM* gets smaller to its block's width, and the
+waterfall's buttons and *Macros* make their words smaller before cutting
+them (since build 256; Larry Averbeck W9FLA's layout on the OnePlus Open
+had MEM over the antenna line). A meter's face grows
 with its block (a large S meter needs only a large block) and follows the
 meter style set in View, as on Classic; a tap chooses what it shows.
 Layouts made with build 197 had the meters and the slices in one block:
