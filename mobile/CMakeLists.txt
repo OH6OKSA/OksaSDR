@@ -83,6 +83,7 @@ qt_add_executable(aether-mobile
     src/LocalNotify.cpp
     src/MobileEngineDigitalMax.cpp
     src/MobileEngineAmp.cpp
+    src/MobileEngineDriveLimit.cpp
     src/MobileEngineKpa.cpp
     src/MobileEngineElecraft.cpp
     src/Kpa1500Reader.cpp

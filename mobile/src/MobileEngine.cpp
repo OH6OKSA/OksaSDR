@@ -3470,6 +3470,14 @@ void MobileEngine::wireTransmit()
     connect(&rm.transmitModel(), &TransmitModel::rfPowerChanged, this, &MobileEngine::rfPowerChanged);
     // Digital max (roadmap 37) also holds a power raised in a digital mode.
     connect(&rm.transmitModel(), &TransmitModel::rfPowerChanged, this, &MobileEngine::checkDigitalMax);
+    // Roadmap 425: a club station's drive limit follows every change that can
+    // move it (nothing runs while it is off).
+    connect(&rm.transmitModel(), &TransmitModel::maxPowerLevelChanged, this, [this] { driveLimitCheck(QStringLiteral("max power")); });
+    connect(&rm.transmitModel(), &TransmitModel::rfPowerChanged, this, [this] { driveLimitCheck(QStringLiteral("power")); });
+    connect(&rm.transmitModel(), &TransmitModel::tunePowerChanged, this, [this] { driveLimitCheck(QStringLiteral("tune power")); });
+    connect(this, &MobileEngine::deviceFlagsChanged, this, [this] { driveLimitCheck(QStringLiteral("amplifier")); });
+    connect(this, &MobileEngine::slicesChanged, this, [this] { driveLimitCheck(QStringLiteral("TX slice")); });
+    connect(this, &MobileEngine::connectionStateChanged, this, [this] { driveLimitCheck(QStringLiteral("connection")); });
     connect(&rm.transmitModel(), &TransmitModel::txFilterCutoffChanged, this, &MobileEngine::txFilterChanged);
     connect(&rm, &RadioModel::globalProfilesChanged, this, &MobileEngine::profilesChanged);
     connect(&rm, &RadioModel::memoryChanged, this, &MobileEngine::memoriesChanged);
@@ -3692,6 +3700,7 @@ void MobileEngine::wireTransmit()
             [this](float fwdPower, float swr, bool swrValid) {
         m_forwardPowerW = fwdPower;
         m_pttPeakW = std::max(m_pttPeakW, double(fwdPower));
+        driveLimitWatchPower(fwdPower);  // roadmap 425's guard
         // Roadmap 355: the SWR the ATU's cycle ended on, read while the
         // carrier is up (the meter falls to 1.0 once it stops).
         if (swrValid && fwdPower > 0.5f && radioTransmitting()

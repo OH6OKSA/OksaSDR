@@ -1585,6 +1585,102 @@ Popup {
                         const sorted = order.filter(m => ampTab.inUse[m]).concat(order.filter(m => !ampTab.inUse[m]))
                         return sorted.indexOf(maker)
                     }
+                    // Roadmap 425 (Kari Gustafsson SM0HRP's question in FlexRadio
+                    // Enthusiasts: club members burning 2 kW into the antennas):
+                    // a club station's drive limit, locked by an admin PIN
+                    // (MobileEngineDriveLimit.cpp).
+                    readonly property var dl: tabShown ? Engine.driveLimit : ({})
+                    Heading { text: qsTr("Drive limit (club station)") }
+                    OnOff {
+                        objectName: "driveLimit"
+                        label: qsTr("Drive limit")
+                        on: ampTab.dl.on === true
+                        enabled: ampTab.dl.unlocked === true
+                        onToggled: (v) => Engine.setDriveLimitOn(v)
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing / 2
+                        Label {
+                            objectName: "driveLimitState"
+                            Layout.fillWidth: true
+                            text: ampTab.dl.hasPin !== true ? qsTr("No admin PIN yet")
+                                  : ampTab.dl.unlocked === true ? qsTr("Unlocked") : "🔒 " + qsTr("Locked")
+                            color: ampTab.dl.unlocked === true ? Theme.good : Theme.warning
+                            font.pixelSize: Theme.px(14)
+                            wrapMode: Text.Wrap
+                        }
+                        AppButton {
+                            objectName: "driveLimitUnlock"
+                            visible: ampTab.dl.hasPin === true && ampTab.dl.unlocked !== true
+                            text: qsTr("Unlock…")
+                            focusPolicy: Qt.NoFocus
+                            onClicked: pinDialog.ask("unlock")
+                        }
+                        AppButton {
+                            objectName: "driveLimitSetPin"
+                            visible: ampTab.dl.hasPin !== true || ampTab.dl.unlocked === true
+                            text: ampTab.dl.hasPin === true ? qsTr("Change PIN…") : qsTr("Set PIN…")
+                            focusPolicy: Qt.NoFocus
+                            onClicked: pinDialog.ask("set")
+                        }
+                        AppButton {
+                            objectName: "driveLimitLock"
+                            visible: ampTab.dl.hasPin === true && ampTab.dl.unlocked === true
+                            text: qsTr("Lock")
+                            focusPolicy: Qt.NoFocus
+                            onClicked: Engine.driveLimitLock()
+                        }
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("On, with the amplifier in Operate: this device and every client on the radio are held to the band's watts (the radio's Max power), and above it the amplifier goes to Standby with the reason. Changes need the admin PIN.")
+                        color: Theme.textDim
+                        font.pixelSize: Theme.px(12)
+                        wrapMode: Text.WordWrap
+                    }
+                    Label {
+                        objectName: "driveLimitActive"
+                        Layout.fillWidth: true
+                        visible: ampTab.dl.active === true
+                        text: qsTr("Holding %1 at %2 W (the radio's Max power).").arg(ampTab.dl.band || "").arg(ampTab.dl.limitW || 0)
+                        color: Theme.good
+                        font.pixelSize: Theme.px(13)
+                        wrapMode: Text.WordWrap
+                    }
+                    Label {
+                        objectName: "driveLimitNote"
+                        Layout.fillWidth: true
+                        visible: (ampTab.dl.note || "").length > 0
+                        text: ampTab.dl.note || ""
+                        color: Theme.warning
+                        font.pixelSize: Theme.px(13)
+                        wrapMode: Text.WordWrap
+                    }
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: Theme.phoneLayout ? 4 : 6
+                        columnSpacing: 4
+                        rowSpacing: 4
+                        Repeater {
+                            model: (ampTab.dl.bands || []).concat(["digi"])
+                            delegate: AppButton {
+                                required property string modelData
+                                objectName: "driveLimit_" + modelData
+                                readonly property string name: modelData === "digi" ? qsTr("FT8 / RTTY") : modelData
+                                text: qsTr("%1  %2 W").arg(name).arg((ampTab.dl.limits || {})[modelData] || 0)
+                                Accessible.name: qsTr("Drive limit %1: %2 W").arg(name).arg((ampTab.dl.limits || {})[modelData] || 0)
+                                enabled: ampTab.dl.unlocked === true
+                                focusPolicy: Qt.NoFocus
+                                // Even columns; the longest name shrinks to fit.
+                                fitText: true
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                Layout.preferredHeight: Theme.touchTarget
+                                onClicked: wattsDialog.ask(modelData, name, (ampTab.dl.limits || {})[modelData] || 0, ampTab.dl.maxW || 100)
+                            }
+                        }
+                    }
                     // Roadmap 397 (Larry Averbeck W9FLA): Standby at Disconnect.
                     OnOff {
                         objectName: "standbyOnDisconnect"
@@ -2612,6 +2708,114 @@ Popup {
                 AppSetup {}
                 SpotsSetup {}
                 FtxSetup {}
+            }
+        }
+    }
+
+    // Roadmap 425: the drive limit's admin PIN, to unlock or to set.
+    Dialog {
+        id: pinDialog
+        objectName: "driveLimitPinDialog"
+        property string mode: "unlock"
+        property bool wrong: false
+        function ask(m) { mode = m; wrong = false; pinField.text = ""; open(); pinField.forceActiveFocus() }
+        Component.onCompleted: contentItem.parent.Accessible.name = Qt.binding(() => pinTitle.text)
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(400, parent ? parent.width - 24 : 360)
+        modal: true
+        padding: Theme.spacing
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+        function accept2() {
+            const ok = mode === "set" ? Engine.driveLimitSetPin(pinField.text) : Engine.driveLimitUnlock(pinField.text)
+            if (ok) close(); else wrong = true
+        }
+        contentItem: ColumnLayout {
+            spacing: Theme.spacing
+            Label {
+                id: pinTitle
+                Layout.fillWidth: true
+                text: pinDialog.mode === "set" ? qsTr("Set the admin PIN") : qsTr("Unlock the drive limit")
+                Accessible.role: Accessible.Heading
+                color: Theme.text
+                font.pixelSize: Theme.px(18)
+                font.bold: true
+                wrapMode: Text.Wrap
+            }
+            Label {
+                Layout.fillWidth: true
+                text: pinDialog.wrong ? (pinDialog.mode === "set" ? qsTr("At least 4 digits.") : qsTr("Wrong PIN."))
+                      : (pinDialog.mode === "set" ? qsTr("At least 4 digits. Keep it for the club's admins: without it the limits cannot be changed or turned off.")
+                                                  : qsTr("The admin PIN unlocks the limits until Lock."))
+                color: pinDialog.wrong ? Theme.warning : Theme.textDim
+                font.pixelSize: Theme.px(14)
+                wrapMode: Text.Wrap
+            }
+            TextField {
+                id: pinField
+                objectName: "driveLimitPin"
+                Layout.fillWidth: true
+                echoMode: TextInput.Password
+                inputMethodHints: Qt.ImhDigitsOnly | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                placeholderText: qsTr("PIN")
+                Accessible.name: qsTr("Admin PIN")
+                font.pixelSize: Theme.px(16)
+                onAccepted: pinDialog.accept2()
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                AppButton { objectName: "driveLimitPinCancel"; text: qsTr("Cancel"); Layout.fillWidth: true; focusPolicy: Qt.NoFocus; onClicked: pinDialog.close() }
+                AppButton { objectName: "driveLimitPinOk"; text: pinDialog.mode === "set" ? qsTr("Set") : qsTr("Unlock"); Layout.fillWidth: true; focusPolicy: Qt.NoFocus; onClicked: pinDialog.accept2() }
+            }
+        }
+    }
+    // Roadmap 425: one band's limit in watts.
+    Dialog {
+        id: wattsDialog
+        objectName: "driveLimitWattsDialog"
+        property string key
+        property string name
+        property int maxW: 100
+        function ask(k, n, w, m) { key = k; name = n; maxW = m; wattsField.text = String(w); open(); wattsField.forceActiveFocus(); wattsField.selectAll() }
+        function save() {
+            const w = parseInt(wattsField.text)
+            if (w >= 1 && w <= maxW) { Engine.setDriveLimitWatts(key, w); close() }
+        }
+        Component.onCompleted: contentItem.parent.Accessible.name = Qt.binding(() => qsTr("Drive limit %1").arg(wattsDialog.name))
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(360, parent ? parent.width - 24 : 320)
+        modal: true
+        padding: Theme.spacing
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+        contentItem: ColumnLayout {
+            spacing: Theme.spacing
+            Label {
+                Layout.fillWidth: true
+                text: qsTr("Drive limit %1").arg(wattsDialog.name)
+                Accessible.role: Accessible.Heading
+                color: Theme.text
+                font.pixelSize: Theme.px(18)
+                font.bold: true
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                TextField {
+                    id: wattsField
+                    objectName: "driveLimitWatts"
+                    Layout.fillWidth: true
+                    inputMethodHints: Qt.ImhDigitsOnly | Qt.ImhNoPredictiveText
+                    validator: IntValidator { bottom: 1; top: wattsDialog.maxW }
+                    Accessible.name: qsTr("Watts")
+                    font.pixelSize: Theme.px(16)
+                    onAccepted: wattsDialog.save()
+                }
+                Label { text: qsTr("W (1-%1)").arg(wattsDialog.maxW); color: Theme.textDim; font.pixelSize: Theme.px(15) }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                AppButton { objectName: "driveLimitWattsCancel"; text: qsTr("Cancel"); Layout.fillWidth: true; focusPolicy: Qt.NoFocus; onClicked: wattsDialog.close() }
+                AppButton { objectName: "driveLimitWattsSave"; text: qsTr("Save"); Layout.fillWidth: true; focusPolicy: Qt.NoFocus; onClicked: wattsDialog.save() }
             }
         }
     }

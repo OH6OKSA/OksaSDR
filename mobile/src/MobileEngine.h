@@ -660,6 +660,8 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool hasAg READ hasAg NOTIFY deviceFlagsChanged)
     Q_PROPERTY(bool agAddressSet READ agAddressSet NOTIFY deviceFlagsChanged)
     Q_PROPERTY(bool ampOperating READ ampOperating NOTIFY deviceFlagsChanged)
+    // Roadmap 425: a club station's drive limit (Radio Setup › Amp).
+    Q_PROPERTY(QVariantMap driveLimit READ driveLimit NOTIFY driveLimitChanged)
     Q_PROPERTY(QString pgxlAlert READ pgxlAlert NOTIFY deviceFlagsChanged)
     Q_PROPERTY(QString tgxlAlert READ tgxlAlert NOTIFY deviceFlagsChanged)
     // The amplifiers' and the KAT500's fault and interface error texts
@@ -1350,6 +1352,13 @@ public:
     bool hasAg() const { return m_devFlags.ag; }
     bool agAddressSet() const { return m_devFlags.agAddress; }
     bool ampOperating() const { return m_devFlags.operating; }
+    QVariantMap driveLimit() const;
+    // Roadmap 425: the admin PIN unlocks the limits until Lock (or a restart).
+    Q_INVOKABLE bool driveLimitUnlock(const QString& pin);
+    Q_INVOKABLE bool driveLimitSetPin(const QString& pin);
+    Q_INVOKABLE void driveLimitLock();
+    Q_INVOKABLE void setDriveLimitOn(bool on);
+    Q_INVOKABLE void setDriveLimitWatts(const QString& key, int watts);
     QString pgxlAlert() const { return m_devFlags.pgxlAlert; }
     QString tgxlAlert() const { return m_devFlags.tgxlAlert; }
     QVariantMap deviceFaults() const { return m_devFlags.faults; }
@@ -3144,6 +3153,7 @@ signals:
     void agChanged();
     void txSliceInDiguChanged();
     void deviceFlagsChanged();
+    void driveLimitChanged();
     void apdChanged();
     void tnfsChanged();
     void tnfCreateRequested(double freqMhz);
@@ -3872,6 +3882,17 @@ private:
         bool operator==(const DeviceFlags&) const = default;
     };
     DeviceFlags m_devFlags;
+    // Roadmap 425 (MobileEngineDriveLimit.cpp).
+    QVariantMap driveLimitWatts() const;
+    void driveLimitCheck(const QString& why);
+    void driveLimitWatchPower(double forwardW);
+    void driveLimitGuard(const QString& reason);
+    bool m_driveLimitUnlocked{false};
+    int m_driveLimitApplied{-1};
+    int m_driveLimitW{0};
+    int m_driveLimitOver{0};
+    QString m_driveLimitBand;
+    QString m_driveLimitNote;
     bool m_txSliceInDigu{false};
     void updateDeviceFlags();
     QPointer<QObject> m_kiwiTrial;
