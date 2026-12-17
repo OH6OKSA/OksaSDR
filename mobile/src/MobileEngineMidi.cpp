@@ -209,6 +209,15 @@ void MobileEngine::setupMidi()
         midiSaveBindings();
         emit midiChanged();
     });
+    // Roadmap 432: the rest of the turn that did a VFO knob's Learn waited in
+    // the queue while the app saved the binding and redrew the list; dropped,
+    // not tuned in one jump (Juan Carlos EA5WA's log: +487 steps at once).
+    connect(m_midi, &MidiControlManager::learnTurnDropped, this, [this](const QString& paramId, int messages) {
+        const MidiParam* p = m_midi->findParam(paramId);
+        qCInfo(lcMobile).noquote() << QStringLiteral("MIDI: %1, %2 message(s) of the turn that did the Learn dropped (they waited for the app)")
+                                          .arg(p ? p->displayName : paramId)
+                                          .arg(messages);
+    });
     connect(m_midi, &MidiControlManager::portOpened, this, [this](const QString& name) {
         qCInfo(lcMobile).noquote() << "MIDI: opened" << name << "," << m_midi->bindings().size() << "bindings";
         for (const MidiBinding& b : m_midi->bindings()) {

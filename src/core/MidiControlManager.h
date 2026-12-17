@@ -147,6 +147,10 @@ signals:
     // Positive = clockwise, negative = counter-clockwise.
     void relativeAction(const QString& paramId, int steps);
     void learnCompleted(const QString& paramId, const MidiBinding& binding);
+    // Roadmap 432: messages of the learned knob's turn that waited in the queue
+    // during the Learn's own work and were not tuned (reported once, when the
+    // short watch after the Learn ends).
+    void learnTurnDropped(const QString& paramId, int messages);
     void learnCancelled();
 
 private:
@@ -176,6 +180,17 @@ private:
 
     bool    m_learning{false};
     QString m_learnParamId;
+    // OksaSDR roadmap 432: right after a VFO knob's Learn the GUI thread is
+    // busy for ~400 ms (the binding saved, the MIDI list rebuilt), and the
+    // rest of the turn that did the Learn waits in the queue; dispatched
+    // together it came out as one jump (Juan Carlos EA5WA's DJ jog: +487
+    // steps, 243.5 kHz). For a short while after a Learn, the learned knob's
+    // steps that waited in the queue are dropped.
+    quint32 m_learnSettleKey{0};
+    quint64 m_learnSettleUntilMs{0};
+    int     m_learnSettleDropped{0};
+    int     m_learnSettleGeneration{0};
+    QString m_learnSettleParamId;
 
     QTimer* m_hotplugTimer;
 

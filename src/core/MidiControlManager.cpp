@@ -45,6 +45,14 @@ int relativeCcDelta(int value)
     return (value < 64) ? value : (value - 128);
 }
 
+// Roadmap 432: how long after a Learn the learned relative knob's queued steps
+// are checked, and how long a message may have waited in the queue (from the
+// MIDI thread's callback to the GUI thread's dispatch) and still count. A
+// message dispatched at once waits well under this; the Learn's busy spell
+// (~400 ms on an Android tablet and on Linux) holds them far longer.
+constexpr quint64 kLearnSettleMs = 1500;
+constexpr quint64 kLearnStaleLagMs = 40;
+
 } // namespace
 
 bool MidiControlManager::isVfoTuneKnob(const QString& paramId)
@@ -446,6 +454,26 @@ void MidiControlManager::onMidiMessage(int status, int data1, int data2,
 
         addBinding(binding);
         m_learning = false;
+        if (binding.relative) {
+            m_learnSettleKey = binding.key();
+            m_learnSettleUntilMs = dispatchMs + kLearnSettleMs;
+            m_learnSettleDropped = 0;
+            m_learnSettleParamId = binding.paramId;
+            const int generation = ++m_learnSettleGeneration;
+            QTimer::singleShot(static_cast<int>(kLearnSettleMs), this, [this, generation] {
+                if (generation != m_learnSettleGeneration) {
+                    return;  // a newer Learn has its own watch
+                }
+                m_learnSettleUntilMs = 0;
+                if (m_learnSettleDropped > 0) {
+                    qCInfo(lcDevices).noquote()
+                        << QStringLiteral("MIDI: %1 message(s) of the turn that did the Learn dropped (they waited for the app)")
+                               .arg(m_learnSettleDropped);
+                    emit learnTurnDropped(m_learnSettleParamId, m_learnSettleDropped);
+                }
+                m_learnSettleDropped = 0;
+            });
+        }
         qCDebug(lcDevices) << "MidiControlManager: learned" << binding.sourceDisplayName()
                  << "→" << m_learnParamId;
         emit learnCompleted(m_learnParamId, binding);
@@ -492,6 +520,13 @@ void MidiControlManager::onMidiMessage(int status, int data1, int data2,
     // below serve only legacy non-relative bindings; a binary 0/127 encoder learned
     // on the VFO decodes as two's-complement (0/127 is ambiguous with its +/-1; #4402).
     if (binding.relative && msgType == MidiBinding::CC) {
+        // Roadmap 432: the learned knob's turn that waited in the queue while
+        // the Learn's own work held the GUI thread is not tuned in one go.
+        if (m_learnSettleUntilMs != 0 && binding.key() == m_learnSettleKey
+            && dispatchMs < m_learnSettleUntilMs && dispatchMs - midiCallbackMs > kLearnStaleLagMs) {
+            ++m_learnSettleDropped;
+            return;
+        }
         dispatchRelativeCc(binding, data2);
         return;
     }
