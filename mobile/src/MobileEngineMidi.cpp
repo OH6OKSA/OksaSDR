@@ -99,7 +99,10 @@ void MobileEngine::setupMidi()
             }
             if (m_midiVfoStepsLogged < kMidiVfoLogPerTurn) {
                 ++m_midiVfoStepsLogged;
-                qCInfo(lcMobile).noquote() << "MIDI: VFO knob"
+                // Roadmap 430: which knob, when a slice has its own (412).
+                qCInfo(lcMobile).noquote() << (paramId.startsWith(QLatin1String("rx.tuneKnobSlice"))
+                                                   ? QStringLiteral("MIDI: VFO knob, slice %1").arg(paramId.mid(16))
+                                                   : QStringLiteral("MIDI: VFO knob"))
                                            << (steps > 0 ? QStringLiteral("+%1").arg(steps) : QString::number(steps))
                                            << "step(s) of" << stepHz() << "Hz";
             }
@@ -114,8 +117,10 @@ void MobileEngine::setupMidi()
         // The VFO knob's raw values, a few at the start of each turn: the
         // encoding a controller uses (64 +/- n, 1 / 127, 0 / 127 ...) is
         // read from them, and the steps above show how they were taken.
+        // Roadmap 430 (Juan Carlos EA5WA's jogs, GitHub #28): the per-slice
+        // knobs (412) too, named by their slice.
         for (const MidiBinding& b : m_midi->bindings()) {
-            if (b.paramId != kMidiVfoParam || static_cast<int>(b.msgType) != type
+            if (!MidiControlManager::isVfoTuneKnob(b.paramId) || static_cast<int>(b.msgType) != type
                 || (type != MidiBinding::PitchBend && b.number != number) || (b.channel >= 0 && b.channel != channel)) {
                 continue;
             }
@@ -127,13 +132,16 @@ void MobileEngine::setupMidi()
             m_midiVfoLogMs = now;
             if (m_midiVfoRawLogged < kMidiVfoLogPerTurn) {
                 ++m_midiVfoRawLogged;
-                qCInfo(lcMobile).noquote() << "MIDI: VFO knob sent"
+                qCInfo(lcMobile).noquote() << (b.paramId == kMidiVfoParam
+                                                   ? QStringLiteral("MIDI: VFO knob sent")
+                                                   : QStringLiteral("MIDI: VFO knob, slice %1 sent").arg(b.paramId.mid(16)))
                                            << (type == MidiBinding::PitchBend ? QStringLiteral("pitch bend = %1").arg(value)
                                                                               : QStringLiteral("CC %1 = %2").arg(number).arg(value))
                                            << QStringLiteral("channel %1,").arg(channel + 1)
                                            << (b.relative ? "relative" : "not relative") + QString(b.inverted ? ", inverted" : "");
             }
-            if (type == MidiBinding::CC) {
+            // The position watch stays the main knob's, as before 430.
+            if (type == MidiBinding::CC && b.paramId == kMidiVfoParam) {
                 midiVfoWatchPosition(number, value);
             }
             break;
