@@ -7818,6 +7818,9 @@ void MobileEngine::wireCw()
     };
     connect(&rm.transmitModel(), &TransmitModel::phoneStateChanged, this, syncSidetone);
     connect(&rm.transmitModel(), &TransmitModel::stateChanged, this, &MobileEngine::cwChanged);
+    // Roadmap 419: the operator's break-in delay is sent again after a speed
+    // change (the desktop's opt-in "hold break-in delay", always on here).
+    rm.transmitModel().setHoldBreakInDelay(true);
     connect(&rm.transmitModel(), &TransmitModel::cwPitchChanged, this, &MobileEngine::repairCwPitch);
 
     // CWX (memories, CW text, Live) keys in the radio, which tells nothing of
@@ -8656,7 +8659,14 @@ void MobileEngine::setCwSpeed(int wpm)
         return;
     }
     wpm = std::clamp(wpm, 5, 100);
-    m_session.radioModel().transmitModel().setCwSpeed(wpm);
+    // Roadmap 419: a delay chosen on this device in an earlier session arms
+    // the hold before the first speed change of this one.
+    TransmitModel& tx = m_session.radioModel().transmitModel();
+    const int keptDelay = AppSettings::instance().value(QStringLiteral("MobileCwBreakInDelay"), 0).toInt();
+    if (keptDelay > 0 && !tx.holdBreakInDelayArmed() && wpm != tx.cwSpeed()) {
+        tx.setCwDelay(std::clamp(keptDelay, 0, 1000));
+    }
+    tx.setCwSpeed(wpm);
     m_session.radioModel().cwxModel().setSpeed(wpm);
 }
 
@@ -8795,6 +8805,21 @@ void MobileEngine::setCwBreakIn(bool on)
 {
     if (m_connected) {
         m_session.radioModel().transmitModel().setCwBreakIn(on);
+    }
+}
+
+int MobileEngine::cwBreakInDelay() const { return m_session.radioModel().transmitModel().cwDelay(); }
+
+void MobileEngine::setCwBreakInDelay(int ms)
+{
+    // Roadmap 419: the operator's delay goes to the radio and is kept on this
+    // device; TransmitModel's hold (on for this app's sessions) sends it again
+    // after each speed change, where the radio would put its floor back.
+    ms = std::clamp(ms, 0, 1000);
+    AppSettings::instance().setValue(QStringLiteral("MobileCwBreakInDelay"), ms);
+    AppSettings::instance().save();
+    if (m_connected) {
+        m_session.radioModel().transmitModel().setCwDelay(ms);
     }
 }
 

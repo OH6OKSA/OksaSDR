@@ -892,6 +892,9 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool spotTapAnswers READ spotTapAnswers WRITE setSpotTapAnswers NOTIFY spotTapAnswersChanged)
     Q_PROPERTY(int cwPitch READ cwPitch WRITE setCwPitch NOTIFY cwChanged)
     Q_PROPERTY(bool cwBreakIn READ cwBreakIn WRITE setCwBreakIn NOTIFY cwChanged)
+    // Roadmap 419 (Ian Gilchrist VK1HF): the radio's break-in delay, kept by
+    // this device over speed changes (the radio sets its own floor on each).
+    Q_PROPERTY(int cwBreakInDelay READ cwBreakInDelay WRITE setCwBreakInDelay NOTIFY cwChanged)
     // The radio's CW sidetone and its level (mon_gain_cw), apart from the
     // receive volume; the local sidetone plays at the same level.
     Q_PROPERTY(bool cwSidetone READ cwSidetone WRITE setCwSidetone NOTIFY cwChanged)
@@ -1750,6 +1753,8 @@ public:
     void setCwPitch(int hz);
     bool cwBreakIn() const;
     void setCwBreakIn(bool on);
+    int cwBreakInDelay() const;
+    void setCwBreakInDelay(int ms);
     bool cwSidetone() const;
     void setCwSidetone(bool on);
     int cwSidetoneGain() const;

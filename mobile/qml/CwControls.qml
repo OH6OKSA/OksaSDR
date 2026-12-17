@@ -374,6 +374,26 @@ ColumnLayout {
             onClicked: Engine.requestCwAutotune()
         }
     }
+    // Roadmap 419 (Ian Gilchrist VK1HF): how long the radio stays on air
+    // after the last element, kept over speed changes (semi break-in).
+    Label {
+        visible: Engine.cwBreakIn
+        text: qsTr("Break-in delay  %1 ms").arg(Engine.cwBreakInDelay)
+        color: Theme.textDim
+        font.pixelSize: Theme.px(15)
+    }
+    FineSlider {
+        visible: Engine.cwBreakIn
+        objectName: "cwBreakInDelay"
+        accessibleName: qsTr("Break-in delay")
+        valueText: qsTr("%1 ms").arg(Engine.cwBreakInDelay)
+        Layout.fillWidth: true
+        from: 0
+        to: 1000
+        stepSize: 10
+        value: Engine.cwBreakInDelay
+        onMoved: (v) => Engine.cwBreakInDelay = Math.round(v / 10) * 10
+    }
 
     // Decoder sensitivity (the desktop's Sens): higher shows only letters
     // decoded with confidence, so band noise stays out.

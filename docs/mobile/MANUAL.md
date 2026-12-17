@@ -2379,6 +2379,12 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
     pressed, it puts the strongest CW signal in the passband on your pitch
     (tune close to one first); with none there it says so. With Break-in off
     the key does not put the radio on air; the app says so when you key.
+    With Break-in on, **Break-in delay** (0–1000 ms, under the buttons) is
+    how long the radio stays on air after the last element: a longer delay
+    keeps it on through the gaps between letters and words (semi break-in),
+    0 is full QSK. The radio puts its own floor back on every speed change;
+    the app sends your delay again right after, and keeps it on this device
+    for the next session (since build 256, asked by Ian Gilchrist VK1HF).
     The decoder has **Sens**
     (0–100, default 70): higher shows only the letters decoded with
     confidence, so band noise stays out. It reads hand-sent and keyer CW
