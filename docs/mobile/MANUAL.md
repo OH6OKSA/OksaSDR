@@ -1279,11 +1279,18 @@ finger-sized target (about 32 pt on a phone), taller and wider than it
 looks; the big digits need no margin of their own.
 
 **Filters and DSP** — the mode's eight filter widths (the active one lit;
-choosing one closes the window) and the radio's DSP: NR, NB, ANF, APF (CW),
-and NRL, ANFL, ANFT, NRS, RNN, NRF where the radio has them, and **WNB**, the
-panadapter's wideband noise blanker. **BC** is the app's own beat cancel
-(below). DSP toggles leave the window open, so several can be set together;
-*Close* at the top right (or a tap outside) closes it.
+choosing one closes the window) and the noise filters in three groups by
+where they run (since build 256, asked by Ian Gilchrist VK1HF):
+**Radio** — NR, NB, ANF, APF (CW) and **WNB**, the panadapter's wideband
+noise blanker; **Radio, SmartSDR+** — NRL, ANFL, ANFT, and on the 8000
+series and the Aurora NRS, RNN, NRF: the radio's SmartSDR+ licence turns
+these on, so on a radio that reports it off they show dimmed and the
+heading says *not licensed on this radio* (measured on a FLEX-6600M
+without it: the radio refused ANFT and left NRL and ANFL off); **This
+device** — **BC**, the app's own beat cancel, and its own noise reduction
+(below). **Hold a filter** for one line on what it does. DSP toggles leave
+the window open, so several can be set together; *Close* at the top right
+(or a tap outside) closes it.
 Each DSP that is on and has a level (NR, NB, ANF, APF, NRL, ANFL, NRS, NRF,
 WNB) gets a slider under the toggles, sent to the radio when released.
 NRS goes up to 50 on firmware 4.3.16 and later (the radio's own limit),

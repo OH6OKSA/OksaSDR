@@ -3617,6 +3617,8 @@ void MobileEngine::wireTransmit()
     connect(&dvk, &DvkModel::recordingsLoaded, this, &MobileEngine::dvkChanged);
     connect(&dvk, &DvkModel::licenseRefusedChanged, this, &MobileEngine::dvkChanged);
     connect(&rm, &RadioModel::licenseFeaturesChanged, this, &MobileEngine::dvkChanged);
+    // Roadmap 416: the SmartSDR+ noise filters dim or wake with the licence.
+    connect(&rm, &RadioModel::licenseFeaturesChanged, this, &MobileEngine::dspChanged);
     // Each license feature the radio reports goes to the log when it comes
     // and when it changes (on / off and why: built_in, license_file, plus,
     // ea), and the subscription, so a tester's log tells what the radio
@@ -13527,6 +13529,23 @@ QStringList MobileEngine::dspKeys() const
         keys << kClientNrKeys;
     }
     return keys;
+}
+
+bool MobileEngine::dspLicensed(const QString& key) const
+{
+    // Roadmap 416 (Ian Gilchrist VK1HF, his Aurora without SmartSDR+: NRS
+    // changed nothing): the radio gates these six by its NOISE_REDUCTION
+    // licence ("license feature name=NOISE_REDUCTION enabled=0 reason=PLUS"),
+    // as FlexRadio's v4.0.1 notes say. Measured on the user's FLEX-6600M
+    // without it (2026-12-16): anft=1 refused 50004001; lms_nr=1 and
+    // lms_anf=1 answered 0 and the slice stayed nrl=0 / anfl=0.
+    static const QStringList plus{QStringLiteral("NRL"), QStringLiteral("ANFL"), QStringLiteral("ANFT"),
+                                  QStringLiteral("NRS"), QStringLiteral("RNN"), QStringLiteral("NRF")};
+    if (!plus.contains(key)) {
+        return true;
+    }
+    const LicenseFeatureState feature = m_session.radioModel().licenseFeature(QStringLiteral("NOISE_REDUCTION"));
+    return !feature.seen || feature.enabled;
 }
 
 bool MobileEngine::dspOn(const QString& key) const

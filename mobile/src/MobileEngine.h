@@ -1589,6 +1589,10 @@ public:
     void setAnf(bool on);
     QStringList dspKeys() const;
     Q_INVOKABLE bool dspOn(const QString& key) const;
+    // Roadmap 416: false for the radio's SmartSDR+ noise filters (NRL, ANFL,
+    // ANFT, NRS, RNN, NRF) when the radio reports its NOISE_REDUCTION licence
+    // off; an unknown licence keeps them.
+    Q_INVOKABLE bool dspLicensed(const QString& key) const;
     Q_INVOKABLE void setDsp(const QString& key, bool on);
     // Levels of the radio's DSP (0-100), as the desktop's DSP popups: NR, NB,
     // ANF, APF and the 8000-series filters per slice, WNB per panadapter.
