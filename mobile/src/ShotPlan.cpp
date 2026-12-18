@@ -2204,6 +2204,12 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             qInfo().noquote() << "shot-plan: spottune" << arg << "no such spot";
         }
         *delayMs = 1500;
+    } else if (command == QLatin1String("digitune")) {
+        // digitune MHZ: a band button on the FTx tab (the active slice to
+        // that dial in DIGU, then its pan zoomed onto the audio band).
+        m_engine.digiTune(arg.toDouble());
+        qInfo().noquote() << "shot-plan: digitune" << arg;
+        *delayMs = 300;
     } else if (command == QLatin1String("digirun")) {
         // digirun on|off: the FTx tab's decode button.
         m_engine.setDigiRunning(arg != QLatin1String("off"));

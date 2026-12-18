@@ -1816,8 +1816,20 @@ void MobileEngine::digiTune(double mhz)
     // pan is refused by the radio).
     m_slice->tuneAndRecenter(mhz);
     qCInfo(lcMobile) << "digi: tuned" << mhz << "MHz DIGU";
-    // Once the radio has the mode: a filter too narrow for FT8 opens.
-    QTimer::singleShot(700, this, [this] { widenDigiFilter(); });
+    // Once the radio has the mode: a filter too narrow for FT8 opens. The
+    // filter and the zoom below go to the slice tuned here, not to the one
+    // active when the timer fires: several pans set up one after another
+    // (a pan selected, a band, the next pan within a second) zoomed the
+    // next pan and left each tuned one centred on its dial, its audio band
+    // half off the display (the user, 2026-12-18, four FT8 slices on the
+    // Windows preview: "ei keskity kuuntelualue slaissiin ... ne jäävät
+    // piiloon").
+    const QPointer<SliceModel> tuned(m_slice.data());
+    QTimer::singleShot(700, this, [this, tuned] {
+        if (tuned) {
+            widenDigiFilter(tuned.data());
+        }
+    });
     // A band picked on the Digi tab means FT8 / FT4: decoding starts.
     if (!digiRunning() && !radeActive()) {
         setDigiRunning(true);
@@ -1827,7 +1839,11 @@ void MobileEngine::digiTune(double mhz)
         bindDigiSlice(m_slice.data());
     }
     // Then the audio band fills the display, once the pan has followed.
-    QTimer::singleShot(800, this, [this] { digiZoom(); });
+    QTimer::singleShot(800, this, [this, tuned] {
+        if (tuned) {
+            digiZoomSlice(tuned.data());
+        }
+    });
     // A tap on a spot asked for a call to its station (roadmap 224): now
     // that the slice is on the spot's band, in DIGU and decoding. (A call
     // left over from a tune that never came here is too old to mean it.)
@@ -1841,9 +1857,9 @@ void MobileEngine::digiTune(double mhz)
 
 // FT8 / FT4 decode across about 200-3000 Hz: a filter left narrower (RADE's
 // 750-2250 Hz, a voice width) opens to the full band.
-void MobileEngine::widenDigiFilter()
+void MobileEngine::widenDigiFilter(SliceModel* slice)
 {
-    SliceModel* s = digiSlice() ? digiSlice() : m_slice.data();
+    SliceModel* s = slice ? slice : digiSlice() ? digiSlice() : m_slice.data();
     if (!s) {
         return;
     }
@@ -1924,6 +1940,11 @@ void MobileEngine::digiZoom()
     SliceModel* slice = m_slice && (m_slice->mode() == QLatin1String("DIGU") || m_slice->mode() == QLatin1String("DIGL"))
         ? m_slice.data()
         : digiSlice();
+    digiZoomSlice(slice);
+}
+
+void MobileEngine::digiZoomSlice(SliceModel* slice)
+{
     PanadapterModel* pan = slice ? m_session.radioModel().panadapter(slice->panId()) : nullptr;
     if (!slice || !pan) {
         return;
@@ -1937,7 +1958,10 @@ void MobileEngine::digiZoom()
     if (pan->bandwidthMhz() > 0.0045) {
         m_digiPrevPanBw = pan->bandwidthMhz();
     }
-    m_session.radioModel().requestPanCenter(pan->panId(), slice->frequency() + sign * 0.0015, bandwidth);
+    const double center = slice->frequency() + sign * 0.0015;
+    qCInfo(lcMobile).noquote() << "digi: zoom: slice" << slice->letter() << "pan" << pan->panId() << "centre"
+                               << QString::number(center, 'f', 4) << "MHz," << bandwidth * 1000.0 << "kHz wide";
+    m_session.radioModel().requestPanCenter(pan->panId(), center, bandwidth);
 }
 
 void MobileEngine::digiCallCq()
@@ -2024,7 +2048,11 @@ void MobileEngine::digiAnswer(int index)
         there->setTxSlice(true);
         bindDigiSlice(there);
         selectSlice(sliceId);
-        QTimer::singleShot(300, this, [this] { digiZoom(); });
+        QTimer::singleShot(300, this, [this, on = QPointer<SliceModel>(there)] {
+            if (on) {
+                digiZoomSlice(on.data());
+            }
+        });
         qCInfo(lcMobile) << "digi: answering on slice" << there->letter();
     }
     if (m_digiHound) {

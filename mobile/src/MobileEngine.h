@@ -4096,7 +4096,8 @@ private:
     void restoreAfterRade(SliceModel* s);
     void healRadeMute();
     void requestRadeEoo(quint64 requestId);
-    void widenDigiFilter();
+    void widenDigiFilter(SliceModel* slice = nullptr);
+    void digiZoomSlice(SliceModel* slice);
     QThread* m_radeThread{nullptr};
     RADEEngine* m_radeEngine{nullptr};
     int m_radeSliceId{-1};
