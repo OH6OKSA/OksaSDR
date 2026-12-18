@@ -121,6 +121,13 @@ public:
     const QVector<MidiBinding>& bindings() const { return m_bindings; }
     void rebuildIndex();
 
+    // A controller's other layer folded onto its normal controls before Learn
+    // and the dispatch see a message (roadmap 433: the Hercules DJControl
+    // Starlight's SHIFT layer moves its decks to other channels and its pads
+    // to other notes). Empty: messages as they come.
+    using MessageAlias = std::function<void(int& channel, MidiBinding::MsgType& type, int& number)>;
+    void setMessageAlias(MessageAlias alias) { m_messageAlias = std::move(alias); }
+
     // Automation-only injection point used by the agent bridge to exercise the
     // same learned VFO-relative decoder without requiring physical MIDI input.
     Q_INVOKABLE bool injectVfoCcForAutomation(int value);
@@ -191,6 +198,7 @@ private:
     int     m_learnSettleDropped{0};
     int     m_learnSettleGeneration{0};
     QString m_learnSettleParamId;
+    MessageAlias m_messageAlias;
 
     QTimer* m_hotplugTimer;
 

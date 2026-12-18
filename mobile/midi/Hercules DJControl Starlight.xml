@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MidiProfile version="1">
+    <Binding param="rx.tuneKnob" channel="1" type="0" number="9" inverted="False" relative="True"/>
+    <Binding param="rx.afGain" channel="1" type="0" number="0" inverted="False"/>
+    <Binding param="rx.agcThreshold" channel="1" type="0" number="1" inverted="False"/>
+    <Binding param="tx.rfPower" channel="1" type="0" number="2" inverted="False"/>
+    <Binding param="tx.mox" channel="1" type="1" number="7" inverted="False"/>
+    <Binding param="tx.tune" channel="1" type="1" number="6" inverted="False"/>
+    <Binding param="global.splitToggle" channel="1" type="1" number="5" inverted="False"/>
+    <Binding param="rx.mute" channel="1" type="1" number="12" inverted="False"/>
+    <Binding param="rx.tuneKnobSliceB" channel="2" type="0" number="9" inverted="False" relative="True"/>
+    <Binding param="cw.speed" channel="2" type="0" number="0" inverted="False"/>
+    <Binding param="tx.atuStart" channel="2" type="1" number="7" inverted="False"/>
+    <Binding param="macro.stop" channel="2" type="1" number="6" inverted="False"/>
+    <Binding param="rx.centerLock" channel="2" type="1" number="5" inverted="False"/>
+    <Binding param="global.masterMute" channel="2" type="1" number="12" inverted="False"/>
+    <Binding param="global.bandDown" channel="6" type="1" number="0" inverted="False"/>
+    <Binding param="global.bandUp" channel="6" type="1" number="1" inverted="False"/>
+    <Binding param="global.modeDown" channel="6" type="1" number="2" inverted="False"/>
+    <Binding param="global.modeUp" channel="6" type="1" number="3" inverted="False"/>
+    <Binding param="rx.stepDown" channel="6" type="1" number="16" inverted="False"/>
+    <Binding param="rx.stepUp" channel="6" type="1" number="17" inverted="False"/>
+    <Binding param="global.panZoomOut" channel="6" type="1" number="18" inverted="False"/>
+    <Binding param="global.panZoomIn" channel="6" type="1" number="19" inverted="False"/>
+    <Binding param="rx.nbEnable" channel="6" type="1" number="32" inverted="False"/>
+    <Binding param="rx.nrEnable" channel="6" type="1" number="33" inverted="False"/>
+    <Binding param="rx.anfEnable" channel="6" type="1" number="34" inverted="False"/>
+    <Binding param="rx.apfEnable" channel="6" type="1" number="35" inverted="False"/>
+    <Binding param="global.filterNarrow" channel="6" type="1" number="48" inverted="False"/>
+    <Binding param="global.filterWiden" channel="6" type="1" number="49" inverted="False"/>
+    <Binding param="global.tuneDown1mhz" channel="6" type="1" number="50" inverted="False"/>
+    <Binding param="global.tuneUp1mhz" channel="6" type="1" number="51" inverted="False"/>
+    <Binding param="rx.tuneStepDown" channel="7" type="1" number="0" inverted="False"/>
+    <Binding param="rx.tuneStepUp" channel="7" type="1" number="1" inverted="False"/>
+    <Binding param="global.freqEntry" channel="7" type="1" number="2" inverted="False"/>
+    <Binding param="tx.tgxlTune" channel="7" type="1" number="3" inverted="False"/>
+</MidiProfile>

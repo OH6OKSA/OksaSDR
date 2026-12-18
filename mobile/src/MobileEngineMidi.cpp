@@ -57,6 +57,30 @@ const QString kMidiVfoParam = QStringLiteral("rx.tuneKnob");
 // and an accelerating encoder seldom ramps by exactly one this long.
 constexpr int kMidiVfoPositionRun = 6;
 const QString kMidiTransmitKey = QStringLiteral("MobileMidiTransmit");
+// Roadmap 433: the ready map in use whose controller folds a layer onto its
+// normal controls ("starlight"), or empty.
+const QString kMidiAliasKey = QStringLiteral("MobileMidiAlias");
+const QString kStarlightMap = QStringLiteral(":/midi/Hercules DJControl Starlight.xml");
+
+// The Hercules DJControl Starlight: SHIFT moves deck A from channel 2 to 5
+// and deck B from 3 to 6, and each pad to the note 8 higher; in its normal
+// layer the jog's edge sends nothing for a slow turn, with SHIFT every tick
+// (Juan Carlos EA5WA's MIDI Scope readings, GitHub #28). Folded here, SHIFT
+// gives the same controls, and the jog pressed on top (CC 10) tunes as its
+// edge (CC 9). Channels 0-based.
+void starlightAlias(int& channel, MidiBinding::MsgType& type, int& number)
+{
+    if (channel == 4 || channel == 5) {
+        channel -= 3;
+    }
+    if ((channel == 1 || channel == 2) && type == MidiBinding::CC && number == 10) {
+        number = 9;
+    }
+    if ((channel == 6 || channel == 7) && (type == MidiBinding::NoteOn || type == MidiBinding::NoteOff)
+        && number < 0x40 && (number & 0x08)) {
+        number &= ~0x08;
+    }
+}
 // A preference save (the device to return to, connect by itself). MidiSettings
 // refuses one while midi.settings cannot be read or parsed, so that a damaged
 // file stays for the operator to restore (upstream #6846). On a phone or a
@@ -86,6 +110,7 @@ void MobileEngine::setupMidi()
             m_midi->addBinding(b);
         }
     }
+    midiSetAlias(AppSettings::instance().value(kMidiAliasKey, QString()).toString());
     connect(m_midi, &MidiControlManager::paramActionTrace, this,
             [this](const QString& paramId, float value, quint64, quint64, quint64, const TxCoordinator::Request&) {
                 midiAction(paramId, value);
@@ -765,6 +790,9 @@ QVariantMap MobileEngine::midi() const
     m.insert(QStringLiteral("functions"), functions);
     m.insert(QStringLiteral("bound"), static_cast<int>(m_midi->bindings().size()));
     m.insert(QStringLiteral("import"), m_midiImport);
+    m.insert(QStringLiteral("readyMap"), midiReadyMapFor(m_midi->isOpen() ? m_midi->currentPortName()
+                                                                          : MidiSettings::instance().lastDevice()));
+    m.insert(QStringLiteral("alias"), m_midiAlias);
     m.insert(QStringLiteral("vfoPosition"), m_midiVfoPosition);
     m.insert(QStringLiteral("vfoPositionCc"), m_midiVfoPositionCc);
     ulanziStatus(m);
@@ -892,6 +920,7 @@ void MobileEngine::midiUnbind(const QString& paramId)
 void MobileEngine::midiClearAll()
 {
     m_midi->clearBindings();
+    midiSetAlias(QString());
     m_keyMap.clear();
     keyMapSave();
     m_ulanziMap.clear();
@@ -904,7 +933,42 @@ void MobileEngine::midiClearAll()
 
 void MobileEngine::midiImport(const QUrl& url)
 {
-    const QString path = url.isLocalFile() ? url.toLocalFile() : url.toString();
+    midiImportPath(url.isLocalFile() ? url.toLocalFile() : url.toString(), QString());
+}
+
+// Roadmap 433: a map the app carries for a controller it knows by name.
+QString MobileEngine::midiReadyMapFor(const QString& port) const
+{
+    const QString test = qEnvironmentVariable("OKSASDR_MIDI_READY_AS");
+    if (!test.isEmpty() && !port.isEmpty()) {
+        return test;
+    }
+    return port.contains(QLatin1String("DJControl Starlight"), Qt::CaseInsensitive) ? QStringLiteral("starlight")
+                                                                                   : QString();
+}
+
+void MobileEngine::midiUseReadyMap(const QString& name)
+{
+    if (name == QLatin1String("starlight")) {
+        midiImportPath(kStarlightMap, name);
+    }
+}
+
+void MobileEngine::midiSetAlias(const QString& name)
+{
+    m_midiAlias = name == QLatin1String("starlight") ? name : QString();
+    m_midi->setMessageAlias(m_midiAlias.isEmpty() ? MidiControlManager::MessageAlias{} : starlightAlias);
+    if (AppSettings::instance().value(kMidiAliasKey, QString()).toString() != m_midiAlias) {
+        AppSettings::instance().setValue(kMidiAliasKey, m_midiAlias);
+        AppSettings::instance().save();
+    }
+    if (!m_midiAlias.isEmpty()) {
+        qCInfo(lcMobile).noquote() << "MIDI: the Starlight's SHIFT layer folded onto its normal controls";
+    }
+}
+
+void MobileEngine::midiImportPath(const QString& path, const QString& alias)
+{
     const MidiImportResult r = MidiSettings::instance().importProfile(
         path, [this](const QString& id) { return m_midi->findParam(id) != nullptr; });
     if (!r.ok()) {
@@ -920,12 +984,14 @@ void MobileEngine::midiImport(const QUrl& url)
         }
     }
     midiSaveBindings();
+    midiSetAlias(alias);
     QStringList skipped = r.skippedUnknownParam;
     skipped << r.skippedBadType;
     m_midiImport = {{QStringLiteral("name"), r.profileName},
                     {QStringLiteral("imported"), r.importedCount},
                     {QStringLiteral("skipped"), skipped},
-                    {QStringLiteral("duplicates"), r.duplicates}};
+                    {QStringLiteral("duplicates"), r.duplicates},
+                    {QStringLiteral("alias"), !alias.isEmpty()}};
     qCInfo(lcMobile).noquote() << "MIDI import" << r.profileName << ":" << r.importedCount << "bindings, skipped"
                                << (skipped.isEmpty() ? QStringLiteral("none") : skipped.join(QStringLiteral("; ")));
     emit midiChanged();
@@ -986,6 +1052,7 @@ void MobileEngine::midiConflictLearnAgain() {}
 void MobileEngine::midiUnbind(const QString&) {}
 void MobileEngine::midiClearAll() {}
 void MobileEngine::midiImport(const QUrl&) {}
+void MobileEngine::midiUseReadyMap(const QString&) {}
 void MobileEngine::midiPair() {}
 void MobileEngine::setMidiAutoConnect(bool) {}
 void MobileEngine::setMidiTransmit(bool) {}

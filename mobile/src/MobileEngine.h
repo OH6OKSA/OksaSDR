@@ -2447,6 +2447,10 @@ public:
     // A SmartSDR ".map" (Lynovation's files for SmartSDR for iOS / macOS) or
     // the desktop's XML profile; replaces the bindings.
     Q_INVOKABLE void midiImport(const QUrl& url);
+    // Roadmap 433: the map the app carries for a controller it knows
+    // ("starlight": the Hercules DJControl Starlight), its SHIFT layer folded
+    // onto the normal controls.
+    Q_INVOKABLE void midiUseReadyMap(const QString& name);
     // iPhone / iPad: iOS's Bluetooth MIDI pairing sheet.
     Q_INVOKABLE void midiPair();
     Q_INVOKABLE void setMidiAutoConnect(bool on);
@@ -4204,6 +4208,11 @@ private:
     QString m_midiActivity;
     QString m_midiActivityPending;
     QVariantMap m_midiImport;
+    // Roadmap 433: the ready map whose layer alias is on ("starlight"), or empty.
+    QString m_midiAlias;
+    void midiSetAlias(const QString& name);
+    void midiImportPath(const QString& path, const QString& alias);
+    QString midiReadyMapFor(const QString& port) const;
     bool m_midiDit{false};
     bool m_midiDah{false};
     // A transmission MIDI keyed is under way: ended when the controller goes.
