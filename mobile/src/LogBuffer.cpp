@@ -17,6 +17,23 @@
 
 #include <csignal>
 #include <cstring>
+#if defined(Q_OS_WIN)
+// Windows (roadmap 401): the run file through the C runtime's descriptor
+// calls, the crash report from an unhandled-exception filter and SIGABRT.
+#include <cstdio>
+#include <fcntl.h>
+#include <io.h>
+#include <share.h>
+#include <string>
+#include <sys/stat.h>
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#else
 #include <fcntl.h>
 #include <unistd.h>
 #if defined(__ANDROID__)
@@ -24,6 +41,7 @@
 #include <unwind.h>
 #else
 #include <execinfo.h>
+#endif
 #endif
 
 namespace AetherSDR::mobile {
@@ -50,7 +68,11 @@ bool s_previousRunCrashed = false;
 void writeAll(int fd, const char* data, size_t size)
 {
     while (size > 0) {
+#if defined(Q_OS_WIN)
+        const int n = ::_write(fd, data, size > 0x40000000u ? 0x40000000u : unsigned(size));
+#else
         const ssize_t n = ::write(fd, data, size);
+#endif
         if (n <= 0) {
             return;
         }
@@ -72,8 +94,13 @@ void fileLine(const QString& line)
         return;
     }
     if (s_fileBytes + bytes.size() > kMaxFileBytes) {
+#if defined(Q_OS_WIN)
+        if (::_chsize_s(s_fileFd, 0) == 0) {
+            ::_lseek(s_fileFd, 0, SEEK_SET);
+#else
         if (::ftruncate(s_fileFd, 0) == 0) {
             ::lseek(s_fileFd, 0, SEEK_SET);
+#endif
             s_fileBytes = 0;
             static const char restarted[] = "(the log file restarted at 2 MB)\n";
             writeAll(s_fileFd, restarted, sizeof(restarted) - 1);
@@ -84,6 +111,103 @@ void fileLine(const QString& line)
     s_fileBytes += bytes.size();
 }
 
+#if defined(Q_OS_WIN)
+const char* exceptionName(DWORD code)
+{
+    switch (code) {
+    case EXCEPTION_ACCESS_VIOLATION: return "ACCESS_VIOLATION (bad memory access)";
+    case EXCEPTION_IN_PAGE_ERROR: return "IN_PAGE_ERROR (bad memory access)";
+    case EXCEPTION_DATATYPE_MISALIGNMENT: return "DATATYPE_MISALIGNMENT (bad memory access)";
+    case EXCEPTION_ARRAY_BOUNDS_EXCEEDED: return "ARRAY_BOUNDS_EXCEEDED (bad memory access)";
+    case EXCEPTION_STACK_OVERFLOW: return "STACK_OVERFLOW (stack overflow)";
+    case EXCEPTION_ILLEGAL_INSTRUCTION: return "ILLEGAL_INSTRUCTION (illegal instruction)";
+    case EXCEPTION_PRIV_INSTRUCTION: return "PRIV_INSTRUCTION (illegal instruction)";
+    case EXCEPTION_INT_DIVIDE_BY_ZERO: return "INT_DIVIDE_BY_ZERO (arithmetic error)";
+    case EXCEPTION_INT_OVERFLOW: return "INT_OVERFLOW (arithmetic error)";
+    case EXCEPTION_FLT_DIVIDE_BY_ZERO: return "FLT_DIVIDE_BY_ZERO (arithmetic error)";
+    case EXCEPTION_FLT_INVALID_OPERATION: return "FLT_INVALID_OPERATION (arithmetic error)";
+    case EXCEPTION_FLT_OVERFLOW: return "FLT_OVERFLOW (arithmetic error)";
+    case EXCEPTION_BREAKPOINT: return "BREAKPOINT (trap)";
+    case 0xE06D7363: return "C++ exception not caught";
+    default: return "exception";
+    }
+}
+
+void writeHandle(HANDLE file, const char* text)
+{
+    DWORD written = 0;
+    ::WriteFile(file, text, DWORD(std::strlen(text)), &written, nullptr);
+}
+
+// The call stack as module+offset lines (the module's own file name), as
+// Android's report gives them; a PDB of the same build names the functions.
+void writeStack(HANDLE file)
+{
+    void* frames[64];
+    const USHORT count = ::RtlCaptureStackBackTrace(1, 64, frames, nullptr);
+    char line[MAX_PATH + 64];
+    char path[MAX_PATH];
+    for (USHORT i = 0; i < count; ++i) {
+        HMODULE module = nullptr;
+        const DWORD flags = GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT;
+        if (::GetModuleHandleExA(flags, static_cast<LPCSTR>(frames[i]), &module) && module
+            && ::GetModuleFileNameA(module, path, MAX_PATH) > 0) {
+            const char* name = std::strrchr(path, '\\');
+            std::snprintf(line, sizeof(line), "#%u %s+0x%llx\n", unsigned(i), name ? name + 1 : path,
+                          static_cast<unsigned long long>(reinterpret_cast<ULONG_PTR>(frames[i])
+                                                          - reinterpret_cast<ULONG_PTR>(module)));
+        } else {
+            std::snprintf(line, sizeof(line), "#%u %p\n", unsigned(i), frames[i]);
+        }
+        writeHandle(file, line);
+    }
+}
+
+// Writes the exception and the call stack to the log file, then lets
+// Windows' own handling go on (Windows Error Reporting).
+LONG WINAPI crashFilter(EXCEPTION_POINTERS* info)
+{
+    const int fd = s_fileFd;
+    if (fd >= 0) {
+        const HANDLE file = reinterpret_cast<HANDLE>(::_get_osfhandle(fd));
+        if (file != INVALID_HANDLE_VALUE) {
+            const EXCEPTION_RECORD* record = info ? info->ExceptionRecord : nullptr;
+            const DWORD code = record ? record->ExceptionCode : 0;
+            char line[160];
+            std::snprintf(line, sizeof(line), "\nCRASH: %s (0x%08lx) at address %p\n", exceptionName(code),
+                          static_cast<unsigned long>(code), record ? record->ExceptionAddress : nullptr);
+            writeHandle(file, line);
+            writeStack(file);
+            ::FlushFileBuffers(file);
+        }
+    }
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+// abort(): qFatal, std::terminate (an exception nobody caught). Returning
+// lets abort() go on to Windows Error Reporting and the exit.
+void abortHandler(int)
+{
+    const int fd = s_fileFd;
+    if (fd >= 0) {
+        const HANDLE file = reinterpret_cast<HANDLE>(::_get_osfhandle(fd));
+        if (file != INVALID_HANDLE_VALUE) {
+            writeHandle(file, "\nCRASH: SIGABRT (abort)\n");
+            writeStack(file);
+            ::FlushFileBuffers(file);
+        }
+    }
+}
+
+void installCrashHandlers()
+{
+    // Room on the GUI thread's stack for the report after a stack overflow.
+    ULONG guarantee = 32 * 1024;
+    ::SetThreadStackGuarantee(&guarantee);
+    ::SetUnhandledExceptionFilter(crashFilter);
+    std::signal(SIGABRT, abortHandler);
+}
+#else
 const char* signalName(int sig)
 {
     switch (sig) {
@@ -166,6 +290,7 @@ void installCrashHandlers()
         sigaction(sig, &action, nullptr);
     }
 }
+#endif
 
 // Moves the last run's file aside (read back for the Log page) and opens
 // this run's.
@@ -185,7 +310,16 @@ void openRunFile()
         // quotes it mid-line).
         s_previousRunCrashed = s_previousRun.contains(QLatin1String("\nCRASH: "));
     }
+#if defined(Q_OS_WIN)
+    // Shared for reading, as the POSIX file is; binary, so its lines end in
+    // \n as everywhere else.
+    if (::_wsopen_s(&s_fileFd, QDir::toNativeSeparators(path).toStdWString().c_str(),
+                    _O_WRONLY | _O_CREAT | _O_TRUNC | _O_BINARY | _O_NOINHERIT, _SH_DENYNO, _S_IREAD | _S_IWRITE) != 0) {
+        s_fileFd = -1;
+    }
+#else
     s_fileFd = ::open(QFile::encodeName(path).constData(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+#endif
     s_fileBytes = 0;
     if (s_fileFd >= 0) {
         // Before main() sets the application version: the macro, as main() uses.
@@ -393,6 +527,9 @@ QString LogBuffer::savedReport() const
         path = QStringLiteral("~") + path.mid(home.size());
     }
     return path;
+#elif defined(Q_OS_WIN)
+    // Windows: where Explorer shows it (Documents\OksaSDR-log-....txt).
+    return QDir::toNativeSeparators(AetherSDR::mobile::savedReportPath());
 #else
     return {};
 #endif
