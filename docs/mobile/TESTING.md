@@ -163,12 +163,11 @@ release page:
    same file is under *Assets* at the page's foot).
 2. Unpack it: right-click the zip › *Extract All*. Nothing is installed;
    the folder is the app.
-3. Start **OksaSDR.exe** in the unpacked folder. The preview is not
-   signed yet: if SmartScreen says *Windows protected your PC*, click
-   **More info › Run anyway**. Smart App Control, on some new Windows 11
-   installations, blocks an unsigned app with no way to allow it; a signed
-   build is in the works. If Windows' firewall asks, allow OksaSDR on
-   private networks.
+3. Start **OksaSDR.exe** in the unpacked folder. If SmartScreen says
+   *Windows protected your PC*, click **More info › Run anyway**. With
+   Smart App Control on (some new Windows 11 installations) Windows does
+   not start it. If Windows' firewall asks, allow OksaSDR on private
+   networks.
 4. Connect as on the other devices: the radio's address on your network,
    SmartLink, or your VPN.
 5. The app tells when a newer beta is out (*Windows beta N is out*,

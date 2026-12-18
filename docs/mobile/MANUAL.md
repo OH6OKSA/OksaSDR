@@ -4539,10 +4539,10 @@ unpacked folder. Nothing is installed: to remove it, delete the folder.
 If Windows' firewall asks at the first start, allow OksaSDR on private
 networks, or the radio is not found on your network.
 
-**The preview is not signed yet.** SmartScreen may say *Windows protected
-your PC*: **More info › Run anyway** starts it. Smart App Control (on some
-new Windows 11 installations) blocks an unsigned app outright and has no
-way to allow one app; a signed build that it accepts is in the works.
+**Starting it.** SmartScreen may say *Windows protected your PC*: **More
+info › Run anyway** starts it. With Smart App Control on (some new Windows
+11 installations) Windows does not start it, and that setting has no way to
+allow one app.
 
 **New versions.** As on Android and Linux the app asks GitHub about once a
 day whether a newer beta is out (*Windows beta N is out*): **Download**
