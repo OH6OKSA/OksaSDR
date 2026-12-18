@@ -199,6 +199,8 @@ qt_add_qml_module(aether-mobile
         qml/FrequencyDialog.qml
         qml/LogPage.qml
         qml/PanadapterView.qml
+        qml/PanMiniView.qml
+        qml/PanLayout.js
         qml/AppButton.qml
         qml/MenuIcon.qml
         qml/TopButton.qml
@@ -357,6 +359,8 @@ target_link_libraries(aether-mobile PRIVATE
 qt_add_resources(aether-mobile "alert_sound" PREFIX "/" BASE . FILES sounds/spot-alert.wav)
 # Roadmap 423: the ready-made layouts offered beside Classic (Controls › View).
 qt_add_resources(aether-mobile "layout_presets" PREFIX "/" BASE . FILES layouts/radioface.json)
+# Roadmap 433: MIDI maps the app carries for controllers it knows by name.
+qt_add_resources(aether-mobile "midi_maps" PREFIX "/" BASE . FILES "midi/Hercules DJControl Starlight.xml")
 # The DFNR model (roadmap 381), when ENABLE_DFNR found the library: in the
 # resources at :/models/DeepFilterNet3_onnx.dfmodel, where DeepFilterFilter
 # looks and unpacks it to the app's data folder. (The top level's

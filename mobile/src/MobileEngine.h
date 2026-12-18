@@ -798,6 +798,25 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QVariantList audioInputs READ audioInputs NOTIFY audioDevicesChanged)
     // This client's panadapters. The app shows one; the others still stream.
     Q_PROPERTY(int panCount READ panCount NOTIFY slicesChanged)
+    // Roadmap 269: several panadapters on a large screen, each in a view of
+    // its own. panIds: this client's pans in the views' order (by the first
+    // slice letter on each, A first; changed only when a pan comes, goes or
+    // its slices are re-lettered). shownPanId: the pan in focus (the active
+    // slice's), the one the main display, the bottom row, Band and the chips
+    // act on. panViews: each pan's {id, centerMhz, bandwidthMhz, rfGain} for
+    // the views not in focus (read only there). severalPanViews: set by the
+    // tablet page while two or more views show (3D is one view at a time on
+    // the GPU: spectrum3DShown is then off). panSideBySide: two pans side by
+    // side instead of over each other (Controls › View). panOneView: one view
+    // even with several pans, as before (the user's choice, 2026-12-18:
+    // foldables and large screens alike; the fit rule still applies).
+    Q_PROPERTY(QStringList panIds READ panIds NOTIFY panIdsChanged)
+    Q_PROPERTY(QString shownPanId READ shownPanId NOTIFY shownPanChanged)
+    Q_PROPERTY(QVariantList panViews READ panViews NOTIFY panViewsChanged)
+    Q_PROPERTY(bool severalPanViews READ severalPanViews WRITE setSeveralPanViews NOTIFY displayLevelsChanged)
+    Q_PROPERTY(bool spectrum3DShown READ spectrum3DShown NOTIFY displayLevelsChanged)
+    Q_PROPERTY(bool panSideBySide READ panSideBySide WRITE setPanSideBySide NOTIFY displayLevelsChanged)
+    Q_PROPERTY(bool panOneView READ panOneView WRITE setPanOneView NOTIFY displayLevelsChanged)
     Q_PROPERTY(bool cwMode READ cwMode NOTIFY modeChanged)
     // RTTY (Ben van Schoor): the radio's RTTY mode decoded on the device,
     // as the desktop does (RttyDecoder on the slice's receive audio).
@@ -1698,6 +1717,32 @@ public:
     bool canAddSlice() const;
     bool canAddPanadapter() const;
     int panCount() const;
+    // Roadmap 269 (see the properties).
+    QStringList panIds() const { return m_panIds; }
+    QString shownPanId() const;
+    QVariantList panViews() const;
+    bool severalPanViews() const { return m_severalPanViews; }
+    void setSeveralPanViews(bool on);
+    bool spectrum3DShown() const { return spectrum3D() && !m_severalPanViews; }
+    bool panSideBySide() const { return displayInt("MobilePanSideBySide", 0) != 0; }
+    void setPanSideBySide(bool on) { setDisplayInt("MobilePanSideBySide", on ? 1 : 0); }
+    bool panOneView() const { return displayInt("MobilePanOneView", 0) != 0; }
+    void setPanOneView(bool on) { setDisplayInt("MobilePanOneView", on ? 1 : 0); }
+    // A pan's geometry and RF gain by its id (0 when there is no such pan),
+    // for a view of a pan not in focus.
+    double panCenterMhzOf(const QString& panId) const;
+    double panBandwidthMhzOf(const QString& panId) const;
+    int panRfGainOf(const QString& panId) const;
+    // A view of a pan not in focus shows `width` px of it (0: no longer
+    // shown): the radio streams that pan at that width, and narrow again
+    // once no view shows it (narrowHiddenPans).
+    void setPanViewPixels(const QString& panId, int width);
+    // A tap on a view not in focus: its pan in focus, by the slice last
+    // active there (else its first by letter); nothing is tuned.
+    Q_INVOKABLE void focusPan(const QString& panId);
+    // For the shot plan's panviews: the pans, the one in focus, the widths
+    // the views reported and the widths sent.
+    QString panViewsReport() const;
     // CW: straight key (hold), CWX text through the radio's keyer, speed,
     // pitch, break-in, and the receive decoder (ggmorse, CW modes only).
     bool cwMode() const;
@@ -2447,6 +2492,10 @@ public:
     // A SmartSDR ".map" (Lynovation's files for SmartSDR for iOS / macOS) or
     // the desktop's XML profile; replaces the bindings.
     Q_INVOKABLE void midiImport(const QUrl& url);
+    // Roadmap 433: the map the app carries for a controller it knows
+    // ("starlight": the Hercules DJControl Starlight), its SHIFT layer folded
+    // onto the normal controls.
+    Q_INVOKABLE void midiUseReadyMap(const QString& name);
     // iPhone / iPad: iOS's Bluetooth MIDI pairing sheet.
     Q_INVOKABLE void midiPair();
     Q_INVOKABLE void setMidiAutoConnect(bool on);
@@ -3218,6 +3267,15 @@ signals:
     // covering lowMhz..highMhz, which need not equal the pan's range.
     void spectrumFrame(const QVector<float>& binsDbm);
     void waterfallRow(const QVector<float>& bins, double lowMhz, double highMhz);
+    // Roadmap 269: the same for a pan not in focus that a view of its own
+    // shows (setPanViewPixels); nothing is emitted for a pan no view shows.
+    void panSpectrumFrame(const QString& panId, const QVector<float>& binsDbm);
+    void panWaterfallRow(const QString& panId, const QVector<float>& bins, double lowMhz, double highMhz);
+    // A pan's geometry or RF gain changed (any pan's: the views not in focus).
+    void panViewChanged(const QString& panId);
+    void panViewsChanged();
+    void panIdsChanged();
+    void shownPanChanged();
     // A profile load reshaping the radio: the GUI thread busy for a while.
     void radioReshaping();
 
@@ -3247,6 +3305,22 @@ private:
     // four on the ThinkPad over the cabin's LTE lost a third of every stream).
     QSet<QString> m_narrowPans;
     void narrowHiddenPans(const QString& shownPanId);
+    // Roadmap 269: the pans a view not in focus shows, by the width it
+    // reported; the width last sent for each pan (the shown one's too), so a
+    // swap of focus between two views sends nothing new.
+    QHash<QString, int> m_panViewWidths;
+    QHash<QString, int> m_sentWidthByPan;
+    QTimer m_panViewTimer;
+    void sendPanViewWidths();
+    // The pan a FFT / waterfall stream id belongs to, among the pans a view
+    // not in focus shows; "" for none.
+    QString viewedPanForStream(quint32 streamId, bool waterfall) const;
+    QStringList m_panIds;
+    QString m_shownPanId;
+    bool m_severalPanViews{false};
+    // The slice last active on each pan (focusPan).
+    QHash<QString, int> m_lastSliceOnPan;
+    void updatePanIds();
     void closeEmptiedPanadapter(int sliceId);
     int m_sentPanWidth{0};
     qint64 m_sentPanSizeMs{0};
@@ -4204,6 +4278,11 @@ private:
     QString m_midiActivity;
     QString m_midiActivityPending;
     QVariantMap m_midiImport;
+    // Roadmap 433: the ready map whose layer alias is on ("starlight"), or empty.
+    QString m_midiAlias;
+    void midiSetAlias(const QString& name);
+    void midiImportPath(const QString& path, const QString& alias);
+    QString midiReadyMapFor(const QString& port) const;
     bool m_midiDit{false};
     bool m_midiDah{false};
     // A transmission MIDI keyed is under way: ended when the controller goes.
@@ -4303,8 +4382,9 @@ private:
     int m_dvkRecordSlot{0};
     static QString dvkStateName(int status);
     void ensurePanDbmRange(const QString& panId);
-    qint64 m_lastDbmRangeSendMs{0};
-    bool m_dbmRangeRetryPending{false};
+    // Per pan (roadmap 269: several pans get their scale at once).
+    QHash<QString, qint64> m_lastDbmRangeSendMs;
+    QSet<QString> m_dbmRangeRetryPending;
     int m_splitUpHz{0};  // a chosen split distance (0: the mode's default)
     void onVoiceClipRecorded(const QByteArray& clip, int rate);
     void voiceAnswered(const QStringList& alternatives, const QString& error);

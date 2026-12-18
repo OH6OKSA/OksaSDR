@@ -2538,6 +2538,18 @@ Popup {
                                     if (!midiImportDialog.picking) midiImportDialog.open()
                                 }
                             }
+                            // Roadmap 433: a controller the app has a map for,
+                            // only while it is the one here.
+                            AppButton {
+                                objectName: "midiReadyMap"
+                                visible: midiTab.m.readyMap === "starlight"
+                                text: qsTr("Starlight map")
+                                focusPolicy: Qt.NoFocus
+                                Layout.fillWidth: true
+                                onClicked: setup.setRisky(qsTr("Use the Starlight map?"),
+                                                          qsTr("The Hercules DJControl Starlight's ready map replaces the functions learned here. With it, SHIFT gives the same controls, so the jog tunes every tick while SHIFT is held."),
+                                                          () => Engine.midiUseReadyMap("starlight"), qsTr("Use"))
+                            }
                             AppButton {
                                 objectName: "midiClearAll"
                                 enabled: (midiTab.m.bound || 0) > 0
@@ -2558,6 +2570,7 @@ Popup {
                                   : r.name ? ((r.skipped || []).length > 0
                                               ? qsTr("%1: %2 functions; not here: %3").arg(r.name).arg(r.imported).arg(r.skipped.join(", "))
                                               : qsTr("%1: %2 functions").arg(r.name).arg(r.imported))
+                                    + (r.alias ? ". " + qsTr("SHIFT gives the same controls; hold it for the jog to tune every tick.") : "")
                                   : ""
                             color: r.error ? Theme.warning : Theme.textDim
                             font.pixelSize: Theme.px(12)

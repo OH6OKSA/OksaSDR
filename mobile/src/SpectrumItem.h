@@ -45,6 +45,11 @@ class SpectrumItem : public QQuickItem {
     // display). A second view of the same pan (Big buttons' knob view,
     // roadmap 294) shows the data without telling the radio its own size.
     Q_PROPERTY(bool reportsPixels READ reportsPixels WRITE setReportsPixels NOTIFY reportsPixelsChanged)
+    // Roadmap 269: the pan this view shows; empty (the default) follows the
+    // pan in focus, as the one display always did. A view of a pan not in
+    // focus (a large screen's second to fourth) takes that pan's frames, its
+    // geometry and RF gain, tells the radio its own width, and draws in 2D.
+    Q_PROPERTY(QString panId READ panId WRITE setPanId NOTIFY panIdChanged)
     // The trace's current scale (dBm at the top and bottom of the spectrum
     // area), for the dBm scale strip and its drag.
     Q_PROPERTY(double traceTopDbm READ traceTopDbm NOTIFY traceScaleChanged)
@@ -62,6 +67,9 @@ class SpectrumItem : public QQuickItem {
 
 public:
     explicit SpectrumItem(QQuickItem* parent = nullptr);
+    ~SpectrumItem() override;
+    QString panId() const { return m_panId; }
+    void setPanId(const QString& panId);
 
     MobileEngine* engine() const { return m_engine; }
     void setEngine(MobileEngine* engine);
@@ -103,6 +111,7 @@ public:
     Q_INVOKABLE double pskCentreNear(double mhz, double halfHz, double baudHz) const;
 
 signals:
+    void panIdChanged();
     void reportsPixelsChanged();
     void engineChanged();
     void spectrumFractionChanged();
@@ -116,6 +125,27 @@ protected:
     void itemChange(ItemChange change, const ItemChangeData& value) override;
 
 private:
+    // The pan shown: its geometry and RF gain (the focused pan's for the
+    // main display), and whether the 3D view replaces the trace (never in a
+    // view of a pan not in focus, roadmap 269).
+    double centerMhz() const;
+    double bandwidthMhz() const;
+    float gainDb() const;
+    bool show3D() const;
+    void connectEngine();
+    // Roadmap 269: a view of a pan not in focus tells the engine its width
+    // while it shows (0 when hidden or gone).
+    void updateViewPixels();
+    int m_viewPixelsSent{0};
+    QString m_viewPixelsPan;
+    // Roadmap 269: the picture moves with its pan. When this view's pan
+    // changes (the focus moved: the main display and a second view swap
+    // pans), it takes the waterfall from the view that showed that pan, or
+    // one just left behind, instead of moving the old pan's rows onto it.
+    void movePicture(const QString& toPanId);
+    void adoptPicture(const QImage& rows, double lowMhz, double highMhz);
+    QString m_panId;
+    QString m_pictureOf;
     void onSpectrum(const QVector<float>& binsDbm);
     void onWaterfallRow(const QVector<float>& bins, double lowMhz, double highMhz);
     // Moves and stretches the waterfall history so it stays on the same

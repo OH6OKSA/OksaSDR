@@ -413,6 +413,9 @@ void MidiControlManager::onMidiMessage(int status, int data1, int data2,
     } else {
         return; // ignore other message types
     }
+    if (m_messageAlias && msgType != MidiBinding::PitchBend) {
+        m_messageAlias(channel, msgType, number);
+    }
 
     if (lcCw().isDebugEnabled()) {
         qCDebug(lcCw).noquote().nospace()
@@ -446,7 +449,7 @@ void MidiControlManager::onMidiMessage(int status, int data1, int data2,
         MidiBinding binding;
         binding.channel = channel;
         binding.msgType = msgType;
-        binding.number = (msgType == MidiBinding::PitchBend) ? -1 : data1;
+        binding.number = (msgType == MidiBinding::PitchBend) ? -1 : number;
         binding.paramId = m_learnParamId;
         binding.inverted = false;
         binding.relative = isVfoTuneKnobParamId(binding.paramId)

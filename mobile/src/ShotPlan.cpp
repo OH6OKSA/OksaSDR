@@ -2223,6 +2223,17 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         m_engine.addPanadapter();
         qInfo().noquote() << "shot-plan: addpan";
         *delayMs = 2500;
+    } else if (command == QLatin1String("rfgain")) {
+        // rfgain DB: the RF gain (preamp) of the active slice's pan, as the
+        // RF GAIN chooser sets it (a restore after pans on another band
+        // moved the antenna's shared preamp).
+        m_engine.setRfGain(arg.toInt());
+        qInfo().noquote() << "shot-plan: rfgain" << arg;
+        *delayMs = 1000;
+    } else if (command == QLatin1String("panviews")) {
+        // Roadmap 269: the pans' views as numbers (* = in focus).
+        qInfo().noquote() << "shot-plan: panviews" << m_engine.panViewsReport();
+        *delayMs = 100;
     } else if (command == QLatin1String("closepans")) {
         m_engine.closeOtherPanadapters();
         qInfo().noquote() << "shot-plan: closepans";

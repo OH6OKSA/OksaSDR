@@ -10,6 +10,7 @@
 #include "gui/FftTraceSmoothing.h"
 
 #include <QDateTime>
+#include <QHash>
 #include <QLoggingCategory>
 #include <QPainter>
 #include <QPainterPath>
@@ -193,13 +194,45 @@ public:
 
 } // namespace
 
+namespace {
+// Roadmap 269: every display alive, and the waterfalls a view left behind
+// as its pan moved to another view, by pan, for a moment (the focus moving:
+// the main display and a second view swap pans in one go, in either order).
+struct LeftPicture {
+    QImage rows;
+    double lowMhz{0.0};
+    double highMhz{0.0};
+    qint64 atMs{0};
+};
+QList<QPointer<SpectrumItem>> s_items;
+QHash<QString, LeftPicture> s_leftPictures;
+constexpr qint64 kLeftPictureMs = 3000;
+} // namespace
+
 SpectrumItem::SpectrumItem(QQuickItem* parent)
     : QQuickItem(parent)
 {
     setFlag(ItemHasContents);
+    s_items.append(this);
     for (int i = 0; i < 256; ++i) {
         m_palette[i] = spectrumPaletteAt(i / 255.0f);
     }
+}
+
+
+SpectrumItem::~SpectrumItem()
+{
+    // A view that goes (its pan closed, or the views fewer) leaves its
+    // waterfall for the display that takes its pan into focus.
+    if (!m_pictureOf.isEmpty() && !m_waterfall.isNull() && !m_panId.isEmpty()) {
+        s_leftPictures.insert(m_pictureOf, {waterfallInOrder(), m_viewLowMhz, m_viewHighMhz,
+                                            QDateTime::currentMSecsSinceEpoch()});
+    }
+    if (m_engine && !m_viewPixelsPan.isEmpty()) {
+        m_engine->setPanViewPixels(m_viewPixelsPan, 0);
+    }
+    s_items.removeAll(QPointer<SpectrumItem>(this));
+    s_items.removeAll(QPointer<SpectrumItem>());
 }
 
 void SpectrumItem::setEngine(MobileEngine* engine)
@@ -209,27 +242,212 @@ void SpectrumItem::setEngine(MobileEngine* engine)
     }
     if (m_engine) {
         disconnect(m_engine, nullptr, this, nullptr);
+        if (!m_viewPixelsPan.isEmpty()) {
+            m_engine->setPanViewPixels(m_viewPixelsPan, 0);
+            m_viewPixelsPan.clear();
+            m_viewPixelsSent = 0;
+        }
     }
     m_engine = engine;
     if (m_engine) {
+        connectEngine();
+        // A view of a pan not in focus made anew (the focus moved) takes
+        // that pan's waterfall from where it was shown.
+        movePicture(m_panId.isEmpty() ? m_engine->shownPanId() : m_panId);
+        reportPixels();
+    }
+    emit engineChanged();
+}
+
+void SpectrumItem::connectEngine()
+{
+    if (m_panId.isEmpty()) {
         connect(m_engine, &MobileEngine::spectrumFrame, this, &SpectrumItem::onSpectrum);
         connect(m_engine, &MobileEngine::waterfallRow, this, &SpectrumItem::onWaterfallRow);
         connect(m_engine, &MobileEngine::panGeometryChanged, this, [this] {
             followView();
             stripChanged();
         });
-        connect(m_engine, &MobileEngine::displayLevelsChanged, this, [this] {
-            stripChanged();
-            traceChanged();
-            update();
+        // Roadmap 269: before the new pan's geometry (MobileEngine::bindPan).
+        connect(m_engine, &MobileEngine::shownPanChanged, this, [this] { movePicture(m_engine->shownPanId()); });
+    } else {
+        // A pan not in focus: only its own frames and geometry.
+        connect(m_engine, &MobileEngine::panSpectrumFrame, this, [this](const QString& id, const QVector<float>& bins) {
+            if (id == m_panId) {
+                onSpectrum(bins);
+            }
         });
-        connect(m_engine, &MobileEngine::bandPlanChanged, this, [this] {
-            emit bandPlanHeightChanged();
-            stripChanged();
+        connect(m_engine, &MobileEngine::panWaterfallRow, this,
+                [this](const QString& id, const QVector<float>& bins, double lowMhz, double highMhz) {
+                    if (id == m_panId) {
+                        onWaterfallRow(bins, lowMhz, highMhz);
+                    }
+                });
+        connect(m_engine, &MobileEngine::panViewChanged, this, [this](const QString& id) {
+            if (id == m_panId) {
+                followView();
+                stripChanged();
+            }
         });
-        reportPixels();
     }
-    emit engineChanged();
+    connect(m_engine, &MobileEngine::displayLevelsChanged, this, [this] {
+        stripChanged();
+        traceChanged();
+        update();
+    });
+    connect(m_engine, &MobileEngine::bandPlanChanged, this, [this] {
+        emit bandPlanHeightChanged();
+        stripChanged();
+    });
+}
+
+void SpectrumItem::setPanId(const QString& panId)
+{
+    if (panId == m_panId) {
+        return;
+    }
+    const bool kindChanged = m_panId.isEmpty() != panId.isEmpty();
+    m_panId = panId;
+    if (m_engine) {
+        if (kindChanged) {
+            disconnect(m_engine, nullptr, this, nullptr);
+            connectEngine();
+        }
+        movePicture(m_panId.isEmpty() ? m_engine->shownPanId() : m_panId);
+        updateViewPixels();
+        stripChanged();
+        traceChanged();
+        update();
+    }
+    emit panIdChanged();
+}
+
+double SpectrumItem::centerMhz() const
+{
+    if (!m_engine) {
+        return 0.0;
+    }
+    return m_panId.isEmpty() ? m_engine->panCenterMhz() : m_engine->panCenterMhzOf(m_panId);
+}
+
+double SpectrumItem::bandwidthMhz() const
+{
+    if (!m_engine) {
+        return 0.0;
+    }
+    return m_panId.isEmpty() ? m_engine->panBandwidthMhz() : m_engine->panBandwidthMhzOf(m_panId);
+}
+
+float SpectrumItem::gainDb() const
+{
+    if (!m_engine) {
+        return 0.0f;
+    }
+    return static_cast<float>(m_panId.isEmpty() ? m_engine->rfGain() : m_engine->panRfGainOf(m_panId));
+}
+
+bool SpectrumItem::show3D() const
+{
+    return m_engine && m_panId.isEmpty() && m_engine->spectrum3DShown();
+}
+
+void SpectrumItem::updateViewPixels()
+{
+    if (!m_engine) {
+        return;
+    }
+    const QString want = !m_panId.isEmpty() && isVisible() && width() > 0 && height() > 0 ? m_panId : QString();
+    const int w = want.isEmpty() ? 0 : static_cast<int>(width());
+    if (want == m_viewPixelsPan && w == m_viewPixelsSent) {
+        return;
+    }
+    if (!m_viewPixelsPan.isEmpty() && m_viewPixelsPan != want) {
+        m_engine->setPanViewPixels(m_viewPixelsPan, 0);
+    }
+    m_viewPixelsPan = want;
+    m_viewPixelsSent = w;
+    if (!want.isEmpty()) {
+        m_engine->setPanViewPixels(want, w);
+    }
+}
+
+void SpectrumItem::movePicture(const QString& toPanId)
+{
+    const QString from = m_pictureOf;
+    if (from == toPanId) {
+        return;
+    }
+    m_pictureOf = toPanId;
+    // One display alone (a phone; one pan) moves its rows onto the new pan
+    // as before (followView).
+    bool others = !m_panId.isEmpty() || (m_engine && m_engine->severalPanViews());
+    for (const QPointer<SpectrumItem>& item : std::as_const(s_items)) {
+        others = others || (item && item != this && !item->m_panId.isEmpty());
+    }
+    if (!others) {
+        return;
+    }
+    const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
+    for (auto it = s_leftPictures.begin(); it != s_leftPictures.end();) {
+        it = nowMs - it->atMs > kLeftPictureMs ? s_leftPictures.erase(it) : std::next(it);
+    }
+    if (!from.isEmpty() && !m_waterfall.isNull()) {
+        s_leftPictures.insert(from, {waterfallInOrder(), m_viewLowMhz, m_viewHighMhz, nowMs});
+    }
+    if (toPanId.isEmpty()) {
+        return;
+    }
+    // The new pan's waterfall from the view showing it now, else the one a
+    // view just left; else black (a new pan), not the old pan's rows.
+    for (const QPointer<SpectrumItem>& item : std::as_const(s_items)) {
+        if (item && item != this && item->m_pictureOf == toPanId && !item->m_waterfall.isNull()) {
+            adoptPicture(item->waterfallInOrder(), item->m_viewLowMhz, item->m_viewHighMhz);
+            return;
+        }
+    }
+    const auto left = s_leftPictures.constFind(toPanId);
+    if (left != s_leftPictures.cend()) {
+        adoptPicture(left->rows, left->lowMhz, left->highMhz);
+        return;
+    }
+    adoptPicture(QImage(), 0.0, 0.0);
+}
+
+void SpectrumItem::adoptPicture(const QImage& rows, double lowMhz, double highMhz)
+{
+    // As reportPixels: rows at one pixel each, the width scaled to this view.
+    m_waterfallBeforeResize = QImage();
+    m_resizeBurst.invalidate();
+    m_wfDirtyRows.clear();
+    m_wfFullUpload = true;
+    m_wfHead = 0;
+    m_viewLowMhz = lowMhz;
+    m_viewHighMhz = highMhz;
+    const int w = static_cast<int>(width());
+    const int wfH = static_cast<int>(height()) - static_cast<int>(height() * m_spectrumFraction);
+    if (w <= 0 || wfH <= 0) {
+        m_waterfall = rows;  // scaled by reportPixels once the view has a size
+    } else {
+        QImage picture(w, std::max(wfH, rows.isNull() ? 0 : rows.height()), QImage::Format_RGB32);
+        picture.fill(Qt::black);
+        if (!rows.isNull()) {
+            QPainter painter(&picture);
+            painter.setRenderHint(QPainter::SmoothPixmapTransform);
+            painter.drawImage(QRectF(0, 0, w, rows.height()), rows);
+        }
+        m_waterfall = picture;
+    }
+    if (rows.isNull()) {
+        m_viewLowMhz = 0.0;
+        m_viewHighMhz = 0.0;
+    }
+    // The trace starts afresh on the new pan's first frame (onSpectrum).
+    m_frameCenterMhz = 0.0;
+    m_frameBandwidthMhz = 0.0;
+    followView();
+    stripChanged();
+    traceChanged();
+    update();
 }
 
 void SpectrumItem::setSpectrumFraction(double fraction)
@@ -277,7 +495,11 @@ void SpectrumItem::reportPixels()
     if (w <= 0 || specH <= 0 || wfH <= 0) {
         return;
     }
-    if (m_reportsPixels) {
+    // The main display tells the radio the focused pan's width; a view of
+    // a pan not in focus its own pan's (roadmap 269); a second view of the
+    // focused pan (Big buttons' knob) neither.
+    const bool mainDisplay = m_reportsPixels && m_panId.isEmpty();
+    if (mainDisplay) {
         s_mainDisplay = this;
     }
     // The waterfall keeps its rows at one pixel each and never loses height:
@@ -291,7 +513,7 @@ void SpectrumItem::reportPixels()
             // A second view of the pan (Big buttons' knob) starts with the
             // main display's history, not an empty (black) waterfall that
             // fills a row at a time.
-            if (m_waterfallBeforeResize.isNull() && !m_reportsPixels && s_mainDisplay
+            if (m_waterfallBeforeResize.isNull() && !m_reportsPixels && m_panId.isEmpty() && s_mainDisplay
                 && s_mainDisplay != this && !s_mainDisplay->m_waterfall.isNull()) {
                 m_waterfallBeforeResize = s_mainDisplay->waterfallInOrder();
                 m_viewLowMhz = s_mainDisplay->m_viewLowMhz;
@@ -317,9 +539,10 @@ void SpectrumItem::reportPixels()
         m_wfFullUpload = true;
         update();
     }
-    if (m_engine && m_reportsPixels) {
+    if (m_engine && mainDisplay) {
         m_engine->setPanPixels(w, specH);
     }
+    updateViewPixels();
 }
 
 void SpectrumItem::onSpectrum(const QVector<float>& binsDbm)
@@ -340,8 +563,8 @@ void SpectrumItem::onSpectrum(const QVector<float>& binsDbm)
     const bool transmitting = m_engine && m_engine->radioTransmitting();
     // A retune or zoom moves every bin to a new frequency: start the
     // averaging and the noise floor afresh, as the desktop does.
-    const double center = m_engine ? m_engine->panCenterMhz() : 0.0;
-    const double bandwidth = m_engine ? m_engine->panBandwidthMhz() : 0.0;
+    const double center = centerMhz();
+    const double bandwidth = bandwidthMhz();
     const bool frameChanged = !qFuzzyCompare(1.0 + center, 1.0 + m_frameCenterMhz)
         || !qFuzzyCompare(1.0 + bandwidth, 1.0 + m_frameBandwidthMhz);
     if (frameChanged) {
@@ -367,7 +590,7 @@ void SpectrumItem::onSpectrum(const QVector<float>& binsDbm)
     // Noise floor as the desktop tracks it. Without the RF gain, so a
     // preamp or attenuator step shows on the trace, waterfall and 3D (as
     // on a fixed SmartSDR scale) instead of being levelled away.
-    const float gain = m_engine ? static_cast<float>(m_engine->rfGain()) : 0.0f;
+    const float gain = gainDb();
     if (!transmitting) {
         m_noise.observe(estimateNoiseFloorDbm(std::span<const float>(raw.constData(), raw.size())) - gain, nowMs);
     }
@@ -401,7 +624,7 @@ void SpectrumItem::onSpectrum(const QVector<float>& binsDbm)
 
     // Levels in the log now and then: bins pinned at the lowest value
     // mean the noise sits below the radio's scale and draws flat.
-    if (m_engine && nowMs >= m_nextLevelLogMs) {
+    if (m_engine && m_panId.isEmpty() && nowMs >= m_nextLevelLogMs) {
         m_nextLevelLogMs = nowMs + kLevelLogIntervalMs;
         QVector<float> sorted = raw;
         std::sort(sorted.begin(), sorted.end());
@@ -651,11 +874,13 @@ void SpectrumItem::shapeTrace()
 
 void SpectrumItem::followView()
 {
-    if (!m_engine || m_waterfall.isNull() || m_engine->panBandwidthMhz() <= 0.0) {
+    const double span = bandwidthMhz();
+    if (!m_engine || m_waterfall.isNull() || span <= 0.0) {
         return;
     }
-    const double low = m_engine->panCenterMhz() - m_engine->panBandwidthMhz() / 2.0;
-    const double high = m_engine->panCenterMhz() + m_engine->panBandwidthMhz() / 2.0;
+    const double centre = centerMhz();
+    const double low = centre - span / 2.0;
+    const double high = centre + span / 2.0;
     const bool hadView = m_viewHighMhz > m_viewLowMhz;
     if (hadView && qFuzzyCompare(low, m_viewLowMhz) && qFuzzyCompare(high, m_viewHighMhz)) {
         return;
@@ -696,7 +921,7 @@ void SpectrumItem::onWaterfallRow(const QVector<float>& bins, double lowMhz, dou
     // Black point: the tile's noise floor (mean of the bins under the mean),
     // smoothed across rows; held while transmitting. Without the RF gain, so
     // a gain step brightens or darkens the picture as on the desktop.
-    const float gain = m_engine ? static_cast<float>(m_engine->rfGain()) : 0.0f;
+    const float gain = gainDb();
     const float estimate = estimateNoiseFloorDbm(std::span<const float>(bins.constData(), bins.size()));
     if (estimate > -500.0f) {
         // A jump of the scale is a new source (roadmap 50: a KiwiSDR's dBm
@@ -770,15 +995,15 @@ void SpectrumItem::drawBandPlan(QPainter* painter, qreal w, qreal specH) const
     // The band plan as a strip along the bottom of the spectrum, as the
     // desktop draws it: each segment in its colour, mixed into the dark
     // background, with its label where it fits.
-    if (!m_engine || m_engine->panBandwidthMhz() <= 0.0 || w <= 0) {
+    if (!m_engine || bandwidthMhz() <= 0.0 || w <= 0) {
         return;
     }
     const QVector<BandPlanManager::Segment> segments = m_engine->bandPlanSegments();
     if (segments.isEmpty()) {
         return;
     }
-    const double span = m_engine->panBandwidthMhz();
-    const double low = m_engine->panCenterMhz() - span / 2.0;
+    const double span = bandwidthMhz();
+    const double low = centerMhz() - span / 2.0;
     const double high = low + span;
     const qreal stripH = bandPlanHeight();
     const qreal y = specH - stripH;
@@ -819,11 +1044,11 @@ void SpectrumItem::drawFrequencyAxis(QPainter* painter, qreal w, qreal specH) co
 {
     // Frequency scale at the top of the waterfall, as AetherSDR's: ticks on
     // a round step (1/2/5 x 10^n kHz) giving labels about 110 px apart.
-    if (!m_engine || m_engine->panBandwidthMhz() <= 0.0 || w <= 0) {
+    if (!m_engine || bandwidthMhz() <= 0.0 || w <= 0) {
         return;
     }
-    const double span = m_engine->panBandwidthMhz();
-    const double low = m_engine->panCenterMhz() - span / 2.0;
+    const double span = bandwidthMhz();
+    const double low = centerMhz() - span / 2.0;
     const double wantedMhz = span * 110.0 / w;
     double step = 1e-6;  // 1 Hz
     for (const double decade : {1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1.0}) {
@@ -922,11 +1147,17 @@ QImage SpectrumItem::waterfallInOrder() const
 void SpectrumItem::traceChanged()
 {
     // In 3D the trace is not drawn: its frames change nothing here.
-    if (m_engine && m_engine->spectrum3D()) {
+    if (show3D()) {
         return;
     }
     m_traceDirty = true;
-    update();
+    if (m_panId.isEmpty()) {
+        update();
+    } else {
+        // A pan not in focus (roadmap 269): drawn with the focused pan's
+        // next frame, not in frames of its own at its own rate.
+        FramePacer::instance()->request(this);
+    }
 }
 
 void SpectrumItem::stripChanged()
@@ -942,6 +1173,10 @@ void SpectrumItem::itemChange(ItemChange change, const ItemChangeData& value)
         stripChanged();
         traceChanged();
     }
+    // Roadmap 269: a view of a pan not in focus streams only while it shows.
+    if (change == ItemVisibleHasChanged) {
+        updateViewPixels();
+    }
 }
 
 void SpectrumItem::updatePolish()
@@ -956,7 +1191,7 @@ void SpectrumItem::updatePolish()
     m_stripNew = true;
     m_strip = QImage();
     const qreal w = width();
-    if (!m_engine || m_engine->panBandwidthMhz() <= 0.0 || w <= 0 || height() <= 0) {
+    if (!m_engine || bandwidthMhz() <= 0.0 || w <= 0 || height() <= 0) {
         update();
         return;
     }
@@ -1121,7 +1356,7 @@ QSGNode* SpectrumItem::updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData*)
     }
 
     // Trace: out of the tree in 3D.
-    const bool show2D = !(m_engine && m_engine->spectrum3D());
+    const bool show2D = !show3D();
     if (show2D != (node->trace->parent() != nullptr)) {
         if (show2D) {
             node->appendChildNode(node->trace);
