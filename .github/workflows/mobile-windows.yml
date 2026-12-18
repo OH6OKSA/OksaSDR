@@ -344,10 +344,13 @@ jobs:
           Copy-Item third_party\qtkeychain\bin\qt6keychain.dll "$env:QT_ROOT_DIR\bin\" -Force
           # The QML imports come from mobile/qml (QtQuick, Controls, Layouts,
           # Dialogs, ...). Quick draws through Direct3D 11 here, so no
-          # software OpenGL; Windows 10 / 11 carry d3dcompiler_47.dll.
+          # software OpenGL; Windows 10 / 11 carry d3dcompiler_47.dll. The
+          # MSVC runtime goes in as DLLs below, not as vc_redist.x64.exe.
           windeployqt "$deploy\OksaSDR.exe" --release --qmldir mobile\qml --no-translations `
-            --no-system-d3d-compiler --no-opengl-sw
+            --no-system-d3d-compiler --no-opengl-sw --no-compiler-runtime
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed ($LASTEXITCODE)" }
+          # DXC compiles shaders for Direct3D 12 only (15 MB); Quick uses 11.
+          Remove-Item "$deploy\dxcompiler.dll", "$deploy\dxil.dll" -ErrorAction SilentlyContinue
           # Offscreen for the start test below, as the AppImage carries it.
           New-Item -ItemType Directory -Force "$deploy\platforms" | Out-Null
           Copy-Item "$env:QT_ROOT_DIR\plugins\platforms\qoffscreen.dll" "$deploy\platforms\"
