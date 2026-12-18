@@ -19,6 +19,9 @@ on:
       - 'mobile/CMakeLists.txt'
       - 'mobile/src/**'
       - 'mobile/qml/**'
+      - 'mobile/layouts/**'
+      - 'mobile/midi/**'
+      - 'mobile/sounds/**'
       - 'mobile/shaders/**'
       - 'mobile/android/**'
       - 'mobile/tools/build-fftw-android.sh'
@@ -77,7 +80,7 @@ jobs:
           build=true
           if [ "$EVENT" = push ]; then
             # The same list as on.push.paths.
-            paths=(src resources third_party cmake CMakeLists.txt mobile/CMakeLists.txt mobile/src mobile/qml mobile/shaders mobile/android mobile/tools/build-fftw-android.sh .github/workflows/mobile-android.yml)
+            paths=(src resources third_party cmake CMakeLists.txt mobile/CMakeLists.txt mobile/src mobile/qml mobile/sounds mobile/midi mobile/layouts mobile/shaders mobile/android mobile/tools/build-fftw-android.sh .github/workflows/mobile-android.yml)
             if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
               commits=$(git rev-list "$BEFORE..$GITHUB_SHA" -- "${paths[@]}")
             else
