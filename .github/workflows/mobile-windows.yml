@@ -132,9 +132,12 @@ jobs:
           arch: x64
 
       # Qt in the workspace's parent, as ci.yml's check-windows keeps it.
+      # Each cache below is saved as soon as it is made, so a build that
+      # fails later does not throw it away (actions/cache saves only after a
+      # green job).
       - name: Restore Qt
         id: cache-qt
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ${{ runner.workspace }}\Qt
           key: qt-${{ env.QT_VERSION }}-${{ env.QT_PACKAGE_REVISION }}-windows-${{ env.QT_ARCH }}-aqt${{ env.AQTINSTALL_GIT_REF }}-mm.ws
@@ -158,6 +161,12 @@ jobs:
             --external $sevenZip `
             --outputdir "$env:RUNNER_WORKSPACE\Qt"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Save Qt
+        if: steps.cache-qt.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.workspace }}\Qt
+          key: ${{ steps.cache-qt.outputs.cache-primary-key }}
 
       - name: Export Qt environment
         run: |
@@ -184,47 +193,71 @@ jobs:
       # Upstream's scripts, each cached against its own hash (windows-installer.yml).
       - name: Cache FFTW3
         id: cache-fftw
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: third_party/fftw3
           key: fftw-${{ runner.os }}-${{ hashFiles('scripts/setup/setup-fftw.ps1', 'scripts/setup/rtl-dependencies.json') }}
       - name: FFTW3 (double for WDSP, float for NR4)
         if: steps.cache-fftw.outputs.cache-hit != 'true'
         run: .\scripts\setup\setup-fftw.ps1
+      - name: Save FFTW3
+        if: steps.cache-fftw.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: third_party/fftw3
+          key: ${{ steps.cache-fftw.outputs.cache-primary-key }}
 
       # USB HID in the core (the Ulanzi Dial's Windows backend, HID encoders).
       - name: Cache hidapi
         id: cache-hidapi
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: third_party/hidapi
           key: hidapi-${{ runner.os }}-${{ hashFiles('scripts/setup/setup-hidapi.ps1') }}
       - name: hidapi
         if: steps.cache-hidapi.outputs.cache-hit != 'true'
         run: .\scripts\setup\setup-hidapi.ps1
+      - name: Save hidapi
+        if: steps.cache-hidapi.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: third_party/hidapi
+          key: ${{ steps.cache-hidapi.outputs.cache-primary-key }}
 
       # Secrets in the Windows Credential Manager (mobile/src/SecureStore.cpp).
       - name: Cache qtkeychain
         id: cache-qtkeychain
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: third_party/qtkeychain
           key: qtkeychain-${{ runner.os }}-qt${{ env.QT_VERSION }}-${{ env.QT_PACKAGE_REVISION }}-${{ hashFiles('scripts/setup/setup-qtkeychain.ps1') }}
       - name: qtkeychain
         if: steps.cache-qtkeychain.outputs.cache-hit != 'true'
         run: .\scripts\setup\setup-qtkeychain.ps1
+      - name: Save qtkeychain
+        if: steps.cache-qtkeychain.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: third_party/qtkeychain
+          key: ${{ steps.cache-qtkeychain.outputs.cache-primary-key }}
 
       # DFNR (roadmap 381): the prebuilt deepfilter.dll; the model goes into
       # the exe's resources (AETHER_EMBED_DFNR_MODEL). Without it DFNR is off.
       - name: Cache DeepFilterNet3
         id: cache-deepfilter
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: third_party/deepfilter
           key: deepfilter-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/setup/setup-deepfilter.ps1') }}
       - name: DeepFilterNet3
         if: steps.cache-deepfilter.outputs.cache-hit != 'true'
         run: .\scripts\setup\setup-deepfilter.ps1
+      - name: Save DeepFilterNet3
+        if: steps.cache-deepfilter.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: third_party/deepfilter
+          key: ${{ steps.cache-deepfilter.outputs.cache-primary-key }}
 
       # Restored before sccache first runs; saved at the end of every run,
       # a failed one too, so the next try compiles only what changed.
