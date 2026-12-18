@@ -3461,7 +3461,7 @@ if(ENABLE_DFNR)
         target_link_libraries(aethercore PRIVATE pthread dl m)
     endif()
     # Copy DLL and model to build directory
-    if(DFNR_DLL AND EXISTS ${DFNR_DLL} AND TARGET AetherSDR)
+    if(DFNR_DLL AND EXISTS "${DFNR_DLL}" AND TARGET AetherSDR)
         add_custom_command(TARGET AetherSDR POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 "${DFNR_DLL}" "$<TARGET_FILE_DIR:AetherSDR>"
