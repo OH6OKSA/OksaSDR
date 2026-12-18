@@ -57,7 +57,7 @@ kpa_shots=(tab-kpa kpa-controls)
 elecraft_shots=(tab-kpa500 kpa500-controls kat500-controls setup-elecraft)
 layout_shots=(layout-edit layout-own)
 theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-spot-alerts setup-ftx setup-ftx-colours setup-phonecw setup-transmit spot-alert)
-all_shots=(connect "${ipad_shots[@]}" ipad-portrait "${layout_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser
+all_shots=(connect "${ipad_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser
            "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet)
 if [ "$LIST" = 1 ]; then
     printf '%s\n' "${all_shots[@]}" | sort -u
@@ -225,6 +225,13 @@ fi
 
 if want ipad-portrait; then
     printf 'wait %s\nshot ipad-portrait\n' "$FILL" | plan ipad-portrait 1024x1366 "${src[@]}" --controls visible
+fi
+
+# Roadmap 269: two panadapters' views on an iPad (+ Pan); slice A taken back
+# into focus first, so Close other pans leaves A (and its TX) as it was.
+if want pans-several; then
+    printf 'wait %s\naddpan\nwait 7000\nshot pans-several\nslice A\nwait 1500\nclosepans\nwait 3000\n' "$FILL" \
+        | plan pans-several 1366x1024 "${src[@]}"
 fi
 
 # An own layout (roadmap 113): View > Layout > Edit a copy of Classic, PTT

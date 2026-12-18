@@ -1925,6 +1925,8 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
 the one of the active slice. Selecting a slice on another panadapter (its
 chip in the slice row) switches the display to it.
 
+![Two panadapters' views on an iPad](manual/pans-several.jpg)
+
 **Several panadapters at once** (since build 257, on an iPad, a Mac, a
 Linux or Windows computer and a large Android tablet). Each open
 panadapter gets a view of its own where the display has the room: two
