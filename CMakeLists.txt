@@ -43,9 +43,9 @@ option(AETHER_MOBILE "Build the engine for a mobile touch client (no desktop app
 if((CMAKE_SYSTEM_NAME STREQUAL "iOS" OR ANDROID) AND NOT AETHER_MOBILE)
     message(FATAL_ERROR "iOS and Android builds require AETHER_MOBILE=ON: the desktop app needs QtWidgets and desktop peripherals")
 endif()
-if(AETHER_MOBILE AND WIN32)
-    message(FATAL_ERROR "AETHER_MOBILE targets iOS and Android, with Linux and macOS as development hosts; Windows is not supported")
-endif()
+# OksaSDR builds for Windows too (roadmap 401, .github/workflows/mobile-windows.yml):
+# the desktop-only blocks below that touch the AetherSDR target test
+# if(TARGET AetherSDR), which a mobile build does not have.
 if(AETHER_MOBILE)
     set(_aether_desktop_feature_default OFF)
     message(STATUS "AetherSDR: mobile engine build (AETHER_MOBILE) — desktop app and desktop-only features off")
@@ -1909,6 +1909,11 @@ if(WIN32)
     # shell32: its Fix runs netsh through a UAC prompt.
     target_link_libraries(aethercore PRIVATE advapi32 ole32 oleaut32 shell32)
 endif()
+if(MSVC AND AETHER_MOBILE)
+    # OksaSDR's additions to the core use M_PI, which MSVC's <cmath> defines
+    # only with _USE_MATH_DEFINES (the Windows build, roadmap 401).
+    target_compile_definitions(aethercore PRIVATE _USE_MATH_DEFINES)
+endif()
 
 # --- ASR engine: vendored whisper.cpp (RFC #4333, Phase 1) -------------------
 # whisper.cpp is a self-contained CMake project exposing a `whisper` target
@@ -3092,9 +3097,11 @@ if(HIDAPI_FOUND)
         src/core/HidDeviceParser.h
         src/core/Ctr2HidapiPort.cpp
         src/core/Ctr2HidapiPort.h)
-    target_sources(AetherSDR PRIVATE
-        src/gui/RC28MappingDialog.cpp
-        src/gui/RC28MappingDialog.h)
+    if(TARGET AetherSDR)
+        target_sources(AetherSDR PRIVATE
+            src/gui/RC28MappingDialog.cpp
+            src/gui/RC28MappingDialog.h)
+    endif()
     set(HIDAPI_NORMALIZED_INCLUDE_DIRS ${HIDAPI_INCLUDE_DIRS})
     foreach(hidapi_dir IN LISTS HIDAPI_INCLUDE_DIRS)
         if(EXISTS "${hidapi_dir}/hidapi.h")
@@ -3127,7 +3134,7 @@ if(HIDAPI_FOUND)
     target_link_directories(aethercore PUBLIC ${HIDAPI_LIBRARY_DIRS})
     target_link_libraries(aethercore PRIVATE ${HIDAPI_LIBRARIES})
     # Copy DLL to build dir on Windows
-    if(WIN32 AND HIDAPI_DLL)
+    if(WIN32 AND HIDAPI_DLL AND TARGET AetherSDR)
         add_custom_command(TARGET AetherSDR POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 "${HIDAPI_DLL}" "$<TARGET_FILE_DIR:AetherSDR>"
@@ -3256,7 +3263,7 @@ if(FFTW3_FOUND)
     target_link_directories(aethercore PUBLIC ${FFTW3_LIBRARY_DIRS})
     target_link_libraries(aethercore PRIVATE ${FFTW3_LIBRARIES})
     # Copy DLL to build dir on Windows
-    if(WIN32 AND FFTW3_DLL)
+    if(WIN32 AND FFTW3_DLL AND TARGET AetherSDR)
         add_custom_command(TARGET AetherSDR POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 "${FFTW3_DLL}" "$<TARGET_FILE_DIR:AetherSDR>"
@@ -3293,7 +3300,7 @@ if(ORT_FOUND)
     # leak as FFTW3 above. Library link stays PRIVATE (transitive via the lib).
     target_include_directories(aethercore PUBLIC ${ORT_INCLUDE_DIRS})
     target_link_libraries(aethercore PRIVATE ${ORT_LIBRARIES})
-    if(WIN32 AND ORT_DLLS)
+    if(WIN32 AND ORT_DLLS AND TARGET AetherSDR)
         foreach(_ort_dll IN LISTS ORT_DLLS)
             add_custom_command(TARGET AetherSDR POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -3333,7 +3340,7 @@ if(SHERPA_FOUND AND TARGET aetherasr)
     target_compile_definitions(aetherasr PRIVATE HAVE_SHERPA)
     target_include_directories(aetherasr PRIVATE ${SHERPA_INCLUDE_DIRS})
     target_link_libraries(aetherasr PRIVATE ${SHERPA_LIBRARIES})
-    if(WIN32 AND SHERPA_DLLS)
+    if(WIN32 AND SHERPA_DLLS AND TARGET AetherSDR)
         foreach(_sh_dll IN LISTS SHERPA_DLLS)
             add_custom_command(TARGET AetherSDR POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -3391,10 +3398,12 @@ if(ENABLE_SPECBLEACH)
         if(EXISTS ${FFTW3F_LIB})
             target_link_libraries(aethercore PRIVATE ${FFTW3F_LIB})
             set(FFTW3F_DLL "${CMAKE_SOURCE_DIR}/third_party/fftw3/bin/libfftw3f-3.dll")
-            add_custom_command(TARGET AetherSDR POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    "${FFTW3F_DLL}" "$<TARGET_FILE_DIR:AetherSDR>"
-                COMMENT "Copying libfftw3f-3.dll to build directory")
+            if(TARGET AetherSDR)
+                add_custom_command(TARGET AetherSDR POST_BUILD
+                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        "${FFTW3F_DLL}" "$<TARGET_FILE_DIR:AetherSDR>"
+                    COMMENT "Copying libfftw3f-3.dll to build directory")
+            endif()
         else()
             message(WARNING "fftw3f.lib not found — run scripts/setup/setup-fftw.ps1 and gen-fftw3f-lib.bat")
         endif()
@@ -3452,13 +3461,13 @@ if(ENABLE_DFNR)
         target_link_libraries(aethercore PRIVATE pthread dl m)
     endif()
     # Copy DLL and model to build directory
-    if(DFNR_DLL AND EXISTS ${DFNR_DLL})
+    if(DFNR_DLL AND EXISTS ${DFNR_DLL} AND TARGET AetherSDR)
         add_custom_command(TARGET AetherSDR POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 "${DFNR_DLL}" "$<TARGET_FILE_DIR:AetherSDR>"
             COMMENT "Copying deepfilter.dll to build directory")
     endif()
-    if(EXISTS "${DFNR_MODEL}" AND NOT AETHER_EMBED_DFNR_MODEL)
+    if(EXISTS "${DFNR_MODEL}" AND NOT AETHER_EMBED_DFNR_MODEL AND TARGET AetherSDR)
         if(APPLE)
             # macOS: place in Resources/ so notarization doesn't reject a
             # non-Mach-O file inside Contents/MacOS/
