@@ -1847,11 +1847,13 @@ MobileEngine::MobileEngine(QObject* parent)
     });
     connect(&rm, &RadioModel::panadapterAdded, this, [this](PanadapterModel* pan) {
         sendPanDimensions(pan->panId());
-        // Roadmap 269: RadioModel gives a new pan its defaults 200 ms after it
-        // is made (1024 px, -130..-40 dBm), over what was sent here; while
-        // several views show, each pan streams at its own view's width.
+        // RadioModel gives a new pan its defaults 200 ms after it is made
+        // (1024 px, -130..-40 dBm), over what was sent here: sent again, so
+        // every new pan streams at its view's width (roadmap 269 for several
+        // views; roadmap 435: a phone's new pan streamed 1024 bins, not its
+        // screen's 393, until something sent the width again).
         QTimer::singleShot(1200, this, [this, id = pan->panId()] {
-            if (m_severalPanViews && m_session.radioModel().panadapter(id)) {
+            if (m_session.radioModel().panadapter(id)) {
                 sendPanDimensions(id, true);
             }
         });
