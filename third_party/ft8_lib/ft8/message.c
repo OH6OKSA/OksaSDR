@@ -1288,7 +1288,13 @@ static int unpackgrid(uint16_t igrid4, uint8_t ir, char* extra, ftx_field_t* ext
         if (ir > 0)
         {
             // In case of ir=1 add an "R " before grid
+#ifdef _MSC_VER
+            // OksaSDR: no stpcpy in MSVC's C library (the Windows build).
+            strcpy(dst, "R ");
+            dst += 2;
+#else
             dst = stpcpy(dst, "R ");
+#endif
         }
 
         uint16_t n = igrid4;

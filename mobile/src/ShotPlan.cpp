@@ -414,6 +414,7 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
 {
     const QString arg = args.value(0);
     auto* window = m_qml.rootObjects().isEmpty() ? nullptr : qobject_cast<QQuickWindow*>(m_qml.rootObjects().constFirst());
+    bool handled = true;
     if (command == QLatin1String("wait")) {
         *delayMs = std::max(0, arg.toInt());
     } else if (command == QLatin1String("until")) {
@@ -1228,7 +1229,15 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
     } else if (command == QLatin1String("slicerecovery")) {
         m_engine.testSliceRecovery();
         *delayMs = 4000;
-    } else if (command == QLatin1String("losttest")) {
+    } else {
+        handled = false;
+    }
+    // MSVC takes 128 nested blocks and each else-if is one (C1061): the
+    // commands go on in a second chain (the Windows build, roadmap 401).
+    if (handled) {
+        return;
+    }
+    if (command == QLatin1String("losttest")) {
         // losttest MHZ MODE: the slice the session has when it is lost next
         // (roadmap 235: a loss after which the radio's memory gives another).
         m_engine.testLostSlice(arg.toDouble(), args.value(1));

@@ -513,7 +513,11 @@ static void ft8_decode_multi_symbols(const WF_ELEM_T* wf, int num_bins, int n_sy
     const int n_bits = 3 * n_syms;
     const int n_tones = (1 << n_bits);
 
+#ifdef _MSC_VER
+    float s2[1 << 9]; // OksaSDR: MSVC has no variable-length arrays; n_syms is at most 3
+#else
     float s2[n_tones];
+#endif
 
     for (int j = 0; j < n_tones; ++j)
     {
