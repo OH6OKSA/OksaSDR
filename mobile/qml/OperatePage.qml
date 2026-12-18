@@ -26,7 +26,8 @@ Page {
         controls: qsTr("Controls"), macros: qsTr("Macros"), ptt: qsTr("PTT"),
         zoom: qsTr("Zoom − +"), tune: qsTr("TUNE, ATU, MEM"), band: qsTr("Band button"), bs: qsTr("B/S"), addslice: qsTr("+ Slice"), addpan: qsTr("+ Pan"),
         infoicons: qsTr("Slice and icons"), infoflags: qsTr("SPLIT and DSP"),
-        knob: qsTr("VFO knob"), profiles: qsTr("Profiles"), calls: qsTr("Calls pad")
+        knob: qsTr("VFO knob"), profiles: qsTr("Profiles"), calls: qsTr("Calls pad"),
+        display2: qsTr("Display 2"), display3: qsTr("Display 3"), display4: qsTr("Display 4")
     })
     readonly property var closedBlocks: {
         const out = []
@@ -528,8 +529,32 @@ Page {
     function showBlock(block) {
         addMenu.close()
         ws.checkpoint()
+        if (/^display[234]$/.test(block) && placeDisplayBlock(block)) return
         // Hidden by Hide controls: the blocks grown for it go back too.
         ws.showAndRestore(orientation, block)
+    }
+    // Roadmap 269: Display 2-4 brought by + Add take half of the largest
+    // display block shown, over each other as Classic's two pans (side by
+    // side where the halves would be lower than Display's least height),
+    // so no block lies over a waterfall; then moved and sized as any.
+    function placeDisplayBlock(block) {
+        let big = null
+        for (const b of ["display", "display2", "display3", "display4"]) {
+            const it = canvasArea.itemFor(b)
+            if (b !== block && it && !it.closed && (!big || it.w * it.h > big.w * big.h)) big = it
+        }
+        if (!big) return false
+        const gx = 6 / Math.max(1, canvasArea.width)
+        const gy = 6 / Math.max(1, canvasArea.height)
+        const stack = (big.h * canvasArea.height - 6) / 2 >= blockDisplay.minH
+        const first = stack ? { x: big.x, y: big.y, w: big.w, h: (big.h - gy) / 2 }
+                            : { x: big.x, y: big.y, w: (big.w - gx) / 2, h: big.h }
+        const second = stack ? { x: big.x, y: big.y + first.h + gy, w: big.w, h: first.h }
+                             : { x: big.x + first.w + gx, y: big.y, w: first.w, h: big.h }
+        ws.setRect(orientation, big.block, first)
+        ws.setClosed(orientation, block, false)
+        ws.setRect(orientation, block, second)
+        return true
     }
     function stopEditing() {
         addMenu.close()
@@ -578,6 +603,7 @@ Page {
         // is split there too when first shown, and 268's buttons too.
         Qt.callLater(migrateSlices)
         Qt.callLater(migratePanButtons); Qt.callLater(migrateInfo); Qt.callLater(migrateKnob); Qt.callLater(migrateCalls)
+        Qt.callLater(migrateDisplays)
     }
     Connections {
         target: page.ws
@@ -670,6 +696,10 @@ Page {
         add("addpan", at.pan || null)
         // Roadmap 289: a VFO knob, not on Classic: offered under + Add.
         add("knob", null)
+        // Roadmap 269: Display 2-4, not on Classic: offered under + Add.
+        add("display2", null)
+        add("display3", null)
+        add("display4", null)
         // Roadmap 335: the Global profile's button, not on Classic either.
         add("profiles", null)
         // The calls pad's chip, where Classic shows it (a voice mode), else under + Add.
@@ -1265,6 +1295,51 @@ Page {
             minW: 300
             minH: 160
         }
+        // Roadmap 269: Display 2-4, a panadapter's view each when this
+        // client has more than one (the pans in the views' order: Display
+        // the first, Display 2 the next...; the pan in focus always among
+        // them), placed and sized as any block; hidden at first (+ Add).
+        // While none of them shows, Display holds every pan's view,
+        // arranged as in Classic.
+        component DisplayBlockNote: Label {
+            property bool shown: false
+            visible: shown
+            anchors.fill: parent
+            anchors.margins: Theme.spacing
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            wrapMode: Text.WordWrap
+            text: qsTr("Another panadapter shows here: + Pan")
+            color: Theme.textDim
+            font.pixelSize: Theme.px(14)
+        }
+        CanvasBlock {
+            id: blockDisplay2
+            block: "display2"
+            canvas: canvasArea
+            title: page.blockTitles.display2
+            minW: 160
+            minH: 120
+            DisplayBlockNote { shown: !panHost.shows(blockDisplay2) }
+        }
+        CanvasBlock {
+            id: blockDisplay3
+            block: "display3"
+            canvas: canvasArea
+            title: page.blockTitles.display3
+            minW: 160
+            minH: 120
+            DisplayBlockNote { shown: !panHost.shows(blockDisplay3) }
+        }
+        CanvasBlock {
+            id: blockDisplay4
+            block: "display4"
+            canvas: canvasArea
+            title: page.blockTitles.display4
+            minW: 160
+            minH: 120
+            DisplayBlockNote { shown: !panHost.shows(blockDisplay4) }
+        }
         CanvasBlock {
             id: blockSteps
             block: "steps"
@@ -1444,7 +1519,7 @@ Page {
             sliceProbe.active = false
         }
     }
-    onCanvasOnChanged: { Qt.callLater(migrateSlices); Qt.callLater(migratePanButtons); Qt.callLater(migrateInfo); Qt.callLater(migrateKnob); Qt.callLater(migrateCalls); Qt.callLater(applyTuneRows, false) }
+    onCanvasOnChanged: { Qt.callLater(migrateSlices); Qt.callLater(migratePanButtons); Qt.callLater(migrateInfo); Qt.callLater(migrateKnob); Qt.callLater(migrateCalls); Qt.callLater(migrateDisplays); Qt.callLater(applyTuneRows, false) }
     // B/S in an own layout (268), as on Classic: the Bands and Steps blocks
     // hidden, their room given to the blocks beside them (the display
     // grows), and back where they were at the next press. Only a press
@@ -1495,7 +1570,7 @@ Page {
     }
     Connections {
         target: page.ws
-        function onChanged() { Qt.callLater(page.migrateSlices); Qt.callLater(page.migratePanButtons); Qt.callLater(page.migrateInfo); Qt.callLater(page.migrateKnob) }
+        function onChanged() { Qt.callLater(page.migrateSlices); Qt.callLater(page.migratePanButtons); Qt.callLater(page.migrateInfo); Qt.callLater(page.migrateKnob); Qt.callLater(page.migrateDisplays) }
     }
     // ── Layouts made before build 228: the display's buttons (268) ─────
     // Their − + Band and + Slice / + Pan were on the waterfall's corners;
@@ -1552,6 +1627,13 @@ Page {
     function migrateKnob() {
         if (!canvasOn || canvasArea.itemFor("knob")) return
         page.ws.addClosedBlock(page.orientation, "knob")
+    }
+    // Roadmap 269: Display 2-4 in every arrangement, closed (+ Add).
+    function migrateDisplays() {
+        if (!canvasOn) return
+        for (const b of ["display2", "display3", "display4"]) {
+            if (!canvasArea.itemFor(b)) page.ws.addClosedBlock(page.orientation, b)
+        }
     }
     // The calls pad's block, new to a layout made before it: in the free room
     // right of the step size (else the mode, else the frequency), as tall as
@@ -1704,7 +1786,14 @@ Page {
         parent: page.canvasOn ? blockDisplay.contentArea : panSlot
         anchors.fill: parent
         readonly property real gap: Math.round(Theme.spacing / 2)
-        readonly property int count: PanLayout.viewCount(Engine.panIds.length, width, height, gap)
+        // An own layout with Display 2-4 shown: a view in each shown display
+        // block (sized by the user, so no least height), else the views
+        // share this host (Classic, or a layout with Display alone).
+        readonly property bool perBlock: page.canvasOn && (blockDisplay2.shown || blockDisplay3.shown || blockDisplay4.shown)
+        readonly property var blocks: perBlock
+            ? [blockDisplay, blockDisplay2, blockDisplay3, blockDisplay4].filter(b => b.shown) : []
+        readonly property int count: perBlock ? Math.min(Engine.panIds.length, blocks.length)
+                                              : PanLayout.viewCount(Engine.panIds.length, width, height, gap)
         // The pans shown and the focused one's place, worked out together
         // (as separate bindings one could see the other's old value for a
         // moment as the focus moved: one view, and 3D, for a frame).
@@ -1715,13 +1804,31 @@ Page {
         readonly property var pans: plan.pans
         readonly property int focusIndex: plan.focus
         readonly property bool several: pans.length > 1 && focusIndex >= 0
-        readonly property var rects: several ? PanLayout.rects(pans.length, width, height, gap, Engine.panSideBySide) : []
-        readonly property var focusRect: several ? rects[focusIndex] : ({ x: 0, y: 0, w: width, h: height })
+        readonly property var rects: several && !perBlock ? PanLayout.rects(pans.length, width, height, gap, Engine.panSideBySide) : []
+        readonly property var focusRect: several && !perBlock ? rects[focusIndex] : ({ x: 0, y: 0, w: width, h: height })
+        // Where the view at place i goes: its display block (perBlock; one
+        // pan: the first shown display block), else this host.
+        function holder(i) {
+            // (Bounded: as blocks and pans change, one can be read before
+            // the other has followed.)
+            const b = perBlock && blocks.length > 0 ? blocks[Math.min(Math.max(0, i), blocks.length - 1)] : null
+            return b ? b.contentArea : panHost
+        }
+        // Whether a display block holds a view (an empty one says how to
+        // fill it).
+        function shows(block) {
+            const i = blocks.indexOf(block)
+            return i >= 0 && i < Math.max(1, pans.length)
+        }
         Repeater {
             model: panHost.several ? panHost.pans.filter(id => id !== Engine.shownPanId) : []
             delegate: PanMiniView {
                 required property string modelData
-                readonly property var slot: panHost.rects[panHost.pans.indexOf(modelData)] || ({ x: 0, y: 0, w: 0, h: 0 })
+                readonly property int place: panHost.pans.indexOf(modelData)
+                readonly property var slot: panHost.perBlock
+                    ? ({ x: 0, y: 0, w: parent ? parent.width : 0, h: parent ? parent.height : 0 })
+                    : panHost.rects[place] || ({ x: 0, y: 0, w: 0, h: 0 })
+                parent: panHost.holder(place)
                 panId: modelData
                 x: slot.x
                 y: slot.y
@@ -1734,11 +1841,12 @@ Page {
         Rectangle {
             objectName: "panFocusOutline"
             visible: panHost.several
+            parent: panHost.holder(panHost.focusIndex)
             z: 20
-            x: panHost.focusRect.x
-            y: panHost.focusRect.y
-            width: panHost.focusRect.w
-            height: panHost.focusRect.h
+            x: panHost.perBlock ? 0 : panHost.focusRect.x
+            y: panHost.perBlock ? 0 : panHost.focusRect.y
+            width: panHost.perBlock ? parent.width : panHost.focusRect.w
+            height: panHost.perBlock ? parent.height : panHost.focusRect.h
             color: "transparent"
             radius: Theme.radius
             border.color: Theme.accent
@@ -1756,11 +1864,13 @@ Page {
     }
     PanadapterView {
         id: panView
-        parent: panHost
-        x: panHost.focusRect.x
-        y: panHost.focusRect.y
-        width: panHost.focusRect.w
-        height: panHost.focusRect.h
+        // Display 2-4 shown: in the block of the pan in focus (one pan: the
+        // first shown display block).
+        parent: panHost.holder(panHost.focusIndex)
+        x: panHost.perBlock ? 0 : panHost.focusRect.x
+        y: panHost.perBlock ? 0 : panHost.focusRect.y
+        width: panHost.perBlock ? parent.width : panHost.focusRect.w
+        height: panHost.perBlock ? parent.height : panHost.focusRect.h
         rfLabelWidth: sliceBar.rightMeterWidth
         // A swipe in the open drawer must not tune.
         covers: [controlsDrawer.background]
