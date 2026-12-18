@@ -4102,8 +4102,23 @@ void MobileEngine::updateTxVoiceNeed()
     }
     m_txVoiceNeedSet = static_cast<int>(need);
     m_audio->setTxVoiceNeed(need);
-    // In the log: what holds in receive, when it changes (an over has its own
-    // lines, PTT keyed / released).
+    // In the log: what holds in receive, once it has held a second (roadmap
+    // 441): with CW break-in each return to receive took the Mic meter's
+    // watcher away and back within 10 ms, two lines per element (the
+    // Windows preview, 2026-12-18: 230 lines in 3 minutes of CWX).
+    if (!m_txVoiceLogTimer) {
+        m_txVoiceLogTimer = new QTimer(this);
+        m_txVoiceLogTimer->setSingleShot(true);
+        m_txVoiceLogTimer->setInterval(1000);
+        connect(m_txVoiceLogTimer, &QTimer::timeout, this, &MobileEngine::logTxVoiceRest);
+    }
+    m_txVoiceLogTimer->start();
+}
+
+void MobileEngine::logTxVoiceRest()
+{
+    // An over has its own lines (PTT keyed / released).
+    const bool send = !micIdleInReceiveHere() || m_pttHeld || m_voxMicOpen || radioTransmitting();
     const int rest = !micIdleInReceiveHere() ? 3 : m_voxMicOpen ? 2 : m_micLevelWatchers.isEmpty() ? 0 : 1;
     if (rest != m_txVoiceRestLogged && (!send || rest >= 2)) {
         m_txVoiceRestLogged = rest;

@@ -3338,6 +3338,7 @@ private:
     // Roadmap 319 b: what the open microphone's audio is wanted for now, told
     // to the audio engine (AudioEngine::setTxVoiceNeed) at every change.
     void updateTxVoiceNeed();
+    void logTxVoiceRest();
     void headsetKeeperTick();
     void retryReceiveOpen(const char* why);
     void reopenRxOnHeadsetLink(qint64 linkUpMs);
@@ -3631,6 +3632,7 @@ private:
     QList<QObject*> m_micLevelWatchers;  // shown Mic meter faces (roadmap 319 b)
     int m_txVoiceNeedSet{-1};            // AudioEngine::TxVoiceNeed last told, -1: none yet
     int m_txVoiceRestLogged{-1};         // what the log last said holds in receive
+    QTimer* m_txVoiceLogTimer{nullptr};  // the state above logged once it has held 1 s (441)
     // Bumped by every stop of the device microphone, read on the audio thread
     // when a start queued before it comes up: a start whose stop came first
     // does not open the microphone at all (a short PTT tap on Android, where
