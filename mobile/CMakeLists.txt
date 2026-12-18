@@ -165,7 +165,11 @@ else()
     if(Qt6Keychain_FOUND)
         target_compile_definitions(aether-mobile PRIVATE OKSASDR_KEYCHAIN=1)
         target_link_libraries(aether-mobile PRIVATE Qt6Keychain::Qt6Keychain)
-        message(STATUS "OksaSDR: secrets in the Secret Service (qtkeychain)")
+        if(WIN32)
+            message(STATUS "OksaSDR: secrets in the Windows Credential Manager (qtkeychain)")
+        else()
+            message(STATUS "OksaSDR: secrets in the Secret Service (qtkeychain)")
+        endif()
     else()
         message(STATUS "OksaSDR: no qtkeychain, secrets in a file only this user can read")
     endif()
@@ -384,7 +388,10 @@ if(NOT IOS AND NOT APPLE)
 endif()
 
 if(MSVC)
-    target_compile_options(aether-mobile PRIVATE /W3 /Zc:__cplusplus /permissive- /utf-8)
+    # /bigobj: MobileEngine.cpp outgrows the default section count.
+    target_compile_options(aether-mobile PRIVATE /W3 /Zc:__cplusplus /permissive- /utf-8 /bigobj)
+    # M_PI and the other <cmath> constants the app uses.
+    target_compile_definitions(aether-mobile PRIVATE _USE_MATH_DEFINES NOMINMAX)
 else()
     target_compile_options(aether-mobile PRIVATE -Wall -Wextra -Wpedantic)
 endif()
@@ -412,6 +419,26 @@ endif()
 option(AETHER_MOBILE_UPDATE_CHECK "Check GitHub for a newer beta (the GitHub APK and the CI's AppImage; off for a Play build)" ${_aether_update_check_default})
 if(AETHER_MOBILE_UPDATE_CHECK)
     target_compile_definitions(aether-mobile PRIVATE AETHER_MOBILE_UPDATE_CHECK)
+endif()
+
+if(WIN32)
+    # Windows 10 / 11 (roadmap 401, .github/workflows/mobile-windows.yml):
+    # OksaSDR.exe, a GUI app (no console window), with its icon and version
+    # (mobile/windows/OksaSDR.rc.in) and its manifest: per-monitor DPI and
+    # the UTF-8 code page. The manifest goes in as a source, so CMake's own
+    # mt.exe step embeds it (upstream's #3237).
+    set_target_properties(aether-mobile PROPERTIES
+        OUTPUT_NAME OksaSDR
+        WIN32_EXECUTABLE TRUE)
+    string(REGEX REPLACE "[^0-9]" "" OKSA_WIN_BUILD "${AETHER_MOBILE_BUILD_NUMBER}")
+    if(OKSA_WIN_BUILD STREQUAL "" OR OKSA_WIN_BUILD GREATER 65535)
+        set(OKSA_WIN_BUILD 0)
+    endif()
+    set(OKSA_WIN_ICON "${CMAKE_CURRENT_SOURCE_DIR}/windows/oksasdr.ico")
+    configure_file(windows/OksaSDR.rc.in "${CMAKE_CURRENT_BINARY_DIR}/OksaSDR.rc" @ONLY)
+    target_sources(aether-mobile PRIVATE
+        "${CMAKE_CURRENT_BINARY_DIR}/OksaSDR.rc"
+        windows/OksaSDR.exe.manifest)
 endif()
 
 if(ANDROID)
