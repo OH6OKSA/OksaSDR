@@ -62,12 +62,15 @@ const QString kMidiTransmitKey = QStringLiteral("MobileMidiTransmit");
 const QString kMidiAliasKey = QStringLiteral("MobileMidiAlias");
 const QString kStarlightMap = QStringLiteral(":/midi/Hercules DJControl Starlight.xml");
 
-// The Hercules DJControl Starlight: SHIFT moves deck A from channel 2 to 5
-// and deck B from 3 to 6, and each pad to the note 8 higher; in its normal
-// layer the jog's edge sends nothing for a slow turn, with SHIFT every tick
-// (Juan Carlos EA5WA's MIDI Scope readings, GitHub #28). Folded here, SHIFT
-// gives the same controls, and the jog pressed on top (CC 10) tunes as its
-// edge (CC 9). Channels 0-based.
+// The Hercules DJControl Starlight (Juan Carlos EA5WA's MIDI Scope readings
+// and map, GitHub #28 and his mail of 2026-12-18): SHIFT moves deck A from
+// channel 2 to 5 and deck B from 3 to 6, same numbers; in its normal layer the
+// jog (CC 9) sends nothing for a slow turn, with SHIFT every tick. The pads
+// have two pages: Hot Cue (notes 0-3; 8-11 with SHIFT) with FX (0x20-0x23;
+// 0x28-0x2B with SHIFT), and Loop (0x10-0x13) with Sampler (0x30-0x33;
+// 0x38-0x3B with SHIFT). Folded here, SHIFT gives the same controls and each
+// page one set of notes. CC 10 (a jog pressed on top, on units that send it)
+// tunes as CC 9. Channels 0-based.
 void starlightAlias(int& channel, MidiBinding::MsgType& type, int& number)
 {
     if (channel == 4 || channel == 5) {
@@ -77,8 +80,11 @@ void starlightAlias(int& channel, MidiBinding::MsgType& type, int& number)
         number = 9;
     }
     if ((channel == 6 || channel == 7) && (type == MidiBinding::NoteOn || type == MidiBinding::NoteOff)
-        && number < 0x40 && (number & 0x08)) {
+        && number < 0x40) {
         number &= ~0x08;
+        if (number >= 0x20) {
+            number -= 0x20;
+        }
     }
 }
 // A preference save (the device to return to, connect by itself). MidiSettings
