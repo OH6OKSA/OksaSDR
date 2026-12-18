@@ -1363,6 +1363,15 @@ MobileEngine::MobileEngine(QObject* parent)
             m_workspace->flush();
         }
     });
+    // Roadmap 423: a layout with its own meter style changes the meters as it
+    // comes or goes (only when the style a meter shows really changes).
+    connect(m_workspace, &MobileWorkspace::changed, this, [this] {
+        const QString styles = meterStyleLeft() + QLatin1Char('|') + meterStyleRight();
+        if (styles != m_shownMeterStyles) {
+            m_shownMeterStyles = styles;
+            emit displayLevelsChanged();
+        }
+    });
     setupQrzLog();
     setupLotw();
     setupSharedAdif();
@@ -2337,6 +2346,16 @@ void MobileEngine::disconnectRadio(const QString& why)
     // "crashes" were orderly disconnects with nothing in the log saying who).
     m_disconnectWhy = why.isEmpty() ? QStringLiteral("the operator's Disconnect") : why;
     qCInfo(lcMobile).noquote() << "disconnect asked:" << m_disconnectWhy;
+    // Roadmap 431 (Ranjith Unnikrishnan VU2OY, build 255: "I had disconnected
+    // the 6400 and reconnected, the prior decodes still stayed and did not
+    // clear"): a Disconnect asked for starts the next session with an empty
+    // FTx list; a reconnect after a drop (no Disconnect) still keeps the same
+    // radio's decodes (roadmap 374).
+    if (!m_digiDecodes.isEmpty()) {
+        qCInfo(lcMobile).noquote() << QStringLiteral("digi: %1 decodes cleared at the Disconnect").arg(m_digiDecodes.size());
+        m_digiDecodes.clear();
+        emit digiDecodesChanged();
+    }
     // Still looking up a host name: nothing is connected yet.
     if (m_hostLookupId >= 0) {
         QHostInfo::abortHostLookup(m_hostLookupId);
@@ -3461,6 +3480,14 @@ void MobileEngine::wireTransmit()
     connect(&rm.transmitModel(), &TransmitModel::rfPowerChanged, this, &MobileEngine::rfPowerChanged);
     // Digital max (roadmap 37) also holds a power raised in a digital mode.
     connect(&rm.transmitModel(), &TransmitModel::rfPowerChanged, this, &MobileEngine::checkDigitalMax);
+    // Roadmap 425: a club station's drive limit follows every change that can
+    // move it (nothing runs while it is off).
+    connect(&rm.transmitModel(), &TransmitModel::maxPowerLevelChanged, this, [this] { driveLimitCheck(QStringLiteral("max power")); });
+    connect(&rm.transmitModel(), &TransmitModel::rfPowerChanged, this, [this] { driveLimitCheck(QStringLiteral("power")); });
+    connect(&rm.transmitModel(), &TransmitModel::tunePowerChanged, this, [this] { driveLimitCheck(QStringLiteral("tune power")); });
+    connect(this, &MobileEngine::deviceFlagsChanged, this, [this] { driveLimitCheck(QStringLiteral("amplifier")); });
+    connect(this, &MobileEngine::slicesChanged, this, [this] { driveLimitCheck(QStringLiteral("TX slice")); });
+    connect(this, &MobileEngine::connectionStateChanged, this, [this] { driveLimitCheck(QStringLiteral("connection")); });
     connect(&rm.transmitModel(), &TransmitModel::txFilterCutoffChanged, this, &MobileEngine::txFilterChanged);
     connect(&rm, &RadioModel::globalProfilesChanged, this, &MobileEngine::profilesChanged);
     connect(&rm, &RadioModel::memoryChanged, this, &MobileEngine::memoriesChanged);
@@ -3618,6 +3645,8 @@ void MobileEngine::wireTransmit()
     connect(&dvk, &DvkModel::recordingsLoaded, this, &MobileEngine::dvkChanged);
     connect(&dvk, &DvkModel::licenseRefusedChanged, this, &MobileEngine::dvkChanged);
     connect(&rm, &RadioModel::licenseFeaturesChanged, this, &MobileEngine::dvkChanged);
+    // Roadmap 416: the SmartSDR+ noise filters dim or wake with the licence.
+    connect(&rm, &RadioModel::licenseFeaturesChanged, this, &MobileEngine::dspChanged);
     // Each license feature the radio reports goes to the log when it comes
     // and when it changes (on / off and why: built_in, license_file, plus,
     // ea), and the subscription, so a tester's log tells what the radio
@@ -3681,6 +3710,7 @@ void MobileEngine::wireTransmit()
             [this](float fwdPower, float swr, bool swrValid) {
         m_forwardPowerW = fwdPower;
         m_pttPeakW = std::max(m_pttPeakW, double(fwdPower));
+        driveLimitWatchPower(fwdPower);  // roadmap 425's guard
         // Roadmap 355: the SWR the ATU's cycle ended on, read while the
         // carrier is up (the meter falls to 1.0 once it stops).
         if (swrValid && fwdPower > 0.5f && radioTransmitting()
@@ -4681,7 +4711,16 @@ QStringList MobileEngine::meterKindsFor(const QString& side, bool tx) const
 QString MobileEngine::meterStyle(const QString& side) const
 {
     const bool right = side.startsWith(QLatin1String("right"));
-    // Stored 0 bar, 1 analog, 2 two bars, 3 two analog faces. Until chosen: the analog setting
+    // Roadmap 423: an own layout with a meter style of its own (the ready
+    // Radio face's analog faces); Classic keeps the app's.
+    if (m_workspace) {
+        const QString own = m_workspace->layoutMeterStyle(side);
+        if (!own.isEmpty()) {
+            return own;
+        }
+    }
+    // Stored 0 bar, 1 analog, 2 two bars, 3 two analog faces; roadmap 424:
+    // 4 three and 5 four analog faces, 6 three and 7 four bars. Until chosen: the analog setting
     // (per side, else the older shared one); a left meter whose second
     // transmit bar was chosen (builds 107-112 stacked it while
     // transmitting) keeps two bars.
@@ -4696,6 +4735,14 @@ QString MobileEngine::meterStyle(const QString& side) const
         return QStringLiteral("two");
     case 3:
         return QStringLiteral("analog2");
+    case 4:
+        return QStringLiteral("analog3");
+    case 5:
+        return QStringLiteral("analog4");
+    case 6:
+        return QStringLiteral("bars3");
+    case 7:
+        return QStringLiteral("bars4");
     default:
         return QStringLiteral("bar");
     }
@@ -4703,8 +4750,14 @@ QString MobileEngine::meterStyle(const QString& side) const
 
 void MobileEngine::setMeterStyle(const QString& side, const QString& style)
 {
+    if (m_workspace && m_workspace->setLayoutMeterStyle(side, style)) {
+        emit displayLevelsChanged();
+        return;
+    }
     const int v = style == QLatin1String("analog") ? 1 : style == QLatin1String("two") ? 2
-                : style == QLatin1String("analog2") ? 3 : 0;
+                : style == QLatin1String("analog2") ? 3 : style == QLatin1String("analog3") ? 4
+                : style == QLatin1String("analog4") ? 5 : style == QLatin1String("bars3") ? 6
+                : style == QLatin1String("bars4") ? 7 : 0;
     setDisplayInt(side.startsWith(QLatin1String("right")) ? "MobileMeterStyleRight" : "MobileMeterStyleLeft", v);
 }
 
@@ -4741,6 +4794,10 @@ void MobileEngine::setMeter(const QString& side, bool tx, const QString& kind)
     const QString base = side == QLatin1String("left")     ? QStringLiteral("MobileMeterLeft")
                          : side == QLatin1String("left2")  ? QStringLiteral("MobileMeterLeft2")
                          : side == QLatin1String("right2") ? QStringLiteral("MobileMeterRight2")
+                         : side == QLatin1String("left3")  ? QStringLiteral("MobileMeterLeft3")
+                         : side == QLatin1String("left4")  ? QStringLiteral("MobileMeterLeft4")
+                         : side == QLatin1String("right3") ? QStringLiteral("MobileMeterRight3")
+                         : side == QLatin1String("right4") ? QStringLiteral("MobileMeterRight4")
                          : side == QLatin1String("big1")   ? QStringLiteral("MobileMeterBig1")
                          : side == QLatin1String("big2")   ? QStringLiteral("MobileMeterBig2")
                                                            : QStringLiteral("MobileMeterRight");
@@ -7819,6 +7876,9 @@ void MobileEngine::wireCw()
     };
     connect(&rm.transmitModel(), &TransmitModel::phoneStateChanged, this, syncSidetone);
     connect(&rm.transmitModel(), &TransmitModel::stateChanged, this, &MobileEngine::cwChanged);
+    // Roadmap 419: the operator's break-in delay is sent again after a speed
+    // change (the desktop's opt-in "hold break-in delay", always on here).
+    rm.transmitModel().setHoldBreakInDelay(true);
     connect(&rm.transmitModel(), &TransmitModel::cwPitchChanged, this, &MobileEngine::repairCwPitch);
 
     // CWX (memories, CW text, Live) keys in the radio, which tells nothing of
@@ -8657,7 +8717,14 @@ void MobileEngine::setCwSpeed(int wpm)
         return;
     }
     wpm = std::clamp(wpm, 5, 100);
-    m_session.radioModel().transmitModel().setCwSpeed(wpm);
+    // Roadmap 419: a delay chosen on this device in an earlier session arms
+    // the hold before the first speed change of this one.
+    TransmitModel& tx = m_session.radioModel().transmitModel();
+    const int keptDelay = AppSettings::instance().value(QStringLiteral("MobileCwBreakInDelay"), 0).toInt();
+    if (keptDelay > 0 && !tx.holdBreakInDelayArmed() && wpm != tx.cwSpeed()) {
+        tx.setCwDelay(std::clamp(keptDelay, 0, 1000));
+    }
+    tx.setCwSpeed(wpm);
     m_session.radioModel().cwxModel().setSpeed(wpm);
 }
 
@@ -8796,6 +8863,21 @@ void MobileEngine::setCwBreakIn(bool on)
 {
     if (m_connected) {
         m_session.radioModel().transmitModel().setCwBreakIn(on);
+    }
+}
+
+int MobileEngine::cwBreakInDelay() const { return m_session.radioModel().transmitModel().cwDelay(); }
+
+void MobileEngine::setCwBreakInDelay(int ms)
+{
+    // Roadmap 419: the operator's delay goes to the radio and is kept on this
+    // device; TransmitModel's hold (on for this app's sessions) sends it again
+    // after each speed change, where the radio would put its floor back.
+    ms = std::clamp(ms, 0, 1000);
+    AppSettings::instance().setValue(QStringLiteral("MobileCwBreakInDelay"), ms);
+    AppSettings::instance().save();
+    if (m_connected) {
+        m_session.radioModel().transmitModel().setCwDelay(ms);
     }
 }
 
@@ -10355,6 +10437,43 @@ bool MobileEngine::startNewLog(const QString& name, const QUrl& importFrom)
     if (importFrom.isValid() && !importFrom.isEmpty()) {
         importAdif(importFrom);
     }
+    return true;
+}
+
+// Roadmap 422 (Eddie K3CU, mails 2026-12-14/15: he shares the log into his
+// main logger and then empties it, "clear the log directly from within the
+// app", as SmartSDR for iOS): every contact of the log in use deleted at
+// once, the shared ADIF file following as it does for one deletion. A log
+// with a contact is never removed without a copy (QsoLog::startFile), so the
+// emptied one stays out of sight in logs/.deleted, the last one only, not
+// listed under Setup › Logging.
+bool MobileEngine::deleteAllQsos()
+{
+    if (!qsoLogSwitchable()) {
+        return false;
+    }
+    const qsizetype count = m_qsoLog->count();
+    if (count == 0) {
+        return true;
+    }
+    const QString path = m_qsoLog->path();
+    const QString mirror = m_qsoLog->mirrorPath();
+    const QString trash = QDir(logsDir()).filePath(QStringLiteral(".deleted"));
+    QDir(trash).removeRecursively();
+    QDir().mkpath(trash);
+    const QString archive = QDir(trash).filePath(QStringLiteral("deleted log.adi"));
+    if (!QsoLog::startFile(path, mirror, archive)) {
+        qCWarning(lcMobile) << "delete all: the log file could not be moved to" << archive;
+        setLastError(tr("The log could not be emptied: its file could not be moved."));
+        return false;
+    }
+    m_qsoLog = std::make_unique<QsoLog>(path, true);
+    m_qsoLog->setMirrorPath(mirror);
+    qCInfo(lcMobile).noquote() << QStringLiteral("log: all %1 contacts deleted (the last copy kept in logs/.deleted%2)")
+                                      .arg(count)
+                                      .arg(mirror.isEmpty() ? QString() : QStringLiteral(", the shared ADIF file emptied too"));
+    m_wkDirty = true;
+    emit qsoLogChanged();
     return true;
 }
 
@@ -13503,6 +13622,23 @@ QStringList MobileEngine::dspKeys() const
         keys << kClientNrKeys;
     }
     return keys;
+}
+
+bool MobileEngine::dspLicensed(const QString& key) const
+{
+    // Roadmap 416 (Ian Gilchrist VK1HF, his Aurora without SmartSDR+: NRS
+    // changed nothing): the radio gates these six by its NOISE_REDUCTION
+    // licence ("license feature name=NOISE_REDUCTION enabled=0 reason=PLUS"),
+    // as FlexRadio's v4.0.1 notes say. Measured on the user's FLEX-6600M
+    // without it (2026-12-16): anft=1 refused 50004001; lms_nr=1 and
+    // lms_anf=1 answered 0 and the slice stayed nrl=0 / anfl=0.
+    static const QStringList plus{QStringLiteral("NRL"), QStringLiteral("ANFL"), QStringLiteral("ANFT"),
+                                  QStringLiteral("NRS"), QStringLiteral("RNN"), QStringLiteral("NRF")};
+    if (!plus.contains(key)) {
+        return true;
+    }
+    const LicenseFeatureState feature = m_session.radioModel().licenseFeature(QStringLiteral("NOISE_REDUCTION"));
+    return !feature.seen || feature.enabled;
 }
 
 bool MobileEngine::dspOn(const QString& key) const

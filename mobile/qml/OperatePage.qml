@@ -1125,11 +1125,16 @@ Page {
             title: page.blockTitles.tune
             minW: 90
             minH: 26
+            // Roadmap 427: sized by the block's height, and made smaller
+            // to its width where the block is narrower than that (a layout
+            // from a wider screen ran over its neighbour on a squarer one).
             TuneGroup {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 chipHeight: Math.max(22, Math.min(parent.height, Theme.touchTarget))
                 fontScale: Math.max(0.8, Math.min(1.6, parent.height / (Theme.touchTarget * 0.6)))
+                transformOrigin: Item.Left
+                scale: implicitWidth > 0 ? Math.min(1, parent.width / implicitWidth) : 1
             }
         }
         CanvasBlock {
@@ -1644,6 +1649,7 @@ Page {
         AppButton {
             required property string modelData
             readonly property bool zoomButton: modelData === "zoomOut" || modelData === "zoomIn"
+            fitText: page.canvasOn
             objectName: ({ zoomOut: "zoomOutButtonBelow", zoomIn: "zoomInButtonBelow", band: "bandZoomButtonBelow",
                            bs: "tuneRowsButtonBelow", slice: "addSliceButtonBelow", pan: "addPanButtonBelow" })[modelData]
             visible: modelData === "slice" ? Engine.canAddSlice : (modelData === "pan" ? Engine.canAddPanadapter : true)
@@ -1730,6 +1736,7 @@ Page {
         anchors.fill: parent
         visible: macrosPanel.available
         text: Engine.macroRepeatSlot.length > 0 ? "↻ " + Engine.macroRepeatSlot : qsTr("Macros")
+        fitText: page.canvasOn
         Accessible.name: Engine.macroRepeatSlot.length > 0 ? qsTr("Macros, %1 repeating").arg(Engine.macroRepeatSlot) : qsTr("Macros")
         warn: Engine.macroRepeatSlot.length > 0
         font.pixelSize: 17

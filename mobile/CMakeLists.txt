@@ -83,6 +83,7 @@ qt_add_executable(aether-mobile
     src/LocalNotify.cpp
     src/MobileEngineDigitalMax.cpp
     src/MobileEngineAmp.cpp
+    src/MobileEngineDriveLimit.cpp
     src/MobileEngineKpa.cpp
     src/MobileEngineElecraft.cpp
     src/Kpa1500Reader.cpp
@@ -272,6 +273,9 @@ qt_add_qml_module(aether-mobile
         qml/LogControls.qml
         qml/LoggingSetup.qml
         qml/NewLogDialog.qml
+        qml/ContactsDialog.qml
+        qml/QsoEditDialog.qml
+        qml/DeleteAllDialog.qml
         qml/AppSetup.qml
         qml/SpotsSetup.qml
         qml/FtxSetup.qml
@@ -347,6 +351,8 @@ target_link_libraries(aether-mobile PRIVATE
 # so the iOS build needs no Qt ShaderTools.
 # The spot alert's sound (roadmap 132): two short tones made for the app.
 qt_add_resources(aether-mobile "alert_sound" PREFIX "/" BASE . FILES sounds/spot-alert.wav)
+# Roadmap 423: the ready-made layouts offered beside Classic (Controls › View).
+qt_add_resources(aether-mobile "layout_presets" PREFIX "/" BASE . FILES layouts/radioface.json)
 # The DFNR model (roadmap 381), when ENABLE_DFNR found the library: in the
 # resources at :/models/DeepFilterNet3_onnx.dfmodel, where DeepFilterFilter
 # looks and unpacks it to the app's data folder. (The top level's

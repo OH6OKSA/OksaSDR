@@ -170,7 +170,9 @@ radio interface, with no computer running alongside.
   other, a block stops where its content would no longer fit, and none
   drops on another. Several layouts, landscape and portrait apart, Undo,
   Reset, and an arrange bar with exact steps that the screen reader speaks.
-  Classic stays as it is.
+  Classic stays as it is. **Radio face** (build 256, Ian VK1HF's idea) is a
+  ready-made layout beside Classic: a large VFO knob, analog meters, the
+  bands and steps, no waterfall.
 - **Light theme** (Setup › App › Theme, thanks Larry W9FLA): a light page for
   daylight and tired eyes, text at 4.5:1 or more; the display stays dark as
   a radio's screen. Dark stays the default; **Auto** follows the device's
@@ -239,6 +241,11 @@ radio interface, with no computer running alongside.
   tester's own, the KAT500's other controls and its tune against
   simulators; no responsibility is taken for any problems
   using OksaSDR may cause to your equipment.
+- **Drive limit for a club station** (build 256, Radio Setup › Amp; asked
+  in FlexRadio Enthusiasts): watts per band and for FT8 / RTTY, locked by
+  an admin PIN. While an amplifier is in Operate the radio's own Max power
+  follows the band's limit, so every client on the radio is held to it, and
+  the amplifier goes to Standby if anything drives over it.
 - **Keying an amplifier from Radio Setup**, as in SmartSDR, so no other
   program is needed: on Transmit each keying output's delay after PTT
   (RCA TX1-TX3, ACC TX), the TX REQ inputs' polarity, the TX band
@@ -392,7 +399,9 @@ radio interface, with no computer running alongside.
   alphabet and the older and DX spelling words; nothing logs until you
   tap Log), a Name field, a logged contact **edited
   or deleted** with a tap, **All contacts…** for the whole log with a call
-  search, **Send again** of a contact to the logging program, contest
+  search and **Share ADIF**, **New log…** and **Delete all…** under it, the
+  same list from the Connect page's **Logbook** with no radio (build 256,
+  thanks Eddie K3CU), **Send again** of a contact to the logging program, contest
   **serial numbers** (`{NR}` in the CW memories and RTTY / PSK macros,
   logged as STX), **contest mode** for every mode (Setup › Logging ›
   Contest: the exchange sent and received, dupes in the contest's own log,

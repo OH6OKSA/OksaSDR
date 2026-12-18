@@ -18,6 +18,8 @@ Rectangle {
     // False where the host's layout has no room for an analog face here
     // (two analog faces that do not fit side by side show as bars).
     property bool analogRoom: true
+    // Roadmap 424: how many of the end's chosen meters show (for the chooser).
+    property int shownCount: 0
     // An analog face keeps its proportions (about 1.6 : 1, as on a tablet):
     // where the width runs out it gets lower, not squarer.
     // Roadmap 291: where the row is higher anyway (two slice chips one over
@@ -35,6 +37,7 @@ Rectangle {
         compact: true
         analogAllowed: badge.analogRoom && badge.faceHeight >= 44
         slimHeight: badge.barHeight
+        shownCount: badge.shownCount
         faceHeight: badge.faceHeight
         anchors.fill: parent
         anchors.margins: 4

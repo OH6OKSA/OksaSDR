@@ -920,6 +920,16 @@ the editor. **Edit** edits the layout in use; with Classic in use it reads
 **Edit a copy** and makes a new layout to edit. In a window narrow enough
 to put Setup and the rest behind **⋯**, **⋯ → Edit layout** does the same.
 
+**Radio face** beside Classic (since build 256, Ian Gilchrist VK1HF's
+idea: "an old school style radio, knobs and dials, no waterfall") is a
+ready-made layout: analog S and transmit meters, the frequency in large
+digits, mode and step, a large VFO knob, the bands, the step buttons,
+TUNE / ATU / MEM and PTT, upright and on its side, with no spectrum or
+waterfall. The first tap adds it to your layouts (then listed with
+them, to edit, rename or export as any other); Classic is one tap back.
+Its analog meters are its own: a meter style chosen while it is in use
+stays with it, and Classic keeps yours.
+
 A **press and hold** on a layout's button opens its menu (since the next
 build, asked by Larry Averbeck W9FLA): **Rename…**, **Duplicate** (a copy
 named *Layout 1 (2)*), **Export…** (the layout, upright and on its side,
@@ -953,7 +963,13 @@ Classic: it hides the *Bands* and *Steps* blocks and gives their room to
 the blocks beside them (the display grows); the next press puts them back
 where they were. *Slices* shows the slices in one line where its width
 allows, else in as many rows as its height holds, else in one line you
-scroll sideways; it never draws outside its block. A meter's face grows
+scroll sideways; it never draws outside its block. On a screen of
+another shape than the layout was made on (a tablet's layout on a
+foldable's nearly square inner screen) every block keeps its content
+inside: *TUNE, ATU, MEM* gets smaller to its block's width, and the
+waterfall's buttons and *Macros* make their words smaller before cutting
+them (since build 256; Larry Averbeck W9FLA's layout on the OnePlus Open
+had MEM over the antenna line). A meter's face grows
 with its block (a large S meter needs only a large block) and follows the
 meter style set in View, as on Classic; a tap chooses what it shows.
 Layouts made with build 197 had the meters and the slices in one block:
@@ -1108,19 +1124,26 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   it, the VFO a line at its edge (the band moves under it as you turn;
   near the edge of the radio's view the view follows; since build 239,
   in 236 and 237 the VFO line was in the middle and an upper sideband's
-  passband beside it), then the knob with **▼** and **▲** beside it for the step (the
-  step itself in the knob's middle), and **Log** beside PTT. The knob,
-  ▼ ▲, Log and PTT are the same size on every phone (on a tablet 1.5
-  times); the room a larger screen has goes to the spectrum and the
-  waterfall. In the 3D mode it shows the 3D surface over its waterfall,
+  passband beside it), then the knob with **▲** over **▼** at its left for
+  the step (the step itself in the knob's middle) and **ATU**, **Calls**
+  (in a voice mode with the calls pad on) and **Mute** at its right (since
+  build 256; before, the knob view had none of them), and **Log** beside
+  PTT. The knob, ▲ ▼, Log and PTT are the same size on every phone; on a
+  larger screen they grow up to 1.5 times as far as its height holds them
+  (since build 256: a fold's inner screen, a split window or a small
+  window keeps every button on the screen; in a window lower than a
+  phone's page the two meters give way and the knob grows smaller); the
+  rest of the room goes to the spectrum and the waterfall. In the 3D mode it shows the 3D surface over its waterfall,
   as the main display does, which rests meanwhile (since build 237; in
   236 its top was empty in 3D), and the slice's filter shows on it as on
   the main display (since build 237). On a phone on its
   side ▼ Step ▲ and Log are in the top row, the knob at the right, the
-  spectrum between the frequency and PTT (on the lowest screens, such as
-  a fold's cover screen, the two meters give way). On a tablet on its
-  side the spectrum and waterfall run across the whole width and the knob
-  sits in the bottom right corner, Log, Step and PTT at its left.
+  spectrum between the frequency and PTT, ATU, Calls and Mute at PTT's
+  left (on the lowest screens, such as a fold's cover screen, the two
+  meters give way). On a tablet on its side the spectrum and waterfall
+  run across the whole width and the knob sits in the bottom right
+  corner, ATU and Mute in a column at its left, Log, Step and PTT left of
+  them.
 - **PTT** across the bottom works as the main screen's (hold to talk in the
   voice modes, KEY in CW, the transmit lock; TUNE shows on it while tuning).
 
@@ -1272,11 +1295,18 @@ finger-sized target (about 32 pt on a phone), taller and wider than it
 looks; the big digits need no margin of their own.
 
 **Filters and DSP** — the mode's eight filter widths (the active one lit;
-choosing one closes the window) and the radio's DSP: NR, NB, ANF, APF (CW),
-and NRL, ANFL, ANFT, NRS, RNN, NRF where the radio has them, and **WNB**, the
-panadapter's wideband noise blanker. **BC** is the app's own beat cancel
-(below). DSP toggles leave the window open, so several can be set together;
-*Close* at the top right (or a tap outside) closes it.
+choosing one closes the window) and the noise filters in three groups by
+where they run (since build 256, asked by Ian Gilchrist VK1HF):
+**Radio** — NR, NB, ANF, APF (CW) and **WNB**, the panadapter's wideband
+noise blanker; **Radio, SmartSDR+** — NRL, ANFL, ANFT, and on the 8000
+series and the Aurora NRS, RNN, NRF: the radio's SmartSDR+ licence turns
+these on, so on a radio that reports it off they show dimmed and the
+heading says *not licensed on this radio* (measured on a FLEX-6600M
+without it: the radio refused ANFT and left NRL and ANFL off); **This
+device** — **BC**, the app's own beat cancel, and its own noise reduction
+(below). **Hold a filter** for one line on what it does. DSP toggles leave
+the window open, so several can be set together; *Close* at the top right
+(or a tap outside) closes it.
 Each DSP that is on and has a level (NR, NB, ANF, APF, NRL, ANFL, NRS, NRF,
 WNB) gets a slider under the toggles, sent to the radio when released.
 NRS goes up to 50 on firmware 4.3.16 and later (the radio's own limit),
@@ -1532,6 +1562,17 @@ meter has one of these styles:
   SWR and Mic at the left, ALC and Power at the right. Where the window
   leaves too little room for two faces, they show as two bars until there
   is room again.
+- **3 analog**, **4 analog**, **3 bars**, **4 bars** (since build 256; on an
+  iPad, a Mac, Linux or a large Android tablet; the user's wish: power and
+  tuner readings on the air at once) — three or four meters at the end,
+  each with its own receive and transmit choice (tap one to choose): faces
+  side by side, or bars in columns of two. They show only where the row's
+  end has the room for them at the size two have: in a narrower window
+  fewer show (two, as 2 analog or 2 bars), never smaller, and the chooser
+  says *2 of 3 here*. On a 2560-pixel-wide window 3 analog fits at both
+  ends beside one slice; on an iPad 11" on its side two stay. An own
+  layout's Meter 1 and Meter 2 blocks take the same styles, as many as
+  the block holds.
 
 Each bar has the analog meter's scale under it — S1…S9 then +20/+40/+60 in
 red on the S meter, five values with the alarm range in red on the others —
@@ -2372,6 +2413,12 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
     pressed, it puts the strongest CW signal in the passband on your pitch
     (tune close to one first); with none there it says so. With Break-in off
     the key does not put the radio on air; the app says so when you key.
+    With Break-in on, **Break-in delay** (0–1000 ms, under the buttons) is
+    how long the radio stays on air after the last element: a longer delay
+    keeps it on through the gaps between letters and words (semi break-in),
+    0 is full QSK. The radio puts its own floor back on every speed change;
+    the app sends your delay again right after, and keeps it on this device
+    for the next session (since build 256, asked by Ian Gilchrist VK1HF).
     The decoder has **Sens**
     (0–100, default 70): higher shows only the letters decoded with
     confidence, so band noise stays out. It reads hand-sent and keyer CW
@@ -2563,7 +2610,17 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   *Delete it*. **All contacts…** beside *Log: N contacts* (since build
   242 / Android beta 136, thanks Christoph Steinert DM5HF) lists the whole
   log, newest first (the first 500; *Search call* narrows it to a call),
-  and a tap on one opens the same dialog with all of the contact. With a
+  and a tap on one opens the same dialog with all of the contact. Under
+  the list (since build 256, thanks Eddie K3CU): **Share ADIF** (the
+  whole log as a file), **New log…** (as on the Log tab) and **Delete
+  all…**, which asks first with the count (*Delete all 12 contacts?*),
+  offers Share ADIF before it and then empties this device's log (and
+  the shared ADIF file, if one is chosen) with no undo in the app; the
+  online logbooks keep their copies. The same list opens **without a
+  radio** from the Connect page: **Logbook** on its second row, beside
+  *Check the connection*, shows while the log has contacts (since build
+  256, Eddie K3CU's request: open the log, share it and empty it after
+  importing it into a main logger, as SmartSDR for iOS). With a
   logging program set (Setup › Logging: *Logging program (WSJT-X UDP)* or
   Logger32), the dialog's title row has **Send again**: it sends the
   contact to that program once more, as when it was logged (for a program
@@ -2817,11 +2874,16 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   active slice the TX slice, tunes it to the mode's dial frequency in DIGU,
   starts decoding and zooms the display to the 4 kHz audio band (again with
   *Zoom*). The bar shows where in the 15 s (FT4: 7.5 s) slot you are.
-  **Clear** at the end of the Decode row empties the decode list, as
-  JTDX's Erase; decoding goes on and the next slot's decodes fill it again
-  (with *List only* while decoding runs, that row is under **More**, so
-  **Clear** is also at the end of the CQ row, beside **More**; since build
-  254, thanks Eddie K3CU). Since build 250 / Android and Linux beta 142 (Ranjith Unnikrishnan VU2OY's request).
+  **Clear** at the end of the CQ row (after *Halt TX*, and *More* with
+  *List only*) empties the decode list, as JTDX's Erase; decoding goes on
+  and the next slot's decodes fill it again. Since build 250 / Android and
+  Linux beta 142 (Ranjith Unnikrishnan VU2OY's request); in the same place
+  on every phone, tablet and computer and in both scroll modes since build
+  256 (before, a whole tab had it at the Decode row's end; thanks Eddie
+  K3CU and Ranjith). Since build 256 a **Disconnect** of your own empties
+  the list too, so the next session starts clean; a reconnect after a
+  dropped link keeps the same radio's decodes, and another radio's go
+  (Ranjith VU2OY).
 
   **My QSO** (since build 254; thanks Eddie K3CU): a blue line ends the
   band's decodes, and this station's own traffic shows apart under it, as
@@ -3585,7 +3647,8 @@ tab holds.
   max power (dBm of drive to the transverter at its IF, kept within what the
   radio allows) and *Receive only*; *Remove* deletes it. The radio says when
   a transverter is valid.
-- **Amp** — **Standby at Disconnect** at its top (off by default; since build 254, thanks Larry Averbeck W9FLA): on, Disconnect sets the amplifier and the tuner (Power Genius XL, Tuner Genius XL, KPA1500, KPA500, RF2K-S) to Standby first, with their Control on; closing the app without Disconnect may not reach them. Not a setting of the radio: the amplifier this device reads
+- **Amp** — **Drive limit (club station)** at its top (since build 256; asked in FlexRadio Enthusiasts by Kari Gustafsson SM0HRP: club members drove a legal-limit amplifier with full power): a limit in watts for each band, 160 to 6 m, and one for FT8 / RTTY (DIGU, DIGL, RTTY; the lower of the two applies), changed only after the **admin PIN** (*Set PIN…* the first time, at least 4 digits; then *Unlock…*, and *Lock* or a restart locks it again; *Change PIN…* while unlocked). With **Drive limit** on and an amplifier in Operate (Power Genius XL, KPA1500, KPA500, RF2K-S): this device's RF and tune power stay at or under the band's limit, the radio's own **Max power** is set to it so the radio holds every client on it to the limit, and both go back as they were when the amplifier leaves Operate (*Holding 20m at 15 W* shows meanwhile). If another client raises the radio's Max power over the limit, or the radio's forward power reads well over it while transmitting, this device's transmission stops and the amplifier goes to **Standby**, with the reason under the limit (the amplifier's Control must be on). It works while OksaSDR is connected, e.g. on the club's PC or a tablet by the radio.
+  **Standby at Disconnect** below it (off by default; since build 254, thanks Larry Averbeck W9FLA): on, Disconnect sets the amplifier and the tuner (Power Genius XL, Tuner Genius XL, KPA1500, KPA500, RF2K-S) to Standby first, with their Control on; closing the app without Disconnect may not reach them. Not a setting of the radio: the amplifier this device reads
   for the [Amp tab](#8-controls) and the meters, kept on this device.
   First **Manufacturer**: tap **4O3A** (Power Genius XL, Tuner Genius XL,
   Antenna Genius), **Elecraft** (KPA1500, KPA500, KAT500) or **RF-KIT** (RF2K-S) to show
@@ -3763,7 +3826,12 @@ tab holds.
     by the tuning step. Since build 255 the functions also have **VFO knob,
     slice A** to **D**: a knob learned for one tunes that slice by the
     tuning step whether it is the active slice or not (a DJ controller's two
-    jogs on slices A and B; asked by Juan Carlos EA5WA). A control another function already has is not
+    jogs on slices A and B; asked by Juan Carlos EA5WA). Learn ends at the
+    control's first message; keep turning and it tunes from there. Since
+    build 256 the rest of the turn that did the Learn is not tuned in one
+    jump when the app was busy saving it (Juan Carlos EA5WA's log: one jump
+    of 243 kHz). One jog tick is one tuning step: with a DJ jog, which sends
+    many ticks a turn, a small step (10 or 50 Hz) feels like a VFO knob. A control another function already has is not
     taken over silently (thanks Rich Yost N2RY): the row names it (*Ch 1
     CC #100 is already the VFO knob's.*) and nothing changes until you tap
     **Replace** (it moves to this function) or **Learn again** (the other

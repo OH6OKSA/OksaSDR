@@ -23,7 +23,20 @@ Item {
         return 0
     }
     readonly property string baseSide: side.startsWith("right") ? "right" : "left"
-    readonly property bool lower: side === "left2" || side === "right2"
+    // Roadmap 424: the meter's place at its end (1-4; "left3" the third).
+    readonly property int ordinal: side === "left2" || side === "right2" ? 2
+                                 : side === "left3" || side === "right3" ? 3
+                                 : side === "left4" || side === "right4" ? 4 : 1
+    readonly property bool lower: ordinal > 1
+    // How many meters a style shows at an end, and whether they are faces.
+    function styleCount(st) {
+        return st === "analog4" || st === "bars4" ? 4 : st === "analog3" || st === "bars3" ? 3
+             : st === "two" || st === "analog2" ? 2 : 1
+    }
+    readonly property bool faces: style === "analog2" || style === "analog3" || style === "analog4"
+    // How many of them the host has room for (0: not told); fewer than
+    // chosen are said in the chooser.
+    property int shownCount: 0
     // "analog", "bar", "two" (two bars) or "analog2" (two analog faces side
     // by side), the meter's own style.
     readonly property string style: baseSide === "left" ? Engine.meterStyleLeft : Engine.meterStyleRight
@@ -32,10 +45,16 @@ Item {
     readonly property bool txView: Engine.radioTransmitting || Engine.tuning || Engine.previewTx
     readonly property string rxKind: side === "left" ? Engine.meterLeft : side === "right" ? Engine.meterRight
                                    : side === "left2" ? Engine.meterLeft2 : side === "big1" ? Engine.meterBig1
-                                   : side === "big2" ? Engine.meterBig2 : Engine.meterRight2
+                                   : side === "big2" ? Engine.meterBig2
+                                   : side === "left3" ? Engine.meterLeft3 : side === "left4" ? Engine.meterLeft4
+                                   : side === "right3" ? Engine.meterRight3 : side === "right4" ? Engine.meterRight4
+                                   : Engine.meterRight2
     readonly property string txKind: side === "left" ? Engine.meterLeftTx : side === "right" ? Engine.meterRightTx
                                    : side === "left2" ? Engine.meterLeft2Tx : side === "big1" ? Engine.meterBig1Tx
-                                   : side === "big2" ? Engine.meterBig2Tx : Engine.meterRight2Tx
+                                   : side === "big2" ? Engine.meterBig2Tx
+                                   : side === "left3" ? Engine.meterLeft3Tx : side === "left4" ? Engine.meterLeft4Tx
+                                   : side === "right3" ? Engine.meterRight3Tx : side === "right4" ? Engine.meterRight4Tx
+                                   : Engine.meterRight2Tx
     // False for a bar with no style of its own (Big buttons' "big1" /
     // "big2"): its chooser offers only what it shows.
     property bool styleChoice: true
@@ -55,7 +74,7 @@ Item {
     // Where space is short (iPhone landscape) the host can ask for bars.
     property bool analogAllowed: true
     // Analog stays analog while transmitting too.
-    readonly property bool analog: (style === "analog" && !lower || style === "analog2") && analogAllowed
+    readonly property bool analog: (style === "analog" && !lower || faces) && analogAllowed
     // The bar's height from the host (0: the normal).
     property real slimHeight: 0
     // Height of an analog face; the host sizes it to the space available.
@@ -417,8 +436,33 @@ Item {
                         readonly property int count: Theme.phoneLayout && meter.style !== "analog2" ? 3 : 4
                         Layout.preferredHeight: Theme.touchTarget
                         onClicked: {
-                            // From the lower bar, which goes away with it.
-                            if (meter.lower && modelData.style !== "two" && modelData.style !== "analog2")
+                            // From a meter the new style has no place for, which goes away with it.
+                            if (meter.styleCount(modelData.style) < meter.ordinal)
+                                chooser.close()
+                            Engine.setMeterStyle(meter.baseSide, modelData.style)
+                        }
+                    }
+                }
+            }
+            // Roadmap 424 (the user, 2026-12-15: "isolla näytöllä ... 3 tai 4
+            // puolelleen"): three or four at an end, shown where the row's end
+            // has the room (the others stay as they are, never smaller).
+            RowLayout {
+                visible: meter.styleChoice && !Theme.phoneLayout
+                spacing: 4
+                Repeater {
+                    model: [{ label: qsTr("3 analog"), style: "analog3" }, { label: qsTr("4 analog"), style: "analog4" },
+                            { label: qsTr("3 bars"), style: "bars3" }, { label: qsTr("4 bars"), style: "bars4" }]
+                    delegate: AppButton {
+                        required property var modelData
+                        objectName: "meterStyle" + modelData.style
+                        text: modelData.label
+                        checked: meter.style === modelData.style
+                        focusPolicy: Qt.NoFocus
+                        Layout.preferredWidth: (chooser.cellWidth * 4 + 12 - 4 * 3) / 4
+                        Layout.preferredHeight: Theme.touchTarget
+                        onClicked: {
+                            if (meter.styleCount(modelData.style) < meter.ordinal)
                                 chooser.close()
                             Engine.setMeterStyle(meter.baseSide, modelData.style)
                         }
@@ -443,9 +487,20 @@ Item {
                 }
             }
             Label {
-                visible: meter.styleChoice && (meter.style === "analog" && !meter.lower || meter.style === "analog2") && !meter.analogAllowed
-                text: meter.style === "analog2" ? qsTr("Two bars here: two analog faces need more room. They return where there is space.")
-                                                : qsTr("Bars here: an analog face needs more room. It returns where there is space.")
+                visible: meter.styleChoice && (meter.style === "analog" && !meter.lower || meter.faces) && !meter.analogAllowed
+                text: meter.faces ? qsTr("Two bars here: analog faces side by side need more room. They return where there is space.")
+                                  : qsTr("Bars here: an analog face needs more room. It returns where there is space.")
+                color: Theme.textDim
+                font.pixelSize: Math.round(Theme.buttonFont * 0.8)
+                wrapMode: Text.Wrap
+                Layout.preferredWidth: chooser.cellWidth * 4 + 8
+            }
+            Label {
+                objectName: "meterFewer"
+                visible: meter.styleChoice && meter.shownCount > 0 && meter.shownCount < meter.styleCount(meter.style)
+                         && (meter.analogAllowed || !meter.faces)
+                text: qsTr("%1 of %2 here: the others need more room at this end. They return where there is space.")
+                      .arg(meter.shownCount).arg(meter.styleCount(meter.style))
                 color: Theme.textDim
                 font.pixelSize: Math.round(Theme.buttonFont * 0.8)
                 wrapMode: Text.Wrap
@@ -455,10 +510,13 @@ Item {
                 // With two bars each has its own choices.
                 model: meter.side === "big1" ? [{ title: qsTr("Upper bar: receive"), tx: false }, { title: qsTr("Upper bar: transmit"), tx: true }]
                      : meter.side === "big2" ? [{ title: qsTr("Lower bar: receive"), tx: false }, { title: qsTr("Lower bar: transmit"), tx: true }]
-                     : meter.lower ? (meter.style === "analog2"
+                     : meter.ordinal > 2 ? [{ title: qsTr("Meter %1: receive").arg(meter.ordinal), tx: false },
+                                            { title: qsTr("Meter %1: transmit").arg(meter.ordinal), tx: true }]
+                     : meter.lower ? (meter.faces || meter.style === "bars3" || meter.style === "bars4"
                                       ? [{ title: qsTr("Second meter: receive"), tx: false }, { title: qsTr("Second meter: transmit"), tx: true }]
                                       : [{ title: qsTr("Lower bar: receive"), tx: false }, { title: qsTr("Lower bar: transmit"), tx: true }])
-                     : meter.style === "analog2" ? [{ title: qsTr("First meter: receive"), tx: false }, { title: qsTr("First meter: transmit"), tx: true }]
+                     : meter.faces || meter.style === "bars3" || meter.style === "bars4"
+                       ? [{ title: qsTr("First meter: receive"), tx: false }, { title: qsTr("First meter: transmit"), tx: true }]
                      : meter.style === "two" ? [{ title: qsTr("Upper bar: receive"), tx: false }, { title: qsTr("Upper bar: transmit"), tx: true }]
                      : [{ title: qsTr("Receive"), tx: false }, { title: qsTr("Transmit"), tx: true }]
                 // Each in a framed box of its own with an RX / TX tag in the

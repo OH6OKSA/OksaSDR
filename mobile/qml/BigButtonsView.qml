@@ -19,6 +19,10 @@ Rectangle {
     objectName: "bigButtonsView"
     color: Theme.background
     readonly property bool landscape: width > height * 1.2
+    // Upright with the knob, a window too low for the column even at three
+    // quarters (a split window, 533 x 505): the two meters give way first,
+    // as on a low phone on its side (the user, 2026-12-04, "3y").
+    readonly property bool knobTightUp: knob && !landscape && kfFitUpright < 0.75
     // A low screen on its side (a phone): the step beside Exit, so PTT keeps
     // a height to press and read.
     readonly property bool lowLandscape: landscape && height < 480
@@ -28,7 +32,36 @@ Rectangle {
     // tablet the same at 1.5 times; the spectrum and waterfall take the rest
     // ("ylimääräinen tila tulee käyttää vesiputoukselle, ei kasvattamalla
     // nappeja").
-    readonly property real kf: Theme.phoneLayout ? 1 : 1.5
+    // Roadmap 428 (the user, 2026-12-16, the OnePlus Open's inner screen:
+    // "skaalautuu on pitänyt säilyttää aina"): the tablet's 1.5 only where
+    // the height holds it. Between a phone and a tablet (a foldable opened,
+    // a split window, a small Mac window) the knob, Step, PTT and the
+    // frequency grow only as far as the room allows after the spectrum's
+    // own height. The phone's sizes are the floor, except a window lower
+    // than a phone's upright page (a split window, 533 x 505): there the
+    // knob column shrinks to three quarters before PTT leaves the screen.
+    // A phone on its side keeps its own arrangement (the knob at the right,
+    // as high as the column).
+    readonly property real kf: !knob ? (Theme.phoneLayout ? 1 : 1.5)
+                               : Theme.phoneLayout && landscape ? 1
+                               : Math.max(kfFit >= 1 || landscape ? 1 : 0.75,
+                                          Math.min(Theme.phoneLayout ? 1 : 1.5, kfFit))
+    // The height the scaled parts may take: the grid's room less the rows
+    // that do not scale (top row, slice chips, meters), the gaps and the
+    // spectrum at its preferred height (two touch targets and a half).
+    readonly property real kfRoomBase: height - marginTop - marginBottom - 2 * Theme.spacing
+                                       - bigTopRow.implicitHeight - Theme.spacing
+                                       - (chipRow ? bigChipRow.implicitHeight + Theme.spacing : 0)
+                                       - Theme.touchTarget * 2.4
+    readonly property real kfRoom: kfRoomBase - (knobTight || knobTightUp ? 0 : bigMetersHeight + Theme.spacing)
+                                   - (landscape ? 3 : 4) * Theme.spacing
+    readonly property real bigMetersHeight: landscape ? bigMetersLand.implicitHeight : bigMetersPort.implicitHeight
+    // Per unit of kf: the frequency's line, the knob, and upright PTT under it.
+    readonly property real kfFit: kfRoom / (landscape ? 64 * 1.3 + 176 : 45 * 1.3 + 176 + 89)
+    // The upright column's fit alone (it decides knobSide, so it reads
+    // nothing that depends on the arrangement).
+    readonly property real kfFitUpright: (kfRoomBase - bigMetersPort.implicitHeight - 5 * Theme.spacing)
+                                         / (45 * 1.3 + 176 + 89)
     // The knob on a phone on its side lower than the column needs (the
     // OnePlus cover 263 high; the iPhone SE on its side, 334, holds all):
     // the two meters give way, the spectrum and the knob's size stay (the
@@ -43,9 +76,13 @@ Rectangle {
     readonly property real knobSize: 176 * kf
     readonly property real knobStepWidth: 64 * kf
     readonly property real knobPttHeight: 89 * kf
+    // The corner's knob and, left of it, the 402 column (roadmap 428).
+    readonly property real knobCornerRoom: knobSize + knobStepWidth * 1.3 + 2 * Theme.spacing
     // Roadmap 289 (Peter W2JV): tuned with a VFO knob in place of − and +
     // (Controls › View; the user, 2026-12-04: the knob alone).
     readonly property bool knob: Engine.bigKnob
+    // The calls chip in Big buttons: the calls pad on and a voice mode.
+    readonly property bool callsShown: Engine.callsPad && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
     // The page's formatter (14.074.000).
     property var formatMhz: (mhz) => mhz.toFixed(6)
     // The page's safe area, given by the page.
@@ -555,8 +592,13 @@ Rectangle {
     // − and +, on its side beside −, taking their room, so PTT keeps its
     // size (the user's picture, "390 ok"). Calls only where the calls pad
     // shows (Setup › App, a voice mode); the other two share its room then.
-    component BigExtras: ColumnLayout {
-        spacing: Theme.spacing / 2
+    component BigExtras: GridLayout {
+        // Across (one row) beside PTT on a phone on its side, where the row
+        // is too low for a column (roadmap 428); a column elsewhere.
+        property bool across: false
+        columns: across ? 3 : 1
+        rowSpacing: Theme.spacing / 2
+        columnSpacing: Theme.spacing / 2
         readonly property int labelPx: Math.round(Math.max(Theme.px(17), big.readingPx * 0.6))
         // Roadmap 402 (Ian Gilchrist VK1HF, after build 254: "the TUNE button
         // needs to be the ATU button ... the button you press to kick off a
@@ -579,6 +621,8 @@ Rectangle {
             leftPadding: 2
             rightPadding: 2
             Layout.fillWidth: true
+            // Equal shares across (the chip has no width of its own).
+            Layout.preferredWidth: parent.across ? big.knobStepWidth : -1
             Layout.fillHeight: true
             // Equal shares of the column (the chip has no height of its own).
             Layout.preferredHeight: Theme.touchTarget
@@ -589,8 +633,10 @@ Rectangle {
         }
         CallChip {
             objectName: "bigCalls"
-            visible: Engine.callsPad && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
+            visible: big.callsShown
             Layout.fillWidth: true
+            // Equal shares across (the chip has no width of its own).
+            Layout.preferredWidth: parent.across ? big.knobStepWidth : -1
             Layout.fillHeight: true
             // Equal shares of the column (the chip has no height of its own).
             Layout.preferredHeight: Theme.touchTarget
@@ -606,6 +652,8 @@ Rectangle {
             leftPadding: 2
             rightPadding: 2
             Layout.fillWidth: true
+            // Equal shares across (the chip has no width of its own).
+            Layout.preferredWidth: parent.across ? big.knobStepWidth : -1
             Layout.fillHeight: true
             // Equal shares of the column (the chip has no height of its own).
             Layout.preferredHeight: Theme.touchTarget
@@ -654,6 +702,7 @@ Rectangle {
         // The top row and the slices across the whole width, upright and on
         // its side.
         RowLayout {
+            id: bigTopRow
             Layout.fillWidth: true
             Layout.columnSpan: big.landscape ? 3 : 1
             // As large as the slice chips beside it, and out after half the
@@ -732,6 +781,7 @@ Rectangle {
             }
         }
         RowLayout {
+            id: bigChipRow
             visible: big.chipRow
             Layout.fillWidth: true
             Layout.columnSpan: big.landscape ? 3 : 1
@@ -750,6 +800,7 @@ Rectangle {
         // On its side the meters across the whole width too, − and + lower
         // beside the frequency, Step and PTT (the user).
         BigMeters {
+            id: bigMetersLand
             visible: big.landscape && !big.knobTight
             Layout.fillWidth: true
             Layout.columnSpan: 3
@@ -786,7 +837,7 @@ Rectangle {
                     Layout.fillWidth: true
                     text: big.formatMhz(Engine.frequencyMhz)
                     color: Engine.transmitting ? Theme.transmit : Theme.text
-                    font.pixelSize: big.landscape ? Math.min(big.height * 0.16, 96) : (big.knob ? Math.min(big.width * 0.13, 45 * big.kf) : Math.min(big.width * 0.17, 96))
+                    font.pixelSize: big.landscape ? Math.min(big.height * 0.16, big.knob ? 64 * big.kf : 96) : (big.knob ? Math.min(big.width * 0.13, 45 * big.kf) : Math.min(big.width * 0.17, 96))
                     font.bold: true
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 24
@@ -807,7 +858,8 @@ Rectangle {
             }
             // Upright the two bars under the frequency.
             BigMeters {
-                visible: !big.landscape
+                id: bigMetersPort
+                visible: !big.landscape && !big.knobTightUp
                 Layout.fillWidth: true
             }
             KnobSpectrum {
@@ -843,7 +895,20 @@ Rectangle {
                     Layout.preferredWidth: Math.max(Theme.buttonWidth * 1.3, big.width * 0.26)
                     Layout.maximumWidth: Layout.preferredWidth
                 }
-                KnobStep { direction: -1 }
+                // Roadmap 428 (the user, 2026-12-16: the knob view had no
+                // ATU, calls or Mute of 402): ▲ over ▼ at the knob's left,
+                // ATU / calls / Mute at its right, in the room the two step
+                // buttons had; the spectrum and PTT keep theirs.
+                ColumnLayout {
+                    visible: big.knob
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.preferredWidth: big.knobStepWidth
+                    Layout.minimumWidth: big.knobStepWidth
+                    spacing: Theme.spacing / 2
+                    KnobStep { direction: 1 }
+                    KnobStep { direction: -1 }
+                }
                 VfoKnob {
                     label: big.stepText(Engine.stepHz)
                     visible: big.knob
@@ -852,14 +917,20 @@ Rectangle {
                     Layout.maximumWidth: big.knobSize
                     Layout.alignment: Qt.AlignHCenter
                 }
-                KnobStep { direction: 1 }
+                BigExtras {
+                    visible: big.knob
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.preferredWidth: big.knobStepWidth
+                    Layout.minimumWidth: big.knobStepWidth
+                }
                 TuneButton { direction: 1; visible: !big.knob }
             }
             RowLayout {
                 visible: !big.lowLandscape && !(big.knob && !big.landscape)
                 Layout.fillWidth: true
                 Layout.fillHeight: !big.knobCorner
-                Layout.rightMargin: big.knobCorner ? big.knobSize + Theme.spacing : 0
+                Layout.rightMargin: big.knobCorner ? big.knobCornerRoom : 0
                 Layout.maximumHeight: big.knobCorner ? big.knobSize - big.knobPttHeight - Theme.spacing : Number.POSITIVE_INFINITY
                 Layout.verticalStretchFactor: big.knobCorner ? -1 : 2
                 Layout.preferredHeight: big.knobCorner ? big.knobSize - big.knobPttHeight - Theme.spacing : Theme.touchTarget * 1.3
@@ -879,7 +950,7 @@ Rectangle {
             // button above (the user, 2026-12-04).
             RowLayout {
                 Layout.fillWidth: true
-                Layout.rightMargin: big.knobCorner ? big.knobSize + Theme.spacing : 0
+                Layout.rightMargin: big.knobCorner ? big.knobCornerRoom : 0
                 Layout.verticalStretchFactor: (big.knob && !big.landscape) || big.knobCorner ? -1 : 5
                 Layout.fillHeight: !(big.knob && !big.landscape) && !big.knobCorner
                 Layout.preferredHeight: (big.knob && !big.landscape) || big.knobCorner ? big.knobPttHeight : Theme.touchTarget * 2
@@ -891,6 +962,14 @@ Rectangle {
                     // As wide as the step button above it (the OnePlus has
                     // Log 65 under a 64 step button).
                     Layout.preferredWidth: Math.max(implicitWidth, (parent.width - big.knobSize - 2 * Theme.spacing) / 2)
+                }
+                BigExtras {
+                    visible: big.knob && big.landscape && !big.knobCorner
+                    across: true
+                    Layout.fillHeight: true
+                    // Two buttons, or three with the calls chip in a voice mode.
+                    Layout.preferredWidth: big.knobStepWidth * (big.callsShown ? 3.3 : 2.2)
+                    Layout.maximumWidth: Layout.preferredWidth
                 }
                 PttButton {
                     objectName: "bigPtt"
@@ -919,7 +998,17 @@ Rectangle {
     }
     // A tablet on its side: the knob in the bottom right corner (outside the
     // layout, its rows leave its width free).
+    BigExtras {
+        visible: big.knobCorner && !big.logging
+        anchors.right: cornerKnob.left
+        anchors.bottom: parent.bottom
+        anchors.rightMargin: Theme.spacing
+        anchors.bottomMargin: Theme.spacing + big.marginBottom
+        width: big.knobStepWidth * 1.3
+        height: big.knobSize
+    }
     VfoKnob {
+        id: cornerKnob
         objectName: "vfoKnobCorner"
         label: big.stepText(Engine.stepHz)
         visible: big.knobCorner && !big.logging

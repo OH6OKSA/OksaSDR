@@ -331,6 +331,17 @@ Page {
                         connectionCheck.open()
                     }
                 }
+                // Roadmap 421 (Eddie K3CU: "pull up your log without connecting
+                // the radio"): the contact log without a radio, in this row's
+                // free room (as Demo, 277), while there is a log.
+                AppButton {
+                    objectName: "logbookOpen"
+                    visible: Engine.qsoCount > 0
+                    text: qsTr("Logbook")
+                    focusPolicy: Qt.NoFocus
+                    Layout.preferredHeight: Theme.touchTarget
+                    onClicked: logbookDialog.open()
+                }
                 Item { Layout.fillWidth: true }
                 // Lit while the demo radio is listed under On this network.
                 AppButton {
@@ -767,6 +778,7 @@ Page {
     }
 
     LogPage { id: logPage }
+    ContactsDialog { id: logbookDialog; heading: qsTr("Logbook") }
     AddressDialog {
         id: addressDialog
         // A new radio connects (and joins the list); a saved one's new

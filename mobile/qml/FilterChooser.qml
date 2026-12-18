@@ -15,6 +15,39 @@ Popup {
     readonly property real cellWidth: Math.max(Theme.buttonWidth * 0.8, 60)
     // This device's own noise reduction (381), on a row of its own.
     readonly property var clientNrKeys: ["NR2", "NR4", "RN2", "NNR", "DFNR"]
+    // Roadmap 418 (Ian Gilchrist VK1HF): the filters grouped by where they
+    // run: the radio, the radio with SmartSDR+, this device.
+    // The SmartSDR+ ones (FlexRadio's v4.0.1 notes; measured on the user's
+    // FLEX-6600M without it, 2026-12-16: anft=1 refused 50004001, lms_nr=1
+    // and lms_anf=1 answered 0 and stayed off).
+    readonly property var plusKeys: ["NRL", "ANFL", "ANFT", "NRS", "RNN", "NRF"]
+    readonly property var deviceKeys: ["BC"].concat(clientNrKeys)
+    readonly property var shownPlusKeys: Engine.dspKeys.filter(k => plusKeys.indexOf(k) >= 0)
+    // The filter whose help line shows (a press and hold on it).
+    property string helpKey: ""
+    onClosed: helpKey = ""
+    function help(key) {
+        switch (key) {
+        case "NR": return qsTr("the radio's noise reduction for steady hiss")
+        case "NB": return qsTr("the radio's noise blanker: cuts short pulses, such as ignition or an electric fence, on this slice")
+        case "ANF": return qsTr("the radio's automatic notch: takes away a steady carrier or tone")
+        case "APF": return qsTr("the radio's audio peaking filter: a narrow peak at the CW pitch")
+        case "NRL": return qsTr("the radio's leaky LMS noise reduction: keeps voice and CW, lowers random noise (SmartSDR+)")
+        case "ANFL": return qsTr("the radio's LMS notch: follows a steady tone and takes it away (SmartSDR+)")
+        case "ANFT": return qsTr("the radio's FFT notch: finds several steady tones and takes them away (SmartSDR+)")
+        case "NRS": return qsTr("the radio's spectral subtraction noise reduction (SmartSDR+)")
+        case "RNN": return qsTr("the radio's neural network noise reduction for voice (SmartSDR+)")
+        case "NRF": return qsTr("the radio's spectral noise filter (SmartSDR+)")
+        case "WNB": return qsTr("the panadapter's wideband noise blanker: cuts pulses for every slice on it")
+        case "BC": return qsTr("beat cancel on this device: takes away steady carriers from voice")
+        case "NR2": return qsTr("spectral noise reduction on this device (WDSP)")
+        case "NR4": return qsTr("noise reduction on this device (libspecbleach); its level is the dB it takes off")
+        case "RN2": return qsTr("RNNoise on this device, a neural network for speech")
+        case "NNR": return qsTr("neural noise reduction on this device (WDSP)")
+        case "DFNR": return qsTr("DeepFilterNet3 on this device, a neural network for speech")
+        }
+        return ""
+    }
     // Roadmap 382: Auto (the desktop's Adaptive RX filter) on USB and LSB,
     // in the title row beside Close (the user's A on the pictures,
     // 2026-12-14); a hold opens its settings.
@@ -85,17 +118,14 @@ Popup {
                 }
             }
         }
-        Label {
-            text: qsTr("DSP")
+        // A group's heading, as the old DSP heading (roadmap 418).
+        component GroupHeading: Label {
             Accessible.role: Accessible.Heading
             color: Theme.textDim
             font.pixelSize: Math.round(Theme.buttonFont * 0.85)
         }
-        // Toggles stay open: several are often set together. The radio's
-        // DSP in a grid of four; this device's own noise reduction (381:
-        // NR2 / NR4 / RN2 / NNR, DFNR where built) as one row under it,
-        // the buttons sharing the grid's width (five on the same row levels
-        // as the four agreed on the picture, 2026-12-13).
+        // Toggles stay open: several are often set together. A grid of four
+        // per group; a press and hold shows what the filter does.
         component DspButton: AppButton {
             required property string modelData
             // For the render tool's click (dsp_NR).
@@ -104,41 +134,89 @@ Popup {
             // Re-read on every DSP change (dspOn is a method).
             checked: Engine.dspKeys.length >= 0 && Engine.dspOn(modelData)
             // BC only works on voice; in CW and data it shows idle, as this
-            // device's own noise reduction while another slice heard is in one.
+            // device's own noise reduction while another slice heard is in one;
+            // the SmartSDR+ filters dim without the licence (416).
             enabled: modelData === "BC" ? Engine.beatCancelAvailable
                    : chooser.clientNrKeys.indexOf(modelData) >= 0 ? Engine.clientNrAvailable
-                   : true
+                   : Engine.dspKeys.length >= 0 && Engine.dspLicensed(modelData)
             focusPolicy: Qt.NoFocus
             Layout.preferredHeight: Theme.touchTarget
+            Accessible.description: chooser.help(modelData)
             onClicked: Engine.setDsp(modelData, !checked)
+            onPressAndHold: chooser.helpKey = modelData
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            GroupHeading { text: qsTr("Radio") }
+            Item { Layout.fillWidth: true }
+            Label {
+                text: qsTr("Hold a filter for what it does")
+                color: Theme.textDim
+                font.pixelSize: Math.round(Theme.buttonFont * 0.7)
+            }
         }
         GridLayout {
             columns: 4
             columnSpacing: 4
             rowSpacing: 4
             Repeater {
-                model: Engine.dspKeys.filter(k => chooser.clientNrKeys.indexOf(k) < 0)
+                model: Engine.dspKeys.filter(k => chooser.plusKeys.indexOf(k) < 0 && chooser.deviceKeys.indexOf(k) < 0)
                 delegate: DspButton {
                     Layout.preferredWidth: chooser.cellWidth
                 }
             }
         }
-        RowLayout {
-            id: clientNrRow
-            readonly property var keys: Engine.dspKeys.filter(k => chooser.clientNrKeys.indexOf(k) >= 0)
-            readonly property real buttonWidth: (chooser.cellWidth * 4 + 12 - (keys.length - 1) * 4) / Math.max(1, keys.length)
-            // The row's words as large as the narrower buttons hold "DFNR"
-            // whole (a 13" iPad's button font elided it to "DF…").
-            readonly property int fontPx: Math.min(Theme.buttonFont, Math.floor((buttonWidth - 8) / 2.7))
-            visible: keys.length > 0
-            spacing: 4
+        // NRL, ANFL, ANFT and the 8000 series' and the Aurora's NRS, RNN,
+        // NRF: dimmed with the reason when the radio's licence is off (416).
+        GroupHeading {
+            visible: chooser.shownPlusKeys.length > 0
+            text: Engine.dspKeys.length >= 0 && Engine.dspLicensed("NRS") ? qsTr("Radio, SmartSDR+")
+                                                                          : qsTr("Radio, SmartSDR+: not licensed on this radio")
+        }
+        GridLayout {
+            visible: chooser.shownPlusKeys.length > 0
+            columns: 4
+            columnSpacing: 4
+            rowSpacing: 4
             Repeater {
-                model: clientNrRow.keys
+                model: chooser.shownPlusKeys
                 delegate: DspButton {
-                    Layout.preferredWidth: clientNrRow.buttonWidth
-                    font.pixelSize: clientNrRow.fontPx
+                    Layout.preferredWidth: chooser.cellWidth
                 }
             }
+        }
+        GroupHeading { text: qsTr("This device") }
+        // This device's own: one row while each button keeps three quarters
+        // of a cell (the five agreed on the picture, 2026-12-13, and BC),
+        // else the grid of four.
+        GridLayout {
+            id: deviceGrid
+            readonly property var keys: Engine.dspKeys.filter(k => chooser.deviceKeys.indexOf(k) >= 0)
+            readonly property real rowWidth: chooser.cellWidth * 4 + 12
+            readonly property bool oneRow: (rowWidth - (keys.length - 1) * 4) / Math.max(1, keys.length) >= chooser.cellWidth * 0.75
+            readonly property real buttonWidth: oneRow ? (rowWidth - (keys.length - 1) * 4) / Math.max(1, keys.length) : chooser.cellWidth
+            // The words as large as the narrower buttons hold "DFNR" whole.
+            readonly property int fontPx: Math.min(Theme.buttonFont, Math.floor((buttonWidth - 8) / 2.7))
+            columns: oneRow ? Math.max(1, keys.length) : 4
+            columnSpacing: 4
+            rowSpacing: 4
+            Repeater {
+                model: deviceGrid.keys
+                delegate: DspButton {
+                    Layout.preferredWidth: deviceGrid.buttonWidth
+                    font.pixelSize: deviceGrid.fontPx
+                }
+            }
+        }
+        // What the held filter does (roadmap 418), until another is held or
+        // the window closes.
+        Label {
+            visible: chooser.helpKey !== ""
+            text: chooser.helpKey + ": " + chooser.help(chooser.helpKey)
+            color: Theme.text
+            wrapMode: Text.WordWrap
+            font.pixelSize: Math.round(Theme.buttonFont * 0.85)
+            Layout.preferredWidth: chooser.cellWidth * 4 + 12
         }
         // Levels of the DSP that is on (the desktop's DSP popups): a slider
         // each, sent when released.

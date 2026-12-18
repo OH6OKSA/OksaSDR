@@ -660,6 +660,8 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool hasAg READ hasAg NOTIFY deviceFlagsChanged)
     Q_PROPERTY(bool agAddressSet READ agAddressSet NOTIFY deviceFlagsChanged)
     Q_PROPERTY(bool ampOperating READ ampOperating NOTIFY deviceFlagsChanged)
+    // Roadmap 425: a club station's drive limit (Radio Setup › Amp).
+    Q_PROPERTY(QVariantMap driveLimit READ driveLimit NOTIFY driveLimitChanged)
     Q_PROPERTY(QString pgxlAlert READ pgxlAlert NOTIFY deviceFlagsChanged)
     Q_PROPERTY(QString tgxlAlert READ tgxlAlert NOTIFY deviceFlagsChanged)
     // The amplifiers' and the KAT500's fault and interface error texts
@@ -892,6 +894,9 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool spotTapAnswers READ spotTapAnswers WRITE setSpotTapAnswers NOTIFY spotTapAnswersChanged)
     Q_PROPERTY(int cwPitch READ cwPitch WRITE setCwPitch NOTIFY cwChanged)
     Q_PROPERTY(bool cwBreakIn READ cwBreakIn WRITE setCwBreakIn NOTIFY cwChanged)
+    // Roadmap 419 (Ian Gilchrist VK1HF): the radio's break-in delay, kept by
+    // this device over speed changes (the radio sets its own floor on each).
+    Q_PROPERTY(int cwBreakInDelay READ cwBreakInDelay WRITE setCwBreakInDelay NOTIFY cwChanged)
     // The radio's CW sidetone and its level (mon_gain_cw), apart from the
     // receive volume; the local sidetone plays at the same level.
     Q_PROPERTY(bool cwSidetone READ cwSidetone WRITE setCwSidetone NOTIFY cwChanged)
@@ -1101,6 +1106,16 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QString meterLeft2Tx READ meterLeft2Tx NOTIFY meterSelectionChanged)
     Q_PROPERTY(QString meterRight2 READ meterRight2 NOTIFY meterSelectionChanged)
     Q_PROPERTY(QString meterRight2Tx READ meterRight2Tx NOTIFY meterSelectionChanged)
+    // Roadmap 424: the third and fourth meter at each end (3 / 4 analog,
+    // 3 / 4 bars), each with its own receive and transmit reading.
+    Q_PROPERTY(QString meterLeft3 READ meterLeft3 NOTIFY meterSelectionChanged)
+    Q_PROPERTY(QString meterLeft3Tx READ meterLeft3Tx NOTIFY meterSelectionChanged)
+    Q_PROPERTY(QString meterLeft4 READ meterLeft4 NOTIFY meterSelectionChanged)
+    Q_PROPERTY(QString meterLeft4Tx READ meterLeft4Tx NOTIFY meterSelectionChanged)
+    Q_PROPERTY(QString meterRight3 READ meterRight3 NOTIFY meterSelectionChanged)
+    Q_PROPERTY(QString meterRight3Tx READ meterRight3Tx NOTIFY meterSelectionChanged)
+    Q_PROPERTY(QString meterRight4 READ meterRight4 NOTIFY meterSelectionChanged)
+    Q_PROPERTY(QString meterRight4Tx READ meterRight4Tx NOTIFY meterSelectionChanged)
     // Big buttons' two bars (roadmap 58), their own choices: S and the
     // supply voltage in receive, power and SWR in transmit.
     Q_PROPERTY(QString meterBig1 READ meterBig1 NOTIFY meterSelectionChanged)
@@ -1347,6 +1362,13 @@ public:
     bool hasAg() const { return m_devFlags.ag; }
     bool agAddressSet() const { return m_devFlags.agAddress; }
     bool ampOperating() const { return m_devFlags.operating; }
+    QVariantMap driveLimit() const;
+    // Roadmap 425: the admin PIN unlocks the limits until Lock (or a restart).
+    Q_INVOKABLE bool driveLimitUnlock(const QString& pin);
+    Q_INVOKABLE bool driveLimitSetPin(const QString& pin);
+    Q_INVOKABLE void driveLimitLock();
+    Q_INVOKABLE void setDriveLimitOn(bool on);
+    Q_INVOKABLE void setDriveLimitWatts(const QString& key, int watts);
     QString pgxlAlert() const { return m_devFlags.pgxlAlert; }
     QString tgxlAlert() const { return m_devFlags.tgxlAlert; }
     QVariantMap deviceFaults() const { return m_devFlags.faults; }
@@ -1586,6 +1608,10 @@ public:
     void setAnf(bool on);
     QStringList dspKeys() const;
     Q_INVOKABLE bool dspOn(const QString& key) const;
+    // Roadmap 416: false for the radio's SmartSDR+ noise filters (NRL, ANFL,
+    // ANFT, NRS, RNN, NRF) when the radio reports its NOISE_REDUCTION licence
+    // off; an unknown licence keeps them.
+    Q_INVOKABLE bool dspLicensed(const QString& key) const;
     Q_INVOKABLE void setDsp(const QString& key, bool on);
     // Levels of the radio's DSP (0-100), as the desktop's DSP popups: NR, NB,
     // ANF, APF and the 8000-series filters per slice, WNB per panadapter.
@@ -1750,6 +1776,8 @@ public:
     void setCwPitch(int hz);
     bool cwBreakIn() const;
     void setCwBreakIn(bool on);
+    int cwBreakInDelay() const;
+    void setCwBreakInDelay(int ms);
     bool cwSidetone() const;
     void setCwSidetone(bool on);
     int cwSidetoneGain() const;
@@ -2149,6 +2177,8 @@ public:
     // opened again (the one in use filed in its place) or shared.
     Q_INVOKABLE QString newLogName() const;
     Q_INVOKABLE bool startNewLog(const QString& name, const QUrl& importFrom = QUrl());
+    // Roadmap 422: every contact of the log in use deleted at once (asked first).
+    Q_INVOKABLE bool deleteAllQsos();
     Q_INVOKABLE bool openLogFile(const QString& file);
     Q_INVOKABLE bool shareLogFile(const QString& file);
     QString qsoLogName() const;
@@ -2780,6 +2810,14 @@ public:
     QString meterLeft2Tx() const { return meterChoice("MobileMeterLeft2Tx", "Mic"); }
     QString meterRight2() const;
     QString meterRight2Tx() const { return meterChoice("MobileMeterRight2Tx", "ALC"); }
+    QString meterLeft3() const { return meterChoice("MobileMeterLeft3", "PA temp"); }
+    QString meterLeft3Tx() const { return meterChoice("MobileMeterLeft3Tx", "Comp"); }
+    QString meterLeft4() const { return meterChoice("MobileMeterLeft4", "Volts"); }
+    QString meterLeft4Tx() const { return meterChoice("MobileMeterLeft4Tx", "ALC"); }
+    QString meterRight3() const { return meterChoice("MobileMeterRight3", "PA temp"); }
+    QString meterRight3Tx() const { return meterChoice("MobileMeterRight3Tx", "SWR"); }
+    QString meterRight4() const { return meterChoice("MobileMeterRight4", "Volts"); }
+    QString meterRight4Tx() const { return meterChoice("MobileMeterRight4Tx", "Comp"); }
     QString meterBig1() const { return meterChoice("MobileMeterBig1", "S"); }
     QString meterBig1Tx() const { return meterChoice("MobileMeterBig1Tx", "Power"); }
     QString meterBig2() const { return meterChoice("MobileMeterBig2", "Volts"); }
@@ -3133,6 +3171,7 @@ signals:
     void agChanged();
     void txSliceInDiguChanged();
     void deviceFlagsChanged();
+    void driveLimitChanged();
     void apdChanged();
     void tnfsChanged();
     void tnfCreateRequested(double freqMhz);
@@ -3861,6 +3900,17 @@ private:
         bool operator==(const DeviceFlags&) const = default;
     };
     DeviceFlags m_devFlags;
+    // Roadmap 425 (MobileEngineDriveLimit.cpp).
+    QVariantMap driveLimitWatts() const;
+    void driveLimitCheck(const QString& why);
+    void driveLimitWatchPower(double forwardW);
+    void driveLimitGuard(const QString& reason);
+    bool m_driveLimitUnlocked{false};
+    int m_driveLimitApplied{-1};
+    int m_driveLimitW{0};
+    int m_driveLimitOver{0};
+    QString m_driveLimitBand;
+    QString m_driveLimitNote;
     bool m_txSliceInDigu{false};
     void updateDeviceFlags();
     QPointer<QObject> m_kiwiTrial;
@@ -4339,6 +4389,7 @@ private:
     // The newer-version check (roadmap 111).
     QTimer m_updateTimer;
     class MobileWorkspace* m_workspace{nullptr};
+    QString m_shownMeterStyles;  // roadmap 423: the styles last shown
     int m_updateBeta{0};
     bool m_updateSameBeta{false};
     QString m_updateApkUrl;

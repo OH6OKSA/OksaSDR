@@ -37,9 +37,15 @@ Button {
     Accessible.selected: control.checked && !control.primary
     Accessible.description: control.checked && !control.primary && Qt.platform.os !== "ios" ? qsTr("selected") : ""
 
+    // Roadmap 427: in an own layout's block the label gets smaller to fit
+    // the block before it is cut ("Mac…" on a narrower screen than the
+    // layout's own); elsewhere (Classic) the text keeps its size.
+    property bool fitText: false
     contentItem: Text {
         text: control.text
         font: control.font
+        fontSizeMode: control.fitText ? Text.HorizontalFit : Text.FixedSize
+        minimumPixelSize: Math.max(9, Math.round(control.font.pixelSize * 0.6))
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight

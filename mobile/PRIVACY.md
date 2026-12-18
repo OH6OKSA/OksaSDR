@@ -243,7 +243,14 @@ your device, except as part of the normal connection to your radio.
   Documents › OksaSDR on Android and on a computer. It leaves the device
   only when you share or move it yourself. The logs that **New log…**
   files away are ADIF files in a Logs folder beside it (on Android in the
-  app's own storage), kept the same way until you delete them.
+  app's own storage), kept the same way until you delete them. **Delete
+  all…** (since build 256) empties the log; the emptied log is kept out of
+  sight in that Logs folder's .deleted folder, the last one only, until the
+  next Delete all, and goes nowhere.
+- **The drive limit** (Radio Setup › Amp, since build 256): the limits and
+  the admin PIN, the PIN only as a salted hash (SHA-256), kept with the
+  app's settings; and while the limit holds the radio, the radio's Max
+  power and each band's power from before it, to put them back.
 - **Your KiwiSDR receivers** (Radio Setup › RX): the names and addresses
   you save, kept with the app's settings.
 - **SSTV pictures** (Digi tab › SSTV): the pictures received and sent,
@@ -327,4 +334,4 @@ children.
 
 Questions about this policy: oh6oksa@gmail.com
 
-Last updated: 2026-12-15 (a check for a new version when you ask for one; 2026-12-07: SSTV: the camera and the photo picker for its Send slots, its pictures kept on the device; a KiwiSDR receiver as a slice's receive antenna; 2026-12-05: the open microphone's audio no longer sent to the radio in receive, only while the radio transmits or with VOX on; 2026-11-26: the microphone open the whole time the app is connected and in front, on every device; Android: the microphone held open for a Bluetooth headset while the app is in front; earlier: Forgot password? on the SmartLink sign-in; the radio used last, kept for At start › Last radio; Android: GitHub for new versions; the microphone with VOX and for the TX tab's meter, speech recognition on the device everywhere, SmartLink accounts and favourites, Bluetooth MIDI search on Android; the Elecraft KPA1500, Bluetooth MIDI controllers, App setups)
+Last updated: 2026-12-18 (build 256: Delete all keeps the last emptied log on the device; the drive limit's PIN as a salted hash; 2026-12-15: a check for a new version when you ask for one; 2026-12-07: SSTV: the camera and the photo picker for its Send slots, its pictures kept on the device; a KiwiSDR receiver as a slice's receive antenna; 2026-12-05: the open microphone's audio no longer sent to the radio in receive, only while the radio transmits or with VOX on; 2026-11-26: the microphone open the whole time the app is connected and in front, on every device; Android: the microphone held open for a Bluetooth headset while the app is in front; earlier: Forgot password? on the SmartLink sign-in; the radio used last, kept for At start › Last radio; Android: GitHub for new versions; the microphone with VOX and for the TX tab's meter, speech recognition on the device everywhere, SmartLink accounts and favourites, Bluetooth MIDI search on Android; the Elecraft KPA1500, Bluetooth MIDI controllers, App setups)
