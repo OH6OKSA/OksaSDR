@@ -1793,7 +1793,7 @@ Page {
         readonly property var blocks: perBlock
             ? [blockDisplay, blockDisplay2, blockDisplay3, blockDisplay4].filter(b => b.shown) : []
         readonly property int count: perBlock ? Math.min(Engine.panIds.length, blocks.length)
-                                              : PanLayout.viewCount(Engine.panIds.length, width, height, gap)
+                                              : Engine.panOneView ? 1 : PanLayout.viewCount(Engine.panIds.length, width, height, gap, Engine.panSideBySide)
         // The pans shown and the focused one's place, worked out together
         // (as separate bindings one could see the other's old value for a
         // moment as the focus moved: one view, and 3D, for a frame).

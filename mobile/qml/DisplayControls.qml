@@ -368,32 +368,45 @@ ColumnLayout {
             onClicked: Engine.spectrum3D = true
         }
     }
-    // Roadmap 269: two panadapters on a large screen over each other (A
-    // over B) or side by side; three and four have one arrangement each
-    // (A|B over C, 2×2). Shown while there are two or more.
+    // Roadmap 269: several panadapters on a large screen or a foldable's
+    // inner screen: one view (as before), two over each other (A over B) or
+    // side by side; three and four have one arrangement each (A|B over C,
+    // 2×2). The user's choice (2026-12-18); where the views would not fit
+    // (PanLayout.js) the fit rule goes first. Shown while there are two or more.
     RowLayout {
         visible: !Theme.phoneLayout && Engine.panCount > 1
         Layout.fillWidth: true
         Label {
-            text: qsTr("Two pans")
+            text: qsTr("Pans")
             color: Theme.textDim
             font.pixelSize: Theme.px(15)
         }
         AppButton {
+            objectName: "panOne"
+            text: qsTr("One")
+            checked: Engine.panOneView
+            Layout.fillWidth: true
+            fitText: true
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.panOneView = true
+        }
+        AppButton {
             objectName: "panStacked"
             text: qsTr("Over each other")
-            checked: !Engine.panSideBySide
+            checked: !Engine.panOneView && !Engine.panSideBySide
             Layout.fillWidth: true
+            fitText: true
             focusPolicy: Qt.NoFocus
-            onClicked: Engine.panSideBySide = false
+            onClicked: { Engine.panOneView = false; Engine.panSideBySide = false }
         }
         AppButton {
             objectName: "panSideBySide"
             text: qsTr("Side by side")
-            checked: Engine.panSideBySide
+            checked: !Engine.panOneView && Engine.panSideBySide
             Layout.fillWidth: true
+            fitText: true
             focusPolicy: Qt.NoFocus
-            onClicked: Engine.panSideBySide = true
+            onClicked: { Engine.panOneView = false; Engine.panSideBySide = true }
         }
     }
     // The noise floor the display reads (its auto levels, Auto AGC-T's

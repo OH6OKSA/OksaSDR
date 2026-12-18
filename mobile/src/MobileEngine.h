@@ -807,13 +807,16 @@ class MobileEngine : public QObject {
     // the views not in focus (read only there). severalPanViews: set by the
     // tablet page while two or more views show (3D is one view at a time on
     // the GPU: spectrum3DShown is then off). panSideBySide: two pans side by
-    // side instead of over each other (Controls › View).
+    // side instead of over each other (Controls › View). panOneView: one view
+    // even with several pans, as before (the user's choice, 2026-12-18:
+    // foldables and large screens alike; the fit rule still applies).
     Q_PROPERTY(QStringList panIds READ panIds NOTIFY panIdsChanged)
     Q_PROPERTY(QString shownPanId READ shownPanId NOTIFY shownPanChanged)
     Q_PROPERTY(QVariantList panViews READ panViews NOTIFY panViewsChanged)
     Q_PROPERTY(bool severalPanViews READ severalPanViews WRITE setSeveralPanViews NOTIFY displayLevelsChanged)
     Q_PROPERTY(bool spectrum3DShown READ spectrum3DShown NOTIFY displayLevelsChanged)
     Q_PROPERTY(bool panSideBySide READ panSideBySide WRITE setPanSideBySide NOTIFY displayLevelsChanged)
+    Q_PROPERTY(bool panOneView READ panOneView WRITE setPanOneView NOTIFY displayLevelsChanged)
     Q_PROPERTY(bool cwMode READ cwMode NOTIFY modeChanged)
     // RTTY (Ben van Schoor): the radio's RTTY mode decoded on the device,
     // as the desktop does (RttyDecoder on the slice's receive audio).
@@ -1723,6 +1726,8 @@ public:
     bool spectrum3DShown() const { return spectrum3D() && !m_severalPanViews; }
     bool panSideBySide() const { return displayInt("MobilePanSideBySide", 0) != 0; }
     void setPanSideBySide(bool on) { setDisplayInt("MobilePanSideBySide", on ? 1 : 0); }
+    bool panOneView() const { return displayInt("MobilePanOneView", 0) != 0; }
+    void setPanOneView(bool on) { setDisplayInt("MobilePanOneView", on ? 1 : 0); }
     // A pan's geometry and RF gain by its id (0 when there is no such pan),
     // for a view of a pan not in focus.
     double panCenterMhzOf(const QString& panId) const;
