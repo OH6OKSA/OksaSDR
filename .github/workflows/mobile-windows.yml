@@ -9,12 +9,13 @@ name: Mobile Windows
 # the scripts/setup/*.ps1 scripts, windeployqt, the app-local MSVC runtime and
 # the payload check). Unsigned: Windows shows SmartScreen at the first start.
 #
-# For now only on windows/** branches and on demand; mobile/** joins once
-# the Windows build is tested, and the zip goes on the release by hand.
+# Runs on mobile/** and windows/** branches when something that goes into
+# the app changes, and on demand, as mobile-linux.yml does; the zip goes on
+# the release by hand.
 on:
   workflow_dispatch:
   push:
-    branches: ['windows/**']
+    branches: ['mobile/**', 'windows/**']
     paths:
       - 'src/**'
       - 'resources/**'
@@ -36,6 +37,7 @@ on:
       - 'mobile/fonts/**'
       - 'mobile/sounds/**'
       - 'mobile/layouts/**'
+      - 'mobile/midi/**'
       - 'mobile/linux/oksasdr.png'
       - 'mobile/windows/**'
       - 'mobile/android/release.env'
@@ -83,7 +85,7 @@ jobs:
                    packaging/windows/stage-msvc-runtime.ps1 packaging/windows/check-deploy-dependencies.ps1
                    packaging/windows/check-dpi-awareness.ps1
                    mobile/CMakeLists.txt mobile/src mobile/qml mobile/shaders mobile/fonts
-                   mobile/sounds mobile/layouts mobile/linux/oksasdr.png mobile/windows
+                   mobile/sounds mobile/layouts mobile/midi mobile/linux/oksasdr.png mobile/windows
                    mobile/android/release.env .github/workflows/mobile-windows.yml)
             if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
               commits=$(git rev-list "$BEFORE..$GITHUB_SHA" -- "${paths[@]}")
