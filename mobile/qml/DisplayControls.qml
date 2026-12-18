@@ -359,11 +359,54 @@ ColumnLayout {
         }
         AppButton {
             objectName: "view3D"
-            text: qsTr("3D")
+            // Roadmap 269: kept while several pan views show 2D (3D is one
+            // view at a time on the GPU), back with one view.
+            text: Engine.severalPanViews ? qsTr("3D with one pan") : qsTr("3D")
             checked: Engine.spectrum3D
             Layout.fillWidth: true
             focusPolicy: Qt.NoFocus
             onClicked: Engine.spectrum3D = true
+        }
+    }
+    // Roadmap 269: several panadapters on a large screen or a foldable's
+    // inner screen: one view (as before), two over each other (A over B) or
+    // side by side; three and four have one arrangement each (A|B over C,
+    // 2×2). The user's choice (2026-12-18); where the views would not fit
+    // (PanLayout.js) the fit rule goes first. Shown while there are two or more.
+    RowLayout {
+        visible: !Theme.phoneLayout && Engine.panCount > 1
+        Layout.fillWidth: true
+        Label {
+            text: qsTr("Pans")
+            color: Theme.textDim
+            font.pixelSize: Theme.px(15)
+        }
+        AppButton {
+            objectName: "panOne"
+            text: qsTr("One")
+            checked: Engine.panOneView
+            Layout.fillWidth: true
+            fitText: true
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.panOneView = true
+        }
+        AppButton {
+            objectName: "panStacked"
+            text: qsTr("Over each other")
+            checked: !Engine.panOneView && !Engine.panSideBySide
+            Layout.fillWidth: true
+            fitText: true
+            focusPolicy: Qt.NoFocus
+            onClicked: { Engine.panOneView = false; Engine.panSideBySide = false }
+        }
+        AppButton {
+            objectName: "panSideBySide"
+            text: qsTr("Side by side")
+            checked: !Engine.panOneView && Engine.panSideBySide
+            Layout.fillWidth: true
+            fitText: true
+            focusPolicy: Qt.NoFocus
+            onClicked: { Engine.panOneView = false; Engine.panSideBySide = true }
         }
     }
     // The noise floor the display reads (its auto levels, Auto AGC-T's

@@ -414,6 +414,7 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
 {
     const QString arg = args.value(0);
     auto* window = m_qml.rootObjects().isEmpty() ? nullptr : qobject_cast<QQuickWindow*>(m_qml.rootObjects().constFirst());
+    bool handled = true;
     if (command == QLatin1String("wait")) {
         *delayMs = std::max(0, arg.toInt());
     } else if (command == QLatin1String("until")) {
@@ -1228,7 +1229,15 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
     } else if (command == QLatin1String("slicerecovery")) {
         m_engine.testSliceRecovery();
         *delayMs = 4000;
-    } else if (command == QLatin1String("losttest")) {
+    } else {
+        handled = false;
+    }
+    // MSVC takes 128 nested blocks and each else-if is one (C1061): the
+    // commands go on in a second chain (the Windows build, roadmap 401).
+    if (handled) {
+        return;
+    }
+    if (command == QLatin1String("losttest")) {
         // losttest MHZ MODE: the slice the session has when it is lost next
         // (roadmap 235: a loss after which the radio's memory gives another).
         m_engine.testLostSlice(arg.toDouble(), args.value(1));
@@ -2204,6 +2213,12 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             qInfo().noquote() << "shot-plan: spottune" << arg << "no such spot";
         }
         *delayMs = 1500;
+    } else if (command == QLatin1String("digitune")) {
+        // digitune MHZ: a band button on the FTx tab (the active slice to
+        // that dial in DIGU, then its pan zoomed onto the audio band).
+        m_engine.digiTune(arg.toDouble());
+        qInfo().noquote() << "shot-plan: digitune" << arg;
+        *delayMs = 300;
     } else if (command == QLatin1String("digirun")) {
         // digirun on|off: the FTx tab's decode button.
         m_engine.setDigiRunning(arg != QLatin1String("off"));
@@ -2214,6 +2229,17 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         m_engine.addPanadapter();
         qInfo().noquote() << "shot-plan: addpan";
         *delayMs = 2500;
+    } else if (command == QLatin1String("rfgain")) {
+        // rfgain DB: the RF gain (preamp) of the active slice's pan, as the
+        // RF GAIN chooser sets it (a restore after pans on another band
+        // moved the antenna's shared preamp).
+        m_engine.setRfGain(arg.toInt());
+        qInfo().noquote() << "shot-plan: rfgain" << arg;
+        *delayMs = 1000;
+    } else if (command == QLatin1String("panviews")) {
+        // Roadmap 269: the pans' views as numbers (* = in focus).
+        qInfo().noquote() << "shot-plan: panviews" << m_engine.panViewsReport();
+        *delayMs = 100;
     } else if (command == QLatin1String("closepans")) {
         m_engine.closeOtherPanadapters();
         qInfo().noquote() << "shot-plan: closepans";

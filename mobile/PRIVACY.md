@@ -1,9 +1,11 @@
 # OksaSDR: privacy policy
 
-OksaSDR is a FlexRadio client for iPad, iPhone, Mac and Android, built on the
+OksaSDR is a FlexRadio client for iPad, iPhone, Mac, Android, Linux and
+Windows, built on the
 [AetherSDR](https://github.com/aethersdr/AetherSDR) engine. It is
 maintained by Niko Oksa (OH6OKSA). This policy covers the app distributed
-through the App Store, TestFlight and as the Android beta from
+through the App Store, TestFlight and as the Android, Linux and Windows
+betas from
 [this source](https://github.com/OH6OKSA/OksaSDR/tree/mobile/oksasdr).
 
 ## Summary
@@ -144,10 +146,12 @@ these services:
   › Amp), on your own network or through your VPN. With Control on, it
   sends the changes you confirm on the Amp tab. A remote code the device
   asks for is kept only in this device's secure store (iOS Keychain,
-  Android Keystore, the desktop's keyring on Linux) once the device has
+  Android Keystore, the desktop's keyring on Linux, the Credential Manager
+  on Windows) once the device has
   accepted it.
 - **GitHub, for new versions** (the Android app from GitHub and, since
-  build 236, the Linux AppImage), unless turned off in Setup › App › New
+  build 236, the Linux AppImage, and since build 257 the Windows zip),
+  unless turned off in Setup › App › New
   versions: at start and about once a
   day the app reads the latest release from GitHub's public API, to offer a
   newer beta; and, also with that setting off, whenever you ask for it
@@ -173,7 +177,7 @@ digital voice) and to record voice keyer messages you choose to record. It
 is open the whole time the app is connected to a radio, with this device's
 microphone as the radio's input, and in front, once you have allowed it (on
 an iPhone, an iPad and a Mac since build 221, on Android and Linux since
-Android beta 123), so that PTT starts at once and the microphone's level
+Android beta 123, on Windows from its first build, 257), so that PTT starts at once and the microphone's level
 and audio chain can be set without transmitting. Since build 240 / Android
 beta 135 its audio goes to your radio only while the radio transmits, and
 the whole time while the radio's VOX is on (VOX listens to it); in receive it
@@ -261,7 +265,7 @@ your device, except as part of the normal connection to your radio.
 - **Sign-ins**: the SmartLink sign-in (one per account signed in), the
   QRZ.com password and the Wavelog / Cloudlog API key are kept in
   the device's secure store (Keychain on Apple devices, the desktop's
-  keyring on Linux); a SmartLink
+  keyring on Linux, the Credential Manager on Windows); a SmartLink
   password is never stored. The SmartLink accounts' e-mail addresses and
   names (as SmartLink gives them) and your favourite SmartLink radios are
   kept in the app's own storage, for the Connect page. So is the radio you
@@ -316,7 +320,10 @@ your device, except as part of the normal connection to your radio.
   setup and its keys.
 
 Deleting the app deletes all of this data (on Android the copy of the log
-in Documents › OksaSDR stays until you delete it).
+in Documents › OksaSDR stays until you delete it). On Windows the app is a
+folder you unpacked: its settings are in `%LOCALAPPDATA%\OksaSDR`, its run
+log in the app's folder under `%APPDATA%`, and its secrets in the
+Credential Manager; delete those to remove them with the folder.
 
 ## TestFlight
 

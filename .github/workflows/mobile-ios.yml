@@ -23,6 +23,9 @@ on:
       - 'mobile/CMakeLists.txt'
       - 'mobile/src/**'
       - 'mobile/qml/**'
+      - 'mobile/layouts/**'
+      - 'mobile/midi/**'
+      - 'mobile/sounds/**'
       - 'mobile/ios/**'
       - 'mobile/shaders/**'
       - 'mobile/tools/build-dfnr.sh'
@@ -69,7 +72,7 @@ jobs:
           build=true
           if [ "$EVENT" = push ]; then
             # The same list as on.push.paths.
-            paths=(src resources third_party cmake CMakeLists.txt mobile/CMakeLists.txt mobile/src mobile/qml mobile/ios mobile/shaders .github/workflows/mobile-ios.yml)
+            paths=(src resources third_party cmake CMakeLists.txt mobile/CMakeLists.txt mobile/src mobile/qml mobile/sounds mobile/midi mobile/layouts mobile/ios mobile/shaders .github/workflows/mobile-ios.yml)
             if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
               commits=$(git rev-list "$BEFORE..$GITHUB_SHA" -- "${paths[@]}")
             else

@@ -302,12 +302,14 @@ private:
 
 int main(int argc, char* argv[])
 {
-#if !defined(Q_OS_IOS) && !defined(Q_OS_ANDROID) && !defined(Q_OS_MACOS) && !defined(Q_OS_WIN)
-    // Linux: the core keeps its settings database, MIDI, spot and log files
-    // under one config directory, ~/.config/AetherSDR by default, which
-    // upstream AetherSDR uses too. On one computer the two would share a
-    // settings database and a GUI client ID, each taking the other's session
-    // on the radio, so OksaSDR keeps its own (roadmap 91).
+#if !defined(Q_OS_IOS) && !defined(Q_OS_ANDROID) && !defined(Q_OS_MACOS)
+    // Linux and Windows: the core keeps its settings database, MIDI, spot
+    // and log files under one config directory, ~/.config/AetherSDR or
+    // %LOCALAPPDATA%\AetherSDR by default, which upstream AetherSDR uses
+    // too. On one computer the two would share a settings database and a
+    // GUI client ID, each taking the other's session on the radio, so
+    // OksaSDR keeps its own: ~/.config/OksaSDR (roadmap 91),
+    // %LOCALAPPDATA%\OksaSDR (roadmap 401).
     if (qEnvironmentVariableIsEmpty("AETHER_SETTINGS_DIR")) {
         const QString base = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
         if (!base.isEmpty()) {

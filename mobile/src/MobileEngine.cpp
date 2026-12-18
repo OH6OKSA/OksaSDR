@@ -207,6 +207,10 @@ constexpr int kPanPixelsSettleMs = 400;
 // when the radio's y_pixels echo for a rotation was missed, the decoder kept
 // the old height and the trace and 3D view drew flat until the next resend.
 constexpr int kPanYPixels = 700;
+// A pan not shown: the radio's own width for a new panadapter, its FFT and
+// waterfall rows a few hundred bytes, the slices on it still decoding from
+// their DAX (narrowHiddenPans).
+constexpr int kHiddenPanPixels = 50;
 // The pan's dBm scale the radio encodes against. Bins below the bottom are
 // pinned there, and narrow FFT bins on a quiet band with RF gain 0 sit near
 // -140 dBm, under the radio's usual -135 bottom: the trace and the 3D view
@@ -900,6 +904,8 @@ MobileEngine::MobileEngine(QObject* parent)
             m_sliceIds = ids;
             emit sliceIdsChanged();
         }
+        // Roadmap 269: the pans' order for their views.
+        updatePanIds();
         // Roadmap 342: whether the transmit slice is in DIGU / DIGL.
         bool digital = false;
         for (SliceModel* s : m_session.radioModel().slices()) {
@@ -1841,6 +1847,16 @@ MobileEngine::MobileEngine(QObject* parent)
     });
     connect(&rm, &RadioModel::panadapterAdded, this, [this](PanadapterModel* pan) {
         sendPanDimensions(pan->panId());
+        // RadioModel gives a new pan its defaults 200 ms after it is made
+        // (1024 px, -130..-40 dBm), over what was sent here: sent again, so
+        // every new pan streams at its view's width (roadmap 269 for several
+        // views; roadmap 435: a phone's new pan streamed 1024 bins, not its
+        // screen's 393, until something sent the width again).
+        QTimer::singleShot(1200, this, [this, id = pan->panId()] {
+            if (m_session.radioModel().panadapter(id)) {
+                sendPanDimensions(id, true);
+            }
+        });
         // Not the one shown once the new slice has settled: narrow (92).
         QTimer::singleShot(2500, this, [this] {
             if (m_pan) {
@@ -1860,6 +1876,15 @@ MobileEngine::MobileEngine(QObject* parent)
                         emit slicesChanged();
                     }
                 });
+        // Roadmap 269: a view of this pan not in focus follows its geometry
+        // and RF gain (nothing listens while one view shows).
+        const auto viewChanged = [this, id = pan->panId()] {
+            emit panViewChanged(id);
+            emit panViewsChanged();
+        };
+        connect(pan, &PanadapterModel::infoChanged, this, viewChanged);
+        connect(pan, &PanadapterModel::rfGainChanged, this, viewChanged);
+        connect(pan, &PanadapterModel::rfGainInfoChanged, this, viewChanged);
         // The panadapter asked for a slice going to another band (roadmap
         // 92): its slice, the radio's own or one made here.
         if (m_ownPanMove && m_ownPanMove->newPanId.isEmpty()) {
@@ -1908,7 +1933,11 @@ MobileEngine::MobileEngine(QObject* parent)
         selectActiveSlice();
         emit slicesChanged();
     });
-    connect(&rm, &RadioModel::panadapterRemoved, this, [this](const QString&) {
+    connect(&rm, &RadioModel::panadapterRemoved, this, [this](const QString& panId) {
+        // Roadmap 269: a pan id the radio may give again starts afresh.
+        m_sentWidthByPan.remove(panId);
+        m_narrowPans.remove(panId);
+        m_lastSliceOnPan.remove(panId);
         selectActiveSlice();
         emit slicesChanged();
     });
@@ -1934,6 +1963,11 @@ MobileEngine::MobileEngine(QObject* parent)
             sendPanDimensions(m_pan->panId());
         }
     });
+    // Roadmap 269: the widths of the views not in focus, settled as the
+    // shown pan's (a layout settling passes through several sizes).
+    m_panViewTimer.setSingleShot(true);
+    m_panViewTimer.setInterval(kPanPixelsSettleMs);
+    connect(&m_panViewTimer, &QTimer::timeout, this, &MobileEngine::sendPanViewWidths);
 
     connect(&rm, &RadioModel::panFeedSpectrumReady, this,
             [this](quint32 streamId, const QVector<float>& bins, qint64 emittedNs, const SpectrumDecodeScale&) {
@@ -1965,6 +1999,13 @@ MobileEngine::MobileEngine(QObject* parent)
                 // drawn with this trace.
                 FramePacer::instance()->flush();
             }
+        } else if (!m_panViewWidths.isEmpty() && m_displayActive) {
+            // Roadmap 269: a pan not in focus that a view of its own shows
+            // (drawn with the focused pan's next frame, FramePacer).
+            const QString panId = viewedPanForStream(streamId, false);
+            if (!panId.isEmpty()) {
+                emit panSpectrumFrame(panId, bins);
+            }
         }
     });
     connect(&rm, &RadioModel::panFeedWaterfallRowReady, this,
@@ -1978,6 +2019,12 @@ MobileEngine::MobileEngine(QObject* parent)
             }
         } else {
             m_otherWfStreamSeen = streamId;
+            if (!m_panViewWidths.isEmpty() && m_displayActive) {
+                const QString panId = viewedPanForStream(streamId, true);
+                if (!panId.isEmpty()) {
+                    emit panWaterfallRow(panId, bins, lowMhz, highMhz);
+                }
+            }
         }
     });
     connect(&rm.meterModel(), &MeterModel::sLevelChanged, this, [this](int sliceIndex, float dbm) {
@@ -4058,8 +4105,23 @@ void MobileEngine::updateTxVoiceNeed()
     }
     m_txVoiceNeedSet = static_cast<int>(need);
     m_audio->setTxVoiceNeed(need);
-    // In the log: what holds in receive, when it changes (an over has its own
-    // lines, PTT keyed / released).
+    // In the log: what holds in receive, once it has held a second (roadmap
+    // 441): with CW break-in each return to receive took the Mic meter's
+    // watcher away and back within 10 ms, two lines per element (the
+    // Windows preview, 2026-12-18: 230 lines in 3 minutes of CWX).
+    if (!m_txVoiceLogTimer) {
+        m_txVoiceLogTimer = new QTimer(this);
+        m_txVoiceLogTimer->setSingleShot(true);
+        m_txVoiceLogTimer->setInterval(1000);
+        connect(m_txVoiceLogTimer, &QTimer::timeout, this, &MobileEngine::logTxVoiceRest);
+    }
+    m_txVoiceLogTimer->start();
+}
+
+void MobileEngine::logTxVoiceRest()
+{
+    // An over has its own lines (PTT keyed / released).
+    const bool send = !micIdleInReceiveHere() || m_pttHeld || m_voxMicOpen || radioTransmitting();
     const int rest = !micIdleInReceiveHere() ? 3 : m_voxMicOpen ? 2 : m_micLevelWatchers.isEmpty() ? 0 : 1;
     if (rest != m_txVoiceRestLogged && (!send || rest >= 2)) {
         m_txVoiceRestLogged = rest;
@@ -7695,6 +7757,181 @@ int MobileEngine::panCount() const
     return m_connected ? static_cast<int>(m_session.radioModel().panadapters().size()) : 0;
 }
 
+// ---- Several panadapters on a large screen (roadmap 269) ---------------------
+
+void MobileEngine::updatePanIds()
+{
+    // This client's pans, in the order of their views: by the first slice
+    // letter on each (A over B, as the chips read), then by id (a pan without
+    // a slice yet: the order it came in).
+    QStringList ids;
+    if (m_connected) {
+        RadioModel& rm = m_session.radioModel();
+        const quint32 ours = rm.ourClientHandle();
+        QList<QPair<QString, QString>> keyed;
+        for (PanadapterModel* p : rm.panadapters()) {
+            if (!p || (ours != 0 && !p->ownedByClient(ours))) {
+                continue;
+            }
+            QString first = QStringLiteral("~");
+            for (SliceModel* s : rm.slices()) {
+                if (s->panId() == p->panId() && s->letter() < first) {
+                    first = s->letter();
+                }
+            }
+            keyed.append({first + QLatin1Char(' ') + p->panId(), p->panId()});
+        }
+        std::sort(keyed.begin(), keyed.end());
+        for (const auto& k : std::as_const(keyed)) {
+            ids.append(k.second);
+        }
+    }
+    if (ids != m_panIds) {
+        m_panIds = ids;
+        qCInfo(lcMobile) << "pans for the views:" << ids;
+        emit panIdsChanged();
+    }
+}
+
+QString MobileEngine::shownPanId() const
+{
+    return m_shownPanId;
+}
+
+QVariantList MobileEngine::panViews() const
+{
+    QVariantList list;
+    const RadioModel& rm = m_session.radioModel();
+    for (const QString& id : m_panIds) {
+        const PanadapterModel* p = rm.panadapter(id);
+        if (!p) {
+            continue;
+        }
+        list.append(QVariantMap{
+            {QStringLiteral("id"), id},
+            {QStringLiteral("centerMhz"), p->centerMhz()},
+            {QStringLiteral("bandwidthMhz"), p->bandwidthMhz()},
+            {QStringLiteral("rfGain"), p->rfGain()},
+        });
+    }
+    return list;
+}
+
+double MobileEngine::panCenterMhzOf(const QString& panId) const
+{
+    const PanadapterModel* p = m_session.radioModel().panadapter(panId);
+    return p ? p->centerMhz() : 0.0;
+}
+
+double MobileEngine::panBandwidthMhzOf(const QString& panId) const
+{
+    const PanadapterModel* p = m_session.radioModel().panadapter(panId);
+    return p ? p->bandwidthMhz() : 0.0;
+}
+
+int MobileEngine::panRfGainOf(const QString& panId) const
+{
+    const PanadapterModel* p = m_session.radioModel().panadapter(panId);
+    return p ? p->rfGain() : 0;
+}
+
+void MobileEngine::setSeveralPanViews(bool on)
+{
+    if (on == m_severalPanViews) {
+        return;
+    }
+    m_severalPanViews = on;
+    qCInfo(lcMobile) << "pan views:" << (on ? "several (2D in each)" : "one");
+    emit displayLevelsChanged();
+}
+
+void MobileEngine::setPanViewPixels(const QString& panId, int width)
+{
+    if (panId.isEmpty()) {
+        return;
+    }
+    if (width <= 0) {
+        if (m_panViewWidths.remove(panId) > 0) {
+            // No view shows it now: narrow, unless it is the one in focus.
+            QTimer::singleShot(0, this, [this] {
+                if (m_pan) {
+                    narrowHiddenPans(m_pan->panId());
+                }
+            });
+        }
+        return;
+    }
+    if (m_panViewWidths.value(panId) == width) {
+        return;
+    }
+    m_panViewWidths.insert(panId, width);
+    m_panViewTimer.start();
+}
+
+void MobileEngine::sendPanViewWidths()
+{
+    for (auto it = m_panViewWidths.cbegin(); it != m_panViewWidths.cend(); ++it) {
+        const QString& id = it.key();
+        if (m_pan && m_pan->panId() == id) {
+            continue;  // the main display's own (setPanPixels)
+        }
+        sendPanDimensions(id, m_narrowPans.remove(id));
+    }
+}
+
+QString MobileEngine::viewedPanForStream(quint32 streamId, bool waterfall) const
+{
+    for (auto it = m_panViewWidths.cbegin(); it != m_panViewWidths.cend(); ++it) {
+        const PanadapterModel* p = m_session.radioModel().panadapter(it.key());
+        if (p && (waterfall ? p->wfStreamId() : p->panStreamId()) == streamId) {
+            return it.key();
+        }
+    }
+    return {};
+}
+
+QString MobileEngine::panViewsReport() const
+{
+    QStringList parts;
+    for (const QString& id : m_panIds) {
+        parts << QStringLiteral("%1%2 view=%3 sent=%4%5")
+                     .arg(id, id == m_shownPanId ? QStringLiteral("*") : QString())
+                     .arg(id == m_shownPanId ? m_panWidth : m_panViewWidths.value(id))
+                     .arg(m_sentWidthByPan.value(id))
+                     .arg(m_narrowPans.contains(id) ? QStringLiteral(" narrow") : QString());
+    }
+    return QStringLiteral("several=%1 3D=%2 sideBySide=%3 | %4")
+        .arg(m_severalPanViews).arg(spectrum3DShown()).arg(panSideBySide()).arg(parts.join(QStringLiteral(" | ")));
+}
+
+void MobileEngine::focusPan(const QString& panId)
+{
+    RadioModel& rm = m_session.radioModel();
+    if (panId.isEmpty() || (m_pan && m_pan->panId() == panId)) {
+        return;
+    }
+    const int last = m_lastSliceOnPan.value(panId, -1);
+    SliceModel* chosen = nullptr;
+    for (SliceModel* s : rm.slices()) {
+        if (s->panId() != panId) {
+            continue;
+        }
+        if (s->sliceId() == last) {
+            chosen = s;
+            break;
+        }
+        if (!chosen || s->letter() < chosen->letter()) {
+            chosen = s;
+        }
+    }
+    if (!chosen) {
+        qCInfo(lcMobile) << "pan view" << panId << "tapped: no slice on it";
+        return;
+    }
+    qCInfo(lcMobile).noquote() << "pan view" << panId << "in focus: slice" << chosen->letter();
+    selectSlice(chosen->sliceId());
+}
+
 void MobileEngine::closeOtherPanadapters()
 {
     RadioModel& rm = m_session.radioModel();
@@ -7711,6 +7948,22 @@ void MobileEngine::closeOtherPanadapters()
     for (SliceModel* s : rm.slices()) {
         if (s->isTxSlice() && closing.contains(s->panId())) {
             stopTransmit(QStringLiteral("TX slice's panadapter closed"));
+            // Hand transmit to a slice that stays (the active one when it is
+            // on the kept panadapter), as closing the TX slice itself does:
+            // otherwise no slice transmits and PTT / TUNE stop (the user,
+            // 2026-12-18, Windows preview: four slices, Close 3 other pans,
+            // slice D left without TX).
+            SliceModel* heir = (m_slice && m_slice->panId() == keep) ? m_slice : nullptr;
+            for (SliceModel* o : rm.slices()) {
+                if (!heir && o->panId() == keep) {
+                    heir = o;
+                }
+            }
+            if (heir) {
+                qCInfo(lcMobile) << "TX slice" << s->letter() << "closes with its panadapter: transmit moves to"
+                                 << heir->letter();
+                heir->setTxSlice(true);
+            }
         }
     }
     qCInfo(lcMobile) << "closing other panadapters" << closing << "keeping" << keep;
@@ -9942,7 +10195,8 @@ QVariantMap MobileEngine::callInfoMap(const CallsignInfo& info) const
 
 void MobileEngine::update3DGuard()
 {
-    const int running = spectrum3D() && qApp->applicationState() == Qt::ApplicationActive ? 1 : 0;
+    // Not while several pan views show (roadmap 269: 2D in each then).
+    const int running = spectrum3DShown() && qApp->applicationState() == Qt::ApplicationActive ? 1 : 0;
     AppSettings& settings = AppSettings::instance();
     if (settings.value(QStringLiteral("Mobile3DRunning"), 0).toInt() != running) {
         settings.setValue(QStringLiteral("Mobile3DRunning"), running);
@@ -13949,6 +14203,7 @@ void MobileEngine::onConnectionStateChanged(bool connected)
     // A new session: the radio has none of our pan sizes yet.
     m_sentPanId.clear();
     m_sentPanWidth = 0;
+    m_sentWidthByPan.clear();
     emit networkChanged();
     emit memoriesChanged();
     emit tnfsChanged();
@@ -14372,6 +14627,9 @@ void MobileEngine::bindSlice(SliceModel* slice)
         disconnect(c);
     }
     m_sliceConnections.clear();
+    if (slice) {
+        m_lastSliceOnPan.insert(slice->panId(), slice->sliceId());  // roadmap 269: focusPan
+    }
     // Where the slice the app now uses is: after a reconnect the log shows
     // whether it is the one from before (the developer's iPad, build 181: a
     // new pan and slice from the radio's own memory, on 80 m as before).
@@ -14539,9 +14797,38 @@ void MobileEngine::bindPan(PanadapterModel* pan)
             QTimer::singleShot(300, this, [this, id] { ensurePanDbmRange(id); });
         }));
         m_panConnections.append(connect(pan, &PanadapterModel::rfGainInfoChanged, this, &MobileEngine::rfGainChanged));
+        // Roadmap 269: from a view of its own into focus, the main display
+        // takes that view's place, so the pan keeps the width it streams at
+        // (sent again at the old place's width, its stream restarted twice).
+        if (m_severalPanViews) {
+            const int w = m_panViewWidths.value(pan->panId(), m_sentWidthByPan.value(pan->panId()));
+            if (w > kHiddenPanPixels) {
+                m_panWidth = w;
+            }
+        }
         // Back to the screen's width if it was sent narrow while hidden.
         sendPanDimensions(pan->panId(), m_narrowPans.remove(pan->panId()));
-        narrowHiddenPans(pan->panId());
+        if (m_severalPanViews || !m_panViewWidths.isEmpty()) {
+            // Once the views have swapped places: the pan leaving focus goes
+            // to a view of its own, not narrow.
+            QTimer::singleShot(0, this, [this] {
+                if (m_pan) {
+                    narrowHiddenPans(m_pan->panId());
+                }
+            });
+        } else {
+            narrowHiddenPans(pan->panId());
+        }
+    }
+    // Before the geometry: a display that moves to another pan takes that
+    // pan's waterfall first (SpectrumItem), then follows its geometry.
+    const QString shownId = pan ? pan->panId() : QString();
+    if (shownId != m_shownPanId) {
+        // A new pan in focus is among the views' pans first, or the page
+        // shows one view for a moment (and 3D with it).
+        updatePanIds();
+        m_shownPanId = shownId;
+        emit shownPanChanged();
     }
     emit panGeometryChanged();
     emit rfGainChanged();
@@ -14549,9 +14836,6 @@ void MobileEngine::bindPan(PanadapterModel* pan)
 
 void MobileEngine::narrowHiddenPans(const QString& shownPanId)
 {
-    // The radio's own width for a new panadapter: its FFT and waterfall rows
-    // a few hundred bytes, the slices on it still decoding from their DAX.
-    constexpr int kHiddenPanPixels = 50;
     RadioModel& rm = m_session.radioModel();
     if (!rm.usesFlexCommandPlane() || !rm.hasCommandPlane()) {
         return;
@@ -14559,11 +14843,14 @@ void MobileEngine::narrowHiddenPans(const QString& shownPanId)
     const quint32 ours = rm.ourClientHandle();
     for (PanadapterModel* p : rm.panadapters()) {
         const QString id = p->panId();
-        if (id == shownPanId || m_narrowPans.contains(id) || (ours != 0 && !p->ownedByClient(ours))) {
+        // Roadmap 269: nor one a view of its own shows.
+        if (id == shownPanId || m_narrowPans.contains(id) || m_panViewWidths.contains(id)
+            || (ours != 0 && !p->ownedByClient(ours))) {
             continue;
         }
         rm.sendCommand(QStringLiteral("display pan set %1 xpixels=%2 ypixels=%3").arg(id).arg(kHiddenPanPixels).arg(kPanYPixels));
         m_narrowPans.insert(id);
+        m_sentWidthByPan.insert(id, kHiddenPanPixels);
         if (m_sentPanId == id) {
             m_sentPanId.clear();  // shown again: its width is sent again
         }
@@ -14592,28 +14879,40 @@ void MobileEngine::setPanPixels(int width, int height)
 void MobileEngine::sendPanDimensions(const QString& panId, bool force)
 {
     RadioModel& rm = m_session.radioModel();
-    if (panId.isEmpty() || m_panWidth <= 0 || m_panHeight <= 0 || !rm.panadapter(panId)) {
+    // Roadmap 269: a pan a view not in focus shows, at that view's width.
+    const bool shown = m_pan && m_pan->panId() == panId;
+    const bool inView = m_panViewWidths.contains(panId) && !shown;
+    // A pan sent narrow and not shown stays narrow when the radio asks
+    // again (it took the screen's width before).
+    const int width = inView ? m_panViewWidths.value(panId)
+                             : (!shown && m_narrowPans.contains(panId) ? kHiddenPanPixels : m_panWidth);
+    if (panId.isEmpty() || width <= 0 || m_panHeight <= 0 || !rm.panadapter(panId)) {
         return;
     }
     // The radio's pan and waterfall both report the reset in one go, which
-    // asked twice: the same size within half a second is sent once.
+    // asked twice: the same size within half a second is sent once. Kept
+    // per pan: a pan streaming at this width already is not sent again.
     const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
-    const bool same = panId == m_sentPanId && m_panWidth == m_sentPanWidth;
-    if (same && (!force || nowMs - m_sentPanSizeMs < 500)) {
+    const bool same = m_sentWidthByPan.value(panId) == width;
+    if (same && (!force || (panId == m_sentPanId && nowMs - m_sentPanSizeMs < 500))) {
         ensurePanDbmRange(panId);
         return;
     }
     m_sentPanId = panId;
-    m_sentPanWidth = m_panWidth;
+    m_sentPanWidth = width;
     m_sentPanSizeMs = nowMs;
+    m_sentWidthByPan.insert(panId, width);
     // Self-shaping backends take the width through the seam; the
     // xpixels/ypixels text is the Flex command-plane contract.
     // ypixels sets only the FFT's vertical resolution (the view scales the
     // dBm values itself), so it stays fixed at kPanYPixels.
     const int yPixels = kPanYPixels;
-    if (!rm.requestLocalPanPixelWidth(panId, m_panWidth) && rm.hasCommandPlane()) {
+    if (!rm.requestLocalPanPixelWidth(panId, width) && rm.hasCommandPlane()) {
         rm.sendCommand(QStringLiteral("display pan set %1 xpixels=%2 ypixels=%3")
-                           .arg(panId).arg(m_panWidth).arg(yPixels));
+                           .arg(panId).arg(width).arg(yPixels));
+    }
+    if (inView) {
+        qCInfo(lcMobile) << "pan" << panId << "in a view of its own: sent" << width << "px wide";
     }
     ensurePanDbmRange(panId);
 }
@@ -14631,18 +14930,19 @@ void MobileEngine::ensurePanDbmRange(const QString& panId)
         return;
     }
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    if (now - m_lastDbmRangeSendMs < 2000) {
+    const qint64 last = m_lastDbmRangeSendMs.value(panId);
+    if (now - last < 2000) {
         // Too soon after the last write: look again once the 2 s have passed.
-        if (!m_dbmRangeRetryPending) {
-            m_dbmRangeRetryPending = true;
-            QTimer::singleShot(2050 - (now - m_lastDbmRangeSendMs), this, [this, panId] {
-                m_dbmRangeRetryPending = false;
+        if (!m_dbmRangeRetryPending.contains(panId)) {
+            m_dbmRangeRetryPending.insert(panId);
+            QTimer::singleShot(2050 - (now - last), this, [this, panId] {
+                m_dbmRangeRetryPending.remove(panId);
                 ensurePanDbmRange(panId);
             });
         }
         return;
     }
-    m_lastDbmRangeSendMs = now;
+    m_lastDbmRangeSendMs.insert(panId, now);
     qCInfo(lcMobile).noquote() << QStringLiteral("pan dBm scale %1..%2 -> %3..%4")
                                       .arg(pan->minDbm(), 0, 'f', 0).arg(pan->maxDbm(), 0, 'f', 0)
                                       .arg(kPanMinDbm, 0, 'f', 0).arg(kPanMaxDbm, 0, 'f', 0);

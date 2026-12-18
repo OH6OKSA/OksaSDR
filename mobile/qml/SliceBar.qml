@@ -103,10 +103,17 @@ RowLayout {
     // Each of N faces side by side, each of C bar columns.
     function faceRoom(n) { return (meterRoom(chipColumns, n * 240 + (n - 1) * 4) - (n - 1) * 4) / n }
     function barRoom(c) { return (meterRoom(chipColumns, c * 320 + (c - 1) * 4) - (c - 1) * 4) / c }
+    // A face is as wide as its height needs (about 1.6 : 1, up to 240 px), not
+    // as wide as it may be: N faces show where each still gets the width a
+    // pair's face actually uses at this row's height (the user, 2026-12-18,
+    // on a 1920 px Windows window: "isolla näytöllä kyllä pitäisi helposti
+    // saada neljä analogista"; the old test asked for the width cap, 240 px
+    // each, and showed 3 of 4 with half the row empty).
+    readonly property real faceNeed: Math.min(faceRoom(2), (rowHeight - 8) * 1.6 + 8)
     function facesShown(st) {
         if (!isFaces(st) || !pairFits) return 0
         let n = styleCount(st)
-        while (n > 2 && faceRoom(n) < faceRoom(2) - 0.5) n--
+        while (n > 2 && faceRoom(n) < faceNeed - 0.5) n--
         return n
     }
     // Bars at an end: two for faces with no room (as before), else the

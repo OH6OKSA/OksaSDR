@@ -17,6 +17,7 @@
 #include "core/AppSettings.h"
 #include "models/RadioModel.h"
 #include "models/SliceModel.h"
+#include "gui/ModeFilterPresets.h"
 
 #ifdef HAVE_MIDI
 #include "core/MidiControlManager.h"
@@ -57,6 +58,44 @@ const QString kMidiVfoParam = QStringLiteral("rx.tuneKnob");
 // and an accelerating encoder seldom ramps by exactly one this long.
 constexpr int kMidiVfoPositionRun = 6;
 const QString kMidiTransmitKey = QStringLiteral("MobileMidiTransmit");
+// Roadmap 433: the ready map in use whose controller folds a layer onto its
+// normal controls ("starlight"), or empty.
+const QString kMidiAliasKey = QStringLiteral("MobileMidiAlias");
+const QString kStarlightMap = QStringLiteral(":/midi/Hercules DJControl Starlight.xml");
+
+// The Hercules DJControl Starlight (Juan Carlos EA5WA's MIDI Scope readings
+// and map, GitHub #28 and his mail of 2026-12-18): SHIFT moves deck A from
+// channel 2 to 5 and deck B from 3 to 6, same numbers; in its normal layer the
+// jog (CC 9) sends nothing for a slow turn, with SHIFT every tick. The pads
+// have two pages: Hot Cue (notes 0-3; 8-11 with SHIFT) with FX (0x20-0x23;
+// 0x28-0x2B with SHIFT), and Loop (0x10-0x13) with Sampler (0x30-0x33;
+// 0x38-0x3B with SHIFT). Folded here, SHIFT gives the same controls and each
+// page one set of notes. CC 10 (a jog pressed on top, on units that send it)
+// tunes as CC 9. Channels 0-based.
+void starlightAlias(int& channel, MidiBinding::MsgType& type, int& number)
+{
+    if (channel == 4 || channel == 5) {
+        channel -= 3;
+    }
+    if ((channel == 1 || channel == 2) && type == MidiBinding::CC && (number == 10 || number == 2)) {
+        // CC 10 tunes as CC 9; the Bass knob (CC 2, his "same as Filter
+        // mode") as the Filter knob (CC 1).
+        number = number == 10 ? 9 : 1;
+    }
+    // His map gives both decks' Play (MOX), Cue (TUNE) and headphones (MON)
+    // one function each: deck B's as deck A's (roadmap 434).
+    if (channel == 2 && (type == MidiBinding::NoteOn || type == MidiBinding::NoteOff)
+        && (number == 7 || number == 6 || number == 12)) {
+        channel = 1;
+    }
+    if ((channel == 6 || channel == 7) && (type == MidiBinding::NoteOn || type == MidiBinding::NoteOff)
+        && number < 0x40) {
+        number &= ~0x08;
+        if (number >= 0x20) {
+            number -= 0x20;
+        }
+    }
+}
 // A preference save (the device to return to, connect by itself). MidiSettings
 // refuses one while midi.settings cannot be read or parsed, so that a damaged
 // file stays for the operator to restore (upstream #6846). On a phone or a
@@ -86,6 +125,7 @@ void MobileEngine::setupMidi()
             m_midi->addBinding(b);
         }
     }
+    midiSetAlias(AppSettings::instance().value(kMidiAliasKey, QString()).toString());
     connect(m_midi, &MidiControlManager::paramActionTrace, this,
             [this](const QString& paramId, float value, quint64, quint64, quint64, const TxCoordinator::Request&) {
                 midiAction(paramId, value);
@@ -386,6 +426,74 @@ void MobileEngine::registerMidiFunctions()
     // ---- Receive ----
     reg("rx.afGain", tr("Slice volume"), receive, P::Slider, 0, 100,
         [this](float v) { setSliceAudio(activeSliceId(), QStringLiteral("gain"), v); });
+    // Roadmap 434 (Juan Carlos EA5WA's Hercules DJControl Starlight map: a
+    // volume, a filter knob and RIT on the tempo fader for each deck's slice):
+    // per slice by its letter, and the filter and RIT knobs for the active one.
+    const auto sliceOf = [this](const QString& letter) -> SliceModel* {
+        if (letter.isEmpty()) {
+            return m_slice;
+        }
+        for (SliceModel* s : m_session.radioModel().slices()) {
+            if (s->letter() == letter) {
+                return s;
+            }
+        }
+        return nullptr;
+    };
+    // A knob across the mode's filter ladder: the narrowest at 0, the widest at 127.
+    const auto filterKnob = [this](SliceModel* s, float v) {
+        if (!s) {
+            return;
+        }
+        QVector<int> widths = ModeFilters::widthsForMode(s->mode());
+        if (widths.isEmpty()) {
+            return;
+        }
+        std::sort(widths.begin(), widths.end());
+        const int idx = std::clamp(static_cast<int>(std::lround(v / 127.0f * (widths.size() - 1))), 0,
+                                   static_cast<int>(widths.size()) - 1);
+        if (ModeFilters::widthForEdges(s->mode(), s->filterLow(), s->filterHigh()) == widths[idx]) {
+            return;
+        }
+        if (s == m_slice) {
+            setFilterWidth(widths[idx]);
+            return;
+        }
+        ModeFilters::SliceContext ctx;
+        ctx.diguOffset = s->diguOffset();
+        ctx.diglOffset = s->diglOffset();
+        ctx.rttyShift = s->rttyShift();
+        const ModeFilters::Edges e = ModeFilters::edgesForWidth(s->mode(), widths[idx], ctx);
+        s->setFilterWidth(e.lo, e.hi);
+    };
+    // RIT on a centred fader or knob: 64 is off, 20 Hz a step (about ±1.26 kHz).
+    const auto ritKnob = [](SliceModel* s, float v) {
+        if (!s) {
+            return;
+        }
+        const int hz = (static_cast<int>(std::lround(v)) - 64) * 20;
+        if (s->ritFreq() == hz && s->ritOn() == (hz != 0)) {
+            return;
+        }
+        s->setRit(hz != 0, hz);
+    };
+    reg("rx.filterWidth", tr("Filter width (knob)"), receive, P::Slider, 0, 127,
+        [sliceOf, filterKnob](float v) { filterKnob(sliceOf(QString()), v); });
+    reg("rx.rit", tr("RIT (knob, centre off)"), receive, P::Slider, 0, 127,
+        [sliceOf, ritKnob](float v) { ritKnob(sliceOf(QString()), v); });
+    for (const char* letter : {"A", "B", "C", "D"}) {
+        const QString l = QString::fromLatin1(letter);
+        reg(QByteArray("rx.afGainSlice").append(letter).constData(), tr("Slice %1 volume").arg(l), receive, P::Slider, 0,
+            100, [this, sliceOf, l](float v) {
+                if (SliceModel* s = sliceOf(l)) {
+                    setSliceAudio(s->sliceId(), QStringLiteral("gain"), v);
+                }
+            });
+        reg(QByteArray("rx.filterWidthSlice").append(letter).constData(), tr("Filter width, slice %1").arg(l), receive,
+            P::Slider, 0, 127, [sliceOf, filterKnob, l](float v) { filterKnob(sliceOf(l), v); });
+        reg(QByteArray("rx.ritSlice").append(letter).constData(), tr("RIT, slice %1").arg(l), receive, P::Slider, 0, 127,
+            [sliceOf, ritKnob, l](float v) { ritKnob(sliceOf(l), v); });
+    }
     reg("rx.mute", tr("Slice mute"), receive, P::Toggle, 0, 1, [this](float) {
         if (m_slice) {
             setSliceAudio(activeSliceId(), QStringLiteral("mute"), m_slice->audioMute() ? 0.0 : 1.0);
@@ -442,6 +550,11 @@ void MobileEngine::registerMidiFunctions()
     // ---- Transmit ----
     // A setting, not a transmission: allowed with transmitting from MIDI off.
     reg("tx.rfPower", tr("RF power"), transmit, P::Slider, 0, 100, [this](float v) { setRfPower(qRound(v)); });
+    // Roadmap 434: the speech processor and the monitor (settings, not transmitting).
+    reg("tx.procEnable", tr("PROC on / off"), transmit, P::Toggle, 0, 1, [this](float) { setProcEnabled(!procEnabled()); });
+    reg("tx.procLevel", tr("PROC level, next"), transmit, P::Trigger, 0, 1,
+        [this](float) { setProcLevel(procLevel() >= procLevelMax() ? 0 : procLevel() + 1); });
+    reg("tx.monitor", tr("MON on / off"), transmit, P::Toggle, 0, 1, [this](float) { setMonitor(!monitor()); });
     reg("cw.speed", tr("CW speed"), transmit, P::Slider, 5, 60, [this](float v) { setCwSpeed(qRound(v)); });
     reg("tx.mox", tr("MOX"), transmit, P::Toggle, 0, 1, [this](float) {
         if (!midiTransmitRefused()) {
@@ -765,6 +878,9 @@ QVariantMap MobileEngine::midi() const
     m.insert(QStringLiteral("functions"), functions);
     m.insert(QStringLiteral("bound"), static_cast<int>(m_midi->bindings().size()));
     m.insert(QStringLiteral("import"), m_midiImport);
+    m.insert(QStringLiteral("readyMap"), midiReadyMapFor(m_midi->isOpen() ? m_midi->currentPortName()
+                                                                          : MidiSettings::instance().lastDevice()));
+    m.insert(QStringLiteral("alias"), m_midiAlias);
     m.insert(QStringLiteral("vfoPosition"), m_midiVfoPosition);
     m.insert(QStringLiteral("vfoPositionCc"), m_midiVfoPositionCc);
     ulanziStatus(m);
@@ -892,6 +1008,7 @@ void MobileEngine::midiUnbind(const QString& paramId)
 void MobileEngine::midiClearAll()
 {
     m_midi->clearBindings();
+    midiSetAlias(QString());
     m_keyMap.clear();
     keyMapSave();
     m_ulanziMap.clear();
@@ -904,7 +1021,42 @@ void MobileEngine::midiClearAll()
 
 void MobileEngine::midiImport(const QUrl& url)
 {
-    const QString path = url.isLocalFile() ? url.toLocalFile() : url.toString();
+    midiImportPath(url.isLocalFile() ? url.toLocalFile() : url.toString(), QString());
+}
+
+// Roadmap 433: a map the app carries for a controller it knows by name.
+QString MobileEngine::midiReadyMapFor(const QString& port) const
+{
+    const QString test = qEnvironmentVariable("OKSASDR_MIDI_READY_AS");
+    if (!test.isEmpty() && !port.isEmpty()) {
+        return test;
+    }
+    return port.contains(QLatin1String("DJControl Starlight"), Qt::CaseInsensitive) ? QStringLiteral("starlight")
+                                                                                   : QString();
+}
+
+void MobileEngine::midiUseReadyMap(const QString& name)
+{
+    if (name == QLatin1String("starlight")) {
+        midiImportPath(kStarlightMap, name);
+    }
+}
+
+void MobileEngine::midiSetAlias(const QString& name)
+{
+    m_midiAlias = name == QLatin1String("starlight") ? name : QString();
+    m_midi->setMessageAlias(m_midiAlias.isEmpty() ? MidiControlManager::MessageAlias{} : starlightAlias);
+    if (AppSettings::instance().value(kMidiAliasKey, QString()).toString() != m_midiAlias) {
+        AppSettings::instance().setValue(kMidiAliasKey, m_midiAlias);
+        AppSettings::instance().save();
+    }
+    if (!m_midiAlias.isEmpty()) {
+        qCInfo(lcMobile).noquote() << "MIDI: the Starlight's SHIFT layer folded onto its normal controls";
+    }
+}
+
+void MobileEngine::midiImportPath(const QString& path, const QString& alias)
+{
     const MidiImportResult r = MidiSettings::instance().importProfile(
         path, [this](const QString& id) { return m_midi->findParam(id) != nullptr; });
     if (!r.ok()) {
@@ -920,12 +1072,14 @@ void MobileEngine::midiImport(const QUrl& url)
         }
     }
     midiSaveBindings();
+    midiSetAlias(alias);
     QStringList skipped = r.skippedUnknownParam;
     skipped << r.skippedBadType;
     m_midiImport = {{QStringLiteral("name"), r.profileName},
                     {QStringLiteral("imported"), r.importedCount},
                     {QStringLiteral("skipped"), skipped},
-                    {QStringLiteral("duplicates"), r.duplicates}};
+                    {QStringLiteral("duplicates"), r.duplicates},
+                    {QStringLiteral("alias"), !alias.isEmpty()}};
     qCInfo(lcMobile).noquote() << "MIDI import" << r.profileName << ":" << r.importedCount << "bindings, skipped"
                                << (skipped.isEmpty() ? QStringLiteral("none") : skipped.join(QStringLiteral("; ")));
     emit midiChanged();
@@ -986,6 +1140,7 @@ void MobileEngine::midiConflictLearnAgain() {}
 void MobileEngine::midiUnbind(const QString&) {}
 void MobileEngine::midiClearAll() {}
 void MobileEngine::midiImport(const QUrl&) {}
+void MobileEngine::midiUseReadyMap(const QString&) {}
 void MobileEngine::midiPair() {}
 void MobileEngine::setMidiAutoConnect(bool) {}
 void MobileEngine::setMidiTransmit(bool) {}

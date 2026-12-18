@@ -223,9 +223,14 @@ void MobileEngine::readLatestRelease(const QByteArray& body)
     const int latest = m.captured(1).toInt();
     // This device's file: the APK on Android, the AppImage for this
     // processor on Linux (roadmap 280; the release carries
-    // OksaSDR-linux-betaN-x86_64.AppImage beside the APK).
+    // OksaSDR-linux-betaN-x86_64.AppImage beside the APK), the zip for this
+    // build's processor on Windows (roadmap 401:
+    // OksaSDR-windows-betaN-x64.zip; the x64 build on an ARM PC too).
 #if defined(Q_OS_ANDROID)
     const QString fileEnd = QStringLiteral(".apk");
+#elif defined(Q_OS_WIN)
+    const QString fileEnd = QSysInfo::buildCpuArchitecture() == QLatin1String("arm64") ? QStringLiteral("-arm64.zip")
+                                                                                       : QStringLiteral("-x64.zip");
 #else
     const QString fileEnd = QStringLiteral("-%1.AppImage").arg(QSysInfo::currentCpuArchitecture());
 #endif

@@ -20,3 +20,10 @@ Roundup).
 The KISS FFT here and the one in RADE (third_party/radae) export the same
 symbol names, so OksaSDR builds this copy with its symbols renamed
 (`ftx_` prefix, see mobile/CMakeLists.txt).
+
+Changed in OksaSDR (2026-12-18, roadmap 401): MSVC has no variable-length
+arrays, so under `_MSC_VER` `common/monitor.c`'s `monitor_process` takes its
+two FFT buffers from malloc and `ft8/decode.c`'s (unused)
+`ft8_decode_multi_symbols` a fixed 512-entry array, and `ft8/message.c`'s
+`unpackgrid` copies "R " with strcpy (MSVC's C library has no stpcpy); other
+compilers keep the original code.

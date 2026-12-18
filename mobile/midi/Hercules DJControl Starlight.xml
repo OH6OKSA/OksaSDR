@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MidiProfile version="1">
+    <Binding param="rx.tuneKnobSliceA" channel="1" type="0" number="9" inverted="False" relative="True"/>
+    <Binding param="rx.afGainSliceA" channel="1" type="0" number="0" inverted="False"/>
+    <Binding param="rx.filterWidthSliceA" channel="1" type="0" number="1" inverted="False"/>
+    <Binding param="rx.ritSliceA" channel="1" type="0" number="8" inverted="False"/>
+    <Binding param="tx.mox" channel="1" type="1" number="7" inverted="False"/>
+    <Binding param="tx.tune" channel="1" type="1" number="6" inverted="False"/>
+    <Binding param="tx.procEnable" channel="1" type="1" number="5" inverted="False"/>
+    <Binding param="tx.monitor" channel="1" type="1" number="12" inverted="False"/>
+    <Binding param="rx.tuneKnobSliceB" channel="2" type="0" number="9" inverted="False" relative="True"/>
+    <Binding param="rx.afGainSliceB" channel="2" type="0" number="0" inverted="False"/>
+    <Binding param="rx.filterWidthSliceB" channel="2" type="0" number="1" inverted="False"/>
+    <Binding param="rx.ritSliceB" channel="2" type="0" number="8" inverted="False"/>
+    <Binding param="tx.procLevel" channel="2" type="1" number="5" inverted="False"/>
+    <Binding param="global.modeUp" channel="6" type="1" number="0" inverted="False"/>
+    <Binding param="global.filterWiden" channel="6" type="1" number="1" inverted="False"/>
+    <Binding param="global.panZoomOut" channel="6" type="1" number="2" inverted="False"/>
+    <Binding param="rx.stepUp" channel="6" type="1" number="3" inverted="False"/>
+    <Binding param="macro.f1" channel="6" type="1" number="16" inverted="False"/>
+    <Binding param="macro.f2" channel="6" type="1" number="17" inverted="False"/>
+    <Binding param="macro.f3" channel="6" type="1" number="18" inverted="False"/>
+    <Binding param="macro.f4" channel="6" type="1" number="19" inverted="False"/>
+    <Binding param="global.modeDown" channel="7" type="1" number="0" inverted="False"/>
+    <Binding param="global.filterNarrow" channel="7" type="1" number="1" inverted="False"/>
+    <Binding param="global.panZoomIn" channel="7" type="1" number="2" inverted="False"/>
+    <Binding param="rx.stepDown" channel="7" type="1" number="3" inverted="False"/>
+    <Binding param="macro.f5" channel="7" type="1" number="16" inverted="False"/>
+    <Binding param="macro.f6" channel="7" type="1" number="17" inverted="False"/>
+    <Binding param="macro.f7" channel="7" type="1" number="18" inverted="False"/>
+    <Binding param="macro.f8" channel="7" type="1" number="19" inverted="False"/>
+</MidiProfile>

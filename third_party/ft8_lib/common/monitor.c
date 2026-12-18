@@ -139,8 +139,14 @@ void monitor_process(monitor_t* me, const float* frame)
     // Loop over block subdivisions
     for (int time_sub = 0; time_sub < me->wf.time_osr; ++time_sub)
     {
+#ifdef _MSC_VER
+        // OksaSDR: MSVC has no variable-length arrays (the Windows build).
+        kiss_fft_scalar* timedata = (kiss_fft_scalar*)malloc(sizeof(kiss_fft_scalar) * me->nfft);
+        kiss_fft_cpx* freqdata = (kiss_fft_cpx*)malloc(sizeof(kiss_fft_cpx) * (me->nfft / 2 + 1));
+#else
         kiss_fft_scalar timedata[me->nfft];
         kiss_fft_cpx freqdata[me->nfft / 2 + 1];
+#endif
 
         // Shift the new data into analysis frame
         for (int pos = 0; pos < me->nfft - me->subblock_size; ++pos)
@@ -186,6 +192,10 @@ void monitor_process(monitor_t* me, const float* frame)
                     me->max_mag = db;
             }
         }
+#ifdef _MSC_VER
+        free(freqdata);
+        free(timedata);
+#endif
     }
 
     ++me->wf.num_blocks;
