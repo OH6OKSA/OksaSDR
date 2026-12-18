@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import AetherMobile
 import QtQuick.Layouts
+import "PanLayout.js" as PanLayout
 
 Page {
     id: page
@@ -1692,10 +1693,74 @@ Page {
             }
         }
     }
-    PanadapterView {
-        id: panView
+    // Roadmap 269: the panadapters' views. One pan: the display alone, as
+    // always (it fills the host). Two or more on this page (a large screen;
+    // a phone keeps one view): each pan in a view of its own, arranged by
+    // PanLayout.js; the pan in focus (the active slice's) is the full
+    // display, outlined, the others PanMiniView (a tap puts one in focus).
+    Item {
+        id: panHost
+        objectName: "panHost"
         parent: page.canvasOn ? blockDisplay.contentArea : panSlot
         anchors.fill: parent
+        readonly property real gap: Math.round(Theme.spacing / 2)
+        readonly property int count: PanLayout.viewCount(Engine.panIds.length, width, height, gap)
+        // The pans shown and the focused one's place, worked out together
+        // (as separate bindings one could see the other's old value for a
+        // moment as the focus moved: one view, and 3D, for a frame).
+        readonly property var plan: {
+            const list = count > 1 ? PanLayout.shownPans(Engine.panIds, Engine.shownPanId, count) : []
+            return { pans: list, focus: list.indexOf(Engine.shownPanId) }
+        }
+        readonly property var pans: plan.pans
+        readonly property int focusIndex: plan.focus
+        readonly property bool several: pans.length > 1 && focusIndex >= 0
+        readonly property var rects: several ? PanLayout.rects(pans.length, width, height, gap, Engine.panSideBySide) : []
+        readonly property var focusRect: several ? rects[focusIndex] : ({ x: 0, y: 0, w: width, h: height })
+        Repeater {
+            model: panHost.several ? panHost.pans.filter(id => id !== Engine.shownPanId) : []
+            delegate: PanMiniView {
+                required property string modelData
+                readonly property var slot: panHost.rects[panHost.pans.indexOf(modelData)] || ({ x: 0, y: 0, w: 0, h: 0 })
+                panId: modelData
+                x: slot.x
+                y: slot.y
+                width: slot.w
+                height: slot.h
+                rfLabelWidth: sliceBar.rightMeterWidth
+            }
+        }
+        // The view in focus, outlined.
+        Rectangle {
+            objectName: "panFocusOutline"
+            visible: panHost.several
+            z: 20
+            x: panHost.focusRect.x
+            y: panHost.focusRect.y
+            width: panHost.focusRect.w
+            height: panHost.focusRect.h
+            color: "transparent"
+            radius: Theme.radius
+            border.color: Theme.accent
+            border.width: 2
+        }
+    }
+    // 3D is one view at a time on the GPU: 2D in each while several show
+    // (Big buttons covers them and draws its own).
+    Binding {
+        target: Engine
+        property: "severalPanViews"
+        value: panHost.several && !Engine.bigButtons
+        // Settled first: a passing state never switches 3D on and off.
+        delayed: true
+    }
+    PanadapterView {
+        id: panView
+        parent: panHost
+        x: panHost.focusRect.x
+        y: panHost.focusRect.y
+        width: panHost.focusRect.w
+        height: panHost.focusRect.h
         rfLabelWidth: sliceBar.rightMeterWidth
         // A swipe in the open drawer must not tune.
         covers: [controlsDrawer.background]

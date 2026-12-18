@@ -195,6 +195,8 @@ qt_add_qml_module(aether-mobile
         qml/FrequencyDialog.qml
         qml/LogPage.qml
         qml/PanadapterView.qml
+        qml/PanMiniView.qml
+        qml/PanLayout.js
         qml/AppButton.qml
         qml/MenuIcon.qml
         qml/TopButton.qml

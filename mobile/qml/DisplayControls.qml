@@ -359,11 +359,41 @@ ColumnLayout {
         }
         AppButton {
             objectName: "view3D"
-            text: qsTr("3D")
+            // Roadmap 269: kept while several pan views show 2D (3D is one
+            // view at a time on the GPU), back with one view.
+            text: Engine.severalPanViews ? qsTr("3D with one pan") : qsTr("3D")
             checked: Engine.spectrum3D
             Layout.fillWidth: true
             focusPolicy: Qt.NoFocus
             onClicked: Engine.spectrum3D = true
+        }
+    }
+    // Roadmap 269: two panadapters on a large screen over each other (A
+    // over B) or side by side; three and four have one arrangement each
+    // (A|B over C, 2×2). Shown while there are two or more.
+    RowLayout {
+        visible: !Theme.phoneLayout && Engine.panCount > 1
+        Layout.fillWidth: true
+        Label {
+            text: qsTr("Two pans")
+            color: Theme.textDim
+            font.pixelSize: Theme.px(15)
+        }
+        AppButton {
+            objectName: "panStacked"
+            text: qsTr("Over each other")
+            checked: !Engine.panSideBySide
+            Layout.fillWidth: true
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.panSideBySide = false
+        }
+        AppButton {
+            objectName: "panSideBySide"
+            text: qsTr("Side by side")
+            checked: Engine.panSideBySide
+            Layout.fillWidth: true
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.panSideBySide = true
         }
     }
     // The noise floor the display reads (its auto levels, Auto AGC-T's

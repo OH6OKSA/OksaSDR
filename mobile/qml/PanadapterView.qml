@@ -56,7 +56,7 @@ Rectangle {
         // the rest; never lower than two touch targets (phones in portrait).
         // A split dragged at the divider (Engine.spectrumSplit) replaces it,
         // within limits that keep the band plan and the waterfall's buttons.
-        readonly property real autoFraction: Engine.spectrum3D
+        readonly property real autoFraction: Engine.spectrum3DShown
             ? Math.min(0.5, (Math.max(width * 0.158, Theme.touchTarget * 2) + bandPlanHeight)
                             / Math.max(1, height))
             : 0.4
@@ -78,7 +78,7 @@ Rectangle {
         readonly property real span: Math.max(10, Math.min(120, Engine.traceRangeDb))
         // Rests while Big buttons covers the page (its knob view draws its
         // own 3D: one 3D view on the GPU at a time, roadmap 303).
-        visible: Engine.spectrum3D && !Engine.bigButtons
+        visible: Engine.spectrum3DShown && !Engine.bigButtons
         engine: Engine
         x: 0
         y: 0
@@ -108,7 +108,7 @@ Rectangle {
                                        / Math.max(1, spectrum.traceTopDbm - spectrum.traceBottomDbm)
         readonly property real frac3D: Math.pow(Math.max(0, Math.min(1, (Engine.noiseFloorEstimateDbm - surface3D.floor)
                                                                         / Math.max(1, surface3D.span))), 0.70) * 0.46
-        y: Engine.spectrum3D ? Math.round(surface3D.height * (1 - frac3D))
+        y: Engine.spectrum3DShown ? Math.round(surface3D.height * (1 - frac3D))
                              : Math.round(traceH * (1 - Math.max(0, Math.min(1, frac2D))))
         Row {
             y: -1
@@ -149,7 +149,7 @@ Rectangle {
             const rf = Engine.digi.sliceMhz + hzSign * hz / 1e6
             return (rf - Engine.panCenterMhz) * pxPerMhz + width / 2
         }
-        readonly property real markTop: Engine.spectrum3D ? height * spectrum.spectrumFraction : 0
+        readonly property real markTop: Engine.spectrum3DShown ? height * spectrum.spectrumFraction : 0
         Rectangle {
             objectName: "digiTxMarker"
             readonly property real hzWidth: Engine.digiProtocol === "FT4" ? 90 : 50
@@ -250,7 +250,7 @@ Rectangle {
         z: 1
         visible: Engine.pskActive && Engine.panBandwidthMhz > 0
         readonly property real pxPerMhz: width / Math.max(1e-6, Engine.panBandwidthMhz)
-        readonly property real markTop: Engine.spectrum3D ? height * spectrum.spectrumFraction : 0
+        readonly property real markTop: Engine.spectrum3DShown ? height * spectrum.spectrumFraction : 0
         Rectangle {
             objectName: "pskMarker"
             readonly property real hzWidth: 2 * (Engine.psk.baud || 31.25)
@@ -299,11 +299,11 @@ Rectangle {
         // In 3D the surface itself darkens the passband in perspective (as
         // the desktop's slice shadow), so the flat fill and the edges over
         // the 3D view go; the edges stay through the waterfall.
-        readonly property real edgeTop: Engine.spectrum3D ? panArea.height * spectrum.spectrumFraction : 0
+        readonly property real edgeTop: Engine.spectrum3DShown ? panArea.height * spectrum.spectrumFraction : 0
         // The fill goes on the FT8 / FT4 slice (its red TX band shows the
         // place); the edges stay.
         Rectangle {
-            visible: !Engine.spectrum3D && !(panArea.digiMode && Engine.digi.sliceActive)
+            visible: !Engine.spectrum3DShown && !(panArea.digiMode && Engine.digi.sliceActive)
             width: parent.width
             height: parent.height * spectrum.spectrumFraction
             color: Theme.passband
@@ -397,7 +397,7 @@ Rectangle {
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 2
-                y: Engine.spectrum3D ? panArea.height * spectrum.spectrumFraction : 0
+                y: Engine.spectrum3DShown ? panArea.height * spectrum.spectrumFraction : 0
                 height: parent.height - y
                 color: Theme.dark.textDim
                 opacity: 0.8
@@ -435,7 +435,7 @@ Rectangle {
             readonly property real cx: (modelData.freq - Engine.panCenterMhz) * pxPerMhz + panArea.width / 2
             readonly property real bandWidth: Math.max(3, modelData.width / 1e6 * pxPerMhz)
             readonly property color tint: modelData.permanent ? "#3fb950" : Theme.dark.warning
-            readonly property real bandTop: Engine.spectrum3D ? panArea.height * spectrum.spectrumFraction : 0
+            readonly property real bandTop: Engine.spectrum3DShown ? panArea.height * spectrum.spectrumFraction : 0
             visible: cx + bandWidth / 2 >= 0 && cx - bandWidth / 2 <= panArea.width
             // A finger's width to tap, however narrow the notch.
             width: Math.max(bandWidth, 32)
@@ -766,7 +766,7 @@ Rectangle {
                                       + parent.width / 2
         x: lineX - 1
         width: 2
-        y: Engine.spectrum3D ? parent.height * spectrum.spectrumFraction : 0
+        y: Engine.spectrum3DShown ? parent.height * spectrum.spectrumFraction : 0
         height: parent.height - y
         // Painted when its height changes, not as it moves.
         Canvas {
@@ -793,7 +793,7 @@ Rectangle {
         readonly property bool passbandLeft: Engine.filterHigh <= 0
         x: Math.max(scaleStrip.width, Math.min(panArea.width - width,
                passbandLeft ? sliceMarker.lineX + 4 : sliceMarker.lineX - width - 4))
-        y: Engine.spectrum3D ? sliceMarker.y + 20
+        y: Engine.spectrum3DShown ? sliceMarker.y + 20
                              : panArea.height * spectrum.spectrumFraction - spectrum.bandPlanHeight - height - 4
         text: Engine.frequencyMhz.toFixed(3)
         color: "#ffffff"
@@ -815,10 +815,10 @@ Rectangle {
         z: 4
         width: 40
         height: parent.height * spectrum.spectrumFraction
-                - (Engine.spectrum3D ? spectrum.bandPlanHeight : 0)
-        readonly property real topDbm: Engine.spectrum3D ? surface3D.floor + surface3D.span
+                - (Engine.spectrum3DShown ? spectrum.bandPlanHeight : 0)
+        readonly property real topDbm: Engine.spectrum3DShown ? surface3D.floor + surface3D.span
                                                          : spectrum.traceTopDbm
-        readonly property real bottomDbm: Engine.spectrum3D ? surface3D.floor : spectrum.traceBottomDbm
+        readonly property real bottomDbm: Engine.spectrum3DShown ? surface3D.floor : spectrum.traceBottomDbm
         readonly property real range: Math.max(1, topDbm - bottomDbm)
         // The smallest round step that keeps labels at least 18 px apart.
         readonly property int step: {
@@ -861,7 +861,7 @@ Rectangle {
             property int startDepth: 0
             onPressed: (mouse) => {
                 startY = mouse.y
-                if (Engine.spectrum3D) {
+                if (Engine.spectrum3DShown) {
                     startDepth = Engine.spectrum3DFloorDepth
                     return
                 }
@@ -877,7 +877,7 @@ Rectangle {
             // In 3D the surface follows it: up lowers the floor (24 dB over the
             // strip's height, as the desktop) and the noise rises.
             onPositionChanged: (mouse) => {
-                if (Engine.spectrum3D) {
+                if (Engine.spectrum3DShown) {
                     Engine.spectrum3DFloorDepth = Math.round(startDepth + (startY - mouse.y) / height * 24)
                     return
                 }
@@ -1433,7 +1433,7 @@ Rectangle {
             // Where the notch's handle is (see notch.bandTop), and below it
             // a finger's height that stays clear.
             const handle = panArea.mapToItem(Overlay.overlay, 0,
-                Engine.spectrum3D ? panArea.height * spectrum.spectrumFraction : 0).y
+                Engine.spectrum3DShown ? panArea.height * spectrum.spectrumFraction : 0).y
             const handleEnd = handle + Theme.touchTarget
             if (room.height - bottomRight.y - 8 >= h) {
                 y = bottomRight.y + 4
