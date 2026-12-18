@@ -11,7 +11,8 @@ explains what you need, how to join and what happens after you join.
 - **An iPhone or iPad** with iOS or iPadOS 18 or newer, a **Mac** with
   Apple silicon (the iPad app runs there through TestFlight), or an
   **Android** phone or tablet (Android 9 or newer, 64-bit ARM; see
-  [Android](#android)).
+  [Android](#android)), or a [Linux](#linux) or (preview)
+  [Windows](#windows) computer.
 - **A FlexRadio.** The FLEX-6400, FLEX-6600, FLEX-6600M, FLEX-8600 and
   Aurora AU-510 are in use by testers; other FLEX-6000/8000 models and
   Auroras should work. If yours is one of those, say so: reports on new
@@ -150,6 +151,33 @@ It runs on Ubuntu 22.04, Linux Mint 21 and newer (glibc 2.35 or later).
 The SmartLink sign-in and other secrets go to the desktop's Secret
 Service (GNOME Keyring or KWallet). Report problems as on the other
 devices (*Log → Share*), and say "Linux" and your distribution.
+
+## Windows
+
+A preview for 64-bit Windows 10 and 11, from build 257 on the same
+release page:
+
+1. Open
+   **[github.com/OH6OKSA/OksaSDR/releases/latest](https://github.com/OH6OKSA/OksaSDR/releases/latest)**
+   and click `OksaSDR-windows-beta….zip` in the **Download** table (the
+   same file is under *Assets* at the page's foot).
+2. Unpack it: right-click the zip › *Extract All*. Nothing is installed;
+   the folder is the app.
+3. Start **OksaSDR.exe** in the unpacked folder. The preview is not
+   signed yet: if SmartScreen says *Windows protected your PC*, click
+   **More info › Run anyway**. Smart App Control, on some new Windows 11
+   installations, blocks an unsigned app with no way to allow it; a signed
+   build is in the works. If Windows' firewall asks, allow OksaSDR on
+   private networks.
+4. Connect as on the other devices: the radio's address on your network,
+   SmartLink, or your VPN.
+5. The app tells when a newer beta is out (*Windows beta N is out*,
+   **Download**): unpack the new zip and start its OksaSDR.exe; your
+   settings stay.
+
+Report problems with *Log → Send to the developer*: it saves the report
+in your Documents folder and copies the address; attach the file to a
+mail, and say "Windows".
 
 ## Privacy
 

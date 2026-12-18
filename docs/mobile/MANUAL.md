@@ -24,6 +24,7 @@ button (top row) opens this page.
 - [11. Keyboard and Apple Pencil](#11-keyboard-and-apple-pencil)
 - [12. Reporting a problem](#12-reporting-a-problem)
 - [13. Android](#13-android)
+- [14. Windows](#14-windows)
 
 ---
 
@@ -1569,8 +1570,10 @@ meter has one of these styles:
   side by side, or bars in columns of two. They show only where the row's
   end has the room for them at the size two have: in a narrower window
   fewer show (two, as 2 analog or 2 bars), never smaller, and the chooser
-  says *2 of 3 here*. On a 2560-pixel-wide window 3 analog fits at both
-  ends beside one slice; on an iPad 11" on its side two stay. An own
+  says *2 of 3 here*. A face counts the width it really takes at the
+  row's height, so on a 1920-pixel-wide window 4 analog fits at both ends
+  beside one slice (since build 257; three before, with half the row
+  empty); on an iPad on its side two stay. An own
   layout's Meter 1 and Meter 2 blocks take the same styles, as many as
   the block holds.
 
@@ -1918,12 +1921,33 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
   frames while the app is away from the front, or just after a profile
   load, do not count (thanks Mohammed A71AT).
 
-**Panadapters.** The display shows one panadapter at a time: the one of
-the active slice. Selecting a slice on another panadapter (its chip in the
-slice row) switches the display to it. With more than one open, **Close N
-other pans** on the display closes the others. A panadapter closes by
-itself when you close the last slice on it (**Close slice**), so one you
-cannot see does not hold one of the radio's panadapters.
+**Panadapters.** On a phone the display shows one panadapter at a time:
+the one of the active slice. Selecting a slice on another panadapter (its
+chip in the slice row) switches the display to it.
+
+**Several panadapters at once** (since build 257, on an iPad, a Mac, a
+Linux or Windows computer and a large Android tablet). Each open
+panadapter gets a view of its own where the display has the room: two
+over each other or side by side, three or four in a 2 × 2 grid. The view
+in focus is the full one: the 3D view, zoom, **Band** and the bottom row
+act on it. The others show their own spectrum and waterfall (2D),
+frequency scale, band plan, slices and RF GAIN. A tap on another view puts
+it in focus (the slice last active there; a tap on a slice's flag, that
+slice) and tunes nothing. **Controls › View › Pans** (with two or more
+panadapters open) chooses **One** (only the view in focus, as on a phone),
+**Over each other** or **Side by side**. A view is never made smaller than
+about 150 pixels high and 320 wide: where two do not fit your way, the
+other way is used, and where neither fits the display shows one view, as
+before. A smaller screen, such as a foldable's inner screen, shows two at
+most. In an own layout the views are blocks of their own: **Display 2**,
+**Display 3** and **Display 4** under **+ Add**.
+
+With more than one open, **Close N other pans** on the display closes the
+others. If the transmit slice was on one of them, transmit moves to a
+slice that stays (since build 257; before, no slice was left
+transmitting until you chose one). A panadapter closes by itself when you
+close the last slice on it (**Close slice**), so one you cannot see does
+not hold one of the radio's panadapters.
 
 ## 6. Split
 
@@ -3862,6 +3886,24 @@ tab holds.
     press while it tunes stops it (asked by Hanno Vogels DK3HV). PTT (hold)
     transmits only while the button is held; MOX stays on until the next
     press.
+    Since build 257 the list also has the knobs and faders of a DJ
+    controller's decks (asked by Juan Carlos EA5WA), for any MIDI
+    controller: **Filter width (knob)** steps through the mode's filter
+    widths from the narrowest to the widest over the knob's travel, **RIT
+    (knob, centre off)** sets RIT in 20 Hz steps (about ±1.3 kHz, off at
+    the centre), **Slice A**–**D volume**, **Filter width, slice A**–**D**
+    and **RIT, slice A**–**D** work one slice each whether it is active or
+    not, and **PROC on / off**, **PROC level, next** and **MON on / off**
+    the transmit processor and the monitor.
+    **Starlight map** (since build 257; shown beside **Clear all** when a
+    Hercules DJControl Starlight is the controller) learns the whole
+    controller at once, after asking, in place of the functions learned
+    before: each deck works its own slice (the left deck slice A, the right
+    deck slice B: the jog tunes it, the fader and knobs set its volume,
+    filter width and RIT), the left deck's buttons are MOX, TUNE, PROC and
+    MON and the right deck's PROC level, and the pads change the mode, the
+    filter, the zoom and the step and play the macros F1–F8. SHIFT gives the
+    same controls, so with SHIFT held the jog tunes on every tick.
   - **Transmit from the controller** is **Off** until turned on (it asks
     first). While off, the controller's PTT, MOX, TUNE, ATU, Tuner Genius XL
     Tune, CW paddles and F1–F12 do nothing, so a stray press does not key
@@ -4482,3 +4524,33 @@ SmartLink from the radio's own network often brings no spectrum, as many
 home routers do not pass the radio's data back in.
 
 **Log.** *Log → Share* opens Android's share sheet (Gmail, Messages, …).
+
+## 14. Windows
+
+OksaSDR for Windows is a preview since build 257: the same app as on the
+other devices, from the same code, for 64-bit Windows 10 and 11 (x64).
+
+**Installing.** Download `OksaSDR-windows-beta….zip` from
+[the latest release](https://github.com/OH6OKSA/OksaSDR/releases/latest),
+unpack it (right-click › *Extract All*) and start **OksaSDR.exe** in the
+unpacked folder. Nothing is installed: to remove it, delete the folder.
+If Windows' firewall asks at the first start, allow OksaSDR on private
+networks, or the radio is not found on your network.
+
+**The preview is not signed yet.** SmartScreen may say *Windows protected
+your PC*: **More info › Run anyway** starts it. Smart App Control (on some
+new Windows 11 installations) blocks an unsigned app outright and has no
+way to allow one app; a signed build that it accepts is in the works.
+
+**New versions.** As on Android and Linux the app asks GitHub about once a
+day whether a newer beta is out (*Windows beta N is out*): **Download**
+gets the new zip; unpack it and start its OksaSDR.exe in place of the old
+one. Your settings stay: they are kept apart from the desktop AetherSDR's,
+in `%LOCALAPPDATA%\OksaSDR`, and the SmartLink sign-in and other secrets in
+the Windows Credential Manager.
+
+**Not in the preview yet:** the Ulanzi Dial switch (Radio Setup ›
+MIDI/Keys), spelling a call by voice (**🎤** on the Log tab), and the
+program stack in a report of a stall. **Log → Send to the developer** saves the report in your
+Documents folder, opens the folder and copies the developer's address:
+attach the file to a mail to that address, and say "Windows".

@@ -1,14 +1,14 @@
 # OksaSDR
 
-**One app runs the whole station.** A FlexRadio client for iPhone, iPad, Mac, Android and Linux with the digital modes, the log, the spots, the amplifier and the tuner built in. Nothing else runs beside it: no SmartSDR, no WSJT-X, no fldigi, no logging program, no cluster client, no virtual audio cables. Built on the [AetherSDR](https://github.com/aethersdr/AetherSDR) engine.
+**One app runs the whole station.** A FlexRadio client for iPhone, iPad, Mac, Android, Linux and Windows (preview) with the digital modes, the log, the spots, the amplifier and the tuner built in. Nothing else runs beside it: no SmartSDR, no WSJT-X, no fldigi, no logging program, no cluster client, no virtual audio cables. Built on the [AetherSDR](https://github.com/aethersdr/AetherSDR) engine.
 
 [![Mobile iOS build](https://github.com/OH6OKSA/OksaSDR/actions/workflows/mobile-ios.yml/badge.svg?branch=mobile/oksasdr)](https://github.com/OH6OKSA/OksaSDR/actions/workflows/mobile-ios.yml)
 [![Mobile Android build](https://github.com/OH6OKSA/OksaSDR/actions/workflows/mobile-android.yml/badge.svg?branch=mobile/oksasdr)](https://github.com/OH6OKSA/OksaSDR/actions/workflows/mobile-android.yml)
-![Platform](https://img.shields.io/badge/platform-iPadOS%20%7C%20iOS%2018%2B%20%7C%20macOS%20(Apple%20silicon)%20%7C%20Android%209%2B%20%7C%20Linux-blue)
+![Platform](https://img.shields.io/badge/platform-iPadOS%20%7C%20iOS%2018%2B%20%7C%20macOS%20(Apple%20silicon)%20%7C%20Android%209%2B%20%7C%20Linux%20%7C%20Windows%2010%2F11%20(preview)-blue)
 ![Status](https://img.shields.io/badge/status-beta-orange)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-**Get it:** [iPhone, iPad, Mac: join on TestFlight](https://testflight.apple.com/join/NevPHEWt) ([how](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md)) · [Android: the APK](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [Linux: the AppImage](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [User manual](docs/mobile/MANUAL.md) · [OksaSDR Users on Facebook](https://www.facebook.com/groups/1468327561855382)
+**Get it:** [iPhone, iPad, Mac: join on TestFlight](https://testflight.apple.com/join/NevPHEWt) ([how](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md)) · [Android: the APK](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [Linux: the AppImage](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [Windows (preview): the zip](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [User manual](docs/mobile/MANUAL.md) · [OksaSDR Users on Facebook](https://www.facebook.com/groups/1468327561855382)
 
 **Video tour:** [OksaSDR: one app for the whole FlexRadio station](https://youtu.be/RqsEaMzjZ30), 26 minutes from installing the app to the last menu, with English subtitles.
 
@@ -30,7 +30,7 @@ only way to have it all.
 
 | What you do | In OksaSDR | Instead of |
 |---|---|---|
-| **Run the radio** | Slices and panadapters, the waterfall or the 3D view, filters, DSP, profiles, memories, multiFLEX, SmartSDR's Radio Setup pages, SmartLink, a KiwiSDR receiver as a slice's receive antenna, a sleep timer | SmartSDR or another client on a PC |
+| **Run the radio** | Slices and panadapters, a waterfall for each panadapter on a large screen, the waterfall or the 3D view, filters, DSP, profiles, memories, multiFLEX, SmartSDR's Radio Setup pages, SmartLink, a KiwiSDR receiver as a slice's receive antenna, a sleep timer | SmartSDR or another client on a PC |
 | **FT8 and FT4** | Decoding on several slices at once, Answer CQ, Keep CQ, Hound for DXpeditions, new-DXCC colours, PSK Reporter | WSJT-X and DAX |
 | **RTTY, PSK31 / PSK63** | Decoding, macros, a tap on a signal tunes it in | fldigi |
 | **SSTV pictures** | Every usual mode received and kept, your pictures or a camera photo sent from F1–F8 with your call on them | MMSSTV |
@@ -40,7 +40,7 @@ only way to have it all.
 | **Find stations** | DX cluster, POTA and WWFF, the Reverse Beacon Network and PSK Reporter, alerts for the calls and DXCC you need; a tap on a spot tunes and answers | a cluster client, the POTA site |
 | **Amplifier and tuner** | Elecraft KPA1500, KPA500 / KAT500, RF-KIT RF2K-S, 4O3A Power Genius XL and Tuner Genius XL: readings on the meters, control and tune | each device's own app |
 | **Voice** | The device's microphone or a Bluetooth or USB-C headset, a voice keyer, eSSB processing | |
-| **Your way to operate** | Touch, a keyboard (Space is PTT), MIDI controllers, a Bluetooth dial, Big buttons for the car, your own screen layouts, light and dark themes, VoiceOver and TalkBack | |
+| **Your way to operate** | Touch, a keyboard (Space is PTT), MIDI controllers (a ready map for the Hercules DJControl Starlight), a Bluetooth dial, Big buttons for the car, your own screen layouts, light and dark themes, VoiceOver and TalkBack | |
 | **Special stations** | QO-100 and transverters: TX kept on its slice, a slice that follows another | |
 
 The [user manual](docs/mobile/MANUAL.md) has every function with pictures and
@@ -62,6 +62,8 @@ SSTV and RADE.
 **[Join the TestFlight test group](https://testflight.apple.com/join/NevPHEWt)** (iPhone, iPad, Mac with Apple silicon): anyone can join with this public link; [what you need and how it works](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md).
 
 **[Linux: download the AppImage](https://github.com/OH6OKSA/OksaSDR/releases/latest)** (x86_64, Ubuntu 22.04 / Linux Mint 21 or newer): the same app on a Linux desktop, on the same release page as the Android APK. After downloading, allow it to run (right-click › *Properties* › *Permissions* › *Allow executing file as program*, or `chmod +x`), then double-click it; from build 236 it tells you when a newer beta is out (Setup › App › New versions). See the [tester guide](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md#linux).
+
+**[Windows preview: download the zip](https://github.com/OH6OKSA/OksaSDR/releases/latest)** (64-bit Windows 10 and 11, since build 257): the same app on a Windows PC, on the same release page. Unpack it (right-click › *Extract All*) and start *OksaSDR.exe* in the folder; nothing is installed. The preview is not signed yet: SmartScreen's *More info › Run anyway* starts it, but Smart App Control (on some new Windows 11 installations) blocks it until the signed build. [Manual: Windows](docs/mobile/MANUAL.md#14-windows)
 
 **[Android beta: download the APK](https://github.com/OH6OKSA/OksaSDR/releases/latest)** (Android 9 or newer, 64-bit ARM): see the
 [tester guide](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md#android) for installing it.

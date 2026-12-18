@@ -9,19 +9,17 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- Logbook without a radio: Logbook on the Connect page opens your contacts; under the list Share ADIF, New log... and Delete all... (also in the Log tab's All contacts...) (Eddie K3CU).
-- Radio face: a ready layout beside Classic in Controls > View > Layout, a large VFO knob and analog meters, no waterfall (iPad, Mac, tablets; Ian VK1HF).
-- 3 analog, 4 analog, 3 bars, 4 bars in the meter chooser: three or four meters at each end where a large screen has the room.
-- Club stations: Setup > Amp > Drive limit, watts per band locked by an admin PIN; the radio's Max power follows it while the amplifier is in Operate. [TX]
-- Noise filters grouped by where they run; SmartSDR+ ones dimmed without the licence; hold one for what it does (Ian).
-- CW: Break-in delay on the CW tab, kept when the speed changes (Ian). [TX]
-- FTx: Clear at the end of the CQ row on every device; your own Disconnect empties the decode list (Ranjith VU2OY).
-- Big buttons and own layouts fit foldables and split windows.
-- MIDI: no jump right after Learn; the slice knobs in the log (Juan Carlos EA5WA).
+- Several panadapters at once on an iPad, a Mac and large tablets: each pan gets its own waterfall, over each other, side by side or four in a grid. Tap a view to work in it; Controls > View > Pans: One, Over each other, Side by side. Own layouts: Display 2-4 blocks under + Add.
+- MIDI: the Hercules DJControl Starlight's ready map (Radio Setup > MIDI/Keys > Starlight map), and new functions for any controller: Filter width and RIT knobs, Slice A-D volume, filter and RIT, PROC and MON (Juan Carlos EA5WA).
+- Close N other pans hands transmit to the slice that stays (it left none). [TX]
+- 4 analog fits at both ends on a large window (1920 pixels: four, not three).
+- FT8 / FT4: bands picked quickly on several pans zoom each pan onto its own audio band.
+- A phone's new panadapter streams at the screen's width at once (it streamed 1024 points).
+- Windows preview: the same app for 64-bit Windows 10 and 11 (a zip on GitHub).
 
-RECENT (builds 254-255)
-- 255: Pa and Tnr marks; PGXL and TGXL colours; Slice follows me; CW text colours; SSTV CW ID; a VFO knob for each slice; RF power in watts.
-- 254: FTx My QSO and decode colours; Own keys; Big buttons' Tune and Mute; Band buttons; Standby at Disconnect.
+RECENT (builds 255-256)
+- 256: Logbook without a radio; Radio face; 3 or 4 meters at each end; club drive limit; noise filters grouped; CW Break-in delay; FTx Clear in one place.
+- 255: Pa and Tnr marks; PGXL and TGXL colours; Slice follows me; a VFO knob for each slice; RF power in watts.
 
 PLEASE TRY
 - Receive on a few bands with zoom, Band and the 3D view.
@@ -33,7 +31,7 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: the Logbook on the Connect page without a radio; Radio face; 3 or 4 meters at each end on a large screen; the drive limit with an amplifier; the CW Break-in delay. [TX]
+- New: + Pan on an iPad or a Mac, then a tap on each waterfall and Controls > View > Pans; the Starlight map or the new MIDI knobs; Close other pans while TX is on another pan. [TX]
 - SSTV on 14.230 USB (Controls > Digi > Mode > SSTV), and Contest mode (Setup > Logging > Contest).
 
 REPORTING A PROBLEM
