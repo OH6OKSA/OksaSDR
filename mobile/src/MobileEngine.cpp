@@ -7930,6 +7930,22 @@ void MobileEngine::closeOtherPanadapters()
     for (SliceModel* s : rm.slices()) {
         if (s->isTxSlice() && closing.contains(s->panId())) {
             stopTransmit(QStringLiteral("TX slice's panadapter closed"));
+            // Hand transmit to a slice that stays (the active one when it is
+            // on the kept panadapter), as closing the TX slice itself does:
+            // otherwise no slice transmits and PTT / TUNE stop (the user,
+            // 2026-12-18, Windows preview: four slices, Close 3 other pans,
+            // slice D left without TX).
+            SliceModel* heir = (m_slice && m_slice->panId() == keep) ? m_slice : nullptr;
+            for (SliceModel* o : rm.slices()) {
+                if (!heir && o->panId() == keep) {
+                    heir = o;
+                }
+            }
+            if (heir) {
+                qCInfo(lcMobile) << "TX slice" << s->letter() << "closes with its panadapter: transmit moves to"
+                                 << heir->letter();
+                heir->setTxSlice(true);
+            }
         }
     }
     qCInfo(lcMobile) << "closing other panadapters" << closing << "keeping" << keep;
