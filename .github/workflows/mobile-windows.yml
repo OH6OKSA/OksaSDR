@@ -42,6 +42,8 @@ on:
       - 'mobile/windows/**'
       - 'mobile/android/release.env'
       - '.github/workflows/mobile-windows.yml'
+      - 'packaging/windows/create-oksasdr-msix.ps1'
+      - 'mobile/ios/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png'
 
 permissions:
   contents: read
@@ -86,7 +88,9 @@ jobs:
                    packaging/windows/check-dpi-awareness.ps1
                    mobile/CMakeLists.txt mobile/src mobile/qml mobile/shaders mobile/fonts
                    mobile/sounds mobile/layouts mobile/midi mobile/linux/oksasdr.png mobile/windows
-                   mobile/android/release.env .github/workflows/mobile-windows.yml)
+                   mobile/android/release.env .github/workflows/mobile-windows.yml
+                   packaging/windows/create-oksasdr-msix.ps1
+                   mobile/ios/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png)
             if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
               commits=$(git rev-list "$BEFORE..$GITHUB_SHA" -- "${paths[@]}")
             else
@@ -437,6 +441,34 @@ jobs:
           path: pkg/
           if-no-files-found: error
           compression-level: 9
+
+      # Roadmap 436: the same folder as an MSIX for the Microsoft Store, which
+      # signs and updates it (Smart App Control blocks the unsigned zip). The
+      # Store identity comes from the repository's variables once Partner
+      # Center has reserved the name (OKSASDR_MSIX_IDENTITY_NAME,
+      # OKSASDR_MSIX_PUBLISHER, OKSASDR_MSIX_PUBLISHER_DISPLAY_NAME); without
+      # them a development identity. The version is 1.<beta>.0.0: the Store
+      # wants a higher one at every submission and the last part as 0.
+      - name: MSIX for the Microsoft Store
+        env:
+          OKSASDR_MSIX_IDENTITY_NAME: ${{ vars.OKSASDR_MSIX_IDENTITY_NAME }}
+          OKSASDR_MSIX_PUBLISHER: ${{ vars.OKSASDR_MSIX_PUBLISHER }}
+          OKSASDR_MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.OKSASDR_MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          $beta = 0
+          if ($env:OKSA_SHOWN -match '^\d+$') { $beta = [int]$env:OKSA_SHOWN }
+          .\packaging\windows\create-oksasdr-msix.ps1 -DeployDir pkg\OksaSDR -PackageRoot msix-root `
+            -OutputDir msix -Version "1.$beta.0.0" -CreateUpload -SkipSign
+          Get-ChildItem msix | Format-Table Name, Length
+
+      - name: Upload the MSIX
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.configure.outputs.name }}-msix
+          path: |
+            msix/*.msix
+            msix/*.msixupload
+          if-no-files-found: error
 
       - name: Upload the logs on failure
         if: failure()

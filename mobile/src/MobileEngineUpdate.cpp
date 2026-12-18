@@ -32,6 +32,14 @@
 #include <QSysInfo>
 #include <QUrl>
 
+#if defined(Q_OS_WIN)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#include <appmodel.h>
+#endif
+
 Q_DECLARE_LOGGING_CATEGORY(lcMobile)
 
 namespace AetherSDR::mobile {
@@ -61,6 +69,15 @@ QObject* MobileEngine::workspace() const
 
 bool MobileEngine::updateCheckBuilt() const
 {
+#if defined(Q_OS_WIN)
+    // The Microsoft Store's package (roadmap 436) updates through the Store:
+    // no offer of the GitHub zip there. The same exe unpacked from the zip
+    // runs without a package identity and keeps the check.
+    UINT32 length = 0;
+    if (GetCurrentPackageFullName(&length, nullptr) != APPMODEL_ERROR_NO_PACKAGE) {
+        return false;
+    }
+#endif
 #if defined(AETHER_MOBILE_UPDATE_CHECK)
     return true;
 #else
