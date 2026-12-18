@@ -705,6 +705,7 @@ jpg step 340x260+505+50
 jpg volume 440x300+495+125
 jpg split 520x240+470+40
 jpg ipad-portrait "" 600x
+jpg pans-several "" 1100x
 jpg phone-menu 440x230+0+0
 jpg bandchooser "" 700x
 jpg cw-paddles 440x200+0+756
