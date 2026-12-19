@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import AetherMobile
+import "CallsModes.js" as CallsModes
 
 // Panadapter and waterfall of the active pan with the slice marker, filter
 // passband and all tuning gestures (tap, drag, Pencil, pinch, wheel). Shared
@@ -11,6 +12,13 @@ Rectangle {
     // Width of the right meter above (from the page): the RF GAIN label
     // matches it; 0 sizes the label to its text.
     property real rfLabelWidth: 0
+    // Roadmap 417 / 449: the calls pad's box at the spectrum's top left
+    // corner, across from RF GAIN, where the page's top leaves it no room
+    // (the page says when). One place for the tablet and the phone, so the
+    // rule cannot drift apart between them again.
+    property bool callsFallback: false
+    property real callsBoxWidth: 130
+    property real callsBoxHeight: 40
     // Items over the display (from the page: the controls drawer). Qt passes
     // a drag inside a popup on to the drag handlers under it (taps it
     // blocks), so a sideways swipe in the open drawer tuned the radio (a
@@ -1901,5 +1909,14 @@ Rectangle {
             font.bold: true
             elide: Text.ElideRight
         }
+    }
+    CallChip {
+        objectName: "callsOverSpectrum"
+        x: Theme.spacing / 2
+        y: Theme.spacing / 2
+        z: 50
+        width: panArea.callsBoxWidth
+        height: panArea.callsBoxHeight
+        visible: panArea.callsFallback && Engine.callsPad && CallsModes.shown(Engine.mode) && !Engine.bigButtons
     }
 }

@@ -408,21 +408,13 @@ Page {
                 Layout.minimumHeight: page.landscape ? 90 : page.height < 620 ? 100 : 160
                 // A swipe in the open drawer must not tune.
                 covers: [controlsDrawer.background]
-                // Roadmap 449: where the top leaves the calls pad's chip no
-                // room (upright in CW, whose flags line also carries APF and
-                // QSK; on its side, where the top has no place for it at
-                // all), it shows at the spectrum's top left corner, across
-                // from RF GAIN, taking no room from the waterfall: the
-                // tablet's rule since roadmap 417 (the user's choice).
-                CallChip {
-                    objectName: "callsOverSpectrum"
-                    x: Theme.spacing / 2
-                    y: Theme.spacing / 2
-                    z: 50
-                    width: 120
-                    height: 36
-                    visible: Engine.callsPad && CallsModes.shown(Engine.mode) && !headerCalls.visible && !Engine.bigButtons
-                }
+                // Roadmap 449: where the top shows no calls pad box (upright
+                // in CW, whose flags line also carries APF and QSK; on its
+                // side, where the top has no place for it), the view shows it
+                // at the spectrum's top left corner, as on a tablet (417).
+                callsFallback: !headerCalls.visible
+                callsBoxWidth: 120
+                callsBoxHeight: 36
             }
 
             // Portrait: only the step buttons, gone with B/S. Landscape: the
