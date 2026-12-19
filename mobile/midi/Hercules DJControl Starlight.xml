@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <MidiProfile version="1">
+    <Binding param="rx.crossfadeAB" channel="0" type="0" number="0" inverted="False"/>
     <Binding param="rx.tuneKnobSliceA" channel="1" type="0" number="9" inverted="False" relative="True"/>
     <Binding param="rx.afGainSliceA" channel="1" type="0" number="0" inverted="False"/>
     <Binding param="rx.filterWidthSliceA" channel="1" type="0" number="1" inverted="False"/>

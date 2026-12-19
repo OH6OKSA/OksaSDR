@@ -7432,6 +7432,7 @@ void MobileEngine::setSliceAudio(int sliceId, const QString& what, double value)
     }
     if (what == QLatin1String("gain")) {
         s->setAudioGain(static_cast<float>(std::clamp(value, 0.0, 100.0)));
+        noteSliceGain(s, std::clamp(value, 0.0, 100.0));
     } else if (what == QLatin1String("pan")) {
         s->setAudioPan(std::clamp(qRound(value), 0, 100));
     } else if (what == QLatin1String("mute")) {
@@ -14134,6 +14135,11 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         noteSessionEnd();
     } else if (connected) {
         rememberLastRadio();
+        // Roadmap 446: the crossfader counts as in the middle until it moves
+        // in this session (a controller sends its position only on a move).
+        m_crossfade = 0.5;
+        m_crossfadeOwn.clear();
+        m_crossfadeMuted.clear();
         // Roadmap 374 (Ranjith VU2OY, build 249: "the FT8 decodes have not
         // changed after I logged off from one radio, a 6600 of my friend,
         // and logged in to my radio, a 6400, both on the same SmartLink"):
@@ -15054,6 +15060,7 @@ void MobileEngine::setAfGain(double gain)
 {
     if (m_slice) {
         m_slice->setAudioGain(static_cast<float>(std::clamp(gain, 0.0, 100.0)));
+        noteSliceGain(m_slice, std::clamp(gain, 0.0, 100.0));
     }
 }
 

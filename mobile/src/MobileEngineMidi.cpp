@@ -487,7 +487,7 @@ void MobileEngine::registerMidiFunctions()
         reg(QByteArray("rx.afGainSlice").append(letter).constData(), tr("Slice %1 volume").arg(l), receive, P::Slider, 0,
             100, [this, sliceOf, l](float v) {
                 if (SliceModel* s = sliceOf(l)) {
-                    setSliceAudio(s->sliceId(), QStringLiteral("gain"), v);
+                    setSliceOwnGain(s, v);
                 }
             });
         reg(QByteArray("rx.filterWidthSlice").append(letter).constData(), tr("Filter width, slice %1").arg(l), receive,
@@ -503,6 +503,11 @@ void MobileEngine::registerMidiFunctions()
                 }
             });
     }
+    // Roadmap 446 (Juan Carlos EA5WA, GitHub #28: "is it possible to use the
+    // crossfader to select the audio"): left slice A, right slice B, both in
+    // the middle.
+    reg("rx.crossfadeAB", tr("Crossfader A \u2194 B"), receive, P::Slider, 0, 100,
+        [this](float v) { setCrossfade(v / 100.0); });
     reg("rx.mute", tr("Slice mute"), receive, P::Toggle, 0, 1, [this](float) {
         if (m_slice) {
             setSliceAudio(activeSliceId(), QStringLiteral("mute"), m_slice->audioMute() ? 0.0 : 1.0);
@@ -1159,5 +1164,110 @@ void MobileEngine::setMidiAutoConnect(bool) {}
 void MobileEngine::setMidiTransmit(bool) {}
 
 #endif
+
+// Roadmap 446: the crossfader between slices A and B. Within this much of
+// the middle both play at their own volume (the user, 2026-12-19: a smooth
+// fade, both full in the middle, the recommended +/- 10 %).
+namespace {
+constexpr double kCrossfadeMiddle = 0.1;
+}
+
+double MobileEngine::crossfadeFactor(const QString& letter) const
+{
+    const double x = m_crossfade;
+    const double ramp = 0.5 - kCrossfadeMiddle;
+    double f = 1.0;
+    if (letter == QLatin1String("A")) {
+        f = x <= 0.5 + kCrossfadeMiddle ? 1.0 : (1.0 - x) / ramp;
+    } else if (letter == QLatin1String("B")) {
+        f = x >= 0.5 - kCrossfadeMiddle ? 1.0 : x / ramp;
+    }
+    f = std::clamp(f, 0.0, 1.0);
+    // The fader's last count at its end is silence.
+    return f < 0.02 ? 0.0 : f;
+}
+
+void MobileEngine::setCrossfade(double position)
+{
+    position = std::clamp(position, 0.0, 1.0);
+    if (std::abs(position - m_crossfade) < 1e-6) {
+        return;
+    }
+    m_crossfade = position;
+    applyCrossfade();
+}
+
+void MobileEngine::applyCrossfade()
+{
+    for (SliceModel* s : m_session.radioModel().slices()) {
+        const QString l = s->letter();
+        if (l != QLatin1String("A") && l != QLatin1String("B")) {
+            continue;
+        }
+        const double f = crossfadeFactor(l);
+        if (f >= 1.0) {
+            // In the middle (or on its own side): its own volume again, and
+            // the radio's level is its own from here on (a change made in
+            // another program meanwhile is kept).
+            if (m_crossfadeOwn.contains(l)) {
+                const double own = m_crossfadeOwn.take(l);
+                if (std::abs(s->audioGain() - own) >= 1.0) {
+                    s->setAudioGain(static_cast<float>(own));
+                }
+                qCInfo(lcMobile).noquote() << "MIDI: crossfader: slice" << l << "at its own volume" << qRound(own);
+            }
+            if (m_crossfadeMuted.remove(l) && s->audioMute()) {
+                s->setAudioMute(false);
+            }
+            continue;
+        }
+        if (!m_crossfadeOwn.contains(l)) {
+            m_crossfadeOwn.insert(l, s->audioGain());
+        }
+        const double own = m_crossfadeOwn.value(l);
+        if (f <= 0.0) {
+            if (!s->audioMute()) {
+                s->setAudioMute(true);
+                m_crossfadeMuted.insert(l);
+                qCInfo(lcMobile).noquote() << "MIDI: crossfader: slice" << l << "muted at the end (own volume" << qRound(own) << "kept)";
+            }
+            if (std::abs(s->audioGain() - own) >= 1.0) {
+                s->setAudioGain(static_cast<float>(own));
+            }
+            continue;
+        }
+        if (m_crossfadeMuted.remove(l) && s->audioMute()) {
+            s->setAudioMute(false);
+            qCInfo(lcMobile).noquote() << "MIDI: crossfader: slice" << l << "back from the end";
+        }
+        const double heard = std::round(own * f);
+        if (std::abs(s->audioGain() - heard) >= 1.0) {
+            s->setAudioGain(static_cast<float>(heard));
+        }
+    }
+}
+
+void MobileEngine::noteSliceGain(SliceModel* slice, double heard)
+{
+    if (!slice || !m_crossfadeOwn.contains(slice->letter())) {
+        return;
+    }
+    const double f = crossfadeFactor(slice->letter());
+    m_crossfadeOwn.insert(slice->letter(), f > 0.0 ? std::min(100.0, heard / f) : heard);
+}
+
+void MobileEngine::setSliceOwnGain(SliceModel* slice, double own)
+{
+    if (!slice) {
+        return;
+    }
+    own = std::clamp(own, 0.0, 100.0);
+    if (m_crossfadeOwn.contains(slice->letter())) {
+        m_crossfadeOwn.insert(slice->letter(), own);
+        applyCrossfade();
+        return;
+    }
+    slice->setAudioGain(static_cast<float>(own));
+}
 
 } // namespace AetherSDR::mobile

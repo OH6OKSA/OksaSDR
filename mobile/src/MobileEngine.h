@@ -4136,6 +4136,23 @@ private:
     // Roadmap 412: a knob on one slice by its letter, whichever is active.
     void midiTuneSlice(const QString& letter, int steps);
     QHash<QString, QPair<double, qint64>> m_midiSliceTargets;
+    // Roadmap 446 (Juan Carlos EA5WA, GitHub #28): a crossfader between
+    // slices A and B, 0 (left: A only) to 1 (right: B only), 0.5 until it
+    // moves. Inside the middle both play at their own volume; off it the
+    // far slice fades to its end, where it is muted (its volume kept). Each
+    // slice's own volume while the crossfader lowers it, and the slices it
+    // muted (a slice muted by its operator stays muted).
+    double m_crossfade{0.5};
+    QHash<QString, double> m_crossfadeOwn;
+    QSet<QString> m_crossfadeMuted;
+    double crossfadeFactor(const QString& letter) const;
+    void setCrossfade(double position);
+    void applyCrossfade();
+    // A volume set for a slice by the app (what is heard): its own volume
+    // follows while the crossfader lowers it.
+    void noteSliceGain(SliceModel* slice, double heard);
+    // A slice's own volume from its MIDI fader.
+    void setSliceOwnGain(SliceModel* slice, double own);
     void midiWatch();
     void midiSaveBindings();
     bool midiTransmitRefused();
