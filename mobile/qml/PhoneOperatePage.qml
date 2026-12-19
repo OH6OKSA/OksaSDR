@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import AetherMobile
+import "CallsModes.js" as CallsModes
 
 // Operate page for phone-sized windows (iPhone, and a folded iPhone Duo).
 // Portrait: frequency, spectrum, a tabbed control area and a full-width PTT.
@@ -300,7 +301,7 @@ Page {
                     // and play then make way); from the frequency row's room
                     // alone, never from the flags line's.
                     readonly property bool chipOnFlags: Engine.callsPad && !roomy
-                        && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
+                        && CallsModes.shown(Engine.mode)
                     CallChip {
                         anchors.right: parent.right
                         y: callsRoom.roomy ? 0 : parent.height
@@ -309,7 +310,7 @@ Page {
                                                 : flagsLine.height
                         z: 2
                         visible: Engine.callsPad && width >= 64 && height >= 24
-                                 && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
+                                 && CallsModes.shown(Engine.mode)
                     }
                 }
             }

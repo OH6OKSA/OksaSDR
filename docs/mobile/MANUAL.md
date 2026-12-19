@@ -160,7 +160,8 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    Android, or the speaker).
 6. **The calls pad** (since build 251 / Android and Linux beta 143, by
    Ian Gilchrist VK1HF): for a net or a pile-up with no pen at hand.
-   Turn it on in Setup › App › **Calls pad**. In a voice mode a chip by
+   Turn it on in Setup › App › **Calls pad**. In a voice mode or CW (CW
+   since build 258, asked by Ian Gilchrist VK1HF) a chip by
    the frequency shows the call being worked (on a phone it moves to the
    flags line when the frequency row is full; on a tablet it takes the
    room at the end of the row, and where the row has none, as with the
@@ -1106,7 +1107,7 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   main screen's TUNE (*Tune ●* while it sends, a tap stops it). **Calls**
   is the calls pad's chip (the call
   being worked; a tap opens the pad; shown with Setup › App › Calls pad
-  on and in a voice mode), **Mute** mutes receive (*Muted*). PTT keeps its
+  on and in a voice mode or CW), **Mute** mutes receive (*Muted*). PTT keeps its
   size.
 - **−** and **+** tune one step a tap (held, they repeat). Or a **VFO
   knob** in their place (since build 234; asked by Peter Portanova W2JV):
@@ -1127,7 +1128,7 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   in 236 and 237 the VFO line was in the middle and an upper sideband's
   passband beside it), then the knob with **▲** over **▼** at its left for
   the step (the step itself in the knob's middle) and **ATU**, **Calls**
-  (in a voice mode with the calls pad on) and **Mute** at its right (since
+  (in a voice mode or CW with the calls pad on) and **Mute** at its right (since
   build 256; before, the knob view had none of them), and **Log** beside
   PTT. The knob, ▲ ▼, Log and PTT are the same size on every phone; on a
   larger screen they grow up to 1.5 times as far as its height holds them

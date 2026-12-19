@@ -3,6 +3,7 @@ import QtQuick.Controls
 import AetherMobile
 import QtQuick.Layouts
 import "PanLayout.js" as PanLayout
+import "CallsModes.js" as CallsModes
 
 Page {
     id: page
@@ -826,7 +827,7 @@ Page {
                         width: Math.min(parent.width, 130)
                         height: Math.min(parent.height, 64)
                         visible: Engine.callsPad && parent.width >= 64 && parent.height >= 36
-                                 && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
+                                 && CallsModes.shown(Engine.mode)
                     }
                 }
             }
@@ -897,7 +898,7 @@ Page {
                     width: 130
                     height: 40
                     visible: !page.canvasOn && !Engine.bigButtons && !classicCalls.visible && Engine.callsPad
-                             && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
+                             && CallsModes.shown(Engine.mode)
                 }
             }
 
@@ -1097,7 +1098,7 @@ Page {
             fits: (w, h) => w >= 72 && h >= 36
             CallChip {
                 anchors.fill: parent
-                visible: Engine.callsPad && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
+                visible: Engine.callsPad && CallsModes.shown(Engine.mode)
             }
         }
         CanvasBlock {
