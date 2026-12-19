@@ -163,7 +163,9 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    Turn it on in Setup › App › **Calls pad**. In a voice mode or CW (CW
    since build 258, asked by Ian Gilchrist VK1HF) a chip by
    the frequency shows the call being worked (on a phone it moves to the
-   flags line when the frequency row is full; on a tablet it takes the
+   flags line when the frequency row is full, and since build 258 where
+   the top has no room for it, upright in CW or on its side, it shows at
+   the spectrum's top left corner as on a tablet; on a tablet it takes the
    room at the end of the row, and where the row has none, as with the
    controls pinned beside the display, it shows at the spectrum's top left
    corner since build 255 (asked by Ian Gilchrist VK1HF); in an own layout
