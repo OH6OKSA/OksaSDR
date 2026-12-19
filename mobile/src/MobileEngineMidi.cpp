@@ -82,10 +82,11 @@ void starlightAlias(int& channel, MidiBinding::MsgType& type, int& number)
         // mode") as the Filter knob (CC 1).
         number = number == 10 ? 9 : 1;
     }
-    // His map gives both decks' Play (MOX), Cue (TUNE) and headphones (MON)
-    // one function each: deck B's as deck A's (roadmap 434).
+    // His map gives both decks' Play (MOX) and Cue (TUNE) one function
+    // each: deck B's as deck A's (roadmap 434). The headphones buttons are
+    // each deck's own since roadmap 443: they select the deck's slice.
     if (channel == 2 && (type == MidiBinding::NoteOn || type == MidiBinding::NoteOff)
-        && (number == 7 || number == 6 || number == 12)) {
+        && (number == 7 || number == 6)) {
         channel = 1;
     }
     if ((channel == 6 || channel == 7) && (type == MidiBinding::NoteOn || type == MidiBinding::NoteOff)
@@ -493,6 +494,14 @@ void MobileEngine::registerMidiFunctions()
             P::Slider, 0, 127, [sliceOf, filterKnob, l](float v) { filterKnob(sliceOf(l), v); });
         reg(QByteArray("rx.ritSlice").append(letter).constData(), tr("RIT, slice %1").arg(l), receive, P::Slider, 0, 127,
             [sliceOf, ritKnob, l](float v) { ritKnob(sliceOf(l), v); });
+        // Roadmap 443 (Juan Carlos EA5WA, GitHub #28: "use the headphones
+        // buttons to select the VFO"): that slice active, as a tap on its chip.
+        reg(QByteArray("rx.selectSlice").append(letter).constData(), tr("Select slice %1").arg(l), receive, P::Trigger, 0,
+            1, [this, sliceOf, l](float) {
+                if (SliceModel* s = sliceOf(l)) {
+                    selectSlice(s->sliceId());
+                }
+            });
     }
     reg("rx.mute", tr("Slice mute"), receive, P::Toggle, 0, 1, [this](float) {
         if (m_slice) {

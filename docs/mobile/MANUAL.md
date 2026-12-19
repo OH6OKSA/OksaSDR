@@ -3896,14 +3896,16 @@ tab holds.
     the centre), **Slice A**–**D volume**, **Filter width, slice A**–**D**
     and **RIT, slice A**–**D** work one slice each whether it is active or
     not, and **PROC on / off**, **PROC level, next** and **MON on / off**
-    the transmit processor and the monitor.
+    the transmit processor and the monitor. Since build 258 **Select slice
+    A**–**D** makes that slice the active one, as a tap on its chip does.
     **Starlight map** (since build 257; shown beside **Clear all** when a
     Hercules DJControl Starlight is the controller) learns the whole
     controller at once, after asking, in place of the functions learned
     before: each deck works its own slice (the left deck slice A, the right
     deck slice B: the jog tunes it, the fader and knobs set its volume,
-    filter width and RIT), the left deck's buttons are MOX, TUNE, PROC and
-    MON and the right deck's PROC level, and the pads change the mode, the
+    filter width and RIT), the left deck's buttons are MOX, TUNE and PROC
+    and the right deck's PROC level, each deck's headphones button selects
+    its slice (since build 258), and the pads change the mode, the
     filter, the zoom and the step and play the macros F1–F8. SHIFT gives the
     same controls, so with SHIFT held the jog tunes on every tick.
   - **Transmit from the controller** is **Off** until turned on (it asks
