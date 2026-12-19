@@ -5479,6 +5479,9 @@ QString MobileEngine::macroRepeatSlot() const
     if (m_repeatKind == QLatin1String("cw")) {
         return QStringLiteral("M%1").arg(m_repeatIndex + 1);
     }
+    if (m_repeatKind == QLatin1String("text")) {
+        return QStringLiteral("F%1").arg(m_repeatIndex + 1);
+    }
     return {};
 }
 
@@ -5518,7 +5521,9 @@ void MobileEngine::fireMacroRepeat()
     const QString kind = m_repeatKind;
     const int index = m_repeatIndex;
     // The mode changed under the repeat (voice to CW or a text mode).
-    const bool fits = kind == QLatin1String("cw") ? cwMode() : (!cwMode() && !textModeActive());
+    const bool fits = kind == QLatin1String("cw")     ? cwMode()
+                    : kind == QLatin1String("text") ? textModeActive() && textMode() != QLatin1String("SSTV")
+                                                    : (!cwMode() && !textModeActive());
     if (!m_macroRepeat || kind.isEmpty() || !m_connected || !fits) {
         cancelMacroRepeat(fits ? QStringLiteral("not connected") : QStringLiteral("mode changed"));
         return;
@@ -5527,6 +5532,8 @@ void MobileEngine::fireMacroRepeat()
     m_repeatSending = false;
     if (kind == QLatin1String("voice")) {
         dvkPlay(index);
+    } else if (kind == QLatin1String("text")) {
+        sendTextMacro(index);
     } else {
         sendCwMemory(index);
     }
@@ -8234,7 +8241,7 @@ void MobileEngine::wireCw()
         if (!transmitting && m_repeatAwaitUnkey) {
             m_repeatAwaitUnkey = false;
             m_repeatUnkeyFallback.stop();
-            qCInfo(lcMobile) << "macro repeat: the radio unkeyed after the CW memory; the gap starts";
+            qCInfo(lcMobile) << "macro repeat: the radio unkeyed after the macro; the gap starts";
             scheduleMacroRepeat();
         }
     });

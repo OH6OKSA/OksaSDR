@@ -29,8 +29,9 @@ Popup {
         : Engine.dvkState !== "unavailable" ? "voice" : ""
     readonly property bool available: kind !== ""
     onAvailableChanged: if (!available) close()
-    // Repeat (Robin Bishop, roadmap 33): voice keyer slots and CW memories.
-    readonly property bool repeatable: kind === "cw" || kind === "voice"
+    // Repeat (Robin Bishop, roadmap 33): voice keyer slots and CW memories;
+    // the text modes' macros too since roadmap 451 (Ian Gilchrist VK1HF).
+    readonly property bool repeatable: kind === "cw" || kind === "voice" || kind === "text"
     onKindChanged: Engine.cancelMacroRepeat("the macros' mode changed")
     readonly property bool repeating: Engine.macroRepeatSlot.length > 0
     // Seconds to the next send while a gap counts down.
@@ -346,7 +347,8 @@ Popup {
                          : corner + (macros.kind === "voice" && modelData.seconds > 0 ? "  " + modelData.seconds.toFixed(1) + " s" : "")
                     checked: voiceActive
                     warn: macros.repeating && Engine.macroRepeatSlot
-                          === (macros.kind === "cw" ? "M" + (index + 1) : macros.kind === "voice" ? "F" + modelData.id : "")
+                          === (macros.kind === "cw" ? "M" + (index + 1) : macros.kind === "voice" ? "F" + modelData.id
+                               : macros.kind === "text" ? "F" + (index + 1) : "")
                     opacity: macros.kind !== "voice" || modelData.seconds > 0 || voiceActive ? 1.0 : 0.6
                     focusPolicy: Qt.NoFocus
                     leftPadding: 2

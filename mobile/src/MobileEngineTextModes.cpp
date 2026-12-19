@@ -179,7 +179,17 @@ bool MobileEngine::sendTextMacro(int index)
     if (index < 0 || index >= list.size()) {
         return false;
     }
-    return sendText(list.at(index).toMap().value(QStringLiteral("text")).toString());
+    // Roadmap 451 (Ian Gilchrist VK1HF: "seems looping is not available in
+    // the digital modes"): with Repeat on, a text macro is sent again after
+    // the gap, as a CW memory or a voice macro. Keying for it is the
+    // macro's own (m_macroKeying), so its PTT does not end the repeat.
+    m_macroKeying = true;
+    const bool sent = sendText(list.at(index).toMap().value(QStringLiteral("text")).toString());
+    m_macroKeying = false;
+    if (sent) {
+        armMacroRepeat(QStringLiteral("text"), index);
+    }
+    return sent;
 }
 
 bool MobileEngine::sendText(const QString& text)
@@ -340,6 +350,15 @@ void MobileEngine::onTextTxFinished()
     m_textTransmitting = false;
     ++m_textTxSeq;
     releasePtt(QStringLiteral("%1 sent").arg(textMode()));
+    // A repeating text macro: the gap from the radio's unkey (roadmap 451).
+    if (m_repeatSending && m_repeatKind == QLatin1String("text")) {
+        if (m_session.radioModel().isRadioTransmitting()) {
+            m_repeatAwaitUnkey = true;
+            m_repeatUnkeyFallback.start();
+        } else {
+            scheduleMacroRepeat();
+        }
+    }
     if (m_textProcRestore) {
         m_textProcRestore = false;
         setProcEnabled(true);
@@ -351,6 +370,7 @@ void MobileEngine::onTextTxFinished()
 
 void MobileEngine::stopTextTx()
 {
+    cancelMacroRepeat(QStringLiteral("Stop"));
     m_textTxQueue.clear();
     if (!m_textTransmitting) {
         return;

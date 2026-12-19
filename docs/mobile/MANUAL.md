@@ -2115,9 +2115,12 @@ the value types it); SPLIT again (or XIT off there) ends it.
   a phone the title shortens to *CW*. It is the same speed as Controls ›
   CW › Speed.
 
-  **Repeat** (voice keyer and CW memories; thanks Robin Bishop): with the
+  **Repeat** (voice keyer and CW memories; thanks Robin Bishop; since
+  build 258 also the RTTY, PSK31 and PSK63 macros, thanks Ian Gilchrist
+  VK1HF): with the
   switch on, the slot you tap next is sent again after each send, the gap
-  set with − / + (2-60 s, 5 s at first, remembered; for a CW memory timed
+  set with − / + (2-60 s, 5 s at first, remembered; for a CW memory or a
+  text macro timed
   from the moment the radio stops transmitting, after its break-in delay,
   since build 227, thanks Ian Gilchrist VK1HF), until PTT, KEY or the
   paddles, **Stop**, any key on a keyboard, typed CW text or another slot
