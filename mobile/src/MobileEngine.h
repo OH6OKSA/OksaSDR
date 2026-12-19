@@ -1892,6 +1892,12 @@ public:
     Q_INVOKABLE QString previewText(const QString& text) const;
     // Stops at once, the rest of the queue dropped.
     Q_INVOKABLE void stopTextTx();
+    // Roadmap 452 (Ian Gilchrist VK1HF): the customary dial frequency of a
+    // text mode (RTTY, PSK31, PSK63) on each band, by the IARU region of the
+    // band plan chosen in Setup › App ({band, mhz}); the plan is passed only
+    // so a QML binding follows it. textTune goes there in the mode.
+    Q_INVOKABLE QVariantList textFrequencies(const QString& mode, const QString& plan) const;
+    Q_INVOKABLE void textTune(double mhz);
     void testRttyFeed(const QString& text);
     QString textMode() const;
     bool pskActive() const;

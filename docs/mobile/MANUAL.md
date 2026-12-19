@@ -354,6 +354,11 @@ come the other way round. Lower sideband is the tradition, but many
 stations run AFSK on the upper sideband: on the air the signal is the same
 as long as the mark stays the higher frequency, so either way receives it.
 
+A **band** button under Mode (since build 258, thanks Ian Gilchrist VK1HF)
+tunes to the band's usual RTTY frequency (3.590, 7.040 (7.080 in Region 2),
+10.143, 14.085, 18.105, 21.080, 24.925, 28.080) in the way chosen below,
+the display centred on the signal's tones.
+
 1. Controls → **Digi** → **Receive in**: **RTTY (LSB)** is the radio's RTTY
    mode, lower sideband, the frequency shown the mark (the standard; an
    RTTY spot uses it too). **DIGL** and **DIGU** receive AFSK RTTY on the
@@ -423,7 +428,13 @@ passband, so the slice stays put and the decoder is moved to the signal.
 1. **Choose PSK31 or PSK63** on Controls › Digi (**Mode**): the slice goes to
    DIGU and FT8 / FT4 decoding stops (starting FT8 / FT4 again takes the
    slice back for them). Tune the slice about a kilohertz below the
-   signals (e.g. 14.0695 for 14.070-14.073).
+   signals (e.g. 14.0695 for 14.070-14.073), or tap a **band** under Mode
+   (since build 258, thanks Ian Gilchrist VK1HF): the slice goes to that
+   band's usual PSK frequency and the display shows the 0-3 kHz above it,
+   where the signals are. The frequencies follow the IARU region of the
+   band plan chosen in Setup › App (Region 2 and the ARRL / RAC plans:
+   7.070 and 1.807; Regions 1 and 3, the SSA and WIA plans: 7.040 and
+   1.838; 6 m 50.305 in Region 1, 50.290 in Region 2).
 2. **Tap a signal** on the display: the decoder goes to its centre (a green
    band as wide as the signal marks where it listens, with its audio
    frequency, e.g. *PSK31 1590*), and **AFC** holds it within 25 Hz as it
@@ -3236,6 +3247,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   **Mode**: **RTTY**, **PSK31**, **PSK63** (PSK in DIGU; FT8 / FT4 stop) or
   **SSTV** (its own view: the picture, the pictures kept and the Send
   slots; see [SSTV](#sstv-slow-scan-tv-pictures)).
+  Under it, for RTTY and PSK, a button per **band** for the mode's usual
+  frequency there (by the band plan's IARU region; since build 258).
   For PSK: the status (where it listens, the quality), the text, **AFC**,
   **Squelch**, **Clear**, the operating rows below, and **Carrier** −10 /
   +10. For RTTY, **Receive in**: **RTTY (LSB)** (the radio's RTTY mode, the standard),

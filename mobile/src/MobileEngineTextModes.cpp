@@ -24,11 +24,13 @@
 #include "core/PskDecoder.h"
 #include "core/PskEncoder.h"
 #include "core/RttyEncoder.h"
+#include "models/BandSettings.h"
 #include "models/DecoderAudioModel.h"
 #include "models/RadioModel.h"
 #include "models/SliceModel.h"
 
 #include <QLoggingCategory>
+#include <QPointer>
 #include <QRegularExpression>
 #include <QTimer>
 
@@ -45,6 +47,50 @@ const QString kTextModeKey = QStringLiteral("MobileDigiTextMode");
 const QString kPskCarrierKey = QStringLiteral("MobilePskCarrier");
 const QString kPskAfcKey = QStringLiteral("MobilePskAfc");
 constexpr int kPskDefaultCarrierHz = 1000;
+
+// Roadmap 452: the text modes' customary dial frequencies, IARU regions
+// 1 / 2 / 3 (0: none listed). Sources: fldigi's built-in list
+// (rigcontrol/rigsupport.cxx: PSK31 1.807, 3.580, 7.070, 14.070, 18.100,
+// 21.070, 24.920, 28.120, USB with the carrier at 1000 Hz), the ARRL band
+// plan's spots (resources/bandplans/arrl-us.json: PSK31 3.580, 7.070,
+// 10.142, 50.290; RTTY 3.590, 7.080, 10.143, 14.085, 18.105, 21.080, 24.925,
+// 28.080) and the IARU R1 plan's 50.305 PSK centre of activity. Where a
+// region's plan has no data there (40 m: 7.070 / 7.080 lie in Region 1's
+// and the WIA's phone part; their narrow-band data part starts at 7.040;
+// 160 m: Region 1's and the WIA's data part is 1.838-1.840), the start of
+// its data part. fldigi's 7.030 and 10.135 lie in today's CW parts. PSK63
+// shares PSK31's frequencies.
+struct TextBandFreq {
+    const char* band;
+    double psk[3];
+    double rtty[3];
+};
+constexpr TextBandFreq kTextBandFreqs[] = {
+    {"160m", {1.838, 1.807, 1.838}, {0.0, 0.0, 0.0}},
+    {"80m", {3.580, 3.580, 3.580}, {3.590, 3.590, 3.590}},
+    {"40m", {7.040, 7.070, 7.040}, {7.040, 7.080, 7.040}},
+    {"30m", {10.142, 10.142, 10.142}, {10.143, 10.143, 10.143}},
+    {"20m", {14.070, 14.070, 14.070}, {14.085, 14.085, 14.085}},
+    {"17m", {18.100, 18.100, 18.100}, {18.105, 18.105, 18.105}},
+    {"15m", {21.070, 21.070, 21.070}, {21.080, 21.080, 21.080}},
+    {"12m", {24.920, 24.920, 24.920}, {24.925, 24.925, 24.925}},
+    {"10m", {28.120, 28.120, 28.120}, {28.080, 28.080, 28.080}},
+    {"6m", {50.305, 50.290, 0.0}, {0.0, 0.0, 0.0}},
+};
+
+// The IARU region (0-2) of a band plan's name; Region 1 (the app's default
+// plan) when none is chosen or the name tells none.
+int planRegionIndex(const QString& plan)
+{
+    if (plan.contains(QLatin1String("Region 2")) || plan.startsWith(QLatin1String("ARRL"))
+        || plan.startsWith(QLatin1String("RAC"))) {
+        return 1;
+    }
+    if (plan.contains(QLatin1String("Region 3")) || plan.startsWith(QLatin1String("WIA"))) {
+        return 2;
+    }
+    return 0;
+}
 
 bool isPsk(const QString& mode)
 {
@@ -366,6 +412,73 @@ void MobileEngine::onTextTxFinished()
     m_session.radioModel().setDigitalVoiceTxSlice(-1);
     qCInfo(lcMobile) << "text TX: done";
     emit textTxChanged();
+}
+
+QVariantList MobileEngine::textFrequencies(const QString& mode, const QString& plan) const
+{
+    const bool psk = isPsk(mode);
+    if (!psk && mode != QLatin1String("RTTY")) {
+        return {};
+    }
+    const int region = planRegionIndex(plan);
+    QVariantList out;
+    for (const TextBandFreq& b : kTextBandFreqs) {
+        const double mhz = psk ? b.psk[region] : b.rtty[region];
+        if (mhz > 0.0) {
+            out.append(QVariantMap{{QStringLiteral("band"), QString::fromLatin1(b.band)}, {QStringLiteral("mhz"), mhz}});
+        }
+    }
+    return out;
+}
+
+void MobileEngine::textTune(double mhz)
+{
+    if (!m_slice || mhz <= 0.0 || m_textTransmitting) {
+        return;
+    }
+    // Another band than this slice's panadapter's other slices: a
+    // panadapter of its own first (roadmap 92), as FT8 / FT4's band buttons.
+    if (const QString band = BandSettings::bandForFrequency(mhz);
+        band != BandSettings::bandForFrequency(m_slice->frequency())
+        && moveSliceToOwnPan(band, [this, mhz] { textTune(mhz); })) {
+        return;
+    }
+    // The slice left the mode (USB on the new band, say): the mode first,
+    // as its button would set it (RTTY in the way chosen, PSK in DIGU).
+    if (!textModeActive()) {
+        setTextMode(textMode());
+    }
+    // The band plan lock leaves the mode as this set it (a band button's).
+    m_modeSetClock.restart();
+    m_slice->tuneAndRecenter(mhz);
+    qCInfo(lcMobile).noquote() << QStringLiteral("text: tuned %1 MHz for %2 in %3")
+                                      .arg(mhz, 0, 'f', 3).arg(textMode(), m_slice->mode());
+    // Recentred on the dial, half the display showed the side no signal of
+    // the mode is on: once the pan has followed, its centre goes where the
+    // mode's signals are, the zoom kept. PSK: the 0-3 kHz audio band (as
+    // FT8's band buttons); RTTY: between the mark and the space (the radio's
+    // RTTY mode: the dial is the mark, the space below it; AFSK: the tones
+    // below the dial in DIGL, above it in DIGU).
+    const QPointer<SliceModel> tuned(m_slice.data());
+    QTimer::singleShot(800, this, [this, tuned] {
+        if (!tuned || !textModeActive() || m_slice != tuned) {
+            return;
+        }
+        const QString mode = tuned->mode();
+        const double sign = mode == QLatin1String("DIGL") || mode == QLatin1String("RTTY") ? -1.0 : 1.0;
+        double offsetHz = 1500.0;
+        if (!pskActive()) {
+            const QVariantMap r = rtty();
+            const double toneHz = r.value(QStringLiteral("markHz")).toDouble();
+            const double shiftHz = r.value(QStringLiteral("shiftHz")).toDouble();
+            offsetHz = mode == QLatin1String("RTTY") ? shiftHz / 2.0 : toneHz + shiftHz / 2.0;
+        }
+        const double centre = tuned->frequency() + sign * offsetHz / 1e6;
+        qCInfo(lcMobile).noquote() << QStringLiteral("text: pan centre %1 MHz (%2 Hz %3 the dial)")
+                                          .arg(centre, 0, 'f', 6).arg(qRound(offsetHz))
+                                          .arg(sign > 0 ? QStringLiteral("above") : QStringLiteral("below"));
+        m_session.radioModel().requestPanCenter(tuned->panId(), centre);
+    });
 }
 
 void MobileEngine::stopTextTx()

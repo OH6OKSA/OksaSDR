@@ -81,6 +81,29 @@ ColumnLayout {
     visible: !rtty.sstvMode
     Layout.fillWidth: true
     spacing: rtty.spacing
+    // Roadmap 452 (Ian Gilchrist VK1HF): the mode's customary frequency on
+    // each band, as the FTx tab's dial-frequency buttons (by the IARU
+    // region of the band plan chosen in Setup › App).
+    Flow {
+        objectName: "textBands"
+        visible: !rtty.inPanel
+        Layout.fillWidth: true
+        spacing: 4
+        Repeater {
+            model: Engine.textFrequencies(Engine.textMode, Engine.bandPlan)
+            delegate: AppButton {
+                required property var modelData
+                objectName: "textBand_" + modelData.band
+                text: modelData.band
+                Accessible.name: qsTr("%1 on %2, %3 MHz").arg(Engine.textMode).arg(modelData.band).arg(modelData.mhz.toFixed(3))
+                checked: Math.abs(Engine.frequencyMhz - modelData.mhz) < 0.0005 && Engine.textModeActive
+                width: Math.max(56, Theme.buttonWidth * 0.8)
+                height: Theme.touchTarget
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.textTune(modelData.mhz)
+            }
+        }
+    }
     // How RTTY is received: the radio's RTTY mode (lower sideband: the
     // standard, the shown frequency the mark), or AFSK in DIGL (lower
     // sideband) or DIGU (upper sideband, mark and space the other way round,
