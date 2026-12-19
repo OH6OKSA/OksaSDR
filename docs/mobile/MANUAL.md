@@ -3857,7 +3857,10 @@ tab holds.
     build 256 the rest of the turn that did the Learn is not tuned in one
     jump when the app was busy saving it (Juan Carlos EA5WA's log: one jump
     of 243 kHz). One jog tick is one tuning step: with a DJ jog, which sends
-    many ticks a turn, a small step (10 or 50 Hz) feels like a VFO knob. A control another function already has is not
+    many ticks a turn, a small step (10 or 50 Hz) feels like a VFO knob.
+    Since build 258 the view of a slice that is not the active one follows
+    it near its edge as the active slice's does, so the slice tuned by its
+    own knob stays in sight. A control another function already has is not
     taken over silently (thanks Rich Yost N2RY): the row names it (*Ch 1
     CC #100 is already the VFO knob's.*) and nothing changes until you tap
     **Replace** (it moves to this function) or **Learn again** (the other

@@ -6414,6 +6414,40 @@ void MobileEngine::tuneTo(double mhz)
     }
 }
 
+// Roadmap 445: a slice that is not the active one (tuned by its own MIDI
+// knob, 412) keeps its passband inside its own panadapter's view by the rule
+// tuneTo follows for the active slice: near an edge the view moves with it.
+void MobileEngine::keepSliceInView(SliceModel* slice, double mhz)
+{
+    if (!slice || mhz <= 0.0) {
+        return;
+    }
+    RadioModel& rm = m_session.radioModel();
+    const PanadapterModel* pan = rm.panadapter(slice->panId());
+    if (!pan || pan->bandwidthMhz() <= 0.0) {
+        return;
+    }
+    const double bandwidth = pan->bandwidthMhz();
+    const double center = pan->centerMhz();
+    const double margin = bandwidth * kPanFollowEdge;
+    const double low = mhz + slice->filterLow() / 1.0e6;
+    const double high = mhz + slice->filterHigh() / 1.0e6;
+    double to = 0.0;
+    if (high - low > bandwidth - 2.0 * margin) {
+        const double middle = (low + high) / 2.0;
+        if (std::abs(middle - center) > bandwidth * 0.01) {
+            to = middle;
+        }
+    } else if (low < center - bandwidth / 2.0 + margin) {
+        to = low + bandwidth / 2.0 - margin;
+    } else if (high > center + bandwidth / 2.0 - margin) {
+        to = high - bandwidth / 2.0 + margin;
+    }
+    if (to > 0.0) {
+        rm.requestPanCenter(pan->panId(), to);
+    }
+}
+
 void MobileEngine::tuneToCentred(double mhz)
 {
     if (!m_slice || mhz <= 0.0) {

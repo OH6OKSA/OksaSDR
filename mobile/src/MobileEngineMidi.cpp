@@ -733,6 +733,10 @@ void MobileEngine::midiTuneSlice(const QString& letter, int steps)
     mhz += steps * step / 1e6;
     m_midiSliceTargets.insert(letter, {mhz, now});
     target->setFrequency(mhz);
+    // Roadmap 445 (Juan Carlos EA5WA, GitHub #28: "the waterfall doesnt
+    // follow the jog and you loose the slice pointer"): its own view follows
+    // it near an edge, as the active slice's does.
+    keepSliceInView(target, mhz);
 }
 
 void MobileEngine::midiWatch()

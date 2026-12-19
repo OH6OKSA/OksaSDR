@@ -4099,6 +4099,7 @@ private:
     void healRadeMute();
     void requestRadeEoo(quint64 requestId);
     void widenDigiFilter(SliceModel* slice = nullptr);
+    void keepSliceInView(SliceModel* slice, double mhz);
     void digiZoomSlice(SliceModel* slice);
     QThread* m_radeThread{nullptr};
     RADEEngine* m_radeEngine{nullptr};
