@@ -2230,7 +2230,19 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   twice in a row within a minute of connecting with the call link up, the
   app turns **Audio output** to *Bluetooth media* itself and says so
   (thanks Larry Averbeck W9FLA). The
-  choice applies at once and is remembered. Low latency is for a
+  choice applies at once and is remembered. Since build 258 (asked by Ian
+  Gilchrist VK1HF) each choice shows what it uses in its button (a
+  speaker and the device's microphone, headphones and the device's
+  microphone, and for *Auto* a headset with its microphone while one is
+  connected), and a line under them says where receive plays and what
+  transmits now, e.g. *Receive ▸ AirPods Pro · Transmit ◂ AirPods Pro
+  microphone*, *Receive ▸ this phone's speaker (AirPods Pro not used)* with
+  *Speaker*, or *Transmit ◂ the radio's microphone* with **Microphone** ›
+  *The radio*. A tap on the line, or a hold on any of the three, opens
+  *Where the sound goes*: the path of receive and of transmit and the
+  choices explained. On Linux and Windows the three choices are not shown
+  (the computer's speaker and microphone are chosen in Radio Setup ›
+  Audio): the line names those devices. Low latency is for a
   wired or very steady link only; on ordinary Wi-Fi it stutters. If Normal
   stutters, try Smooth. Every 10 s with stutter the log gets an
   "audio underrun" line (count, buffer, longest packet gap, buffer mode),

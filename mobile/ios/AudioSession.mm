@@ -4,6 +4,7 @@
 #import <UIKit/UIKit.h>
 
 #include <QLoggingCategory>
+#include <QStringList>
 
 Q_LOGGING_CATEGORY(lcAudioSession, "aether.mobile.audiosession")
 
@@ -195,6 +196,69 @@ void setAudioOutputMode(const QString& mode)
     }
     qCInfo(lcAudioSession).noquote() << "audio output" << mode << "route"
         << QString::fromNSString([AVAudioSession sharedInstance].currentRoute.outputs.firstObject.portType);
+}
+
+namespace {
+// Roadmap 444: a port's kind for the Audio output line.
+QString routePortKind(NSString* type)
+{
+    if ([type isEqualToString:AVAudioSessionPortBuiltInSpeaker]) {
+        return QStringLiteral("speaker");
+    }
+    if ([type isEqualToString:AVAudioSessionPortBuiltInReceiver]) {
+        return QStringLiteral("earpiece");
+    }
+    if ([type isEqualToString:AVAudioSessionPortBuiltInMic]) {
+        return QStringLiteral("builtin");
+    }
+    if ([type isEqualToString:AVAudioSessionPortBluetoothHFP] || [type isEqualToString:AVAudioSessionPortBluetoothLE]) {
+        return QStringLiteral("bluetooth");
+    }
+    if ([type isEqualToString:AVAudioSessionPortBluetoothA2DP]) {
+        return QStringLiteral("bluetooth-music");
+    }
+    if ([type isEqualToString:AVAudioSessionPortHeadphones] || [type isEqualToString:AVAudioSessionPortHeadsetMic]) {
+        return QStringLiteral("wired");
+    }
+    if ([type isEqualToString:AVAudioSessionPortUSBAudio]) {
+        return QStringLiteral("usb");
+    }
+    return QStringLiteral("other");
+}
+} // namespace
+
+// Roadmap 444: the session's route now (read only), and a Bluetooth headset
+// iOS offers as an input that the route does not use (Speaker).
+QString audioRouteFacts()
+{
+    AVAudioSession* session = [AVAudioSession sharedInstance];
+    AVAudioSessionRouteDescription* route = session.currentRoute;
+    AVAudioSessionPortDescription* outPort = route.outputs.firstObject;
+    AVAudioSessionPortDescription* inPort = route.inputs.firstObject;
+    QString outKind = outPort ? routePortKind(outPort.portType) : QStringLiteral("other");
+    // A wired headset's microphone makes the headphones a headset.
+    if (outKind == QLatin1String("wired") && inPort && [inPort.portType isEqualToString:AVAudioSessionPortHeadsetMic]) {
+        outKind = QStringLiteral("wired-mic");
+    }
+    QString unused;
+    if (outPort && ![outPort.portType isEqualToString:AVAudioSessionPortBluetoothHFP]
+        && ![outPort.portType isEqualToString:AVAudioSessionPortBluetoothA2DP]) {
+        for (AVAudioSessionPortDescription* p in session.availableInputs) {
+            if ([p.portType isEqualToString:AVAudioSessionPortBluetoothHFP]) {
+                unused = p.portName.length > 0 ? QString::fromNSString(p.portName) : QStringLiteral("-");
+            }
+        }
+    }
+    QString device = QStringLiteral("iPhone");
+    if (NSProcessInfo.processInfo.isiOSAppOnMac) {
+        device = QStringLiteral("Mac");
+    } else if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad) {
+        device = QStringLiteral("iPad");
+    }
+    const QStringList facts{outKind, outPort ? QString::fromNSString(outPort.portName) : QString(),
+                            inPort ? routePortKind(inPort.portType) : QStringLiteral("none"),
+                            inPort ? QString::fromNSString(inPort.portName) : QString(), unused, device};
+    return facts.join(QLatin1Char('\t'));
 }
 
 void setAudioSessionReactivatedHandler(std::function<void()> handler)

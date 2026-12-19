@@ -205,6 +205,15 @@ class MobileEngine : public QObject {
     // or "Bluetooth" (a Bluetooth device's media link, the device's own
     // microphone). Remembered; applies at once.
     Q_PROPERTY(QString audioOutput READ audioOutput WRITE setAudioOutput NOTIFY audioCompressionChanged)
+    // Roadmap 444 (Ian Gilchrist VK1HF): where receive plays and what the
+    // microphone is now, for the line under Audio output: {rx, tx, icon
+    // ("headset", "headphones" or "speaker"), headsetNear (a headset is
+    // connected, used or not)}. Read by refreshAudioRouteNow(), which the
+    // Audio section calls every 2 s while it shows; nothing reads it else.
+    Q_PROPERTY(QVariantMap audioRouteNow READ audioRouteNow NOTIFY audioRouteNowChanged)
+    // Whether Audio output's three choices act here: a phone or a tablet. A
+    // computer plays where Radio Setup › Audio says.
+    Q_PROPERTY(bool audioOutputChoosable READ audioOutputChoosable CONSTANT)
     // Network quality as the desktop rates it (Excellent ... Poor, "Off"
     // when not connected) and the round trip in ms, for the header.
     Q_PROPERTY(QString networkQuality READ networkQuality NOTIFY networkChanged)
@@ -1335,6 +1344,9 @@ public:
     void watchHeadsetLink();
     QString audioOutput() const;
     void setAudioOutput(const QString& mode);
+    QVariantMap audioRouteNow() const { return m_audioRouteNow; }
+    bool audioOutputChoosable() const;
+    Q_INVOKABLE void refreshAudioRouteNow();
     QString networkQuality() const;
     double cpuPercent() const { return m_cpuPercent; }
     double cpuPercentOfCore() const { return m_cpuPercentOfCore; }
@@ -3101,6 +3113,7 @@ signals:
     void layoutEditingChanged();
     void txLockChanged();
     void audioCompressionChanged();
+    void audioRouteNowChanged();
     void networkChanged();
     void performanceChanged();
     void frequencyChanged();
@@ -3633,6 +3646,7 @@ private:
     int m_txVoiceNeedSet{-1};            // AudioEngine::TxVoiceNeed last told, -1: none yet
     int m_txVoiceRestLogged{-1};         // what the log last said holds in receive
     QTimer* m_txVoiceLogTimer{nullptr};  // the state above logged once it has held 1 s (441)
+    QVariantMap m_audioRouteNow;  // roadmap 444
     // Bumped by every stop of the device microphone, read on the audio thread
     // when a start queued before it comes up: a start whose stop came first
     // does not open the microphone at all (a short PTT tap on Android, where

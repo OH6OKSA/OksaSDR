@@ -15955,6 +15955,123 @@ QString MobileEngine::audioOutput() const
     return (v == QLatin1String("Speaker") || v == QLatin1String("Bluetooth")) ? v : QStringLiteral("Auto");
 }
 
+bool MobileEngine::audioOutputChoosable() const
+{
+#if defined(Q_OS_IOS) || defined(Q_OS_ANDROID)
+    return true;
+#else
+    return false;
+#endif
+}
+
+// Roadmap 444: the line under Audio output in words, from the platform's
+// route (AudioSession audioRouteFacts) on a phone or tablet, or from the
+// devices chosen in Radio Setup › Audio on a computer.
+void MobileEngine::refreshAudioRouteNow()
+{
+    QString outKind;
+    QString outName;
+    QString inKind = QStringLiteral("builtin");
+    QString inName;
+    QString unused;
+    QString device;
+#if defined(Q_OS_IOS) || defined(Q_OS_ANDROID)
+    const QStringList facts = audioRouteFacts().split(QLatin1Char('\t'));
+    if (facts.size() >= 6) {
+        outKind = facts.at(0);
+        outName = facts.at(1).trimmed();
+        inKind = facts.at(2);
+        inName = facts.at(3).trimmed();
+        unused = facts.at(4).trimmed();
+        device = facts.at(5);
+    }
+#else
+    const auto chosen = [](const QVariantList& list) {
+        for (const QVariant& v : list) {
+            const QVariantMap m = v.toMap();
+            if (m.value(QStringLiteral("current")).toBool()) {
+                return m.value(QStringLiteral("name")).toString();
+            }
+        }
+        return QString();
+    };
+    outKind = QStringLiteral("other");
+    outName = chosen(audioOutputs());
+    if (outName.isEmpty()) {
+        outName = QMediaDevices::defaultAudioOutput().description();
+    }
+    inKind = QStringLiteral("other");
+    inName = chosen(audioInputs());
+    if (inName.isEmpty()) {
+        inName = QMediaDevices::defaultAudioInput().description();
+    }
+#endif
+    QString thisDevice = tr("this device");
+    if (device == QLatin1String("iPhone")) {
+        thisDevice = tr("this iPhone");
+    } else if (device == QLatin1String("iPad")) {
+        thisDevice = tr("this iPad");
+    } else if (device == QLatin1String("Mac")) {
+        thisDevice = tr("this Mac");
+    } else if (device == QLatin1String("phone")) {
+        thisDevice = tr("this phone");
+    } else if (device == QLatin1String("tablet")) {
+        thisDevice = tr("this tablet");
+    }
+    QString rx;
+    QString icon = QStringLiteral("speaker");
+    if (outKind.isEmpty()) {
+        rx = tr("not known yet");
+    } else if (outKind == QLatin1String("speaker")) {
+        rx = tr("%1's speaker").arg(thisDevice);
+    } else if (outKind == QLatin1String("earpiece")) {
+        rx = tr("%1's earpiece").arg(thisDevice);
+    } else if (outKind == QLatin1String("bluetooth")) {
+        rx = outName.isEmpty() ? tr("Bluetooth headset") : outName;
+        icon = QStringLiteral("headset");
+    } else if (outKind == QLatin1String("bluetooth-music")) {
+        rx = tr("%1 (music link)").arg(outName.isEmpty() ? tr("Bluetooth device") : outName);
+        icon = QStringLiteral("headphones");
+    } else if (outKind == QLatin1String("wired") || outKind == QLatin1String("wired-mic")) {
+        rx = outName.isEmpty() ? (outKind == QLatin1String("wired") ? tr("headphones") : tr("headset")) : outName;
+        icon = outKind == QLatin1String("wired") ? QStringLiteral("headphones") : QStringLiteral("headset");
+    } else if (outKind == QLatin1String("usb") || outKind == QLatin1String("usb-mic")) {
+        rx = outName.isEmpty() ? tr("USB audio") : outName;
+        icon = outKind == QLatin1String("usb") ? QStringLiteral("headphones") : QStringLiteral("headset");
+    } else {
+        rx = outName.isEmpty() ? tr("not known") : outName;
+    }
+    if (!unused.isEmpty()) {
+        rx += QLatin1Char(' ') + tr("(%1 not used)").arg(unused == QLatin1String("-") ? tr("Bluetooth headset") : unused);
+    }
+    if (audioOutputChoosable() && audioOutput() == QLatin1String("Bluetooth") && !outKind.isEmpty()
+        && outKind != QLatin1String("bluetooth-music") && outKind != QLatin1String("bluetooth")) {
+        rx += QLatin1Char(' ') + tr("(no Bluetooth device)");
+    }
+    QString tx;
+    if (!usingDeviceMicrophone()) {
+        tx = tr("the radio's microphone");
+    } else if (inKind == QLatin1String("builtin")) {
+        tx = tr("%1's microphone").arg(thisDevice);
+    } else if (inKind == QLatin1String("none")) {
+        tx = tr("no microphone");
+    } else if (inKind == QLatin1String("other")) {
+        tx = inName.isEmpty() ? tr("not known") : inName;
+    } else {
+        // A headset's own: its name once, then "microphone".
+        tx = tr("%1 microphone").arg(inName.isEmpty() ? tr("headset") : inName);
+    }
+    const QVariantMap now{{QStringLiteral("rx"), rx},
+                          {QStringLiteral("tx"), tx},
+                          {QStringLiteral("icon"), icon},
+                          {QStringLiteral("headsetNear"), icon == QLatin1String("headset") || !unused.isEmpty()}};
+    if (now != m_audioRouteNow) {
+        m_audioRouteNow = now;
+        qCInfo(lcMobile).noquote() << "audio route now: receive" << rx << "| transmit" << tx;
+        emit audioRouteNowChanged();
+    }
+}
+
 void MobileEngine::setAudioOutput(const QString& mode)
 {
     if (mode == audioOutput()) {

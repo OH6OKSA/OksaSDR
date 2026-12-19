@@ -202,6 +202,7 @@ qt_add_qml_module(aether-mobile
         qml/PanMiniView.qml
         qml/PanLayout.js
         qml/AppButton.qml
+        qml/RouteIcon.qml
         qml/MenuIcon.qml
         qml/TopButton.qml
         qml/CwKeyboardPaddles.qml

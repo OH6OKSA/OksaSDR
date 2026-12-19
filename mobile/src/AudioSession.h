@@ -37,6 +37,15 @@ bool audioSessionPlaybackOnly();
 // is connected); a no-op elsewhere.
 void setAudioOutputMode(const QString& mode);
 
+// Roadmap 444: where receive plays and what the microphone is now, read
+// only: tab-separated receive kind (speaker, earpiece, bluetooth,
+// bluetooth-music, wired, wired-mic, usb, usb-mic, other), receive name,
+// microphone kind (builtin, bluetooth, wired, usb, other, none), microphone
+// name, a headset connected but not used ("-" with no name), and the
+// device's word (iPhone, iPad, Mac, phone, tablet). iOS (AudioSession.mm) and
+// Android (android/ScreenAwake.cpp); empty elsewhere and when not known.
+QString audioRouteFacts();
+
 #ifdef Q_OS_ANDROID
 // Android (android/ScreenAwake.cpp), Auto with a Bluetooth headset: its
 // hands-free route taken again, as a connect takes it, after a transmission

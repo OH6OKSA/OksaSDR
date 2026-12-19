@@ -16,4 +16,9 @@ void setAudioOutputMode(const QString&)
 {
 }
 
+QString audioRouteFacts()
+{
+    return QString();
+}
+
 } // namespace AetherSDR::mobile
