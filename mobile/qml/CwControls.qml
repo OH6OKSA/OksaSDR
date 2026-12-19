@@ -155,10 +155,45 @@ ColumnLayout {
             clip: colouring
             color: colouring ? Engine.cwxQueuedColour : palette.text
             function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
+            // Roadmap 448 (Ian Gilchrist VK1HF, Android: "I was trying to go
+            // back before some text was sent to fix an error..but it goes all
+            // out of whack"): the keyboard's word being composed at the
+            // cursor (an Android keyboard composes the word it edits, even
+            // with predictive text off) shows in the field but is not in its
+            // text yet, so a layer of the text alone slid apart from the field
+            // after the cursor. The layer is the field's shown text: the
+            // composed word goes in at the cursor, in the colour of where it
+            // is (waiting inside the queued part, normal after it).
+            function overlayText(t, pre, cursor, sent, queued) {
+                const at = Math.max(0, Math.min(cursor, t.length))
+                const shown = t.substring(0, at) + pre + t.substring(at)
+                const sentC = String(Engine.cwxSentColour), clearC = "#00000000", normalC = String(palette.text)
+                const colourOf = (i) => i < sent ? sentC : i < queued ? clearC : normalC
+                let out = "", run = "", runC = ""
+                for (let j = 0; j < shown.length; ++j) {
+                    const c = j < at ? colourOf(j)
+                            : j < at + pre.length ? (at >= queued ? normalC : clearC)
+                            : colourOf(j - pre.length)
+                    if (c !== runC && run.length) {
+                        out += "<font color='" + runC + "'>" + esc(run) + "</font>"
+                        run = ""
+                    }
+                    runC = c
+                    run += shown[j]
+                }
+                if (run.length) {
+                    out += "<font color='" + runC + "'>" + esc(run) + "</font>"
+                }
+                return out
+            }
             Text {
                 id: sentOverlay
                 visible: cwxText.colouring
-                readonly property rect first: cwxText.text.length >= 0 ? cwxText.positionToRectangle(0) : Qt.rect(0, 0, 0, 0)
+                // Read again whenever the shown text, the cursor (the field
+                // scrolls with it) or the width changes (roadmap 448).
+                readonly property rect first: cwxText.displayText.length >= 0 && cwxText.cursorRectangle.x > -1e9
+                                              && cwxText.width >= 0
+                                              ? cwxText.positionToRectangle(0) : Qt.rect(0, 0, 0, 0)
                 // positionToRectangle is in the text's own coordinates,
                 // inside the field's padding.
                 x: cwxText.leftPadding + first.x
@@ -169,9 +204,8 @@ ColumnLayout {
                 textFormat: Text.StyledText
                 // Keyed | waiting (the field's own colour shows) | typed
                 // after Send, not yet sent (the normal colour).
-                text: "<font color='" + Engine.cwxSentColour + "'>" + cwxText.esc(cwxText.text.substring(0, cwxText.sentLen)) + "</font>"
-                      + "<font color='#00000000'>" + cwxText.esc(cwxText.text.substring(cwxText.sentLen, cwxText.queuedLen)) + "</font>"
-                      + "<font color='" + String(cwxText.palette.text) + "'>" + cwxText.esc(cwxText.text.substring(cwxText.queuedLen)) + "</font>"
+                text: cwxText.overlayText(cwxText.text, cwxText.preeditText, cwxText.cursorPosition,
+                                          cwxText.sentLen, cwxText.queuedLen)
                 Accessible.ignored: true
             }
             Connections {

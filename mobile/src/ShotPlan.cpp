@@ -8,6 +8,7 @@
 #include <QCoreApplication>
 #include <QClipboard>
 #include <QGuiApplication>
+#include <QInputMethodEvent>
 #include <QDir>
 #include <QFile>
 #include <QUrl>
@@ -2079,6 +2080,13 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                 key = Qt::Key_Space;
             } else if (part == QLatin1String("Esc")) {
                 key = Qt::Key_Escape;
+            } else if (part == QLatin1String("Home") || part == QLatin1String("End") || part == QLatin1String("Left")
+                       || part == QLatin1String("Right")) {
+                // The cursor keys in a text field (roadmap 448: back to the
+                // start of a CW text longer than its field).
+                key = part == QLatin1String("Home") ? Qt::Key_Home
+                    : part == QLatin1String("End")  ? Qt::Key_End
+                    : part == QLatin1String("Left") ? Qt::Key_Left : Qt::Key_Right;
             } else if (const QRegularExpressionMatch m = fk.match(part); m.hasMatch()) {
                 key = Qt::Key_F1 + m.captured(1).toInt() - 1;
             } else if (part.size() == 1 && part.at(0).isLetter()) {
@@ -2113,6 +2121,21 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         }
         qInfo().noquote() << "shot-plan: pttkey" << arg << "->" << m_engine.pttKeyName();
         *delayMs = 200;
+    } else if (command == QLatin1String("preedit")) {
+        // Roadmap 448: an input method's word being composed at the cursor
+        // (an Android keyboard edits the word it is in this way): shown in
+        // the field, not yet in its text. "preedit" alone ends it unsaid.
+        QQuickItem* item = window ? window->activeFocusItem() : nullptr;
+        const QString word = args.join(QLatin1Char(' '));
+        if (item) {
+            QInputMethodEvent ev(word, {});
+            QCoreApplication::sendEvent(item, &ev);
+        }
+        qInfo().noquote() << "shot-plan: preedit" << word << "->"
+                          << (item ? QString::fromLatin1(item->metaObject()->className()) : QStringLiteral("none"))
+                          << "text" << (item ? item->property("text").toString() : QString())
+                          << "displayText" << (item ? item->property("displayText").toString() : QString());
+        *delayMs = 500;
     } else if (command == QLatin1String("keys")) {
         // Keys through the window as a hardware keyboard sends them; "\\b"
         // is Backspace as an iPad app on a Mac gets it from UIKit (key 8,
