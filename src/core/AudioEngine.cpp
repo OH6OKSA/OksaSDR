@@ -2103,6 +2103,22 @@ void AudioEngine::drainRxAudio(qsizetype freeBytes)
             source->rxBuffer, source->rxPackets, source->outputBuffer,
             sampleRate, sourceMaxBufBytes);
     }
+    // A local playback (OksaSDR, roadmap 450): topped up here, on the
+    // output's own clock, to about 60 ms ahead (under the cap below).
+    if (!m_localPlay.isEmpty()) {
+        const qsizetype want = sampleRate * 2 * static_cast<qsizetype>(sizeof(float)) * 60 / 1000;
+        constexpr qint64 kStep = DEFAULT_SAMPLE_RATE / 100 * 2 * static_cast<qint64>(sizeof(float));  // 10 ms
+        while (m_radeRxBuffer.size() < want && m_localPlayPos < m_localPlay.size()) {
+            const qint64 step = std::min<qint64>(kStep, m_localPlay.size() - m_localPlayPos);
+            feedDecodedSpeech(m_localPlay.mid(m_localPlayPos, step));
+            m_localPlayPos += step;
+        }
+        if (m_localPlayPos >= m_localPlay.size() && m_radeRxBuffer.isEmpty()) {
+            m_localPlay.clear();
+            m_localPlayPos = 0;
+            emit localPlaybackFinished();
+        }
+    }
     if (m_radeRxBuffer.size() > outputMaxBufBytes) {
         m_radeRxBuffer.remove(0, m_radeRxBuffer.size() - outputMaxBufBytes);
     }
@@ -2554,6 +2570,9 @@ void AudioEngine::drainRxAudio(qsizetype freeBytes)
             chunk = m_rxOutputBuffer.left(len);
             m_rxOutputBuffer.remove(0, chunk.size());
             applyFlexTxGate(chunk);
+            if (m_localPlaybackSolo.load(std::memory_order_acquire)) {
+                chunk.fill('\0');
+            }
             emitOutputSource(QStringLiteral("flex"), QString(), chunk,
                              presentationPausedForTx);
         } else if (m_rxOutputBuffer.isEmpty() && m_radeRxBuffer.isEmpty()
@@ -2561,6 +2580,9 @@ void AudioEngine::drainRxAudio(qsizetype freeBytes)
             // Fast path: only Kiwi decoded audio is active.
             chunk = m_kiwiSdrOutputBuffer.left(len);
             m_kiwiSdrOutputBuffer.remove(0, chunk.size());
+            if (m_localPlaybackSolo.load(std::memory_order_acquire)) {
+                chunk.fill('\0');
+            }
             emitOutputSource(QStringLiteral("kiwi"), QString(), chunk,
                              presentationPausedForTx);
         } else {
@@ -2577,6 +2599,9 @@ void AudioEngine::drainRxAudio(qsizetype freeBytes)
             if (rxTake > 0) {
                 QByteArray rxChunk = m_rxOutputBuffer.left(rxTake);
                 applyFlexTxGate(rxChunk);
+                if (m_localPlaybackSolo.load(std::memory_order_acquire)) {
+                    rxChunk.fill('\0');
+                }
                 const auto* rx =
                     reinterpret_cast<const float*>(rxChunk.constData());
                 const qsizetype rxSamples = rxTake / floatBytes;
@@ -2598,8 +2623,11 @@ void AudioEngine::drainRxAudio(qsizetype freeBytes)
                 (std::min(len, kiwiOutputBytes) / floatBytes)
                 * floatBytes;
             if (kiwiTake > 0) {
-                const QByteArray kiwiChunk =
+                QByteArray kiwiChunk =
                     m_kiwiSdrOutputBuffer.left(kiwiTake);
+                if (m_localPlaybackSolo.load(std::memory_order_acquire)) {
+                    kiwiChunk.fill('\0');
+                }
                 const auto* kiwi =
                     reinterpret_cast<const float*>(kiwiChunk.constData());
                 const qsizetype kiwiSamples = kiwiTake / floatBytes;
@@ -2672,7 +2700,8 @@ void AudioEngine::drainRxAudio(qsizetype freeBytes)
                     } else if (gate > gateTarget) {
                         gate = std::max(gateTarget, gate - gateStep);
                     }
-                    const float scale = source->gain * gate;
+                    const float scale = m_localPlaybackSolo.load(std::memory_order_relaxed)
+                        ? 0.0f : source->gain * gate;
                     const float s0 = kiwi[i] * scale;
                     const float s1 = kiwi[i + 1] * scale;
                     sourceActive = sourceActive
@@ -9658,6 +9687,68 @@ void AudioEngine::stopTxClipRecording()
     emit txClipRecorded(clip, m_txInputRate);
 }
 
+void AudioEngine::startEssbRecording(int maxMs)
+{
+    stopEssbReplay();
+    m_essbRaw.clear();
+    m_essbProcessed.clear();
+    m_essbRawRate = m_txInputRate;
+    m_essbMaxRawFrames = std::max(1, static_cast<int>(static_cast<qint64>(m_txInputRate) * maxMs / 1000));
+    m_essbRecording = true;
+}
+
+void AudioEngine::stopEssbRecording()
+{
+    if (!m_essbRecording) {
+        return;
+    }
+    m_essbRecording = false;
+    const QByteArray raw = std::exchange(m_essbRaw, QByteArray());
+    const QByteArray processed = std::exchange(m_essbProcessed, QByteArray());
+    emit essbRecorded(raw, m_essbRawRate, processed);
+}
+
+void AudioEngine::startEssbReplay(const QByteArray& floatMono, int sampleRate, double startSeconds)
+{
+    stopEssbRecording();
+    if (floatMono.size() < static_cast<qsizetype>(2 * sizeof(float)) || sampleRate <= 0) {
+        emit essbReplayFinished(false);
+        return;
+    }
+    m_essbReplay = floatMono;
+    m_essbReplayRate = sampleRate;
+    const double frames = static_cast<double>(floatMono.size() / static_cast<qsizetype>(sizeof(float)));
+    m_essbReplayPos = std::clamp(startSeconds * sampleRate, 0.0, frames - 2.0);
+}
+
+void AudioEngine::stopEssbReplay()
+{
+    if (m_essbReplay.isEmpty()) {
+        return;
+    }
+    m_essbReplay.clear();
+    m_radeRxBuffer.clear();  // what the chain had made of it: silent at once
+    emit essbReplayFinished(false);
+}
+
+void AudioEngine::startLocalPlayback(const QByteArray& floatStereo24k, qint64 startBytes)
+{
+    constexpr qint64 kFrameBytes = 2 * static_cast<qint64>(sizeof(float));
+    m_localPlay = floatStereo24k;
+    m_localPlayPos = std::clamp<qint64>(startBytes / kFrameBytes * kFrameBytes, 0, m_localPlay.size());
+    m_radeRxBuffer.clear();
+}
+
+void AudioEngine::stopLocalPlayback()
+{
+    if (m_localPlay.isEmpty()) {
+        return;
+    }
+    m_localPlay.clear();
+    m_localPlayPos = 0;
+    m_radeRxBuffer.clear();
+}
+
 void AudioEngine::playTxClip(const QByteArray& floatMono, int sampleRate)
 {
     m_txClipRecording = false;
@@ -9959,6 +10050,70 @@ void AudioEngine::onTxAudioReady()
         }
     }
 
+    // The eSSB recorder (roadmap 450): the mic goes on through the chain
+    // while it is recorded; a replay takes the mic's place, but only while
+    // nothing is to go to the radio.
+    if (!m_essbReplay.isEmpty()
+        && (clipBlock || m_hostModulation || !m_txDigitalPlaying.isEmpty()
+            || txVoiceNeed() == TxVoiceNeed::Send)) {
+        m_essbReplay.clear();
+        emit essbReplayFinished(false);
+    }
+    const bool essbBlock = m_essbRecording || !m_essbReplay.isEmpty();
+    if (essbBlock) {
+        const int frames = data.size() / static_cast<int>(2 * (capturedFloat32 ? sizeof(float) : sizeof(int16_t)));
+        if (m_essbRecording) {
+            const int room = m_essbMaxRawFrames
+                - static_cast<int>(m_essbRaw.size() / static_cast<int>(sizeof(float)));
+            const int take = std::clamp(frames, 0, room);
+            const int at = m_essbRaw.size();
+            m_essbRaw.resize(at + take * static_cast<int>(sizeof(float)));
+            auto* out = reinterpret_cast<float*>(m_essbRaw.data() + at);
+            for (int i = 0; i < take; ++i) {
+                out[i] = capturedFloat32 ? reinterpret_cast<const float*>(data.constData())[i * 2]
+                                         : reinterpret_cast<const int16_t*>(data.constData())[i * 2] / 32768.0f;
+            }
+            if (take < frames) {
+                // Full: this block's chain output still belongs to it.
+                QMetaObject::invokeMethod(this, &AudioEngine::stopEssbRecording, Qt::QueuedConnection);
+            }
+        } else {
+            const auto* clip = reinterpret_cast<const float*>(m_essbReplay.constData());
+            const int clipFrames = m_essbReplay.size() / static_cast<int>(sizeof(float));
+            const double step = m_txInputRate > 0 && m_essbReplayRate > 0
+                ? static_cast<double>(m_essbReplayRate) / m_txInputRate : 1.0;
+            bool ended = false;
+            for (int i = 0; i < frames; ++i) {
+                float v = 0.0f;
+                const int i0 = static_cast<int>(m_essbReplayPos);
+                if (i0 + 1 < clipFrames) {
+                    const float t = static_cast<float>(m_essbReplayPos - i0);
+                    v = clip[i0] + (clip[i0 + 1] - clip[i0]) * t;
+                    m_essbReplayPos += step;
+                } else {
+                    ended = true;
+                }
+                if (capturedFloat32) {
+                    auto* f = reinterpret_cast<float*>(data.data());
+                    f[i * 2] = f[i * 2 + 1] = v;
+                } else {
+                    auto* s16 = reinterpret_cast<int16_t*>(data.data());
+                    s16[i * 2] = s16[i * 2 + 1] = static_cast<int16_t>(std::clamp(v * 32768.0f, -32768.0f, 32767.0f));
+                }
+            }
+            if (ended) {
+                // This block (the end and silence) is still played; the
+                // next is the mic's again.
+                QMetaObject::invokeMethod(this, [this] {
+                    if (!m_essbReplay.isEmpty()) {
+                        m_essbReplay.clear();
+                        emit essbReplayFinished(true);
+                    }
+                }, Qt::QueuedConnection);
+            }
+        }
+    }
+
     // RADE remains a fixed 24 kHz island. Voice skips this block and enters
     // TxVoiceProcessor at the negotiated device rate. Do not call
     // processStereoToStereo() here: that helper would average raw mic L/R and
@@ -10063,6 +10218,10 @@ void AudioEngine::onTxAudioReady()
     if (m_hostModulation || clipBlock) {
         need = TxVoiceNeed::Send;
     }
+    // The eSSB recorder needs the chain's output, never the radio.
+    if (essbBlock && need == TxVoiceNeed::None) {
+        need = TxVoiceNeed::Meter;
+    }
     if (need == TxVoiceNeed::None && m_txDigitalPlaying.isEmpty()) {
         m_txVoiceChainIdle = true;
         m_txVoiceSending = false;
@@ -10117,6 +10276,33 @@ void AudioEngine::onTxAudioReady()
 // audio) on its way to the monitors, meters and the radio.
 void AudioEngine::deliverTxVoicePcm(QByteArray data, bool toRadio)
 {
+    // The eSSB recorder (roadmap 450): the chain's output recorded, or a
+    // replay's played on this device (24 kHz int16 stereo; the left is the
+    // signal, the right its copy).
+    if (m_essbRecording || (!m_essbReplay.isEmpty() && !toRadio)) {
+        const auto* s16 = reinterpret_cast<const int16_t*>(data.constData());
+        const int frames = data.size() / static_cast<int>(2 * sizeof(int16_t));
+        if (m_essbRecording) {
+            const int maxFrames = static_cast<int>(static_cast<qint64>(m_essbMaxRawFrames) * 24000
+                                                   / std::max(1, m_essbRawRate)) + 2400;
+            const int room = maxFrames - static_cast<int>(m_essbProcessed.size() / static_cast<int>(sizeof(float)));
+            const int take = std::clamp(frames, 0, room);
+            const int at = m_essbProcessed.size();
+            m_essbProcessed.resize(at + take * static_cast<int>(sizeof(float)));
+            auto* out = reinterpret_cast<float*>(m_essbProcessed.data() + at);
+            for (int i = 0; i < take; ++i) {
+                out[i] = s16[i * 2] / 32768.0f;
+            }
+        } else {
+            QByteArray stereo(frames * 2 * static_cast<int>(sizeof(float)), Qt::Uninitialized);
+            auto* f = reinterpret_cast<float*>(stereo.data());
+            for (int i = 0; i < frames; ++i) {
+                f[i * 2] = f[i * 2 + 1] = s16[i * 2] / 32768.0f;
+            }
+            feedDecodedSpeech(stereo);
+        }
+    }
+
     // The legacy pre-tail monitor currently has no active GUI owner. Keep its
     // feed alive at the stable 24 kHz representation until it is replaced by
     // the explicit 48 kHz postChannelStripFloat48Stereo() measurement seam.

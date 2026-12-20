@@ -2394,6 +2394,17 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                 }
             }
         }
+    } else if (command == QLatin1String("txchainset")) {
+        // txchainset KEY VALUE: one eSSB chain setting (roadmap 450's test:
+        // the chain changed between a recording and its replay).
+        if (args.size() >= 2) {
+            const QString value = args.at(1);
+            const QVariant v = value == QLatin1String("true")    ? QVariant(true)
+                               : value == QLatin1String("false") ? QVariant(false)
+                                                                 : QVariant(value.toDouble());
+            m_engine.setTxChain(args.at(0), v);
+            qInfo().noquote() << "shot-plan: txchainset" << args.at(0) << value;
+        }
     } else if (command == QLatin1String("txchain")) {
         QStringList kv;
         const QVariantMap chain = m_engine.txChain();

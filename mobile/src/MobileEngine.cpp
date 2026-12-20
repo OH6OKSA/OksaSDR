@@ -935,6 +935,9 @@ MobileEngine::MobileEngine(QObject* parent)
     m_speechTimer.setSingleShot(true);
     connect(&m_speechTimer, &QTimer::timeout, this, &MobileEngine::voiceInputStop);
     connect(m_audio, &AudioEngine::txClipFinished, this, &MobileEngine::onVoiceClipFinished);
+    connect(m_audio, &AudioEngine::essbRecorded, this, &MobileEngine::onEssbRecorded);
+    connect(m_audio, &AudioEngine::essbReplayFinished, this, &MobileEngine::onEssbReplayFinished);
+    connect(m_audio, &AudioEngine::localPlaybackFinished, this, &MobileEngine::onEssbLocalPlaybackFinished);
     // Receive that could not be opened is tried again: once after 5 s, then
     // at twice the wait each time up to once a minute, and at once (with the
     // audio engine's own few seconds of tries) when the app comes to the
@@ -6106,6 +6109,9 @@ void MobileEngine::setPtt(bool down, const QString& reason)
     if (!m_macroKeying) {
         cancelMacroRepeat(QStringLiteral("PTT"));
     }
+    // The eSSB recorder's playback ends at PTT (its replay never reaches the
+    // radio; the audio engine ends that itself too); a recording goes on.
+    essbStopPlay(QStringLiteral("PTT"));
     if (m_pttHeld) {
         return;
     }
@@ -14258,6 +14264,7 @@ void MobileEngine::onConnectionStateChanged(bool connected)
             m_pskMqtt->stop();
         }
         stopVoicePreview();
+        essbStopAll(QStringLiteral("disconnected"));
         releasePaddles();
         if (m_iambicKeyer) {
             m_iambicKeyer->stop();

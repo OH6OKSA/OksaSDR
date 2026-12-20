@@ -1169,6 +1169,16 @@ class MobileEngine : public QObject {
     // The radio's voice keyer (DVK): 12 slots of up to 10 s, kept in the
     // radio. Each: id, name, seconds (0 = empty).
     Q_PROPERTY(QVariantList dvkSlots READ dvkSlots NOTIFY dvkChanged)
+    // Roadmap 450 (Joe Word; the user's B, 2026-12-20): the eSSB recorder.
+    // Four slots A-D ({index, letter, name, seconds, has}); Rec records the
+    // eSSB chain's output (and the microphone before it) into the target
+    // slot without transmitting; a slot plays on this device as recorded
+    // or, with essbPlayCurrent, its speech through the chain as set now.
+    Q_PROPERTY(QVariantList essbSlots READ essbSlots NOTIFY essbRecorderChanged)
+    Q_PROPERTY(bool essbRecording READ essbRecording NOTIFY essbRecorderChanged)
+    Q_PROPERTY(int essbTarget READ essbTarget NOTIFY essbRecorderChanged)
+    Q_PROPERTY(int essbPlaying READ essbPlaying NOTIFY essbRecorderChanged)
+    Q_PROPERTY(bool essbPlayCurrent READ essbPlayCurrent WRITE setEssbPlayCurrent NOTIFY essbRecorderChanged)
     // "idle", "recording", "preview", "playback", "unavailable".
     Q_PROPERTY(QString dvkState READ dvkState NOTIFY dvkChanged)
     Q_PROPERTY(int dvkActiveId READ dvkActiveId NOTIFY dvkChanged)
@@ -2827,6 +2837,25 @@ public:
     // the radio keys only on PTT. With the radio's VOX on it is VOX that
     // holds the microphone (voxHoldsMicrophone), and only when VOX may key.
     Q_INVOKABLE void holdMicCheck(QObject* holder, bool on);
+    // The eSSB recorder (roadmap 450).
+    QVariantList essbSlots() const;
+    bool essbRecording() const { return m_essbRecordingNow; }
+    int essbTarget() const;
+    int essbPlaying() const { return m_essbPlayingSlot; }
+    bool essbPlayCurrent() const;
+    void setEssbPlayCurrent(bool on);
+    // Rec: start, or stop and keep the recording in the target slot.
+    Q_INVOKABLE void essbRecord();
+    // A slot tapped: an empty one becomes the target; a recorded one plays
+    // (another playing switches to it at the same point; the one playing
+    // stops).
+    Q_INVOKABLE void essbTap(int slot);
+    Q_INVOKABLE void essbRename(int slot, const QString& name);
+    // The eSSB settings the slot was recorded with, back on the tab.
+    Q_INVOKABLE void essbUseSettings(int slot);
+    Q_INVOKABLE void essbClear(int slot);
+    // Recording and playback stop (PTT, a disconnect, the test plan).
+    Q_INVOKABLE void essbStopAll(const QString& why);
     // A Mic meter face showing (MeterView): in receive this device's
     // microphone audio is run through the voice chain and measured only while
     // one does (roadmap 319 b). It opens no microphone.
@@ -3181,6 +3210,7 @@ signals:
     void phoneChanged();
     void panDisplayChanged();
     void dvkChanged();
+    void essbRecorderChanged();
     void macroRepeatChanged();
     // The connected-stations list was asked for (Radio Setup); the operate
     // page opens it.
@@ -4565,6 +4595,22 @@ private:
     static int splitDefaultHz(const QString& mode);
     QTimer m_voicePreviewTimer;
     QElapsedTimer m_voicePreviewClock;
+    // The eSSB recorder (roadmap 450, MobileEngineEssbRec.cpp).
+    QObject m_essbHolder;
+    bool m_essbRecordingNow{false};
+    int m_essbTargetSlot{-1};
+    int m_essbPlayingSlot{-1};
+    bool m_essbPlayingCurrent{false};
+    double m_essbPlayOffset{0.0};
+    QElapsedTimer m_essbPlayClock;
+    QVariantMap m_essbRecordChain;
+    void essbStartPlay(int slot, double offsetSeconds);
+    void essbStopPlay(const QString& why);
+    void onEssbLocalPlaybackFinished();
+    void onEssbRecorded(const QByteArray& raw, int rate, const QByteArray& processed);
+    void onEssbReplayFinished(bool ended);
+    QString essbRefusal(bool microphone) const;
+    double essbPlayPosition() const;
     // A held step button repeats faster than the radio confirms a tune
     // over SmartLink: the next step counts from the last target.
     qint64 m_stepTargetHz{0};

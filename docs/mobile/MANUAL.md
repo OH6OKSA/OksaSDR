@@ -2413,6 +2413,27 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   before PTT). In CW the tab says it is not used. Check the result with
   MON or a second receiver at low power first.
 
+  **Recordings** (at the top of the tab, since build 258; asked by Joe
+  Word): hear what the chain sends without transmitting, and compare
+  microphones and settings side by side. **● Rec** records the chain's
+  output, the audio on its way to the radio, into the slot with the red
+  dot, up to 30 s (the button counts the seconds left; tap it again to
+  stop). The four slots **A**–**D** show their length (or a name you gave
+  them), *empty* when there is none; tap an empty slot to record into it
+  next. Tap a recorded slot to play it on this device (receive is silent
+  meanwhile; ▶ marks the one playing); tap another while one plays and it
+  goes on from the same point, so A and B can be compared word for word;
+  tap the playing one to stop. **As recorded** plays the recording as it
+  was made; **Current settings** plays the same speech through the chain
+  as it is set now, so a change can be heard on exactly the same words
+  without recording again. **Hold** a slot to **Rename** it, **Use these
+  settings** (the chain back as it was for that recording) or **Clear**
+  it. The recordings stay on this device. Nothing is transmitted: PTT
+  stops a playback. Recording and Current settings need this device's
+  microphone as the radio's microphone (TX › Mic) and VOX off. What the
+  radio does after it (its own EQ, PROC, the TX filter) is not in the
+  recording.
+
 | CW | View | Prof | Mem |
 |---|---|---|---|
 | ![CW](manual/tab-cw.jpg) | ![View](manual/tab-view.jpg) | ![Profiles](manual/tab-profiles.jpg) | ![Memory](manual/tab-memory.jpg) |
