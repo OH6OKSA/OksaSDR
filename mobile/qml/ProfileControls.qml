@@ -295,7 +295,7 @@ ColumnLayout {
         }
     }
 
-    Dialog {
+    AppDialog {
         id: confirmExport
         parent: Overlay.overlay
         anchors.centerIn: parent
@@ -318,7 +318,7 @@ ColumnLayout {
         onAccepted: setups.show(Engine.exportAppSetup(setupPicker.currentText), "")
     }
 
-    Dialog {
+    AppDialog {
         id: confirmReplace
         property string name
         parent: Overlay.overlay
@@ -334,7 +334,7 @@ ColumnLayout {
 
     // Save over a profile that exists: the three kinds of the radio's
     // profiles (roadmap 162). The radio writes the settings in use over it.
-    Dialog {
+    AppDialog {
         id: confirmSaveOver
         objectName: "confirmSaveOver"
         property string type
@@ -361,7 +361,7 @@ ColumnLayout {
         }
     }
 
-    Dialog {
+    AppDialog {
         id: confirmDelete
         property string type
         property string name

@@ -365,7 +365,7 @@ ColumnLayout {
         }
     }
 
-    Dialog {
+    AppDialog {
         id: confirmDelete
         property int index: -1
         property string label

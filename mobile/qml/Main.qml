@@ -555,7 +555,7 @@ ApplicationWindow {
 
     // A SmartLink radio presented a different TLS certificate than the one
     // pinned for it on first use. The connect waits for the operator.
-    Dialog {
+    AppDialog {
         id: certDialog
         property string host
         property string expected

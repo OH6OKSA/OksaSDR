@@ -1039,7 +1039,7 @@ Page {
     // touched the Close button with an instant response", it was Disconnect;
     // the user chose a question over a hold, 2026-12-12): Disconnect ends the
     // session only after a Yes.
-    Dialog {
+    AppDialog {
         id: disconnectAsk
         objectName: "disconnectAsk"
         property string why: ""
