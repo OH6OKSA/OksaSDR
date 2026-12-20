@@ -499,7 +499,7 @@ void MobileEngine::registerMidiFunctions()
         reg(QByteArray("rx.selectSlice").append(letter).constData(), tr("Select slice %1").arg(l), receive, P::Trigger, 0,
             1, [this, sliceOf, l](float) {
                 if (SliceModel* s = sliceOf(l)) {
-                    selectSlice(s->sliceId());
+                    chooseSlice(s->sliceId());
                 }
             });
     }

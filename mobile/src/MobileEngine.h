@@ -183,6 +183,8 @@ class MobileEngine : public QObject {
     // until a second's hold arms it for the rest of the run (Larry Averbeck:
     // the operator aware of transmitting from the first press).
     Q_PROPERTY(bool txArmAtStart READ txArmAtStart WRITE setTxArmAtStart NOTIFY txLockChanged)
+    // Roadmap 459: the transmitter moves to the slice the operator selects.
+    Q_PROPERTY(bool txFollowsSlice READ txFollowsSlice WRITE setTxFollowsSlice NOTIFY txFollowsSliceChanged)
     Q_PROPERTY(int txArmedSeconds READ txArmedSeconds NOTIFY txLockChanged)
     Q_PROPERTY(QStringList bandPlans READ bandPlans CONSTANT)
     // Band plan lock (Tyler K0OTC, the user): tuning into a CW or phone part
@@ -1307,6 +1309,8 @@ public:
     void setTxLock(bool on);
     bool txArmAtStart() const;
     void setTxArmAtStart(bool on);
+    bool txFollowsSlice() const;
+    void setTxFollowsSlice(bool on);
     // The lock on and not armed: transmitting is refused.
     bool txLocked() const;
     // Nothing transmits while on, and no hold arms it (the developer link's
@@ -3068,6 +3072,10 @@ public:
     // display sets them; at least 50 Hz apart.
     Q_INVOKABLE void setFilterEdges(int lowHz, int highHz);
     Q_INVOKABLE void selectSlice(int sliceId);
+    // The operator's own choice of a slice (its chip, its marker on the
+    // waterfall, a MIDI Select slice): selectSlice, and with txFollowsSlice
+    // the transmitter moves there too (roadmap 459).
+    Q_INVOKABLE void chooseSlice(int sliceId);
     Q_INVOKABLE void addSlice();
     // Split on: a TX slice on the same pan, 1 kHz up in CW, 5 kHz up
     // otherwise, same mode, muted, takes transmit and focus (to tune the TX
@@ -3175,6 +3183,7 @@ signals:
     void controlsSectionRequested(const QString& name, bool open);
     void layoutEditingChanged();
     void txLockChanged();
+    void txFollowsSliceChanged();
     void audioCompressionChanged();
     void audioRouteNowChanged();
     void networkChanged();
@@ -3606,6 +3615,8 @@ private:
     int m_splitRxId{-1};
     int m_splitTxId{-1};
     // Roadmap 282: the slice that follows another, by a fixed offset.
+    // Roadmap 459: TX to the selected slice, unless it may not move now.
+    void followTxToSlice(SliceModel* s, const char* why);
     int m_followId{-1};
     int m_followLeadId{-1};
     double m_followOffsetMhz{0.0};

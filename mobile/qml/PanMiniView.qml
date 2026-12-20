@@ -183,7 +183,7 @@ Rectangle {
         onTapped: (eventPoint) => {
             const id = view.flagAt(eventPoint.position.x, eventPoint.position.y)
             Engine.logUi("pan view " + view.panId + " tapped" + (id >= 0 ? ": slice flag" : ""))
-            if (id >= 0) Engine.selectSlice(id)
+            if (id >= 0) Engine.chooseSlice(id)
             else Engine.focusPan(view.panId)
         }
     }

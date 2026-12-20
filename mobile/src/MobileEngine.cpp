@@ -7505,6 +7505,68 @@ void MobileEngine::selectSlice(int sliceId)
     bindPan(rm.panadapter(s->panId()));
 }
 
+void MobileEngine::chooseSlice(int sliceId)
+{
+    selectSlice(sliceId);
+    if (txFollowsSlice()) {
+        followTxToSlice(m_session.radioModel().slice(sliceId), "selected");
+    }
+}
+
+// Roadmap 459 (Juan Carlos EA5WA, GitHub #28, after 443's Select slice on
+// the Starlight: "it should move from one slice to another when you change
+// the focus"): the transmitter follows the operator's selection when the
+// switch is on (off by default, as SmartSDR, where TX moves only when the
+// operator moves it). It never moves while transmitting, nor away from a
+// second-slice split or a slice that follows another (282, QO-100): there
+// the operator has set where TX is on purpose.
+void MobileEngine::followTxToSlice(SliceModel* s, const char* why)
+{
+    if (!s || s->isTxSlice() || !m_caps.canTransmit) {
+        return;
+    }
+    const auto stays = [&](const char* reason) {
+        qCInfo(lcMobile).noquote() << "TX follows the slice: stays (" + QString::fromLatin1(reason) + "), slice"
+                                   << s->letter() << why;
+    };
+    if (transmitting()) {
+        stays("transmitting");
+        return;
+    }
+    if (splitMethod() == QLatin1String("slice") && splitActive()) {
+        stays("split");
+        return;
+    }
+    if (m_followId >= 0) {
+        stays("a slice follows another");
+        return;
+    }
+    s->setTxSlice(true);
+    qCInfo(lcMobile).noquote() << "TX follows the slice: TX to slice" << s->letter() << why;
+}
+
+bool MobileEngine::txFollowsSlice() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileTxFollowsSlice"), QStringLiteral("False")).toString()
+        == QLatin1String("True");
+}
+
+void MobileEngine::setTxFollowsSlice(bool on)
+{
+    if (on == txFollowsSlice()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileTxFollowsSlice"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "TX follows the selected slice" << (on ? "on" : "off");
+    emit txFollowsSliceChanged();
+    // Turned on, TX goes to the slice selected now, so what the switch says
+    // holds from this moment.
+    if (on) {
+        followTxToSlice(m_slice.data(), "switch on");
+    }
+}
+
 void MobileEngine::addSlice()
 {
     if (!canAddSlice()) {

@@ -506,6 +506,30 @@ ColumnLayout {
         wrapMode: Text.WordWrap
     }
 
+    // Roadmap 459 (Juan Carlos EA5WA): TX stays on its slice (as SmartSDR)
+    // or moves to the slice selected by its chip, its waterfall marker or a
+    // MIDI Select slice; never while transmitting or from a split.
+    RowLayout {
+        Layout.fillWidth: true
+        Label { text: qsTr("TX slice"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.preferredWidth: 64 }
+        AppButton {
+            objectName: "txFollowsOff"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("TX slice")).arg(text)
+            text: qsTr("Stays")
+            checked: !Engine.txFollowsSlice
+            Layout.fillWidth: true
+            onClicked: Engine.txFollowsSlice = false
+        }
+        AppButton {
+            objectName: "txFollowsOn"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("TX slice")).arg(text)
+            text: qsTr("Follows selection")
+            checked: Engine.txFollowsSlice
+            Layout.fillWidth: true
+            onClicked: Engine.txFollowsSlice = true
+        }
+    }
+
     // Transmit lock (Larry Averbeck): in standby (SB) nothing transmits;
     // PTT, KEY, TUNE or CQ held for a second arms it (OA) for five minutes
     // after the last transmission.

@@ -2368,7 +2368,14 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   nowhere), **PTT**
   (*Hold to talk* or *Tap on / off*), **PTT key…** (names the learned key and opens Setup › Transmit, see
   [the PTT key](#11-keyboard-and-apple-pencil)), **Split** (*Second slice* or
-  *XIT*, [6](#6-split)) and the transmit filter (low and high cut). On a FLEX-8000 or Aurora, **APD** *Off* / *On*: adaptive
+  *XIT*, [6](#6-split)), **TX slice** (*Stays*, the default as in
+  SmartSDR: the transmitter stays on its slice until you move it; or
+  *Follows selection*: selecting a slice by its chip, its marker on the
+  waterfall or a MIDI *Select slice* moves the transmitter there too, and
+  turning it on moves it to the slice selected now; it never moves while
+  transmitting, away from a second-slice split or while one slice follows
+  another; since the next build, asked by Juan Carlos EA5WA) and the
+  transmit filter (low and high cut). On a FLEX-8000 or Aurora, **APD** *Off* / *On*: adaptive
   pre-distortion, where the radio measures its own transmission and
   pre-distorts it so the amplifier's IMD falls; the line under it says
   whether it is correcting (*active*) or learns from the next transmission

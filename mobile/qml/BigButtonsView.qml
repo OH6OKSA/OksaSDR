@@ -264,11 +264,11 @@ Rectangle {
         Accessible.description: slice.active ? qsTr("Opens Make TX slice and Close slice")
                                              : qsTr("Makes it the active slice")
         Accessible.onPressAction: slice.active ? sliceMenu.popup(chip, 0, chip.height)
-                                               : Engine.selectSlice(slice.id)
+                                               : Engine.chooseSlice(slice.id)
         // An Aurora in watts as the main slice box (roadmap 406 B).
         readonly property string powerText: (Engine.rfPowerIsPercent ? Math.round(Engine.rfPower * 5) : Engine.rfPower) + " W"
                                             + (big.ampOperating ? " AMP" : "")
-        onClicked: Engine.selectSlice(slice.id)
+        onClicked: Engine.chooseSlice(slice.id)
         onPressAndHold: sliceMenu.popup(chip, 0, chip.height)
         // The letter at the left, the tag at the right and room between
         // them, so a tap in the middle selects the slice (a large hand in the
