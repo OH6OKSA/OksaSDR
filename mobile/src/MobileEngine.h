@@ -60,6 +60,7 @@ class FreeDvClient;
 class CwRxModel;
 class RttyDecoder;
 class PskDecoder;
+class OliviaDecoder;
 class SstvDecoder;
 class CwxLocalKeyer;
 class IambicKeyer;
@@ -4657,6 +4658,10 @@ private:
     // alike; each decoder runs only in its own mode).
     std::unique_ptr<DecoderAudioModel> m_rttyAudio;
     std::unique_ptr<PskDecoder> m_pskDecoder;
+    // Olivia (roadmap 453) on the same audio, in PSK's place.
+    std::unique_ptr<OliviaDecoder> m_oliviaDecoder;
+    double m_oliviaOffsetHz{0.0};
+    double m_oliviaSnr{0.0};
     std::unique_ptr<SstvDecoder> m_sstvDecoder;
     QVariantMap m_sstvState;
     QVariantList m_sstvGallery;

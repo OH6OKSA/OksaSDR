@@ -73,6 +73,7 @@
 #include "core/CwxLocalKeyer.h"
 #include "core/IambicKeyer.h"
 #include "models/CwRxModel.h"
+#include "core/OliviaDecoder.h"
 #include "core/PskDecoder.h"
 #include "core/SstvDecoder.h"
 #include "core/RttyDecoder.h"
@@ -8376,6 +8377,25 @@ void MobileEngine::wireCw()
     connect(m_rttyAudio.get(), &DecoderAudioModel::sourceReset, m_pskDecoder.get(), &PskDecoder::resetInput);
     connect(m_pskDecoder.get(), &PskDecoder::textDecoded, this, [this](const QString& text, float quality) {
         appendRttyGated(text, quality);
+    });
+    // Olivia (roadmap 453): its S/N as the gate's confidence (about 3, the
+    // synchroniser's edge of printing, keeps; 4 opens), its offset found
+    // from the centre tapped.
+    m_oliviaDecoder = std::make_unique<OliviaDecoder>();
+    connect(m_rttyAudio.get(), &DecoderAudioModel::pcmReady, m_oliviaDecoder.get(), &OliviaDecoder::feedPcmBlock);
+    connect(m_rttyAudio.get(), &DecoderAudioModel::sourceReset, m_oliviaDecoder.get(), &OliviaDecoder::resetInput);
+    connect(m_oliviaDecoder.get(), &OliviaDecoder::textDecoded, this, [this](const QString& text, float snr) {
+        appendRttyGated(text, std::clamp(0.5f + (snr - 2.0f) * 0.1f, 0.5f, 1.0f));
+    });
+    connect(m_oliviaDecoder.get(), &OliviaDecoder::statsUpdated, this, [this](double offsetHz, float snr, bool locked) {
+        const int percent = std::clamp(qRound((snr - 2.0f) * 20.0f), 0, 100);
+        if (locked != m_pskLocked || std::abs(percent - m_pskQuality) >= 5 || std::abs(offsetHz - m_oliviaOffsetHz) >= 0.5) {
+            m_pskLocked = locked;
+            m_pskQuality = percent;
+            m_oliviaOffsetHz = offsetHz;
+            m_oliviaSnr = snr;
+            emit rttyDecoderChanged();
+        }
     });
     connect(m_pskDecoder.get(), &PskDecoder::statsUpdated, this, [this](double trackedHz, float quality, bool locked) {
         const int percent = qRound((quality - 0.5f) * 200.0f);

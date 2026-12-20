@@ -2351,7 +2351,9 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         if (arg.contains(QLatin1Char('='))) {
             const QString key = arg.section(QLatin1Char('='), 0, 0);
             const QString value = arg.section(QLatin1Char('='), 1);
-            m_engine.setPsk(key, key == QLatin1String("afc") ? QVariant(value == QLatin1String("true")) : QVariant(value.toDouble()));
+            m_engine.setPsk(key, key == QLatin1String("afc")      ? QVariant(value == QLatin1String("true"))
+                                 : key == QLatin1String("olivia") ? QVariant(value)  // "8/250"
+                                                                  : QVariant(value.toDouble()));
             *delayMs = 300;
         } else {
             const QVariantMap k = m_engine.psk();
