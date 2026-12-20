@@ -888,6 +888,9 @@ MobileEngine::MobileEngine(QObject* parent)
     s_instance = this;
     m_bandPlan.loadPlans();
     connect(this, &MobileEngine::radeChanged, this, &MobileEngine::bandPlanRegionChanged);
+    // Roadmap 458: the crossfader's volumes at most every kCrossfadeStepMs.
+    m_crossfadeTimer.setSingleShot(true);
+    connect(&m_crossfadeTimer, &QTimer::timeout, this, &MobileEngine::crossfadeTick);
     // Roadmap 328: the heard calls follow the decoders' text, coalesced.
     connect(this, &MobileEngine::cwDecoderChanged, this, &MobileEngine::queueCallsRefresh);
     connect(this, &MobileEngine::rttyDecoderChanged, this, &MobileEngine::queueCallsRefresh);
@@ -14274,6 +14277,8 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         m_crossfade = 0.5;
         m_crossfadeOwn.clear();
         m_crossfadeMuted.clear();
+        m_crossfadeTimer.stop();
+        m_crossfadePending = false;
         // Roadmap 374 (Ranjith VU2OY, build 249: "the FT8 decodes have not
         // changed after I logged off from one radio, a 6600 of my friend,
         // and logged in to my radio, a 6400, both on the same SmartLink"):

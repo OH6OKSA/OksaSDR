@@ -4221,6 +4221,11 @@ private:
     // slice's own volume while the crossfader lowers it, and the slices it
     // muted (a slice muted by its operator stays muted).
     double m_crossfade{0.5};
+    // Roadmap 458: the crossfader's volumes at most this often.
+    static constexpr int kCrossfadeStepMs = 50;
+    QTimer m_crossfadeTimer;
+    bool m_crossfadePending{false};
+    void crossfadeTick();
     QHash<QString, double> m_crossfadeOwn;
     QSet<QString> m_crossfadeMuted;
     double crossfadeFactor(const QString& letter) const;

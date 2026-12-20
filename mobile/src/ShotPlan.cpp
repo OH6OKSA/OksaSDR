@@ -1224,6 +1224,20 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             }
             qInfo().noquote() << "shot-plan: midiaction" << arg << "->" << on.join(QLatin1Char(' '));
         });
+    } else if (command == QLatin1String("midisweep")) {
+        // ID FROM TO STEPMS: a fader moved, the action fired at every value
+        // from FROM to TO, one each STEPMS (roadmap 458's crossfader sweep).
+        const QString id = args.value(0);
+        const int from = args.value(1).toInt(), to = args.value(2).toInt();
+        const int step = std::max(1, args.value(3, QStringLiteral("18")).toInt());
+        const int dir = to >= from ? 1 : -1;
+        const int n = std::abs(to - from) + 1;
+        for (int i = 0; i < n; ++i) {
+            const int v = from + dir * i;
+            QTimer::singleShot(i * step, this, [this, id, v] { m_engine.testMidiAction(id, float(v)); });
+        }
+        qInfo().noquote() << "shot-plan: midisweep" << id << from << "->" << to << "in" << n * step << "ms";
+        *delayMs = n * step + 500;
     } else if (command == QLatin1String("netdrop")) {
         m_engine.testNetworkDrop();
         *delayMs = 500;
