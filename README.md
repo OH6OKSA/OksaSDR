@@ -32,15 +32,15 @@ only way to have it all.
 |---|---|---|
 | **Run the radio** | Slices and panadapters, a waterfall for each panadapter on a large screen, the waterfall or the 3D view, filters, DSP, profiles, memories, multiFLEX, SmartSDR's Radio Setup pages, SmartLink, a KiwiSDR receiver as a slice's receive antenna, a sleep timer | SmartSDR or another client on a PC |
 | **FT8 and FT4** | Decoding on several slices at once, Answer CQ, Keep CQ, Hound for DXpeditions, new-DXCC colours, PSK Reporter | WSJT-X and DAX |
-| **RTTY, PSK31 / PSK63** | Decoding, macros, a tap on a signal tunes it in | fldigi |
+| **RTTY, PSK31 / PSK63, Olivia** | Decoding, macros with Repeat, a tap on a signal tunes it in, band buttons on the usual frequencies | fldigi |
 | **SSTV pictures** | Every usual mode received and kept, your pictures or a camera photo sent from F1–F8 with your call on them | MMSSTV |
 | **CW** | Keyer for paddles or a straight key, memories, a decoder | a keyer program |
 | **Digital voice** | RADE with FreeDV Reporter | the FreeDV program |
 | **Log** | Its own log with QRZ.com lookups, contest mode for every mode with the exchange, dupes and a Cabrillo file, the QRZ Logbook, Wavelog / Cloudlog, LoTW confirmations and the confirmed DXCC count, ADIF, a shared ADIF file for a desktop logger, entry by voice | a logging program |
 | **Find stations** | DX cluster, POTA and WWFF, the Reverse Beacon Network and PSK Reporter, alerts for the calls and DXCC you need; a tap on a spot tunes and answers | a cluster client, the POTA site |
 | **Amplifier and tuner** | Elecraft KPA1500, KPA500 / KAT500, RF-KIT RF2K-S, 4O3A Power Genius XL and Tuner Genius XL: readings on the meters, control and tune | each device's own app |
-| **Voice** | The device's microphone or a Bluetooth or USB-C headset, a voice keyer, eSSB processing | |
-| **Your way to operate** | Touch, a keyboard (Space is PTT), MIDI controllers (a ready map for the Hercules DJControl Starlight), a Bluetooth dial, Big buttons for the car, your own screen layouts, light and dark themes, VoiceOver and TalkBack | |
+| **Voice** | The device's microphone or a Bluetooth or USB-C headset, a voice keyer, eSSB processing with recordings to compare microphones, the radio's recording played on the air | |
+| **Your way to operate** | Touch, a keyboard (Space is PTT), MIDI controllers (a ready map for the Hercules DJControl Starlight), a Bluetooth dial, Big buttons for the car, your own screen layouts (ready-made: Radio face and a Maestro-style panel), light and dark themes, VoiceOver and TalkBack | |
 | **Special stations** | QO-100 and transverters: TX kept on its slice, a slice that follows another | |
 
 The [user manual](docs/mobile/MANUAL.md) has every function with pictures and
@@ -152,6 +152,11 @@ radio interface, with no computer running alongside.
   there (a green band marks it), AFC follows it, and the same macros, text
   field and Log (ADIF PSK31 / PSK63 on the signal's frequency) work; text
   goes out on the frequency received. A PSK spot tunes to the signal.
+  The band buttons under Mode tune to each band's usual RTTY or PSK
+  frequency; the macros Repeat as in CW.
+- **Olivia, received and sent** (build 258, Ian VK1HF's wish), on the same
+  **Digi** tab (Mode Olivia): 8/250 to 32/1000 on fldigi's MFSK code, with
+  the band buttons on the Olivia calling frequencies.
 - **SSTV pictures, received and sent**, on the same **Digi** tab (Mode
   SSTV): Martin, Scottie, Robot, PD, Wraase SC-2 and Pasokon pictures are
   taken by themselves (by the VIS code, or by their lines when the start
@@ -174,7 +179,10 @@ radio interface, with no computer running alongside.
   Reset, and an arrange bar with exact steps that the screen reader speaks.
   Classic stays as it is. **Radio face** (build 256, Ian VK1HF's idea) is a
   ready-made layout beside Classic: a large VFO knob, analog meters, the
-  bands and steps, no waterfall.
+  bands and steps, no waterfall. **Maestro** (build 258) puts a FlexRadio
+  Maestro's front panel beside the display: concentric AF / AGC-T and
+  filter knobs for slices A and B, MOX, TUNE, ATU, F1–F6 you program,
+  RX / TX A / B with RIT and XIT, A·B, Step, Lock and two VFO knobs.
 - **Light theme** (Setup › App › Theme, thanks Larry W9FLA): a light page for
   daylight and tired eyes, text at 4.5:1 or more; the display stays dark as
   a radio's screen. Dark stays the default; **Auto** follows the device's
