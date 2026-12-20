@@ -2712,6 +2712,40 @@ Popup {
                             Engine.midiImport(url)
                         }
                     }
+                    // Roadmap 455 (the user: "vapaasti ohjelmoitavia kuten
+                    // maestrossa"): the Maestro layout's F1-F6, each any button
+                    // or switch of the MIDI map's functions.
+                    Heading { text: qsTr("Maestro keys (F1-F6 of the Maestro layout)") }
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("The Transmit keys block shows F1-F3; a hold on any of them shows F4-F6. Each does what is chosen here.")
+                        color: Theme.textDim
+                        font.pixelSize: Theme.px(13)
+                        wrapMode: Text.WordWrap
+                    }
+                    Repeater {
+                        model: 6
+                        RowLayout {
+                            id: fRow
+                            required property int index
+                            readonly property var fns: Engine.maestroFunctions()
+                            Layout.fillWidth: true
+                            spacing: Theme.spacing / 2
+                            Label { text: "F" + (fRow.index + 1); color: Theme.text; font.pixelSize: Theme.px(15); Layout.preferredWidth: 36 }
+                            ComboBox {
+                                objectName: "maestroFunction" + (fRow.index + 1)
+                                Layout.fillWidth: true
+                                Accessible.name: qsTr("F%1's function").arg(fRow.index + 1)
+                                model: [qsTr("(nothing)")].concat(fRow.fns.map(f => f.category + " · " + f.name))
+                                Component.onCompleted: {
+                                    const now = (Engine.maestroState().keys || [])[fRow.index] || ""
+                                    const at = fRow.fns.findIndex(f => f.name === now)
+                                    currentIndex = at >= 0 ? at + 1 : 0
+                                }
+                                onActivated: (i) => Engine.setMaestroFunction(fRow.index, i > 0 ? fRow.fns[i - 1].id : "")
+                            }
+                        }
+                    }
                 }
 
                 // ---- Logging: this device's logbooks and accounts (roadmap 95) ----

@@ -3,6 +3,7 @@ import QtQuick.Controls
 import AetherMobile
 import QtQuick.Layouts
 import "PanLayout.js" as PanLayout
+import "CallsModes.js" as CallsModes
 
 Page {
     id: page
@@ -27,7 +28,10 @@ Page {
         zoom: qsTr("Zoom − +"), tune: qsTr("TUNE, ATU, MEM"), band: qsTr("Band button"), bs: qsTr("B/S"), addslice: qsTr("+ Slice"), addpan: qsTr("+ Pan"),
         infoicons: qsTr("Slice and icons"), infoflags: qsTr("SPLIT and DSP"),
         knob: qsTr("VFO knob"), profiles: qsTr("Profiles"), calls: qsTr("Calls pad"),
-        display2: qsTr("Display 2"), display3: qsTr("Display 3"), display4: qsTr("Display 4")
+        display2: qsTr("Display 2"), display3: qsTr("Display 3"), display4: qsTr("Display 4"),
+        maestroRx: qsTr("Slice knobs"), maestroTx: qsTr("Transmit keys"), maestroKeys: qsTr("A / B keys"),
+        maestroStep: qsTr("Step / Lock keys"),
+        knobB: qsTr("VFO knob B")
     })
     readonly property var closedBlocks: {
         const out = []
@@ -603,7 +607,7 @@ Page {
         // is split there too when first shown, and 268's buttons too.
         Qt.callLater(migrateSlices)
         Qt.callLater(migratePanButtons); Qt.callLater(migrateInfo); Qt.callLater(migrateKnob); Qt.callLater(migrateCalls)
-        Qt.callLater(migrateDisplays)
+        Qt.callLater(migrateDisplays); Qt.callLater(migrateMaestro)
     }
     Connections {
         target: page.ws
@@ -704,6 +708,12 @@ Page {
         add("profiles", null)
         // The calls pad's chip, where Classic shows it (a voice mode), else under + Add.
         add("calls", classicRect(classicCalls))
+        // Roadmap 455: the Maestro's controls, not on Classic: under + Add.
+        add("maestroRx", null)
+        add("maestroTx", null)
+        add("maestroKeys", null)
+        add("maestroStep", null)
+        add("knobB", null)
         return list
     }
 
@@ -826,7 +836,7 @@ Page {
                         width: Math.min(parent.width, 130)
                         height: Math.min(parent.height, 64)
                         visible: Engine.callsPad && parent.width >= 64 && parent.height >= 36
-                                 && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
+                                 && CallsModes.shown(Engine.mode)
                     }
                 }
             }
@@ -883,22 +893,6 @@ Page {
                 // Close under the slice row: the meters at its top corners
                 // sit right below the buttons.
                 Layout.topMargin: -Math.round(Theme.spacing / 2)
-                // Roadmap 417 (Ian Gilchrist VK1HF: "I can't see it ...
-                // where is it hiding?"; the user chose the place from the
-                // pictures): when the frequency row leaves the calls pad's
-                // chip no room (a tablet with the controls pinned and a long
-                // info line), it shows at the spectrum's top left corner,
-                // across from RF GAIN, taking no room from the waterfall.
-                CallChip {
-                    objectName: "callsOverSpectrum"
-                    x: Theme.spacing / 2
-                    y: Theme.spacing / 2
-                    z: 50
-                    width: 130
-                    height: 40
-                    visible: !page.canvasOn && !Engine.bigButtons && !classicCalls.visible && Engine.callsPad
-                             && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
-                }
             }
 
             // Step buttons: land on round frequencies (tuneByHz).
@@ -1097,7 +1091,7 @@ Page {
             fits: (w, h) => w >= 72 && h >= 36
             CallChip {
                 anchors.fill: parent
-                visible: Engine.callsPad && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
+                visible: Engine.callsPad && CallsModes.shown(Engine.mode)
             }
         }
         CanvasBlock {
@@ -1222,6 +1216,58 @@ Page {
             VfoKnob {
                 anchors.fill: parent
                 anchors.margins: 4
+            }
+        }
+        // Roadmap 455 (the user's Maestro C layout): the Maestro's controls
+        // as blocks of their own.
+        CanvasBlock {
+            id: blockMaestroRx
+            block: "maestroRx"
+            canvas: canvasArea
+            title: page.blockTitles.maestroRx
+            minW: 200
+            minH: 90
+            MaestroSliceKnobs { anchors.fill: parent }
+        }
+        CanvasBlock {
+            id: blockMaestroTx
+            block: "maestroTx"
+            canvas: canvasArea
+            title: page.blockTitles.maestroTx
+            minW: 200
+            minH: 80
+            MaestroTxKeys { anchors.fill: parent }
+        }
+        CanvasBlock {
+            id: blockMaestroKeys
+            block: "maestroKeys"
+            canvas: canvasArea
+            title: page.blockTitles.maestroKeys
+            minW: 240
+            minH: 70
+            MaestroAbKeys { anchors.fill: parent }
+        }
+        CanvasBlock {
+            id: blockMaestroStep
+            block: "maestroStep"
+            canvas: canvasArea
+            title: page.blockTitles.maestroStep
+            minW: 70
+            minH: 60
+            MaestroStepLock { anchors.fill: parent }
+        }
+        CanvasBlock {
+            id: blockKnobB
+            block: "knobB"
+            canvas: canvasArea
+            title: page.blockTitles.knobB
+            minW: 80
+            minH: 80
+            VfoKnob {
+                anchors.fill: parent
+                anchors.margins: 4
+                label: "B"
+                sliceLetter: "B"
             }
         }
         // Roadmap 335 (Larry Averbeck W9FLA): the Global profile in reach
@@ -1519,7 +1565,7 @@ Page {
             sliceProbe.active = false
         }
     }
-    onCanvasOnChanged: { Qt.callLater(migrateSlices); Qt.callLater(migratePanButtons); Qt.callLater(migrateInfo); Qt.callLater(migrateKnob); Qt.callLater(migrateCalls); Qt.callLater(migrateDisplays); Qt.callLater(applyTuneRows, false) }
+    onCanvasOnChanged: { Qt.callLater(migrateSlices); Qt.callLater(migratePanButtons); Qt.callLater(migrateInfo); Qt.callLater(migrateKnob); Qt.callLater(migrateCalls); Qt.callLater(migrateDisplays); Qt.callLater(migrateMaestro); Qt.callLater(applyTuneRows, false) }
     // B/S in an own layout (268), as on Classic: the Bands and Steps blocks
     // hidden, their room given to the blocks beside them (the display
     // grows), and back where they were at the next press. Only a press
@@ -1570,7 +1616,7 @@ Page {
     }
     Connections {
         target: page.ws
-        function onChanged() { Qt.callLater(page.migrateSlices); Qt.callLater(page.migratePanButtons); Qt.callLater(page.migrateInfo); Qt.callLater(page.migrateKnob); Qt.callLater(page.migrateDisplays) }
+        function onChanged() { Qt.callLater(page.migrateSlices); Qt.callLater(page.migratePanButtons); Qt.callLater(page.migrateInfo); Qt.callLater(page.migrateKnob); Qt.callLater(page.migrateDisplays); Qt.callLater(page.migrateMaestro) }
     }
     // ── Layouts made before build 228: the display's buttons (268) ─────
     // Their − + Band and + Slice / + Pan were on the waterfall's corners;
@@ -1629,6 +1675,13 @@ Page {
         page.ws.addClosedBlock(page.orientation, "knob")
     }
     // Roadmap 269: Display 2-4 in every arrangement, closed (+ Add).
+    // Roadmap 455: the Maestro blocks in every arrangement, closed (+ Add).
+    function migrateMaestro() {
+        if (!canvasOn) return
+        for (const b of ["maestroRx", "maestroTx", "maestroKeys", "maestroStep", "knobB"]) {
+            if (!canvasArea.itemFor(b)) page.ws.addClosedBlock(page.orientation, b)
+        }
+    }
     function migrateDisplays() {
         if (!canvasOn) return
         for (const b of ["display2", "display3", "display4"]) {
@@ -1872,6 +1925,12 @@ Page {
         width: panHost.perBlock ? parent.width : panHost.focusRect.w
         height: panHost.perBlock ? parent.height : panHost.focusRect.h
         rfLabelWidth: sliceBar.rightMeterWidth
+        // Roadmap 417 (Ian Gilchrist VK1HF: "I can't see it ... where is it
+        // hiding?"; the user chose the place from the pictures): when the
+        // frequency row leaves the calls pad's box no room (the controls
+        // pinned and a long info line), the view shows it at the
+        // spectrum's top left corner. An own layout has it as a block.
+        callsFallback: !page.canvasOn && !classicCalls.visible
         // A swipe in the open drawer must not tune.
         covers: [controlsDrawer.background]
         // B/S hides the band row and the step buttons: Band then picks the

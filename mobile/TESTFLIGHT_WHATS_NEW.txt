@@ -9,17 +9,18 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- Several panadapters at once on an iPad, a Mac and large tablets: each pan gets its own waterfall, over each other, side by side or four in a grid. Tap a view to work in it; Controls > View > Pans: One, Over each other, Side by side. Own layouts: Display 2-4 blocks under + Add.
-- MIDI: the Hercules DJControl Starlight's ready map (Radio Setup > MIDI/Keys > Starlight map), and new functions for any controller: Filter width and RIT knobs, Slice A-D volume, filter and RIT, PROC and MON (Juan Carlos EA5WA).
-- Close N other pans hands transmit to the slice that stays (it left none). [TX]
-- 4 analog fits at both ends on a large window (1920 pixels: four, not three).
-- FT8 / FT4: bands picked quickly on several pans zoom each pan onto its own audio band.
-- A phone's new panadapter streams at the screen's width at once (it streamed 1024 points).
-- Windows preview: the same app for 64-bit Windows 10 and 11 (a zip on GitHub).
+- Maestro layout on an iPad or a Mac (Controls > View > Layout > Maestro): the FlexRadio Maestro's knobs and keys beside the display: slice A / B knobs, MOX, TUNE, ATU, F1-F6 you choose in Radio Setup > MIDI/Keys > Maestro keys, RX / TX A / B with RIT and XIT, A to B, Step, Lock and VFO knob B. [TX]
+- TX Playback: press and hold PLAY (the triangle) and send the radio's quick recording on the air, keyed and unkeyed by itself. [TX]
+- Olivia on the Digi tab (Mode > Olivia: 8/250 to 32/1000), its calling frequencies on the band buttons (Ian VK1HF). [TX]
+- RTTY and PSK: band buttons for each band's usual frequencies, and Repeat for their macros (Ian VK1HF). [TX]
+- eSSB tab: Recordings A-D record what your chain sends, without transmitting, to compare microphones and settings (Joe Word).
+- Audio output says where receive plays and which microphone transmits (Ian VK1HF).
+- MIDI: Select slice A-D, a crossfader between A and B, and a slice's own knob keeps its view on it (Juan Carlos EA5WA).
+- CW: the calls chip, and the sent text colours stay on the text (Ian VK1HF).
 
-RECENT (builds 255-256)
-- 256: Logbook without a radio; Radio face; 3 or 4 meters at each end; club drive limit; noise filters grouped; CW Break-in delay; FTx Clear in one place.
-- 255: Pa and Tnr marks; PGXL and TGXL colours; Slice follows me; a VFO knob for each slice; RF power in watts.
+RECENT (builds 256-257)
+- 257: several pans at once on large screens; the Starlight map and new MIDI functions; the Windows preview.
+- 256: Logbook without a radio; Radio face; 3 or 4 meters at each end; club drive limit; noise filters grouped; CW Break-in delay.
 
 PLEASE TRY
 - Receive on a few bands with zoom, Band and the 3D view.
@@ -31,7 +32,7 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: + Pan on an iPad or a Mac, then a tap on each waterfall and Controls > View > Pans; the Starlight map or the new MIDI knobs; Close other pans while TX is on another pan. [TX]
+- New: the Maestro layout on an iPad or a Mac; TX Playback at low power; Olivia around 14.072; eSSB Recordings A-D with your own microphones. [TX]
 - SSTV on 14.230 USB (Controls > Digi > Mode > SSTV), and Contest mode (Setup > Logging > Contest).
 
 REPORTING A PROBLEM

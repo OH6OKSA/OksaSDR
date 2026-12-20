@@ -380,6 +380,9 @@ namespace {
 // Roadmap 423: the ready-made layouts and their names in the list.
 QString presetLabel(const QString& name)
 {
+    if (name == QLatin1String("maestro")) {
+        return QStringLiteral("Maestro");  // roadmap 455
+    }
     return name == QLatin1String("radioface") ? QStringLiteral("Radio face") : QString();
 }
 } // namespace

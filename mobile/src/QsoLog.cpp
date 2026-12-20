@@ -667,6 +667,10 @@ QPair<QString, QString> QsoLog::adifMode(const QString& radioMode)
     if (m == QLatin1String("DIGU") || m == QLatin1String("DIGL")) {
         return {QStringLiteral("DATA"), QString()};
     }
+    // ADIF 3: OLIVIA with its submode, e.g. "OLIVIA 8/250" (roadmap 453).
+    if (m.startsWith(QLatin1String("OLIVIA"))) {
+        return {QStringLiteral("OLIVIA"), m.contains(QLatin1Char('/')) ? m : QString()};
+    }
     return {m, QString()};
 }
 

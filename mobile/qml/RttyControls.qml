@@ -19,7 +19,10 @@ ColumnLayout {
     property bool inPanel: false
     readonly property var r: Engine.rtty
     readonly property var k: Engine.psk
-    readonly property bool pskMode: Engine.textMode === "PSK31" || Engine.textMode === "PSK63"
+    // Olivia (roadmap 453) is received as PSK is: a centre tapped on the
+    // display, in DIGU; its own rows below where it differs.
+    readonly property bool oliviaMode: Engine.textMode === "Olivia"
+    readonly property bool pskMode: Engine.textMode === "PSK31" || Engine.textMode === "PSK63" || oliviaMode
     // Roadmap 327: SSTV, the fourth mode: its own view below the mode row.
     readonly property bool sstvMode: Engine.textMode === "SSTV"
 
@@ -55,7 +58,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 4
         Repeater {
-            model: ["RTTY", "PSK31", "PSK63", "SSTV"]
+            model: ["RTTY", "PSK31", "PSK63", "Olivia", "SSTV"]
             AppButton {
                 required property string modelData
                 objectName: "textMode" + modelData
@@ -72,6 +75,37 @@ ColumnLayout {
             }
         }
     }
+    // Olivia's tones and bandwidth (the user's B, 2026-12-20: right under
+    // Mode, as it changes to match the other station): the five most used.
+    Label {
+        visible: rtty.oliviaMode && !rtty.inPanel
+        text: qsTr("Tones / bandwidth")
+        color: Theme.textDim
+        font.pixelSize: Theme.smallFont
+    }
+    RowLayout {
+        visible: rtty.oliviaMode && !rtty.inPanel
+        Layout.fillWidth: true
+        spacing: 4
+        Repeater {
+            model: ["8/250", "8/500", "16/500", "16/1000", "32/1000"]
+            AppButton {
+                required property string modelData
+                objectName: "olivia_" + modelData.replace("/", "_")
+                text: modelData
+                Accessible.name: qsTr("Olivia %1: %2 tones in %3 Hz").arg(modelData)
+                                 .arg(modelData.split("/")[0]).arg(modelData.split("/")[1])
+                checked: rtty.k.mode === "Olivia " + modelData
+                focusPolicy: Qt.NoFocus
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: Theme.touchTarget
+                leftPadding: 2
+                rightPadding: 2
+                onClicked: Engine.setPsk("olivia", modelData)
+            }
+        }
+    }
     SstvControls {
         visible: rtty.sstvMode && !rtty.inPanel
         Layout.fillWidth: true
@@ -81,6 +115,29 @@ ColumnLayout {
     visible: !rtty.sstvMode
     Layout.fillWidth: true
     spacing: rtty.spacing
+    // Roadmap 452 (Ian Gilchrist VK1HF): the mode's customary frequency on
+    // each band, as the FTx tab's dial-frequency buttons (by the IARU
+    // region of the band plan chosen in Setup › App).
+    Flow {
+        objectName: "textBands"
+        visible: !rtty.inPanel
+        Layout.fillWidth: true
+        spacing: 4
+        Repeater {
+            model: Engine.textFrequencies(Engine.textMode, Engine.bandPlan)
+            delegate: AppButton {
+                required property var modelData
+                objectName: "textBand_" + modelData.band
+                text: modelData.band
+                Accessible.name: qsTr("%1 on %2, %3 MHz").arg(Engine.textMode).arg(modelData.band).arg(modelData.mhz.toFixed(3))
+                checked: Math.abs(Engine.frequencyMhz - modelData.mhz) < 0.0005 && Engine.textModeActive
+                width: Math.max(56, Theme.buttonWidth * 0.8)
+                height: Theme.touchTarget
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.textTune(modelData.mhz)
+            }
+        }
+    }
     // How RTTY is received: the radio's RTTY mode (lower sideband: the
     // standard, the shown frequency the mark), or AFSK in DIGL (lower
     // sideband) or DIGU (upper sideband, mark and space the other way round,
@@ -118,7 +175,11 @@ ColumnLayout {
         visible: !rtty.inPanel
         Layout.fillWidth: true
         Layout.preferredWidth: 1
-        text: rtty.pskMode
+        text: rtty.oliviaMode
+              ? (Engine.pskActive
+                 ? qsTr("%1 in %2 (upper sideband): tap the middle of a signal on the display; the decoder finds it within the band's width, and text goes out on the same frequency. Both stations need the same tones and bandwidth.").arg(rtty.k.mode).arg(rtty.k.via)
+                 : qsTr("Olivia runs in DIGU (FT8 / FT4 off): choose it again above if the slice left DIGU."))
+              : rtty.pskMode
               ? (Engine.pskActive
                  ? qsTr("%1 in %2, as the standard (upper sideband): tap a signal on the display to receive it; AFC follows it, and text goes out on the same frequency.").arg(rtty.k.mode).arg(rtty.k.via)
                  : qsTr("%1 runs in DIGU (FT8 / FT4 off): choose it again above if the slice left DIGU.").arg(rtty.k.mode))
@@ -142,6 +203,12 @@ ColumnLayout {
             Layout.preferredWidth: 1
             text: Engine.textTransmitting ? qsTr("Transmitting %1…").arg(Engine.textMode)
                   : !Engine.rttyDecoderEnabled ? qsTr("Decoding is off.")
+                  : rtty.oliviaMode
+                  ? (!Engine.pskActive ? qsTr("Decoding starts when %1 is chosen above.").arg(rtty.k.mode)
+                     : rtty.k.locked ? qsTr("Receiving at %1 Hz (%2 MHz), S/N %3").arg(Math.round(rtty.k.trackedHz))
+                                           .arg(rtty.k.carrierMhz.toFixed(6)).arg((rtty.k.snr || 0).toFixed(1))
+                     : qsTr("Listening at %1 Hz (%2 MHz): tap the middle of an Olivia signal on the display.").arg(Math.round(rtty.k.trackedHz))
+                           .arg(rtty.k.carrierMhz.toFixed(6)))
                   : rtty.pskMode
                   ? (!Engine.pskActive ? qsTr("Decoding starts when %1 is chosen above.").arg(rtty.k.mode)
                      : rtty.k.locked ? qsTr("Receiving at %1 Hz (%2 MHz), quality %3 %").arg(Math.round(rtty.k.trackedHz))
@@ -211,7 +278,8 @@ ColumnLayout {
         }
         // PSK: AFC follows a drifting signal (within 25 Hz of the tap).
         AppButton {
-            visible: rtty.pskMode
+            // Olivia's decoder finds the signal by itself (no AFC to set).
+            visible: rtty.pskMode && !rtty.oliviaMode
             objectName: "pskAfc"
             text: qsTr("AFC")
             checked: rtty.k.afc
@@ -389,7 +457,7 @@ ColumnLayout {
 
     // PSK's carrier by hand (a tap is a finger wide; AFC does the last
     // hertz): 10 Hz a step.
-    Label { visible: rtty.pskMode; text: qsTr("Carrier"); color: Theme.textDim; font.pixelSize: Theme.smallFont }
+    Label { visible: rtty.pskMode; text: rtty.oliviaMode ? qsTr("Centre") : qsTr("Carrier"); color: Theme.textDim; font.pixelSize: Theme.smallFont }
     RowLayout {
         visible: rtty.pskMode
         Layout.fillWidth: true
@@ -401,13 +469,14 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             Layout.preferredHeight: Theme.touchTarget
-            onClicked: Engine.setPsk("carrier", Math.round(rtty.k.trackedHz) - 10)
+            onClicked: Engine.setPsk("carrier", Math.round(rtty.oliviaMode ? rtty.k.carrierHz : rtty.k.trackedHz) - 10)
         }
         Label {
             Layout.fillWidth: true
             Layout.preferredWidth: 2
             horizontalAlignment: Text.AlignHCenter
-            text: qsTr("%1 Hz").arg(Math.round(rtty.k.trackedHz))
+            // Olivia's centre as set (its decoder's offset shows above).
+            text: qsTr("%1 Hz").arg(Math.round(rtty.oliviaMode ? rtty.k.carrierHz : rtty.k.trackedHz))
             color: Theme.text
             font.pixelSize: Theme.px(16)
         }
@@ -418,7 +487,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             Layout.preferredHeight: Theme.touchTarget
-            onClicked: Engine.setPsk("carrier", Math.round(rtty.k.trackedHz) + 10)
+            onClicked: Engine.setPsk("carrier", Math.round(rtty.oliviaMode ? rtty.k.carrierHz : rtty.k.trackedHz) + 10)
         }
     }
     // As the notch panel: each row's name over it, the buttons sharing the

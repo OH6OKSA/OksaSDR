@@ -185,6 +185,23 @@ public:
     Q_INVOKABLE void stopTxClipRecording();
     Q_INVOKABLE void playTxClip(const QByteArray& floatMono, int sampleRate);
     Q_INVOKABLE void stopTxClip();
+    // The eSSB recorder (OksaSDR, roadmap 450). Recording keeps both the
+    // canonical mic signal (float mono at the capture rate, as a voice clip)
+    // and what the voice chain made of it (float mono, 24 kHz: the audio on
+    // its way to the radio); the mic goes through the chain as usual and
+    // nothing is sent unless PTT is held. Replay puts a raw recording in the
+    // mic's place through the chain as it is set now, never to the radio
+    // (PTT, a voice clip or digital audio end it), and the chain's output is
+    // played on this device. Both end with their signals. Audio thread.
+    Q_INVOKABLE void startEssbRecording(int maxMs);
+    Q_INVOKABLE void stopEssbRecording();
+    Q_INVOKABLE void startEssbReplay(const QByteArray& floatMono, int sampleRate, double startSeconds);
+    Q_INVOKABLE void stopEssbReplay();
+    // A recording played on this device (float stereo, 24 kHz) from
+    // STARTBYTES, topped up on the output's own clock (a busy GUI thread
+    // cannot starve it); stopping silences it at once. Audio thread.
+    Q_INVOKABLE void startLocalPlayback(const QByteArray& floatStereo24k, qint64 startBytes);
+    Q_INVOKABLE void stopLocalPlayback();
     // Generated digital-mode audio (FT8/FT4), 24 kHz mono float, sent in the
     // microphone's place after the voice chain (no gate, EQ, compression or
     // mic gain), on its own 24 kHz clock. Ends with txClipFinished;
@@ -272,6 +289,14 @@ public:
     // operator's mute, so it never shows as one.
     void setRxDucked(bool ducked);
     bool isRxDucked() const    { return m_rxDucked.load(); }
+    // A local playback heard alone (OksaSDR, roadmap 450: the eSSB
+    // recordings): the receive sources keep draining at their real-time
+    // rate but add nothing to the output; feedDecodedSpeech's audio does.
+    void setLocalPlaybackSolo(bool solo) { m_localPlaybackSolo.store(solo, std::memory_order_release); }
+    // This device's microphone sent as silence (OksaSDR, roadmap 454: the
+    // radio's recording on the air, as AetherSDR's TX Playback keeps the
+    // microphone off it).
+    void setTxMicSilenced(bool silenced) { m_txMicSilenced.store(silenced, std::memory_order_release); }
     // What this device's microphone audio is wanted for right now (OksaSDR,
     // roadmap 319 b). The capture stays open either way, so that PTT starts
     // at once and the audio route holds; this only says how far its blocks
@@ -922,6 +947,12 @@ signals:
     // clip finished playing.
     void txClipRecorded(const QByteArray& floatMono, int sampleRate);
     void txClipFinished();
+    // The eSSB recorder (roadmap 450): a recording ended (the raw mic at its
+    // rate, the chain's output at 24 kHz, both float mono); a replay ended
+    // (by itself when ENDED, else stopped or refused).
+    void essbRecorded(const QByteArray& rawFloatMono, int rawRate, const QByteArray& processedFloatMono24k);
+    void essbReplayFinished(bool ended);
+    void localPlaybackFinished();
     // Sidetone-tapped audio for the TX-side CW decoder (#2417).  Emitted
     // from the audio thread; receivers should connect via Qt::AutoConnection
     // (which becomes queued across threads) so feedAudio() lands on the
@@ -1420,6 +1451,19 @@ private:
     int        m_txClipMaxFrames{0};
     QByteArray m_txClipRecorded;          // float mono at m_txInputRate
     QByteArray m_txClipPlaying;           // float mono
+    // The eSSB recorder (audio thread).
+    bool       m_essbRecording{false};
+    int        m_essbMaxRawFrames{0};
+    int        m_essbRawRate{0};
+    QByteArray m_essbRaw;                 // float mono at m_essbRawRate
+    QByteArray m_essbProcessed;           // float mono, 24 kHz
+    QByteArray m_essbReplay;              // float mono
+    int        m_essbReplayRate{0};
+    double     m_essbReplayPos{0.0};      // in replay frames
+    std::atomic<bool> m_localPlaybackSolo{false};
+    std::atomic<bool> m_txMicSilenced{false};
+    QByteArray m_localPlay;               // float stereo, 24 kHz
+    qint64     m_localPlayPos{0};
     int        m_txClipRate{0};
     double     m_txClipPos{0.0};          // in clip frames
     QByteArray m_txDigitalPlaying;        // float mono, 24 kHz

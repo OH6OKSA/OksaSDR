@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import AetherMobile
+import "CallsModes.js" as CallsModes
 
 // Operate page for phone-sized windows (iPhone, and a folded iPhone Duo).
 // Portrait: frequency, spectrum, a tabbed control area and a full-width PTT.
@@ -300,8 +301,9 @@ Page {
                     // and play then make way); from the frequency row's room
                     // alone, never from the flags line's.
                     readonly property bool chipOnFlags: Engine.callsPad && !roomy
-                        && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
+                        && CallsModes.shown(Engine.mode)
                     CallChip {
+                        id: headerCalls
                         anchors.right: parent.right
                         y: callsRoom.roomy ? 0 : parent.height
                         width: callsRoom.roomy ? Math.min(parent.width, 130) : Math.min(130, callsRoom.flagsFree)
@@ -309,7 +311,7 @@ Page {
                                                 : flagsLine.height
                         z: 2
                         visible: Engine.callsPad && width >= 64 && height >= 24
-                                 && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
+                                 && CallsModes.shown(Engine.mode)
                     }
                 }
             }
@@ -406,6 +408,13 @@ Page {
                 Layout.minimumHeight: page.landscape ? 90 : page.height < 620 ? 100 : 160
                 // A swipe in the open drawer must not tune.
                 covers: [controlsDrawer.background]
+                // Roadmap 449: where the top shows no calls pad box (upright
+                // in CW, whose flags line also carries APF and QSK; on its
+                // side, where the top has no place for it), the view shows it
+                // at the spectrum's top left corner, as on a tablet (417).
+                callsFallback: !headerCalls.visible
+                callsBoxWidth: 120
+                callsBoxHeight: 36
             }
 
             // Portrait: only the step buttons, gone with B/S. Landscape: the

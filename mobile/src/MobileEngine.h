@@ -60,6 +60,7 @@ class FreeDvClient;
 class CwRxModel;
 class RttyDecoder;
 class PskDecoder;
+class OliviaDecoder;
 class SstvDecoder;
 class CwxLocalKeyer;
 class IambicKeyer;
@@ -205,6 +206,15 @@ class MobileEngine : public QObject {
     // or "Bluetooth" (a Bluetooth device's media link, the device's own
     // microphone). Remembered; applies at once.
     Q_PROPERTY(QString audioOutput READ audioOutput WRITE setAudioOutput NOTIFY audioCompressionChanged)
+    // Roadmap 444 (Ian Gilchrist VK1HF): where receive plays and what the
+    // microphone is now, for the line under Audio output: {rx, tx, icon
+    // ("headset", "headphones" or "speaker"), headsetNear (a headset is
+    // connected, used or not)}. Read by refreshAudioRouteNow(), which the
+    // Audio section calls every 2 s while it shows; nothing reads it else.
+    Q_PROPERTY(QVariantMap audioRouteNow READ audioRouteNow NOTIFY audioRouteNowChanged)
+    // Whether Audio output's three choices act here: a phone or a tablet. A
+    // computer plays where Radio Setup › Audio says.
+    Q_PROPERTY(bool audioOutputChoosable READ audioOutputChoosable CONSTANT)
     // Network quality as the desktop rates it (Excellent ... Poor, "Off"
     // when not connected) and the round trip in ms, for the header.
     Q_PROPERTY(QString networkQuality READ networkQuality NOTIFY networkChanged)
@@ -932,6 +942,10 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool recordOn READ recordOn NOTIFY recordPlayChanged)
     Q_PROPERTY(bool playOn READ playOn NOTIFY recordPlayChanged)
     Q_PROPERTY(bool playAvailable READ playAvailable NOTIFY recordPlayChanged)
+    // Roadmap 454 (the user: as SmartSDR and AetherSDR; AetherSDR's PLAY
+    // menu "TX Playback"): the radio's recording sent on the air, keyed for
+    // it and unkeyed at its end, the microphone silent meanwhile.
+    Q_PROPERTY(bool txPlaybackOn READ txPlaybackOn NOTIFY recordPlayChanged)
     // The radio's profiles (as SmartSDR/AetherSDR): global (band, pans,
     // slices…), transmit and mic. Type is "global", "transmit" or "mic".
     Q_PROPERTY(QStringList globalProfiles READ globalProfiles NOTIFY profilesChanged)
@@ -1160,6 +1174,16 @@ class MobileEngine : public QObject {
     // The radio's voice keyer (DVK): 12 slots of up to 10 s, kept in the
     // radio. Each: id, name, seconds (0 = empty).
     Q_PROPERTY(QVariantList dvkSlots READ dvkSlots NOTIFY dvkChanged)
+    // Roadmap 450 (Joe Word; the user's B, 2026-12-20): the eSSB recorder.
+    // Four slots A-D ({index, letter, name, seconds, has}); Rec records the
+    // eSSB chain's output (and the microphone before it) into the target
+    // slot without transmitting; a slot plays on this device as recorded
+    // or, with essbPlayCurrent, its speech through the chain as set now.
+    Q_PROPERTY(QVariantList essbSlots READ essbSlots NOTIFY essbRecorderChanged)
+    Q_PROPERTY(bool essbRecording READ essbRecording NOTIFY essbRecorderChanged)
+    Q_PROPERTY(int essbTarget READ essbTarget NOTIFY essbRecorderChanged)
+    Q_PROPERTY(int essbPlaying READ essbPlaying NOTIFY essbRecorderChanged)
+    Q_PROPERTY(bool essbPlayCurrent READ essbPlayCurrent WRITE setEssbPlayCurrent NOTIFY essbRecorderChanged)
     // "idle", "recording", "preview", "playback", "unavailable".
     Q_PROPERTY(QString dvkState READ dvkState NOTIFY dvkChanged)
     Q_PROPERTY(int dvkActiveId READ dvkActiveId NOTIFY dvkChanged)
@@ -1216,6 +1240,25 @@ public:
     bool pttLatched() const { return m_pttLatched; }
     // Toggle-mode PTT: keys when not transmitting, unkeys when it is.
     Q_INVOKABLE void togglePtt();
+    // Roadmap 455 (the user's Maestro C layout, as the Maestro's user guide,
+    // chapter 33, has its controls): slices A and B by letter.
+    // The state for the Maestro blocks ({A: {...}, B: {...}, bank, keys, ...}).
+    Q_INVOKABLE QVariantMap maestroState() const;
+    // A slice's own knob by its letter (the Maestro's VFO B; 412's MIDI rule).
+    Q_INVOKABLE void tuneSliceSteps(const QString& letter, int steps) { midiTuneSlice(letter, steps); }
+    // A knob turned: WHAT af, agc (squelch in FM), low, high, shift, width,
+    // mic (CW speed in CW), power; STEPS detents, clockwise positive.
+    Q_INVOKABLE void maestroKnob(const QString& letter, const QString& what, int steps);
+    // A knob pressed: af (solo; HOLD mute), filter (the next preset; HOLD
+    // low / high <-> centre / width), tx (the TX tab), vfo (Menu / Clr).
+    Q_INVOKABLE void maestroPress(const QString& letter, const QString& what, bool hold);
+    // A key: rx, tx, ab (HOLD A<>B), step, lock, mox, tune, atu, f (INDEX
+    // 0-2 of the bank shown; HOLD switches F1-F3 / F4-F6).
+    Q_INVOKABLE void maestroKey(const QString& key, const QString& letter, bool hold, int index = 0);
+    // The functions an F key can take (the MIDI map's buttons and switches):
+    // {id, name, category}.
+    Q_INVOKABLE QVariantList maestroFunctions() const;
+    Q_INVOKABLE void setMaestroFunction(int key, const QString& id);
     int pttKey() const;
     QString pttKeyName() const;
     bool pttKeyLearning() const;
@@ -1335,6 +1378,9 @@ public:
     void watchHeadsetLink();
     QString audioOutput() const;
     void setAudioOutput(const QString& mode);
+    QVariantMap audioRouteNow() const { return m_audioRouteNow; }
+    bool audioOutputChoosable() const;
+    Q_INVOKABLE void refreshAudioRouteNow();
     QString networkQuality() const;
     double cpuPercent() const { return m_cpuPercent; }
     double cpuPercentOfCore() const { return m_cpuPercentOfCore; }
@@ -1880,6 +1926,12 @@ public:
     Q_INVOKABLE QString previewText(const QString& text) const;
     // Stops at once, the rest of the queue dropped.
     Q_INVOKABLE void stopTextTx();
+    // Roadmap 452 (Ian Gilchrist VK1HF): the customary dial frequency of a
+    // text mode (RTTY, PSK31, PSK63) on each band, by the IARU region of the
+    // band plan chosen in Setup › App ({band, mhz}); the plan is passed only
+    // so a QML binding follows it. textTune goes there in the mode.
+    Q_INVOKABLE QVariantList textFrequencies(const QString& mode, const QString& plan) const;
+    Q_INVOKABLE void textTune(double mhz);
     void testRttyFeed(const QString& text);
     QString textMode() const;
     bool pskActive() const;
@@ -2556,6 +2608,10 @@ public:
     void setLocked(bool on);
     Q_INVOKABLE void toggleRecord();
     Q_INVOKABLE void togglePlay();
+    bool txPlaybackOn() const { return m_txPlaybackOn; }
+    // Start TX Playback, or stop the one running.
+    Q_INVOKABLE void toggleTxPlayback();
+    void stopTxPlayback(const QString& why);
     bool wfAutoLevel() const { return displayInt("MobileWfAuto", 1) != 0; }
     void setWfAutoLevel(bool on) { setDisplayInt("MobileWfAuto", on ? 1 : 0); }
     bool displayButtonsRight() const { return displayInt("MobileDisplayButtonsRight", 0) != 0; }
@@ -2809,6 +2865,25 @@ public:
     // the radio keys only on PTT. With the radio's VOX on it is VOX that
     // holds the microphone (voxHoldsMicrophone), and only when VOX may key.
     Q_INVOKABLE void holdMicCheck(QObject* holder, bool on);
+    // The eSSB recorder (roadmap 450).
+    QVariantList essbSlots() const;
+    bool essbRecording() const { return m_essbRecordingNow; }
+    int essbTarget() const;
+    int essbPlaying() const { return m_essbPlayingSlot; }
+    bool essbPlayCurrent() const;
+    void setEssbPlayCurrent(bool on);
+    // Rec: start, or stop and keep the recording in the target slot.
+    Q_INVOKABLE void essbRecord();
+    // A slot tapped: an empty one becomes the target; a recorded one plays
+    // (another playing switches to it at the same point; the one playing
+    // stops).
+    Q_INVOKABLE void essbTap(int slot);
+    Q_INVOKABLE void essbRename(int slot, const QString& name);
+    // The eSSB settings the slot was recorded with, back on the tab.
+    Q_INVOKABLE void essbUseSettings(int slot);
+    Q_INVOKABLE void essbClear(int slot);
+    // Recording and playback stop (PTT, a disconnect, the test plan).
+    Q_INVOKABLE void essbStopAll(const QString& why);
     // A Mic meter face showing (MeterView): in receive this device's
     // microphone audio is run through the voice chain and measured only while
     // one does (roadmap 319 b). It opens no microphone.
@@ -3101,6 +3176,7 @@ signals:
     void layoutEditingChanged();
     void txLockChanged();
     void audioCompressionChanged();
+    void audioRouteNowChanged();
     void networkChanged();
     void performanceChanged();
     void frequencyChanged();
@@ -3162,6 +3238,7 @@ signals:
     void phoneChanged();
     void panDisplayChanged();
     void dvkChanged();
+    void essbRecorderChanged();
     void macroRepeatChanged();
     // The connected-stations list was asked for (Radio Setup); the operate
     // page opens it.
@@ -3633,6 +3710,7 @@ private:
     int m_txVoiceNeedSet{-1};            // AudioEngine::TxVoiceNeed last told, -1: none yet
     int m_txVoiceRestLogged{-1};         // what the log last said holds in receive
     QTimer* m_txVoiceLogTimer{nullptr};  // the state above logged once it has held 1 s (441)
+    QVariantMap m_audioRouteNow;  // roadmap 444
     // Bumped by every stop of the device microphone, read on the audio thread
     // when a start queued before it comes up: a start whose stop came first
     // does not open the microphone at all (a short PTT tap on Android, where
@@ -4099,6 +4177,7 @@ private:
     void healRadeMute();
     void requestRadeEoo(quint64 requestId);
     void widenDigiFilter(SliceModel* slice = nullptr);
+    void keepSliceInView(SliceModel* slice, double mhz);
     void digiZoomSlice(SliceModel* slice);
     QThread* m_radeThread{nullptr};
     RADEEngine* m_radeEngine{nullptr};
@@ -4135,6 +4214,23 @@ private:
     // Roadmap 412: a knob on one slice by its letter, whichever is active.
     void midiTuneSlice(const QString& letter, int steps);
     QHash<QString, QPair<double, qint64>> m_midiSliceTargets;
+    // Roadmap 446 (Juan Carlos EA5WA, GitHub #28): a crossfader between
+    // slices A and B, 0 (left: A only) to 1 (right: B only), 0.5 until it
+    // moves. Inside the middle both play at their own volume; off it the
+    // far slice fades to its end, where it is muted (its volume kept). Each
+    // slice's own volume while the crossfader lowers it, and the slices it
+    // muted (a slice muted by its operator stays muted).
+    double m_crossfade{0.5};
+    QHash<QString, double> m_crossfadeOwn;
+    QSet<QString> m_crossfadeMuted;
+    double crossfadeFactor(const QString& letter) const;
+    void setCrossfade(double position);
+    void applyCrossfade();
+    // A volume set for a slice by the app (what is heard): its own volume
+    // follows while the crossfader lowers it.
+    void noteSliceGain(SliceModel* slice, double heard);
+    // A slice's own volume from its MIDI fader.
+    void setSliceOwnGain(SliceModel* slice, double own);
     void midiWatch();
     void midiSaveBindings();
     bool midiTransmitRefused();
@@ -4527,6 +4623,28 @@ private:
     static int splitDefaultHz(const QString& mode);
     QTimer m_voicePreviewTimer;
     QElapsedTimer m_voicePreviewClock;
+    // The eSSB recorder (roadmap 450, MobileEngineEssbRec.cpp).
+    // Roadmap 455: the Maestro blocks.
+    SliceModel* sliceByLetter(const QString& letter) const;
+    int m_maestroBank{0};
+    QString m_maestroSoloOther;  // the slice a solo muted, to unmute it again
+        QObject m_essbHolder;
+    bool m_txPlaybackOn{false};
+    QTimer m_txPlaybackLimit;
+    bool m_essbRecordingNow{false};
+    int m_essbTargetSlot{-1};
+    int m_essbPlayingSlot{-1};
+    bool m_essbPlayingCurrent{false};
+    double m_essbPlayOffset{0.0};
+    QElapsedTimer m_essbPlayClock;
+    QVariantMap m_essbRecordChain;
+    void essbStartPlay(int slot, double offsetSeconds);
+    void essbStopPlay(const QString& why);
+    void onEssbLocalPlaybackFinished();
+    void onEssbRecorded(const QByteArray& raw, int rate, const QByteArray& processed);
+    void onEssbReplayFinished(bool ended);
+    QString essbRefusal(bool microphone) const;
+    double essbPlayPosition() const;
     // A held step button repeats faster than the radio confirms a tune
     // over SmartLink: the next step counts from the last target.
     qint64 m_stepTargetHz{0};
@@ -4573,6 +4691,10 @@ private:
     // alike; each decoder runs only in its own mode).
     std::unique_ptr<DecoderAudioModel> m_rttyAudio;
     std::unique_ptr<PskDecoder> m_pskDecoder;
+    // Olivia (roadmap 453) on the same audio, in PSK's place.
+    std::unique_ptr<OliviaDecoder> m_oliviaDecoder;
+    double m_oliviaOffsetHz{0.0};
+    double m_oliviaSnr{0.0};
     std::unique_ptr<SstvDecoder> m_sstvDecoder;
     QVariantMap m_sstvState;
     QVariantList m_sstvGallery;

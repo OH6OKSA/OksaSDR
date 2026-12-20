@@ -8,6 +8,7 @@
 #include <QCoreApplication>
 #include <QClipboard>
 #include <QGuiApplication>
+#include <QInputMethodEvent>
 #include <QDir>
 #include <QFile>
 #include <QUrl>
@@ -2079,6 +2080,13 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                 key = Qt::Key_Space;
             } else if (part == QLatin1String("Esc")) {
                 key = Qt::Key_Escape;
+            } else if (part == QLatin1String("Home") || part == QLatin1String("End") || part == QLatin1String("Left")
+                       || part == QLatin1String("Right")) {
+                // The cursor keys in a text field (roadmap 448: back to the
+                // start of a CW text longer than its field).
+                key = part == QLatin1String("Home") ? Qt::Key_Home
+                    : part == QLatin1String("End")  ? Qt::Key_End
+                    : part == QLatin1String("Left") ? Qt::Key_Left : Qt::Key_Right;
             } else if (const QRegularExpressionMatch m = fk.match(part); m.hasMatch()) {
                 key = Qt::Key_F1 + m.captured(1).toInt() - 1;
             } else if (part.size() == 1 && part.at(0).isLetter()) {
@@ -2113,6 +2121,21 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         }
         qInfo().noquote() << "shot-plan: pttkey" << arg << "->" << m_engine.pttKeyName();
         *delayMs = 200;
+    } else if (command == QLatin1String("preedit")) {
+        // Roadmap 448: an input method's word being composed at the cursor
+        // (an Android keyboard edits the word it is in this way): shown in
+        // the field, not yet in its text. "preedit" alone ends it unsaid.
+        QQuickItem* item = window ? window->activeFocusItem() : nullptr;
+        const QString word = args.join(QLatin1Char(' '));
+        if (item) {
+            QInputMethodEvent ev(word, {});
+            QCoreApplication::sendEvent(item, &ev);
+        }
+        qInfo().noquote() << "shot-plan: preedit" << word << "->"
+                          << (item ? QString::fromLatin1(item->metaObject()->className()) : QStringLiteral("none"))
+                          << "text" << (item ? item->property("text").toString() : QString())
+                          << "displayText" << (item ? item->property("displayText").toString() : QString());
+        *delayMs = 500;
     } else if (command == QLatin1String("keys")) {
         // Keys through the window as a hardware keyboard sends them; "\\b"
         // is Backspace as an iPad app on a Mac gets it from UIKit (key 8,
@@ -2328,7 +2351,9 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         if (arg.contains(QLatin1Char('='))) {
             const QString key = arg.section(QLatin1Char('='), 0, 0);
             const QString value = arg.section(QLatin1Char('='), 1);
-            m_engine.setPsk(key, key == QLatin1String("afc") ? QVariant(value == QLatin1String("true")) : QVariant(value.toDouble()));
+            m_engine.setPsk(key, key == QLatin1String("afc")      ? QVariant(value == QLatin1String("true"))
+                                 : key == QLatin1String("olivia") ? QVariant(value)  // "8/250"
+                                                                  : QVariant(value.toDouble()));
             *delayMs = 300;
         } else {
             const QVariantMap k = m_engine.psk();
@@ -2370,6 +2395,45 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                                       << QString::number(sp.value(QStringLiteral("freq")).toDouble(), 'f', 4) << what.left(60);
                 }
             }
+        }
+    } else if (command == QLatin1String("maestroknob")) {
+        // maestroknob LETTER WHAT STEPS (roadmap 455's knobs, tested).
+        m_engine.maestroKnob(args.value(0), args.value(1), args.value(2).toInt());
+        *delayMs = 500;
+    } else if (command == QLatin1String("maestropress")) {
+        // maestropress LETTER WHAT [hold]
+        m_engine.maestroPress(args.value(0), args.value(1), args.value(2) == QLatin1String("hold"));
+        *delayMs = 500;
+    } else if (command == QLatin1String("maestrokey")) {
+        // maestrokey KEY LETTER [hold] [INDEX]
+        m_engine.maestroKey(args.value(0), args.value(1), args.value(2) == QLatin1String("hold"), args.value(3).toInt());
+        *delayMs = 800;
+    } else if (command == QLatin1String("maestrofn")) {
+        // maestrofn KEY ID: an F key's function (0-5).
+        m_engine.setMaestroFunction(args.value(0).toInt(), args.value(1));
+    } else if (command == QLatin1String("maestrostate")) {
+        const QVariantMap st = m_engine.maestroState();
+        for (const QString& l : {QStringLiteral("A"), QStringLiteral("B")}) {
+            const QVariantMap m = st.value(l).toMap();
+            QStringList kv;
+            for (auto it = m.cbegin(); it != m.cend(); ++it) {
+                kv << it.key() + QLatin1Char('=') + it.value().toString();
+            }
+            qInfo().noquote() << "shot-plan: maestro" << l << kv.join(QLatin1Char(' '));
+        }
+        qInfo().noquote() << "shot-plan: maestro bank" << st.value(QStringLiteral("bank")).toInt() << "keys"
+                          << st.value(QStringLiteral("keys")).toStringList().join(QLatin1Char('|')) << "follow"
+                          << st.value(QStringLiteral("follow")).toBool();
+    } else if (command == QLatin1String("txchainset")) {
+        // txchainset KEY VALUE: one eSSB chain setting (roadmap 450's test:
+        // the chain changed between a recording and its replay).
+        if (args.size() >= 2) {
+            const QString value = args.at(1);
+            const QVariant v = value == QLatin1String("true")    ? QVariant(true)
+                               : value == QLatin1String("false") ? QVariant(false)
+                                                                 : QVariant(value.toDouble());
+            m_engine.setTxChain(args.at(0), v);
+            qInfo().noquote() << "shot-plan: txchainset" << args.at(0) << value;
         }
     } else if (command == QLatin1String("txchain")) {
         QStringList kv;

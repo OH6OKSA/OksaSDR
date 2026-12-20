@@ -330,6 +330,134 @@ ColumnLayout {
                 onClicked: Engine.setTxChain("gateOn", false)
             }
         }
+        // Roadmap 450 (Joe Word; the user's B on the pictures, 2026-12-20):
+        // recordings of what the chain sends, made and heard on this device
+        // without transmitting. Rec records into the slot with the red dot
+        // (up to 30 s); a tap plays a slot (another switches at the same
+        // point, ▶ the one playing); a hold renames, brings back the
+        // settings it was made with, or clears it. As recorded / Current
+        // settings: the recording as it was, or its speech through the
+        // chain as it is set now.
+        StageBox {
+            id: recBox
+            objectName: "essbRecordings"
+            name: qsTr("Recordings")
+            // Seconds left while recording, in the Rec button itself.
+            Timer {
+                id: essbRecClock
+                property real startedAt: 0
+                property int left: 30
+                interval: 250
+                repeat: true
+                triggeredOnStart: true
+                running: Engine.essbRecording
+                onRunningChanged: if (!running) { startedAt = 0; left = 30 }
+                onTriggered: {
+                    if (startedAt === 0) startedAt = Date.now()
+                    left = Math.max(0, Math.ceil(30 - (Date.now() - startedAt) / 1000))
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 4
+                AppButton {
+                    id: essbRecButton
+                    objectName: "essbRecord"
+                    Layout.preferredWidth: 1
+                    Layout.fillWidth: true
+                    implicitHeight: Theme.touchTarget
+                    focusPolicy: Qt.NoFocus
+                    checked: Engine.essbRecording
+                    text: Engine.essbRecording ? "\u25A0 " + qsTr("%1 s").arg(essbRecClock.left) : "\u25CF " + qsTr("Rec")
+                    Accessible.name: Engine.essbRecording
+                                     ? qsTr("Stop recording, %1 seconds left").arg(essbRecClock.left)
+                                     : qsTr("Record into %1").arg(String.fromCharCode(65 + Engine.essbTarget))
+                    contentItem: Text {
+                        text: Engine.essbRecording
+                              ? "\u25A0 " + qsTr("%1 s").arg(essbRecClock.left)
+                              : "<font color='" + Theme.transmit + "'>\u25CF</font> " + qsTr("Rec")
+                        textFormat: Text.StyledText
+                        font: essbRecButton.font
+                        color: essbRecButton.checked ? essbRecButton.textOn : Theme.buttonText
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                    onClicked: Engine.essbRecord()
+                }
+                Repeater {
+                    model: Engine.essbSlots
+                    delegate: AppButton {
+                        id: slotButton
+                        required property var modelData
+                        readonly property bool playing: Engine.essbPlaying === modelData.index
+                        readonly property bool target: Engine.essbTarget === modelData.index
+                        objectName: "essbSlot" + modelData.letter
+                        Layout.preferredWidth: 1
+                        Layout.fillWidth: true
+                        implicitHeight: Theme.touchTarget
+                        focusPolicy: Qt.NoFocus
+                        checked: playing
+                        enabled: !Engine.essbRecording || !target
+                        Accessible.name: (modelData.has
+                                          ? qsTr("Recording %1, %2 seconds").arg(modelData.name.length > 0 ? modelData.name : modelData.letter).arg(modelData.seconds)
+                                          : qsTr("Recording %1, empty").arg(modelData.letter))
+                                         + (target ? qsTr(", Rec records here") : "")
+                                         + (playing ? qsTr(", playing") : "")
+                        contentItem: Column {
+                            anchors.centerIn: parent
+                            spacing: -2
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                textFormat: Text.StyledText
+                                text: (slotButton.playing ? "\u25B6 " : "")
+                                      + (slotButton.target ? "<font color='" + Theme.transmit + "'>\u25CF</font> " : "")
+                                      + slotButton.modelData.letter
+                                font.pixelSize: Theme.buttonFont
+                                font.bold: true
+                                color: slotButton.checked ? slotButton.textOn : Theme.buttonText
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: Math.min(implicitWidth, slotButton.width - 4)
+                                elide: Text.ElideRight
+                                text: !slotButton.modelData.has ? qsTr("empty")
+                                      : slotButton.modelData.name.length > 0 ? slotButton.modelData.name
+                                      : qsTr("%1 s").arg(slotButton.modelData.seconds)
+                                font.pixelSize: Math.round(Theme.buttonFont * 0.85)
+                                color: slotButton.checked ? slotButton.textOn : Theme.textDim
+                            }
+                        }
+                        onClicked: Engine.essbTap(modelData.index)
+                        onPressAndHold: if (modelData.has) essbSlotMenu.openFor(modelData)
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 4
+                AppButton {
+                    objectName: "essbAsRecorded"
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    implicitHeight: Theme.touchTarget
+                    focusPolicy: Qt.NoFocus
+                    text: qsTr("As recorded")
+                    checked: !Engine.essbPlayCurrent
+                    onClicked: Engine.essbPlayCurrent = false
+                }
+                AppButton {
+                    objectName: "essbCurrentSettings"
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    implicitHeight: Theme.touchTarget
+                    focusPolicy: Qt.NoFocus
+                    text: qsTr("Current settings")
+                    checked: Engine.essbPlayCurrent
+                    onClicked: Engine.essbPlayCurrent = true
+                }
+            }
+            EssbSlotMenu { id: essbSlotMenu }
+        }
         StageBox {
             name: essb.stageNames.gate
             ChainSlider { title: qsTr("Gate"); toggleKey: "gateOn"; key: "gateThreshold"; from: -80; to: 0 }

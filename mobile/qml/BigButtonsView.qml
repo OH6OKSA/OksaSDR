@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import AetherMobile
 import "MeterMarks.js" as MeterMarks
+import "CallsModes.js" as CallsModes
 
 // Big buttons (roadmap 55, Michael Walker): the operating page covered by a
 // few large controls for the car (mounted, used as the law allows), gloves
@@ -82,7 +83,7 @@ Rectangle {
     // (Controls › View; the user, 2026-12-04: the knob alone).
     readonly property bool knob: Engine.bigKnob
     // The calls chip in Big buttons: the calls pad on and a voice mode.
-    readonly property bool callsShown: Engine.callsPad && ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
+    readonly property bool callsShown: Engine.callsPad && CallsModes.shown(Engine.mode)
     // The page's formatter (14.074.000).
     property var formatMhz: (mhz) => mhz.toFixed(6)
     // The page's safe area, given by the page.

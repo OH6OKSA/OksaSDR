@@ -16,7 +16,8 @@ default) reach the developer only when you send them from your own mail
 app. It connects to a third-party service only when you use a feature
 that needs it (SmartLink, QRZ.com, a DX cluster, POTA, WWFF, PSK Reporter, your
 own Wavelog or Cloudlog logbook, Logger32 on your PC, your amplifier, a time
-server for FT8 / FT4, and on Android GitHub for new versions), as listed
+server for FT8 / FT4, a KiwiSDR, FreeDV Reporter, LoTW, the QRZ Logbook, and on
+Android, Linux and Windows GitHub for new versions), as listed
 below.
 
 ## Network use
@@ -47,6 +48,12 @@ these services:
   address; the app handles no password in it and keeps nothing of it.
 - **QRZ.com**, if you save a QRZ.com account in Radio Setup › Logging: the callsign
   you type is looked up there with your account.
+- **PSK Reporter's spot feed**, if you turn on *PSK Reporter spots* in
+  Radio Setup › Spots: the app subscribes to PSK Reporter's live reports
+  (mqtt.pskreporter.info) for the bands you watch and receives them; it
+  sends nothing of yours there. **Heard me** on the Spots tab, if you turn
+  it on, asks retrieve.pskreporter.info who heard your callsign in the last
+  30 minutes: your callsign goes in that query.
 - **A DX cluster**, if you turn it on: the app connects to the cluster
   server you choose, signs in with your callsign and receives its spots.
   When you tap **Spot** on the Log tab and confirm, the spot (the call,
@@ -132,14 +139,19 @@ these services:
   your network or through your VPN), and for up to 20 s in the background
   during a Tune you started. With Control the amplifier on, it also sends
   the changes you confirm there (Operate / Standby, the antenna, an error
-  reset, and Standby before a Tune); nothing else is sent to it.
+  reset, and Standby before a Tune), and on its own Standby at your
+  Disconnect when Standby at Disconnect is on (since build 254) and when
+  the club drive limit stops a transmission (since build 256); nothing
+  else is sent to it.
 - **An Elecraft KPA1500**, only if you enter its address in Radio Setup ›
   Amp: while the app is on screen and connected to a radio it asks the
   amplifier for its readings and state over the amplifier's UDP server at
   that address (your own device, on your network or through your VPN).
   With Control the amplifier on, it also sends the changes you confirm
   there (Operate / Standby, the antenna, the ATU, its tune and the fault
-  clear) over the amplifier's TCP connection; nothing else is sent to it.
+  clear) over the amplifier's TCP connection, and on its own Standby at
+  your Disconnect or from the club drive limit, as for the RF2K-S;
+  nothing else is sent to it.
 - **A 4O3A Power Genius XL or Tuner Genius XL** connected to your radio:
   while the app is connected to the radio it reads the device's status
   directly at the address the radio reports (or one you set in Radio Setup
@@ -194,13 +206,14 @@ eSSB tab was shown, with VOX on, and on Android with a Bluetooth headset.
 Transmitting from the device requires the radio's mic input to be set to
 this device ("Use this device's microphone"). The audio goes only to your
 radio and is not recorded or stored, except the voice keyer messages you
-record yourself, which stay on the device. iOS and Android ask for
+record yourself and the eSSB Recordings A–D (since build 258), which stay
+on the device. iOS and Android ask for
 microphone permission first.
 
 ## Bluetooth
 
 On an iPhone or iPad the app uses Bluetooth only when you pair a Bluetooth
-MIDI controller (Radio Setup › MIDI › Pair a Bluetooth MIDI controller…),
+MIDI controller (Radio Setup › MIDI/Keys › Pair a Bluetooth MIDI controller…),
 through iOS's own pairing sheet; iOS asks for Bluetooth permission first.
 On Android the same button makes the app search for Bluetooth MIDI
 controllers for 15 seconds (Android has no pairing screen of its own for
@@ -255,6 +268,11 @@ your device, except as part of the normal connection to your radio.
   the admin PIN, the PIN only as a salted hash (SHA-256), kept with the
   app's settings; and while the limit holds the radio, the radio's Max
   power and each band's power from before it, to put them back.
+- **eSSB Recordings A–D** (the eSSB tab, since build 258): up to 30 s in
+  each of four slots, both what the microphone heard and what the chain
+  sent, kept as files in the app's own storage (an essb folder), with each
+  slot's name and the settings it was made with in the app's settings.
+  They never leave the device; Clear on a slot deletes it.
 - **Your KiwiSDR receivers** (Radio Setup › RX): the names and addresses
   you save, kept with the app's settings.
 - **SSTV pictures** (Digi tab › SSTV): the pictures received and sent,
@@ -292,7 +310,8 @@ your device, except as part of the normal connection to your radio.
   LoTW confirmations (since build 238), when you save your LoTW user name
   and password under Setup › Logging: the user name is kept in the app's
   settings and the password in the platform's secure store (the iOS
-  Keychain, Android's Keystore, the desktop's Secret Service), and both
+  Keychain, Android's Keystore, the desktop's Secret Service, the Windows
+  Credential Manager), and both
   go only to ARRL's LoTW (lotw.arrl.org) over HTTPS, in its report query,
   once a day and when you tap Read now. LoTW's answer (your confirmed
   QSOs: call, band, mode, date and time) is kept in the app's own storage,
@@ -308,7 +327,9 @@ your device, except as part of the normal connection to your radio.
   oh6oksa@gmail.com with the log (this run's and the previous run's)
   attached as a text file, and nothing
   is sent until you send that mail. The attached file stays in the app's
-  own storage until the next Send to the developer replaces it.
+  own storage until the next Send to the developer replaces it (on Linux
+  and Windows it is saved in your Documents folder as
+  OksaSDR-log-….txt, to attach yourself).
 - **App setups** (Prof tab): a setup you save is a copy of the app's
   settings in the app's own storage; the passwords and keys it holds
   (QRZ.com, the logbooks' API keys, the 4O3A devices' codes) stay in the
@@ -341,4 +362,4 @@ children.
 
 Questions about this policy: oh6oksa@gmail.com
 
-Last updated: 2026-12-18 (build 256: Delete all keeps the last emptied log on the device; the drive limit's PIN as a salted hash; 2026-12-15: a check for a new version when you ask for one; 2026-12-07: SSTV: the camera and the photo picker for its Send slots, its pictures kept on the device; a KiwiSDR receiver as a slice's receive antenna; 2026-12-05: the open microphone's audio no longer sent to the radio in receive, only while the radio transmits or with VOX on; 2026-11-26: the microphone open the whole time the app is connected and in front, on every device; Android: the microphone held open for a Bluetooth headset while the app is in front; earlier: Forgot password? on the SmartLink sign-in; the radio used last, kept for At start › Last radio; Android: GitHub for new versions; the microphone with VOX and for the TX tab's meter, speech recognition on the device everywhere, SmartLink accounts and favourites, Bluetooth MIDI search on Android; the Elecraft KPA1500, Bluetooth MIDI controllers, App setups)
+Last updated: 2026-12-20 (build 258: eSSB Recordings A–D kept on the device; the PSK Reporter spot feed and Heard me listed; the amplifier's Standby at Disconnect and from the drive limit; build 256: Delete all keeps the last emptied log on the device; the drive limit's PIN as a salted hash; 2026-12-15: a check for a new version when you ask for one; 2026-12-07: SSTV: the camera and the photo picker for its Send slots, its pictures kept on the device; a KiwiSDR receiver as a slice's receive antenna; 2026-12-05: the open microphone's audio no longer sent to the radio in receive, only while the radio transmits or with VOX on; 2026-11-26: the microphone open the whole time the app is connected and in front, on every device; Android: the microphone held open for a Bluetooth headset while the app is in front; earlier: Forgot password? on the SmartLink sign-in; the radio used last, kept for At start › Last radio; Android: GitHub for new versions; the microphone with VOX and for the TX tab's meter, speech recognition on the device everywhere, SmartLink accounts and favourites, Bluetooth MIDI search on Android; the Elecraft KPA1500, Bluetooth MIDI controllers, App setups)

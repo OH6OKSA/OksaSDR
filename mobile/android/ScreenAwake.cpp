@@ -342,6 +342,32 @@ QString headsetState()
     return s_headsetStateKnown + QStringLiteral(" [as last known: Android's audio service is slow]");
 }
 
+QMutex s_routeFactsMutex;
+QString s_routeFactsKnown;
+
+// Roadmap 444: what plays and what hears now, read only (Platform.java
+// audioRoute, by the output mode in use). On the audio service's own thread
+// like every call to it; while it is slow, the last answer.
+QString audioRouteFacts()
+{
+    if (!androidAudioBusy()) {
+        const QJniObject context = androidContext();
+        const QString mode = s_outputMode;
+        auto out = std::make_shared<QString>();
+        if (runAudioCall([context, mode, out] {
+                *out = QJniObject::callStaticObjectMethod(kPlatformClass, "audioRoute",
+                    "(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;", context.object(),
+                    QJniObject::fromString(mode).object<jstring>()).toString();
+            }, kAskWaitMs)) {
+            QMutexLocker lock(&s_routeFactsMutex);
+            s_routeFactsKnown = *out;
+            return *out;
+        }
+    }
+    QMutexLocker lock(&s_routeFactsMutex);
+    return s_routeFactsKnown;
+}
+
 bool headsetInUse()
 {
     return s_connected && s_outputMode == QLatin1String("Auto") && s_headsetInUse.load();

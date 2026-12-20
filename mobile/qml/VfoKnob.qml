@@ -12,14 +12,23 @@ Item {
     readonly property real detentDeg: 18
     // The centre's text (Big buttons: the tuning step).
     property string label: "VFO"
+    // Roadmap 455: a knob for one slice by its letter (the Maestro's VFO B),
+    // whichever slice is active; its centre tapped is Menu / Clr. Empty:
+    // the active slice, as before.
+    property string sliceLetter: ""
+    property bool turned: false
+    function tune(steps) {
+        if (sliceLetter.length > 0) Engine.tuneSliceSteps(sliceLetter, steps)
+        else Engine.tuneBySteps(steps)
+    }
     property real angle: 0          // the dimple, degrees, 0 at the top
     property real pending: 0        // degrees turned not yet a step
     property real lastDeg: 0
     Accessible.role: Accessible.Dial
     Accessible.name: qsTr("VFO knob")
     Accessible.description: qsTr("Turn to tune one step a detent")
-    Accessible.onIncreaseAction: Engine.tuneBySteps(1)
-    Accessible.onDecreaseAction: Engine.tuneBySteps(-1)
+    Accessible.onIncreaseAction: knob.tune(1)
+    Accessible.onDecreaseAction: knob.tune(-1)
 
     function degAt(x, y) {
         return Math.atan2(x - width / 2, -(y - height / 2)) * 180 / Math.PI
@@ -73,7 +82,8 @@ Item {
     MouseArea {
         anchors.fill: parent
         preventStealing: true
-        onPressed: (m) => { knob.lastDeg = knob.degAt(m.x, m.y); knob.pending = 0 }
+        onPressed: (m) => { knob.lastDeg = knob.degAt(m.x, m.y); knob.pending = 0; knob.turned = false }
+        onReleased: if (!knob.turned && knob.sliceLetter.length > 0) Engine.maestroPress(knob.sliceLetter, "vfo", false)
         onPositionChanged: (m) => {
             const d = knob.degAt(m.x, m.y)
             let delta = d - knob.lastDeg
@@ -84,12 +94,14 @@ Item {
             knob.pending += delta
             while (knob.pending >= knob.detentDeg) {
                 knob.pending -= knob.detentDeg
-                Engine.tuneBySteps(1)
+                knob.turned = true
+                knob.tune(1)
                 Engine.haptic("step")
             }
             while (knob.pending <= -knob.detentDeg) {
                 knob.pending += knob.detentDeg
-                Engine.tuneBySteps(-1)
+                knob.turned = true
+                knob.tune(-1)
                 Engine.haptic("step")
             }
         }

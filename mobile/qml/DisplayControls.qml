@@ -100,6 +100,18 @@ ColumnLayout {
                 if (r.ok !== true && r.error) layoutNote.show(r.error)
             }
         }
+        // Roadmap 455 (the user's Maestro C layout): the Maestro's controls
+        // beside the display, ready-made as Radio face is.
+        AppButton {
+            objectName: "layoutMaestro"
+            visible: { ws.revision; return !ws.hasPreset("maestro") }
+            text: qsTr("Maestro")
+            focusPolicy: Qt.NoFocus
+            onClicked: {
+                const r = ws.usePreset("maestro")
+                if (r.ok !== true && r.error) layoutNote.show(r.error)
+            }
+        }
         Repeater {
             model: ws.layouts
             delegate: AppButton {

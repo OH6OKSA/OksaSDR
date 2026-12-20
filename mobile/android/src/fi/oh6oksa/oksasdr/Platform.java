@@ -514,6 +514,85 @@ public final class Platform {
             + ", media audio " + (media ? "on" : "off") + ", audio mode " + am.getMode();
     }
 
+    // Roadmap 444 (Ian Gilchrist VK1HF: which mode, and where the transmit
+    // audio comes from): where receive plays and what the microphone is now,
+    // for the line under Audio output. Read only (nothing is changed), by the
+    // app's own rules for each choice: a headset whose hands-free link the
+    // app took (Auto) plays and hears; Speaker is the built-in speaker and
+    // microphone; otherwise Android plays media on a wired or USB headset,
+    // then a Bluetooth music link, then a USB sound card, then the speaker.
+    // Tab-separated: receive kind, receive name, microphone kind, microphone
+    // name, a headset connected but not used (Speaker), and "phone" or
+    // "tablet". Empty when Android does not answer.
+    public static String audioRoute(Context context, String mode) {
+        try {
+            AudioManager am = audioManager(context);
+            AudioDeviceInfo comm = Build.VERSION.SDK_INT >= 31 ? am.getCommunicationDevice() : null;
+            String a2dp = null, hfp = null, wiredKind = null, wiredName = "", usbDevice = null;
+            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                int t = d.getType();
+                if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) {
+                    a2dp = routeName(d, "");
+                } else if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET) {
+                    if (hfp == null) {
+                        hfp = routeName(d, "");
+                    }
+                } else if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_USB_HEADSET) {
+                    wiredKind = t == AudioDeviceInfo.TYPE_USB_HEADSET ? "usb-mic" : "wired-mic";
+                    wiredName = routeName(d, "");
+                } else if (t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES) {
+                    if (wiredKind == null) {
+                        wiredKind = "wired";
+                        wiredName = routeName(d, "");
+                    }
+                } else if (t == AudioDeviceInfo.TYPE_USB_DEVICE) {
+                    usbDevice = routeName(d, "");
+                }
+            }
+            int ct = comm == null ? -1 : comm.getType();
+            String out, outName = "", in = "builtin", inName = "", unused = "";
+            if (ct == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || ct == AudioDeviceInfo.TYPE_BLE_HEADSET) {
+                out = "bluetooth";
+                outName = routeName(comm, hfp == null ? "" : hfp);
+                in = "bluetooth";
+                inName = outName;
+            } else if ("Speaker".equals(mode)) {
+                out = "speaker";
+                unused = a2dp != null && !a2dp.isEmpty() ? a2dp : hfp != null ? hfp : wiredName;
+                if (unused.isEmpty() && (a2dp != null || hfp != null)) {
+                    unused = "-";  // a Bluetooth headset with no name of its own
+                }
+            } else if (wiredKind != null) {
+                out = wiredKind;
+                outName = wiredName;
+                if (!"wired".equals(wiredKind)) {
+                    in = "usb-mic".equals(wiredKind) ? "usb" : "wired";
+                    inName = wiredName;
+                }
+            } else if (a2dp != null) {
+                out = "bluetooth-music";
+                outName = a2dp;
+            } else if (usbDevice != null) {
+                out = "usb";
+                outName = usbDevice;
+            } else {
+                out = "speaker";
+            }
+            String dev = context.getResources().getConfiguration().smallestScreenWidthDp >= 600 ? "tablet" : "phone";
+            return out + "\t" + outName + "\t" + in + "\t" + inName + "\t" + unused + "\t" + dev;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    // A device's own name, or the fallback when it has none or reports the
+    // phone's own model (some phones do for a Bluetooth route).
+    private static String routeName(AudioDeviceInfo d, String fallback) {
+        CharSequence n = d.getProductName();
+        String s = n == null ? "" : n.toString().trim();
+        return s.isEmpty() || s.equals(Build.MODEL) ? fallback : s;
+    }
+
     private static String deviceTypeName(int type) {
         switch (type) {
             case AudioDeviceInfo.TYPE_BLUETOOTH_SCO: return "Bluetooth hands-free";

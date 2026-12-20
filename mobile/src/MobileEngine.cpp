@@ -73,6 +73,7 @@
 #include "core/CwxLocalKeyer.h"
 #include "core/IambicKeyer.h"
 #include "models/CwRxModel.h"
+#include "core/OliviaDecoder.h"
 #include "core/PskDecoder.h"
 #include "core/SstvDecoder.h"
 #include "core/RttyDecoder.h"
@@ -935,6 +936,9 @@ MobileEngine::MobileEngine(QObject* parent)
     m_speechTimer.setSingleShot(true);
     connect(&m_speechTimer, &QTimer::timeout, this, &MobileEngine::voiceInputStop);
     connect(m_audio, &AudioEngine::txClipFinished, this, &MobileEngine::onVoiceClipFinished);
+    connect(m_audio, &AudioEngine::essbRecorded, this, &MobileEngine::onEssbRecorded);
+    connect(m_audio, &AudioEngine::essbReplayFinished, this, &MobileEngine::onEssbReplayFinished);
+    connect(m_audio, &AudioEngine::localPlaybackFinished, this, &MobileEngine::onEssbLocalPlaybackFinished);
     // Receive that could not be opened is tried again: once after 5 s, then
     // at twice the wait each time up to once a minute, and at once (with the
     // audio engine's own few seconds of tries) when the app comes to the
@@ -5480,6 +5484,9 @@ QString MobileEngine::macroRepeatSlot() const
     if (m_repeatKind == QLatin1String("cw")) {
         return QStringLiteral("M%1").arg(m_repeatIndex + 1);
     }
+    if (m_repeatKind == QLatin1String("text")) {
+        return QStringLiteral("F%1").arg(m_repeatIndex + 1);
+    }
     return {};
 }
 
@@ -5519,7 +5526,9 @@ void MobileEngine::fireMacroRepeat()
     const QString kind = m_repeatKind;
     const int index = m_repeatIndex;
     // The mode changed under the repeat (voice to CW or a text mode).
-    const bool fits = kind == QLatin1String("cw") ? cwMode() : (!cwMode() && !textModeActive());
+    const bool fits = kind == QLatin1String("cw")     ? cwMode()
+                    : kind == QLatin1String("text") ? textModeActive() && textMode() != QLatin1String("SSTV")
+                                                    : (!cwMode() && !textModeActive());
     if (!m_macroRepeat || kind.isEmpty() || !m_connected || !fits) {
         cancelMacroRepeat(fits ? QStringLiteral("not connected") : QStringLiteral("mode changed"));
         return;
@@ -5528,6 +5537,8 @@ void MobileEngine::fireMacroRepeat()
     m_repeatSending = false;
     if (kind == QLatin1String("voice")) {
         dvkPlay(index);
+    } else if (kind == QLatin1String("text")) {
+        sendTextMacro(index);
     } else {
         sendCwMemory(index);
     }
@@ -6100,6 +6111,13 @@ void MobileEngine::setPtt(bool down, const QString& reason)
     if (!m_macroKeying) {
         cancelMacroRepeat(QStringLiteral("PTT"));
     }
+    // The eSSB recorder's playback ends at PTT (its replay never reaches the
+    // radio; the audio engine ends that itself too); a recording goes on.
+    essbStopPlay(QStringLiteral("PTT"));
+    // The operator's PTT ends TX Playback (and keys as usual after it).
+    if (!m_macroKeying) {
+        stopTxPlayback(QStringLiteral("PTT"));
+    }
     if (m_pttHeld) {
         return;
     }
@@ -6247,6 +6265,18 @@ void MobileEngine::releasePtt(const QString& reason)
         return;
     }
     m_pttHeld = false;
+    // Unkeyed from elsewhere (a release, the transmit lock, a disconnect):
+    // TX Playback ends with it.
+    if (m_txPlaybackOn) {
+        m_txPlaybackOn = false;
+        m_txPlaybackLimit.stop();
+        if (m_slice && m_slice->playOn()) {
+            m_slice->setPlayOn(false);
+        }
+        m_audio->setTxMicSilenced(false);
+        qCInfo(lcMobile).noquote() << "TX Playback ended:" << reason;
+        emit recordPlayChanged();
+    }
     // (Sent on until the radio reports that it stopped: radioTransmitting.)
     updateTxVoiceNeed();
     if (m_pttLatched) {
@@ -6412,6 +6442,40 @@ void MobileEngine::tuneTo(double mhz)
         panTo(low + bandwidth / 2.0 - margin);
     } else if (high > center + bandwidth / 2.0 - margin) {
         panTo(high - bandwidth / 2.0 + margin);
+    }
+}
+
+// Roadmap 445: a slice that is not the active one (tuned by its own MIDI
+// knob, 412) keeps its passband inside its own panadapter's view by the rule
+// tuneTo follows for the active slice: near an edge the view moves with it.
+void MobileEngine::keepSliceInView(SliceModel* slice, double mhz)
+{
+    if (!slice || mhz <= 0.0) {
+        return;
+    }
+    RadioModel& rm = m_session.radioModel();
+    const PanadapterModel* pan = rm.panadapter(slice->panId());
+    if (!pan || pan->bandwidthMhz() <= 0.0) {
+        return;
+    }
+    const double bandwidth = pan->bandwidthMhz();
+    const double center = pan->centerMhz();
+    const double margin = bandwidth * kPanFollowEdge;
+    const double low = mhz + slice->filterLow() / 1.0e6;
+    const double high = mhz + slice->filterHigh() / 1.0e6;
+    double to = 0.0;
+    if (high - low > bandwidth - 2.0 * margin) {
+        const double middle = (low + high) / 2.0;
+        if (std::abs(middle - center) > bandwidth * 0.01) {
+            to = middle;
+        }
+    } else if (low < center - bandwidth / 2.0 + margin) {
+        to = low + bandwidth / 2.0 - margin;
+    } else if (high > center + bandwidth / 2.0 - margin) {
+        to = high - bandwidth / 2.0 + margin;
+    }
+    if (to > 0.0) {
+        rm.requestPanCenter(pan->panId(), to);
     }
 }
 
@@ -7399,6 +7463,7 @@ void MobileEngine::setSliceAudio(int sliceId, const QString& what, double value)
     }
     if (what == QLatin1String("gain")) {
         s->setAudioGain(static_cast<float>(std::clamp(value, 0.0, 100.0)));
+        noteSliceGain(s, std::clamp(value, 0.0, 100.0));
     } else if (what == QLatin1String("pan")) {
         s->setAudioPan(std::clamp(qRound(value), 0, 100));
     } else if (what == QLatin1String("mute")) {
@@ -8200,7 +8265,7 @@ void MobileEngine::wireCw()
         if (!transmitting && m_repeatAwaitUnkey) {
             m_repeatAwaitUnkey = false;
             m_repeatUnkeyFallback.stop();
-            qCInfo(lcMobile) << "macro repeat: the radio unkeyed after the CW memory; the gap starts";
+            qCInfo(lcMobile) << "macro repeat: the radio unkeyed after the macro; the gap starts";
             scheduleMacroRepeat();
         }
     });
@@ -8329,6 +8394,25 @@ void MobileEngine::wireCw()
     connect(m_rttyAudio.get(), &DecoderAudioModel::sourceReset, m_pskDecoder.get(), &PskDecoder::resetInput);
     connect(m_pskDecoder.get(), &PskDecoder::textDecoded, this, [this](const QString& text, float quality) {
         appendRttyGated(text, quality);
+    });
+    // Olivia (roadmap 453): its S/N as the gate's confidence (about 3, the
+    // synchroniser's edge of printing, keeps; 4 opens), its offset found
+    // from the centre tapped.
+    m_oliviaDecoder = std::make_unique<OliviaDecoder>();
+    connect(m_rttyAudio.get(), &DecoderAudioModel::pcmReady, m_oliviaDecoder.get(), &OliviaDecoder::feedPcmBlock);
+    connect(m_rttyAudio.get(), &DecoderAudioModel::sourceReset, m_oliviaDecoder.get(), &OliviaDecoder::resetInput);
+    connect(m_oliviaDecoder.get(), &OliviaDecoder::textDecoded, this, [this](const QString& text, float snr) {
+        appendRttyGated(text, std::clamp(0.5f + (snr - 2.0f) * 0.1f, 0.5f, 1.0f));
+    });
+    connect(m_oliviaDecoder.get(), &OliviaDecoder::statsUpdated, this, [this](double offsetHz, float snr, bool locked) {
+        const int percent = std::clamp(qRound((snr - 2.0f) * 20.0f), 0, 100);
+        if (locked != m_pskLocked || std::abs(percent - m_pskQuality) >= 5 || std::abs(offsetHz - m_oliviaOffsetHz) >= 0.5) {
+            m_pskLocked = locked;
+            m_pskQuality = percent;
+            m_oliviaOffsetHz = offsetHz;
+            m_oliviaSnr = snr;
+            emit rttyDecoderChanged();
+        }
     });
     connect(m_pskDecoder.get(), &PskDecoder::statsUpdated, this, [this](double trackedHz, float quality, bool locked) {
         const int percent = qRound((quality - 0.5f) * 200.0f);
@@ -12874,6 +12958,11 @@ void MobileEngine::toggleRecord()
 
 void MobileEngine::togglePlay()
 {
+    // A tap on PLAY ends TX Playback (AetherSDR's PLAY stops it too).
+    if (m_txPlaybackOn) {
+        stopTxPlayback(QStringLiteral("PLAY"));
+        return;
+    }
     if (!m_slice || (!m_slice->playEnabled() && !m_slice->playOn())) {
         return;
     }
@@ -12883,6 +12972,86 @@ void MobileEngine::togglePlay()
     }
     m_slice->setPlayOn(on);
     qCInfo(lcMobile) << "slice play" << (on ? "on" : "off");
+}
+
+// Roadmap 454: TX Playback, as AetherSDR's (the user, 2026-12-20: "Kuinka se
+// toimii smartsdr ja aether, noudatetaan samaa"). SmartSDR sends the radio's
+// quick recording when PLAY runs while MOX is on (measured: PTT and PLAY,
+// either order, 0.9-1.2 W at 2 W with a recording of the band); AetherSDR's
+// TX Playback keys for the playback, keeps the microphone off the air and
+// releases at the end or when chosen again. Here: the slice made TX, PTT,
+// the microphone silent, PLAY; the radio's play=0 at the recording's end
+// unkeys, as PLAY, PTT or a limit of two minutes and a half do.
+void MobileEngine::toggleTxPlayback()
+{
+    if (m_txPlaybackOn) {
+        stopTxPlayback(QStringLiteral("chosen again"));
+        return;
+    }
+    const auto refuse = [this](const QString& why) {
+        qCInfo(lcMobile).noquote() << "TX Playback refused:" << why;
+        setLastError(why);
+    };
+    if (!m_connected || !m_slice) {
+        return refuse(tr("Not connected to a radio."));
+    }
+    if (!m_slice->playEnabled()) {
+        return refuse(tr("TX Playback: nothing recorded yet (the dot beside PLAY records)."));
+    }
+    if (!transmitAvailable()) {
+        return refuse(transmitUnavailableReason());
+    }
+    if (txLocked()) {
+        return refuse(tr("Transmit is locked (SB): hold PTT for a second to arm it."));
+    }
+    if (m_pttHeld || m_textTransmitting || m_digiTransmitting || m_voiceState != QLatin1String("idle")) {
+        return refuse(tr("TX Playback waits until the transmission going on ends."));
+    }
+    if (m_slice->recordOn()) {
+        m_slice->setRecordOn(false);
+    }
+    if (m_slice->playOn()) {
+        m_slice->setPlayOn(false);
+    }
+    if (!m_slice->isTxSlice()) {
+        m_slice->setTxSlice(true);
+    }
+    essbStopAll(QStringLiteral("TX Playback"));
+    m_audio->setTxMicSilenced(true);
+    m_macroKeying = true;  // its own PTT ends no repeat and no playback
+    m_txPlaybackOn = true;
+    setPtt(true, QStringLiteral("TX Playback"));
+    m_macroKeying = false;
+    if (!m_pttHeld) {
+        m_txPlaybackOn = false;
+        m_audio->setTxMicSilenced(false);
+        emit recordPlayChanged();
+        return refuse(tr("Transmit refused."));
+    }
+    m_slice->setPlayOn(true);
+    if (!m_txPlaybackLimit.isActive()) {
+        m_txPlaybackLimit.setSingleShot(true);
+        connect(&m_txPlaybackLimit, &QTimer::timeout, this, [this] { stopTxPlayback(QStringLiteral("the limit")); },
+                Qt::UniqueConnection);
+    }
+    m_txPlaybackLimit.start(150000);
+    qCInfo(lcMobile) << "TX Playback: slice" << m_slice->letter() << "keyed, the radio's recording playing";
+    emit recordPlayChanged();
+}
+
+void MobileEngine::stopTxPlayback(const QString& why)
+{
+    if (!m_txPlaybackOn) {
+        return;
+    }
+    // releasePtt ends it all (the playback, the silence, the limit).
+    releasePtt(QStringLiteral("TX Playback (%1)").arg(why));
+    if (m_txPlaybackOn) {  // not keyed after all
+        m_txPlaybackOn = false;
+        m_txPlaybackLimit.stop();
+        m_audio->setTxMicSilenced(false);
+        emit recordPlayChanged();
+    }
 }
 
 QStringList MobileEngine::pinnedSections() const
@@ -14101,6 +14270,11 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         noteSessionEnd();
     } else if (connected) {
         rememberLastRadio();
+        // Roadmap 446: the crossfader counts as in the middle until it moves
+        // in this session (a controller sends its position only on a move).
+        m_crossfade = 0.5;
+        m_crossfadeOwn.clear();
+        m_crossfadeMuted.clear();
         // Roadmap 374 (Ranjith VU2OY, build 249: "the FT8 decodes have not
         // changed after I logged off from one radio, a 6600 of my friend,
         // and logged in to my radio, a 6400, both on the same SmartLink"):
@@ -14212,6 +14386,7 @@ void MobileEngine::onConnectionStateChanged(bool connected)
             m_pskMqtt->stop();
         }
         stopVoicePreview();
+        essbStopAll(QStringLiteral("disconnected"));
         releasePaddles();
         if (m_iambicKeyer) {
             m_iambicKeyer->stop();
@@ -14715,6 +14890,12 @@ void MobileEngine::bindSlice(SliceModel* slice)
         for (auto sig : {&SliceModel::recordOnChanged, &SliceModel::playOnChanged, &SliceModel::playEnabledChanged}) {
             m_sliceConnections.append(connect(slice, sig, this, &MobileEngine::recordPlayChanged));
         }
+        // The radio's play=0 at the recording's end ends TX Playback.
+        m_sliceConnections.append(connect(slice, &SliceModel::playOnChanged, this, [this](bool on) {
+            if (!on && m_txPlaybackOn) {
+                stopTxPlayback(QStringLiteral("the recording ended"));
+            }
+        }));
         m_sliceConnections.append(connect(slice, &SliceModel::tuneBlockedByLock, this, &MobileEngine::tuneBlocked));
         // The preset set changes with the mode.
         m_sliceConnections.append(connect(slice, &SliceModel::modeChanged, this, &MobileEngine::filterChanged));
@@ -15021,6 +15202,7 @@ void MobileEngine::setAfGain(double gain)
 {
     if (m_slice) {
         m_slice->setAudioGain(static_cast<float>(std::clamp(gain, 0.0, 100.0)));
+        noteSliceGain(m_slice, std::clamp(gain, 0.0, 100.0));
     }
 }
 
@@ -15913,6 +16095,123 @@ QString MobileEngine::audioOutput() const
 {
     const QString v = AppSettings::instance().value(QStringLiteral("MobileAudioOutput"), QStringLiteral("Auto")).toString();
     return (v == QLatin1String("Speaker") || v == QLatin1String("Bluetooth")) ? v : QStringLiteral("Auto");
+}
+
+bool MobileEngine::audioOutputChoosable() const
+{
+#if defined(Q_OS_IOS) || defined(Q_OS_ANDROID)
+    return true;
+#else
+    return false;
+#endif
+}
+
+// Roadmap 444: the line under Audio output in words, from the platform's
+// route (AudioSession audioRouteFacts) on a phone or tablet, or from the
+// devices chosen in Radio Setup › Audio on a computer.
+void MobileEngine::refreshAudioRouteNow()
+{
+    QString outKind;
+    QString outName;
+    QString inKind = QStringLiteral("builtin");
+    QString inName;
+    QString unused;
+    QString device;
+#if defined(Q_OS_IOS) || defined(Q_OS_ANDROID)
+    const QStringList facts = audioRouteFacts().split(QLatin1Char('\t'));
+    if (facts.size() >= 6) {
+        outKind = facts.at(0);
+        outName = facts.at(1).trimmed();
+        inKind = facts.at(2);
+        inName = facts.at(3).trimmed();
+        unused = facts.at(4).trimmed();
+        device = facts.at(5);
+    }
+#else
+    const auto chosen = [](const QVariantList& list) {
+        for (const QVariant& v : list) {
+            const QVariantMap m = v.toMap();
+            if (m.value(QStringLiteral("current")).toBool()) {
+                return m.value(QStringLiteral("name")).toString();
+            }
+        }
+        return QString();
+    };
+    outKind = QStringLiteral("other");
+    outName = chosen(audioOutputs());
+    if (outName.isEmpty()) {
+        outName = QMediaDevices::defaultAudioOutput().description();
+    }
+    inKind = QStringLiteral("other");
+    inName = chosen(audioInputs());
+    if (inName.isEmpty()) {
+        inName = QMediaDevices::defaultAudioInput().description();
+    }
+#endif
+    QString thisDevice = tr("this device");
+    if (device == QLatin1String("iPhone")) {
+        thisDevice = tr("this iPhone");
+    } else if (device == QLatin1String("iPad")) {
+        thisDevice = tr("this iPad");
+    } else if (device == QLatin1String("Mac")) {
+        thisDevice = tr("this Mac");
+    } else if (device == QLatin1String("phone")) {
+        thisDevice = tr("this phone");
+    } else if (device == QLatin1String("tablet")) {
+        thisDevice = tr("this tablet");
+    }
+    QString rx;
+    QString icon = QStringLiteral("speaker");
+    if (outKind.isEmpty()) {
+        rx = tr("not known yet");
+    } else if (outKind == QLatin1String("speaker")) {
+        rx = tr("%1's speaker").arg(thisDevice);
+    } else if (outKind == QLatin1String("earpiece")) {
+        rx = tr("%1's earpiece").arg(thisDevice);
+    } else if (outKind == QLatin1String("bluetooth")) {
+        rx = outName.isEmpty() ? tr("Bluetooth headset") : outName;
+        icon = QStringLiteral("headset");
+    } else if (outKind == QLatin1String("bluetooth-music")) {
+        rx = tr("%1 (music link)").arg(outName.isEmpty() ? tr("Bluetooth device") : outName);
+        icon = QStringLiteral("headphones");
+    } else if (outKind == QLatin1String("wired") || outKind == QLatin1String("wired-mic")) {
+        rx = outName.isEmpty() ? (outKind == QLatin1String("wired") ? tr("headphones") : tr("headset")) : outName;
+        icon = outKind == QLatin1String("wired") ? QStringLiteral("headphones") : QStringLiteral("headset");
+    } else if (outKind == QLatin1String("usb") || outKind == QLatin1String("usb-mic")) {
+        rx = outName.isEmpty() ? tr("USB audio") : outName;
+        icon = outKind == QLatin1String("usb") ? QStringLiteral("headphones") : QStringLiteral("headset");
+    } else {
+        rx = outName.isEmpty() ? tr("not known") : outName;
+    }
+    if (!unused.isEmpty()) {
+        rx += QLatin1Char(' ') + tr("(%1 not used)").arg(unused == QLatin1String("-") ? tr("Bluetooth headset") : unused);
+    }
+    if (audioOutputChoosable() && audioOutput() == QLatin1String("Bluetooth") && !outKind.isEmpty()
+        && outKind != QLatin1String("bluetooth-music") && outKind != QLatin1String("bluetooth")) {
+        rx += QLatin1Char(' ') + tr("(no Bluetooth device)");
+    }
+    QString tx;
+    if (!usingDeviceMicrophone()) {
+        tx = tr("the radio's microphone");
+    } else if (inKind == QLatin1String("builtin")) {
+        tx = tr("%1's microphone").arg(thisDevice);
+    } else if (inKind == QLatin1String("none")) {
+        tx = tr("no microphone");
+    } else if (inKind == QLatin1String("other")) {
+        tx = inName.isEmpty() ? tr("not known") : inName;
+    } else {
+        // A headset's own: its name once, then "microphone".
+        tx = tr("%1 microphone").arg(inName.isEmpty() ? tr("headset") : inName);
+    }
+    const QVariantMap now{{QStringLiteral("rx"), rx},
+                          {QStringLiteral("tx"), tx},
+                          {QStringLiteral("icon"), icon},
+                          {QStringLiteral("headsetNear"), icon == QLatin1String("headset") || !unused.isEmpty()}};
+    if (now != m_audioRouteNow) {
+        m_audioRouteNow = now;
+        qCInfo(lcMobile).noquote() << "audio route now: receive" << rx << "| transmit" << tx;
+        emit audioRouteNowChanged();
+    }
 }
 
 void MobileEngine::setAudioOutput(const QString& mode)

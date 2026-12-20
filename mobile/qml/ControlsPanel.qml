@@ -487,32 +487,152 @@ ColumnLayout {
                 font.pixelSize: 12
                 wrapMode: Text.Wrap
             }
-            // Where receive audio plays.
+            // Where receive audio plays. Roadmap 444 (Ian Gilchrist VK1HF:
+            // "it a little confusing at first to know which mode I was in and
+            // where my transmit audio was coming from ... a small icon showing
+            // headset-only vs headset-plus-mic. Or a long press on the button
+            // could bring up a quick diagram"; the user chose A on
+            // 2026-12-19): each choice shows what it uses in its button, a
+            // line under them says where receive plays and what transmits
+            // now, and a tap on the line (or a hold on a choice) opens the
+            // picture with the choices explained. A computer has no choices
+            // here (Radio Setup › Audio picks its devices): the line only.
             Label { visible: !Engine.audioOnRadio; text: qsTr("Audio output"); color: Theme.textDim; Layout.topMargin: Theme.spacing / 2 }
             RowLayout {
-                visible: !Engine.audioOnRadio
+                visible: !Engine.audioOnRadio && Engine.audioOutputChoosable
                 Layout.fillWidth: true
                 Repeater {
                     model: [{ key: "Auto", label: qsTr("Auto") }, { key: "Speaker", label: qsTr("Speaker") },
                             { key: "Bluetooth", label: qsTr("Bluetooth media") }]
                     delegate: AppButton {
+                        id: outButton
                         required property var modelData
                         objectName: "audioOutput" + modelData.key
                         text: modelData.label
                         checked: Engine.audioOutput === modelData.key
                         focusPolicy: Qt.NoFocus
                         Layout.fillWidth: true
-                        onClicked: Engine.audioOutput = modelData.key
+                        onClicked: {
+                            Engine.audioOutput = modelData.key
+                            Engine.refreshAudioRouteNow()
+                        }
+                        onPressAndHold: routeInfo.open()
+                        // Auto: a headset with its microphone when one is
+                        // connected, else the speaker and the microphone.
+                        readonly property bool headset: modelData.key === "Auto" && !!Engine.audioRouteNow.headsetNear
+                        contentItem: Item {
+                            implicitWidth: outRow.implicitWidth
+                            implicitHeight: outLabel.implicitHeight
+                            readonly property color ink: outButton.checked ? outButton.textOn : Theme.buttonText
+                            Row {
+                                id: outRow
+                                anchors.centerIn: parent
+                                spacing: 3
+                                RouteIcon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    ink: outRow.parent.ink
+                                    kind: outButton.modelData.key === "Bluetooth" ? "headphones" : outButton.headset ? "headset" : "speaker"
+                                }
+                                RouteIcon {
+                                    visible: !outButton.headset
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    ink: outRow.parent.ink
+                                    kind: "mic"
+                                }
+                                Text {
+                                    id: outLabel
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    leftPadding: 2
+                                    text: outButton.text
+                                    font: outButton.font
+                                    color: outRow.parent.ink
+                                    opacity: outButton.enabled ? 1.0 : 0.4
+                                }
+                            }
+                        }
                     }
                 }
             }
-            Label {
+            RowLayout {
+                id: routeLine
                 visible: !Engine.audioOnRadio
                 Layout.fillWidth: true
-                text: qsTr("Auto: a Bluetooth headset and its microphone when one is connected, else the device's speaker and microphone. Speaker: the device's speaker and microphone, even with Bluetooth on. Bluetooth media: a Bluetooth device's music link (better sound) and the device's microphone; without one, the speaker.")
-                color: Theme.textDim
-                font.pixelSize: 12
-                wrapMode: Text.Wrap
+                spacing: 6
+                function esc(t) { return String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
+                RouteIcon {
+                    Layout.alignment: Qt.AlignVCenter
+                    kind: Engine.audioRouteNow.icon || "speaker"
+                    ink: Theme.text
+                    px: 13
+                }
+                Label {
+                    objectName: "audioRouteNow"
+                    Layout.fillWidth: true
+                    textFormat: Text.StyledText
+                    text: qsTr("Receive ▸ %1 · Transmit ◂ %2").arg(routeLine.esc(Engine.audioRouteNow.rx)).arg(routeLine.esc(Engine.audioRouteNow.tx))
+                          + "&nbsp;<font color='" + Theme.accent + "'>›</font>"
+                    color: Theme.text
+                    font.pixelSize: 13
+                    wrapMode: Text.Wrap
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Receive: %1. Transmit: %2").arg(Engine.audioRouteNow.rx || "").arg(Engine.audioRouteNow.tx || "")
+                    Accessible.description: qsTr("opens where the sound goes")
+                    Accessible.onPressAction: routeInfo.open()
+                    TapHandler { onTapped: routeInfo.open() }
+                }
+                // Read while the line shows, nothing while it is hidden.
+                Timer {
+                    running: routeLine.visible
+                    interval: 2000
+                    repeat: true
+                    triggeredOnStart: true
+                    onTriggered: Engine.refreshAudioRouteNow()
+                }
+            }
+            Popup {
+                id: routeInfo
+                objectName: "audioRouteInfo"
+                parent: Overlay.overlay
+                anchors.centerIn: parent
+                width: Math.min(parent ? parent.width - 24 : 340, 460)
+                modal: true
+                padding: 14
+                background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.litEdge; border.width: 1 }
+                contentItem: Column {
+                    width: routeInfo.availableWidth
+                    spacing: 8
+                    Label { text: qsTr("Where the sound goes"); font.bold: true; color: Theme.text; font.pixelSize: 16 }
+                    Flow {
+                        width: parent.width
+                        spacing: 5
+                        Label { text: qsTr("Receive:"); color: Theme.textDim }
+                        Label { text: qsTr("the radio ▸ this device ▸"); color: Theme.text }
+                        RouteIcon { kind: Engine.audioRouteNow.icon || "speaker"; ink: Theme.text; px: 14 }
+                        Label { text: Engine.audioRouteNow.rx || ""; color: Theme.text; width: Math.min(implicitWidth, parent.width); wrapMode: Text.Wrap }
+                    }
+                    Flow {
+                        width: parent.width
+                        spacing: 5
+                        Label { text: qsTr("Transmit:"); color: Theme.textDim }
+                        RouteIcon { visible: Engine.usingDeviceMicrophone; kind: "mic"; ink: Theme.text; px: 14 }
+                        Label {
+                            text: Engine.usingDeviceMicrophone ? (Engine.audioRouteNow.tx || "") : qsTr("the radio's own microphone (this device's is not used)")
+                            color: Theme.text
+                            width: Math.min(implicitWidth, parent.width)
+                            wrapMode: Text.Wrap
+                        }
+                        Label { visible: Engine.usingDeviceMicrophone; text: qsTr("▸ this device ▸ the radio"); color: Theme.text }
+                    }
+                    Label {
+                        width: parent.width
+                        text: Engine.audioOutputChoosable
+                              ? qsTr("Auto: a Bluetooth headset and its microphone when one is connected, else the device's speaker and microphone. Speaker: the device's speaker and microphone, even with Bluetooth on. Bluetooth media: a Bluetooth device's music link (better sound) and the device's microphone; without one, the speaker.")
+                              : qsTr("The speaker and the microphone are chosen in Radio Setup › Audio.")
+                        color: Theme.textDim
+                        font.pixelSize: 12
+                        wrapMode: Text.Wrap
+                    }
+                }
             }
             // AF gain and mute are on the info panel's speaker.
             EqControls {
