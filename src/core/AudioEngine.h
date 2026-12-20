@@ -293,6 +293,10 @@ public:
     // recordings): the receive sources keep draining at their real-time
     // rate but add nothing to the output; feedDecodedSpeech's audio does.
     void setLocalPlaybackSolo(bool solo) { m_localPlaybackSolo.store(solo, std::memory_order_release); }
+    // This device's microphone sent as silence (OksaSDR, roadmap 454: the
+    // radio's recording on the air, as AetherSDR's TX Playback keeps the
+    // microphone off it).
+    void setTxMicSilenced(bool silenced) { m_txMicSilenced.store(silenced, std::memory_order_release); }
     // What this device's microphone audio is wanted for right now (OksaSDR,
     // roadmap 319 b). The capture stays open either way, so that PTT starts
     // at once and the audio route holds; this only says how far its blocks
@@ -1457,6 +1461,7 @@ private:
     int        m_essbReplayRate{0};
     double     m_essbReplayPos{0.0};      // in replay frames
     std::atomic<bool> m_localPlaybackSolo{false};
+    std::atomic<bool> m_txMicSilenced{false};
     QByteArray m_localPlay;               // float stereo, 24 kHz
     qint64     m_localPlayPos{0};
     int        m_txClipRate{0};

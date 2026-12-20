@@ -942,6 +942,10 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool recordOn READ recordOn NOTIFY recordPlayChanged)
     Q_PROPERTY(bool playOn READ playOn NOTIFY recordPlayChanged)
     Q_PROPERTY(bool playAvailable READ playAvailable NOTIFY recordPlayChanged)
+    // Roadmap 454 (the user: as SmartSDR and AetherSDR; AetherSDR's PLAY
+    // menu "TX Playback"): the radio's recording sent on the air, keyed for
+    // it and unkeyed at its end, the microphone silent meanwhile.
+    Q_PROPERTY(bool txPlaybackOn READ txPlaybackOn NOTIFY recordPlayChanged)
     // The radio's profiles (as SmartSDR/AetherSDR): global (band, pans,
     // slices…), transmit and mic. Type is "global", "transmit" or "mic".
     Q_PROPERTY(QStringList globalProfiles READ globalProfiles NOTIFY profilesChanged)
@@ -2585,6 +2589,10 @@ public:
     void setLocked(bool on);
     Q_INVOKABLE void toggleRecord();
     Q_INVOKABLE void togglePlay();
+    bool txPlaybackOn() const { return m_txPlaybackOn; }
+    // Start TX Playback, or stop the one running.
+    Q_INVOKABLE void toggleTxPlayback();
+    void stopTxPlayback(const QString& why);
     bool wfAutoLevel() const { return displayInt("MobileWfAuto", 1) != 0; }
     void setWfAutoLevel(bool on) { setDisplayInt("MobileWfAuto", on ? 1 : 0); }
     bool displayButtonsRight() const { return displayInt("MobileDisplayButtonsRight", 0) != 0; }
@@ -4598,6 +4606,8 @@ private:
     QElapsedTimer m_voicePreviewClock;
     // The eSSB recorder (roadmap 450, MobileEngineEssbRec.cpp).
     QObject m_essbHolder;
+    bool m_txPlaybackOn{false};
+    QTimer m_txPlaybackLimit;
     bool m_essbRecordingNow{false};
     int m_essbTargetSlot{-1};
     int m_essbPlayingSlot{-1};

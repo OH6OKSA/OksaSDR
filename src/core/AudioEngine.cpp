@@ -10050,6 +10050,11 @@ void AudioEngine::onTxAudioReady()
         }
     }
 
+    // TX Playback (roadmap 454): the microphone off the air while the radio
+    // sends its recording.
+    if (m_txMicSilenced.load(std::memory_order_acquire) && !clipBlock) {
+        data.fill('\0');
+    }
     // The eSSB recorder (roadmap 450): the mic goes on through the chain
     // while it is recorded; a replay takes the mic's place, but only while
     // nothing is to go to the radio.

@@ -6113,6 +6113,10 @@ void MobileEngine::setPtt(bool down, const QString& reason)
     // The eSSB recorder's playback ends at PTT (its replay never reaches the
     // radio; the audio engine ends that itself too); a recording goes on.
     essbStopPlay(QStringLiteral("PTT"));
+    // The operator's PTT ends TX Playback (and keys as usual after it).
+    if (!m_macroKeying) {
+        stopTxPlayback(QStringLiteral("PTT"));
+    }
     if (m_pttHeld) {
         return;
     }
@@ -6260,6 +6264,18 @@ void MobileEngine::releasePtt(const QString& reason)
         return;
     }
     m_pttHeld = false;
+    // Unkeyed from elsewhere (a release, the transmit lock, a disconnect):
+    // TX Playback ends with it.
+    if (m_txPlaybackOn) {
+        m_txPlaybackOn = false;
+        m_txPlaybackLimit.stop();
+        if (m_slice && m_slice->playOn()) {
+            m_slice->setPlayOn(false);
+        }
+        m_audio->setTxMicSilenced(false);
+        qCInfo(lcMobile).noquote() << "TX Playback ended:" << reason;
+        emit recordPlayChanged();
+    }
     // (Sent on until the radio reports that it stopped: radioTransmitting.)
     updateTxVoiceNeed();
     if (m_pttLatched) {
@@ -12941,6 +12957,11 @@ void MobileEngine::toggleRecord()
 
 void MobileEngine::togglePlay()
 {
+    // A tap on PLAY ends TX Playback (AetherSDR's PLAY stops it too).
+    if (m_txPlaybackOn) {
+        stopTxPlayback(QStringLiteral("PLAY"));
+        return;
+    }
     if (!m_slice || (!m_slice->playEnabled() && !m_slice->playOn())) {
         return;
     }
@@ -12950,6 +12971,86 @@ void MobileEngine::togglePlay()
     }
     m_slice->setPlayOn(on);
     qCInfo(lcMobile) << "slice play" << (on ? "on" : "off");
+}
+
+// Roadmap 454: TX Playback, as AetherSDR's (the user, 2026-12-20: "Kuinka se
+// toimii smartsdr ja aether, noudatetaan samaa"). SmartSDR sends the radio's
+// quick recording when PLAY runs while MOX is on (measured: PTT and PLAY,
+// either order, 0.9-1.2 W at 2 W with a recording of the band); AetherSDR's
+// TX Playback keys for the playback, keeps the microphone off the air and
+// releases at the end or when chosen again. Here: the slice made TX, PTT,
+// the microphone silent, PLAY; the radio's play=0 at the recording's end
+// unkeys, as PLAY, PTT or a limit of two minutes and a half do.
+void MobileEngine::toggleTxPlayback()
+{
+    if (m_txPlaybackOn) {
+        stopTxPlayback(QStringLiteral("chosen again"));
+        return;
+    }
+    const auto refuse = [this](const QString& why) {
+        qCInfo(lcMobile).noquote() << "TX Playback refused:" << why;
+        setLastError(why);
+    };
+    if (!m_connected || !m_slice) {
+        return refuse(tr("Not connected to a radio."));
+    }
+    if (!m_slice->playEnabled()) {
+        return refuse(tr("TX Playback: nothing recorded yet (the dot beside PLAY records)."));
+    }
+    if (!transmitAvailable()) {
+        return refuse(transmitUnavailableReason());
+    }
+    if (txLocked()) {
+        return refuse(tr("Transmit is locked (SB): hold PTT for a second to arm it."));
+    }
+    if (m_pttHeld || m_textTransmitting || m_digiTransmitting || m_voiceState != QLatin1String("idle")) {
+        return refuse(tr("TX Playback waits until the transmission going on ends."));
+    }
+    if (m_slice->recordOn()) {
+        m_slice->setRecordOn(false);
+    }
+    if (m_slice->playOn()) {
+        m_slice->setPlayOn(false);
+    }
+    if (!m_slice->isTxSlice()) {
+        m_slice->setTxSlice(true);
+    }
+    essbStopAll(QStringLiteral("TX Playback"));
+    m_audio->setTxMicSilenced(true);
+    m_macroKeying = true;  // its own PTT ends no repeat and no playback
+    m_txPlaybackOn = true;
+    setPtt(true, QStringLiteral("TX Playback"));
+    m_macroKeying = false;
+    if (!m_pttHeld) {
+        m_txPlaybackOn = false;
+        m_audio->setTxMicSilenced(false);
+        emit recordPlayChanged();
+        return refuse(tr("Transmit refused."));
+    }
+    m_slice->setPlayOn(true);
+    if (!m_txPlaybackLimit.isActive()) {
+        m_txPlaybackLimit.setSingleShot(true);
+        connect(&m_txPlaybackLimit, &QTimer::timeout, this, [this] { stopTxPlayback(QStringLiteral("the limit")); },
+                Qt::UniqueConnection);
+    }
+    m_txPlaybackLimit.start(150000);
+    qCInfo(lcMobile) << "TX Playback: slice" << m_slice->letter() << "keyed, the radio's recording playing";
+    emit recordPlayChanged();
+}
+
+void MobileEngine::stopTxPlayback(const QString& why)
+{
+    if (!m_txPlaybackOn) {
+        return;
+    }
+    // releasePtt ends it all (the playback, the silence, the limit).
+    releasePtt(QStringLiteral("TX Playback (%1)").arg(why));
+    if (m_txPlaybackOn) {  // not keyed after all
+        m_txPlaybackOn = false;
+        m_txPlaybackLimit.stop();
+        m_audio->setTxMicSilenced(false);
+        emit recordPlayChanged();
+    }
 }
 
 QStringList MobileEngine::pinnedSections() const
@@ -14788,6 +14889,12 @@ void MobileEngine::bindSlice(SliceModel* slice)
         for (auto sig : {&SliceModel::recordOnChanged, &SliceModel::playOnChanged, &SliceModel::playEnabledChanged}) {
             m_sliceConnections.append(connect(slice, sig, this, &MobileEngine::recordPlayChanged));
         }
+        // The radio's play=0 at the recording's end ends TX Playback.
+        m_sliceConnections.append(connect(slice, &SliceModel::playOnChanged, this, [this](bool on) {
+            if (!on && m_txPlaybackOn) {
+                stopTxPlayback(QStringLiteral("the recording ended"));
+            }
+        }));
         m_sliceConnections.append(connect(slice, &SliceModel::tuneBlockedByLock, this, &MobileEngine::tuneBlocked));
         // The preset set changes with the mode.
         m_sliceConnections.append(connect(slice, &SliceModel::modeChanged, this, &MobileEngine::filterChanged));

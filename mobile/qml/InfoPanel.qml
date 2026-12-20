@@ -969,7 +969,26 @@ Item {
                     }
                 }
             }
-            MouseArea { anchors.fill: parent; onClicked: Engine.togglePlay() }
+            // Roadmap 454: a hold opens AetherSDR's PLAY menu, "TX Playback":
+            // the radio's recording on the air, keyed for it and unkeyed at
+            // its end (a tap on PLAY or the entry again stops it).
+            MouseArea {
+                anchors.fill: parent
+                onClicked: Engine.togglePlay()
+                onPressAndHold: txPlaybackMenu.popup(parent, 0, parent.height)
+            }
+            Menu {
+                id: txPlaybackMenu
+                MenuItem {
+                    objectName: "txPlayback"
+                    text: qsTr("TX Playback")
+                    checkable: true
+                    checked: Engine.txPlaybackOn
+                    enabled: Engine.playAvailable || Engine.txPlaybackOn
+                    Accessible.name: Engine.txPlaybackOn ? qsTr("Stop TX Playback") : qsTr("TX Playback: transmit the recording")
+                    onTriggered: Engine.toggleTxPlayback()
+                }
+            }
         }
     }
 }
