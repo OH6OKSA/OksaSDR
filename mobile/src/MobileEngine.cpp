@@ -72,6 +72,7 @@
 #include "core/CwSidetoneGenerator.h"
 #include "core/CwxLocalKeyer.h"
 #include "core/IambicKeyer.h"
+#include "models/ProfileLoadCommand.h"
 #include "models/CwRxModel.h"
 #include "core/OliviaDecoder.h"
 #include "core/PskDecoder.h"
@@ -1486,7 +1487,15 @@ MobileEngine::MobileEngine(QObject* parent)
 
     connect(&rm, &RadioModel::connectionStateChanged, this, &MobileEngine::onConnectionStateChanged);
     connect(&rm, &RadioModel::profileLoadStarted, this, [this] { emit radioReshaping(); });
-    connect(&rm, &RadioModel::profileLoadCompleted, this, [this] { emit radioReshaping(); });
+    connect(&rm, &RadioModel::profileLoadCompleted, this, [this] {
+        emit radioReshaping();
+        // 457: the core drops slice commands for kProfileLoadStateWriteHoldMs
+        // after the radio accepts a load; the mend waits for its end.
+        m_repeaterHoldUntilMs = QDateTime::currentMSecsSinceEpoch() + kProfileLoadStateWriteHoldMs + 300;
+        scheduleRepeaterFix(int(kProfileLoadStateWriteHoldMs) + 300);
+    });
+    m_repeaterFixTimer.setSingleShot(true);
+    connect(&m_repeaterFixTimer, &QTimer::timeout, this, &MobileEngine::fixRepeaterTxOffsets);
     // Roadmap 380: the radio's profile auto-save as it reports it.
     connect(&rm, &RadioModel::autoSaveChanged, this, [this](bool on) {
         qCInfo(lcMobile) << "profiles: the radio's auto-save" << (on ? "on" : "off");
@@ -7503,6 +7512,55 @@ void MobileEngine::selectSlice(int sliceId)
     }
     bindSlice(s);
     bindPan(rm.panadapter(s->panId()));
+}
+
+void MobileEngine::scheduleRepeaterFix(int delayMs)
+{
+    if (!m_repeaterFixTimer.isActive() || m_repeaterFixTimer.remainingTime() < delayMs) {
+        m_repeaterFixTimer.start(delayMs);
+    }
+}
+
+// Roadmap 457 (Rich Yost N2RY, build 257: after switching to another
+// profile and back to his 10 m repeater profile the radio transmitted on
+// 29.62, not 29.52, until he set the offset to simplex and back to minus).
+// Measured on the FLEX-6600 (SmartSDR 4.3.16), 2026-12-20: a global profile
+// saved with 29.620 FM, minus 100 kHz and CTCSS comes back with
+// repeater_offset_dir=DOWN, fm_repeater_offset_freq=0.1 and the tone, but
+// tx_offset_freq=0, and tx_offset_freq is what moves the transmitter. The
+// screen showed minus while the radio transmitted on the repeater's own
+// frequency (the radio's memory apply does the same; recallMemory mends it).
+// So whenever one of this client's FM slices has a direction whose TX
+// offset does not match, the offset is sent; during a profile load's write
+// hold (slice commands dropped for 10 s) it waits for the hold's end.
+void MobileEngine::fixRepeaterTxOffsets()
+{
+    if (!m_connected) {
+        return;
+    }
+    const qint64 held = m_repeaterHoldUntilMs - QDateTime::currentMSecsSinceEpoch();
+    if (held > 0) {
+        m_repeaterFixTimer.start(int(held));
+        return;
+    }
+    RadioModel& rm = m_session.radioModel();
+    for (SliceModel* s : rm.slices()) {
+        const QString mode = s->mode();
+        if (mode != QLatin1String("FM") && mode != QLatin1String("NFM") && mode != QLatin1String("DFM")) {
+            continue;
+        }
+        const QString dir = s->repeaterOffsetDir().toLower();
+        if (dir != QLatin1String("down") && dir != QLatin1String("up")) {
+            continue;
+        }
+        const double want = SliceModel::txOffsetForDirection(dir, s->fmRepeaterOffsetFreq());
+        if (std::abs(s->txOffsetFreq() - want) < 1e-6) {
+            continue;
+        }
+        qCInfo(lcMobile).noquote() << "repeater: slice" << s->letter() << dir << s->fmRepeaterOffsetFreq()
+                                   << "MHz had tx_offset_freq" << s->txOffsetFreq() << "-> sent" << want;
+        s->setTxOffsetFreq(want);
+    }
 }
 
 void MobileEngine::chooseSlice(int sliceId)
@@ -14656,6 +14714,11 @@ void MobileEngine::onSliceAdded(SliceModel* slice)
         qCInfo(lcMobile).noquote() << "tune refused: slice" << s->letter() << "has its tuning lock on";
         setLastError(tr("Slice %1's tuning lock is on: tap the padlock to tune.").arg(s->letter()));
     });
+    // Roadmap 457: a repeater direction without its TX offset is mended.
+    connect(slice, &SliceModel::repeaterOffsetDirChanged, this, [this] { scheduleRepeaterFix(400); });
+    connect(slice, &SliceModel::fmRepeaterOffsetFreqChanged, this, [this] { scheduleRepeaterFix(400); });
+    connect(slice, &SliceModel::txOffsetFreqChanged, this, [this] { scheduleRepeaterFix(400); });
+    connect(slice, &SliceModel::modeChanged, this, [this] { scheduleRepeaterFix(400); });
     // FT8 / FT4 follow the TX slice.
     connect(slice, &SliceModel::txSliceChanged, this, &MobileEngine::updateDigiSlice);
     // Roadmap 346: a slice that comes while decoding has lost its own (the

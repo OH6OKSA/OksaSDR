@@ -2603,7 +2603,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // (roadmap 162: does "profile transmit create" write over a profile
         // of that name). The answer is logged as radio-commands: "..." ->
         // 0xCODE. Not among the plan lines a device takes (DevLink.cpp).
-        m_engine.devCommand(args.join(QLatin1Char(' ')));
+        // {slice} stands for this client's active slice's id, so a plan never
+        // names a slice number that may be another client's.
+        m_engine.devCommand(args.join(QLatin1Char(' '))
+                                .replace(QStringLiteral("{slice}"), QString::number(m_engine.activeSliceId())));
         *delayMs = 1500;
     } else if (command == QLatin1String("cuttext")) {
         // cuttext [TAG]: every text on screen that does not show whole, by

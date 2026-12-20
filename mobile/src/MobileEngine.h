@@ -3615,6 +3615,11 @@ private:
     int m_splitRxId{-1};
     int m_splitTxId{-1};
     // Roadmap 282: the slice that follows another, by a fixed offset.
+    // Roadmap 457: an FM slice's TX offset matched to its repeater direction.
+    QTimer m_repeaterFixTimer;
+    qint64 m_repeaterHoldUntilMs{0};
+    void scheduleRepeaterFix(int delayMs);
+    void fixRepeaterTxOffsets();
     // Roadmap 459: TX to the selected slice, unless it may not move now.
     void followTxToSlice(SliceModel* s, const char* why);
     int m_followId{-1};
