@@ -169,7 +169,7 @@ radio interface, with no computer running alongside.
   larger), and PTT across the bottom; Space or a Bluetooth PTT button keys there too. **Log** beside
   Step logs a contact in big type (the call, the reports with − / +).
   Hold Exit to leave.
-- **Own layouts** (iPad, Mac, Android tablet; View › Layout, thanks Larry
+- **Own layouts** (iPad, Mac, Android tablet, Linux, Windows; View › Layout, thanks Larry
   W9FLA): arrange the main screen yourself, after the desktop's Workspace
   Canvas. Drag its blocks (frequency, mode, step, info line, bands, meter 1,
   slices, meter 2, display, steps, controls, macros, PTT) to move them, size
@@ -187,7 +187,7 @@ radio interface, with no computer running alongside.
   daylight and tired eyes, text at 4.5:1 or more; the display stays dark as
   a radio's screen. Dark stays the default; **Auto** follows the device's
   own appearance and switches with it.
-- **MIDI controllers** (iPhone, iPad, Mac, Android): Radio Setup › MIDI/Keys takes a
+- **MIDI controllers** (iPhone, iPad, Mac, Android, Linux, Windows): Radio Setup › MIDI/Keys takes a
   controller such as Lynovation's CTR2-MIDI over Bluetooth (paired there
   on an iPhone or iPad, found by the app's own search on Android) or USB,
   as a VFO knob and buttons: Learn each
@@ -198,7 +198,6 @@ radio interface, with no computer running alongside.
   goes. A VFO knob that sends a position instead of turns (a CTR2's knob
   outside its Home mode) is named there and does not tune, and a Learn
   that catches a control another function has asks before taking it.
-  Android comes later.
 - **Ulanzi Dial** (the D100H, a Bluetooth keyboard): paired as a keyboard
   it is one more controller for Learn: its knob tunes by the step or sets a
   level (slice volume, AGC-T, RF power, CW speed), its press and top keys
@@ -307,7 +306,8 @@ radio interface, with no computer running alongside.
   them out within ~0.15 s, leaving voice alone. Voice modes only.
 - RIT and XIT −/+ run while held, faster the longer.
 - Notices and refusals pop up in the middle of the display.
-- Two meters on the slice row, SmartSDR style. Tap either one to choose S,
+- Two meters on the slice row, SmartSDR style (on a tablet or a computer
+  three or four at each end where the row has the room, since build 256). Tap either one to choose S,
   Power, SWR, ALC, Mic, Compression, PA temperature or supply voltage,
   separately for receive and transmit (e.g. S, then SWR on the air). Each
   meter is **Analog** (arc, needle, S1–S9 and +20…+60 in red; also while
@@ -348,8 +348,10 @@ radio interface, with no computer running alongside.
   memory again every few seconds until PTT, Stop or any key.
 - **eSSB**: the processing of the device's microphone, AetherSDR's
   client-side TX chain, on a tab of its own as on the desktop: gate, EQ
-  (low cut, bass, presence) and compressor, with the Mic meter reading the
-  processed audio on the air.
+  (low cut, bass, presence), compressor, de-esser, tube, EVO and reverb,
+  with the Mic meter reading the processed audio on the air, and
+  Recordings A–D (since build 258) to hear and compare what the chain sends
+  without transmitting.
 - Hold-to-talk PTT from the device's microphone (the radio's mic input is
   set to `PC` when the app connects), with RF power and mic level, plus forward power and SWR
   while transmitting. The microphone is open only while PTT is held, and
@@ -437,9 +439,10 @@ radio interface, with no computer running alongside.
 
 **Remote (SmartLink)**
 - Sign in with your FlexRadio SmartLink account and connect to your radio
-  from anywhere, with Opus-compressed audio. The sign-in is kept in the iOS
-  Keychain or the Android Keystore on this device only; the password is
-  never stored.
+  from anywhere, with Opus-compressed audio. The sign-in is kept on this
+  device only (the iOS Keychain, the Android Keystore, the Linux desktop's
+  Secret Service or the Windows Credential Manager); the password is never
+  stored.
 - Several accounts on one device (**+ Account**, a tap changes between
   them) and **☆ favourite radios** of any account that connect in one tap.
 - **Forgot password?** on the sign-in form: FlexRadio's sign-in service
@@ -455,7 +458,7 @@ radio interface, with no computer running alongside.
 - A tablet layout and a phone layout. They switch live on rotation, Split
   View, Stage Manager and folding (iPhone Duo).
 - The waterfall gets the screen. On iPhone, the controls (DSP, Audio, TX,
-  eSSB, CW, View, Prof, Mem, Log, FTx, FreeDV) live in a drawer that slides in over it when needed. On iPad the side
+  eSSB, CW, View, Spots, Prof, Mem, Log, FTx, FreeDV, Digi) live in a drawer that slides in over it when needed. On iPad the side
   panel can be hidden into the same drawer. PTT/KEY always stays on screen:
   the drawer carries it at the bottom, never covering it.
 - Apple Pencil drags tune 10× finer, for zero-beating.
@@ -523,8 +526,8 @@ landscape and Android pictures are taken from the devices.</sub>
 ## Status
 
 Beta, in daily use on the air. More than a hundred testers run it on iPhones,
-iPads, Macs, Android phones and tablets and Linux desktops, and a new build
-goes out most weeks: [what each one brought](mobile/android/RELEASE_HISTORY.md).
+iPads, Macs, Android phones and tablets, Linux desktops and Windows PCs, and
+a new build goes out every day or two: [what each one brought](mobile/android/RELEASE_HISTORY.md).
 Test your first transmissions at low power or into a dummy load.
 
 | State | What |
@@ -539,8 +542,9 @@ Test your first transmissions at low power or into a dummy load.
 
 ## Try it
 
-- **TestFlight beta.** Ask for an invitation at oh6oksa@gmail.com; see
-  **[how to join the test group](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md)** for what to send.
+- **TestFlight beta.** Anyone can join with the public link,
+  **[testflight.apple.com/join/NevPHEWt](https://testflight.apple.com/join/NevPHEWt)**;
+  see **[how to join the test group](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md)**.
   You need iPadOS or iOS 18 or newer (or a Mac with Apple silicon) and a FlexRadio: on the same network,
   through SmartLink from anywhere, or over your own VPN.
 - **Android beta.** Download the APK from
@@ -549,6 +553,11 @@ Test your first transmissions at low power or into a dummy load.
   [tester guide](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md#android)
   has the steps. From beta 107 the app tells you when a newer beta is out
   (Setup › App › New versions; it asks GitHub once a day).
+- **Linux and Windows betas.** The same release has the Linux AppImage
+  (x86_64; Ubuntu 22.04, Linux Mint 21 or newer) and, since beta 148, a
+  Windows preview zip (64-bit Windows 10 or 11): the
+  [tester guide](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md)
+  has the steps for both.
 - **Build it yourself.** Linux or macOS works for development with the
   built-in demo radio; see [`mobile/README.md`](mobile/README.md):
 

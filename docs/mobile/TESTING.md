@@ -1,8 +1,9 @@
 # Joining the OksaSDR test group
 
 OksaSDR is tested through Apple's **TestFlight** (iPhone, iPad, Mac) by a
-group of amateur radio operators, and as an Android beta anyone can download
-(see [Android](#android)). Anyone can join the TestFlight group with its
+group of amateur radio operators, and as Android, Linux and (preview)
+Windows betas anyone can download (see [Android](#android),
+[Linux](#linux) and [Windows](#windows)). Anyone can join the TestFlight group with its
 public link: **https://testflight.apple.com/join/NevPHEWt**. This page
 explains what you need, how to join and what happens after you join.
 
@@ -88,7 +89,9 @@ every function.
   Reporter; tap one to tune there and listen. *Report to FreeDV Reporter*
   puts you on qso.freedv.org while RADE is on.
 - **Reporting a problem:** right after it happens, open **Log** in the top
-  row (on an iPhone behind **⋯**), tap **Copy**, and paste the text into an email to oh6oksa@gmail.com.
+  row (on an iPhone behind **⋯**) and tap **Send to the developer**: a mail to
+  oh6oksa@gmail.com opens with the log attached (**Share** sends the file
+  another way).
   Add the device model and what you were doing. The build number is in the
   app's top row. Screenshots or a screen recording help a lot.
 - **Questions, tips and new builds:** the
@@ -104,7 +107,7 @@ The Android beta needs no invitation: download it and install it.
 1. On the phone, open
    **[github.com/OH6OKSA/OksaSDR/releases/latest](https://github.com/OH6OKSA/OksaSDR/releases/latest)**
    (always the newest beta) and tap `OksaSDR-android-beta….apk` in the
-   **Download** table at the top of the page (about 150 MB; the same file
+   **Download** table at the top of the page (about 245 MB; the same file
    is under *Assets* at the foot of the page).
 2. Open the downloaded file. If Chrome keeps it waiting, open ⋮ →
    *Downloads* and choose *Keep*.
@@ -120,7 +123,7 @@ installs over the old one; from beta 107 the app tells you when one is out
 shows the last check. The number in brackets after the version in the
 app's top row is the beta's: (35) for beta 35 (on the iPhone and iPad it is
 the TestFlight build). Report problems the same way as on the iPhone
-(*Log → Share* or *Copy*), and say "Android", your phone model and Android
+(*Log → Send to the developer* or *Share*), and say "Android", your phone model and Android
 version. An email to oh6oksa@gmail.com with what you would like to test is
 welcome, but not needed to start.
 

@@ -1,7 +1,7 @@
 # OksaSDR — User Manual
 
-OksaSDR turns an iPad, iPhone, Mac or Android phone or tablet into a
-complete FlexRadio client: panadapter and waterfall, all receive controls,
+OksaSDR turns an iPad, iPhone, Mac, Android phone or tablet, Linux or
+Windows computer into a complete FlexRadio client: panadapter and waterfall, all receive controls,
 transmit (voice, CW, tune), FT8 / FT4 and RADE digital voice, a log, and
 SmartLink or VPN remote operation, with no computer alongside.
 
@@ -10,7 +10,7 @@ taken from the app connected to a real FLEX radio. The app's **Manual**
 button (top row) opens this page.
 
 - [Getting started: what each mode needs](#getting-started-what-each-mode-needs)
-- [Operating by mode](#operating-by-mode): [SSB](#ssb-voice-usb-and-lsb), [CW](#cw), [AM and SAM](#am-and-sam), [FM and repeaters](#fm-nfm-dfm-and-repeaters), [FT8 / FT4](#ft8-and-ft4-digu), [RTTY](#rtty), [PSK31 / PSK63](#psk31-and-psk63-digu), [Olivia](#olivia-digu), [RADE](#rade-digital-voice-freedv), [in every mode](#in-every-mode)
+- [Operating by mode](#operating-by-mode): [SSB](#ssb-voice-usb-and-lsb), [CW](#cw), [AM and SAM](#am-and-sam), [FM and repeaters](#fm-nfm-dfm-and-repeaters), [FT8 / FT4](#ft8-and-ft4-digu), [RTTY](#rtty), [PSK31 / PSK63](#psk31-and-psk63-digu), [Olivia](#olivia-digu), [SSTV](#sstv-slow-scan-tv-pictures), [RADE](#rade-digital-voice-freedv), [in every mode](#in-every-mode)
 - [1. Connecting](#1-connecting)
 - [2. The main screen](#2-the-main-screen)
 - [3. Frequency, mode and the info panel](#3-frequency-mode-and-the-info-panel)
@@ -34,7 +34,8 @@ What has to be set before each kind of operating, and where; the linked
 sections tell the rest.
 
 **Where things are.** **Controls** opens the control tabs (DSP, Audio, TX,
-eSSB, CW, View, Prof, Mem, Log, FTx, FreeDV, RTTY): on an iPad, Mac or tablet in the
+eSSB, CW, View, Spots, Prof, Mem, Log, FTx, FreeDV, Digi, and Amp with an
+amplifier set up): on an iPad, Mac, computer or tablet in the
 top row; on a phone the **Controls** button beside PTT at the bottom (in
 landscape the ☰ button at the right end of the step row). **Setup** (Radio
 Setup) is in the top row, on a phone and in a narrow window (most iPads in
@@ -51,7 +52,8 @@ portrait, a foldable's inner screen) behind **⋯**, as are **Manual** and
 - **Your callsign in the radio**: Setup → Radio → Callsign. FT8 / FT4, the
   CW memories' `{CALL}`, RADE's end of over, the DX cluster and the log
   take it from there. A radio without one offers *Set up* when you connect.
-- **Your grid**: the Log tab's *My grid*, unless the radio has GPS. The
+- **Your grid**: *My grid* in Radio Setup › Logging › Station, unless the
+  radio has GPS. The
   FT8 / FT4 CQ, PSK Reporter, FreeDV Reporter and the log use it.
 
 **Receive** needs nothing more: tap a band button. A band that stays
@@ -640,7 +642,9 @@ downloads; since build 230 / Android beta 129).
 - **SmartLink (remote)** — sign in with your FlexRadio SmartLink account
   to use your radio from anywhere. The sign-in is kept on this device only
   (the iOS Keychain; on Android, encrypted under a key in the Android
-  Keystore); the password is never stored. Without a network, or while
+  Keystore; on Linux the desktop's Secret Service, or a file only you can
+  read; on Windows the Windows Credential Manager); the password is never
+  stored. Without a network, or while
   SmartLink's server does not answer, the sign-in stays: *SmartLink server
   not reachable. Retrying…* shows, and the app tries again by itself (at
   once when the network or the app comes back); only SmartLink refusing it
@@ -973,7 +977,7 @@ them, to edit, rename or export as any other); Classic is one tap back.
 Its analog meters are its own: a meter style chosen while it is in use
 stays with it, and Classic keeps yours.
 
-**Maestro** beside it (since the next build) is a ready-made layout with
+**Maestro** beside it (since build 258) is a ready-made layout with
 the controls of a FlexRadio Maestro's front panel beside the display (on
 its side: the display left, the controls right; upright: under the
 display), each where the Maestro has it and doing what it does. As on
@@ -1019,8 +1023,8 @@ has. Every Maestro control is also a block of its own under **+ Add**
 in any layout (*Slice knobs*, *Transmit keys*, *A / B keys*, *Step /
 Lock keys*, *VFO knob B*).
 
-A **press and hold** on a layout's button opens its menu (since the next
-build, asked by Larry Averbeck W9FLA): **Rename…**, **Duplicate** (a copy
+A **press and hold** on a layout's button opens its menu (since build
+251, asked by Larry Averbeck W9FLA): **Rename…**, **Duplicate** (a copy
 named *Layout 1 (2)*), **Export…** (the layout, upright and on its side,
 as a file to keep or share: the share sheet on an iPhone, iPad or
 Android; on a desktop it is saved in the app's folder and its path is
@@ -1646,14 +1650,14 @@ meter has one of these styles:
   bar shows. Two bars at the left give three readings on the air, e.g. SWR
   and Mic at the left and Power at the right (four with two bars at both
   ends).
-- **2 analog** (iPad and Mac) — the same two readings as two analog meters
+- **2 analog** (an iPad, a Mac, a computer or a large tablet) — the same two readings as two analog meters
   side by side, the first at the outer edge: tap either one to choose what
   it shows. With 2 analog at both ends, transmit shows four needles, e.g.
   SWR and Mic at the left, ALC and Power at the right. Where the window
   leaves too little room for two faces, they show as two bars until there
   is room again.
 - **3 analog**, **4 analog**, **3 bars**, **4 bars** (since build 256; on an
-  iPad, a Mac, Linux or a large Android tablet; the user's wish: power and
+  iPad, a Mac, Linux, Windows or a large Android tablet; the user's wish: power and
   tuner readings on the air at once) — three or four meters at the end,
   each with its own receive and transmit choice (tap one to choose): faces
   side by side, or bars in columns of two. They show only where the row's
@@ -1690,7 +1694,7 @@ Receive offers S, Mic, PA temperature, supply voltage and Fan; transmit adds
 Power, SWR, ALC and Compression, which the radio reads only while
 transmitting, and leaves S out (it has nothing to read on the air).
 **Fan** is the radio's main fan speed in RPM, offered where the radio
-reports it (since build 221, on Android and Linux from the next beta;
+reports it (since build 221, on Android and Linux since beta 123;
 thanks John N1JM). Its scale goes to 2000 RPM and grows when the fan runs
 faster: to 4000, then to the radio's own top for the reading (8192 RPM on
 a FLEX-6600M, whose fan idles near 800).
@@ -2257,7 +2261,7 @@ column): **DSP**, **Audio**, **TX**, **eSSB** (this device's microphone
 processing), **CW**, **View**, **Spots** (since build 204), **Prof**
 (profiles), **Mem** (memory), **Log**, **FTx** (FT8 / FT4), **FreeDV**
 (RADE digital voice and FreeDV Reporter) and **Digi** (RTTY, PSK31,
-PSK63). With an amplifier set up ([Radio Setup › Amp](#9-radio-setup)),
+PSK63, Olivia and SSTV). With an amplifier set up ([Radio Setup › Amp](#9-radio-setup)),
 or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
 **Amp** tab joins them.
 
@@ -3178,8 +3182,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
 
   **Report to PSK Reporter** (Setup › FTx, off by default) sends the stations this
   device decodes, with their locators, frequency and SNR, to
-  pskreporter.info under your callsign and grid (set the grid on the Log
-  tab if the radio has no GPS), as WSJT-X does: each station at most once
+  pskreporter.info under your callsign and grid (set *My grid* in Radio
+  Setup › Logging › Station if the radio has no GPS), as WSJT-X does: each station at most once
   per band in five minutes, sent every five minutes and when decoding stops.
   The line under it counts what was reported.
 
@@ -3318,7 +3322,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
 
   **Report to FreeDV Reporter** (off by default) puts this station on
   [qso.freedv.org](https://qso.freedv.org), as FreeDV does, while RADE is
-  on: your callsign and grid (the Log tab's *My grid* or the radio's GPS),
+  on: your callsign and grid (*My grid* in Radio Setup › Logging › Station
+  or the radio's GPS),
   the frequency, when you transmit, and the stations RADE hears with their
   SNR. The line under it says whether it reports (green: *Reporting as …*)
   or what it needs; the text field sets the short message shown there.
@@ -3950,8 +3955,8 @@ tab holds.
   ![Setup › Logging](manual/setup-logging.jpg)
 - **MIDI/Keys** (*MIDI* until build 253; the same list takes a keyboard key for each function, see [Own keys](#11-keyboard-and-apple-pencil)) — not a setting of the radio: a MIDI controller as a VFO knob
   and buttons on this device, such as Lynovation's **CTR2-MIDI** (asked by
-  Hanno Vogels DK3HV and Michael Walker). On an iPhone, iPad, Mac and,
-  since beta 93, Android.
+  Hanno Vogels DK3HV and Michael Walker). On an iPhone, iPad, Mac,
+  Android (since beta 93), Linux and Windows.
   - **Controller**: the MIDI devices this device sees; tap one to use it
     (tap it again to let it go). A Bluetooth controller is paired first:
     on an iPhone or iPad with **Pair a Bluetooth MIDI controller…** (iOS's
@@ -4129,8 +4134,8 @@ tab holds.
   with its centres of activity as spots, since build 255, asked by Ian
   Gilchrist VK1HF; the licence classes are not marked yet), **Band plan lock (mode)**
   (see [Band plan lock](#band-plan-lock)), **Felt taps (phones)** (see
-  *Felt taps*), **Hints** (*Show again*), on Android **New versions**
-  (see [Android](#13-android)) and **Usage summary** (since build 249,
+  *Felt taps*), **Hints** (*Show again*), on Android, Linux and Windows
+  **New versions** (see [Android](#13-android)) and **Usage summary** (since build 249,
   asked by Ian Gilchrist VK1HF): *Off* by default; *On*, the app counts on
   this device how you use it (app starts, connections over the home
   network or SmartLink, minutes connected and in each mode, FT8 / FT4 and
@@ -4262,8 +4267,8 @@ tab holds.
     on that row; not heard, the app waits (*… : called when heard*, in the
     FTx tab and in the amber line at the top of the display) and calls
     from its next decoded transmission, since only that tells which period
-    to answer in. Up to three spotted stations wait at once (since the next
-    build, Sloan Davis N3UPS: work the DX instead of watching it move on),
+    to answer in. Up to three spotted stations wait at once (since build
+    251, Sloan Davis N3UPS: work the DX instead of watching it move on),
     listed in the same places (*Called when heard: D8JJ2 · VK9XY · 3B8M*):
     the first one heard is called, the others keep waiting through that
     QSO; a second tap on a waiting spot takes it out (not the second half
@@ -4475,8 +4480,8 @@ macro 2), and Space stays PTT beside it (unless switched off, next). **Clear** f
 when the app leaves the front, and the key keys nothing while an own
 layout is edited. The transmit lock holds it as it holds PTT.
 
-**Space is PTT** (Setup › Transmit, *This device: the space bar*; since
-build 221, on Android and Linux from the next beta; thanks Justin Mann
+**Space is PTT** (Setup › Transmit, *This device: the keyboard*; since
+build 221, on Android and Linux since beta 123; thanks Justin Mann
 AI5OS): with a keyboard Space keys as PTT, and that is how it stands at
 first. Switched **Off**, Space keys nothing: for a screen reader that
 presses the control under its cursor with Space, where the radio could key
