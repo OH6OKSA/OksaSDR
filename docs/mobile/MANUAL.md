@@ -973,6 +973,52 @@ them, to edit, rename or export as any other); Classic is one tap back.
 Its analog meters are its own: a meter style chosen while it is in use
 stays with it, and Classic keeps yours.
 
+**Maestro** beside it (since the next build) is a ready-made layout with
+the controls of a FlexRadio Maestro's front panel beside the display (on
+its side: the display left, the controls right; upright: under the
+display), each where the Maestro has it and doing what it does. As on
+the Maestro's screen, the two meters sit at the display's top corners
+with the frequency between them, two bars each; a tap on a meter chooses
+what it shows, as on any screen (the choice is the app's, Classic shows
+the same).
+
+![The Maestro layout: the meters at the display's corners, the Maestro's knobs and keys beside it](manual/layout-maestro.jpg)
+
+- **Slice knobs**: two concentric knobs for slice A and two for B (the
+  letter over each pair). The audio knob: inside **AF** (the volume),
+  the outer ring **AGC-T** (**SQL**, the squelch, in FM); a tap on its
+  centre **Solo** (the other slice muted, a second tap hears both), a
+  press and hold mutes. The filter knob: inside the **Low** edge, the
+  ring the **High** edge; a press and hold turns it to **Shift** and
+  **Width**; a tap is **BW select**, the mode's next filter width. A
+  finger on the ring turns the ring, inside it the inner knob; the value
+  shows on the knob while it turns.
+- **Transmit keys**: **MOX** (on until tapped again), **TUNE**, **ATU**
+  (green when tuned; a press and hold **Bypass**), **F1**-**F3** and the
+  transmit knob: inside **Mic** level (**Speed** in CW), the ring
+  **Power**; a tap opens the TX tab. A press and hold on any F key
+  shows **F4**-**F6**. Each F key does what you choose for it in
+  **Radio Setup › MIDI/Keys › Maestro keys**: any button or switch of the MIDI
+  functions (slice mute, NB, NR, band up, a macro ...); its name shows on
+  the key.
+- **A / B keys**: **RX A** / **RX B** opens or closes the slice (a press
+  and hold **RIT**), **TX A** / **TX B** puts the transmitter on it (a
+  press and hold **XIT**; **TX B** with no slice B makes one above A
+  and splits), the light between them shows RIT (green) or XIT (red).
+  **A·B** copies A's frequency to B (and makes B when there is none);
+  a press and hold **A<>B** swaps the two.
+- **Step / Lock keys** between the two VFO knobs: **A** / **B** under
+  *Step* takes that slice's next tuning step (a press and hold the step
+  before), its size under the key; under *Lock* locks the slice (red).
+- **VFO knob B** tunes slice B whichever slice is active; a tap on it
+  sets an RIT or XIT offset back to zero, or makes B the slice the
+  screen works on.
+
+The meters, the step buttons, PTT and the rest are the blocks Classic
+has. Every Maestro control is also a block of its own under **+ Add**
+in any layout (*Slice knobs*, *Transmit keys*, *A / B keys*, *Step /
+Lock keys*, *VFO knob B*).
+
 A **press and hold** on a layout's button opens its menu (since the next
 build, asked by Larry Averbeck W9FLA): **Rename…**, **Duplicate** (a copy
 named *Layout 1 (2)*), **Export…** (the layout, upright and on its side,
@@ -987,7 +1033,8 @@ The screen is made of blocks: *Frequency*, *Mode*, *Step size*, *Antennas
 and AGC* (the antennas, filter width and AGC), *SPLIT and DSP*, *Slice and
 icons* (the slice letter and TX, volume, lock, record, play), *TUNE, ATU,
 MEM* (the three together), *Bands*, *Meter 1*, *Slices*, *Meter 2*, *Display*, *Steps*,
-*Controls*, *Macros*, *PTT*, and the waterfall's buttons *Zoom − +*, *Band
+*Controls*, *Macros*, *PTT*, the Maestro's *Slice knobs*, *Transmit
+keys*, *A / B keys*, *Step / Lock keys* and *VFO knob B*, and the waterfall's buttons *Zoom − +*, *Band
 button*, *B/S* and *+ Slice* and *+ Pan* (thanks Larry Averbeck W9FLA for the
 meters and slices apart). *VFO knob* (since build 234) is not on Classic:
 **+ Add › VFO knob** puts it on the screen (a layout made before gets it

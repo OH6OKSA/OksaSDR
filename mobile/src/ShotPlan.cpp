@@ -2396,6 +2396,34 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                 }
             }
         }
+    } else if (command == QLatin1String("maestroknob")) {
+        // maestroknob LETTER WHAT STEPS (roadmap 455's knobs, tested).
+        m_engine.maestroKnob(args.value(0), args.value(1), args.value(2).toInt());
+        *delayMs = 500;
+    } else if (command == QLatin1String("maestropress")) {
+        // maestropress LETTER WHAT [hold]
+        m_engine.maestroPress(args.value(0), args.value(1), args.value(2) == QLatin1String("hold"));
+        *delayMs = 500;
+    } else if (command == QLatin1String("maestrokey")) {
+        // maestrokey KEY LETTER [hold] [INDEX]
+        m_engine.maestroKey(args.value(0), args.value(1), args.value(2) == QLatin1String("hold"), args.value(3).toInt());
+        *delayMs = 800;
+    } else if (command == QLatin1String("maestrofn")) {
+        // maestrofn KEY ID: an F key's function (0-5).
+        m_engine.setMaestroFunction(args.value(0).toInt(), args.value(1));
+    } else if (command == QLatin1String("maestrostate")) {
+        const QVariantMap st = m_engine.maestroState();
+        for (const QString& l : {QStringLiteral("A"), QStringLiteral("B")}) {
+            const QVariantMap m = st.value(l).toMap();
+            QStringList kv;
+            for (auto it = m.cbegin(); it != m.cend(); ++it) {
+                kv << it.key() + QLatin1Char('=') + it.value().toString();
+            }
+            qInfo().noquote() << "shot-plan: maestro" << l << kv.join(QLatin1Char(' '));
+        }
+        qInfo().noquote() << "shot-plan: maestro bank" << st.value(QStringLiteral("bank")).toInt() << "keys"
+                          << st.value(QStringLiteral("keys")).toStringList().join(QLatin1Char('|')) << "follow"
+                          << st.value(QStringLiteral("follow")).toBool();
     } else if (command == QLatin1String("txchainset")) {
         // txchainset KEY VALUE: one eSSB chain setting (roadmap 450's test:
         // the chain changed between a recording and its replay).

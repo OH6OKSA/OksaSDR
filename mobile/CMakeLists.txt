@@ -43,6 +43,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineDigi.cpp
     src/MobileEngineTextModes.cpp
     src/MobileEngineEssbRec.cpp
+    src/MobileEngineMaestro.cpp
     src/MobileEngineSstv.cpp
     src/MobileEngineRade.cpp
     src/MobileEngineOnlineLog.cpp
@@ -268,6 +269,12 @@ qt_add_qml_module(aether-mobile
         qml/AmpStateChip.qml
         qml/TunerStateChip.qml
         qml/VfoKnob.qml
+        qml/DualKnob.qml
+        qml/MaestroSliceKnobs.qml
+        qml/MaestroTxKeys.qml
+        qml/MaestroAbKeys.qml
+        qml/MaestroKey.qml
+        qml/MaestroStepLock.qml
         qml/PasteHit.qml
         qml/ButtonGridBlock.qml
         qml/SliceChip.qml
@@ -362,7 +369,7 @@ target_link_libraries(aether-mobile PRIVATE
 # The spot alert's sound (roadmap 132): two short tones made for the app.
 qt_add_resources(aether-mobile "alert_sound" PREFIX "/" BASE . FILES sounds/spot-alert.wav)
 # Roadmap 423: the ready-made layouts offered beside Classic (Controls › View).
-qt_add_resources(aether-mobile "layout_presets" PREFIX "/" BASE . FILES layouts/radioface.json)
+qt_add_resources(aether-mobile "layout_presets" PREFIX "/" BASE . FILES layouts/radioface.json layouts/maestro.json)
 # Roadmap 433: MIDI maps the app carries for controllers it knows by name.
 qt_add_resources(aether-mobile "midi_maps" PREFIX "/" BASE . FILES "midi/Hercules DJControl Starlight.xml")
 # The DFNR model (roadmap 381), when ENABLE_DFNR found the library: in the

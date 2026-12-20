@@ -1240,6 +1240,25 @@ public:
     bool pttLatched() const { return m_pttLatched; }
     // Toggle-mode PTT: keys when not transmitting, unkeys when it is.
     Q_INVOKABLE void togglePtt();
+    // Roadmap 455 (the user's Maestro C layout, as the Maestro's user guide,
+    // chapter 33, has its controls): slices A and B by letter.
+    // The state for the Maestro blocks ({A: {...}, B: {...}, bank, keys, ...}).
+    Q_INVOKABLE QVariantMap maestroState() const;
+    // A slice's own knob by its letter (the Maestro's VFO B; 412's MIDI rule).
+    Q_INVOKABLE void tuneSliceSteps(const QString& letter, int steps) { midiTuneSlice(letter, steps); }
+    // A knob turned: WHAT af, agc (squelch in FM), low, high, shift, width,
+    // mic (CW speed in CW), power; STEPS detents, clockwise positive.
+    Q_INVOKABLE void maestroKnob(const QString& letter, const QString& what, int steps);
+    // A knob pressed: af (solo; HOLD mute), filter (the next preset; HOLD
+    // low / high <-> centre / width), tx (the TX tab), vfo (Menu / Clr).
+    Q_INVOKABLE void maestroPress(const QString& letter, const QString& what, bool hold);
+    // A key: rx, tx, ab (HOLD A<>B), step, lock, mox, tune, atu, f (INDEX
+    // 0-2 of the bank shown; HOLD switches F1-F3 / F4-F6).
+    Q_INVOKABLE void maestroKey(const QString& key, const QString& letter, bool hold, int index = 0);
+    // The functions an F key can take (the MIDI map's buttons and switches):
+    // {id, name, category}.
+    Q_INVOKABLE QVariantList maestroFunctions() const;
+    Q_INVOKABLE void setMaestroFunction(int key, const QString& id);
     int pttKey() const;
     QString pttKeyName() const;
     bool pttKeyLearning() const;
@@ -4605,7 +4624,11 @@ private:
     QTimer m_voicePreviewTimer;
     QElapsedTimer m_voicePreviewClock;
     // The eSSB recorder (roadmap 450, MobileEngineEssbRec.cpp).
-    QObject m_essbHolder;
+    // Roadmap 455: the Maestro blocks.
+    SliceModel* sliceByLetter(const QString& letter) const;
+    int m_maestroBank{0};
+    QString m_maestroSoloOther;  // the slice a solo muted, to unmute it again
+        QObject m_essbHolder;
     bool m_txPlaybackOn{false};
     QTimer m_txPlaybackLimit;
     bool m_essbRecordingNow{false};

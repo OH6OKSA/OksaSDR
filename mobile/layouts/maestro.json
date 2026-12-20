@@ -1,0 +1,761 @@
+{
+ "version": 1,
+ "workspaces": [
+  {
+   "id": "maestro",
+   "label": "Maestro",
+   "surfaces": [
+    {
+     "id": "main",
+     "label": "Landscape",
+     "items": [
+      {
+       "id": "land:frequency",
+       "rect": [
+        0.19,
+        0,
+        0.24,
+        0.095
+       ],
+       "type": "frequency",
+       "z": 1
+      },
+      {
+       "id": "land:mode",
+       "rect": [
+        0.42,
+        0.095,
+        0.08,
+        0.055
+       ],
+       "type": "mode",
+       "z": 2
+      },
+      {
+       "id": "land:infoflags",
+       "rect": [
+        0.5,
+        0.095,
+        0.12,
+        0.055
+       ],
+       "type": "infoflags",
+       "z": 3
+      },
+      {
+       "id": "land:slices",
+       "rect": [
+        0,
+        0.095,
+        0.42,
+        0.055
+       ],
+       "type": "slices",
+       "z": 4
+      },
+      {
+       "id": "land:display",
+       "rect": [
+        0,
+        0.15,
+        0.62,
+        0.73
+       ],
+       "type": "display",
+       "z": 5
+      },
+      {
+       "id": "land:band",
+       "rect": [
+        0.0,
+        0.885,
+        0.1,
+        0.115
+       ],
+       "type": "band",
+       "z": 6
+      },
+      {
+       "id": "land:zoom",
+       "rect": [
+        0.105,
+        0.885,
+        0.12,
+        0.115
+       ],
+       "type": "zoom",
+       "z": 7
+      },
+      {
+       "id": "land:ptt",
+       "rect": [
+        0.23,
+        0.885,
+        0.39,
+        0.115
+       ],
+       "type": "ptt",
+       "z": 8
+      },
+      {
+       "id": "land:maestroRx",
+       "rect": [
+        0.63,
+        0,
+        0.37,
+        0.2
+       ],
+       "type": "maestroRx",
+       "z": 9
+      },
+      {
+       "id": "land:maestroTx",
+       "rect": [
+        0.63,
+        0.21,
+        0.37,
+        0.215
+       ],
+       "type": "maestroTx",
+       "z": 10
+      },
+      {
+       "id": "land:meter1",
+       "rect": [
+        0,
+        0,
+        0.185,
+        0.095
+       ],
+       "type": "meter1",
+       "z": 11
+      },
+      {
+       "id": "land:maestroKeys",
+       "rect": [
+        0.63,
+        0.435,
+        0.37,
+        0.115
+       ],
+       "type": "maestroKeys",
+       "z": 12
+      },
+      {
+       "id": "land:knob",
+       "rect": [
+        0.63,
+        0.56,
+        0.15,
+        0.27
+       ],
+       "type": "knob",
+       "z": 13
+      },
+      {
+       "id": "land:knobB",
+       "rect": [
+        0.875,
+        0.56,
+        0.125,
+        0.27
+       ],
+       "type": "knobB",
+       "z": 14
+      },
+      {
+       "id": "land:steps",
+       "rect": [
+        0.63,
+        0.84,
+        0.37,
+        0.16
+       ],
+       "type": "steps",
+       "z": 15
+      },
+      {
+       "id": "land:stepsize",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "stepsize",
+       "z": 16,
+       "closed": true
+      },
+      {
+       "id": "land:info",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "info",
+       "z": 17,
+       "closed": true
+      },
+      {
+       "id": "land:bands",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "bands",
+       "z": 18,
+       "closed": true
+      },
+      {
+       "id": "land:meter2",
+       "rect": [
+        0.435,
+        0,
+        0.185,
+        0.095
+       ],
+       "type": "meter2",
+       "z": 19
+      },
+      {
+       "id": "land:controls",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "controls",
+       "z": 20,
+       "closed": true
+      },
+      {
+       "id": "land:macros",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "macros",
+       "z": 21,
+       "closed": true
+      },
+      {
+       "id": "land:tune",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "tune",
+       "z": 22,
+       "closed": true
+      },
+      {
+       "id": "land:bs",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "bs",
+       "z": 23,
+       "closed": true
+      },
+      {
+       "id": "land:addslice",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "addslice",
+       "z": 24,
+       "closed": true
+      },
+      {
+       "id": "land:addpan",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "addpan",
+       "z": 25,
+       "closed": true
+      },
+      {
+       "id": "land:infoicons",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "infoicons",
+       "z": 26,
+       "closed": true
+      },
+      {
+       "id": "land:profiles",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "profiles",
+       "z": 27,
+       "closed": true
+      },
+      {
+       "id": "land:calls",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "calls",
+       "z": 28,
+       "closed": true
+      },
+      {
+       "id": "land:display2",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "display2",
+       "z": 29,
+       "closed": true
+      },
+      {
+       "id": "land:display3",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "display3",
+       "z": 30,
+       "closed": true
+      },
+      {
+       "id": "land:display4",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "display4",
+       "z": 31,
+       "closed": true
+      },
+      {
+       "id": "land:maestroStep",
+       "rect": [
+        0.785,
+        0.575,
+        0.085,
+        0.24
+       ],
+       "type": "maestroStep",
+       "z": 32
+      }
+     ]
+    },
+    {
+     "id": "portrait",
+     "label": "Portrait",
+     "items": [
+      {
+       "id": "port:frequency",
+       "rect": [
+        0.305,
+        0,
+        0.39,
+        0.06
+       ],
+       "type": "frequency",
+       "z": 1
+      },
+      {
+       "id": "port:mode",
+       "rect": [
+        0.6,
+        0.06,
+        0.15,
+        0.04
+       ],
+       "type": "mode",
+       "z": 2
+      },
+      {
+       "id": "port:infoflags",
+       "rect": [
+        0.75,
+        0.06,
+        0.25,
+        0.04
+       ],
+       "type": "infoflags",
+       "z": 3
+      },
+      {
+       "id": "port:slices",
+       "rect": [
+        0,
+        0.06,
+        0.6,
+        0.04
+       ],
+       "type": "slices",
+       "z": 4
+      },
+      {
+       "id": "port:display",
+       "rect": [
+        0,
+        0.1,
+        1,
+        0.45
+       ],
+       "type": "display",
+       "z": 5
+      },
+      {
+       "id": "port:maestroRx",
+       "rect": [
+        0,
+        0.56,
+        0.5,
+        0.12
+       ],
+       "type": "maestroRx",
+       "z": 6
+      },
+      {
+       "id": "port:maestroTx",
+       "rect": [
+        0.5,
+        0.56,
+        0.5,
+        0.12
+       ],
+       "type": "maestroTx",
+       "z": 7
+      },
+      {
+       "id": "port:meter1",
+       "rect": [
+        0,
+        0,
+        0.3,
+        0.06
+       ],
+       "type": "meter1",
+       "z": 8
+      },
+      {
+       "id": "port:maestroKeys",
+       "rect": [
+        0,
+        0.69,
+        1,
+        0.06
+       ],
+       "type": "maestroKeys",
+       "z": 9
+      },
+      {
+       "id": "port:knob",
+       "rect": [
+        0.01,
+        0.76,
+        0.26,
+        0.19
+       ],
+       "type": "knob",
+       "z": 10
+      },
+      {
+       "id": "port:steps",
+       "rect": [
+        0.28,
+        0.76,
+        0.44,
+        0.075
+       ],
+       "type": "steps",
+       "z": 11
+      },
+      {
+       "id": "port:knobB",
+       "rect": [
+        0.73,
+        0.76,
+        0.26,
+        0.19
+       ],
+       "type": "knobB",
+       "z": 12
+      },
+      {
+       "id": "port:ptt",
+       "rect": [
+        0.28,
+        0.9,
+        0.44,
+        0.05
+       ],
+       "type": "ptt",
+       "z": 13
+      },
+      {
+       "id": "port:band",
+       "rect": [
+        0.01,
+        0.955,
+        0.26,
+        0.045
+       ],
+       "type": "band",
+       "z": 14
+      },
+      {
+       "id": "port:zoom",
+       "rect": [
+        0.73,
+        0.955,
+        0.26,
+        0.045
+       ],
+       "type": "zoom",
+       "z": 15
+      },
+      {
+       "id": "port:stepsize",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "stepsize",
+       "z": 16,
+       "closed": true
+      },
+      {
+       "id": "port:info",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "info",
+       "z": 17,
+       "closed": true
+      },
+      {
+       "id": "port:bands",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "bands",
+       "z": 18,
+       "closed": true
+      },
+      {
+       "id": "port:meter2",
+       "rect": [
+        0.7,
+        0,
+        0.3,
+        0.06
+       ],
+       "type": "meter2",
+       "z": 19
+      },
+      {
+       "id": "port:controls",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "controls",
+       "z": 20,
+       "closed": true
+      },
+      {
+       "id": "port:macros",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "macros",
+       "z": 21,
+       "closed": true
+      },
+      {
+       "id": "port:tune",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "tune",
+       "z": 22,
+       "closed": true
+      },
+      {
+       "id": "port:bs",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "bs",
+       "z": 23,
+       "closed": true
+      },
+      {
+       "id": "port:addslice",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "addslice",
+       "z": 24,
+       "closed": true
+      },
+      {
+       "id": "port:addpan",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "addpan",
+       "z": 25,
+       "closed": true
+      },
+      {
+       "id": "port:infoicons",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "infoicons",
+       "z": 26,
+       "closed": true
+      },
+      {
+       "id": "port:profiles",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "profiles",
+       "z": 27,
+       "closed": true
+      },
+      {
+       "id": "port:calls",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "calls",
+       "z": 28,
+       "closed": true
+      },
+      {
+       "id": "port:display2",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "display2",
+       "z": 29,
+       "closed": true
+      },
+      {
+       "id": "port:display3",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "display3",
+       "z": 30,
+       "closed": true
+      },
+      {
+       "id": "port:display4",
+       "rect": [
+        0.35,
+        0.35,
+        0.3,
+        0.3
+       ],
+       "type": "display4",
+       "z": 31,
+       "closed": true
+      },
+      {
+       "id": "port:maestroStep",
+       "rect": [
+        0.28,
+        0.84,
+        0.44,
+        0.055
+       ],
+       "type": "maestroStep",
+       "z": 32
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "oksasdrFill": {
+  "meterStyle:left": "two",
+  "meterStyle:right": "two"
+ }
+}
