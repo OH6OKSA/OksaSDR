@@ -67,23 +67,29 @@ constexpr int kOliviaDefaultCentreHz = 1500;
 // and the WIA's phone part; their narrow-band data part starts at 7.040;
 // 160 m: Region 1's and the WIA's data part is 1.838-1.840), the start of
 // its data part. fldigi's 7.030 and 10.135 lie in today's CW parts. PSK63
-// shares PSK31's frequencies.
+// shares PSK31's frequencies. Olivia (roadmap 453): the Olivia Digital
+// Mode group's suggested calling frequencies (NW7US's chart of 2023-07-07,
+// linked from oliviadigitalmode.org), the dial with the signal's centre at
+// 1500 Hz: 160 m 1.8375 (Region 1 and others, the primary) or 1.8255
+// (Region 2), 40 m 7.0385 (the primary everywhere), 20 m 14.0715 (8/250;
+// 14.1060 for 32/1000 is not a button), none on 6 m.
 struct TextBandFreq {
     const char* band;
     double psk[3];
     double rtty[3];
+    double olivia[3];
 };
 constexpr TextBandFreq kTextBandFreqs[] = {
-    {"160m", {1.838, 1.807, 1.838}, {0.0, 0.0, 0.0}},
-    {"80m", {3.580, 3.580, 3.580}, {3.590, 3.590, 3.590}},
-    {"40m", {7.040, 7.070, 7.040}, {7.040, 7.080, 7.040}},
-    {"30m", {10.142, 10.142, 10.142}, {10.143, 10.143, 10.143}},
-    {"20m", {14.070, 14.070, 14.070}, {14.085, 14.085, 14.085}},
-    {"17m", {18.100, 18.100, 18.100}, {18.105, 18.105, 18.105}},
-    {"15m", {21.070, 21.070, 21.070}, {21.080, 21.080, 21.080}},
-    {"12m", {24.920, 24.920, 24.920}, {24.925, 24.925, 24.925}},
-    {"10m", {28.120, 28.120, 28.120}, {28.080, 28.080, 28.080}},
-    {"6m", {50.305, 50.290, 0.0}, {0.0, 0.0, 0.0}},
+    {"160m", {1.838, 1.807, 1.838}, {0.0, 0.0, 0.0}, {1.8375, 1.8255, 1.8375}},
+    {"80m", {3.580, 3.580, 3.580}, {3.590, 3.590, 3.590}, {3.5815, 3.5815, 3.5815}},
+    {"40m", {7.040, 7.070, 7.040}, {7.040, 7.080, 7.040}, {7.0385, 7.0385, 7.0385}},
+    {"30m", {10.142, 10.142, 10.142}, {10.143, 10.143, 10.143}, {10.1415, 10.1415, 10.1415}},
+    {"20m", {14.070, 14.070, 14.070}, {14.085, 14.085, 14.085}, {14.0715, 14.0715, 14.0715}},
+    {"17m", {18.100, 18.100, 18.100}, {18.105, 18.105, 18.105}, {18.0975, 18.0975, 18.0975}},
+    {"15m", {21.070, 21.070, 21.070}, {21.080, 21.080, 21.080}, {21.0715, 21.0715, 21.0715}},
+    {"12m", {24.920, 24.920, 24.920}, {24.925, 24.925, 24.925}, {24.9215, 24.9215, 24.9215}},
+    {"10m", {28.120, 28.120, 28.120}, {28.080, 28.080, 28.080}, {28.1215, 28.1215, 28.1215}},
+    {"6m", {50.305, 50.290, 0.0}, {0.0, 0.0, 0.0}, {0.0, 0.0, 0.0}},
 };
 
 // The IARU region (0-2) of a band plan's name; Region 1 (the app's default
@@ -467,13 +473,14 @@ void MobileEngine::onTextTxFinished()
 QVariantList MobileEngine::textFrequencies(const QString& mode, const QString& plan) const
 {
     const bool psk = isPsk(mode);
-    if (!psk && mode != QLatin1String("RTTY")) {
+    const bool olivia = isOlivia(mode);
+    if (!psk && !olivia && mode != QLatin1String("RTTY")) {
         return {};
     }
     const int region = planRegionIndex(plan);
     QVariantList out;
     for (const TextBandFreq& b : kTextBandFreqs) {
-        const double mhz = psk ? b.psk[region] : b.rtty[region];
+        const double mhz = olivia ? b.olivia[region] : psk ? b.psk[region] : b.rtty[region];
         if (mhz > 0.0) {
             out.append(QVariantMap{{QStringLiteral("band"), QString::fromLatin1(b.band)}, {QStringLiteral("mhz"), mhz}});
         }
@@ -497,6 +504,10 @@ void MobileEngine::textTune(double mhz)
     // as its button would set it (RTTY in the way chosen, PSK in DIGU).
     if (!textModeActive()) {
         setTextMode(textMode());
+    }
+    // Olivia's calling frequencies are dials with the centre at 1500 Hz.
+    if (isOlivia(textMode())) {
+        setPsk(QStringLiteral("carrier"), 1500.0);
     }
     // The band plan lock leaves the mode as this set it (a band button's).
     m_modeSetClock.restart();
