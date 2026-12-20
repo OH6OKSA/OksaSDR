@@ -10,7 +10,7 @@ taken from the app connected to a real FLEX radio. The app's **Manual**
 button (top row) opens this page.
 
 - [Getting started: what each mode needs](#getting-started-what-each-mode-needs)
-- [Operating by mode](#operating-by-mode): [SSB](#ssb-voice-usb-and-lsb), [CW](#cw), [AM and SAM](#am-and-sam), [FM and repeaters](#fm-nfm-dfm-and-repeaters), [FT8 / FT4](#ft8-and-ft4-digu), [RTTY](#rtty), [PSK31 / PSK63](#psk31-and-psk63-digu), [RADE](#rade-digital-voice-freedv), [in every mode](#in-every-mode)
+- [Operating by mode](#operating-by-mode): [SSB](#ssb-voice-usb-and-lsb), [CW](#cw), [AM and SAM](#am-and-sam), [FM and repeaters](#fm-nfm-dfm-and-repeaters), [FT8 / FT4](#ft8-and-ft4-digu), [RTTY](#rtty), [PSK31 / PSK63](#psk31-and-psk63-digu), [Olivia](#olivia-digu), [RADE](#rade-digital-voice-freedv), [in every mode](#in-every-mode)
 - [1. Connecting](#1-connecting)
 - [2. The main screen](#2-the-main-screen)
 - [3. Frequency, mode and the info panel](#3-frequency-mode-and-the-info-panel)
@@ -456,6 +456,34 @@ passband, so the slice stays put and the decoder is moved to the signal.
    sending.
 5. **Logging**: Log QSO and the Log tab put PSK31 / PSK63 in the log on the
    signal's own frequency (ADIF mode PSK, submode PSK31 or PSK63).
+
+### Olivia (DIGU)
+
+Olivia (Pawel Jalocha's MFSK mode, since build 258; asked by Ian Gilchrist
+VK1HF) spreads each character over many tones and a long block with error
+correction, so text comes through far below the noise, slowly. The app
+receives and sends it with fldigi's own MFSK code. Both stations need the
+same tones and bandwidth.
+
+1. **Choose Olivia** on Controls › Digi (**Mode**): the slice goes to DIGU
+   and FT8 / FT4 decoding stops. **Tones / bandwidth** right under it:
+   **8/250** (the usual calling standard), **8/500**, **16/500**,
+   **16/1000** or **32/1000**; the other station's choice decides.
+2. A **band** button tunes to the band's usual Olivia calling frequency
+   (the Olivia Digital Mode group's list: 3.5815, 7.0385, 10.1415, 14.0715,
+   18.0975, 21.0715, 24.9215, 28.1215; 160 m 1.8375, in Region 2 1.8255)
+   with the signal's centre at 1500 Hz.
+3. **Tap the middle of a signal** on the display: the decoder listens there
+   (a band as wide as the signal marks it) and finds the signal within the
+   band's width by itself, so no AFC is needed. **Centre** −10 / +10 moves
+   it by hand. The status says where it is received and its S/N; the text
+   appears after a few seconds, a block at a time (8/250: about 2 s a block,
+   several blocks late), and noise can print a few stray letters around a
+   transmission.
+4. **Operating** is as in PSK: macros (with **Repeat**), the text field,
+   **Send**, **Stop** and **Log QSO**. The text goes out on the centre set,
+   with Olivia's start and end tones at the band's edges, as fldigi sends.
+5. **Logging**: ADIF mode OLIVIA with the submode, e.g. *OLIVIA 8/250*.
 
 ### SSTV (slow-scan TV pictures)
 
@@ -3258,14 +3286,15 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   takes the station's sideband, so you hear it. The list is fetched only while the tab
   is open.
 
-- **Digi** — the keyboard digital modes: RTTY, PSK31 and PSK63, received
-  and sent, as in [Operating by mode › RTTY](#rtty) and
-  [PSK31 / PSK63](#psk31-and-psk63-digu), and SSTV pictures
+- **Digi** — the keyboard digital modes: RTTY, PSK31, PSK63 and Olivia,
+  received and sent, as in [Operating by mode › RTTY](#rtty),
+  [PSK31 / PSK63](#psk31-and-psk63-digu) and [Olivia](#olivia-digu), and SSTV pictures
   ([SSTV](#sstv-slow-scan-tv-pictures)).
 
   ![Digi tab](manual/tab-rtty.jpg)
 
-  **Mode**: **RTTY**, **PSK31**, **PSK63** (PSK in DIGU; FT8 / FT4 stop) or
+  **Mode**: **RTTY**, **PSK31**, **PSK63**, **Olivia** (PSK and Olivia in
+  DIGU, Olivia's **Tones / bandwidth** right under it; FT8 / FT4 stop) or
   **SSTV** (its own view: the picture, the pictures kept and the Send
   slots; see [SSTV](#sstv-slow-scan-tv-pictures)).
   Under it, for RTTY and PSK, a button per **band** for the mode's usual

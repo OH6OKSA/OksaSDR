@@ -1744,7 +1744,10 @@ Rectangle {
                     // In PSK: the decoder to the signal's centre near the tap
                     // (the slice stays; AFC finds the last hertz).
                     const tapped = panArea.mhzAt(eventPoint.position.x)
-                    const centre = spectrum.pskCentreNear(tapped, 0, Engine.psk.baud)
+                    // Olivia (roadmap 453): its tones fill the band, so the
+                    // tap is the centre as touched; its decoder finds the
+                    // signal within the band's width.
+                    const centre = Engine.psk.olivia ? 0 : spectrum.pskCentreNear(tapped, 0, Engine.psk.baud)
                     Engine.pskTap(centre > 0 ? centre : tapped)
                 } else if (Engine.rttyActive) {
                     // In RTTY: the signal nearest the tap (either of its two
