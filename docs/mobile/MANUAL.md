@@ -2489,8 +2489,12 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   compressors first). A button turns that side off; nothing changes by
   itself. While the tab is open the microphone is open, so the
   Mic meter moves as you set the gate and compressor (nothing is sent
-  before PTT). In CW the tab says it is not used. Check the result with
-  MON or a second receiver at low power first.
+  before PTT). In CW the tab says it is not used. When the radio takes
+  its transmit audio from its own input (a microphone on the radio), the
+  tab says so and offers **Use this device's microphone** (since the next
+  build, Joe N9VX); the chain and its Recordings need this device's
+  microphone. Check the result with MON or a second receiver at low power
+  first.
 
   **Recordings** (at the top of the tab, since build 258; asked by Joe
   Word): hear what the chain sends without transmitting, and compare

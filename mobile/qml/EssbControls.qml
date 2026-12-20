@@ -259,15 +259,27 @@ ColumnLayout {
         tube: qsTr("Tube"), exc: qsTr("EVO"), reverb: qsTr("Reverb")
     })
 
-    // Where it does not act, why (an empty tab said nothing).
+    // Where it does not act, why (an empty tab said nothing), and since
+    // roadmap 461 (Joe N9VX: "I can not find the eSSB Recordings ... all I
+    // see is" this line) the way on: the reason transmit is not from here
+    // (the radio's own microphone input, no transmit slice ...), and with
+    // the radio's microphone in use a button for this device's.
     Label {
         visible: !essb.acts
         Layout.fillWidth: true
         text: Engine.cwMode ? qsTr("eSSB processes speech from this device's microphone; CW does not use it.")
-                            : qsTr("eSSB processes this device's microphone while it transmits.")
+                            : qsTr("eSSB and its Recordings work on this device's microphone while it transmits.")
+                              + (Engine.transmitUnavailableReason.length > 0 ? " " + Engine.transmitUnavailableReason : "")
         color: Theme.textDim
         font.pixelSize: Theme.px(15)
         wrapMode: Text.WordWrap
+    }
+    AppButton {
+        objectName: "essbUseDeviceMic"
+        visible: !essb.acts && !Engine.cwMode && Engine.connectionState === "connected" && !Engine.usingDeviceMicrophone
+        text: qsTr("Use this device's microphone")
+        focusPolicy: Qt.NoFocus
+        onClicked: Engine.useDeviceMicrophone()
     }
     ColumnLayout {
         visible: essb.acts
