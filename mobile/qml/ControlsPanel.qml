@@ -570,7 +570,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     textFormat: Text.StyledText
                     text: qsTr("Receive ▸ %1 · Transmit ◂ %2").arg(routeLine.esc(Engine.audioRouteNow.rx)).arg(routeLine.esc(Engine.audioRouteNow.tx))
-                          + "&nbsp;<font color='" + Theme.accent + "'>ⓘ</font>"
+                          + "&nbsp;<font color='" + Theme.accent + "'>›</font>"
                     color: Theme.text
                     font.pixelSize: 13
                     wrapMode: Text.Wrap
