@@ -452,14 +452,22 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         *delayMs = 200;
     } else if (command == QLatin1String("popup")) {
         const QStringList parts = arg.split(QLatin1Char(':'));
-        const QString name = parts.value(0);
+        // NAME#N: only the Nth visible match (1 = the first), as one meter's
+        // chooser of the several on a page.
+        const QStringList nameIndex = parts.value(0).split(QLatin1Char('#'));
+        const QString name = nameIndex.value(0);
+        const int only = nameIndex.size() > 1 ? nameIndex.value(1).toInt() : 0;
         const int section = parts.value(1, QStringLiteral("-1")).toInt();
         bool opened = false;
+        int visibleIndex = 0;
         for (QObject* root : m_qml.rootObjects()) {
             // Every visible match: a page can hold a hidden twin.
             for (QObject* chooser : findNamed(root, name)) {
                 const auto* host = qvariant_cast<QQuickItem*>(chooser->property("parent"));
                 if (host && !seen(host)) {
+                    continue;
+                }
+                if (only > 0 && ++visibleIndex != only) {
                     continue;
                 }
                 const bool hasPreview = chooser->metaObject()->indexOfMethod("preview()") >= 0;

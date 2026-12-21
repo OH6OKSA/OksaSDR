@@ -93,7 +93,11 @@ def parse_log(log, scale):
                 events.append((last_ms, "caption", cmd[len("caption "):].strip()))
             elif cmd.startswith("tap ") and last_ms is not None:
                 fx, fy = (float(v) for v in cmd[4:].split(","))
-                events.append((last_ms, "tapfrac", (fx, fy)))
+                if fx > 1 or fy > 1:
+                    # `tap X,Y` in the app's pixels: the frame's are SCALE times
+                    events.append((last_ms, "tap", (fx * scale, fy * scale)))
+                else:
+                    events.append((last_ms, "tapfrac", (fx, fy)))
             continue
         m = re.search(r"shot-plan: (?:tap|hold) \S+ at (-?\d+),(-?\d+)", line)
         if m and last_ms is not None:
