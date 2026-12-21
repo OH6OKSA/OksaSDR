@@ -2658,7 +2658,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
     half hour, by band: *20m FT8: 34 heard you · farthest VK3XX 15800 km ·
     best +5 dB (OH1XX) · 2 min ago*. From PSK Reporter's reports of your
     digital transmissions and RBN's skimmers' spots of your CQ (CW, RTTY,
-    PSK). Turned on in Setup › Spots.
+    PSK). Turned on in Setup › Spots. Data from PSK Reporter by Philip
+    Gladstone; live spots from mqtt.pskreporter.info by Tom Fanning M0LTE.
 - **Prof** (profiles) — the radio's global, TX and mic profiles: load, save,
   delete, as in SmartSDR. **Save** with a name typed in *Save as…* saves
   under that name. With the field left empty it saves over the profile
