@@ -1309,19 +1309,6 @@ Pencil drags tune exactly, off the step's grid.
 
 ![Tuning step chooser](manual/step.jpg)
 
-**Band conditions** (since build 260, an idea of Vesa Laulumaa OH6HPS):
-Radio Setup › App › **Band conditions** puts on each band button how its
-band is doing near you. **Stations**: how many stations the receivers round
-your locator (the nine four-character squares round yours, Radio Setup ›
-Logging › Station) heard on the band in the last 15 minutes, from PSK
-Reporter's live feed; the count shows over the band's name, and after five
-minutes of the feed a band with few or none dims. **MUF** and **Both**: the
-maximum usable frequency over you, the bands above it dim and its value
-under the highest open band (the MUF source is still being agreed; until
-then MUF shows nothing and Both brightens by the count). **Off** keeps the
-buttons as they were. Data from PSK Reporter by Philip Gladstone; live
-spots from mqtt.pskreporter.info by Tom Fanning M0LTE.
-
 **Band buttons.** Each band returns to the frequency and mode you last used
 there. The radio keeps these in its *band stack*, which is part of the
 radio's global profile, so a different profile can bring a band back

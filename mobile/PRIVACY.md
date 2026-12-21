@@ -48,11 +48,7 @@ these services:
 - **PSK Reporter's spot feed**, if you turn on *PSK Reporter spots* in
   Radio Setup › Spots: the app subscribes to PSK Reporter's live reports
   (mqtt.pskreporter.info) for the bands you watch and receives them; it
-  sends nothing of yours there. **Band conditions › Stations** in Radio
-  Setup › App, if you turn it on, subscribes on the same feed to the reports
-  of the receivers in the nine four-character locator squares round yours:
-  the squares (about 100 km each) tell the feed your rough area, nothing
-  more. **Heard me** on the Spots tab, if you turn
+  sends nothing of yours there. **Heard me** on the Spots tab, if you turn
   it on, asks retrieve.pskreporter.info who heard your callsign in the last
   30 minutes: your callsign goes in that query.
 - **A DX cluster**, if you turn it on: the app connects to the cluster

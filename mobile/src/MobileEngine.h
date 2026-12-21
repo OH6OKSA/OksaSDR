@@ -185,16 +185,6 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool txArmAtStart READ txArmAtStart WRITE setTxArmAtStart NOTIFY txLockChanged)
     // Roadmap 459: the transmitter moves to the slice the operator selects.
     Q_PROPERTY(bool txFollowsSlice READ txFollowsSlice WRITE setTxFollowsSlice NOTIFY txFollowsSliceChanged)
-    // Roadmap 463 (Vesa Laulumaa OH6HPS): conditions in the band buttons,
-    // Radio Setup › App › Band conditions: 0 off, 1 Stations, 2 MUF, 3 Both.
-    Q_PROPERTY(int bandConditions READ bandConditions WRITE setBandConditions NOTIFY bandConditionsChanged)
-    // Band ("20m") → stations receivers near this station heard on it in
-    // the last 15 min (PSK Reporter's live feed, the squares round myGrid).
-    Q_PROPERTY(QVariantMap bandStations READ bandStations NOTIFY bandStationsChanged)
-    // The counts are worth a brightness: the feed has run 5 min.
-    Q_PROPERTY(bool bandStationsLive READ bandStationsLive NOTIFY bandStationsChanged)
-    // The MUF over this station (MHz), 0 while unknown.
-    Q_PROPERTY(double bandMuf READ bandMuf NOTIFY bandMufChanged)
     Q_PROPERTY(int txArmedSeconds READ txArmedSeconds NOTIFY txLockChanged)
     Q_PROPERTY(QStringList bandPlans READ bandPlans CONSTANT)
     // Band plan lock (Tyler K0OTC, the user): tuning into a CW or phone part
@@ -1326,11 +1316,6 @@ public:
     void setTxArmAtStart(bool on);
     bool txFollowsSlice() const;
     void setTxFollowsSlice(bool on);
-    int bandConditions() const;
-    void setBandConditions(int mode);
-    QVariantMap bandStations() const { return m_bandStations; }
-    bool bandStationsLive() const;
-    double bandMuf() const { return m_bandMuf; }
     // The lock on and not armed: transmitting is refused.
     bool txLocked() const;
     // Nothing transmits while on, and no hold arms it (the developer link's
@@ -3206,9 +3191,6 @@ signals:
     void layoutEditingChanged();
     void txLockChanged();
     void txFollowsSliceChanged();
-    void bandConditionsChanged();
-    void bandStationsChanged();
-    void bandMufChanged();
     void audioCompressionChanged();
     void audioRouteNowChanged();
     void networkChanged();
@@ -4333,11 +4315,6 @@ private:
     void applyRbnToCluster();
     void updatePskFeed();
     void onPskReport(const QString& topic, const QByteArray& payload);
-    // 463: the four-character squares round myGrid (3 x 3), one report
-    // counted, the counts refreshed.
-    QStringList conditionSquares() const;
-    void noteConditionReport(const QString& topic, const QJsonObject& report);
-    void refreshBandStations();
     bool noteRbnSpot(const QString& dxCall, double freqMhz, const QString& spotter, const QString& comment);
     int myAdifDxcc() const;
     double distanceTo(const QString& grid, const QString& call) const;
@@ -4381,19 +4358,6 @@ public:
     void setTestMicInput(const QString& mic);
 private:
     MiniMqtt* m_pskMqtt{nullptr};
-    // 463: band → sender → when last heard near this station.
-    QHash<QString, QHash<QString, qint64>> m_condHeard;
-    QStringList m_condSquares;
-    QVariantMap m_bandStations;
-    qint64 m_condSinceMs{0};
-    QTimer m_condTimer;
-    double m_bandMuf{0.0};
-    bool m_condRefreshQueued{false};
-    bool m_condLive{false};
-    // A spot delivered by two topics (this country's and a near square's)
-    // is handled once: its sequence number.
-    QSet<qint64> m_pskSqSeen;
-    QList<qint64> m_pskSqOrder;
     QHash<QString, qint64> m_pskSeen;
     QHash<QString, QList<qint64>> m_pskBandAdds;
     QList<HeardReport> m_heard;

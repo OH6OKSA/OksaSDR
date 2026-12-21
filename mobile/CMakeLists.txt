@@ -78,7 +78,6 @@ qt_add_executable(aether-mobile
     src/MobileEnginePicker.cpp
     src/MobileEngineSpotAlerts.cpp
     src/MobileEngineSpotFeeds.cpp
-    src/MobileEngineBandConditions.cpp
     src/MiniMqtt.cpp
     src/MiniMqtt.h
     src/AdifDxcc.h
@@ -205,7 +204,6 @@ qt_add_qml_module(aether-mobile
         qml/PanMiniView.qml
         qml/PanLayout.js
         qml/AppButton.qml
-        qml/BandMarks.qml
         qml/RouteIcon.qml
         qml/MenuIcon.qml
         qml/TopButton.qml

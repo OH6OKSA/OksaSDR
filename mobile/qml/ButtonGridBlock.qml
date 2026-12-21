@@ -80,14 +80,6 @@ Item {
                         Engine.tuneByHz(modelData)
                     }
                 }
-                // Roadmap 463: a band's conditions, as on the page's row.
-                opacity: blockMarks.dim
-                BandMarks {
-                    id: blockMarks
-                    anchors.fill: parent
-                    band: gb.kind === "bands" ? String(modelData) : ""
-                    lit: parent.checked
-                }
             }
         }
     }
