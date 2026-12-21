@@ -16,8 +16,8 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Label { text: qsTr("Equalizer"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16); Layout.fillWidth: true }
-        AppButton { text: qsTr("RX"); checked: !eq.tx; focusPolicy: Qt.NoFocus; onClicked: eq.tx = false }
-        AppButton { text: qsTr("TX"); checked: eq.tx; focusPolicy: Qt.NoFocus; onClicked: eq.tx = true }
+        AppButton { objectName: "eqRx"; text: qsTr("RX"); checked: !eq.tx; focusPolicy: Qt.NoFocus; onClicked: eq.tx = false }
+        AppButton { objectName: "eqTx"; text: qsTr("TX"); checked: eq.tx; focusPolicy: Qt.NoFocus; onClicked: eq.tx = true }
     }
     RowLayout {
         Layout.fillWidth: true
@@ -61,6 +61,7 @@ ColumnLayout {
                         font.pixelSize: Theme.px(12)
                     }
                     AppSlider {
+                        id: bandSlider
                         objectName: "eqBand" + band.index
                         Accessible.name: qsTr("%1 band").arg(band.modelData)
                         Accessible.onIncreaseAction: { increase(); moved() }
@@ -69,8 +70,18 @@ ColumnLayout {
                         Layout.preferredHeight: 140
                         orientation: Qt.Vertical
                         from: -10; to: 10; stepSize: 1
-                        value: eq.bands[band.index]
                         onMoved: Engine.setEqBand(eq.tx, band.index, Math.round(value))
+                        // Roadmap 471 (Ian Gilchrist VK1HF: Flat set the bands
+                        // to 0, the numbers above showed 0, a band dragged
+                        // before stayed up): a drag writes the value from
+                        // JavaScript, which ends a plain value: binding, so the
+                        // slider follows the band through a Binding, as
+                        // FineSlider does, and is left to the finger mid-drag.
+                        Binding on value {
+                            when: !bandSlider.pressed
+                            value: eq.bands[band.index]
+                            restoreMode: Binding.RestoreNone
+                        }
                     }
                     Label {
                         Layout.alignment: Qt.AlignHCenter

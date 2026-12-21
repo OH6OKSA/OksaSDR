@@ -251,6 +251,7 @@ ColumnLayout {
             }
         }
         AppSlider {
+            id: procSlider
             Accessible.name: qsTr("Speech processor level")
             Accessible.onIncreaseAction: { increase(); moved() }
             Accessible.onDecreaseAction: { decrease(); moved() }
@@ -259,9 +260,16 @@ ColumnLayout {
             from: 0
             to: Math.max(1, Engine.procLevelMax)
             stepSize: 1
-            value: Engine.procLevel
             enabled: Engine.procEnabled
             onMoved: Engine.procLevel = Math.round(value)
+            // Roadmap 471: a plain value: binding ends at the first drag (a
+            // JavaScript write); the NOR / DX / DX+ buttons, a profile or
+            // another client then left the slider where the finger was.
+            Binding on value {
+                when: !procSlider.pressed
+                value: Engine.procLevel
+                restoreMode: Binding.RestoreNone
+            }
         }
     }
 
