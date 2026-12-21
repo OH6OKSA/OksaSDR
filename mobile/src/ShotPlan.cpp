@@ -1212,6 +1212,26 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             bands << v.toString();
         }
         qInfo().noquote() << "shot-plan: txeq" << (m_engine.eqTxEnabled() ? "on" : "off") << bands.join(QLatin1Char(' '));
+        // and the receive EQ beside it (471: Flat on either side)
+        QStringList rxBands;
+        for (const QVariant& v : m_engine.eqRxBands()) {
+            rxBands << v.toString();
+        }
+        qInfo().noquote() << "shot-plan: rxeq" << (m_engine.eqRxEnabled() ? "on" : "off") << rxBands.join(QLatin1Char(' '));
+    } else if (command == QLatin1String("prop")) {
+        // prop NAME PROPERTY: the property of every visible control so named
+        // (471: does a slider's value follow its model after a drag?).
+        const QString name = args.value(0);
+        const QByteArray property = args.value(1).toUtf8();
+        for (QObject* root : m_qml.rootObjects()) {
+            for (QObject* o : findNamed(root, name)) {
+                auto* item = qobject_cast<QQuickItem*>(o);
+                if (item && seen(item)) {
+                    qInfo().noquote() << "shot-plan: prop" << name << args.value(1) << "=" << item->property(property.constData()).toString();
+                }
+            }
+        }
+        *delayMs = 100;
     } else if (command == QLatin1String("layoutimport")) {
         // PATH: a layout file in, as Import… does with a picked file (344).
         auto* ws = qobject_cast<MobileWorkspace*>(m_engine.workspace());
