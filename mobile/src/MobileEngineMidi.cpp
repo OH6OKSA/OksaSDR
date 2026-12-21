@@ -499,7 +499,7 @@ void MobileEngine::registerMidiFunctions()
         reg(QByteArray("rx.selectSlice").append(letter).constData(), tr("Select slice %1").arg(l), receive, P::Trigger, 0,
             1, [this, sliceOf, l](float) {
                 if (SliceModel* s = sliceOf(l)) {
-                    selectSlice(s->sliceId());
+                    chooseSlice(s->sliceId());
                 }
             });
     }
@@ -1194,7 +1194,29 @@ void MobileEngine::setCrossfade(double position)
         return;
     }
     m_crossfade = position;
-    applyCrossfade();
+    // Roadmap 458 (Juan Carlos EA5WA's log, a Galaxy Tab and the Starlight):
+    // a crossfader sweep sent a volume command for every step, some 50 a
+    // second, and the tablet's screen stood still for a second at a time.
+    // The volumes now go at most every kCrossfadeStepMs, the newest
+    // position each time; an end (a slice muted) and the middle (both at
+    // their own volume) go at once, so the fader never lags where it acts.
+    const bool atOnce = position <= 0.0 || position >= 1.0 || std::abs(position - 0.5) < 1e-6;
+    if (atOnce || !m_crossfadeTimer.isActive()) {
+        m_crossfadePending = false;
+        applyCrossfade();
+        m_crossfadeTimer.start(kCrossfadeStepMs);
+    } else {
+        m_crossfadePending = true;
+    }
+}
+
+void MobileEngine::crossfadeTick()
+{
+    if (m_crossfadePending) {
+        m_crossfadePending = false;
+        applyCrossfade();
+        m_crossfadeTimer.start(kCrossfadeStepMs);
+    }
 }
 
 void MobileEngine::applyCrossfade()

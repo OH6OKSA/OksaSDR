@@ -452,14 +452,22 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         *delayMs = 200;
     } else if (command == QLatin1String("popup")) {
         const QStringList parts = arg.split(QLatin1Char(':'));
-        const QString name = parts.value(0);
+        // NAME#N: only the Nth visible match (1 = the first), as one meter's
+        // chooser of the several on a page.
+        const QStringList nameIndex = parts.value(0).split(QLatin1Char('#'));
+        const QString name = nameIndex.value(0);
+        const int only = nameIndex.size() > 1 ? nameIndex.value(1).toInt() : 0;
         const int section = parts.value(1, QStringLiteral("-1")).toInt();
         bool opened = false;
+        int visibleIndex = 0;
         for (QObject* root : m_qml.rootObjects()) {
             // Every visible match: a page can hold a hidden twin.
             for (QObject* chooser : findNamed(root, name)) {
                 const auto* host = qvariant_cast<QQuickItem*>(chooser->property("parent"));
                 if (host && !seen(host)) {
+                    continue;
+                }
+                if (only > 0 && ++visibleIndex != only) {
                     continue;
                 }
                 const bool hasPreview = chooser->metaObject()->indexOfMethod("preview()") >= 0;
@@ -1204,6 +1212,26 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             bands << v.toString();
         }
         qInfo().noquote() << "shot-plan: txeq" << (m_engine.eqTxEnabled() ? "on" : "off") << bands.join(QLatin1Char(' '));
+        // and the receive EQ beside it (471: Flat on either side)
+        QStringList rxBands;
+        for (const QVariant& v : m_engine.eqRxBands()) {
+            rxBands << v.toString();
+        }
+        qInfo().noquote() << "shot-plan: rxeq" << (m_engine.eqRxEnabled() ? "on" : "off") << rxBands.join(QLatin1Char(' '));
+    } else if (command == QLatin1String("prop")) {
+        // prop NAME PROPERTY: the property of every visible control so named
+        // (471: does a slider's value follow its model after a drag?).
+        const QString name = args.value(0);
+        const QByteArray property = args.value(1).toUtf8();
+        for (QObject* root : m_qml.rootObjects()) {
+            for (QObject* o : findNamed(root, name)) {
+                auto* item = qobject_cast<QQuickItem*>(o);
+                if (item && seen(item)) {
+                    qInfo().noquote() << "shot-plan: prop" << name << args.value(1) << "=" << item->property(property.constData()).toString();
+                }
+            }
+        }
+        *delayMs = 100;
     } else if (command == QLatin1String("layoutimport")) {
         // PATH: a layout file in, as Import… does with a picked file (344).
         auto* ws = qobject_cast<MobileWorkspace*>(m_engine.workspace());
@@ -1224,6 +1252,20 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             }
             qInfo().noquote() << "shot-plan: midiaction" << arg << "->" << on.join(QLatin1Char(' '));
         });
+    } else if (command == QLatin1String("midisweep")) {
+        // ID FROM TO STEPMS: a fader moved, the action fired at every value
+        // from FROM to TO, one each STEPMS (roadmap 458's crossfader sweep).
+        const QString id = args.value(0);
+        const int from = args.value(1).toInt(), to = args.value(2).toInt();
+        const int step = std::max(1, args.value(3, QStringLiteral("18")).toInt());
+        const int dir = to >= from ? 1 : -1;
+        const int n = std::abs(to - from) + 1;
+        for (int i = 0; i < n; ++i) {
+            const int v = from + dir * i;
+            QTimer::singleShot(i * step, this, [this, id, v] { m_engine.testMidiAction(id, float(v)); });
+        }
+        qInfo().noquote() << "shot-plan: midisweep" << id << from << "->" << to << "in" << n * step << "ms";
+        *delayMs = n * step + 500;
     } else if (command == QLatin1String("netdrop")) {
         m_engine.testNetworkDrop();
         *delayMs = 500;
@@ -2272,6 +2314,19 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         m_engine.digiCallCq();
         qInfo().noquote() << "shot-plan: digicq";
         *delayMs = 500;
+    } else if (command == QLatin1String("txmeters")) {
+        // The transmit meters as the app has them now (474: the ALC reading
+        // at each FTx TX level).
+        qInfo().noquote() << QStringLiteral("shot-plan: txmeters power %1 W swr %2 alc %3 dB rfpower %4 txlevel %5 dB transmitting %6")
+                                 .arg(m_engine.forwardPowerW(), 0, 'f', 1).arg(m_engine.swr(), 0, 'f', 2)
+                                 .arg(m_engine.alcDbfs(), 0, 'f', 1).arg(m_engine.rfPower())
+                                 .arg(m_engine.digiTxLevelDb()).arg(m_engine.transmitting() ? 1 : 0);
+        *delayMs = 50;
+    } else if (command == QLatin1String("digitxlevel")) {
+        // digitxlevel DB: the FTx tab's TX level (0 to -20 dB).
+        m_engine.setDigiTxLevelDb(arg.toInt());
+        qInfo().noquote() << "shot-plan: digitxlevel" << m_engine.digiTxLevelDb();
+        *delayMs = 300;
     } else if (command == QLatin1String("digihalt")) {
         // The FTx tab's Halt.
         m_engine.digiHalt();
@@ -2589,7 +2644,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // (roadmap 162: does "profile transmit create" write over a profile
         // of that name). The answer is logged as radio-commands: "..." ->
         // 0xCODE. Not among the plan lines a device takes (DevLink.cpp).
-        m_engine.devCommand(args.join(QLatin1Char(' ')));
+        // {slice} stands for this client's active slice's id, so a plan never
+        // names a slice number that may be another client's.
+        m_engine.devCommand(args.join(QLatin1Char(' '))
+                                .replace(QStringLiteral("{slice}"), QString::number(m_engine.activeSliceId())));
         *delayMs = 1500;
     } else if (command == QLatin1String("cuttext")) {
         // cuttext [TAG]: every text on screen that does not show whole, by

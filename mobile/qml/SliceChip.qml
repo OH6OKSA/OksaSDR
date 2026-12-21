@@ -23,7 +23,7 @@ AppButton {
     rightPadding: 4
     font.pixelSize: chip.compact ? Math.round(Theme.buttonFont * 0.9) : Theme.buttonFont
     focusPolicy: Qt.NoFocus
-    onClicked: Engine.selectSlice(chip.slice.id)
+    onClicked: Engine.chooseSlice(chip.slice.id)
     // The label is drawn below (no text of its own): named here.
     Accessible.name: qsTr("Slice %1, %2 kHz, %3%4%5").arg(chip.slice.letter)
                      .arg(((chip.slice.frequency || 0) * 1000).toFixed(3)).arg(chip.slice.mode || "")
@@ -48,7 +48,7 @@ AppButton {
     Accessible.description: chip.slice.active ? qsTr("Opens Make TX slice and Close slice")
                                               : qsTr("Makes it the active slice")
     Accessible.onPressAction: chip.slice.active ? sliceMenu.popup(chip, 0, chip.height)
-                                                : Engine.selectSlice(chip.slice.id)
+                                                : Engine.chooseSlice(chip.slice.id)
     // Under the pressed chip, not at the last pointer position.
     onPressAndHold: sliceMenu.popup(chip, 0, chip.height)
     // The set power in the TX tag (Evgeny R0ACS, roadmap 36): watts on
@@ -180,7 +180,7 @@ AppButton {
                 anchors.fill: parent
                 anchors.margins: -6
                 anchors.topMargin: chip.twoLines ? 0 : -6
-                onClicked: chip.twoLines && !chip.slice.active ? Engine.selectSlice(chip.slice.id) : powerPopup.open()
+                onClicked: chip.twoLines && !chip.slice.active ? Engine.chooseSlice(chip.slice.id) : powerPopup.open()
                 onPressAndHold: sliceMenu.popup(chip, 0, chip.height)
             }
         }

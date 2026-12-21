@@ -183,6 +183,8 @@ class MobileEngine : public QObject {
     // until a second's hold arms it for the rest of the run (Larry Averbeck:
     // the operator aware of transmitting from the first press).
     Q_PROPERTY(bool txArmAtStart READ txArmAtStart WRITE setTxArmAtStart NOTIFY txLockChanged)
+    // Roadmap 459: the transmitter moves to the slice the operator selects.
+    Q_PROPERTY(bool txFollowsSlice READ txFollowsSlice WRITE setTxFollowsSlice NOTIFY txFollowsSliceChanged)
     Q_PROPERTY(int txArmedSeconds READ txArmedSeconds NOTIFY txLockChanged)
     Q_PROPERTY(QStringList bandPlans READ bandPlans CONSTANT)
     // Band plan lock (Tyler K0OTC, the user): tuning into a CW or phone part
@@ -1184,6 +1186,11 @@ class MobileEngine : public QObject {
     Q_PROPERTY(int essbTarget READ essbTarget NOTIFY essbRecorderChanged)
     Q_PROPERTY(int essbPlaying READ essbPlaying NOTIFY essbRecorderChanged)
     Q_PROPERTY(bool essbPlayCurrent READ essbPlayCurrent WRITE setEssbPlayCurrent NOTIFY essbRecorderChanged)
+    // Roadmap 462: with the radio's own microphone, Rec records what the
+    // radio transmits (its quick record while keyed at 0 W, then its
+    // playback saved here); essbRadioSaving while that playback is saved.
+    Q_PROPERTY(bool essbRadioSource READ essbRadioSource NOTIFY essbRadioSourceChanged)
+    Q_PROPERTY(bool essbRadioSaving READ essbRadioSaving NOTIFY essbRecorderChanged)
     // "idle", "recording", "preview", "playback", "unavailable".
     Q_PROPERTY(QString dvkState READ dvkState NOTIFY dvkChanged)
     Q_PROPERTY(int dvkActiveId READ dvkActiveId NOTIFY dvkChanged)
@@ -1307,6 +1314,8 @@ public:
     void setTxLock(bool on);
     bool txArmAtStart() const;
     void setTxArmAtStart(bool on);
+    bool txFollowsSlice() const;
+    void setTxFollowsSlice(bool on);
     // The lock on and not armed: transmitting is refused.
     bool txLocked() const;
     // Nothing transmits while on, and no hold arms it (the developer link's
@@ -2868,6 +2877,8 @@ public:
     // The eSSB recorder (roadmap 450).
     QVariantList essbSlots() const;
     bool essbRecording() const { return m_essbRecordingNow; }
+    bool essbRadioSource() const;
+    bool essbRadioSaving() const { return m_essbRadioStage == EssbRadioStage::Saving; }
     int essbTarget() const;
     int essbPlaying() const { return m_essbPlayingSlot; }
     bool essbPlayCurrent() const;
@@ -3068,6 +3079,10 @@ public:
     // display sets them; at least 50 Hz apart.
     Q_INVOKABLE void setFilterEdges(int lowHz, int highHz);
     Q_INVOKABLE void selectSlice(int sliceId);
+    // The operator's own choice of a slice (its chip, its marker on the
+    // waterfall, a MIDI Select slice): selectSlice, and with txFollowsSlice
+    // the transmitter moves there too (roadmap 459).
+    Q_INVOKABLE void chooseSlice(int sliceId);
     Q_INVOKABLE void addSlice();
     // Split on: a TX slice on the same pan, 1 kHz up in CW, 5 kHz up
     // otherwise, same mode, muted, takes transmit and focus (to tune the TX
@@ -3175,6 +3190,7 @@ signals:
     void controlsSectionRequested(const QString& name, bool open);
     void layoutEditingChanged();
     void txLockChanged();
+    void txFollowsSliceChanged();
     void audioCompressionChanged();
     void audioRouteNowChanged();
     void networkChanged();
@@ -3239,6 +3255,7 @@ signals:
     void panDisplayChanged();
     void dvkChanged();
     void essbRecorderChanged();
+    void essbRadioSourceChanged();
     void macroRepeatChanged();
     // The connected-stations list was asked for (Radio Setup); the operate
     // page opens it.
@@ -3606,6 +3623,13 @@ private:
     int m_splitRxId{-1};
     int m_splitTxId{-1};
     // Roadmap 282: the slice that follows another, by a fixed offset.
+    // Roadmap 457: an FM slice's TX offset matched to its repeater direction.
+    QTimer m_repeaterFixTimer;
+    qint64 m_repeaterHoldUntilMs{0};
+    void scheduleRepeaterFix(int delayMs);
+    void fixRepeaterTxOffsets();
+    // Roadmap 459: TX to the selected slice, unless it may not move now.
+    void followTxToSlice(SliceModel* s, const char* why);
     int m_followId{-1};
     int m_followLeadId{-1};
     double m_followOffsetMhz{0.0};
@@ -4221,6 +4245,11 @@ private:
     // slice's own volume while the crossfader lowers it, and the slices it
     // muted (a slice muted by its operator stays muted).
     double m_crossfade{0.5};
+    // Roadmap 458: the crossfader's volumes at most this often.
+    static constexpr int kCrossfadeStepMs = 50;
+    QTimer m_crossfadeTimer;
+    bool m_crossfadePending{false};
+    void crossfadeTick();
     QHash<QString, double> m_crossfadeOwn;
     QSet<QString> m_crossfadeMuted;
     double crossfadeFactor(const QString& letter) const;
@@ -4632,6 +4661,28 @@ private:
     bool m_txPlaybackOn{false};
     QTimer m_txPlaybackLimit;
     bool m_essbRecordingNow{false};
+    // Roadmap 462: a recording of the radio's own microphone.
+    enum class EssbRadioStage { None, Keyed, Recording, Saving };
+    EssbRadioStage m_essbRadioStage{EssbRadioStage::None};
+    int m_essbRadioSliceId{-1};
+    int m_essbRadioPower{-1};
+    bool m_essbRadioWasMuted{false};
+    int m_essbRadioSlot{-1};
+    qint64 m_essbRadioRecordMs{0};
+    QByteArray m_essbRadioAudio;
+    QElapsedTimer m_essbRadioClock;
+    QTimer m_essbRadioTimer;
+    QMetaObject::Connection m_essbRadioCapture;
+    QMetaObject::Connection m_essbRadioPlayEnd;
+    int m_essbRadioRate{0};
+    bool m_essbRadioPlaying{false};
+    QList<int> m_essbRadioOthersMuted;
+    void essbRadioRestoreAudio();
+    QString essbRadioRefusal() const;
+    void essbRadioStart();
+    void essbRadioStop(const QString& why);
+    void essbRadioSave(const QString& why);
+    void essbRadioAbort(const QString& why);
     int m_essbTargetSlot{-1};
     int m_essbPlayingSlot{-1};
     bool m_essbPlayingCurrent{false};

@@ -238,7 +238,7 @@ ColumnLayout {
                      : [qsTr("OksaSDR layouts (*.json)"), qsTr("All files (*)")]
         onAccepted: view.importLayoutFrom(selectedFile)
     }
-    Dialog {
+    AppDialog {
         id: renameLayoutDialog
         objectName: "renameLayoutDialog"
         parent: Overlay.overlay
@@ -262,7 +262,7 @@ ColumnLayout {
             if (name.length > 0) ws.rename(layoutMenu.layoutId, name)
         }
     }
-    Dialog {
+    AppDialog {
         id: deleteLayoutAsk
         objectName: "deleteLayoutAsk"
         parent: Overlay.overlay

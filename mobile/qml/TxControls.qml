@@ -251,6 +251,7 @@ ColumnLayout {
             }
         }
         AppSlider {
+            id: procSlider
             Accessible.name: qsTr("Speech processor level")
             Accessible.onIncreaseAction: { increase(); moved() }
             Accessible.onDecreaseAction: { decrease(); moved() }
@@ -259,9 +260,16 @@ ColumnLayout {
             from: 0
             to: Math.max(1, Engine.procLevelMax)
             stepSize: 1
-            value: Engine.procLevel
             enabled: Engine.procEnabled
             onMoved: Engine.procLevel = Math.round(value)
+            // Roadmap 471: a plain value: binding ends at the first drag (a
+            // JavaScript write); the NOR / DX / DX+ buttons, a profile or
+            // another client then left the slider where the finger was.
+            Binding on value {
+                when: !procSlider.pressed
+                value: Engine.procLevel
+                restoreMode: Binding.RestoreNone
+            }
         }
     }
 
@@ -352,7 +360,20 @@ ColumnLayout {
             value: Engine.monitorGain
             onMoved: (v) => Engine.monitorGain = Math.round(v)
         }
+        // Roadmap 473 (Ian Gilchrist VK1HF, PR #29): what MON lets one hear
+        // and what it does not, the whole chain; in MON's own row.
+        AppButton {
+            objectName: "txShowChain"
+            visible: !Engine.cwMode
+            text: qsTr("Chain…")
+            // As wide as its word (the Change beside it is too): never cut.
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            Accessible.name: qsTr("Show the whole TX audio chain")
+            focusPolicy: Qt.NoFocus
+            onClicked: txChainView.open()
+        }
     }
+    TxChainView { id: txChainView }
 
     // Roadmap 245: the same choice as Audio›Microphone, always shown (the
     // Use … microphone buttons showed only now and then).
@@ -504,6 +525,30 @@ ColumnLayout {
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
+    }
+
+    // Roadmap 459 (Juan Carlos EA5WA): TX stays on its slice (as SmartSDR)
+    // or moves to the slice selected by its chip, its waterfall marker or a
+    // MIDI Select slice; never while transmitting or from a split.
+    RowLayout {
+        Layout.fillWidth: true
+        Label { text: qsTr("TX slice"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.preferredWidth: 64 }
+        AppButton {
+            objectName: "txFollowsOff"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("TX slice")).arg(text)
+            text: qsTr("Stays")
+            checked: !Engine.txFollowsSlice
+            Layout.fillWidth: true
+            onClicked: Engine.txFollowsSlice = false
+        }
+        AppButton {
+            objectName: "txFollowsOn"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("TX slice")).arg(text)
+            text: qsTr("Follows selection")
+            checked: Engine.txFollowsSlice
+            Layout.fillWidth: true
+            onClicked: Engine.txFollowsSlice = true
+        }
     }
 
     // Transmit lock (Larry Averbeck): in standby (SB) nothing transmits;

@@ -787,7 +787,7 @@ Page {
         onConnectRequested: (address) => forEditor ? (radioEditor.address = address) : (page.connectFrom = "saved:" + address, Engine.connectToAddress(address))
     }
     // Forgot password? asks before anything is sent (roadmap 157).
-    Dialog {
+    AppDialog {
         id: confirmReset
         objectName: "confirmReset"
         parent: Overlay.overlay

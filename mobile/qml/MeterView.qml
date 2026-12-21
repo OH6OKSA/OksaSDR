@@ -199,9 +199,16 @@ Item {
         case "SWR":
             return { v: Engine.swrValid ? Engine.swr : 1, min: 1, max: 3, live: tx && Engine.swrValid,
                      text: "SWR " + (Engine.swrValid ? Engine.swr.toFixed(1) : "–"), red: 2.5 }
-        case "ALC":
+        case "ALC": {
+            // Roadmap 474 (the user's FT8 photo, 2026-12-21; measured on the
+            // FLEX that day: FTx TX level 0 dB reads -0.8 to -1.0 dB, -3 dB
+            // -3.8, -6 dB -6.8, never above 0): in the data modes the full
+            // level is right, so red only where the radio's ALC acts (0 dB);
+            // in voice red from -3 dB as before.
+            const data = ["DIGU", "DIGL", "RTTY"].indexOf(Engine.mode) >= 0
             return { v: Engine.alcDbfs, min: -20, max: 0, live: tx && Engine.alcAvailable,
-                     text: "ALC " + meter.dbText(Engine.alcDbfs, -20), red: -3 }
+                     text: "ALC " + meter.dbText(Engine.alcDbfs, -20), red: data ? 0 : -3 }
+        }
         case "Mic":
             return { v: Engine.micLevelDbfs, min: -40, max: 0, live: Engine.micMeterLive,
                      text: "Mic " + meter.dbText(Engine.micLevelDbfs, -40), red: -3 }

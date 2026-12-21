@@ -420,7 +420,7 @@ Rectangle {
                 background: Rectangle { color: Theme.dark.surfaceRaised; radius: 4; opacity: 0.9 }
                 padding: 3
             }
-            TapHandler { onTapped: Engine.selectSlice(modelData) }
+            TapHandler { onTapped: Engine.chooseSlice(modelData) }
         }
     }
 

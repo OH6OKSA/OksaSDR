@@ -249,6 +249,8 @@ ColumnLayout {
     Label {
         Layout.fillWidth: true
         text: qsTr("RBN: the Reverse Beacon Network's CW, RTTY and PSK skimmers, through your DX cluster (DX Spider; as RBN asks), from skimmers near you (Spots › From: your country, else your continent). PSK Reporter: digital stations heard by receivers in your country, live. Heard me: who hears your CQ, by band, from both. All go to the radio like the cluster's spots.")
+              // Roadmap 472: the credit PSK Reporter's live feed asks for.
+              + " " + qsTr("Data from PSK Reporter by Philip Gladstone; live spots from mqtt.pskreporter.info by Tom Fanning M0LTE.")
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap

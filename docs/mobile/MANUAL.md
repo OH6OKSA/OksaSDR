@@ -599,8 +599,8 @@ the one last chosen), on HF (below 30 MHz).
   armed (OA) for five minutes after your last transmission.
 - **Macros** by PTT: the mode's memories or macros over the display
   ([7](#7-transmitting-ptt-key-and-tune)).
-- **TUNE**, **ATU** and **MEM** on the info panel's second row (since build
-  228 / Android beta 128; no longer on the TX tab) at the tune power; **Split**
+- **VOX** (voice modes, since build 259), **TUNE**, **ATU** and **MEM** on the info panel's second row (since build
+  228 / Android beta 128; no longer on the TX tab), TUNE at the tune power; **Split**
   ([6](#6-split)); memories (Mem tab), spots and the DX cluster on the
   display; **REC** / **PLAY** of the slice in the info panel's row; the
   **Log** tab for every contact.
@@ -1377,10 +1377,14 @@ then SPLIT and the DSP flags, and record and play while that row has room
 for them; its second row the slice letter and TX, the speaker and lock
 (record and play here when the first row is full: CW's APF and QSK, more
 DSP kinds on, or the calls pad's chip at a phone's row end), an
-amplifier's and tuner's **Pa** and **Tnr** marks, then TUNE, ATU and MEM
+amplifier's and tuner's **Pa** and **Tnr** marks, then VOX, TUNE, ATU and MEM
 (thanks Tommy Pierson W6TPR, who asked for the tuner on the main page for
 band hopping with a multiband antenna; record and play move by the room
-since build 255, the user's idea, so the marks fit on a 343 pt phone). On a tablet and a Mac the two rows stand beside
+since build 255, the user's idea, so the marks fit on a 343 pt phone).
+**VOX** (since build 259, asked by Christoph Steinert DM5HF) turns the
+radio's VOX on and off in one tap, lit while on; it shows in the voice
+modes only. A hold on it opens **VOX** under it: VOX on / off with its
+level, and the delay, as on the TX tab. On a tablet and a Mac the two rows stand beside
 the frequency, mode and STEP. On a phone upright the frequency, the mode
 and STEP are one row, as tall as the digits, and the two rows follow under
 it; on its side they stand beside the frequency, one over the other. The
@@ -2360,7 +2364,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   microphone, and **DEXP** (the downward expander, on/off and level) with the
   radio's own microphone input only, as it does nothing with this device's
   microphone, the AM **carrier** level in
-  AM/SAM/DSB, monitor (MON), **Microphone** (*This device* / *The radio*,
+  AM/SAM/DSB, monitor (MON) with **Chain…** at its row's end (the TX audio
+  chain, below), **Microphone** (*This device* / *The radio*,
   the same choice as under Audio, above Mic level), **Mic level** (this
   device's gain, or the radio's mic level with its own microphone), **DAX**
   (on: the radio sends the audio of a digital-mode program on a computer
@@ -2368,7 +2373,14 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   nowhere), **PTT**
   (*Hold to talk* or *Tap on / off*), **PTT key…** (names the learned key and opens Setup › Transmit, see
   [the PTT key](#11-keyboard-and-apple-pencil)), **Split** (*Second slice* or
-  *XIT*, [6](#6-split)) and the transmit filter (low and high cut). On a FLEX-8000 or Aurora, **APD** *Off* / *On*: adaptive
+  *XIT*, [6](#6-split)), **TX slice** (*Stays*, the default as in
+  SmartSDR: the transmitter stays on its slice until you move it; or
+  *Follows selection*: selecting a slice by its chip, its marker on the
+  waterfall or a MIDI *Select slice* moves the transmitter there too, and
+  turning it on moves it to the slice selected now; it never moves while
+  transmitting, away from a second-slice split or while one slice follows
+  another; since build 259, asked by Juan Carlos EA5WA) and the
+  transmit filter (low and high cut). On a FLEX-8000 or Aurora, **APD** *Off* / *On*: adaptive
   pre-distortion, where the radio measures its own transmission and
   pre-distorts it so the amplifier's IMD falls; the line under it says
   whether it is correcting (*active*) or learns from the next transmission
@@ -2485,12 +2497,43 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   251 / Android and Linux beta 143, asked by Ian Gilchrist VK1HF), the tab's heading says so in
   orange instead: *Double compression: the radio's PROC is on too* with
   **PROC off** and **Comp off**, *Double gating: the radio's DEXP is on
-  too* with **DEXP off** and **Gate off** (with both pairs, the
-  compressors first). A button turns that side off; nothing changes by
-  itself. While the tab is open the microphone is open, so the
+  too* with **DEXP off** and **Gate off**, and *Double EQ: the radio's TX
+  EQ is on too* with **TX EQ off** and **EQ off** when this tab's EQ is on
+  and the radio's 8-band transmit EQ (Audio, its TX side) is on and not flat
+  (since build 259, Ian Gilchrist VK1HF). With more than one pair the heading
+  names them all and shows the buttons of one pair at a time: the
+  compressors first, then the gates, then the EQs. A button turns that side
+  off; nothing changes by itself. The radio's monitor (MON) is taken before
+  its transmit EQ: what MON plays has this tab's processing in it, not the
+  radio's EQ; a second receiver hears the radio's EQ on the air.
+  **Chain…** at the end of the *Order* row (and at the end of MON's row on
+  the TX tab) opens the **TX audio chain** (since build 259, made by Ian
+  Gilchrist VK1HF): the whole way from the microphone to the air in one
+  view, this device's stages in their order on a blue rail and the radio's
+  on an amber one, each a filled dot while on and a hollow one while off,
+  with its settings; MON leaves the radio's rail where it is taken (before
+  the TX EQ); two stages doing one job carry ×2 on both (Comp and PROC, Gate
+  and DEXP, EQ and the TX EQ, the two low cuts). It only shows; nothing
+  changes there. Side by side on a tablet and a phone on its side, one
+  under the other on a phone upright. While the tab is open the microphone is open, so the
   Mic meter moves as you set the gate and compressor (nothing is sent
-  before PTT). In CW the tab says it is not used. Check the result with
-  MON or a second receiver at low power first.
+  before PTT). In CW the tab says it is not used. When the radio takes
+  its transmit audio from its own input (a microphone on the radio), the
+  tab says so and offers **Use this device's microphone** (since build 259,
+  Joe N9VX). The chain needs this device's microphone, but the
+  **Recordings** work with the radio's own microphone too (since build
+  259, asked by Joe N9VX): **● Rec** sets the RF power to 0 W, keys the
+  radio and starts its quick record on the TX slice while you speak; tap
+  it again (or after 30 s) and the radio unkeys, the RF power comes back
+  as it was, and the radio plays its recording back while the app saves
+  it in the slot (the TX slice heard, the others quiet meanwhile). It
+  replaces the radio's own one quick recording. Rec refuses with an
+  amplifier in Operate, transmit lock on, VOX on, the TX slice in a data
+  or CW mode, or the radio's audio off on this device. A radio whose
+  quick record holds its receiver while it transmits plays back silence;
+  that take is not saved and the reason is said (measured on a FLEX-6000;
+  Joe's FLEX-8400 records its transmission, after its EQ). Check the result with MON or a second receiver at low power
+  first.
 
   **Recordings** (at the top of the tab, since build 258; asked by Joe
   Word): hear what the chain sends without transmitting, and compare
@@ -2630,7 +2673,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
     half hour, by band: *20m FT8: 34 heard you · farthest VK3XX 15800 km ·
     best +5 dB (OH1XX) · 2 min ago*. From PSK Reporter's reports of your
     digital transmissions and RBN's skimmers' spots of your CQ (CW, RTTY,
-    PSK). Turned on in Setup › Spots.
+    PSK). Turned on in Setup › Spots. Data from PSK Reporter by Philip
+    Gladstone; live spots from mqtt.pskreporter.info by Tom Fanning M0LTE.
 - **Prof** (profiles) — the radio's global, TX and mic profiles: load, save,
   delete, as in SmartSDR. **Save** with a name typed in *Save as…* saves
   under that name. With the field left empty it saves over the profile
