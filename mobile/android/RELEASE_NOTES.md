@@ -15,7 +15,7 @@ The same three files are under *Assets* at the foot of this page. The app says s
 
 ## New in beta 150
 - **TX audio chain** (roadmap 473; made by Ian Gilchrist VK1HF): **Chain…** at the end of the TX tab's MON row or the eSSB tab's *Order* row shows the whole way from the microphone to the air in one view: this device's stages in their order and the radio's, each lit while on with its settings, where MON is taken (before the radio's TX EQ), and ×2 on both stages of a pair doing the same job (Comp and PROC, Gate and DEXP, EQ and the TX EQ, two low cuts). It only shows; nothing changes there.
-- **VOX beside TUNE and ATU** (roadmap 475; Christoph Steinert DM5HF): in the voice modes a **VOX** chip turns the radio's VOX on and off in one tap, lit while on; its level and delay stay on the TX tab.
+- **VOX beside TUNE and ATU** (roadmap 475; Christoph Steinert DM5HF): in the voice modes a **VOX** chip turns the radio's VOX on and off in one tap, lit while on; a hold opens its level and delay under it.
 - **TX slice: Stays or Follows selection** (roadmap 459; Juan Carlos EA5WA): on the TX tab, choose whether transmit moves to the slice you select (a tap on a slice, its button or a MIDI Select slice) or stays where it is.
 - **eSSB says how to turn it on** (roadmap 461; Joe N9VX): with the radio's own microphone the tab says the chain needs this device's microphone and offers **Use this device's microphone**; **Recordings** (roadmap 462) now also work with the radio's microphone, through its quick record at 0 W.
 - **Double EQ** (roadmap 469; Ian): the eSSB heading warns when its EQ and the radio's 8-band TX EQ both shape the audio, with **TX EQ off** and **EQ off**, as it does for PROC and DEXP.

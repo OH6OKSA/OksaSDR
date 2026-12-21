@@ -1383,7 +1383,8 @@ band hopping with a multiband antenna; record and play move by the room
 since build 255, the user's idea, so the marks fit on a 343 pt phone).
 **VOX** (since build 259, asked by Christoph Steinert DM5HF) turns the
 radio's VOX on and off in one tap, lit while on; it shows in the voice
-modes only, and VOX's level and delay stay on the TX tab. On a tablet and a Mac the two rows stand beside
+modes only. A hold on it opens **VOX** under it: VOX on / off with its
+level, and the delay, as on the TX tab. On a tablet and a Mac the two rows stand beside
 the frequency, mode and STEP. On a phone upright the frequency, the mode
 and STEP are one row, as tall as the digits, and the two rows follow under
 it; on its side they stand beside the frequency, one over the other. The

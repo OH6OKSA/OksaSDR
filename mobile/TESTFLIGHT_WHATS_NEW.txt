@@ -10,7 +10,7 @@ GETTING STARTED
 
 NEW IN THIS BUILD
 - TX audio chain (Ian VK1HF): Chain... in the TX tab's MON row or the eSSB tab's Order row shows the whole way from the microphone to the air, this device's stages and the radio's, what is on, where MON is taken, and stages doing the same job twice.
-- VOX beside TUNE and ATU in the voice modes, one tap on or off (Christoph DM5HF). [TX]
+- VOX beside TUNE and ATU in the voice modes: a tap turns it on or off, a hold opens its level and delay (Christoph DM5HF). [TX]
 - TX slice: on the TX tab, Stays or Follows selection when you pick another slice (Juan Carlos EA5WA). [TX]
 - eSSB: the tab says how to turn eSSB on, with Use this device's microphone; Recordings now also work with the radio's own microphone (Joe N9VX). [TX]
 - eSSB warns when its EQ and the radio's TX EQ both shape the audio, as it does for PROC and DEXP (Ian VK1HF).
