@@ -2363,7 +2363,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   microphone, and **DEXP** (the downward expander, on/off and level) with the
   radio's own microphone input only, as it does nothing with this device's
   microphone, the AM **carrier** level in
-  AM/SAM/DSB, monitor (MON), **Microphone** (*This device* / *The radio*,
+  AM/SAM/DSB, monitor (MON) with **Chain…** at its row's end (the TX audio
+  chain, below), **Microphone** (*This device* / *The radio*,
   the same choice as under Audio, above Mic level), **Mic level** (this
   device's gain, or the radio's mic level with its own microphone), **DAX**
   (on: the radio sends the audio of a digital-mode program on a computer
@@ -2377,7 +2378,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   waterfall or a MIDI *Select slice* moves the transmitter there too, and
   turning it on moves it to the slice selected now; it never moves while
   transmitting, away from a second-slice split or while one slice follows
-  another; since the next build, asked by Juan Carlos EA5WA) and the
+  another; since build 259, asked by Juan Carlos EA5WA) and the
   transmit filter (low and high cut). On a FLEX-8000 or Aurora, **APD** *Off* / *On*: adaptive
   pre-distortion, where the radio measures its own transmission and
   pre-distorts it so the amplifier's IMD falls; the line under it says
@@ -2503,14 +2504,24 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   compressors first, then the gates, then the EQs. A button turns that side
   off; nothing changes by itself. The radio's monitor (MON) is taken before
   its transmit EQ: what MON plays has this tab's processing in it, not the
-  radio's EQ; a second receiver hears the radio's EQ on the air. While the tab is open the microphone is open, so the
+  radio's EQ; a second receiver hears the radio's EQ on the air.
+  **Chain…** at the end of the *Order* row (and at the end of MON's row on
+  the TX tab) opens the **TX audio chain** (since build 259, made by Ian
+  Gilchrist VK1HF): the whole way from the microphone to the air in one
+  view, this device's stages in their order on a blue rail and the radio's
+  on an amber one, each a filled dot while on and a hollow one while off,
+  with its settings; MON leaves the radio's rail where it is taken (before
+  the TX EQ); two stages doing one job carry ×2 on both (Comp and PROC, Gate
+  and DEXP, EQ and the TX EQ, the two low cuts). It only shows; nothing
+  changes there. Side by side on a tablet and a phone on its side, one
+  under the other on a phone upright. While the tab is open the microphone is open, so the
   Mic meter moves as you set the gate and compressor (nothing is sent
   before PTT). In CW the tab says it is not used. When the radio takes
   its transmit audio from its own input (a microphone on the radio), the
-  tab says so and offers **Use this device's microphone** (since the next
-  build, Joe N9VX). The chain needs this device's microphone, but the
-  **Recordings** work with the radio's own microphone too (since the next
-  build, asked by Joe N9VX): **● Rec** sets the RF power to 0 W, keys the
+  tab says so and offers **Use this device's microphone** (since build 259,
+  Joe N9VX). The chain needs this device's microphone, but the
+  **Recordings** work with the radio's own microphone too (since build
+  259, asked by Joe N9VX): **● Rec** sets the RF power to 0 W, keys the
   radio and starts its quick record on the TX slice while you speak; tap
   it again (or after 30 s) and the radio unkeys, the RF power comes back
   as it was, and the radio plays its recording back while the app saves

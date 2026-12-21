@@ -3,13 +3,14 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import AetherMobile
 
-// TX audio chain (Ian Gilchrist VK1HF, 2026-12-22): the whole way from the
+// TX audio chain (Ian Gilchrist VK1HF, PR #29, 2026-12-21; restyled to the
+// app's look, roadmap 473, agreed on pictures 2026-12-21): the whole way from the
 // microphone to the air on one screen, so one can see what is on and where.
 // This device's stages in the order they run (lit while on, grey while off
 // or passed by), the link to the radio, the radio's own stages with their
-// settings, and where the monitor (MON) is taken: it comes back from the
-// radio before the radio's processing, so PROC, DEXP and the rest are heard
-// only on another receiver (Ian's test on the air). The order of the
+// settings, and where the monitor (MON) is taken: before the radio's TX EQ
+// (measured, roadmap 450), so a second receiver hears the EQ and MON does
+// not; the rest of the radio's stages are not claimed either way. The order of the
 // radio's stages inside the radio is not published; they are drawn in the
 // order of its TX settings. Every value is live; nothing here changes
 // anything.
@@ -20,8 +21,10 @@ Popup {
     parent: Overlay.overlay
     modal: true
     anchors.centerIn: parent
-    width: parent ? parent.width * 0.95 : 800
-    height: parent ? parent.height * 0.9 : 600
+    // As wide as two columns need, as tall as the chain (no empty room
+    // under it), at most the window less a margin.
+    width: parent ? Math.min(parent.width * 0.95, Theme.px(980)) : 800
+    height: parent ? Math.min(parent.height * 0.92, contentItem.implicitHeight + topPadding + bottomPadding) : 600
     padding: Theme.spacing
     background: Rectangle { color: Theme.surface; radius: Theme.radius }
 
@@ -62,7 +65,7 @@ Popup {
         const labels = Engine.eqBandLabels || []
         const set = []
         for (let i = 0; i < bands.length; ++i) {
-            if (bands[i] !== 0) set.push(labels[i] + " " + (bands[i] > 0 ? "+" : "") + String(bands[i]).replace("-", "\u2212"))
+            if (Number(bands[i]) !== 0) set.push(labels[i] + " " + (bands[i] > 0 ? "+" : "") + String(bands[i]).replace("-", "\u2212"))
         }
         return set.length === 0 ? qsTr("flat") : set.join(" · ")
     }
@@ -71,104 +74,211 @@ Popup {
         return qsTr("level %1").arg(Engine.procLevel)
     }
 
-    // The overlaps, as the eSSB tab warns of them.
-    readonly property var overlaps: {
-        const o = []
-        if (!essbActs) return o
-        if (chain.compOn && Engine.procEnabled) o.push(qsTr("Double compression: this device's Comp and the radio's PROC"))
-        if (chain.gateOn && phone.dexpOn) o.push(qsTr("Double gating: this device's Gate and the radio's DEXP"))
-        if (chain.eqOn && Engine.eqTxEnabled) o.push(qsTr("Double EQ: this device's EQ and the radio's TX equalizer"))
-        if (chain.eqOn && (chain.lowCut || 0) > 0)
-            o.push(Engine.txFilterLow >= chain.lowCut
-                   ? qsTr("Two low cuts: the radio's TX filter (%1 Hz) is higher, so this device's low cut (%2 Hz) changes nothing").arg(Engine.txFilterLow).arg(chain.lowCut)
-                   : qsTr("Two low cuts: this device's low cut (%2 Hz) is above the radio's TX filter (%1 Hz) and sets the edge").arg(Engine.txFilterLow).arg(chain.lowCut))
-        return o
+    // Roadmap 473 (restyled from Ian's first pass, the user 2026-12-21:
+    // "tee näkymä meidän näköiseksi"): two pairs that do the same job, each
+    // marked on both of its stages (as the eSSB heading warns of them).
+    readonly property bool radioEqShapes: Engine.eqTxEnabled
+        && (Engine.eqTxBands || []).some(function(b) { return Number(b) !== 0 })
+    readonly property bool doubleComp: essbActs && !!chain.compOn && Engine.procEnabled
+    readonly property bool doubleGate: essbActs && !!chain.gateOn && !!phone.dexpOn
+    readonly property bool doubleEq: essbActs && !!chain.eqOn && radioEqShapes
+    readonly property bool doubleLowCut: essbActs && !!chain.eqOn && (chain.lowCut || 0) > 0
+    function stageDouble(k) {
+        return k === "comp" ? (doubleComp ? qsTr("×2 with PROC") : "")
+             : k === "gate" ? (doubleGate ? qsTr("×2 with DEXP") : "")
+             : k === "eq" ? (doubleEq ? qsTr("×2 with TX EQ") : doubleLowCut ? qsTr("low cut ×2") : "")
+             : ""
     }
 
-    // One block of the chain. kind: "stage" (lit while on), "fixed" (always
-    // there), "tap" (the monitor), "end" (the air).
-    component Node: Rectangle {
-        id: node
+    // Wide enough: this device and the radio side by side, the chain going
+    // down the left column and on down the right; narrower, one under the
+    // other.
+    readonly property bool twoColumns: width >= Theme.px(560)
+
+    // One stage on the rail. kind: "stage" (lit while on), "fixed" (always
+    // there), "tap" (where MON is taken), "end" (the air). first / last end
+    // the rail at the column's top or bottom.
+    component Stop: Item {
+        id: stop
         property string title: ""
         property string detail: ""
         property bool on: true
         property string kind: "stage"
-        readonly property color edge: kind === "tap" ? Theme.warning
-                                    : kind === "end" ? Theme.transmit
-                                    : on ? Theme.accent : Theme.textDim
-        implicitWidth: Math.max(Theme.px(120), col.implicitWidth + 16)
-        implicitHeight: col.implicitHeight + 12
-        radius: Theme.radius
-        color: on && kind === "stage" ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14) : "transparent"
-        border.width: on || kind !== "stage" ? 2 : 1
-        border.color: edge
-        opacity: on || kind !== "stage" ? 1 : 0.45
+        property string badge: ""
+        property color tint: Theme.accent
+        property bool first: false
+        property bool last: false
+        readonly property color dotColor: kind === "tap" ? Theme.warning : kind === "end" ? Theme.transmit : tint
+        readonly property bool lit: kind !== "stage" || on
+        Layout.fillWidth: true
+        implicitHeight: Math.max(Theme.px(34), texts.implicitHeight + 8)
         Accessible.role: Accessible.StaticText
-        Accessible.name: title + (kind === "stage" ? (on ? qsTr(", on") : qsTr(", off")) : "") + (detail.length ? ", " + detail : "")
+        Accessible.name: title + (kind === "stage" ? (on ? qsTr(", on") : qsTr(", off")) : "")
+                         + (detail.length ? ", " + detail : "") + (badge.length ? ", " + badge : "")
+        // The rail through the dot, broken at the column's ends.
+        Rectangle {
+            x: Theme.px(11) - 1
+            y: stop.first ? parent.height / 2 : 0
+            width: 2
+            height: stop.first && stop.last ? 0 : stop.first || stop.last ? parent.height / 2 : parent.height
+            color: Qt.rgba(stop.tint.r, stop.tint.g, stop.tint.b, 0.55)
+        }
+        // MON leaves the rail: a dashed stub to the side.
+        Row {
+            visible: stop.kind === "tap"
+            x: Theme.px(11) + Theme.px(7)
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3
+            Repeater { model: 2; Rectangle { width: 4; height: 2; color: Theme.warning } }
+        }
+        Rectangle {
+            id: dot
+            x: Theme.px(11) - width / 2
+            anchors.verticalCenter: parent.verticalCenter
+            width: Theme.px(stop.kind === "end" ? 16 : 13)
+            height: width
+            radius: width / 2
+            color: stop.lit ? stop.dotColor : Theme.surface
+            border.width: 2
+            border.color: stop.lit ? stop.dotColor : Theme.textDim
+        }
         ColumnLayout {
-            id: col
-            anchors.centerIn: parent
-            spacing: 2
-            Label {
-                Layout.alignment: Qt.AlignHCenter
-                text: node.title + (node.kind === "stage" ? (node.on ? "" : "  " + qsTr("off")) : "")
-                color: node.kind === "stage" ? (node.on ? Theme.text : Theme.textDim) : node.edge
-                font.pixelSize: Theme.px(15)
-                font.bold: node.on && node.kind !== "fixed"
+            id: texts
+            anchors.left: parent.left
+            anchors.leftMargin: Theme.px(stop.kind === "tap" ? 38 : 28)
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 0
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+                Label {
+                    text: stop.title
+                    color: stop.kind === "end" ? Theme.transmitText : stop.kind === "tap" ? Theme.warning
+                         : stop.lit ? Theme.text : Theme.textDim
+                    font.pixelSize: Theme.px(15)
+                    font.bold: stop.kind === "stage" ? stop.on : stop.kind !== "fixed"
+                }
+                Label {
+                    visible: stop.kind === "stage" && !stop.on
+                    text: qsTr("off")
+                    color: Theme.textDim
+                    font.pixelSize: Theme.px(12)
+                }
+                Item { Layout.fillWidth: true }
+                // Two stages doing one job: on both of them.
+                Rectangle {
+                    visible: stop.badge.length > 0
+                    color: Theme.warning
+                    radius: 3
+                    implicitWidth: badgeText.implicitWidth + 10
+                    implicitHeight: badgeText.implicitHeight + 2
+                    Label {
+                        id: badgeText
+                        anchors.centerIn: parent
+                        text: stop.badge
+                        color: "#10161c"
+                        font.bold: true
+                        font.pixelSize: Theme.px(11)
+                    }
+                }
             }
             Label {
-                visible: node.detail.length > 0
-                Layout.alignment: Qt.AlignHCenter
-                Layout.maximumWidth: Theme.px(220)
-                horizontalAlignment: Text.AlignHCenter
-                text: node.detail
+                visible: stop.detail.length > 0
+                Layout.fillWidth: true
+                text: stop.detail
                 color: Theme.textDim
                 font.pixelSize: Theme.px(12)
                 wrapMode: Text.WordWrap
+                opacity: stop.lit ? 1 : 0.7
             }
         }
     }
-    component Arrow: Label {
-        text: "\u2192"
-        color: Theme.textDim
-        font.pixelSize: Theme.px(22)
-        height: Theme.px(40)
-        verticalAlignment: Text.AlignVCenter
-        Accessible.ignored: true
-    }
-    component Section: Label {
+
+    // A side of the chain, as the meter chooser's sections: a framed box
+    // with its tag, this device blue, the radio amber.
+    component Side: Rectangle {
+        id: side
+        property string tag: ""
+        property string title: ""
+        property color tint: Theme.accent
+        default property alias stops: rail.data
+        color: Theme.background
+        border.color: Qt.darker(tint, 1.4)
+        radius: Theme.radius
         Layout.fillWidth: true
-        Layout.topMargin: Theme.spacing / 2
-        color: Theme.textDim
-        font.pixelSize: Theme.px(16)
-        Accessible.role: Accessible.Heading
-        wrapMode: Text.WordWrap
+        Layout.alignment: Qt.AlignTop
+        implicitHeight: sideColumn.implicitHeight + 12
+        ColumnLayout {
+            id: sideColumn
+            x: 6
+            y: 6
+            width: parent.width - 12
+            spacing: 2
+            RowLayout {
+                spacing: 6
+                Rectangle {
+                    color: side.tint
+                    radius: 3
+                    implicitWidth: tagText.implicitWidth + 10
+                    implicitHeight: tagText.implicitHeight + 2
+                    Label {
+                        id: tagText
+                        anchors.centerIn: parent
+                        text: side.tag
+                        color: "#10161c"
+                        font.bold: true
+                        font.pixelSize: Math.round(Theme.buttonFont * 0.8)
+                    }
+                }
+                Label {
+                    Layout.fillWidth: true
+                    text: side.title
+                    color: Theme.text
+                    font.bold: true
+                    font.pixelSize: Math.round(Theme.buttonFont * 0.85)
+                    wrapMode: Text.WordWrap
+                }
+            }
+            ColumnLayout {
+                id: rail
+                Layout.fillWidth: true
+                spacing: 0
+            }
+        }
     }
 
     contentItem: ColumnLayout {
         spacing: Theme.spacing / 2
+        // The title row as every popup's: what it is, Close at the right.
         RowLayout {
             Layout.fillWidth: true
-            Label {
-                text: qsTr("TX audio chain")
-                Accessible.role: Accessible.Heading
-                color: Theme.text
-                font.pixelSize: Theme.px(22)
+            ColumnLayout {
                 Layout.fillWidth: true
+                spacing: 0
+                Label {
+                    text: qsTr("TX audio chain")
+                    Accessible.role: Accessible.Heading
+                    color: Theme.text
+                    font.pixelSize: Theme.px(18)
+                    font.bold: true
+                }
+                Label {
+                    Layout.fillWidth: true
+                    text: qsTr("From the microphone to the air, in order. Filled: on; hollow: off.")
+                    color: Theme.textDim
+                    font.pixelSize: Theme.px(12)
+                    wrapMode: Text.WordWrap
+                }
             }
             AppButton { objectName: "txChainClose"; text: qsTr("Close"); onClicked: view.close() }
-        }
-        Label {
-            Layout.fillWidth: true
-            text: qsTr("From the microphone to the air, in order. Lit: on. Grey: off or passed by.")
-            color: Theme.textDim
-            font.pixelSize: Theme.px(13)
-            wrapMode: Text.WordWrap
         }
 
         Flickable {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.preferredHeight: body.implicitHeight
+            implicitHeight: body.implicitHeight
             clip: true
             contentWidth: width
             contentHeight: body.implicitHeight
@@ -179,141 +289,142 @@ Popup {
                 width: parent.width
                 spacing: Theme.spacing / 2
 
-                // ---- This device ----
-                Section {
-                    text: view.daxIn ? qsTr("Source: DAX (a computer program's audio; the microphone and eSSB are not used)")
-                          : view.deviceMic ? qsTr("On this device: eSSB")
-                          : qsTr("On this device: not used (the microphone is plugged into the radio)")
-                }
-                Flow {
+                GridLayout {
                     Layout.fillWidth: true
-                    spacing: 6
-                    visible: !view.daxIn
-                    Node { kind: "fixed"; title: qsTr("Microphone"); detail: view.deviceMic ? qsTr("this device") : qsTr("the radio's socket"); on: true }
-                    Arrow { visible: view.deviceMic }
-                    Repeater {
-                        model: view.deviceMic ? (view.chain.order || []) : []
-                        delegate: Row {
-                            required property string modelData
-                            spacing: 6
-                            Node {
+                    columns: view.twoColumns ? 2 : 1
+                    columnSpacing: Theme.spacing
+                    rowSpacing: Theme.spacing / 2
+
+                    // ---- This device ----
+                    Side {
+                        tag: qsTr("THIS DEVICE")
+                        title: view.daxIn ? qsTr("DAX: a program's audio")
+                               : view.deviceMic ? qsTr("Microphone and eSSB")
+                               : qsTr("Not used: the microphone is on the radio")
+                        tint: Theme.accent
+                        Stop {
+                            first: true
+                            last: !view.deviceMic || view.daxIn
+                            kind: "fixed"
+                            tint: Theme.accent
+                            title: view.daxIn ? qsTr("DAX") : qsTr("Microphone")
+                            detail: view.daxIn ? qsTr("eSSB and this device's microphone not used")
+                                    : view.deviceMic ? qsTr("this device") : qsTr("the radio's socket")
+                        }
+                        Repeater {
+                            model: view.deviceMic && !view.daxIn ? (view.chain.order || []) : []
+                            delegate: Stop {
+                                required property string modelData
+                                tint: Theme.accent
                                 title: view.stageNames[modelData] || modelData
                                 detail: view.stageDetail(modelData)
                                 on: view.essbActs && !!view.chain[view.stageOnKeys[modelData]]
+                                badge: view.stageDouble(modelData)
                             }
-                            Arrow {}
+                        }
+                        Stop {
+                            visible: view.deviceMic && !view.daxIn
+                            kind: "fixed"
+                            tint: Theme.accent
+                            title: qsTr("Mic level")
+                            detail: view.db(Engine.micGainDb)
+                        }
+                        Stop {
+                            visible: view.deviceMic && !view.daxIn
+                            kind: "fixed"
+                            tint: Theme.accent
+                            title: qsTr("Limiter")
+                            detail: qsTr("always on, stops clipping")
+                        }
+                        Stop {
+                            visible: view.deviceMic && !view.daxIn
+                            last: true
+                            kind: "fixed"
+                            tint: Theme.accent
+                            title: qsTr("To the radio")
+                            detail: qsTr("over the network")
                         }
                     }
-                    Node {
-                        visible: view.deviceMic
-                        kind: "fixed"
-                        title: qsTr("Mic level")
-                        detail: view.db(Engine.micGainDb)
-                    }
-                    Arrow { visible: view.deviceMic }
-                    Node {
-                        visible: view.deviceMic
-                        kind: "fixed"
-                        title: qsTr("Limiter")
-                        detail: qsTr("always on, stops clipping")
-                    }
-                }
 
-                // ---- The link ----
-                Section {
-                    visible: view.deviceMic && !view.daxIn
-                    text: qsTr("Sent over the network to the radio")
-                }
-
-                // ---- The radio ----
-                Section { text: qsTr("In the radio") }
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: 6
-                    Node {
-                        kind: "tap"
-                        title: qsTr("MON")
-                        on: Engine.monitor
-                        detail: (Engine.monitor ? qsTr("on, level %1").arg(Engine.monitorGain) : qsTr("off"))
-                                + " · " + qsTr("what you hear on this device")
+                    // ---- In the radio ----
+                    Side {
+                        tag: qsTr("IN THE RADIO")
+                        title: qsTr("In the order of its TX settings")
+                        tint: Theme.warning
+                        Stop {
+                            first: true
+                            kind: "tap"
+                            tint: Theme.warning
+                            title: qsTr("MON")
+                            detail: (Engine.monitor ? qsTr("on, level %1").arg(Engine.monitorGain) : qsTr("off"))
+                                    + " · " + qsTr("what you hear on this device, taken before the TX EQ")
+                        }
+                        Stop {
+                            visible: !view.deviceMic && !view.daxIn
+                            kind: "fixed"
+                            tint: Theme.warning
+                            title: qsTr("Mic level")
+                            detail: qsTr("%1 · boost and bias in Radio Setup").arg(Engine.radioMicLevel)
+                        }
+                        Stop {
+                            visible: !Engine.cwMode
+                            tint: Theme.warning
+                            title: qsTr("VOX")
+                            on: !!view.phone.voxOn
+                            detail: qsTr("level %1 · delay %2").arg(view.phone.voxLevel || 0).arg(view.phone.voxDelay || 0)
+                        }
+                        Stop {
+                            visible: !Engine.cwMode
+                            tint: Theme.warning
+                            title: qsTr("DEXP")
+                            on: !!view.phone.dexpOn
+                            detail: qsTr("level %1").arg(view.phone.dexpLevel || 0)
+                            badge: view.doubleGate ? qsTr("×2 with Gate") : ""
+                        }
+                        Stop {
+                            tint: Theme.warning
+                            title: qsTr("TX EQ")
+                            on: Engine.eqTxEnabled
+                            detail: view.radioEqDetail()
+                            badge: view.doubleEq ? qsTr("×2 with EQ") : ""
+                        }
+                        Stop {
+                            visible: !Engine.cwMode
+                            tint: Theme.warning
+                            title: qsTr("PROC")
+                            on: Engine.procEnabled
+                            detail: view.procDetail()
+                            badge: view.doubleComp ? qsTr("×2 with Comp") : ""
+                        }
+                        Stop {
+                            kind: "fixed"
+                            tint: Theme.warning
+                            title: qsTr("TX filter")
+                            detail: qsTr("%1 – %2 Hz").arg(Engine.txFilterLow).arg(Engine.txFilterHigh)
+                            badge: view.doubleLowCut ? qsTr("low cut ×2") : ""
+                        }
+                        Stop {
+                            visible: view.amMode
+                            kind: "fixed"
+                            tint: Theme.warning
+                            title: qsTr("AM carrier")
+                            detail: String(view.phone.amCarrier || 0)
+                        }
+                        Stop {
+                            last: true
+                            kind: "end"
+                            tint: Theme.warning
+                            title: qsTr("On the air")
+                            detail: Engine.mode
+                        }
                     }
-                    Arrow {}
-                    Node {
-                        visible: !view.deviceMic && !view.daxIn
-                        kind: "fixed"
-                        title: qsTr("Mic level")
-                        detail: qsTr("%1 · boost and bias in Radio setup").arg(Engine.radioMicLevel)
-                    }
-                    Arrow { visible: !view.deviceMic && !view.daxIn }
-                    Node {
-                        visible: !Engine.cwMode
-                        title: qsTr("VOX")
-                        on: !!view.phone.voxOn
-                        detail: qsTr("level %1 · delay %2").arg(view.phone.voxLevel || 0).arg(view.phone.voxDelay || 0)
-                    }
-                    Arrow { visible: !Engine.cwMode }
-                    Node {
-                        visible: !Engine.cwMode
-                        title: qsTr("DEXP")
-                        on: !!view.phone.dexpOn
-                        detail: qsTr("level %1").arg(view.phone.dexpLevel || 0)
-                    }
-                    Arrow { visible: !Engine.cwMode }
-                    Node {
-                        title: qsTr("TX EQ")
-                        on: Engine.eqTxEnabled
-                        detail: view.radioEqDetail()
-                    }
-                    Arrow {}
-                    Node {
-                        visible: !Engine.cwMode
-                        title: qsTr("PROC")
-                        on: Engine.procEnabled
-                        detail: view.procDetail()
-                    }
-                    Arrow { visible: !Engine.cwMode }
-                    Node {
-                        kind: "fixed"
-                        title: qsTr("TX filter")
-                        detail: qsTr("%1 – %2 Hz").arg(Engine.txFilterLow).arg(Engine.txFilterHigh)
-                    }
-                    Arrow { visible: view.amMode }
-                    Node {
-                        visible: view.amMode
-                        kind: "fixed"
-                        title: qsTr("AM carrier")
-                        detail: String(view.phone.amCarrier || 0)
-                    }
-                    Arrow {}
-                    Node { kind: "end"; title: qsTr("On the air"); detail: Engine.mode }
                 }
                 Label {
                     Layout.fillWidth: true
-                    text: qsTr("MON is not what goes to the air. It comes back from the radio before the radio's own processing, so VOX, DEXP, the TX EQ, PROC and the TX filter are not heard on it. To hear them, listen on another receiver.")
-                    color: Theme.warning
-                    font.pixelSize: Theme.px(14)
-                    wrapMode: Text.WordWrap
-                }
-                Label {
-                    Layout.fillWidth: true
-                    text: qsTr("The radio does not publish the order of its stages; they are shown in the order of its TX settings.")
+                    text: qsTr("A second receiver hears the radio's TX EQ; MON does not. The radio does not publish the order of its stages inside it.")
                     color: Theme.textDim
                     font.pixelSize: Theme.px(12)
                     wrapMode: Text.WordWrap
-                }
-
-                // ---- Overlaps ----
-                Section { visible: view.overlaps.length > 0; text: qsTr("Overlaps") }
-                Repeater {
-                    model: view.overlaps
-                    delegate: Label {
-                        required property string modelData
-                        Layout.fillWidth: true
-                        text: "\u26A0 " + modelData
-                        color: Theme.warning
-                        font.pixelSize: Theme.px(14)
-                        wrapMode: Text.WordWrap
-                    }
                 }
             }
         }

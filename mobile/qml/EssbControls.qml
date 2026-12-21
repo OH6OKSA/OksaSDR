@@ -646,19 +646,22 @@ ColumnLayout {
                 focusPolicy: Qt.NoFocus
                 onClicked: orderPanel.open()
             }
+            // Roadmap 473 (Ian Gilchrist VK1HF, PR #29): the whole way to the
+            // air, in the row that already speaks of the chain (no row more).
+            AppButton {
+                objectName: "essbShowChain"
+                text: qsTr("Chain…")
+                // As wide as its word (the Change beside it is too): never cut.
+                Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+                Accessible.name: qsTr("Show the whole TX audio chain")
+                focusPolicy: Qt.NoFocus
+                onClicked: essbChainView.open()
+            }
         }
     }
 
     // The whole way to the air, this device's stages and the radio's, and
-    // where MON is taken.
-    AppButton {
-        objectName: "essbShowChain"
-        Layout.fillWidth: true
-        text: qsTr("TX audio chain…")
-        Accessible.name: qsTr("Show the whole TX audio chain")
-        focusPolicy: Qt.NoFocus
-        onClicked: essbChainView.open()
-    }
+    // where MON is taken (473; opened from the Order row's Chain…).
     TxChainView { id: essbChainView }
 
     // The chain's order: each stage with ▲ / ▼ (the desktop drags its boxes).
