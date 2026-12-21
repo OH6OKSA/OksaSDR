@@ -503,13 +503,18 @@ void MobileEngine::essbRadioStart()
     // starts a moment after the key.
     auto waited = std::make_shared<int>(0);
     auto step = std::make_shared<std::function<void()>>();
+    // The step holds itself (it reschedules a copy of itself); every way
+    // out empties it so the pair is freed (only copies ever run, so this
+    // never destroys the running one).
     *step = [this, waited, step] {
         if (m_essbRadioStage != EssbRadioStage::Keyed) {
+            *step = {};
             return;
         }
         TransmitModel& tm = m_session.radioModel().transmitModel();
         if (!(tm.rfPower() == 0 && tm.rfPowerIsFromRadio())) {
             if (++*waited > 20) {
+                *step = {};
                 essbRadioAbort(QStringLiteral("RF power not 0"));
                 setLastError(tr("The radio did not take RF power 0, so it was not keyed."));
                 return;
@@ -517,6 +522,7 @@ void MobileEngine::essbRadioStart()
             QTimer::singleShot(100, this, *step);
             return;
         }
+        *step = {};
         setPtt(true, QStringLiteral("eSSB recording of the radio's microphone"));
         if (!m_pttHeld) {
             essbRadioAbort(QStringLiteral("not keyed"));
