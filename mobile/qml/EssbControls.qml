@@ -649,6 +649,18 @@ ColumnLayout {
         }
     }
 
+    // The whole way to the air, this device's stages and the radio's, and
+    // where MON is taken.
+    AppButton {
+        objectName: "essbShowChain"
+        Layout.fillWidth: true
+        text: qsTr("TX audio chain…")
+        Accessible.name: qsTr("Show the whole TX audio chain")
+        focusPolicy: Qt.NoFocus
+        onClicked: essbChainView.open()
+    }
+    TxChainView { id: essbChainView }
+
     // The chain's order: each stage with ▲ / ▼ (the desktop drags its boxes).
     Popup {
         id: orderPanel
