@@ -1186,6 +1186,11 @@ class MobileEngine : public QObject {
     Q_PROPERTY(int essbTarget READ essbTarget NOTIFY essbRecorderChanged)
     Q_PROPERTY(int essbPlaying READ essbPlaying NOTIFY essbRecorderChanged)
     Q_PROPERTY(bool essbPlayCurrent READ essbPlayCurrent WRITE setEssbPlayCurrent NOTIFY essbRecorderChanged)
+    // Roadmap 462: with the radio's own microphone, Rec records what the
+    // radio transmits (its quick record while keyed at 0 W, then its
+    // playback saved here); essbRadioSaving while that playback is saved.
+    Q_PROPERTY(bool essbRadioSource READ essbRadioSource NOTIFY essbRadioSourceChanged)
+    Q_PROPERTY(bool essbRadioSaving READ essbRadioSaving NOTIFY essbRecorderChanged)
     // "idle", "recording", "preview", "playback", "unavailable".
     Q_PROPERTY(QString dvkState READ dvkState NOTIFY dvkChanged)
     Q_PROPERTY(int dvkActiveId READ dvkActiveId NOTIFY dvkChanged)
@@ -2872,6 +2877,8 @@ public:
     // The eSSB recorder (roadmap 450).
     QVariantList essbSlots() const;
     bool essbRecording() const { return m_essbRecordingNow; }
+    bool essbRadioSource() const;
+    bool essbRadioSaving() const { return m_essbRadioStage == EssbRadioStage::Saving; }
     int essbTarget() const;
     int essbPlaying() const { return m_essbPlayingSlot; }
     bool essbPlayCurrent() const;
@@ -3248,6 +3255,7 @@ signals:
     void panDisplayChanged();
     void dvkChanged();
     void essbRecorderChanged();
+    void essbRadioSourceChanged();
     void macroRepeatChanged();
     // The connected-stations list was asked for (Radio Setup); the operate
     // page opens it.
@@ -4653,6 +4661,28 @@ private:
     bool m_txPlaybackOn{false};
     QTimer m_txPlaybackLimit;
     bool m_essbRecordingNow{false};
+    // Roadmap 462: a recording of the radio's own microphone.
+    enum class EssbRadioStage { None, Keyed, Recording, Saving };
+    EssbRadioStage m_essbRadioStage{EssbRadioStage::None};
+    int m_essbRadioSliceId{-1};
+    int m_essbRadioPower{-1};
+    bool m_essbRadioWasMuted{false};
+    int m_essbRadioSlot{-1};
+    qint64 m_essbRadioRecordMs{0};
+    QByteArray m_essbRadioAudio;
+    QElapsedTimer m_essbRadioClock;
+    QTimer m_essbRadioTimer;
+    QMetaObject::Connection m_essbRadioCapture;
+    QMetaObject::Connection m_essbRadioPlayEnd;
+    int m_essbRadioRate{0};
+    bool m_essbRadioPlaying{false};
+    QList<int> m_essbRadioOthersMuted;
+    void essbRadioRestoreAudio();
+    QString essbRadioRefusal() const;
+    void essbRadioStart();
+    void essbRadioStop(const QString& why);
+    void essbRadioSave(const QString& why);
+    void essbRadioAbort(const QString& why);
     int m_essbTargetSlot{-1};
     int m_essbPlayingSlot{-1};
     bool m_essbPlayingCurrent{false};

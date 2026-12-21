@@ -1494,6 +1494,11 @@ MobileEngine::MobileEngine(QObject* parent)
         m_repeaterHoldUntilMs = QDateTime::currentMSecsSinceEpoch() + kProfileLoadStateWriteHoldMs + 300;
         scheduleRepeaterFix(int(kProfileLoadStateWriteHoldMs) + 300);
     });
+    // Roadmap 462: the radio's microphone as the recordings' source follows
+    // the microphone choice, the TX slice and the mode.
+    connect(this, &MobileEngine::transmitStateChanged, this, &MobileEngine::essbRadioSourceChanged);
+    connect(this, &MobileEngine::modeChanged, this, &MobileEngine::essbRadioSourceChanged);
+    connect(this, &MobileEngine::slicesChanged, this, &MobileEngine::essbRadioSourceChanged);
     m_repeaterFixTimer.setSingleShot(true);
     connect(&m_repeaterFixTimer, &QTimer::timeout, this, &MobileEngine::fixRepeaterTxOffsets);
     // Roadmap 380: the radio's profile auto-save as it reports it.

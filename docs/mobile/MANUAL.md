@@ -2499,8 +2499,19 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   before PTT). In CW the tab says it is not used. When the radio takes
   its transmit audio from its own input (a microphone on the radio), the
   tab says so and offers **Use this device's microphone** (since the next
-  build, Joe N9VX); the chain and its Recordings need this device's
-  microphone. Check the result with MON or a second receiver at low power
+  build, Joe N9VX). The chain needs this device's microphone, but the
+  **Recordings** work with the radio's own microphone too (since the next
+  build, asked by Joe N9VX): **● Rec** sets the RF power to 0 W, keys the
+  radio and starts its quick record on the TX slice while you speak; tap
+  it again (or after 30 s) and the radio unkeys, the RF power comes back
+  as it was, and the radio plays its recording back while the app saves
+  it in the slot (the TX slice heard, the others quiet meanwhile). It
+  replaces the radio's own one quick recording. Rec refuses with an
+  amplifier in Operate, transmit lock on, VOX on, the TX slice in a data
+  or CW mode, or the radio's audio off on this device. A radio whose
+  quick record holds its receiver while it transmits plays back silence;
+  that take is not saved and the reason is said (measured on a FLEX-6000;
+  Joe's FLEX-8400 records its transmission, after its EQ). Check the result with MON or a second receiver at low power
   first.
 
   **Recordings** (at the top of the tab, since build 258; asked by Joe

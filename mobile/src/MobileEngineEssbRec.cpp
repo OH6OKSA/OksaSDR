@@ -18,6 +18,7 @@
 #include "core/AudioEngine.h"
 #include "models/RadioModel.h"
 #include "models/TransmitModel.h"
+#include "models/SliceModel.h"
 
 #include <QDir>
 #include <QFile>
@@ -28,6 +29,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
+#include <memory>
 
 Q_DECLARE_LOGGING_CATEGORY(lcMobile)
 
@@ -71,7 +74,8 @@ QVariantList MobileEngine::essbSlots() const
                                {QStringLiteral("letter"), QString(essbLetter(i))},
                                {QStringLiteral("name"), meta.value(QStringLiteral("name")).toString()},
                                {QStringLiteral("seconds"), ms > 0 ? std::max(1, int(std::lround(ms / 1000.0))) : 0},
-                               {QStringLiteral("has"), ms > 0}});
+                               {QStringLiteral("has"), ms > 0},
+                               {QStringLiteral("radio"), meta.value(QStringLiteral("source")).toString() == QLatin1String("radio")}});
     }
     return out;
 }
@@ -138,6 +142,22 @@ QString MobileEngine::essbRefusal(bool microphone) const
 
 void MobileEngine::essbRecord()
 {
+    // Roadmap 462: the radio's own microphone.
+    if (m_essbRadioStage == EssbRadioStage::Keyed || m_essbRadioStage == EssbRadioStage::Recording) {
+        essbRadioStop(QStringLiteral("tapped"));
+        return;
+    }
+    if (m_essbRadioStage == EssbRadioStage::Saving) {
+        return;
+    }
+    if (essbRadioSource()) {
+        if (const QString why = essbRadioRefusal(); !why.isEmpty()) {
+            setLastError(why);
+            return;
+        }
+        essbRadioStart();
+        return;
+    }
     if (m_essbRecordingNow) {
         QMetaObject::invokeMethod(m_audio, &AudioEngine::stopEssbRecording, Qt::QueuedConnection);
         return;
@@ -233,7 +253,10 @@ double MobileEngine::essbPlayPosition() const
 
 void MobileEngine::essbStartPlay(int slot, double offsetSeconds)
 {
-    const bool current = essbPlayCurrent();
+    // A recording of the radio's microphone (462) holds no speech for the
+    // chain: it always plays as recorded.
+    const bool radioSlot = essbMeta(slot).value(QStringLiteral("source")).toString() == QLatin1String("radio");
+    const bool current = essbPlayCurrent() && !radioSlot;
     if (const QString why = essbRefusal(current); !why.isEmpty()) {
         setLastError(why);
         essbStopPlay(QStringLiteral("refused"));
@@ -331,6 +354,7 @@ void MobileEngine::essbStopPlay(const QString& why)
 
 void MobileEngine::essbStopAll(const QString& why)
 {
+    essbRadioAbort(why);
     if (m_essbRecordingNow) {
         QMetaObject::invokeMethod(m_audio, &AudioEngine::stopEssbRecording, Qt::QueuedConnection);
     }
@@ -386,6 +410,362 @@ void MobileEngine::essbClear(int slot)
     if (!m_essbRecordingNow) {
         m_essbTargetSlot = slot;
     }
+    emit essbRecorderChanged();
+}
+
+// Roadmap 462 (Joe N9VX, mail 2026-12-20: his microphone is on the radio,
+// and on his FLEX-8400 "When I hit the dot while I am transmitting it
+// records my transmission and it responds to EQ changes"). With the radio's
+// own microphone, Rec keys the radio at 0 W, starts the radio's quick record
+// on the TX slice while the operator speaks, then plays that recording back
+// and saves what this device receives of it into the slot. Measured on a
+// FLEX-6600 (SmartSDR 4.3.16, 2026-12-21): there the quick record holds the
+// receiver, muted while transmitting, so the playback is silent; such a
+// take is not saved and the reason is said. The RF power comes back as it
+// was; an amplifier in Operate is never keyed.
+bool MobileEngine::essbRadioSource() const
+{
+    if (!m_connected || cwMode() || radeActive()) {
+        return false;
+    }
+    if (m_session.radioModel().transmitModel().micSelection() == QLatin1String("PC")) {
+        return false;
+    }
+    for (SliceModel* s : m_session.radioModel().slices()) {
+        if (s && s->isTxSlice()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+QString MobileEngine::essbRadioRefusal() const
+{
+    if (m_pttHeld || radioTransmitting()) {
+        return tr("Transmitting: the recordings wait until it ends.");
+    }
+    SliceModel* tx = nullptr;
+    for (SliceModel* s : m_session.radioModel().slices()) {
+        if (s && s->isTxSlice()) {
+            tx = s;
+        }
+    }
+    if (!tx || !m_caps.canTransmit) {
+        return tr("No slice transmits: make one the TX slice first.");
+    }
+    const QString mode = tx->mode();
+    if (mode == QLatin1String("DIGU") || mode == QLatin1String("DIGL") || mode == QLatin1String("CW")
+        || mode == QLatin1String("CWL") || mode == QLatin1String("RTTY")) {
+        return tr("The TX slice is in %1: Rec records the microphone in a voice mode (USB, LSB, AM, FM).").arg(mode);
+    }
+    if (ampOperating()) {
+        return tr("The amplifier is in Operate: set it to Standby first (Rec keys the radio at 0 W).");
+    }
+    if (txLocked()) {
+        return tr("Transmit is locked (SB): hold PTT for a second to arm it.");
+    }
+    if (m_session.radioModel().transmitModel().voxEnable()) {
+        return tr("VOX is on: turn it off to record.");
+    }
+    if (AppSettings::instance().value(QStringLiteral("PcAudioEnabled"), QStringLiteral("True")).toString()
+        != QLatin1String("True")) {
+        return tr("The radio's audio does not come to this device now, so its playback cannot be saved here.");
+    }
+    if (m_voiceState != QLatin1String("idle") || m_txPlaybackOn) {
+        return tr("The voice keyer is busy: stop it first.");
+    }
+    return {};
+}
+
+void MobileEngine::essbRadioStart()
+{
+    SliceModel* tx = nullptr;
+    for (SliceModel* s : m_session.radioModel().slices()) {
+        if (s && s->isTxSlice()) {
+            tx = s;
+        }
+    }
+    if (!tx) {
+        return;
+    }
+    essbStopPlay(QStringLiteral("Rec"));
+    TransmitModel& t = m_session.radioModel().transmitModel();
+    m_essbRadioSliceId = tx->sliceId();
+    m_essbRadioSlot = essbTarget();
+    m_essbRadioPower = t.rfPower();
+    m_essbRadioStage = EssbRadioStage::Keyed;
+    m_essbRecordingNow = true;
+    t.setRfPower(0);
+    qCInfo(lcMobile).noquote() << QStringLiteral("eSSB recorder: the radio's microphone into %1: RF power %2 -> 0, keying")
+                                      .arg(essbLetter(m_essbRadioSlot)).arg(m_essbRadioPower);
+    emit essbRecorderChanged();
+    // Keyed only once the radio reports 0 (at most 2 s), then its record
+    // starts a moment after the key.
+    auto waited = std::make_shared<int>(0);
+    auto step = std::make_shared<std::function<void()>>();
+    *step = [this, waited, step] {
+        if (m_essbRadioStage != EssbRadioStage::Keyed) {
+            return;
+        }
+        TransmitModel& tm = m_session.radioModel().transmitModel();
+        if (!(tm.rfPower() == 0 && tm.rfPowerIsFromRadio())) {
+            if (++*waited > 20) {
+                essbRadioAbort(QStringLiteral("RF power not 0"));
+                setLastError(tr("The radio did not take RF power 0, so it was not keyed."));
+                return;
+            }
+            QTimer::singleShot(100, this, *step);
+            return;
+        }
+        setPtt(true, QStringLiteral("eSSB recording of the radio's microphone"));
+        if (!m_pttHeld) {
+            essbRadioAbort(QStringLiteral("not keyed"));
+            return;
+        }
+        QTimer::singleShot(400, this, [this] {
+            SliceModel* s = m_session.radioModel().slice(m_essbRadioSliceId);
+            if (m_essbRadioStage != EssbRadioStage::Keyed || !s) {
+                return;
+            }
+            s->setRecordOn(true);
+            m_essbRadioStage = EssbRadioStage::Recording;
+            m_essbRadioClock.start();
+            m_essbRadioTimer.setSingleShot(true);
+            disconnect(&m_essbRadioTimer, nullptr, this, nullptr);
+            connect(&m_essbRadioTimer, &QTimer::timeout, this, [this] { essbRadioStop(QStringLiteral("30 s")); });
+            m_essbRadioTimer.start(kEssbMaxMs);
+            qCInfo(lcMobile) << "eSSB recorder: the radio records";
+            emit essbRecorderChanged();
+        });
+    };
+    QTimer::singleShot(100, this, *step);
+}
+
+void MobileEngine::essbRadioStop(const QString& why)
+{
+    SliceModel* s = m_session.radioModel().slice(m_essbRadioSliceId);
+    if (m_essbRadioStage == EssbRadioStage::Keyed) {
+        essbRadioAbort(why);
+        return;
+    }
+    if (m_essbRadioStage != EssbRadioStage::Recording || !s) {
+        essbRadioAbort(why);
+        return;
+    }
+    m_essbRadioTimer.stop();
+    m_essbRadioRecordMs = m_essbRadioClock.elapsed();
+    s->setRecordOn(false);
+    m_essbRecordingNow = false;
+    m_essbRadioStage = EssbRadioStage::Saving;
+    qCInfo(lcMobile).noquote() << QStringLiteral("eSSB recorder: the radio recorded %1 ms (%2), unkeying").arg(m_essbRadioRecordMs).arg(why);
+    emit essbRecorderChanged();
+    QTimer::singleShot(200, this, [this] {
+        releasePtt(QStringLiteral("eSSB recording of the radio's microphone"));
+        QTimer::singleShot(300, this, [this] {
+            if (m_essbRadioPower >= 0) {
+                m_session.radioModel().transmitModel().setRfPower(m_essbRadioPower);
+                qCInfo(lcMobile) << "eSSB recorder: RF power back to" << m_essbRadioPower;
+                m_essbRadioPower = -1;
+            }
+            SliceModel* sl = m_session.radioModel().slice(m_essbRadioSliceId);
+            if (m_essbRadioStage != EssbRadioStage::Saving || !sl) {
+                essbRadioAbort(QStringLiteral("slice gone"));
+                return;
+            }
+            // The playback is heard through this device's receive audio:
+            // this slice audible, the others quiet meanwhile.
+            m_essbRadioWasMuted = sl->audioMute();
+            if (m_essbRadioWasMuted) {
+                sl->setAudioMute(false);
+            }
+            for (SliceModel* o : m_session.radioModel().slices()) {
+                if (o && o != sl && !o->audioMute()) {
+                    o->setAudioMute(true);
+                    m_essbRadioOthersMuted.append(o->sliceId());
+                }
+            }
+            m_essbRadioAudio.clear();
+            m_essbRadioCapture = connect(m_audio, &AudioEngine::receivePresentationPostDspAudioReady, this,
+                                         [this](const QString& source, const QString&, const QByteArray& pcm, int rate, int channels) {
+                // Only while the radio says it plays: the band before it and
+                // after it is not the recording.
+                if (!m_essbRadioPlaying || source != QLatin1String("flex") || channels != 2 || rate <= 0) {
+                    return;
+                }
+                m_essbRadioRate = rate;
+                const auto* in = reinterpret_cast<const float*>(pcm.constData());
+                const qsizetype frames = pcm.size() / qsizetype(2 * sizeof(float));
+                const qsizetype at = m_essbRadioAudio.size();
+                m_essbRadioAudio.resize(at + frames * qsizetype(sizeof(float)));
+                auto* out = reinterpret_cast<float*>(m_essbRadioAudio.data() + at);
+                for (qsizetype i = 0; i < frames; ++i) {
+                    out[i] = 0.5f * (in[2 * i] + in[2 * i + 1]);
+                }
+            });
+            m_essbRadioPlaying = false;
+            m_essbRadioPlayEnd = connect(sl, &SliceModel::playOnChanged, this, [this](bool on) {
+                if (m_essbRadioStage != EssbRadioStage::Saving) {
+                    return;
+                }
+                if (on) {
+                    m_essbRadioPlaying = true;
+                    return;
+                }
+                if (m_essbRadioPlaying) {
+                    m_essbRadioPlaying = false;
+                    QTimer::singleShot(150, this, [this] { essbRadioSave(QStringLiteral("played")); });
+                }
+            });
+            sl->setPlayOn(true);
+            m_essbRadioClock.start();
+            disconnect(&m_essbRadioTimer, nullptr, this, nullptr);
+            connect(&m_essbRadioTimer, &QTimer::timeout, this, [this] { essbRadioSave(QStringLiteral("time")); });
+            m_essbRadioTimer.start(int(m_essbRadioRecordMs) + 3000);
+            qCInfo(lcMobile) << "eSSB recorder: the radio plays its recording back";
+        });
+    });
+}
+
+void MobileEngine::essbRadioSave(const QString& why)
+{
+    if (m_essbRadioStage != EssbRadioStage::Saving) {
+        return;
+    }
+    m_essbRadioTimer.stop();
+    disconnect(m_essbRadioCapture);
+    disconnect(m_essbRadioPlayEnd);
+    SliceModel* sl = m_session.radioModel().slice(m_essbRadioSliceId);
+    if (sl && sl->playOn()) {
+        sl->setPlayOn(false);
+    }
+    essbRadioRestoreAudio();
+    m_essbRadioStage = EssbRadioStage::None;
+    // To 24 kHz mono, as every slot.
+    QByteArray mono = m_essbRadioAudio;
+    m_essbRadioAudio.clear();
+    const int rate = m_essbRadioRate > 0 ? m_essbRadioRate : kEssbOutRate;
+    if (rate != kEssbOutRate) {
+        const auto* in = reinterpret_cast<const float*>(mono.constData());
+        const qsizetype n = mono.size() / qsizetype(sizeof(float));
+        const qsizetype m = n * kEssbOutRate / rate;
+        QByteArray out(m * qsizetype(sizeof(float)), Qt::Uninitialized);
+        auto* o = reinterpret_cast<float*>(out.data());
+        for (qsizetype i = 0; i < m; ++i) {
+            const double x = double(i) * rate / kEssbOutRate;
+            const qsizetype a = std::min<qsizetype>(qsizetype(x), n - 1);
+            const qsizetype b = std::min<qsizetype>(a + 1, n - 1);
+            const double f = x - double(a);
+            o[i] = float(in[a] * (1.0 - f) + in[b] * f);
+        }
+        mono = out;
+    }
+    // The first 100 ms as the stream turns over to the playback.
+    const qsizetype skip = std::min<qsizetype>(kEssbOutRate / 10, mono.size() / qsizetype(sizeof(float)));
+    mono.remove(0, skip * qsizetype(sizeof(float)));
+    const qsizetype frames = mono.size() / qsizetype(sizeof(float));
+    const auto* s = reinterpret_cast<const float*>(mono.constData());
+    double sum = 0.0;
+    float peak = 0.0f;
+    for (qsizetype i = 0; i < frames; ++i) {
+        sum += double(s[i]) * s[i];
+        peak = std::max(peak, std::abs(s[i]));
+    }
+    const double rms = frames > 0 ? std::sqrt(sum / double(frames)) : 0.0;
+    // Silent: most 20 ms blocks digital silence (the FLEX-6000's quick record
+    // of its muted receiver), whatever a few edge blocks hold.
+    const qsizetype blk = kEssbOutRate / 50;
+    qsizetype blocks = 0, quiet = 0;
+    for (qsizetype b = 0; b + blk <= frames; b += blk) {
+        double e = 0.0;
+        for (qsizetype i = b; i < b + blk; ++i) {
+            e += double(s[i]) * s[i];
+        }
+        ++blocks;
+        if (std::sqrt(e / double(blk)) < 1e-4) {
+            ++quiet;
+        }
+    }
+    const int ms = int(frames * 1000 / kEssbOutRate);
+    qCInfo(lcMobile).noquote() << QStringLiteral("eSSB recorder: the radio's playback %1 ms, rms %2, peak %3, %4 of %5 blocks silent (%6)")
+                                      .arg(ms).arg(rms, 0, 'f', 5).arg(peak, 0, 'f', 5).arg(quiet).arg(blocks).arg(why);
+    if (ms < 300 || peak < 1e-4f || (blocks > 0 && quiet * 10 >= blocks * 8)) {
+        setLastError(tr("The radio played back silence: its quick record holds its receiver, which is quiet while it transmits (a FLEX-6000 does this), so it cannot record its own microphone. Recordings work with this device's microphone."));
+        emit essbRecorderChanged();
+        return;
+    }
+    const int slot = std::clamp(m_essbRadioSlot, 0, kEssbSlots - 1);
+    QDir().mkpath(essbDir());
+    QFile rawFile(essbRawPath(slot));
+    QFile outFile(essbOutPath(slot));
+    if (!rawFile.open(QIODevice::WriteOnly) || rawFile.write(mono) != mono.size()
+        || !outFile.open(QIODevice::WriteOnly) || outFile.write(mono) != mono.size()) {
+        setLastError(tr("The recording could not be saved on this device."));
+        emit essbRecorderChanged();
+        return;
+    }
+    QJsonObject meta = essbMeta(slot);
+    meta.insert(QStringLiteral("ms"), ms);
+    meta.insert(QStringLiteral("rate"), kEssbOutRate);
+    meta.insert(QStringLiteral("source"), QStringLiteral("radio"));
+    meta.remove(QStringLiteral("chain"));
+    AppSettings::instance().setValue(essbMetaKey(slot), QString::fromUtf8(QJsonDocument(meta).toJson(QJsonDocument::Compact)));
+    AppSettings::instance().save();
+    m_essbTargetSlot = -1;
+    for (int i = 1; i <= kEssbSlots; ++i) {
+        const int next = (slot + i) % kEssbSlots;
+        if (!essbHas(next)) {
+            m_essbTargetSlot = next;
+            break;
+        }
+    }
+    if (m_essbTargetSlot < 0) {
+        m_essbTargetSlot = slot;
+    }
+    emit essbRecorderChanged();
+}
+
+void MobileEngine::essbRadioRestoreAudio()
+{
+    SliceModel* sl = m_session.radioModel().slice(m_essbRadioSliceId);
+    if (sl && m_essbRadioWasMuted) {
+        sl->setAudioMute(true);
+    }
+    m_essbRadioWasMuted = false;
+    for (int id : std::as_const(m_essbRadioOthersMuted)) {
+        if (SliceModel* o = m_session.radioModel().slice(id)) {
+            o->setAudioMute(false);
+        }
+    }
+    m_essbRadioOthersMuted.clear();
+}
+
+void MobileEngine::essbRadioAbort(const QString& why)
+{
+    if (m_essbRadioStage == EssbRadioStage::None) {
+        return;
+    }
+    qCInfo(lcMobile).noquote() << "eSSB recorder: the radio's recording ends:" << why;
+    m_essbRadioTimer.stop();
+    disconnect(m_essbRadioCapture);
+    disconnect(m_essbRadioPlayEnd);
+    SliceModel* s = m_session.radioModel().slice(m_essbRadioSliceId);
+    if (s && s->recordOn()) {
+        s->setRecordOn(false);
+    }
+    if (s && s->playOn()) {
+        s->setPlayOn(false);
+    }
+    if (m_pttHeld && m_essbRadioStage != EssbRadioStage::Saving) {
+        releasePtt(QStringLiteral("eSSB recording ended"));
+    }
+    if (m_essbRadioPower >= 0 && m_connected) {
+        m_session.radioModel().transmitModel().setRfPower(m_essbRadioPower);
+    }
+    m_essbRadioPower = -1;
+    essbRadioRestoreAudio();
+    m_essbRadioAudio.clear();
+    m_essbRadioStage = EssbRadioStage::None;
+    m_essbRecordingNow = false;
     emit essbRecorderChanged();
 }
 

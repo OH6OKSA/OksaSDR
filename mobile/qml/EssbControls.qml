@@ -268,8 +268,10 @@ ColumnLayout {
         visible: !essb.acts
         Layout.fillWidth: true
         text: Engine.cwMode ? qsTr("eSSB processes speech from this device's microphone; CW does not use it.")
-                            : qsTr("eSSB and its Recordings work on this device's microphone while it transmits.")
-                              + (Engine.transmitUnavailableReason.length > 0 ? " " + Engine.transmitUnavailableReason : "")
+              : Engine.essbRadioSource
+                ? qsTr("eSSB processes this device's microphone. With the radio's microphone, Rec keys the radio at 0 W while you speak and saves what the radio recorded (a FLEX-6000 records only silence).")
+                : qsTr("eSSB and its Recordings work on this device's microphone while it transmits.")
+                  + (Engine.transmitUnavailableReason.length > 0 ? " " + Engine.transmitUnavailableReason : "")
         color: Theme.textDim
         font.pixelSize: Theme.px(15)
         wrapMode: Text.WordWrap
@@ -281,8 +283,10 @@ ColumnLayout {
         focusPolicy: Qt.NoFocus
         onClicked: Engine.useDeviceMicrophone()
     }
+    // The chain with this device's microphone; with the radio's own
+    // microphone only its Recordings (462).
     ColumnLayout {
-        visible: essb.acts
+        visible: essb.acts || Engine.essbRadioSource
         Layout.fillWidth: true
         spacing: Theme.spacing / 2
         // The heading, or in its place while a pair doubles up (375): what
@@ -290,6 +294,7 @@ ColumnLayout {
         // itself. Agreed on pictures 2026-12-13. With both pairs on, the
         // compressors' buttons first, the gate's when those are settled.
         RowLayout {
+            visible: essb.acts
             Layout.fillWidth: true
             Label {
                 Layout.fillWidth: true
@@ -380,12 +385,15 @@ ColumnLayout {
                     implicitHeight: Theme.touchTarget
                     focusPolicy: Qt.NoFocus
                     checked: Engine.essbRecording
-                    text: Engine.essbRecording ? "\u25A0 " + qsTr("%1 s").arg(essbRecClock.left) : "\u25CF " + qsTr("Rec")
+                    enabled: !Engine.essbRadioSaving
+                    text: Engine.essbRadioSaving ? qsTr("Saving…")
+                          : Engine.essbRecording ? "\u25A0 " + qsTr("%1 s").arg(essbRecClock.left) : "\u25CF " + qsTr("Rec")
                     Accessible.name: Engine.essbRecording
                                      ? qsTr("Stop recording, %1 seconds left").arg(essbRecClock.left)
                                      : qsTr("Record into %1").arg(String.fromCharCode(65 + Engine.essbTarget))
                     contentItem: Text {
-                        text: Engine.essbRecording
+                        text: Engine.essbRadioSaving ? qsTr("Saving…")
+                              : Engine.essbRecording
                               ? "\u25A0 " + qsTr("%1 s").arg(essbRecClock.left)
                               : "<font color='" + Theme.transmit + "'>\u25CF</font> " + qsTr("Rec")
                         textFormat: Text.StyledText
@@ -445,6 +453,8 @@ ColumnLayout {
                 }
             }
             RowLayout {
+                // A recording of the radio's microphone plays as recorded.
+                visible: !Engine.essbRadioSource
                 Layout.fillWidth: true
                 spacing: 4
                 AppButton {
@@ -471,10 +481,12 @@ ColumnLayout {
             EssbSlotMenu { id: essbSlotMenu }
         }
         StageBox {
+            visible: essb.acts
             name: essb.stageNames.gate
             ChainSlider { title: qsTr("Gate"); toggleKey: "gateOn"; key: "gateThreshold"; from: -80; to: 0 }
         }
         StageBox {
+            visible: essb.acts
             name: essb.stageNames.eq
             RowLayout {
                 Layout.fillWidth: true
@@ -517,6 +529,7 @@ ColumnLayout {
             ChainSlider { title: qsTr("Presence"); key: "presence"; stageKey: "eqOn"; from: -12; to: 12 }
         }
         StageBox {
+            visible: essb.acts
             name: essb.stageNames.comp
             ChainSlider { title: qsTr("Comp"); toggleKey: "compOn"; key: "compThreshold"; from: -60; to: 0 }
             RowLayout {
@@ -559,29 +572,34 @@ ColumnLayout {
         }
         // The desktop's other stages: off until turned on.
         StageBox {
+            visible: essb.acts
             name: essb.stageNames.deess
             ChainSlider { title: qsTr("De-ess"); toggleKey: "deessOn"; key: "deessThreshold"; from: -60; to: 0 }
             ChainChoice { title: qsTr("Band"); key: "deessFreq"; stageKey: "deessOn"; values: [4000, 5000, 6000, 7000]; labels: ["4k", "5k", "6k", "7k"] }
         }
         StageBox {
+            visible: essb.acts
             name: essb.stageNames.tube
             ChainSlider { title: qsTr("Tube"); toggleKey: "tubeOn"; key: "tubeDrive"; from: 0; to: 24 }
             ChainChoice { title: qsTr("Model"); key: "tubeModel"; stageKey: "tubeOn"; values: [0, 1, 2]; labels: ["A", "B", "C"] }
             ChainSlider { title: qsTr("Mix"); key: "tubeMix"; stageKey: "tubeOn"; from: 0; to: 100; unit: " %" }
         }
         StageBox {
+            visible: essb.acts
             name: essb.stageNames.exc
             ChainSlider { title: qsTr("EVO"); toggleKey: "excOn"; key: "excAir"; from: 0; to: 24 }
             ChainSlider { title: qsTr("Bass"); spokenTitle: qsTr("EVO bass"); key: "excBass"; stageKey: "excOn"; from: 0; to: 24 }
             ChainChoice { title: qsTr("Mode"); key: "excMode"; stageKey: "excOn"; values: [0, 1]; labels: [qsTr("Even"), qsTr("Odd")] }
         }
         StageBox {
+            visible: essb.acts
             name: essb.stageNames.reverb
             ChainSlider { title: qsTr("Reverb"); toggleKey: "reverbOn"; key: "reverbMix"; from: 0; to: 100; unit: " %" }
             ChainSlider { title: qsTr("Decay"); key: "reverbDecay"; stageKey: "reverbOn"; from: 0.3; to: 5; step: 0.1; unit: " s"; decimals: 1 }
         }
         // The order the stages run in, and a way to change it.
         RowLayout {
+            visible: essb.acts
             Layout.fillWidth: true
             Label {
                 Layout.fillWidth: true
