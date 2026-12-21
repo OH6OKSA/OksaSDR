@@ -219,6 +219,7 @@ qt_add_qml_module(aether-mobile
         qml/CallsModes.js
         qml/TxControls.qml
         qml/EssbControls.qml
+        qml/TxChainView.qml
         qml/RxControls.qml
         qml/SliceBar.qml
         qml/SliceMenu.qml

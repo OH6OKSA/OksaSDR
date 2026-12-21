@@ -353,6 +353,17 @@ ColumnLayout {
             onMoved: (v) => Engine.monitorGain = Math.round(v)
         }
     }
+    // What MON lets one hear and what it does not: the whole TX chain.
+    AppButton {
+        objectName: "txShowChain"
+        visible: !Engine.cwMode
+        Layout.fillWidth: true
+        text: qsTr("TX audio chain…")
+        Accessible.name: qsTr("Show the whole TX audio chain")
+        focusPolicy: Qt.NoFocus
+        onClicked: txChainView.open()
+    }
+    TxChainView { id: txChainView }
 
     // Roadmap 245: the same choice as Audio›Microphone, always shown (the
     // Use … microphone buttons showed only now and then).
