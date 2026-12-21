@@ -2314,6 +2314,19 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         m_engine.digiCallCq();
         qInfo().noquote() << "shot-plan: digicq";
         *delayMs = 500;
+    } else if (command == QLatin1String("txmeters")) {
+        // The transmit meters as the app has them now (474: the ALC reading
+        // at each FTx TX level).
+        qInfo().noquote() << QStringLiteral("shot-plan: txmeters power %1 W swr %2 alc %3 dB rfpower %4 txlevel %5 dB transmitting %6")
+                                 .arg(m_engine.forwardPowerW(), 0, 'f', 1).arg(m_engine.swr(), 0, 'f', 2)
+                                 .arg(m_engine.alcDbfs(), 0, 'f', 1).arg(m_engine.rfPower())
+                                 .arg(m_engine.digiTxLevelDb()).arg(m_engine.transmitting() ? 1 : 0);
+        *delayMs = 50;
+    } else if (command == QLatin1String("digitxlevel")) {
+        // digitxlevel DB: the FTx tab's TX level (0 to -20 dB).
+        m_engine.setDigiTxLevelDb(arg.toInt());
+        qInfo().noquote() << "shot-plan: digitxlevel" << m_engine.digiTxLevelDb();
+        *delayMs = 300;
     } else if (command == QLatin1String("digihalt")) {
         // The FTx tab's Halt.
         m_engine.digiHalt();
