@@ -140,6 +140,23 @@ void MobileEngine::setupSpotFeeds()
     m_pskMqtt = new MiniMqtt(this);
     connect(m_pskMqtt, &MiniMqtt::message, this, &MobileEngine::onPskReport);
     connect(m_pskMqtt, &MiniMqtt::stateChanged, this, &MobileEngine::spotFeedsChanged);
+    // 463: the counts age out of their 15 minutes once a minute.
+    m_condTimer.setInterval(60 * 1000);
+    connect(&m_condTimer, &QTimer::timeout, this, &MobileEngine::refreshBandStations);
+    // The counts' warm-up runs from the feed's connect; a drop starts it again.
+    connect(m_pskMqtt, &MiniMqtt::stateChanged, this, [this] {
+        if (m_pskMqtt->state() != QLatin1String("connected")) {
+            m_condSinceMs = 0;
+        } else if (!m_condSquares.isEmpty() && m_condSinceMs == 0) {
+            m_condSinceMs = QDateTime::currentMSecsSinceEpoch();
+        }
+    });
+    // A new locator: new squares.
+    connect(this, &MobileEngine::qrzChanged, this, [this] {
+        if (bandConditions() & 1) {
+            updatePskFeed();
+        }
+    });
     // The skimmer spots asked of the cluster at each login (DX Spider keeps
     // them per user, but a filter for this station's place is set anew).
     connect(m_dx, &DxClusterClient::connected, this, [this] {
@@ -372,19 +389,54 @@ void MobileEngine::updatePskFeed()
     if (psk && dxcc > 0) {
         topics << QStringLiteral("pskr/filter/v2/+/+/+/+/+/+/+/%1").arg(dxcc);
     }
+    // 463: the receivers in the squares round this station, as the feed asks
+    // ("filter to your own callsign or grid"); nothing while Stations is off.
+    const QStringList squares = (bandConditions() & 1) && m_connected ? conditionSquares() : QStringList();
+    if (squares != m_condSquares) {
+        m_condSquares = squares;
+        m_condHeard.clear();
+        m_condSinceMs = 0;
+        refreshBandStations();
+    }
+    for (const QString& sq : squares) {
+        topics << QStringLiteral("pskr/filter/v2/+/+/+/+/+/%1/+/+").arg(sq);
+    }
+    if (squares.isEmpty()) {
+        m_condTimer.stop();
+    } else if (!m_condTimer.isActive()) {
+        m_condTimer.start();
+    }
     if (!m_connected || topics.isEmpty()) {
         m_pskMqtt->stop();
         return;
     }
     m_pskMqtt->start(QString::fromLatin1(kPskHost), kPskPort, topics);
+    // Squares added to a connection already up: the warm-up from now.
+    if (!m_condSquares.isEmpty() && m_condSinceMs == 0 && m_pskMqtt->state() == QLatin1String("connected")) {
+        m_condSinceMs = QDateTime::currentMSecsSinceEpoch();
+    }
 }
 
 void MobileEngine::onPskReport(const QString& topic, const QByteArray& payload)
 {
-    Q_UNUSED(topic)
     const QJsonObject o = QJsonDocument::fromJson(payload).object();
     if (o.isEmpty()) {
         return;
+    }
+    // Once per spot, whichever topics brought it.
+    if (o.contains(QLatin1String("sq"))) {
+        const qint64 sq = o.value(QLatin1String("sq")).toVariant().toLongLong();
+        if (m_pskSqSeen.contains(sq)) {
+            return;
+        }
+        m_pskSqSeen.insert(sq);
+        m_pskSqOrder << sq;
+        while (m_pskSqOrder.size() > 4000) {
+            m_pskSqSeen.remove(m_pskSqOrder.takeFirst());
+        }
+    }
+    if (!m_condSquares.isEmpty()) {
+        noteConditionReport(topic, o);
     }
     const QString sender = o.value(QLatin1String("sc")).toString().toUpper();
     const QString receiver = o.value(QLatin1String("rc")).toString().toUpper();

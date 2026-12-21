@@ -304,6 +304,36 @@ ColumnLayout {
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
     }
+    // Roadmap 463 (Vesa Laulumaa OH6HPS; agreed on pictures 2026-12-21):
+    // conditions in the band buttons. Stations: PSK Reporter's live feed,
+    // the receivers in the squares round this station's locator (Radio
+    // Setup › Logging › Station); MUF: the MUF over the station.
+    RowLayout {
+        Layout.fillWidth: true
+        Label { text: qsTr("Band conditions"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+        Repeater {
+            model: [{ label: qsTr("Off"), mode: 0 }, { label: qsTr("Stations"), mode: 1 },
+                    { label: qsTr("MUF"), mode: 2 }, { label: qsTr("Both"), mode: 3 }]
+            delegate: AppButton {
+                required property var modelData
+                objectName: "bandConditions" + modelData.mode
+                Accessible.name: qsTr("%1: %2").arg(qsTr("Band conditions")).arg(text)
+                text: modelData.label
+                checked: Engine.bandConditions === modelData.mode
+                Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.bandConditions = modelData.mode
+            }
+        }
+    }
+    Label {
+        Layout.fillWidth: true
+        text: qsTr("Stations: the stations heard near you in the last 15 minutes, the count over the band's name. MUF: the bands above the MUF over you dim, its value under the highest open band. Both: the two together.")
+              + (Engine.bandConditions & 1 && Engine.myGrid.length < 4 ? " " + qsTr("Stations needs your locator: Radio Setup › Logging › Station.") : "")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
     // Band plan strip along the bottom of the spectrum.
     Label { text: qsTr("Band plan"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16) }
     Flow {
