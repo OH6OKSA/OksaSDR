@@ -1,7 +1,7 @@
 import QtQuick
 import AetherMobile
 
-// TUNE, ATU and MEM in reach on the main page (roadmap 265): the phone's
+// VOX (475, voice modes), TUNE, ATU and MEM in reach on the main page (roadmap 265): the phone's
 // third top row (272), larger devices' top area and an own layout's Tune
 // block. They work as the TX tab's: TUNE transmits until pressed again
 // (red while it does; with the transmit lock in standby a held press arms
@@ -61,6 +61,18 @@ Row {
         }
     }
 
+    // Roadmap 475 (Christoph Steinert DM5HF; agreed on pictures 2026-12-21):
+    // VOX on and off in one tap, lit while on; its level and delay stay on
+    // the TX tab. Only in the voice modes, where the radio's VOX keys.
+    Chip {
+        objectName: "tuneGroupVox"
+        anchors.verticalCenter: parent.verticalCenter
+        visible: ["USB", "LSB", "AM", "SAM", "DSB", "FM", "NFM", "DFM"].indexOf(Engine.mode) >= 0
+        label: qsTr("VOX")
+        Accessible.name: Engine.phone.voxOn ? qsTr("VOX, on") : qsTr("VOX, off")
+        lit: !!Engine.phone.voxOn
+        onTapped: Engine.setPhone("voxOn", Engine.phone.voxOn ? 0 : 1)
+    }
     Chip {
         objectName: "tuneGroupTune"
         anchors.verticalCenter: parent.verticalCenter

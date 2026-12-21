@@ -599,8 +599,8 @@ the one last chosen), on HF (below 30 MHz).
   armed (OA) for five minutes after your last transmission.
 - **Macros** by PTT: the mode's memories or macros over the display
   ([7](#7-transmitting-ptt-key-and-tune)).
-- **TUNE**, **ATU** and **MEM** on the info panel's second row (since build
-  228 / Android beta 128; no longer on the TX tab) at the tune power; **Split**
+- **VOX** (voice modes, since build 259), **TUNE**, **ATU** and **MEM** on the info panel's second row (since build
+  228 / Android beta 128; no longer on the TX tab), TUNE at the tune power; **Split**
   ([6](#6-split)); memories (Mem tab), spots and the DX cluster on the
   display; **REC** / **PLAY** of the slice in the info panel's row; the
   **Log** tab for every contact.
@@ -1377,10 +1377,13 @@ then SPLIT and the DSP flags, and record and play while that row has room
 for them; its second row the slice letter and TX, the speaker and lock
 (record and play here when the first row is full: CW's APF and QSK, more
 DSP kinds on, or the calls pad's chip at a phone's row end), an
-amplifier's and tuner's **Pa** and **Tnr** marks, then TUNE, ATU and MEM
+amplifier's and tuner's **Pa** and **Tnr** marks, then VOX, TUNE, ATU and MEM
 (thanks Tommy Pierson W6TPR, who asked for the tuner on the main page for
 band hopping with a multiband antenna; record and play move by the room
-since build 255, the user's idea, so the marks fit on a 343 pt phone). On a tablet and a Mac the two rows stand beside
+since build 255, the user's idea, so the marks fit on a 343 pt phone).
+**VOX** (since build 259, asked by Christoph Steinert DM5HF) turns the
+radio's VOX on and off in one tap, lit while on; it shows in the voice
+modes only, and VOX's level and delay stay on the TX tab. On a tablet and a Mac the two rows stand beside
 the frequency, mode and STEP. On a phone upright the frequency, the mode
 and STEP are one row, as tall as the digits, and the two rows follow under
 it; on its side they stand beside the frequency, one over the other. The
