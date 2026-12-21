@@ -9,18 +9,16 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- Maestro layout on an iPad or a Mac (Controls > View > Layout > Maestro): the FlexRadio Maestro's knobs and keys beside the display: slice A / B knobs, MOX, TUNE, ATU, F1-F6 you choose in Radio Setup > MIDI/Keys > Maestro keys, RX / TX A / B with RIT and XIT, A to B, Step, Lock and VFO knob B. [TX]
-- TX Playback: press and hold PLAY (the triangle) and send the radio's quick recording on the air, keyed and unkeyed by itself. [TX]
-- Olivia on the Digi tab (Mode > Olivia: 8/250 to 32/1000), its calling frequencies on the band buttons (Ian VK1HF). [TX]
-- RTTY and PSK: band buttons for each band's usual frequencies, and Repeat for their macros (Ian VK1HF). [TX]
-- eSSB tab: Recordings A-D record what your chain sends, without transmitting, to compare microphones and settings (Joe Word).
-- Audio output says where receive plays and which microphone transmits (Ian VK1HF).
-- MIDI: Select slice A-D, a crossfader between A and B, and a slice's own knob keeps its view on it (Juan Carlos EA5WA).
-- CW: the calls chip, and the sent text colours stay on the text (Ian VK1HF).
+- TX audio chain (Ian VK1HF): Chain... in the TX tab's MON row or the eSSB tab's Order row shows the whole way from the microphone to the air, this device's stages and the radio's, what is on, where MON is taken, and stages doing the same job twice.
+- VOX beside TUNE and ATU in the voice modes, one tap on or off (Christoph DM5HF). [TX]
+- TX slice: on the TX tab, Stays or Follows selection when you pick another slice (Juan Carlos EA5WA). [TX]
+- eSSB: the tab says how to turn eSSB on, with Use this device's microphone; Recordings now also work with the radio's own microphone (Joe N9VX). [TX]
+- eSSB warns when its EQ and the radio's TX EQ both shape the audio, as it does for PROC and DEXP (Ian VK1HF).
+- Fixes: FM repeater offset after a profile load (Rich N2RY); EQ sliders follow Flat (Ian VK1HF); the MIDI crossfader no longer floods the radio (Juan Carlos); Yes and No in the same order everywhere; the ALC meter is red only from 0 dB in the digital modes.
 
-RECENT (builds 256-257)
+RECENT (builds 257-258)
+- 258: the Maestro layout; TX Playback; Olivia; RTTY / PSK band buttons; eSSB Recordings A-D.
 - 257: several pans at once on large screens; the Starlight map and new MIDI functions; the Windows preview.
-- 256: Logbook without a radio; Radio face; 3 or 4 meters at each end; club drive limit; noise filters grouped; CW Break-in delay.
 
 PLEASE TRY
 - Receive on a few bands with zoom, Band and the 3D view.
@@ -32,7 +30,7 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: the Maestro layout on an iPad or a Mac; TX Playback at low power; Olivia around 14.072; eSSB Recordings A-D with your own microphones. [TX]
+- New: the TX audio chain (TX tab > Chain...), VOX beside TUNE in USB / LSB, and the TX slice Follows selection with two slices. [TX]
 - SSTV on 14.230 USB (Controls > Digi > Mode > SSTV), and Contest mode (Setup > Logging > Contest).
 
 REPORTING A PROBLEM
