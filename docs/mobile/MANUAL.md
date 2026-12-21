@@ -2492,9 +2492,15 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   251 / Android and Linux beta 143, asked by Ian Gilchrist VK1HF), the tab's heading says so in
   orange instead: *Double compression: the radio's PROC is on too* with
   **PROC off** and **Comp off**, *Double gating: the radio's DEXP is on
-  too* with **DEXP off** and **Gate off** (with both pairs, the
-  compressors first). A button turns that side off; nothing changes by
-  itself. While the tab is open the microphone is open, so the
+  too* with **DEXP off** and **Gate off**, and *Double EQ: the radio's TX
+  EQ is on too* with **TX EQ off** and **EQ off** when this tab's EQ is on
+  and the radio's 8-band transmit EQ (Audio, its TX side) is on and not flat
+  (since build 259, Ian Gilchrist VK1HF). With more than one pair the heading
+  names them all and shows the buttons of one pair at a time: the
+  compressors first, then the gates, then the EQs. A button turns that side
+  off; nothing changes by itself. The radio's monitor (MON) is taken before
+  its transmit EQ: what MON plays has this tab's processing in it, not the
+  radio's EQ; a second receiver hears the radio's EQ on the air. While the tab is open the microphone is open, so the
   Mic meter moves as you set the gate and compressor (nothing is sent
   before PTT). In CW the tab says it is not used. When the radio takes
   its transmit audio from its own input (a microphone on the radio), the
