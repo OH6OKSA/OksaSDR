@@ -2498,7 +2498,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // the chain changed between a recording and its replay).
         if (args.size() >= 2) {
             const QString value = args.at(1);
-            const QVariant v = value == QLatin1String("true")    ? QVariant(true)
+            // A list with commas (order gate,eq,...), as the chain view's
+            // drag sets it (479's test restores it so).
+            const QVariant v = value.contains(QLatin1Char(','))      ? QVariant(value.split(QLatin1Char(',')))
+                               : value == QLatin1String("true")    ? QVariant(true)
                                : value == QLatin1String("false") ? QVariant(false)
                                                                  : QVariant(value.toDouble());
             m_engine.setTxChain(args.at(0), v);

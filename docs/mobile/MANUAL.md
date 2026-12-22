@@ -2555,7 +2555,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   the TX EQ); two stages doing one job carry ×2 on both (Comp and PROC, EQ
   and the TX EQ, the two low cuts). With this device's microphone the
   radio's DEXP reads "not with this device's microphone" (since build 260).
-  It only shows; nothing
+  Since build 260 (Ian Gilchrist VK1HF's second version) a stage you can
+  turn on and off is a tick box: a tap on its row turns it on or off (eSSB's
+  stages, and the radio's VOX, DEXP with its own microphone, TX EQ and
+  PROC); the fixed stages keep their dots. ☰ at an eSSB stage's right drags
+  it up or down to another place in the order (the *Order* row's Change…
+  does the same). In two columns a green dashed path runs from *To the
+  radio* over to the radio's box. Otherwise nothing
   changes there. Side by side on a tablet and a phone on its side, one
   under the other on a phone upright. While the tab is open the microphone is open, so the
   Mic meter moves as you set the gate and compressor (nothing is sent

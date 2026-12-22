@@ -98,6 +98,7 @@ Popup {
     // the rail at the column's top or bottom.
     component Stop: Item {
         id: stop
+        objectName: "chainStop_" + title
         property string title: ""
         property string detail: ""
         property bool on: true
@@ -106,13 +107,31 @@ Popup {
         property color tint: Theme.accent
         property bool first: false
         property bool last: false
+        // Roadmap 479 B (Ian Gilchrist VK1HF; the user's B, 2026-12-22): a
+        // stage that can be turned on and off here is a tick box; a tap on
+        // its row calls toggle(). Fixed stages keep their dot.
+        property var toggle: null
+        readonly property bool toggles: kind === "stage" && typeof toggle === "function"
+        // A grip to drag it to another place in the order (eSSB's stages).
+        property bool draggable: false
+        signal dragMoved(real dy)
+        signal dragDone(real dy)
         readonly property color dotColor: kind === "tap" ? Theme.warning : kind === "end" ? Theme.transmit : tint
         readonly property bool lit: kind !== "stage" || on
         Layout.fillWidth: true
         implicitHeight: Math.max(Theme.px(34), texts.implicitHeight + 8)
-        Accessible.role: Accessible.StaticText
+        Accessible.role: toggles ? Accessible.CheckBox : Accessible.StaticText
+        Accessible.checkable: toggles
+        Accessible.checked: toggles && on
         Accessible.name: title + (kind === "stage" ? (on ? qsTr(", on") : qsTr(", off")) : "")
                          + (detail.length ? ", " + detail : "") + (badge.length ? ", " + badge : "")
+        Accessible.onPressAction: if (toggles) toggle()
+        Accessible.onToggleAction: if (toggles) toggle()
+        MouseArea {
+            anchors.fill: parent
+            enabled: stop.toggles
+            onClicked: stop.toggle()
+        }
         // The rail through the dot, broken at the column's ends.
         Rectangle {
             x: Theme.px(11) - 1
@@ -133,12 +152,20 @@ Popup {
             id: dot
             x: Theme.px(11) - width / 2
             anchors.verticalCenter: parent.verticalCenter
-            width: Theme.px(stop.kind === "end" ? 16 : 13)
+            width: Theme.px(stop.kind === "end" || stop.toggles ? 16 : 13)
             height: width
-            radius: width / 2
+            radius: stop.toggles ? 3 : width / 2
             color: stop.lit ? stop.dotColor : Theme.surface
             border.width: 2
             border.color: stop.lit ? stop.dotColor : Theme.textDim
+            Label {
+                visible: stop.toggles && stop.on
+                anchors.centerIn: parent
+                text: "✓"
+                color: "#10161c"
+                font.bold: true
+                font.pixelSize: Theme.px(12)
+            }
         }
         ColumnLayout {
             id: texts
@@ -164,6 +191,27 @@ Popup {
                     font.pixelSize: Theme.px(12)
                 }
                 Item { Layout.fillWidth: true }
+                // 479 B: drag the grip up or down to move the stage.
+                Label {
+                    visible: stop.draggable
+                    objectName: "chainGrip_" + stop.title
+                    text: "☰"
+                    color: Theme.textDim
+                    font.pixelSize: Theme.px(18)
+                    Layout.preferredWidth: Theme.touchTarget * 0.8
+                    horizontalAlignment: Text.AlignHCenter
+                    Accessible.ignored: true
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.margins: -8
+                        preventStealing: true
+                        property real startY: 0
+                        onPressed: (mouse) => startY = mapToItem(stop.parent, mouse.x, mouse.y).y
+                        onPositionChanged: (mouse) => stop.dragMoved(mapToItem(stop.parent, mouse.x, mouse.y).y - startY)
+                        onReleased: (mouse) => stop.dragDone(mapToItem(stop.parent, mouse.x, mouse.y).y - startY)
+                        onCanceled: stop.dragDone(0)
+                    }
+                }
                 // Two stages doing one job: on both of them.
                 Rectangle {
                     visible: stop.badge.length > 0
@@ -226,7 +274,9 @@ Popup {
                         text: side.tag
                         color: "#10161c"
                         font.bold: true
-                        font.pixelSize: Math.round(Theme.buttonFont * 0.8)
+                        // 479 B: larger (Ian), the dark text kept for
+                        // reading on the colour.
+                        font.pixelSize: Math.round(Theme.buttonFont * 1.0)
                     }
                 }
                 Label {
@@ -263,7 +313,7 @@ Popup {
                 }
                 Label {
                     Layout.fillWidth: true
-                    text: qsTr("From the microphone to the air, in order. Filled: on; hollow: off.")
+                    text: qsTr("From the microphone to the air, in order. A tick box turns its stage on or off; ☰ drags an eSSB stage to another place; dots are fixed stages.")
                     color: Theme.textDim
                     font.pixelSize: Theme.px(12)
                     wrapMode: Text.WordWrap
@@ -282,6 +332,58 @@ Popup {
             contentHeight: body.implicitHeight
             ScrollBar.vertical: AppScrollBar {}
 
+            // 479 B (Ian's sketch): a green dashed path from "To the radio"
+            // over to the radio's box, with an arrowhead, in two columns
+            // (one column already runs top to bottom). Painted when the
+            // boxes change size, not on a timer.
+            Canvas {
+                id: chainPath
+                z: 3
+                width: body.width
+                height: body.height
+                visible: view.twoColumns && view.deviceMic && !view.daxIn
+                onVisibleChanged: requestPaint()
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+                Connections {
+                    target: sideDevice
+                    function onHeightChanged() { chainPath.requestPaint() }
+                    function onXChanged() { chainPath.requestPaint() }
+                }
+                Connections {
+                    target: sideRadio
+                    function onXChanged() { chainPath.requestPaint() }
+                }
+                onPaint: {
+                    const c = getContext("2d")
+                    c.reset()
+                    if (!visible)
+                        return
+                    const a = sideDevice.mapToItem(chainPath, sideDevice.width, sideDevice.height - Theme.px(24))
+                    const b = sideRadio.mapToItem(chainPath, 0, Theme.px(34))
+                    const mx = (a.x + b.x) / 2
+                    c.strokeStyle = "#2ecc71"
+                    c.lineWidth = 2
+                    c.setLineDash([6, 4])
+                    c.beginPath()
+                    c.moveTo(a.x - Theme.px(8), a.y)
+                    c.lineTo(mx - 6, a.y)
+                    c.quadraticCurveTo(mx, a.y, mx, a.y - 6)
+                    c.lineTo(mx, b.y + 6)
+                    c.quadraticCurveTo(mx, b.y, mx + 6, b.y)
+                    c.lineTo(b.x + 2, b.y)
+                    c.stroke()
+                    c.setLineDash([])
+                    c.fillStyle = "#2ecc71"
+                    c.beginPath()
+                    c.moveTo(b.x + 8, b.y)
+                    c.lineTo(b.x, b.y - 5)
+                    c.lineTo(b.x, b.y + 5)
+                    c.closePath()
+                    c.fill()
+                }
+            }
+
             ColumnLayout {
                 id: body
                 width: parent.width
@@ -295,6 +397,7 @@ Popup {
 
                     // ---- This device ----
                     Side {
+                        id: sideDevice
                         tag: qsTr("THIS DEVICE")
                         title: view.daxIn ? qsTr("DAX: a program's audio")
                                : view.deviceMic ? qsTr("Microphone and eSSB")
@@ -310,14 +413,34 @@ Popup {
                                     : view.deviceMic ? qsTr("this device") : qsTr("the radio's socket")
                         }
                         Repeater {
+                            id: stageRepeater
                             model: view.deviceMic && !view.daxIn ? (view.chain.order || []) : []
                             delegate: Stop {
+                                id: stageStop
                                 required property string modelData
+                                required property int index
                                 tint: Theme.accent
                                 title: view.stageNames[modelData] || modelData
                                 detail: view.stageDetail(modelData)
                                 on: view.essbActs && !!view.chain[view.stageOnKeys[modelData]]
                                 badge: view.stageDouble(modelData)
+                                toggle: view.essbActs ? function() { Engine.setTxChain(view.stageOnKeys[modelData], !view.chain[view.stageOnKeys[modelData]]) } : null
+                                draggable: view.essbActs
+                                // Follows the finger while dragged, over the others.
+                                z: dragDy !== 0 ? 10 : 0
+                                property real dragDy: 0
+                                transform: Translate { y: stageStop.dragDy }
+                                onDragMoved: (dy) => dragDy = dy
+                                onDragDone: (dy) => {
+                                    dragDy = 0
+                                    const order = (view.chain.order || []).slice()
+                                    const to = Math.max(0, Math.min(order.length - 1, index + Math.round(dy / Math.max(1, height))))
+                                    if (to === index)
+                                        return
+                                    const k = order.splice(index, 1)[0]
+                                    order.splice(to, 0, k)
+                                    Engine.setTxChain("order", order)
+                                }
                             }
                         }
                         Stop {
@@ -346,6 +469,7 @@ Popup {
 
                     // ---- In the radio ----
                     Side {
+                        id: sideRadio
                         tag: qsTr("IN THE RADIO")
                         title: qsTr("In the order of its TX settings")
                         tint: Theme.warning
@@ -369,6 +493,7 @@ Popup {
                             tint: Theme.warning
                             title: qsTr("VOX")
                             on: !!view.phone.voxOn
+                            toggle: function() { Engine.setPhone("voxOn", view.phone.voxOn ? 0 : 1) }
                             detail: qsTr("level %1 · delay %2").arg(view.phone.voxLevel || 0).arg(view.phone.voxDelay || 0)
                         }
                         Stop {
@@ -378,6 +503,9 @@ Popup {
                             // 477: the radio's DEXP acts on its own
                             // microphone inputs only (measured on the FLEX).
                             on: !!view.phone.dexpOn && !view.deviceMic
+                            // With this device's microphone it does nothing to
+                            // turn on: no tick box then.
+                            toggle: view.deviceMic ? null : function() { Engine.setPhone("dexpOn", view.phone.dexpOn ? 0 : 1) }
                             detail: view.deviceMic
                                     ? qsTr("not with this device's microphone · level %1").arg(view.phone.dexpLevel || 0)
                                     : qsTr("level %1").arg(view.phone.dexpLevel || 0)
@@ -386,6 +514,7 @@ Popup {
                             tint: Theme.warning
                             title: qsTr("TX EQ")
                             on: Engine.eqTxEnabled
+                            toggle: function() { Engine.setEqEnabled(true, !Engine.eqTxEnabled) }
                             detail: view.radioEqDetail()
                             badge: view.doubleEq ? qsTr("×2 with EQ") : ""
                         }
@@ -394,6 +523,7 @@ Popup {
                             tint: Theme.warning
                             title: qsTr("PROC")
                             on: Engine.procEnabled
+                            toggle: function() { Engine.procEnabled = !Engine.procEnabled }
                             detail: view.procDetail()
                             badge: view.doubleComp ? qsTr("×2 with Comp") : ""
                         }
