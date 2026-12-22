@@ -569,8 +569,10 @@ if(ENABLE_RADE AND EXISTS "${RADE_DIR}/src/rade_api.h")
         set(BUILD_OSX_UNIVERSAL ON)
     endif()
     include(${RADE_DIR}/cmake/BuildOpus.cmake)
+    # rade_c v2.0.0: RADE V1 and V2 in one library (third_party/radae/COMMIT).
     set(RADE_SOURCES
-        ${RADE_DIR}/src/rade_api_nopy.c
+        ${RADE_DIR}/src/rade_api.c
+        ${RADE_DIR}/src/rade_speech.c
         ${RADE_DIR}/src/rade_dsp.c
         ${RADE_DIR}/src/rade_ofdm.c
         ${RADE_DIR}/src/rade_bpf.c
@@ -581,6 +583,16 @@ if(ENABLE_RADE AND EXISTS "${RADE_DIR}/src/rade_api.h")
         ${RADE_DIR}/src/rade_dec.c
         ${RADE_DIR}/src/rade_enc_data.c
         ${RADE_DIR}/src/rade_dec_data.c
+        # RADE V2: the networks (encoder, decoder, frame sync) and its OFDM
+        ${RADE_DIR}/src/rade_enc_v2.c
+        ${RADE_DIR}/src/rade_dec_v2.c
+        ${RADE_DIR}/src/rade_sync.c
+        ${RADE_DIR}/src/rade_enc_v2_data.c
+        ${RADE_DIR}/src/rade_dec_v2_data.c
+        ${RADE_DIR}/src/rade_sync_data.c
+        ${RADE_DIR}/src/rade_v2_ofdm.c
+        ${RADE_DIR}/src/rade_tx_v2.c
+        ${RADE_DIR}/src/rade_rx_v2.c
         ${RADE_DIR}/src/kiss_fft.c
         ${RADE_DIR}/src/kiss_fftr.c
         # codec2-derived LDPC + GP-interleaver for EOO callsign (rade_text)
@@ -589,6 +601,10 @@ if(ENABLE_RADE AND EXISTS "${RADE_DIR}/src/rade_api.h")
         ${RADE_DIR}/src/HRA_56_56.c
         ${RADE_DIR}/src/ldpc_codes.c
         ${RADE_DIR}/src/rade_text.c
+        # RADE V2's callsign, streamed during the over (freedv-backend v2.0.0)
+        ${CMAKE_SOURCE_DIR}/third_party/radae_v2_text/rade_v2_text.cpp
+        ${CMAKE_SOURCE_DIR}/third_party/radae_v2_text/ldpc_decode.cpp
+        ${CMAKE_SOURCE_DIR}/third_party/radae_v2_text/ldpc_encode.cpp
     )
     if(MSVC)
         set(RADE_WARN_FLAG "/w")
@@ -597,7 +613,7 @@ if(ENABLE_RADE AND EXISTS "${RADE_DIR}/src/rade_api.h")
     endif()
     set_source_files_properties(${RADE_SOURCES} PROPERTIES
         COMPILE_FLAGS "${RADE_WARN_FLAG} -DIS_BUILDING_RADE_API=1 -DRADE_PYTHON_FREE=1"
-        INCLUDE_DIRECTORIES "${RADE_DIR}/src"
+        INCLUDE_DIRECTORIES "${RADE_DIR}/src;${RADE_DIR}/oksasdr_config;${CMAKE_SOURCE_DIR}/third_party/radae_v2_text"
     )
     set(RADE_FOUND TRUE)
     message(STATUS "RADE enabled (bundled vendored Opus snapshot)")
@@ -3375,7 +3391,7 @@ if(RADE_FOUND)
         target_compile_definitions(aethercore PUBLIC RADE_WAV_TAP
             RADE_TAP_DIR="${RADE_TAP_DIR}")
     endif()
-    target_include_directories(aethercore PRIVATE ${RADE_DIR}/src)
+    target_include_directories(aethercore PRIVATE ${RADE_DIR}/src ${CMAKE_SOURCE_DIR}/third_party/radae_v2_text)
     if(WIN32)
         target_link_libraries(aethercore PRIVATE opus)
     else()

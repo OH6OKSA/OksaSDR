@@ -85,6 +85,11 @@ public slots:
     void disableReporting();
 
     void reportFreqChange(double freqMhz);
+    // The mode in tx_report / rx_report: "RADEV1" or "RADEV2" (FreeDV 3.0).
+    void setReportMode(const QString& mode);
+    // The radio's sideband, sent with freq_change as FreeDV 3.0 does:
+    // "USB", "LSB" or "" (not known).
+    void setReportSideband(const QString& sideband);
     void reportTxState(bool transmitting);
     void updateMessage(const QString& message);
 
@@ -135,6 +140,8 @@ private:
     QString m_mySoftwareVersion;
     QString m_myMessage;
     double  m_myFreqMhz{0.0};
+    QString m_reportMode{QStringLiteral("RADEV1")};
+    QString m_reportSideband;
     float   m_lastSnr{-99.0f};
     bool    m_radeSynced{false};
     QString m_rxCallsign;

@@ -1,17 +1,19 @@
 # Local patches to the vendored RADE tree
 
-`COMMIT` records the upstream commit this tree was vendored from. The tree is
-that commit **plus** the upstream changes below, cherry-picked verbatim from
-`freedv/rade_c`. Re-vendoring from the pinned commit alone silently drops them,
-so a re-vendor must either move the pin past them or re-apply them.
+`COMMIT` records the upstream commit this tree was vendored from:
+`freedv/rade_c` tag **v2.0.0** (2026-12-17), RADE V1 and V2 in one library
+(`rade_open()` with `RADE_MODE_V2` for V2). The two phase renormalization fixes
+that used to be cherry-picked here (`freedv/rade_c` `5cb24369` and `a2d77e85`,
+#6398) are in v2.0.0's history, so they need no local patch any more;
+`tests/rade_phase_renorm_test.cpp` still guards them.
 
-| File | Change | Upstream | Why |
-|---|---|---|---|
-| `src/rade_bpf.c` | Renormalize the mixer phase at the end of `rade_bpf_process()` | `freedv/rade_c` `5cb24369` | The phase accumulator loses magnitude to float32 rounding; the BPF output scales with its square (#6398) |
-| `src/rade_rx.c` | Enable the `rx_phase` renormalization in `rade_rx_process()` that was already present but commented out | `freedv/rade_c` `a2d77e85` | Same drift, once per frame instead of once per sample (#6398) |
+| File | Change | Why |
+|---|---|---|
+| `oksasdr_config/config.h` (new, empty) | On the RADE sources' include path | rade_c v2.0.0's sources include `config.h` unconditionally, which rade_c's build takes from Opus's autotools tree; ours is built with CMake and writes none. Empty, Opus's headers take their generic C paths (`opus_select_arch()` 0), as this app's RADE did before |
+| `cmake/BuildOpus.cmake` | Runs `cmake/PatchOpus.cmake` (copied from rade_c v2.0.0) as the Opus `PATCH_COMMAND` | The RADE V2 decoder's conv layers take up to 1792 inputs: Opus's `MAX_CONV_INPUTS_ALL` is raised to 2048, as rade_c's own build does with Opus 1.6.1 |
 
-`tests/rade_phase_renorm_test.cpp` fails if either normalization is removed, so
-a re-vendor that drops them is caught by `ctest -R rade_phase_renorm_test`.
-
-AetherSDR-authored additions that are not upstream cherry-picks carry their own
-"AetherSDR changes from upstream" header in the file (see `src/rade_text.c`).
+These files are AetherSDR / OksaSDR additions, not from rade_c: `rade_text.c/h`
+(RADE V1's end-of-over callsign), `mpdecode_core.*`, `gp_interleaver.*`,
+`HRA_56_56.*`, `ldpc_codes.*` (codec2's LDPC for it), `comp.h`,
+`debug_alloc.h`, `ulog.h`. RADE V2's callsign travels on its own text channel:
+`third_party/radae_v2_text` (freedv-backend v2.0.0).

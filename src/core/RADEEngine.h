@@ -8,9 +8,9 @@
 
 #ifdef HAVE_RADE
 struct rade;
-struct LPCNetEncState;
-// FARGANState is defined in fargan.h (opus), included only in .cpp
-// Use void* here to avoid pulling in opus headers
+// rade_speech.h's opaque vocoder handles (LPCNet analysis, FARGAN synthesis)
+struct rade_speech_enc;
+struct rade_speech_dec;
 // rade_text_t is typedef void* in the C header — mirror it here to avoid pulling in C headers
 using rade_text_t = void*;
 #endif
@@ -32,6 +32,14 @@ class RADEEngine : public QObject {
 public:
     explicit RADEEngine(QObject* parent = nullptr);
     ~RADEEngine() override;
+
+    // RADE V1 (2024) or V2 (FreeDV 3.0, 2026-12): different waveforms that
+    // do not hear each other. A change while running restarts the engine.
+    enum class Mode { V1, V2 };
+    void setMode(Mode mode);
+    Mode mode() const { return m_mode; }
+    // As FreeDV Reporter names the mode: "RADEV1" / "RADEV2".
+    QString modeName() const { return m_mode == Mode::V2 ? QStringLiteral("RADEV2") : QStringLiteral("RADEV1"); }
 
     bool start();
     void stop();
@@ -74,14 +82,21 @@ signals:
     void syncChanged(bool synced);
     void snrChanged(float snrDb);
     void freqOffsetChanged(float hz);
-    void eooCallsignReceived(const QString& callsign);
+    void eooCallsignReceived(const QString& callsign);  // V1: end of over; V2: streamed during it
+    // V2 only: the signal is too high (+1) or too low (-1) in audio to sync
+    // (its receiver corrects only +/-31 Hz); 0 otherwise.
+    void mistuneChanged(int direction);
 
 private:
     TxCoordinator::Context m_txContext;
+    Mode                   m_mode{Mode::V1};
 #ifdef HAVE_RADE
     struct rade*         m_rade{nullptr};
-    LPCNetEncState*      m_lpcnetEnc{nullptr};
-    void*                m_fargan{nullptr};  // actually FARGANState*, opaque here
+    rade_speech_enc*     m_speechEnc{nullptr};  // speech -> features (LPCNet)
+    rade_speech_dec*     m_speechDec{nullptr};  // features -> speech (FARGAN)
+    void*                m_v2Text{nullptr};     // V2: streamed callsign (rade_v2_text_t)
+    QByteArray           m_txCallsign;
+    int                  m_mistune{0};
     rade_text_t          m_radeText{nullptr}; // EOO callsign encoder/decoder
     bool                 m_synced{false};
 
@@ -99,7 +114,6 @@ private:
     QByteArray m_rxFeatAccum;
     QByteArray m_rxOutAccum;
 
-    bool m_farganWarmedUp{false};
 
 #ifdef RADE_WAV_TAP
     QByteArray m_tapVoiceAccum;     // 24kHz stereo voice frames accumulated per-PTT for Tap E

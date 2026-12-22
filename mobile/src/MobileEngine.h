@@ -578,6 +578,10 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool rade READ radeActive WRITE setRadeActive NOTIFY radeChanged)
     Q_PROPERTY(bool radeAvailable READ radeAvailable CONSTANT)
     Q_PROPERTY(QVariantMap radeStatus READ radeStatus NOTIFY radeChanged)
+    // Roadmap 251 (Wolfgang DJ3CW, Scott W5SLS): RADE V1 or V2 (FreeDV 3.0,
+    // 2026-12-22): "V1" / "V2", V2 at first. They do not hear each other; V2
+    // runs in USB (DIGU) on every band, V1 in the band's voice sideband.
+    Q_PROPERTY(QString radeVersion READ radeVersion WRITE setRadeVersion NOTIFY radeChanged)
     // FreeDV Reporter (qso.freedv.org, the FreeDV tab): report this station
     // while RADE runs (off by default; callsign, grid, frequency, transmit
     // and what RADE hears go to the public map), the message shown there,
@@ -2194,6 +2198,8 @@ public:
     bool radeActive() const;
     void setRadeActive(bool on);
     QVariantMap radeStatus() const;
+    QString radeVersion() const;
+    void setRadeVersion(const QString& version);
     bool freedvReporter() const { return m_freedvReporterOn; }
     void setFreedvReporter(bool on);
     QString freedvMessage() const { return m_freedvMessage; }
@@ -4301,6 +4307,7 @@ private:
     QList<QMetaObject::Connection> m_radeConnections;
     bool m_radeSynced{false};
     float m_radeSnr{0.0f};
+    int m_radeMistune{0};  // V2: +1 the signal too high, -1 too low (tune), 0
     QString m_radeRxCallsign;
     // FreeDV Reporter (MobileEngineFreeDv.cpp).
     void setupFreeDv();

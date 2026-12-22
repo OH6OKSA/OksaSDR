@@ -198,6 +198,9 @@ void MobileEngine::updateFreeDv()
         disconnect(m_freedvFreqConnection);
         m_freedvLastRxCall.clear();
         if (report) {
+            // FreeDV 3.0's fields: the mode (RADEV1 / RADEV2) and sideband.
+            m_freedv->setReportMode(radeVersion() == QLatin1String("V2") ? QStringLiteral("RADEV2") : QStringLiteral("RADEV1"));
+            m_freedv->setReportSideband(radeSlice->mode() == QLatin1String("DIGL") ? QStringLiteral("LSB") : QStringLiteral("USB"));
             m_freedv->enableReporting(call, grid, m_freedvMessage, QStringLiteral("OksaSDR %1").arg(appVersion()),
                                       radeSlice->frequency());
             // Voice transmit only: not a tune or an ATU cycle (as the desktop).
@@ -337,9 +340,13 @@ void MobileEngine::freedvTune(double mhz, const QString& mode)
     tuneTo(mhz);
     // Centred once RADE or the station's sideband has set mode and filter.
     centreWhenSettled();
-    // RADE stations (mode RADEV1): RADE on, once the slice is there (its
-    // band decides DIGU or DIGL).
+    // RADE stations (mode RADEV1 / RADEV2): RADE on in the station's
+    // version, once the slice is there (V2 DIGU; V1 by the band).
     if (mode.startsWith(QLatin1String("RADE"), Qt::CaseInsensitive)) {
+        const QString m = mode.trimmed().toUpper();
+        if (m == QLatin1String("RADEV1") || m == QLatin1String("RADEV2")) {
+            setRadeVersion(m.right(2));
+        }
         if (radeAvailable() && !radeActive()) {
             QTimer::singleShot(400, this, [this] { setRadeActive(true); });
         }

@@ -77,7 +77,34 @@ QVariantMap MobileEngine::radeStatus() const
     return {{QStringLiteral("active"), radeActive()},
             {QStringLiteral("synced"), m_radeSynced},
             {QStringLiteral("snr"), qRound(m_radeSnr)},
-            {QStringLiteral("callsign"), m_radeRxCallsign}};
+            {QStringLiteral("callsign"), m_radeRxCallsign},
+            {QStringLiteral("mistune"), m_radeMistune},
+            {QStringLiteral("version"), radeVersion()}};
+}
+
+QString MobileEngine::radeVersion() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileRadeVersion"), QStringLiteral("V2")).toString()
+                   == QLatin1String("V1")
+               ? QStringLiteral("V1")
+               : QStringLiteral("V2");
+}
+
+void MobileEngine::setRadeVersion(const QString& version)
+{
+    const QString v = version.trimmed().toUpper() == QLatin1String("V1") ? QStringLiteral("V1") : QStringLiteral("V2");
+    if (v == radeVersion()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileRadeVersion"), v);
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "RADE: version" << v;
+    // Running: off and on again, in the new version's sideband.
+    if (radeActive()) {
+        setRadeActive(false);
+        QTimer::singleShot(300, this, [this] { setRadeActive(true); });
+    }
+    emit radeChanged();
 }
 
 void MobileEngine::setRadeActive(bool on)
@@ -113,10 +140,12 @@ void MobileEngine::activateRade()
     if (!s->isTxSlice()) {
         s->setTxSlice(true);
     }
+    // V2: DIGU on every band (FreeDV's operating convention for it). V1:
     // DIGU, or DIGL where the band's voice mode is LSB (60 m is USB).
+    const bool v2 = radeVersion() == QLatin1String("V2");
     QString mode = QStringLiteral("DIGU");
     for (const auto& band : AetherSDR::kBands) {
-        if (s->frequency() >= band.lowMhz && s->frequency() <= band.highMhz) {
+        if (!v2 && s->frequency() >= band.lowMhz && s->frequency() <= band.highMhz) {
             mode = QString::fromLatin1(band.defaultMode) == QLatin1String("LSB") ? QStringLiteral("DIGL") : QStringLiteral("DIGU");
             break;
         }
@@ -167,6 +196,7 @@ void MobileEngine::activateRade()
     }
 
     m_radeEngine = new RADEEngine;
+    m_radeEngine->setMode(v2 ? RADEEngine::Mode::V2 : RADEEngine::Mode::V1);
     m_radeThread = new QThread(this);
     m_radeThread->setObjectName(QStringLiteral("RADEEngine"));
     m_radeEngine->moveToThread(m_radeThread);
@@ -391,7 +421,15 @@ void MobileEngine::activateRade()
 
     m_radeSynced = false;
     m_radeSnr = 0;
+    m_radeMistune = 0;
     m_radeRxCallsign.clear();
+    connect(engine, &RADEEngine::mistuneChanged, this, [this](int direction) {
+        m_radeMistune = direction;
+        if (direction != 0) {
+            qCInfo(lcMobile) << "RADE V2: the signal is too" << (direction > 0 ? "high" : "low") << "to sync";
+        }
+        emit radeChanged();
+    });
     connect(engine, &RADEEngine::syncChanged, this, [this](bool synced) {
         m_radeSynced = synced;
         qCInfo(lcMobile) << "RADE:" << (synced ? "synced" : "sync lost");
@@ -403,10 +441,10 @@ void MobileEngine::activateRade()
     });
     connect(engine, &RADEEngine::eooCallsignReceived, this, [this](const QString& call) {
         m_radeRxCallsign = call;
-        qCInfo(lcMobile) << "RADE: end of over from" << call;
+        qCInfo(lcMobile) << "RADE: callsign" << call << (m_radeEngine && m_radeEngine->mode() == RADEEngine::Mode::V2 ? "(V2, streamed)" : "(V1, end of over)");
         emit radeChanged();
     });
-    qCInfo(lcMobile) << "RADE: on, slice" << sliceId << mode << "DAX channel" << m_radeDaxChannel << RADEEngine::versionString();
+    qCInfo(lcMobile) << "RADE: on," << (v2 ? "V2" : "V1") << "slice" << sliceId << mode << "DAX channel" << m_radeDaxChannel << RADEEngine::versionString();
 #endif
 }
 

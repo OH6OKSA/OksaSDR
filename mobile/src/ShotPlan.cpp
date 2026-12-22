@@ -798,6 +798,16 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         m_engine.injectStatusForTest(object, kvs);
         qInfo().noquote() << "shot-plan: status" << object << kvs.keys().join(QLatin1Char(','));
         *delayMs = 300;
+    } else if (command == QLatin1String("rade")) {
+        // rade on|off: RADE digital voice, as the FreeDV tab's RADE button.
+        m_engine.setRadeActive(arg == QLatin1String("on"));
+        qInfo().noquote() << "shot-plan: RADE" << arg << m_engine.radeVersion();
+        *delayMs = 2500;
+    } else if (command == QLatin1String("radever")) {
+        // radever V1|V2: RADE's version (roadmap 251).
+        m_engine.setRadeVersion(arg);
+        qInfo().noquote() << "shot-plan: RADE version" << m_engine.radeVersion();
+        *delayMs = 800;
     } else if (command == QLatin1String("ptt")) {
         // The radio keyed as PTT held, for what must not happen while it
         // transmits (the amplifier's commands); a DIGU TX slice with no

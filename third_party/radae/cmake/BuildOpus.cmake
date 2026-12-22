@@ -76,6 +76,8 @@ if(WIN32)
         DOWNLOAD_EXTRACT_TIMESTAMP NO
         URL "${OPUS_PREPARED_ARCHIVE}"
         URL_HASH ${OPUS_PREPARED_ARCHIVE_HASH}
+        # RADE V2 decoder: MAX_CONV_INPUTS_ALL 2048 (rade_c v2.0.0 cmake/PatchOpus.cmake)
+        PATCH_COMMAND ${CMAKE_COMMAND} -P ${CMAKE_SOURCE_DIR}/third_party/radae/cmake/PatchOpus.cmake
         CMAKE_ARGS
             ${OPUS_CMAKE_ARGS}
         BUILD_BYPRODUCTS ${_opus_byproducts}
@@ -126,6 +128,8 @@ elseif(APPLE AND BUILD_OSX_UNIVERSAL)
         DOWNLOAD_EXTRACT_TIMESTAMP NO
         URL "${OPUS_PREPARED_ARCHIVE}"
         URL_HASH ${OPUS_PREPARED_ARCHIVE_HASH}
+        # RADE V2 decoder: MAX_CONV_INPUTS_ALL 2048 (rade_c v2.0.0 cmake/PatchOpus.cmake)
+        PATCH_COMMAND ${CMAKE_COMMAND} -P ${CMAKE_SOURCE_DIR}/third_party/radae/cmake/PatchOpus.cmake
         CMAKE_ARGS
             ${OPUS_CMAKE_ARGS}
             -DCMAKE_OSX_ARCHITECTURES=x86_64
@@ -136,6 +140,8 @@ elseif(APPLE AND BUILD_OSX_UNIVERSAL)
         DOWNLOAD_EXTRACT_TIMESTAMP NO
         URL "${OPUS_PREPARED_ARCHIVE}"
         URL_HASH ${OPUS_PREPARED_ARCHIVE_HASH}
+        # RADE V2 decoder: MAX_CONV_INPUTS_ALL 2048 (rade_c v2.0.0 cmake/PatchOpus.cmake)
+        PATCH_COMMAND ${CMAKE_COMMAND} -P ${CMAKE_SOURCE_DIR}/third_party/radae/cmake/PatchOpus.cmake
         CMAKE_ARGS
             ${OPUS_CMAKE_ARGS}
             -DCMAKE_OSX_ARCHITECTURES=arm64
@@ -178,6 +184,8 @@ else()
         DOWNLOAD_EXTRACT_TIMESTAMP NO
         URL "${OPUS_PREPARED_ARCHIVE}"
         URL_HASH ${OPUS_PREPARED_ARCHIVE_HASH}
+        # RADE V2 decoder: MAX_CONV_INPUTS_ALL 2048 (rade_c v2.0.0 cmake/PatchOpus.cmake)
+        PATCH_COMMAND ${CMAKE_COMMAND} -P ${CMAKE_SOURCE_DIR}/third_party/radae/cmake/PatchOpus.cmake
         ${_opus_generator}
         CMAKE_ARGS
             ${OPUS_CMAKE_ARGS}
