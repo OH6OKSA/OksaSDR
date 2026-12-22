@@ -4210,6 +4210,15 @@ private:
     int m_digiTxHz{1200};
     bool m_digiTxHzSavePending{false};
     int m_digiTxParity{0};
+    // Roadmap 497 (Vesa Laulumaa OH6HPS): with CQ slot Auto, the period
+    // Free chose with the frequency (even 0 / odd 1), kept while the TX
+    // frequency stays the one it found.
+    int m_digiAutoParity{-1};
+    int m_digiAutoParityHz{0};
+    // Each period's signals heard on the TX slice in the last four periods
+    // (one period, or both with -1), and the best clear place among them.
+    QVector<int> digiHeardFreqs(int parity) const;
+    int digiBestFreeHz(const QVector<int>& heard, int lowest, int width, int* gap) const;
     int m_digiTries{0};
     int m_digiTxSeq{0};
     // The slot a tap started late in (its message cut to stay in time).
