@@ -1309,6 +1309,20 @@ Pencil drags tune exactly, off the step's grid.
 
 ![Tuning step chooser](manual/step.jpg)
 
+**Band conditions** (since build 260, an idea of Vesa Laulumaa OH6HPS,
+with his rules): Radio Setup › App › **Band conditions** puts on each band
+button how its band is doing near you. **Stations**: how many stations the
+receivers within the **Radius** of your locator (50 to 1000 km, 300 km at
+first; the locator in Radio Setup › Logging › Station) heard on the band in
+the last 15 minutes, from PSK Reporter's live feed. The count shows over the
+band's name. After five minutes of the feed, a band with no stations dims
+by half (no reports is not the same as a closed band: few may be listening
+there) and one with a few stations a little. Under the radius the row says
+how many receivers near you reported in those 15 minutes: with none, no band
+dims at all. **Off** keeps the buttons as they were. Data from PSK Reporter
+by Philip Gladstone; live spots from mqtt.pskreporter.info by Tom Fanning
+M0LTE.
+
 **Band buttons.** Each band returns to the frequency and mode you last used
 there. The radio keeps these in its *band stack*, which is part of the
 radio's global profile, so a different profile can bring a band back

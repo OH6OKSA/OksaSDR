@@ -1938,6 +1938,15 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // the app's closing put back). Before the connect, as a first line.
         m_engine.setMicDefaultEnabled(arg == QLatin1String("on"));
         *delayMs = 0;
+    } else if (command == QLatin1String("bandmuf")) {
+        // bandmuf MHZ|0: roadmap 463's MUF as if just measured (pictures).
+        m_engine.setTestBandMuf(arg.toDouble());
+        *delayMs = 400;
+    } else if (command == QLatin1String("bandstations")) {
+        // bandstations 20m=12,15m=0,r=8|off: roadmap 463's counts and
+        // receivers as if the feed had run (pictures).
+        m_engine.setTestBandStations(arg);
+        *delayMs = 400;
     } else if (command == QLatin1String("micinput")) {
         // micinput MIC|BAL|LINE|ACC|PC: the radio's mic input (143's tests).
         m_engine.setTestMicInput(arg);
