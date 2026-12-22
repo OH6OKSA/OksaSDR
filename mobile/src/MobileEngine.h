@@ -4784,6 +4784,9 @@ private:
     QVariantMap m_essbRecordChain;
     void essbStartPlay(int slot, double offsetSeconds);
     void essbStopPlay(const QString& why);
+    // Roadmap 482: this device's output opened for a replay while the
+    // receive audio plays on the radio.
+    bool m_essbOpenedOutput{false};
     void onEssbLocalPlaybackFinished();
     void onEssbRecorded(const QByteArray& raw, int rate, const QByteArray& processed);
     void onEssbReplayFinished(bool ended);

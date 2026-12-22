@@ -299,6 +299,14 @@ void MobileEngine::essbStartPlay(int slot, double offsetSeconds)
         QMetaObject::invokeMethod(m_audio, [audio = m_audio, stereo, start] { audio->startLocalPlayback(stereo, start); },
                                   Qt::QueuedConnection);
     }
+    // Roadmap 482 (Joe Word N9VX): with Sound from: The radio nothing plays
+    // on this device, so a replay opens this device's output for its length
+    // (the radio keeps playing the receive audio on its own outputs).
+    if (audioOnRadio() && !m_essbOpenedOutput) {
+        m_essbOpenedOutput = true;
+        qCInfo(lcMobile) << "eSSB recorder: Sound from is the radio: this device's output opened for the replay";
+        startAudio();
+    }
     m_audio->setLocalPlaybackSolo(true);
     m_essbPlayingSlot = slot;
     m_essbPlayingCurrent = current;
@@ -347,6 +355,15 @@ void MobileEngine::essbStopPlay(const QString& why)
     QTimer::singleShot(100, this, [this] {
         if (m_essbPlayingSlot < 0) {
             m_audio->setLocalPlaybackSolo(false);
+            // 482: the output opened for the replay closes with it, unless
+            // Sound from was turned to this device meanwhile.
+            if (m_essbOpenedOutput) {
+                m_essbOpenedOutput = false;
+                if (audioOnRadio()) {
+                    qCInfo(lcMobile) << "eSSB recorder: the replay's output closed (Sound from is the radio)";
+                    stopAudio();
+                }
+            }
         }
     });
     emit essbRecorderChanged();
