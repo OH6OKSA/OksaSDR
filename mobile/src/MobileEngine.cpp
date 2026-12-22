@@ -15578,6 +15578,16 @@ void MobileEngine::setLastError(const QString& error)
     // shows each as a popup (lastErrorChanged), so a second refusal must
     // show again.
     m_lastError = error;
+    // Roadmap 481 (Joe Word N9VX's log): what the user saw is in a sent log
+    // too; the same notice again within 2 s (a held key, a repeated tap) once.
+    if (!error.isEmpty()) {
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        if (error != m_lastErrorLogged || now - m_lastErrorLoggedMs > 2000) {
+            qCInfo(lcMobile).noquote() << "notice:" << error;
+        }
+        m_lastErrorLogged = error;
+        m_lastErrorLoggedMs = now;
+    }
     emit lastErrorChanged();
 }
 

@@ -3464,6 +3464,8 @@ private:
     qint64 m_sentPanSizeMs{0};
     void setConnectionState(const QString& state);
     void setLastError(const QString& error);
+    QString m_lastErrorLogged;
+    qint64 m_lastErrorLoggedMs{0};
     void connectToHostAddress(const QString& entered, const QHostAddress& address);
     void connectWithInfo(const RadioInfo& info, const QString& displayName, const QString& address = {});
     void wireTransmit();
