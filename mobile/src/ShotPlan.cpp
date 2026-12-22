@@ -2373,6 +2373,15 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         m_engine.setDigiDryRun(arg != QLatin1String("off"));
         qInfo().noquote() << "shot-plan: FT8 / FT4 dry transmit" << (arg != QLatin1String("off") ? "on" : "off");
         *delayMs = 100;
+    } else if (command == QLatin1String("textsend")) {
+        // textsend TEXT: the Digi tab's text field sent (RTTY, PSK, Olivia).
+        qInfo().noquote() << "shot-plan: textsend" << (m_engine.sendText(args.join(QLatin1Char(' '))) ? "queued" : "refused");
+        *delayMs = 500;
+    } else if (command == QLatin1String("rsidtest")) {
+        // rsidtest HZ MODE...: fldigi's RSID burst for MODE ("Olivia 16/500",
+        // "PSK63", "RTTY 45") at HZ fed to the detector as if heard (467).
+        m_engine.testRsid(args.mid(1).join(QLatin1Char(' ')), arg.toDouble());
+        *delayMs = 800;
     } else if (command == QLatin1String("digiskip")) {
         // digiskip on|off: the FTx tab's Skip Tx1 (a CQ answered with the
         // report at once), for 488's test of a repeated R-report.

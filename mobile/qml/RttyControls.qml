@@ -376,6 +376,18 @@ ColumnLayout {
             Layout.preferredHeight: Theme.touchTarget
             onClicked: Engine.setRtty("squelch", !checked)
         }
+        // Roadmap 467 (Ian Gilchrist VK1HF): fldigi's RSID: on, the app
+        // listens for the identifier a station sends before its text, goes
+        // to its mode and centre and says so on the text line, and sends one
+        // before each transmission of its own.
+        AppButton {
+            objectName: "rttyRsid"
+            text: qsTr("RSID")
+            checked: !!rtty.r.rsid
+            Accessible.name: qsTr("RSID: hear and send fldigi's mode identifier")
+            Layout.preferredHeight: Theme.touchTarget
+            onClicked: Engine.setRtty("rsid", !checked)
+        }
         // Roadmap 465 (Ian Gilchrist VK1HF; the user's A, 2026-12-22): the
         // text line at the spectrum's top, left of RF GAIN, instead of over
         // the waterfall's newest lines (CW's text line too). A phone on its

@@ -61,6 +61,7 @@ class CwRxModel;
 class RttyDecoder;
 class PskDecoder;
 class OliviaDecoder;
+class RsidDetector;
 class SstvDecoder;
 class CwxLocalKeyer;
 class IambicKeyer;
@@ -2031,6 +2032,10 @@ public:
     Q_INVOKABLE void pskTap(double mhz);
     // Roadmap 464: Olivia's Lock (MobileOliviaLock).
     bool oliviaLocked() const;
+    // Roadmap 467: RSID on (MobileRsid); tests: a burst of MODE at HZ fed to
+    // the detector as if heard (the render tool's rsidtest).
+    bool rsidOn() const;
+    void testRsid(const QString& mode, double hz);
     // Tests (render tool pskfeed): TEXT as a PSK signal at the decoder's
     // carrier plus offsetHz, fed to the running decoder.
     void testPskFeed(const QString& text, double offsetHz);
@@ -4808,6 +4813,10 @@ private:
     std::unique_ptr<PskDecoder> m_pskDecoder;
     // Olivia (roadmap 453) on the same audio, in PSK's place.
     std::unique_ptr<OliviaDecoder> m_oliviaDecoder;
+    // Roadmap 467: fldigi's RSID on the same receive audio while RSID is on.
+    std::unique_ptr<RsidDetector> m_rsid;
+    void onRsidDetected(int code, double centreHz);
+    void updateRsid();
     double m_oliviaOffsetHz{0.0};
     double m_oliviaSnr{0.0};
     std::unique_ptr<SstvDecoder> m_sstvDecoder;

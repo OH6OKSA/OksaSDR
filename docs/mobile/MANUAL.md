@@ -447,7 +447,16 @@ passband, so the slice stays put and the decoder is moved to the signal.
    drifts; −10 / +10 under **Carrier** move it by hand, and a tap on the
    carrier between them types it in hertz (since build 260). The text runs on
    the Digi tab and along the top of the waterfall; **Squelch** keeps band
-   noise out of it between transmissions. **Text at top** (beside Squelch,
+   noise out of it between transmissions. **RSID** (beside Squelch, since
+   build 260, asked by Ian Gilchrist VK1HF) is fldigi's mode identifier: on,
+   the app listens for the short burst of tones (about 1.4 s) a station
+   sends before its text, goes to its mode and centre (an Olivia
+   combination, PSK31 or PSK63, RTTY 45, 50 or 75 baud) and writes
+   *[RSID: Olivia 16/500 at 1500 Hz, receiving it]* in the text; and each
+   transmission of yours starts with the identifier of what you send, as
+   fldigi does. A locked Olivia centre stays where it is. The RSID code is
+   fldigi's (Dave Freese W1HKJ, Stelios Bounanos M0GLD, John Douyere VK2ETA;
+   GNU GPL v3), as Olivia's is. **Text at top** (beside Squelch,
    since build 260, asked by Ian Gilchrist VK1HF) moves that line, and CW's,
    to the top of the spectrum, left of RF GAIN, so the waterfall's newest
    lines, where a new transmission starts, stay in sight; it covers the dB
