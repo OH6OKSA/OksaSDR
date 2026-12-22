@@ -480,7 +480,12 @@ same tones and bandwidth.
 1. **Choose Olivia** on Controls › Digi (**Mode**): the slice goes to DIGU
    and FT8 / FT4 decoding stops. **Tones / bandwidth** right under it:
    **8/250** (the usual calling standard), **8/500**, **16/500**,
-   **16/1000** or **32/1000**; the other station's choice decides.
+   **16/1000** or **32/1000**, each with a word on what it is for inside
+   (narrow, common, robust, fast, weak sig.); the other station's choice
+   decides. **More** at the row's end has fldigi's other standard
+   combinations (4/125 to 64/2000) and shows the one chosen there; a press
+   and hold on **Olivia** opens a short guide to them (since build 260,
+   asked by Ian Gilchrist VK1HF).
 2. A **band** button tunes to the band's usual Olivia calling frequency
    (the Olivia Digital Mode group's list: 3.5815, 7.0385, 10.1415, 14.0715,
    18.0975, 21.0715, 24.9215, 28.1215; 160 m 1.8375, in Region 2 1.8255)
