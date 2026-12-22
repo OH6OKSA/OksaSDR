@@ -1511,6 +1511,16 @@ MobileEngine::MobileEngine(QObject* parent)
     // The radio refused this app as a station (multiFLEX off with another on
     // it, or no station slot left): no retry, which only met the same refusal
     // again, and an answer saying what to do.
+    // Roadmap 502 (Ian VK1HF, Ed's Aurora AU-510): the radio's own warnings
+    // and errors on the screen, not only in the log. Ed's power slider kept
+    // snapping back to 48 %: the radio had said "Untuned SWR above 3:1. ATU
+    // power limited to 250W." on every band whose antenna was not matched.
+    connect(&rm, &RadioModel::radioMessageReceived, this, [this](const QString& text, MessageSeverity severity) {
+        if (severity == MessageSeverity::Info || text.trimmed().isEmpty()) {
+            return;
+        }
+        setLastError(tr("The radio: %1").arg(text.trimmed()));
+    });
     connect(&rm, &RadioModel::guiClientRegistrationFailed, this, [this](const QString& detail) {
         m_wanUserDisconnect = true;
         m_wanReconnectTimer.stop();

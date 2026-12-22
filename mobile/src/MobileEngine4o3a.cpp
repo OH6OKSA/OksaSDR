@@ -828,6 +828,13 @@ void MobileEngine::resetApdEqualizer()
     tx.resetApdEqualizer();
 }
 
+// A radio message (M line) as if the radio had sent it: render tests of
+// roadmap 502's notice. severity: 0 info, 1 warning, 2 error.
+void MobileEngine::injectRadioMessage(int severity, const QString& text)
+{
+    emit m_session.radioModel().radioMessageReceived(text, static_cast<MessageSeverity>(std::clamp(severity, 0, 3)));
+}
+
 void MobileEngine::injectRadioStatus(const QString& line)
 {
     // "<object words> key=value ...": the words before the first key=value

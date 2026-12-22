@@ -1184,6 +1184,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // (roadmap 305; the system's file picker cannot be driven here).
         qInfo().noquote() << "shot-plan: huntedcsv:" << m_engine.importHuntedParks(QUrl::fromLocalFile(arg));
         *delayMs = 500;
+    } else if (command == QLatin1String("radiomsg")) {
+        // radiomsg SEVERITY TEXT: a radio M message (0 info, 1 warning, 2 error).
+        m_engine.injectRadioMessage(arg.toInt(), args.mid(1).join(QLatin1Char(' ')));
+        *delayMs = 300;
     } else if (command == QLatin1String("radiostatus")) {
         // A radio status line for a device the test radio lacks (a PGXL).
         m_engine.injectRadioStatus(args.join(QLatin1Char(' ')));

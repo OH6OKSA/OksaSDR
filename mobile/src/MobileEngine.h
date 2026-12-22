@@ -1518,6 +1518,7 @@ public:
     // The render tool's stand-in for a radio status line ("amplifier 0x1
     // model=PowerGeniusXL ip=... state=IDLE"): fed to the radio model as if
     // the radio had sent it, for devices the test radio does not have.
+    void injectRadioMessage(int severity, const QString& text);
     void injectRadioStatus(const QString& line);
     // The render tool's network change (netchange): as the system reporting
     // the device on another network, after the settling wait.

@@ -4461,7 +4461,9 @@ something you did shows there, for example a tune the tuning lock refuses,
 a tuning step, a USB cable setting or calibration the radio did not take, a
 spot the DX cluster or POTA did not take, and an amplifier, tuner or
 antenna switch command that cannot go now. An ATU tune that fails says so
-there too, with the SWR it ended on.
+there too, with the SWR it ended on. Since the Christmas build the radio's
+own warnings and errors show there as well, as *The radio: ...* (thanks Ian
+VK1HF and Ed).
 
 ![No slice notice](manual/noslice.jpg)
 
@@ -4472,6 +4474,7 @@ there too, with the SWR it ended on.
 | *The radio did not give this app a panadapter* | The radio's panadapters are all in use by your other devices or programs (each device shows one, but empty ones left by closed slices held theirs before build 202) | On the other device: **Close N other pans**, or close a panadapter in SmartSDR; then connect again |
 | *No slice transmits* | No slice has transmit | Press and hold a slice → **Make TX slice** |
 | *Interlock / did not accept the transmit request* | The radio refused to transmit; its reason is shown | Check TX antenna, band, other clients |
+| *The radio: Untuned SWR above 3:1. ATU power limited to 250W.* (the power slider goes back to about half) | The radio (here an Aurora AU-510 with its ATU) limits its own power on a band whose antenna is not matched; *ATU power limit cleared. Full power restored.* when it is | Pick the band's antenna from the antenna label on the info panel (the radio remembers it per band), or tune with **ATU** |
 | A band button opens another band | The radio's band stack (in its global profile) holds that frequency | Tune the band where you want it and save the profile |
 | *The radio has no callsign for {CALL}* | No callsign in the radio | Setup → Radio → Callsign |
 | *No call for {HIS} …* | A memory with `{HIS}` and no call being worked | Pick a heard call on the CW tab or type it in the Log tab's Call field |
