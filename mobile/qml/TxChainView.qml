@@ -80,12 +80,10 @@ Popup {
     readonly property bool radioEqShapes: Engine.eqTxEnabled
         && (Engine.eqTxBands || []).some(function(b) { return Number(b) !== 0 })
     readonly property bool doubleComp: essbActs && !!chain.compOn && Engine.procEnabled
-    readonly property bool doubleGate: essbActs && !!chain.gateOn && !!phone.dexpOn
     readonly property bool doubleEq: essbActs && !!chain.eqOn && radioEqShapes
     readonly property bool doubleLowCut: essbActs && !!chain.eqOn && (chain.lowCut || 0) > 0
     function stageDouble(k) {
         return k === "comp" ? (doubleComp ? qsTr("×2 with PROC") : "")
-             : k === "gate" ? (doubleGate ? qsTr("×2 with DEXP") : "")
              : k === "eq" ? (doubleEq ? qsTr("×2 with TX EQ") : doubleLowCut ? qsTr("low cut ×2") : "")
              : ""
     }
@@ -377,9 +375,12 @@ Popup {
                             visible: !Engine.cwMode
                             tint: Theme.warning
                             title: qsTr("DEXP")
-                            on: !!view.phone.dexpOn
-                            detail: qsTr("level %1").arg(view.phone.dexpLevel || 0)
-                            badge: view.doubleGate ? qsTr("×2 with Gate") : ""
+                            // 477: the radio's DEXP acts on its own
+                            // microphone inputs only (measured on the FLEX).
+                            on: !!view.phone.dexpOn && !view.deviceMic
+                            detail: view.deviceMic
+                                    ? qsTr("not with this device's microphone · level %1").arg(view.phone.dexpLevel || 0)
+                                    : qsTr("level %1").arg(view.phone.dexpLevel || 0)
                         }
                         Stop {
                             tint: Theme.warning

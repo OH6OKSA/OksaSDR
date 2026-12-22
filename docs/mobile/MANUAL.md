@@ -2510,13 +2510,15 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   the TX filter in TX. When two of a kind would run in a row (since build
   251 / Android and Linux beta 143, asked by Ian Gilchrist VK1HF), the tab's heading says so in
   orange instead: *Double compression: the radio's PROC is on too* with
-  **PROC off** and **Comp off**, *Double gating: the radio's DEXP is on
-  too* with **DEXP off** and **Gate off**, and *Double EQ: the radio's TX
+  **PROC off** and **Comp off**, and *Double EQ: the radio's TX
   EQ is on too* with **TX EQ off** and **EQ off** when this tab's EQ is on
   and the radio's 8-band transmit EQ (Audio, its TX side) is on and not flat
   (since build 259, Ian Gilchrist VK1HF). With more than one pair the heading
-  names them all and shows the buttons of one pair at a time: the
-  compressors first, then the gates, then the EQs. A button turns that side
+  names them both and shows the buttons of one pair at a time: the
+  compressors first, then the EQs. The Gate and the radio's DEXP are no
+  pair (since build 260, measured on the radio): DEXP acts on the radio's
+  own microphone inputs only, never on this device's audio, which eSSB
+  always uses. A button turns that side
   off; nothing changes by itself. The radio's monitor (MON) is taken before
   its transmit EQ: what MON plays has this tab's processing in it, not the
   radio's EQ; a second receiver hears the radio's EQ on the air.
@@ -2526,8 +2528,10 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   view, this device's stages in their order on a blue rail and the radio's
   on an amber one, each a filled dot while on and a hollow one while off,
   with its settings; MON leaves the radio's rail where it is taken (before
-  the TX EQ); two stages doing one job carry ×2 on both (Comp and PROC, Gate
-  and DEXP, EQ and the TX EQ, the two low cuts). It only shows; nothing
+  the TX EQ); two stages doing one job carry ×2 on both (Comp and PROC, EQ
+  and the TX EQ, the two low cuts). With this device's microphone the
+  radio's DEXP reads "not with this device's microphone" (since build 260).
+  It only shows; nothing
   changes there. Side by side on a tablet and a phone on its side, one
   under the other on a phone upright. While the tab is open the microphone is open, so the
   Mic meter moves as you set the gate and compressor (nothing is sent
