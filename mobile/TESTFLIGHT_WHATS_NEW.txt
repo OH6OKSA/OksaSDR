@@ -9,6 +9,7 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
+- Build 262 is build 261 rebuilt with Xcode 27 (the iOS 27 SDK; no Xcode 27 Mac was free for 261). Nothing else changed; on a foldable iPhone's inner screen the app fills the screen again.
 - Band conditions (Vesa OH6HPS): Radio Setup > App > Band conditions > Stations shows over each band button how many stations receivers near you heard in the last 15 minutes; quiet bands dim. The radius is yours, 50-500 km.
 - FTx (Vesa OH6HPS): a station that missed your RR73 after a QSO you answered gets it again; a tap on a row sent to you picks the next message, as in WSJT-X. [TX]
 - Olivia (Ian VK1HF): the centre typed in hertz with Lock; More has fldigi's other combinations; hints in the buttons and a guide on a hold; RSID beside Squelch hears and sends fldigi's mode identifier. [TX]
