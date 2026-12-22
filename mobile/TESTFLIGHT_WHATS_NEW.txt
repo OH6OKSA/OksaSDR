@@ -9,16 +9,17 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN THIS BUILD
-- TX audio chain (Ian VK1HF): Chain... in the TX tab's MON row or the eSSB tab's Order row shows the whole way from the microphone to the air, this device's stages and the radio's, what is on, where MON is taken, and stages doing the same job twice.
-- VOX beside TUNE and ATU in the voice modes: a tap turns it on or off, a hold opens its level and delay (Christoph DM5HF). [TX]
-- TX slice: on the TX tab, Stays or Follows selection when you pick another slice (Juan Carlos EA5WA). [TX]
-- eSSB: the tab says how to turn eSSB on, with Use this device's microphone; Recordings now also work with the radio's own microphone (Joe N9VX). [TX]
-- eSSB warns when its EQ and the radio's TX EQ both shape the audio, as it does for PROC and DEXP (Ian VK1HF).
-- Fixes: FM repeater offset after a profile load (Rich N2RY); EQ sliders follow Flat (Ian VK1HF); the MIDI crossfader no longer floods the radio (Juan Carlos); Yes and No in the same order everywhere; the ALC meter is red only from 0 dB in the digital modes.
+- Band conditions (Vesa OH6HPS): Radio Setup > App > Band conditions > Stations shows over each band button how many stations receivers near you heard in the last 15 minutes; quiet bands dim. The radius is yours, 50-1000 km.
+- FTx (Vesa OH6HPS): a station that missed your RR73 after a QSO you answered gets it again; a tap on a row sent to you picks the next message, as in WSJT-X. [TX]
+- Olivia (Ian VK1HF): the centre typed in hertz with Lock; More has fldigi's other combinations; hints in the buttons and a guide on a hold; RSID beside Squelch hears and sends fldigi's mode identifier. [TX]
+- Text at top (Ian VK1HF): the decoded text line at the top of the spectrum, off the waterfall's newest lines.
+- What acts in the radio is marked: an amber corner on its sliders and IN THE RADIO / THIS DEVICE on the TX and eSSB tabs (Ian VK1HF).
+- TX audio chain, Ian's second version: tick boxes turn stages on and off, drag eSSB's stages into another order (Ian VK1HF).
+- DEXP: measured, it never acts on this device's microphone, so eSSB no longer warns about it.
 
-RECENT (builds 257-258)
+RECENT (builds 258-259)
+- 259: the TX audio chain view; VOX beside TUNE; TX slice Stays or Follows; eSSB on the radio's microphone.
 - 258: the Maestro layout; TX Playback; Olivia; RTTY / PSK band buttons; eSSB Recordings A-D.
-- 257: several pans at once on large screens; the Starlight map and new MIDI functions; the Windows preview.
 
 PLEASE TRY
 - Receive on a few bands with zoom, Band and the 3D view.
@@ -30,7 +31,7 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: the TX audio chain (TX tab > Chain...), VOX beside TUNE in USB / LSB, and the TX slice Follows selection with two slices. [TX]
+- New: Band conditions (Radio Setup > App), RSID and Text at top on the Digi tab with Olivia, and the tick boxes in the TX audio chain. [TX]
 - SSTV on 14.230 USB (Controls > Digi > Mode > SSTV), and Contest mode (Setup > Logging > Contest).
 
 REPORTING A PROBLEM
