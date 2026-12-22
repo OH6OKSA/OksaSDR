@@ -44,7 +44,10 @@ function redFrom(kind, red) {
 // as "Amp …" (narrow faces: "PA", "Amp", the value's unit and the scale
 // telling which reading it is).
 function meterName(kind, narrow) {
-    if (kind === "PA temp") return narrow ? "PA" : "PA Temp"
+    // Roadmap 494 (Larry Averbeck: "I associate PA with the Amplifier, not
+    // the Exciter"): the radio's own temperature is Temp (the amplifier's
+    // is Amp Temp); the stored kind stays "PA temp".
+    if (kind === "PA temp") return "Temp"
     // A fan speed has no unit to tell it from the other "Amp" readings.
     if (kind === "Amp fan") return narrow ? "Fan" : "Amp Fan"
     if (kind.indexOf("Amp ") === 0) return narrow ? "Amp" : "Amp " + ampLabel(kind)

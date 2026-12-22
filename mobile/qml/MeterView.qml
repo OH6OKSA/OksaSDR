@@ -217,7 +217,7 @@ Item {
                      text: Math.round(Engine.compressionDb) > 0 ? "Comp −" + Engine.compressionDb.toFixed(0) + " dB" : "Comp 0 dB", red: 1e9 }
         case "PA temp":
             return { v: Engine.paTempC, min: 0, max: 120, live: Engine.hasPaTemp,
-                     text: "PA " + Engine.paTempC.toFixed(0) + " °C", red: 70 }
+                     text: "Temp " + Engine.paTempC.toFixed(0) + " °C", red: 70 }
         case "Volts":
             return { v: Engine.supplyVolts, min: 10, max: 16, live: Engine.hasSupplyVolts,
                      text: Engine.supplyVolts.toFixed(1) + " V", red: 15 }
@@ -602,7 +602,7 @@ Item {
                                 delegate: AppButton {
                                     required property string modelData
                                     objectName: "meterKind" + modelData.replace(/ /g, "") + (section.modelData.tx ? "Tx" : "Rx")
-                                    text: modelData
+                                    text: modelData === "PA temp" ? qsTr("Temp") : modelData
                                     checked: (section.modelData.tx ? meter.txKind : meter.rxKind) === modelData
                                     focusPolicy: Qt.NoFocus
                                     Layout.preferredWidth: chooser.cellWidth

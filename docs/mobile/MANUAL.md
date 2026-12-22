@@ -1748,7 +1748,7 @@ are left out, their ticks kept, and the reading shows without its unit.
 
 ![The amplifier's readings on the meters while transmitting](manual/meter-amp.jpg)
 
-Receive offers S, Mic, PA temperature, supply voltage and Fan; transmit adds
+Receive offers S, Mic, Temp (the radio's own PA temperature; the amplifier's is Amp Temp), supply voltage and Fan; transmit adds
 Power, SWR, ALC and Compression, which the radio reads only while
 transmitting, and leaves S out (it has nothing to read on the air).
 **Fan** is the radio's main fan speed in RPM, offered where the radio
