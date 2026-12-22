@@ -4911,6 +4911,19 @@ private:
     int m_atuLoggedStatus{-1};
     // The SWR seen last while the ATU's cycle transmitted.
     double m_atuCycleSwr{0.0};
+    // Roadmap 491 (Pentti Parnanen OH6PP): a tune's readings for the log,
+    // so a log sent from afar tells the antenna from the tuner: the cycle's
+    // first SWR (the antenna as the radio first measures it), its power and
+    // length; and a TUNE carrier's SWR and power with the ATU as it stood.
+    // The meter's readings (x forward W, y SWR) while the cycle or the
+    // carrier is up: only those near its full power count, as the meter
+    // reads 1.0 while the power rises and falls.
+    QList<QPointF> m_atuSamples;
+    qint64 m_atuCycleStartMs{0};
+    bool m_tuneCarrierOn{false};
+    bool m_tuneCarrierHadAtu{false};
+    QList<QPointF> m_tuneSamples;
+    void logAtuCycle(const TransmitModel& t, int endStatus);
     double m_compressionDb{0.0};
     double m_alcDbfs{-100.0};
     bool m_alcAvailable{false};

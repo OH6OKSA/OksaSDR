@@ -3691,6 +3691,11 @@ void MobileEngine::wireTransmit()
                                        << (t.memoriesEnabled() ? "(memories on)" : "");
             if (status == ATUStatus::InProgress) {
                 m_atuCycleSwr = 0.0;
+                m_atuSamples.clear();
+                m_atuCycleStartMs = QDateTime::currentMSecsSinceEpoch();
+                m_tuneCarrierHadAtu = true;
+            } else if (was == int(ATUStatus::InProgress)) {
+                logAtuCycle(t, int(status));
             }
             if ((status == ATUStatus::Fail || status == ATUStatus::FailBypass) && was >= 0) {
                 setLastError(swr.isEmpty()
@@ -3705,6 +3710,49 @@ void MobileEngine::wireTransmit()
             m_atuTunedFreqMhz = -1.0;
         }
         emit atuChanged();
+    });
+    // Roadmap 491: a TUNE carrier's SWR and power, with the ATU as it stood
+    // (bypassed: the antenna alone), unless an ATU cycle ran in it (that one
+    // has its own line).
+    connect(&tm, &TransmitModel::tuneChanged, this, [this](bool tuning) {
+        const TransmitModel& t = m_session.radioModel().transmitModel();
+        if (tuning) {
+            m_tuneCarrierOn = true;
+            m_tuneCarrierHadAtu = t.atuStatus() == ATUStatus::InProgress;
+            m_tuneSamples.clear();
+            return;
+        }
+        if (!m_tuneCarrierOn) {
+            return;
+        }
+        m_tuneCarrierOn = false;
+        double peakW = 0.0;
+        for (const QPointF& p : std::as_const(m_tuneSamples)) {
+            peakW = std::max(peakW, p.x());
+        }
+        // The carrier's SWR: the median of the readings near its full power.
+        QList<double> near;
+        for (const QPointF& p : std::as_const(m_tuneSamples)) {
+            if (p.x() >= 0.8 * peakW) {
+                near << p.y();
+            }
+        }
+        if (m_tuneCarrierHadAtu || near.isEmpty()) {
+            return;
+        }
+        std::sort(near.begin(), near.end());
+        const double carrierSwr = near.at(near.size() / 2);
+        const auto status = t.atuStatus();
+        const QString atu = !t.hasTuner() ? QStringLiteral("no ATU")
+            : (!t.atuEnabled() || status == ATUStatus::Bypass || status == ATUStatus::ManualBypass
+               || status == ATUStatus::FailBypass) ? QStringLiteral("ATU bypassed: the antenna alone")
+            : (status == ATUStatus::Successful || status == ATUStatus::OK) ? QStringLiteral("ATU in line, tuned")
+            : QStringLiteral("ATU in line");
+        qCInfo(lcMobile).noquote() << QStringLiteral("TUNE carrier: %1 MHz, SWR %2 at %3 W (%4)")
+                                          .arg(QString::number(t.transmitFreq(), 'f', 6))
+                                          .arg(carrierSwr, 0, 'f', 2)
+                                          .arg(qRound(peakW))
+                                          .arg(atu);
     });
     connect(&tm, &TransmitModel::micStateChanged, this, &MobileEngine::txAudioChanged);
     connect(&tm, &TransmitModel::phoneStateChanged, this, &MobileEngine::phoneChanged);
@@ -3784,6 +3832,12 @@ void MobileEngine::wireTransmit()
         if (swrValid && fwdPower > 0.5f && radioTransmitting()
             && m_session.radioModel().transmitModel().atuStatus() == ATUStatus::InProgress) {
             m_atuCycleSwr = swr;
+            if (m_atuSamples.size() < 2000) {
+                m_atuSamples << QPointF(fwdPower, swr);  // roadmap 491
+            }
+        } else if (swrValid && fwdPower > 0.5f && radioTransmitting() && m_tuneCarrierOn
+                   && m_tuneSamples.size() < 2000) {
+            m_tuneSamples << QPointF(fwdPower, swr);
         }
         // The log's TX power: peaks over each transmission, kept at its end.
         if (radioTransmitting()) {
@@ -15570,6 +15624,43 @@ void MobileEngine::askWanStationConflict()
         }
     }
     qCInfo(lcMobile) << "station conflict: SmartLink lists no stations on the radio, nothing to ask";
+}
+
+void MobileEngine::logAtuCycle(const TransmitModel& t, int endStatus)
+{
+    // Roadmap 491: one line per ATU cycle, its readings from start to end.
+    const char* end = endStatus == int(ATUStatus::Successful) ? "tuned"
+        : endStatus == int(ATUStatus::OK) ? "OK"
+        : endStatus == int(ATUStatus::FailBypass) ? "failed, bypassed"
+        : endStatus == int(ATUStatus::Fail) ? "failed"
+        : endStatus == int(ATUStatus::Aborted) ? "aborted" : "ended";
+    const double secs = m_atuCycleStartMs > 0 ? (QDateTime::currentMSecsSinceEpoch() - m_atuCycleStartMs) / 1000.0 : 0.0;
+    // The first and last readings near the cycle's full power: the antenna
+    // as first measured, and the match the ATU left.
+    double peakW = 0.0;
+    for (const QPointF& p : std::as_const(m_atuSamples)) {
+        peakW = std::max(peakW, p.x());
+    }
+    double first = 0.0, last = 0.0;
+    for (const QPointF& p : std::as_const(m_atuSamples)) {
+        if (p.x() >= 0.8 * peakW) {
+            if (first < 1.0) {
+                first = p.y();
+            }
+            last = p.y();
+        }
+    }
+    const QString readings = first >= 1.0
+        ? QStringLiteral("SWR %1 at its start (the antenna as first measured), %2 at its end, %3 W")
+              .arg(first, 0, 'f', 2)
+              .arg(last, 0, 'f', 2)
+              .arg(qRound(peakW))
+        : QStringLiteral("no SWR read (no carrier seen: a memory recalled?)");
+    qCInfo(lcMobile).noquote() << QStringLiteral("ATU cycle %1: %2 MHz, %3, %4 s%5")
+                                      .arg(QLatin1String(end))
+                                      .arg(QString::number(t.transmitFreq(), 'f', 6), readings)
+                                      .arg(secs, 0, 'f', 1)
+                                      .arg(t.memoriesEnabled() ? QStringLiteral(", memories on") : QString());
 }
 
 void MobileEngine::setLastError(const QString& error)
