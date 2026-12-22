@@ -52,7 +52,7 @@ these services:
   sends nothing of yours there. **Band conditions › Stations** in Radio
   Setup › App, if you turn it on, subscribes on the same feed to the reports
   of the receivers in the four-character locator squares within the radius
-  you choose (50 to 500 km): the squares (about 100 km each) tell the feed
+  you choose (10 to 500 km): the squares (about 100 km each) tell the feed
   your rough area, nothing more. **Band conditions › MUF** (or Both) reads
   KC2G's whole MUF map (prop.kc2g.com) every 15 minutes while a radio is
   connected and the app is in view; the MUF at your locator is worked out on

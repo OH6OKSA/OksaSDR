@@ -40,8 +40,10 @@ constexpr qint64 kCondWarmUpMs = 5 * 60 * 1000;
 constexpr qint64 kMufFreshMs = 90 * 60 * 1000;
 // The user, 2026-12-22: 500 km is surely enough, and about 100 km is
 // realistic as the default ("300 km päässä oleva asema ei välttämättä myöskään
-// kerro mitään kelistä"); 500 km is about 85 squares at 60° N.
-constexpr int kRadiusMinKm = 50;
+// kerro mitään kelistä"); 500 km is about 85 squares at 60° N. Down to
+// 10 km for crowded areas (roadmap 493, the user: "ajattele vaikka kiina tai
+// japani"), as exact as the station's own locator.
+constexpr int kRadiusMinKm = 10;
 constexpr int kRadiusMaxKm = 500;
 constexpr int kRadiusDefaultKm = 100;
 
@@ -117,7 +119,7 @@ int MobileEngine::bandConditionsRadius() const
 
 void MobileEngine::setBandConditionsRadius(int km)
 {
-    km = qBound(kRadiusMinKm, (km + 25) / 50 * 50, kRadiusMaxKm);
+    km = qBound(kRadiusMinKm, (km + 5) / 10 * 10, kRadiusMaxKm);
     if (km == bandConditionsRadius()) {
         return;
     }

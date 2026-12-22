@@ -1339,9 +1339,12 @@ Pencil drags tune exactly, off the step's grid.
 **Band conditions** (since build 260, an idea of Vesa Laulumaa OH6HPS,
 with his rules): Radio Setup › App › **Band conditions** puts on each band
 button how its band is doing near you. **Stations**: how many stations the
-receivers within the **Radius** of your locator (50 to 500 km, 100 km at
-first, as conditions differ a few tens of kilometres away; the locator in
-Radio Setup › Logging › Station) heard on the band in
+receivers within the **Radius** of your locator (10 to 500 km in steps of
+10, 100 km at first, as conditions differ a few tens of kilometres away; a
+small radius suits crowded areas such as Japan, and is as exact as your
+locator: a six-character one or the radio's GPS, as a four-character one's
+centre may be some 70 km off; the locator in Radio Setup › Logging ›
+Station) heard on the band in
 the last 15 minutes, from PSK Reporter's live feed. The count shows over the
 band's name. After five minutes of the feed, a band with no stations dims
 by half (no reports is not the same as a closed band: few may be listening
