@@ -209,14 +209,14 @@ OliviaCodec::Receiver::Receiver()
 
 OliviaCodec::Receiver::~Receiver() = default;
 
-void OliviaCodec::Receiver::setParams(int tones, int bandwidth, double centreHz, double sampleRate)
+void OliviaCodec::Receiver::setParams(int tones, int bandwidth, double centreHz, double sampleRate, int syncMargin)
 {
     const int t = clampTones(tones);
     const int bw = clampBandwidth(bandwidth);
     MFSK_Receiver<double>& rx = d->rx;
     rx.Tones = static_cast<size_t>(t);
     rx.Bandwidth = static_cast<size_t>(bw);
-    rx.SyncMargin = 8;    // fldigi's defaults (olivia smargin / sinteg)
+    rx.SyncMargin = static_cast<size_t>(std::clamp(syncMargin, 2, 64));  // fldigi's olivia smargin (8) and sinteg
     rx.SyncIntegLen = 4;
     rx.SampleRate = kInternalRate;
     rx.InputSampleRate = kInternalRate;  // r8brain brings the input here

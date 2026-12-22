@@ -483,14 +483,20 @@ ColumnLayout {
             Layout.preferredHeight: Theme.touchTarget
             onClicked: Engine.setPsk("carrier", Math.round(rtty.oliviaMode ? rtty.k.carrierHz : rtty.k.trackedHz) - 10)
         }
-        Label {
+        // Roadmap 464 (Ian Gilchrist VK1HF): the centre (Olivia) or the
+        // carrier (PSK) as a field: a tap types it in hertz.
+        AppButton {
+            objectName: "pskCarrierField"
             Layout.fillWidth: true
             Layout.preferredWidth: 2
-            horizontalAlignment: Text.AlignHCenter
+            Layout.preferredHeight: Theme.touchTarget
             // Olivia's centre as set (its decoder's offset shows above).
             text: qsTr("%1 Hz").arg(Math.round(rtty.oliviaMode ? rtty.k.carrierHz : rtty.k.trackedHz))
-            color: Theme.text
+            Accessible.name: rtty.oliviaMode ? qsTr("Centre %1, tap to type it").arg(text) : qsTr("Carrier %1, tap to type it").arg(text)
             font.pixelSize: Theme.px(16)
+            focusPolicy: Qt.NoFocus
+            onClicked: hzEditor.ask(rtty.oliviaMode ? qsTr("Olivia's centre") : qsTr("PSK carrier"),
+                                    Math.round(rtty.oliviaMode ? rtty.k.carrierHz : rtty.k.trackedHz))
         }
         AppButton {
             objectName: "pskCarrierUp"
@@ -501,6 +507,24 @@ ColumnLayout {
             Layout.preferredHeight: Theme.touchTarget
             onClicked: Engine.setPsk("carrier", Math.round(rtty.oliviaMode ? rtty.k.carrierHz : rtty.k.trackedHz) + 10)
         }
+        // Olivia: the decoder keeps to the centre typed (PSK's lock is AFC
+        // off, so it needs no button of its own).
+        AppButton {
+            visible: rtty.oliviaMode
+            objectName: "oliviaLock"
+            text: qsTr("Lock")
+            checked: !!rtty.k.lock
+            Accessible.name: qsTr("Keep Olivia's decoder on the centre")
+            Layout.preferredHeight: Theme.touchTarget
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.setPsk("lock", !checked)
+        }
+    }
+    HzEditor {
+        id: hzEditor
+        from: 200
+        to: 3000
+        onApplied: (hz) => Engine.setPsk("carrier", hz)
     }
     // As the notch panel: each row's name over it, the buttons sharing the
     // width alike.

@@ -2029,6 +2029,8 @@ public:
     // A tap on the display in PSK: the carrier there (mhz, the signal's
     // centre the display found, SpectrumItem::pskCentreNear, or the tap).
     Q_INVOKABLE void pskTap(double mhz);
+    // Roadmap 464: Olivia's Lock (MobileOliviaLock).
+    bool oliviaLocked() const;
     // Tests (render tool pskfeed): TEXT as a PSK signal at the decoder's
     // carrier plus offsetHz, fed to the running decoder.
     void testPskFeed(const QString& text, double offsetHz);

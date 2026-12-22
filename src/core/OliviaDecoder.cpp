@@ -69,6 +69,13 @@ void OliviaDecoder::setThreshold(double snr)
     m_threshold = snr;
 }
 
+void OliviaDecoder::setLocked(bool locked)
+{
+    if (m_locked.exchange(locked) != locked) {
+        m_paramsChanged = true;
+    }
+}
+
 void OliviaDecoder::feedAudio(const QByteArray& pcm24kStereoFloat)
 {
     if (!m_running || pcm24kStereoFloat.size() % (2 * sizeof(float)) != 0 || pcm24kStereoFloat.size() > kRingCapacity * 2) {
@@ -146,7 +153,7 @@ void OliviaDecoder::decodeLoop()
     int statsTick = 0;
     while (m_running) {
         if (m_paramsChanged.exchange(false)) {
-            m_rx.setParams(m_tones.load(), m_bandwidth.load(), m_centreHz.load(), kSampleRate);
+            m_rx.setParams(m_tones.load(), m_bandwidth.load(), m_centreHz.load(), kSampleRate, m_locked.load() ? 2 : 8);
             m_rx.reset();
         }
         QByteArray chunk;

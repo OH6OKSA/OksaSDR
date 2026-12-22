@@ -305,6 +305,7 @@ qt_add_qml_module(aether-mobile
         qml/SpotAlertBanner.qml
         qml/VoiceButton.qml
         qml/OffsetEditor.qml
+        qml/HzEditor.qml
         qml/DigiControls.qml
         qml/FreeDvControls.qml
         qml/RttyControls.qml

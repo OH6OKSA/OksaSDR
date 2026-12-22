@@ -598,6 +598,8 @@ QVariantMap MobileEngine::psk() const
                 {QStringLiteral("trackedHz"), tracked},
                 {QStringLiteral("carrierMhz"), dial + sign * tracked / 1e6},
                 {QStringLiteral("afc"), false},
+                // Roadmap 464: the decoder kept on the centre set.
+                {QStringLiteral("lock"), oliviaLocked()},
                 {QStringLiteral("quality"), running ? std::max(0, m_pskQuality) : 0},
                 {QStringLiteral("snr"), running ? m_oliviaSnr : 0.0},
                 {QStringLiteral("locked"), running && m_pskLocked},
@@ -670,6 +672,15 @@ void MobileEngine::setPsk(const QString& key, const QVariant& value)
             m_oliviaDecoder->setCentreHz(double(std::lround(hz)));
         }
         resetRttyGate();
+    } else if (key == QLatin1String("lock")) {
+        // Roadmap 464 (Ian Gilchrist VK1HF): Olivia's decoder keeps to the
+        // centre typed and a tap on the display does not move it.
+        AppSettings::instance().setValue(QStringLiteral("MobileOliviaLock"), value.toBool() ? QStringLiteral("True") : QStringLiteral("False"));
+        if (m_oliviaDecoder) {
+            m_oliviaDecoder->setLocked(value.toBool());
+        }
+        m_oliviaOffsetHz = 0.0;
+        qCInfo(lcMobile) << "Olivia centre lock:" << value.toBool();
     } else if (key == QLatin1String("olivia")) {
         // "TONES/BANDWIDTH", e.g. "8/250".
         const QStringList parts = value.toString().split(QLatin1Char('/'));
@@ -708,6 +719,11 @@ void MobileEngine::setPsk(const QString& key, const QVariant& value)
     emit rttyDecoderChanged();
 }
 
+bool MobileEngine::oliviaLocked() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileOliviaLock"), QStringLiteral("False")).toString() == QLatin1String("True");
+}
+
 void MobileEngine::pskTap(double mhz)
 {
     if (!pskActive() || !m_slice) {
@@ -719,6 +735,12 @@ void MobileEngine::pskTap(double mhz)
         setLastError(isOlivia(textMode())
                          ? tr("Tap the middle of an Olivia signal inside the slice's passband (200-3000 Hz above the frequency in DIGU).")
                          : tr("Tap a PSK signal inside the slice's passband (200-3000 Hz above the frequency in DIGU)."));
+        return;
+    }
+    if (isOlivia(textMode()) && oliviaLocked()) {
+        // Roadmap 464: the locked centre stays where it was typed.
+        qCInfo(lcMobile).noquote() << QStringLiteral("Olivia tap at %1 Hz: the centre is locked").arg(hz, 0, 'f', 1);
+        setLastError(tr("Olivia's centre is locked: turn Lock off to move it with a tap."));
         return;
     }
     qCInfo(lcMobile).noquote() << QStringLiteral("%1 tap: %2 MHz, at %3 Hz").arg(textMode()).arg(mhz, 0, 'f', 6).arg(hz, 0, 'f', 1);
@@ -737,6 +759,7 @@ void MobileEngine::updatePskDecoder(bool run)
             const QVariantMap k = psk();
             m_oliviaDecoder->setMode(oliviaTones(), oliviaBandwidth());
             m_oliviaDecoder->setCentreHz(k.value(QStringLiteral("carrierHz")).toDouble());
+            m_oliviaDecoder->setLocked(oliviaLocked());
             if (!m_oliviaDecoder->isRunning()) {
                 m_oliviaOffsetHz = 0.0;
                 m_oliviaDecoder->start();

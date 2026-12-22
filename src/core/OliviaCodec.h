@@ -36,7 +36,10 @@ public:
         Receiver();
         ~Receiver();
         // Applies at once (a new search).
-        void setParams(int tones, int bandwidth, double centreHz, double sampleRate);
+        // syncMargin: how many tone spacings round the centre the receiver
+        // searches (fldigi's Olivia "tune margin", 8 by default; 2 keeps it
+        // on the centre, OksaSDR roadmap 464's Lock).
+        void setParams(int tones, int bandwidth, double centreHz, double sampleRate, int syncMargin = 8);
         // S/N threshold for printing (fldigi: 3 + squelch / 5); 0 prints all.
         void setThreshold(double snr);
         void process(const float* mono, int frames);

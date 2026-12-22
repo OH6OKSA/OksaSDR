@@ -444,7 +444,8 @@ passband, so the slice stays put and the decoder is moved to the signal.
 2. **Tap a signal** on the display: the decoder goes to its centre (a green
    band as wide as the signal marks where it listens, with its audio
    frequency, e.g. *PSK31 1590*), and **AFC** holds it within 25 Hz as it
-   drifts; −10 / +10 under **Carrier** move it by hand. The text runs on
+   drifts; −10 / +10 under **Carrier** move it by hand, and a tap on the
+   carrier between them types it in hertz (since build 260). The text runs on
    the Digi tab and along the top of the waterfall; **Squelch** keeps band
    noise out of it between transmissions. **Text at top** (beside Squelch,
    since build 260, asked by Ian Gilchrist VK1HF) moves that line, and CW's,
@@ -487,7 +488,10 @@ same tones and bandwidth.
 3. **Tap the middle of a signal** on the display: the decoder listens there
    (a band as wide as the signal marks it) and finds the signal within the
    band's width by itself, so no AFC is needed. **Centre** −10 / +10 moves
-   it by hand. The status says where it is received and its S/N; the text
+   it by hand, and a tap on the centre between them types it in hertz
+   (since build 260, asked by Ian Gilchrist VK1HF). **Lock** at the row's
+   end keeps the decoder on that centre (it searches two tone spacings round
+   it instead of eight) and a tap on the display no longer moves it. The status says where it is received and its S/N; the text
    appears after a few seconds, a block at a time (8/250: about 2 s a block,
    several blocks late), and noise can print a few stray letters around a
    transmission.
