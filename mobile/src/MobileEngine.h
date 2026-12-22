@@ -4851,6 +4851,14 @@ private:
     std::unique_ptr<OliviaDecoder> m_oliviaDecoder;
     // Roadmap 467: fldigi's RSID on the same receive audio while RSID is on.
     std::unique_ptr<RsidDetector> m_rsid;
+    // Roadmap 468: JS8 (receive for now, driven by the render tool's js8
+    // verb until its tab is agreed).
+    std::unique_ptr<class Js8Engine> m_js8;
+    bool m_js8Running{false};
+public:
+    void setJs8Running(bool on);
+    bool js8Running() const { return m_js8Running; }
+private:
     void onRsidDetected(int code, double centreHz);
     void updateRsid();
     double m_oliviaOffsetHz{0.0};

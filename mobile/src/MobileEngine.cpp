@@ -37,6 +37,7 @@
 #include <QTime>
 #include <QUrl>
 #include "Ft8Engine.h"
+#include "Js8Engine.h"
 #include "ShareText.h"
 #include "Haptics.h"
 
@@ -8585,6 +8586,22 @@ void MobileEngine::wireCw()
     // Roadmap 467: RSID listens on the same audio (light: an FFT every 46 ms).
     m_rsid = std::make_unique<RsidDetector>();
     connect(m_rttyAudio.get(), &DecoderAudioModel::pcmReady, m_rsid.get(), &RsidDetector::feedPcmBlock);
+    // Roadmap 468: JS8 on the same audio while it runs.
+    m_js8 = std::make_unique<Js8Engine>();
+    connect(m_rttyAudio.get(), &DecoderAudioModel::pcmReady, m_js8.get(), &Js8Engine::feed);
+    connect(m_js8.get(), &Js8Engine::decoded, this, [](const QVariantMap& f) {
+        qCInfo(lcMobile).noquote() << QStringLiteral("JS8 %1 %2 %3 %4 type %5 '%6' -> %7")
+                                          .arg(f.value(QStringLiteral("utc")).toInt(), 6, 10, QLatin1Char('0'))
+                                          .arg(f.value(QStringLiteral("snr")).toInt())
+                                          .arg(f.value(QStringLiteral("dt")).toDouble(), 0, 'f', 1)
+                                          .arg(f.value(QStringLiteral("freq")).toInt())
+                                          .arg(f.value(QStringLiteral("type")).toInt())
+                                          .arg(f.value(QStringLiteral("frame")).toString(), f.value(QStringLiteral("text")).toString());
+    });
+    connect(m_js8.get(), &Js8Engine::periodDecoded, this, [](qint64 periodMs, int frames) {
+        qCInfo(lcMobile).noquote() << "JS8: period" << QDateTime::fromMSecsSinceEpoch(periodMs, QTimeZone::UTC).toString(QStringLiteral("HH:mm:ss"))
+                                   << "decoded," << frames << "frames";
+    });
     connect(m_rttyAudio.get(), &DecoderAudioModel::sourceReset, m_rsid.get(), &RsidDetector::reset);
     connect(m_rsid.get(), &RsidDetector::detected, this, &MobileEngine::onRsidDetected);
     connect(m_rttyAudio.get(), &DecoderAudioModel::sourceReset, m_oliviaDecoder.get(), &OliviaDecoder::resetInput);
@@ -9077,6 +9094,15 @@ void MobileEngine::appendRttyDecoded(const QString& text)
     }
 }
 
+void MobileEngine::setJs8Running(bool on)
+{
+    if (on == m_js8Running) {
+        return;
+    }
+    m_js8Running = on;
+    updateRttyDecoder();
+}
+
 void MobileEngine::updateRttyDecoder()
 {
     if (!m_rttyDecoder || !m_rttyAudio) {
@@ -9093,8 +9119,12 @@ void MobileEngine::updateRttyDecoder()
         m_rttyMarkConnection = connect(m_slice.data(), &SliceModel::rttyMarkChanged, this, &MobileEngine::updateRttyDecoder);
         m_rttyShiftConnection = connect(m_slice.data(), &SliceModel::rttyShiftChanged, this, &MobileEngine::updateRttyDecoder);
     }
-    m_rttyAudio->setSlice(run || pskRun || sstvRun ? m_slice.data() : nullptr);
-    m_rttyAudio->setEnabled(run || pskRun || sstvRun);
+    const bool js8Run = m_connected && m_js8Running;
+    m_rttyAudio->setSlice(run || pskRun || sstvRun || js8Run ? m_slice.data() : nullptr);
+    m_rttyAudio->setEnabled(run || pskRun || sstvRun || js8Run);
+    if (m_js8) {
+        m_js8->setRunning(js8Run);
+    }
     updatePskDecoder(pskRun);
     updateRsid();
     updateSstvDecoder(sstvRun);

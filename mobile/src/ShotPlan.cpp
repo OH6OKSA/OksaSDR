@@ -2377,6 +2377,12 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // textsend TEXT: the Digi tab's text field sent (RTTY, PSK, Olivia).
         qInfo().noquote() << "shot-plan: textsend" << (m_engine.sendText(args.join(QLatin1Char(' '))) ? "queued" : "refused");
         *delayMs = 500;
+    } else if (command == QLatin1String("js8")) {
+        // js8 on|off: roadmap 468's JS8 receive on the active slice (its
+        // frames go to the log) until JS8 has a tab of its own.
+        m_engine.setJs8Running(arg != QLatin1String("off"));
+        qInfo().noquote() << "shot-plan: js8" << arg;
+        *delayMs = 500;
     } else if (command == QLatin1String("rsidtest")) {
         // rsidtest HZ MODE...: fldigi's RSID burst for MODE ("Olivia 16/500",
         // "PSK63", "RTTY 45") at HZ fed to the detector as if heard (467).
