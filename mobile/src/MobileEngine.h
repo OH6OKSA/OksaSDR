@@ -4423,6 +4423,28 @@ private:
     bool m_condTestLive{false};
     bool m_condRefreshQueued{false};
     bool m_condLive{false};
+    // 463 MUF (the user, 2026-12-22: KC2G's map without waiting for its
+    // answer): the contour lines of prop.kc2g.com's MUF(3000) map, read every
+    // 15 min while MUF or Both is chosen, a radio is connected and the app is
+    // in view; the MUF at this station's locator read off them.
+    struct MufContour {
+        int index{0};
+        double value{0.0};
+        QList<QPointF> points;  // x longitude, y latitude
+    };
+    QList<MufContour> m_mufContours;
+    class QNetworkAccessManager* m_mufNet{nullptr};
+    QTimer m_mufTimer;
+    QByteArray m_mufEtag;
+    qint64 m_mufMapMs{0};
+    qint64 m_mufFetchedMs{0};
+    bool m_mufFetching{false};
+    bool m_mufFreshShown{false};
+    bool m_mufTest{false};
+    void updateBandMuf();
+    void fetchBandMuf();
+    void evaluateBandMuf();
+    static double mufAtPoint(const QList<MufContour>& contours, double lat, double lon, QString* how);
     // A spot delivered by two topics (this country's and a near square's)
     // is handled once: its sequence number.
     QSet<qint64> m_pskSqSeen;

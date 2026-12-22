@@ -16,7 +16,8 @@ default) reach the developer only when you send them from your own mail
 app. It connects to a third-party service only when you use a feature
 that needs it (SmartLink, QRZ.com, a DX cluster, POTA, WWFF, PSK Reporter, your
 own Wavelog or Cloudlog logbook, Logger32 on your PC, your amplifier, a time
-server for FT8 / FT4, a KiwiSDR, FreeDV Reporter, LoTW, the QRZ Logbook, and on
+server for FT8 / FT4, a KiwiSDR, FreeDV Reporter, LoTW, the QRZ Logbook, KC2G's
+MUF map, and on
 Android, Linux and Windows GitHub for new versions), as listed
 below.
 
@@ -52,7 +53,11 @@ these services:
   Setup › App, if you turn it on, subscribes on the same feed to the reports
   of the receivers in the four-character locator squares within the radius
   you choose (50 to 500 km): the squares (about 100 km each) tell the feed
-  your rough area, nothing more. **Heard me** on the Spots tab, if you turn
+  your rough area, nothing more. **Band conditions › MUF** (or Both) reads
+  KC2G's whole MUF map (prop.kc2g.com) every 15 minutes while a radio is
+  connected and the app is in view; the MUF at your locator is worked out on
+  the device, so your locator is not sent (KC2G's server sees only the
+  device's network address, as any web server does). **Heard me** on the Spots tab, if you turn
   it on, asks retrieve.pskreporter.info who heard your callsign in the last
   30 minutes: your callsign goes in that query.
 - **A DX cluster**, if you turn it on: the app connects to the cluster

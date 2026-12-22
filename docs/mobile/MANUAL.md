@@ -1347,9 +1347,18 @@ band's name. After five minutes of the feed, a band with no stations dims
 by half (no reports is not the same as a closed band: few may be listening
 there) and one with a few stations a little. Under the radius the row says
 how many receivers near you reported in those 15 minutes: with none, no band
-dims at all. **Off** keeps the buttons as they were. Data from PSK Reporter
-by Philip Gladstone; live spots from mqtt.pskreporter.info by Tom Fanning
-M0LTE.
+dims at all. **MUF**: the maximum usable frequency (MUF(3000)) over your
+locator, read off KC2G's MUF map (prop.kc2g.com) every 15 minutes, shows as
+"MUF 7" under the highest band it still carries; a band above it dims, one
+just above it (up to 15 %, longer hops and scatter) by half. A band counts by
+its FT8 frequency, so 15 m is open from a MUF of 21.074. A map over 90
+minutes old (or none read) dims nothing. **Both**: stations and the MUF
+together; a band with stations heard is never dimmed by the MUF (summer's
+sporadic E on 6 m shows in the receivers while the MUF would close it), and
+a band dims fully only with no stations heard and the MUF below it. **Off**
+keeps the buttons as they were. Data from PSK Reporter by Philip Gladstone;
+live spots from mqtt.pskreporter.info by Tom Fanning M0LTE. MUF map by
+Andrew Rodland KC2G (prop.kc2g.com), from GIRO and INGV ionosonde data.
 
 **Band buttons.** Each band returns to the frequency and mode you last used
 there. The radio keeps these in its *band stack*, which is part of the

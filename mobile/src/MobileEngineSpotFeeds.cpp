@@ -23,6 +23,7 @@
 #include "MiniMqtt.h"
 
 #include <QDateTime>
+#include <QGuiApplication>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -143,6 +144,11 @@ void MobileEngine::setupSpotFeeds()
     // 463: the counts age out of their 15 minutes once a minute.
     m_condTimer.setInterval(60 * 1000);
     connect(&m_condTimer, &QTimer::timeout, this, &MobileEngine::refreshBandStations);
+    // 463 MUF: KC2G's map every 15 minutes while it is wanted, and again
+    // when the app comes back into view.
+    m_mufTimer.setInterval(15 * 60 * 1000);
+    connect(&m_mufTimer, &QTimer::timeout, this, &MobileEngine::updateBandMuf);
+    connect(qApp, &QGuiApplication::applicationStateChanged, this, &MobileEngine::updateBandMuf);
     // The counts' warm-up runs from the feed's connect; a drop starts it again.
     connect(m_pskMqtt, &MiniMqtt::stateChanged, this, [this] {
         if (m_pskMqtt->state() != QLatin1String("connected")) {
@@ -155,6 +161,9 @@ void MobileEngine::setupSpotFeeds()
     connect(this, &MobileEngine::qrzChanged, this, [this] {
         if (bandConditions() & 1) {
             updatePskFeed();
+        }
+        if (bandConditions() & 2) {
+            evaluateBandMuf();
         }
     });
     // The skimmer spots asked of the cluster at each login (DX Spider keeps
@@ -372,6 +381,8 @@ void MobileEngine::seedHeardMe()
 
 void MobileEngine::updatePskFeed()
 {
+    // 463 MUF: the same moments (a radio connected, the setting changed).
+    updateBandMuf();
     if (!m_pskMqtt) {
         return;
     }
