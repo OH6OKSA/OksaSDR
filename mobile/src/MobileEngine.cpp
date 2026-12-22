@@ -8667,6 +8667,10 @@ QVariantMap MobileEngine::rtty() const
                                             == QLatin1String("True")},
             {QStringLiteral("squelch"), AppSettings::instance().value(kRttySquelchKey, QStringLiteral("True")).toString()
                                             == QLatin1String("True")},
+            // Roadmap 465 (Ian Gilchrist VK1HF, the user's A): the decoded
+            // text at the spectrum's top, off the waterfall's newest lines.
+            {QStringLiteral("textAtTop"), AppSettings::instance().value(QStringLiteral("MobileTextAtTop"), QStringLiteral("False")).toString()
+                                              == QLatin1String("True")},
             // Auto: the radio's mark and shift in its RTTY mode; the
             // standard AFSK tones in DIGL / DIGU.
             {QStringLiteral("markHz"), toneHz},
@@ -8694,6 +8698,9 @@ void MobileEngine::setRtty(const QString& key, const QVariant& value)
     } else if (key == QLatin1String("squelch")) {
         AppSettings::instance().setValue(kRttySquelchKey, value.toBool() ? QStringLiteral("True") : QStringLiteral("False"));
         resetRttyGate();
+    } else if (key == QLatin1String("textAtTop")) {
+        AppSettings::instance().setValue(QStringLiteral("MobileTextAtTop"), value.toBool() ? QStringLiteral("True") : QStringLiteral("False"));
+        qCInfo(lcMobile) << "decoded text at the spectrum's top:" << value.toBool();
     } else {
         return;
     }

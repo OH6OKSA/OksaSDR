@@ -661,12 +661,17 @@ Rectangle {
         }
         // In a low panadapter (a phone in landscape) it would lie under the
         // zoom / Band and + Slice / + Pan buttons: then between them.
-        readonly property bool besideButtons: !panArea.buttonsBelow && y + height > zoomRow.y - 2
+        // Roadmap 465 (the user's A): Text at top puts it at the spectrum's
+        // top, left of RF GAIN; not in a panadapter that low (a phone on its
+        // side), where it would cover the whole spectrum.
+        readonly property real waterfallTop: parent.height * spectrum.spectrumFraction + spectrum.axisHeight
+        readonly property bool atTop: !!Engine.rtty.textAtTop && !(!panArea.buttonsBelow && waterfallTop + height > zoomRow.y - 2)
+        readonly property bool besideButtons: !atTop && !panArea.buttonsBelow && y + height > zoomRow.y - 2
         readonly property Item leftRow: Engine.displayButtonsRight ? addRow : zoomRow
         readonly property Item rightRow: Engine.displayButtonsRight ? zoomRow : addRow
         x: besideButtons ? leftRow.x + leftRow.width + 4 : 0
-        width: (besideButtons ? rightRow.x - 4 : parent.width) - x
-        y: parent.height * spectrum.spectrumFraction + spectrum.axisHeight
+        width: (atTop && rfLabel.visible ? rfLabel.x - 6 : besideButtons ? rightRow.x - 4 : parent.width) - x
+        y: atTop ? 6 : waterfallTop
         // Room for two lines from the first letter, so the bar keeps its height.
         height: 2 * cwFont.height + 8
         color: "#cc000000"

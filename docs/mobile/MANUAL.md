@@ -446,7 +446,12 @@ passband, so the slice stays put and the decoder is moved to the signal.
    frequency, e.g. *PSK31 1590*), and **AFC** holds it within 25 Hz as it
    drifts; −10 / +10 under **Carrier** move it by hand. The text runs on
    the Digi tab and along the top of the waterfall; **Squelch** keeps band
-   noise out of it between transmissions. A PSK spot on the display puts
+   noise out of it between transmissions. **Text at top** (beside Squelch,
+   since build 260, asked by Ian Gilchrist VK1HF) moves that line, and CW's,
+   to the top of the spectrum, left of RF GAIN, so the waterfall's newest
+   lines, where a new transmission starts, stay in sight; it covers the dB
+   scale's top numbers. A phone on its side keeps the line between the
+   display's buttons, as its spectrum is too low for it. A PSK spot on the display puts
    the Digi tab in PSK31 (or PSK63) and tunes so the signal sounds at the
    carrier, then onto the signal itself.
 3. **Operating** is as in RTTY (above): the calls heard as buttons, the

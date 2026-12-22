@@ -294,6 +294,18 @@ ColumnLayout {
             Layout.preferredHeight: Theme.touchTarget
             onClicked: Engine.setRtty("squelch", !checked)
         }
+        // Roadmap 465 (Ian Gilchrist VK1HF; the user's A, 2026-12-22): the
+        // text line at the spectrum's top, left of RF GAIN, instead of over
+        // the waterfall's newest lines (CW's text line too). A phone on its
+        // side keeps it between the buttons: its spectrum is too low.
+        AppButton {
+            objectName: "rttyTextAtTop"
+            text: qsTr("Text at top")
+            checked: !!rtty.r.textAtTop
+            Accessible.name: qsTr("Decoded text at the top of the spectrum")
+            Layout.preferredHeight: Theme.touchTarget
+            onClicked: Engine.setRtty("textAtTop", !checked)
+        }
         Item { Layout.fillWidth: true }
         AppButton {
             objectName: "rttyClear"
