@@ -1437,6 +1437,24 @@ void MobileEngine::digiAutoAnswerPick(const QVariantList& decodes)
     }
 }
 
+QString MobileEngine::digiAfterRr73() const
+{
+    const QString v = AppSettings::instance().value(QStringLiteral("MobileDigiAfterRr73"), QStringLiteral("send73")).toString();
+    return v == QLatin1String("end") ? v : QStringLiteral("send73");
+}
+
+void MobileEngine::setDigiAfterRr73(const QString& value)
+{
+    const QString v = value == QLatin1String("end") ? value : QStringLiteral("send73");
+    if (v == digiAfterRr73()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileDigiAfterRr73"), v);
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "digi: after RR73:" << (v == QLatin1String("end") ? "end the QSO" : "send 73");
+    emit digiChanged();
+}
+
 void MobileEngine::setDigiCqParity(const QString& parity)
 {
     if (parity == m_digiCqParity
@@ -2257,6 +2275,11 @@ void MobileEngine::digiAnswer(int index)
                 m_digiRptRcvd = x;
                 m_digiTxMsg = digiMessage(QStringLiteral("rreport"));
             }
+        } else if (p.to == my && x == QLatin1String("RR73") && digiAfterRr73() == QLatin1String("end")) {
+            // Roadmap 487: a tap on their RR73 logs and ends, nothing sent.
+            digiLogQso();
+            digiFinishQso(tr("RR73 from %1: QSO logged and ended (no 73)").arg(p.de));
+            return;
         } else if (p.to == my && (x == QLatin1String("RR73") || x == QLatin1String("RRR"))) {
             digiLogQso();
             m_digiTxMsg = digiMessage(QStringLiteral("73"));
@@ -3224,6 +3247,10 @@ void MobileEngine::handleDigiDecodes(const QVariantList& decodes, qint64 slotMs)
             m_digiEndAfterTx = true;
             m_digiTries = 0;
             setDigiStatus(tr("Report %1 from %2; sending RR73").arg(m_digiRptRcvd, m_digiDx));
+        } else if (extra == QLatin1String("RR73") && digiAfterRr73() == QLatin1String("end")) {
+            // Roadmap 487: logged and ended, nothing more sent.
+            digiLogQso();
+            digiFinishQso(tr("RR73 from %1: QSO logged and ended (no 73)").arg(p.de));
         } else if (extra == QLatin1String("RR73") || extra == QLatin1String("RRR")) {
             digiLogQso();
             m_digiTxMsg = digiMessage(QStringLiteral("73"));

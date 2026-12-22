@@ -539,6 +539,9 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool ftxKeepTx READ ftxKeepTx WRITE setFtxKeepTx NOTIFY digiChanged)
     Q_PROPERTY(QString pskReporterStatus READ pskReporterStatus NOTIFY digiChanged)
     Q_PROPERTY(QString digiCqParity READ digiCqParity WRITE setDigiCqParity NOTIFY digiChanged)
+    // Roadmap 487 (Vesa OH6HPS): after the other station's RR73, send 73
+    // ("send73", as before) or log and end the QSO ("end"); after RRR 73 always.
+    Q_PROPERTY(QString digiAfterRr73 READ digiAfterRr73 WRITE setDigiAfterRr73 NOTIFY digiChanged)
     // A directed CQ (Kurt DL5EAG): "CQ DX CALL GRID"; "" a plain CQ. The
     // choices are the user's own (1-4 letters or 3 digits, as FT8 carries).
     // Only a standard call can send one (digiCqDirectable).
@@ -2138,6 +2141,8 @@ public:
     void noteOperator();
     QString digiCqParity() const { return m_digiCqParity; }
     void setDigiCqParity(const QString& parity);
+    QString digiAfterRr73() const;
+    void setDigiAfterRr73(const QString& value);
     QString digiCqTarget() const { return m_digiCqTarget; }
     void setDigiCqTarget(const QString& target);
     QStringList digiCqTargets() const { return m_digiCqTargets; }

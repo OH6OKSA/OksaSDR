@@ -3240,8 +3240,16 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   a reply fed in 1.4 s into a CQ turned it into the report in the same
   slot.
   **CQ** calls CQ on the **TX slice** (the one with the red TX badge), in
-  the slot set by **CQ slot**: *Auto* (the next one), *Even* (FT8: 0 and
+  the slot set by **CQ slot**: *Auto*, *Even* (FT8: 0 and
   30 s, FT4: 0, 15, 30, 45 s) or *Odd* (15 and 45 s; FT4: 7.5, 22.5 …).
+  *Auto* takes the slot that is freer at your TX frequency (the next one
+  when they are alike), and **Free** with *Auto* looks at even and odd apart
+  and picks the best frequency and slot together, as a full band often has
+  a gap in one slot only (since the Christmas build; thanks Vesa Laulumaa
+  OH6HPS); with *Even* or *Odd* Free looks only at that slot.
+  **After RR73** (under More): *Send 73* answers the other station's RR73
+  with 73, as before; *End QSO* logs the QSO and ends it without sending
+  anything more. After RRR a 73 always goes out (thanks Vesa OH6HPS).
   **CQ to** directs the CQ: *All* is a plain CQ, *DX*, *NA* or *EU* send
   *CQ DX K1ABC FN42* and so on, and the CQ button then reads *CQ DX*.
   **+** adds your own: 1 to 4 letters (a continent, a country, POTA) or 3

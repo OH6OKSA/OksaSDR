@@ -372,7 +372,8 @@ ColumnLayout {
             onClicked: Engine.digiHoundAllHz = !Engine.digiHoundAllHz
         }
     }
-    // CQ's slot (even = 0 / 30 s, odd = 15 / 45 s in FT8; Auto = the next).
+    // CQ's slot (even = 0 / 30 s, odd = 15 / 45 s in FT8; Auto = the one
+    // freer at the TX frequency, or the one Free chose: roadmap 497).
     RowLayout {
         visible: digi.settingsShown
         Layout.fillWidth: true
@@ -393,6 +394,30 @@ ColumnLayout {
                 Layout.fillWidth: true
                 focusPolicy: Qt.NoFocus
                 onClicked: Engine.digiCqParity = modelData.key
+            }
+        }
+    }
+    // Roadmap 487 (Vesa OH6HPS): after the other station's RR73, send 73 (as
+    // before) or log and end the QSO without it; after RRR 73 always.
+    RowLayout {
+        visible: digi.settingsShown
+        Layout.fillWidth: true
+        spacing: 4
+        Label {
+            text: qsTr("After RR73")
+            color: Theme.textDim
+        }
+        Repeater {
+            model: [{ key: "send73", text: qsTr("Send 73") }, { key: "end", text: qsTr("End QSO") }]
+            delegate: AppButton {
+                required property var modelData
+                objectName: "digiAfterRr73_" + modelData.key
+                Accessible.name: qsTr("%1: %2").arg(qsTr("After RR73")).arg(text)
+                text: modelData.text
+                checked: Engine.digiAfterRr73 === modelData.key
+                Layout.fillWidth: true
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.digiAfterRr73 = modelData.key
             }
         }
     }
