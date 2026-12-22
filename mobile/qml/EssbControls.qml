@@ -305,6 +305,13 @@ ColumnLayout {
         RowLayout {
             visible: essb.acts
             Layout.fillWidth: true
+            // 470 C: eSSB runs on this device, as the Chain… view says.
+            ChainTag {
+                objectName: "essbThisDeviceTag"
+                text: qsTr("THIS DEVICE")
+                tint: Theme.accent
+                Layout.alignment: Qt.AlignTop
+            }
             Label {
                 Layout.fillWidth: true
                 text: essb.doubled.length === 2 ? qsTr("Double processing: the radio's %1 and %2 are on too").arg(essb.doubled[0]).arg(essb.doubled[1])

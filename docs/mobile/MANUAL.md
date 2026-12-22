@@ -2384,7 +2384,12 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   "previous run". Below, the radio's
   8-band receive and transmit equalizer
   (volume is on the info panel's speaker).
-- **TX** — in FM modes first **FM repeater**: **Offset** *Simplex*, *−*
+- **TX** — what acts in the radio carries the Chain… view's amber: the tab
+  says **IN THE RADIO** at its Tune power row, and each slider that sets
+  the radio has a small amber triangle in its bottom right corner (Tune and
+  RF power, PROC, VOX, Delay, DEXP, MON, the TX filter, and Mic level with
+  the radio's microphone); this device's own controls have none (since
+  build 260, asked by Ian Gilchrist VK1HF). In FM modes first **FM repeater**: **Offset** *Simplex*, *−*
   (transmit below) or *+* (above), the **Shift** (0.6, 1.6, 5.0 or 7.6 MHz,
   or type any) and **Tone**: *CTCSS* on transmit with its tone. The radio
   transmits on the shifted frequency and sends the tone; receive stays on
@@ -2497,7 +2502,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   the end says how many matched. MEM must be on (the run says so
   otherwise), the transmit lock armed, and with Automatic over 20 W the
   line warns. About 15 s a point: 20 m's 7 points about two minutes.
-- **eSSB** — this device's microphone processing: AetherSDR's client-side
+- **eSSB** — this device's microphone processing (the heading starts with
+  the Chain… view's blue **THIS DEVICE**, since build 260): AetherSDR's client-side
   transmit chain (the desktop's Aetherial TX chain), run on the phone or
   tablet before the audio is sent, in voice modes with this device's
   microphone: **Gate** (mutes the background between words below the

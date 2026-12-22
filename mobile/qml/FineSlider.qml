@@ -21,6 +21,8 @@ RowLayout {
     // Radio Setup level): a drag then sends only where it ends; − / + still
     // send each step.
     property bool liveDrag: true
+    // Roadmap 470 A: it acts in the radio (an amber corner mark on the track).
+    property bool inRadio: false
     // What it sets, for a screen reader ("Volume", "RF power"); its swipe
     // up or down is one step, sent as the − / + send theirs.
     property string accessibleName: ""
@@ -71,6 +73,7 @@ RowLayout {
     }
     AppSlider {
         id: slider
+        inRadio: fine.inRadio
         objectName: fine.objectName.length > 0 ? fine.objectName + "Track" : ""
         Layout.fillWidth: true
         stepSize: 1
