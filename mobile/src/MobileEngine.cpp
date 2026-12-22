@@ -10659,6 +10659,23 @@ const QString kHapticsKey = QStringLiteral("MobileHaptics");
 const QString kUsageOnKey = QStringLiteral("MobileUsageOn");
 const QString kUsageKey = QStringLiteral("MobileUsage");
 
+bool MobileEngine::meterStateColourOnly() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileMeterStateColourOnly"), QStringLiteral("True")).toString()
+        == QLatin1String("True");
+}
+
+void MobileEngine::setMeterStateColourOnly(bool on)
+{
+    if (on == meterStateColourOnly()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileMeterStateColourOnly"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "meter state words:" << (on ? "colour only" : "with OPER / STBY");
+    emit meterStateColourOnlyChanged();
+}
+
 bool MobileEngine::hapticsOn() const
 {
     return AppSettings::instance().value(kHapticsKey, QStringLiteral("True")).toString() == QLatin1String("True");

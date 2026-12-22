@@ -414,6 +414,27 @@ ColumnLayout {
             onClicked: Engine.bandPlanLock = !Engine.bandPlanLock
         }
     }
+    // Roadmap 495 (Larry Averbeck; the user: "valinta oletuksena päällä"):
+    // an amplifier's and a tuner's state on a meter's name by colour alone.
+    RowLayout {
+        Layout.fillWidth: true
+        Label {
+            text: qsTr("Amp and tuner state on meters")
+            color: Theme.textDim
+            font.pixelSize: Theme.px(15)
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+        }
+        AppButton {
+            objectName: "meterStateColourOnly"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Amp and tuner state on meters")).arg(text)
+            text: Engine.meterStateColourOnly ? qsTr("Colour") : qsTr("Colour + word")
+            checked: !Engine.meterStateColourOnly
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.meterStateColourOnly = !Engine.meterStateColourOnly
+        }
+    }
     // Felt taps (iPhone, Android phones): PTT, the step buttons, − / + and a
     // slider's drag; the system's own setting still applies.
     RowLayout {

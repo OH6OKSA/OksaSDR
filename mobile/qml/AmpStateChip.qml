@@ -53,7 +53,10 @@ Rectangle {
     readonly property string word: mode === "OPERATE" ? qsTr("OPER") : mode === "STANDBY" ? qsTr("STBY")
                                   : mode === "FAULT" ? qsTr("FAULT") : ""
     TextMetrics { id: fullMetrics; font: label.font; text: chip.name + " " + chip.word }
-    readonly property string shown: word.length > 0 && fullMetrics.advanceWidth + 10 <= roomWidth
+    // Roadmap 495 (Larry Averbeck): by colour alone unless the user asks
+    // for the word (Radio Setup › App); a fault always says so.
+    readonly property bool wordWanted: mode === "FAULT" || !Engine.meterStateColourOnly
+    readonly property string shown: wordWanted && word.length > 0 && fullMetrics.advanceWidth + 10 <= roomWidth
                                     ? name + " " + word : mode === "FAULT" ? name + " !" : name
     implicitWidth: label.implicitWidth + (mode ? 10 : 0)
     implicitHeight: Math.round(fontPx * 1.4)

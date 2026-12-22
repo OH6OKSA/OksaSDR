@@ -1789,9 +1789,12 @@ colours amplifiers' own lamps use: **red** Operate, **green** Standby,
 **orange** a fault (*Amp !* on a small phone); a Power Genius XL in
 FlexRadio's own scheme instead (since build 255, as its front panel and
 SmartSDR; thanks Larry Averbeck W9FLA): **yellow** Standby, **green**
-Operate, **red** while the radio transmits; where the meter has room
-the state's word is in it too (*Amp Power OPER*), and a screen reader says
-it. A tap on that name (the rest of the meter still chooses what it shows)
+Operate, **red** while the radio transmits. The colour alone tells the
+state (since the Christmas build; thanks Larry Averbeck W9FLA): Radio Setup ›
+App › **Amp and tuner state on meters: Colour + word** puts OPER / STBY in
+the name where the meter has room (*Amp Power OPER*), as before; a fault
+always says so, and a tuner's BYPASS or TUNING too. A screen reader says the
+state either way. A tap on that name (the rest of the meter still chooses what it shows)
 opens the amplifier's modes: its model and mode (*KPA1500: OPERATE*) with
 **Amp tab ›** beside them, after a fault the fault with **Reset fault**
 (orange) beside it, and **Standby** / **Operate** (the present one in its

@@ -2336,12 +2336,17 @@ public:
     // Felt taps on or off in this app (View), on by default; the system's own
     // setting still applies when on.
     Q_PROPERTY(bool hapticsOn READ hapticsOn WRITE setHapticsOn NOTIFY hapticsChanged)
+    // Roadmap 495 (Larry Averbeck): an amplifier's and a tuner's state on a
+    // meter's name by colour alone (on at first), or with OPER / STBY too.
+    Q_PROPERTY(bool meterStateColourOnly READ meterStateColourOnly WRITE setMeterStateColourOnly NOTIFY meterStateColourOnlyChanged)
     // Radio Setup › Amp: the manufacturers chosen to show ("4o3a", "rfkit");
     // a maker with a device set up shows anyway (RadioSetupPage).
     Q_PROPERTY(QStringList ampMakersShown READ ampMakersShown NOTIFY ampMakersChanged)
     QStringList ampMakersShown() const;
     Q_INVOKABLE void toggleAmpMaker(const QString& maker);
     bool hapticsOn() const;
+    bool meterStateColourOnly() const;
+    void setMeterStateColourOnly(bool on);
     void setHapticsOn(bool on);
     // Roadmap 368 (Ian Gilchrist VK1HF; the user chose: kept on this device,
     // sent by the operator through the mail app): a usage summary counted
@@ -3199,6 +3204,7 @@ signals:
     void disconnectCauseChanged();
     void callsignChanged();
     void bandPlanChanged();
+    void meterStateColourOnlyChanged();
     void hapticsChanged();
     void usageChanged();
     void ampMakersChanged();
