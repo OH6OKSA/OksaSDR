@@ -285,7 +285,11 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    Only with a standard call of your own: a nonstandard one (OH6OKSA)
    rides the report as a hash that the other station cannot read until it
    has had the call in full, so its first message still sends the call.
-   Hound mode keeps its own call. A tap on the station's **spot** in the display
+   Hound mode keeps its own call. A tap on a row sent **to you** answers it
+   with the message that follows, as WSJT-X's double-click (since build 260,
+   Vesa Laulumaa OH6HPS): a report gets your R-report, an R-report your RR73
+   and RR73 / RRR your 73 (each closing one logged once); a 73 needs
+   nothing more and the status line says that QSO is done. A tap on the station's **spot** in the display
    calls it too (since build 223 / Android beta 123): at once when it was
    heard in the last two minutes, else the app shows *… : called when heard*
    and calls from its next decoded transmission. Up to three spots can wait
@@ -3196,7 +3200,11 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   sends it, and the row says so.
   **Keep CQ** (between CQ and Halt TX) goes back to CQ after every QSO your CQ brought (and after a
   station that answered goes quiet), until **Halt TX**; a CQ nobody
-  answers still stops after its tries.
+  answers still stops after its tries. When your RR73 did not reach the
+  station just logged and it sends its R-report again, the app sends RR73
+  again and logs the QSO only once: while calling CQ for ten minutes after
+  it, and after a QSO you started by answering for two minutes (since build
+  260, Vesa Laulumaa OH6HPS).
   **Answer CQ** (beside Keep CQ) answers CQs by itself while you are not
   in a QSO or calling CQ: after each slot it picks a CQ heard on the TX
   slice that **Show** lets through and that is not from a station already

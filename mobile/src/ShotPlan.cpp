@@ -2373,6 +2373,11 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         m_engine.setDigiDryRun(arg != QLatin1String("off"));
         qInfo().noquote() << "shot-plan: FT8 / FT4 dry transmit" << (arg != QLatin1String("off") ? "on" : "off");
         *delayMs = 100;
+    } else if (command == QLatin1String("digiskip")) {
+        // digiskip on|off: the FTx tab's Skip Tx1 (a CQ answered with the
+        // report at once), for 488's test of a repeated R-report.
+        m_engine.setDigiSkipTx1(arg == QLatin1String("on"));
+        *delayMs = 100;
     } else if (command == QLatin1String("digianswer")) {
         // digianswer CALL: as a tap on that station's newest row in the FTx list.
         const QVariantList rows = m_engine.digiDecodes();

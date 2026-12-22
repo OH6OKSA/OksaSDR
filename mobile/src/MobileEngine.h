@@ -4076,6 +4076,9 @@ private:
     // A tapped decode: TX at once in the slot already running when it is
     // ours and early enough (WSJT-X's late start), else at the next one.
     void digiLateStart();
+    // Roadmap 488: in idle, the station just logged sends its R-report again
+    // (our RR73 lost): RR73 again. True when it started that.
+    bool digiIdleRepeatRr73(const QVariantList& decodes);
     void onDigiTxFinished();
     // Roadmap 146: a reply decoded after our slot began swaps the message on air.
     void digiSwapMessage();

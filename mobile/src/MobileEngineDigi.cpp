@@ -70,6 +70,10 @@ constexpr int kNtpResyncMs = 30 * 60 * 1000;
 // How long after a contact is logged the same station on the same band is
 // that contact still (its 73, a repeated report), not a new one.
 constexpr qint64 kDigiRepeatWindowMs = 10 * 60 * 1000;
+// Roadmap 488 (Vesa Laulumaa OH6HPS): how long after a QSO ends in idle (it
+// started from our answer, not our CQ) the station just logged sending its
+// R-report again still gets RR73 again: four FT8 cycles.
+constexpr qint64 kDigiIdleRepeatWindowMs = 2 * 60 * 1000;
 // Keying and the audio path to the radio, so the tones reach the air at the
 // nominal 0.5 s into the slot.
 constexpr double kTxLatencyS = 0.25;
@@ -2026,6 +2030,12 @@ void MobileEngine::digiAnswer(int index)
     if (p.de.isEmpty() || p.de == my || d.value(QStringLiteral("hl")) == QLatin1String("tx")) {
         return;
     }
+    // Roadmap 488: a 73 to us ends that QSO; a tap has nothing to send to it
+    // (WSJT-X's double-click on a 73 sends nothing either).
+    if (!m_digiHound && p.to == my && p.extra == QLatin1String("73")) {
+        setDigiStatus(tr("%1 sent 73: that QSO is done").arg(p.de));
+        return;
+    }
     // A wait for spotted stations (roadmap 224) ends here: this row is one
     // of theirs, or the operator has tapped another station's. (A call the
     // queue itself starts puts the others back, 378.)
@@ -2155,6 +2165,30 @@ void MobileEngine::digiAnswer(int index)
         m_digiTxMsg = digiMessage(p.to == my || skipTx1 ? QStringLiteral("report") : QStringLiteral("call"));
         if (skipTx1) {
             qCInfo(lcMobile).noquote() << "digi: Skip Tx1: answering" << m_digiDx << "with the report" << m_digiRptSent;
+        }
+        // Roadmap 488 (Vesa Laulumaa OH6HPS): a row to us is answered with
+        // the message that follows it, as WSJT-X's double-click picks it: a
+        // report gets the R-report, an R-report RR73 and RR73 / RRR 73, each
+        // closing one logged once (the 10-minute rule in digiLogQso).
+        const QString x = p.extra;
+        if (p.to == my && Ft8Engine::isReport(x)) {
+            if (x.startsWith(QLatin1Char('R'))) {
+                m_digiRptRcvd = x.mid(1);
+                digiLogQso();
+                m_digiTxMsg = digiMessage(QStringLiteral("rr73"));
+                m_digiEndAfterTx = true;
+            } else {
+                m_digiRptRcvd = x;
+                m_digiTxMsg = digiMessage(QStringLiteral("rreport"));
+            }
+        } else if (p.to == my && (x == QLatin1String("RR73") || x == QLatin1String("RRR"))) {
+            digiLogQso();
+            m_digiTxMsg = digiMessage(QStringLiteral("73"));
+            m_digiEndAfterTx = true;
+        }
+        if (p.to == my) {
+            qCInfo(lcMobile).noquote() << "digi: tapped" << d.value(QStringLiteral("text")).toString() << "-> sending"
+                                       << m_digiTxMsg;
         }
     }
     m_digiTries = 0;
@@ -2916,6 +2950,47 @@ void MobileEngine::digiLogQso()
     m_digiLogged = logQso(fields);
 }
 
+bool MobileEngine::digiIdleRepeatRr73(const QVariantList& decodes)
+{
+    const QString my = digiMyCall();
+    if (my.isEmpty() || m_digiLastLoggedCall.isEmpty()
+        || QDateTime::currentMSecsSinceEpoch() - m_digiLastLoggedMs >= kDigiIdleRepeatWindowMs) {
+        return false;
+    }
+    const int txId = digiSlice() ? digiSlice()->sliceId() : -1;
+    for (const QVariant& v : decodes) {
+        const QVariantMap d = v.toMap();
+        if (d.value(QStringLiteral("sliceId"), txId).toInt() != txId) {
+            continue;
+        }
+        const Ft8Engine::Parsed p = Ft8Engine::parse(d.value(QStringLiteral("text")).toString());
+        const bool rReport = Ft8Engine::isReport(p.extra) && p.extra.startsWith(QLatin1Char('R'));
+        if (p.to != my || p.de != m_digiLastLoggedCall || !rReport) {
+            continue;
+        }
+        if (txLockRefuses("repeating RR73")) {
+            return true;
+        }
+        m_digiState = QStringLiteral("answer");
+        m_digiFromCq = false;
+        m_digiAutoQso = false;
+        m_digiDx = p.de;
+        m_digiRxHz = d.value(QStringLiteral("freq")).toInt();
+        m_digiDxGrid.clear();
+        m_digiDxSig.clear();
+        m_digiLogged = true;
+        m_digiEndAfterTx = true;
+        m_digiTxParity = d.value(QStringLiteral("slotOdd")).toBool() ? 0 : 1;
+        m_digiTxMsg = digiMessage(QStringLiteral("rr73"));
+        m_digiTries = 0;
+        qCInfo(lcMobile).noquote() << "digi: R-report again from" << m_digiDx << "after the QSO: RR73 again";
+        setDigiStatus(tr("%1 did not get our RR73: sending it again").arg(m_digiDx));
+        digiLateStart();
+        return true;
+    }
+    return false;
+}
+
 void MobileEngine::handleDigiDecodes(const QVariantList& decodes, qint64 slotMs)
 {
     Q_UNUSED(slotMs)
@@ -2946,6 +3021,12 @@ void MobileEngine::handleDigiDecodes(const QVariantList& decodes, qint64 slotMs)
         return;
     }
     if (m_digiState == QLatin1String("idle")) {
+        // Roadmap 488: our RR73 did not reach the station just logged, and
+        // it sends its R-report again: RR73 again (logged once), as the cq
+        // state does below, for two minutes after the QSO.
+        if (digiIdleRepeatRr73(decodes)) {
+            return;
+        }
         if (m_digiAutoAnswer) {
             digiAutoAnswerPick(decodes);
         }
