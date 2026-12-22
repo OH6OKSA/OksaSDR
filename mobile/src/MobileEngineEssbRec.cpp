@@ -476,7 +476,8 @@ QString MobileEngine::essbRadioRefusal() const
         return tr("The TX slice is in %1: Rec records the microphone in a voice mode (USB, LSB, AM, FM).").arg(mode);
     }
     if (ampOperating()) {
-        return tr("The amplifier is in Operate: set it to Standby first (Rec keys the radio at 0 W).");
+        return essbRecZeroW() ? tr("The amplifier is in Operate: set it to Standby first (Rec keys the radio at 0 W).")
+                              : tr("The amplifier is in Operate: set it to Standby first (Rec keys the radio at the RF power set).");
     }
     if (txLocked()) {
         return tr("Transmit is locked (SB): hold PTT for a second to arm it.");
@@ -494,6 +495,22 @@ QString MobileEngine::essbRadioRefusal() const
     return {};
 }
 
+bool MobileEngine::essbRecZeroW() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileEssbRecZeroW"), QStringLiteral("True")).toString() == QLatin1String("True");
+}
+
+void MobileEngine::setEssbRecZeroW(bool on)
+{
+    if (on == essbRecZeroW()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileEssbRecZeroW"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "eSSB recorder: Rec with the radio's microphone keys at" << (on ? "0 W" : "the RF power set");
+    emit essbRecorderChanged();
+}
+
 void MobileEngine::essbRadioStart()
 {
     SliceModel* tx = nullptr;
@@ -509,12 +526,21 @@ void MobileEngine::essbRadioStart()
     TransmitModel& t = m_session.radioModel().transmitModel();
     m_essbRadioSliceId = tx->sliceId();
     m_essbRadioSlot = essbTarget();
-    m_essbRadioPower = t.rfPower();
     m_essbRadioStage = EssbRadioStage::Keyed;
     m_essbRecordingNow = true;
-    t.setRfPower(0);
-    qCInfo(lcMobile).noquote() << QStringLiteral("eSSB recorder: the radio's microphone into %1: RF power %2 -> 0, keying")
-                                      .arg(essbLetter(m_essbRadioSlot)).arg(m_essbRadioPower);
+    // Roadmap 490: at 0 W (put back after), or at the power set (a dummy
+    // load: the user's choice, the power left as it is).
+    const bool zeroW = essbRecZeroW();
+    if (zeroW) {
+        m_essbRadioPower = t.rfPower();
+        t.setRfPower(0);
+        qCInfo(lcMobile).noquote() << QStringLiteral("eSSB recorder: the radio's microphone into %1: RF power %2 -> 0, keying")
+                                          .arg(essbLetter(m_essbRadioSlot)).arg(m_essbRadioPower);
+    } else {
+        m_essbRadioPower = -1;
+        qCInfo(lcMobile).noquote() << QStringLiteral("eSSB recorder: the radio's microphone into %1: keying at %2 W (the user's choice)")
+                                          .arg(essbLetter(m_essbRadioSlot)).arg(t.rfPower());
+    }
     emit essbRecorderChanged();
     // Keyed only once the radio reports 0 (at most 2 s), then its record
     // starts a moment after the key.
@@ -529,7 +555,7 @@ void MobileEngine::essbRadioStart()
             return;
         }
         TransmitModel& tm = m_session.radioModel().transmitModel();
-        if (!(tm.rfPower() == 0 && tm.rfPowerIsFromRadio())) {
+        if (essbRecZeroW() && !(tm.rfPower() == 0 && tm.rfPowerIsFromRadio())) {
             if (++*waited > 20) {
                 *step = {};
                 essbRadioAbort(QStringLiteral("RF power not 0"));

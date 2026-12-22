@@ -278,7 +278,9 @@ ColumnLayout {
         Layout.fillWidth: true
         text: Engine.cwMode ? qsTr("eSSB processes speech from this device's microphone; CW does not use it.")
               : Engine.essbRadioSource
-                ? qsTr("eSSB processes this device's microphone. With the radio's microphone, Rec keys the radio at 0 W while you speak and saves what the radio recorded (a FLEX-6000 records only silence).")
+                ? (Engine.essbRecZeroW
+                   ? qsTr("eSSB processes this device's microphone. With the radio's microphone, Rec keys the radio at 0 W while you speak and saves what the radio recorded (a FLEX-6000 records only silence). The button before Rec sets the power: a tap for the RF power, into a dummy load.")
+                   : qsTr("eSSB processes this device's microphone. With the radio's microphone, Rec keys the radio at the RF power set (%1 W): use a dummy load. A tap on the button before Rec goes back to 0 W.").arg(Engine.rfPower))
                 : qsTr("eSSB and its Recordings work on this device's microphone while it transmits.")
                   + (Engine.transmitUnavailableReason.length > 0 ? " " + Engine.transmitUnavailableReason : "")
         color: Theme.textDim
@@ -394,6 +396,20 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 4
+                // Roadmap 490 (Joe Word N9VX, the user): the power Rec keys
+                // the radio at with its own microphone, in the button.
+                AppButton {
+                    objectName: "essbRecPower"
+                    visible: Engine.essbRadioSource
+                    text: Engine.essbRecZeroW ? qsTr("0 W") : qsTr("%1 W").arg(Engine.rfPower)
+                    Accessible.name: Engine.essbRecZeroW ? qsTr("Rec power: 0 W") : qsTr("Rec power: %1 W, into a dummy load").arg(Engine.rfPower)
+                    checked: !Engine.essbRecZeroW
+                    enabled: !Engine.essbRecording && !Engine.essbRadioSaving
+                    Layout.preferredWidth: implicitWidth
+                    implicitHeight: Theme.touchTarget
+                    focusPolicy: Qt.NoFocus
+                    onClicked: Engine.essbRecZeroW = !Engine.essbRecZeroW
+                }
                 AppButton {
                     id: essbRecButton
                     objectName: "essbRecord"

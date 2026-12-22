@@ -2599,8 +2599,11 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   radio and starts its quick record on the TX slice while you speak; tap
   it again (or after 30 s) and the radio unkeys, the RF power comes back
   as it was, and the radio plays its recording back while the app saves
-  it in the slot (the TX slice heard, the others quiet meanwhile). It
-  replaces the radio's own one quick recording. Rec refuses with an
+  it in the slot (the TX slice heard, the others quiet meanwhile). The
+  button before Rec shows the power Rec keys at: **0 W** at first, a tap
+  for the RF power set (e.g. **100 W**, into a dummy load; the power is
+  then left as it is), a tap again for 0 W (since the Christmas build;
+  thanks Joe N9VX). It replaces the radio's own one quick recording. Rec refuses with an
   amplifier in Operate, transmit lock on, VOX on, the TX slice in a data
   or CW mode, or the radio's audio off on this device. A radio whose
   quick record holds its receiver while it transmits plays back silence;

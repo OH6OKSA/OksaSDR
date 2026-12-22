@@ -1213,6 +1213,9 @@ class MobileEngine : public QObject {
     // radio transmits (its quick record while keyed at 0 W, then its
     // playback saved here); essbRadioSaving while that playback is saved.
     Q_PROPERTY(bool essbRadioSource READ essbRadioSource NOTIFY essbRadioSourceChanged)
+    // Roadmap 490 (Joe Word N9VX, the user): Rec with the radio's microphone
+    // keys at 0 W (at first) or at the RF power set (into a dummy load).
+    Q_PROPERTY(bool essbRecZeroW READ essbRecZeroW WRITE setEssbRecZeroW NOTIFY essbRecorderChanged)
     Q_PROPERTY(bool essbRadioSaving READ essbRadioSaving NOTIFY essbRecorderChanged)
     // "idle", "recording", "preview", "playback", "unavailable".
     Q_PROPERTY(QString dvkState READ dvkState NOTIFY dvkChanged)
@@ -2349,6 +2352,8 @@ public:
     Q_PROPERTY(QStringList ampMakersShown READ ampMakersShown NOTIFY ampMakersChanged)
     QStringList ampMakersShown() const;
     Q_INVOKABLE void toggleAmpMaker(const QString& maker);
+    bool essbRecZeroW() const;
+    void setEssbRecZeroW(bool on);
     bool hapticsOn() const;
     bool meterStateColourOnly() const;
     void setMeterStateColourOnly(bool on);
