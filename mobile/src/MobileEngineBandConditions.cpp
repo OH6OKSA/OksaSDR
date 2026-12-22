@@ -25,8 +25,12 @@ namespace {
 constexpr qint64 kCondWindowMs = 15 * 60 * 1000;
 constexpr qint64 kCondWarmUpMs = 5 * 60 * 1000;
 constexpr qint64 kMufFreshMs = 90 * 60 * 1000;
+// The user, 2026-12-22: 500 km is surely enough, and about 100 km is
+// realistic as the default ("300 km päässä oleva asema ei välttämättä myöskään
+// kerro mitään kelistä"); 500 km is about 85 squares at 60° N.
 constexpr int kRadiusMinKm = 50;
-constexpr int kRadiusMaxKm = 1000;
+constexpr int kRadiusMaxKm = 500;
+constexpr int kRadiusDefaultKm = 100;
 
 // A locator's centre (4 or 6 characters); false for anything else.
 bool gridCentre(const QString& g, double& lat, double& lon)
@@ -95,7 +99,7 @@ void MobileEngine::setBandConditions(int mode)
 
 int MobileEngine::bandConditionsRadius() const
 {
-    const int km = AppSettings::instance().value(QStringLiteral("MobileBandConditionsRadius"), QStringLiteral("300")).toInt();
+    const int km = AppSettings::instance().value(QStringLiteral("MobileBandConditionsRadius"), QString::number(kRadiusDefaultKm)).toInt();
     return qBound(kRadiusMinKm, km, kRadiusMaxKm);
 }
 

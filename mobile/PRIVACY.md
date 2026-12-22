@@ -51,7 +51,7 @@ these services:
   sends nothing of yours there. **Band conditions › Stations** in Radio
   Setup › App, if you turn it on, subscribes on the same feed to the reports
   of the receivers in the four-character locator squares within the radius
-  you choose (50 to 1000 km): the squares (about 100 km each) tell the feed
+  you choose (50 to 500 km): the squares (about 100 km each) tell the feed
   your rough area, nothing more. **Heard me** on the Spots tab, if you turn
   it on, asks retrieve.pskreporter.info who heard your callsign in the last
   30 minutes: your callsign goes in that query.

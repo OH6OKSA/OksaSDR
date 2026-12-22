@@ -356,7 +356,7 @@ ColumnLayout {
             valueText: qsTr("%1 km").arg(Math.round(shown))
             Layout.fillWidth: true
             from: 50
-            to: 1000
+            to: 500
             stepSize: 50
             value: Engine.bandConditionsRadius
             // Each change subscribes the feed anew: sent where a drag ends.
