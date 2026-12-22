@@ -286,7 +286,7 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    rides the report as a hash that the other station cannot read until it
    has had the call in full, so its first message still sends the call.
    Hound mode keeps its own call. A tap on a row sent **to you** answers it
-   with the message that follows, as WSJT-X's double-click (since build 260,
+   with the message that follows, as WSJT-X's double-click (since build 261,
    Vesa Laulumaa OH6HPS): a report gets your R-report, an R-report your RR73
    and RR73 / RRR your 73 (each closing one logged once); a 73 needs
    nothing more and the status line says that QSO is done. A tap on the station's **spot** in the display
@@ -445,7 +445,7 @@ passband, so the slice stays put and the decoder is moved to the signal.
    band as wide as the signal marks where it listens, with its audio
    frequency, e.g. *PSK31 1590*), and **AFC** holds it within 25 Hz as it
    drifts; −10 / +10 under **Carrier** move it by hand, and a tap on the
-   carrier between them types it in hertz (since build 260). The text runs on
+   carrier between them types it in hertz (since build 261). The text runs on
    the Digi tab and along the top of the waterfall; **Squelch** keeps band
    noise out of it between transmissions. **RSID** (beside Squelch, since
    build 260, asked by Ian Gilchrist VK1HF) is fldigi's mode identifier: on,
@@ -457,7 +457,7 @@ passband, so the slice stays put and the decoder is moved to the signal.
    fldigi does. A locked Olivia centre stays where it is. The RSID code is
    fldigi's (Dave Freese W1HKJ, Stelios Bounanos M0GLD, John Douyere VK2ETA;
    GNU GPL v3), as Olivia's is. **Text at top** (beside Squelch,
-   since build 260, asked by Ian Gilchrist VK1HF) moves that line, and CW's,
+   since build 261, asked by Ian Gilchrist VK1HF) moves that line, and CW's,
    to the top of the spectrum, left of RF GAIN, so the waterfall's newest
    lines, where a new transmission starts, stay in sight; it covers the dB
    scale's top numbers. A phone on its side keeps the line between the
@@ -493,7 +493,7 @@ same tones and bandwidth.
    (narrow, common, robust, fast, weak sig.); the other station's choice
    decides. **More** at the row's end has fldigi's other standard
    combinations (4/125 to 64/2000) and shows the one chosen there; a press
-   and hold on **Olivia** opens a short guide to them (since build 260,
+   and hold on **Olivia** opens a short guide to them (since build 261,
    asked by Ian Gilchrist VK1HF).
 2. A **band** button tunes to the band's usual Olivia calling frequency
    (the Olivia Digital Mode group's list: 3.5815, 7.0385, 10.1415, 14.0715,
@@ -503,7 +503,7 @@ same tones and bandwidth.
    (a band as wide as the signal marks it) and finds the signal within the
    band's width by itself, so no AFC is needed. **Centre** −10 / +10 moves
    it by hand, and a tap on the centre between them types it in hertz
-   (since build 260, asked by Ian Gilchrist VK1HF). **Lock** at the row's
+   (since build 261, asked by Ian Gilchrist VK1HF). **Lock** at the row's
    end keeps the decoder on that centre (it searches two tone spacings round
    it instead of eight) and a tap on the display no longer moves it. The status says where it is received and its S/N; the text
    appears after a few seconds, a block at a time (8/250: about 2 s a block,
@@ -1336,7 +1336,7 @@ Pencil drags tune exactly, off the step's grid.
 
 ![Tuning step chooser](manual/step.jpg)
 
-**Band conditions** (since build 260, an idea of Vesa Laulumaa OH6HPS,
+**Band conditions** (since build 261, an idea of Vesa Laulumaa OH6HPS,
 with his rules): Radio Setup › App › **Band conditions** puts on each band
 button how its band is doing near you. **Stations**: how many stations the
 receivers within the **Radius** of your locator (10 to 500 km in steps of
@@ -2525,7 +2525,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   otherwise), the transmit lock armed, and with Automatic over 20 W the
   line warns. About 15 s a point: 20 m's 7 points about two minutes.
 - **eSSB** — this device's microphone processing (the heading starts with
-  the Chain… view's blue **THIS DEVICE**, since build 260): AetherSDR's client-side
+  the Chain… view's blue **THIS DEVICE**, since build 261): AetherSDR's client-side
   transmit chain (the desktop's Aetherial TX chain), run on the phone or
   tablet before the audio is sent, in voice modes with this device's
   microphone: **Gate** (mutes the background between words below the
@@ -2562,7 +2562,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   (since build 259, Ian Gilchrist VK1HF). With more than one pair the heading
   names them both and shows the buttons of one pair at a time: the
   compressors first, then the EQs. The Gate and the radio's DEXP are no
-  pair (since build 260, measured on the radio): DEXP acts on the radio's
+  pair (since build 261, measured on the radio): DEXP acts on the radio's
   own microphone inputs only, never on this device's audio, which eSSB
   always uses. A button turns that side
   off; nothing changes by itself. The radio's monitor (MON) is taken before
@@ -2576,7 +2576,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   with its settings; MON leaves the radio's rail where it is taken (before
   the TX EQ); two stages doing one job carry ×2 on both (Comp and PROC, EQ
   and the TX EQ, the two low cuts). With this device's microphone the
-  radio's DEXP reads "not with this device's microphone" (since build 260).
+  radio's DEXP reads "not with this device's microphone" (since build 261).
   Since build 260 (Ian Gilchrist VK1HF's second version) a stage you can
   turn on and off is a tick box: a tap on its row turns it on or off (eSSB's
   stages, and the radio's VOX, DEXP with its own microphone, TX EQ and
