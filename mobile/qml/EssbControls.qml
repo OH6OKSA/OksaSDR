@@ -17,10 +17,11 @@ ColumnLayout {
     implicitWidth: 200
     readonly property bool acts: !Engine.cwMode && Engine.transmitAvailable
     // Roadmap 375 (Ian Gilchrist VK1HF): two of a kind in a row, this
-    // device's Comp after the radio's PROC (double compression) or its Gate
-    // with the radio's DEXP.
+    // device's Comp after the radio's PROC (double compression). Its Gate and
+    // the radio's DEXP are no pair (roadmap 477, measured on the FLEX
+    // 2026-12-21): the radio's DEXP acts on its own microphone inputs only,
+    // never on this device's audio, which eSSB always uses.
     readonly property bool doubleComp: !!Engine.txChain.compOn && Engine.procEnabled
-    readonly property bool doubleGate: !!Engine.txChain.gateOn && !!Engine.phone.dexpOn
     // Roadmap 469 (Ian Gilchrist VK1HF; the user chose the note, 2026-12-21):
     // this device's EQ with the radio's 8-band TX EQ, which shapes the
     // audio again after the chain. A TX EQ on but flat changes nothing.
@@ -28,8 +29,7 @@ ColumnLayout {
         && Engine.eqTxBands.some(function(b) { return Number(b) !== 0 })
     readonly property bool doubleEq: !!Engine.txChain.eqOn && radioEqShapes
     // The radio's parts doubled, in the buttons' order.
-    readonly property var doubled: (doubleComp ? [qsTr("PROC")] : [])
-        .concat(doubleGate ? [qsTr("DEXP")] : []).concat(doubleEq ? [qsTr("TX EQ")] : [])
+    readonly property var doubled: (doubleComp ? [qsTr("PROC")] : []).concat(doubleEq ? [qsTr("TX EQ")] : [])
 
     component ChainSlider: RowLayout {
         id: cs
@@ -305,12 +305,17 @@ ColumnLayout {
         RowLayout {
             visible: essb.acts
             Layout.fillWidth: true
+            // 470 C: eSSB runs on this device, as the Chain… view says.
+            ChainTag {
+                objectName: "essbThisDeviceTag"
+                text: qsTr("THIS DEVICE")
+                tint: Theme.accent
+                Layout.alignment: Qt.AlignTop
+            }
             Label {
                 Layout.fillWidth: true
-                text: essb.doubled.length === 3 ? qsTr("Double processing: the radio's PROC, DEXP and TX EQ are on too")
-                      : essb.doubled.length === 2 ? qsTr("Double processing: the radio's %1 and %2 are on too").arg(essb.doubled[0]).arg(essb.doubled[1])
+                text: essb.doubled.length === 2 ? qsTr("Double processing: the radio's %1 and %2 are on too").arg(essb.doubled[0]).arg(essb.doubled[1])
                       : essb.doubleComp ? qsTr("Double compression: the radio's PROC is on too")
-                      : essb.doubleGate ? qsTr("Double gating: the radio's DEXP is on too")
                       : essb.doubleEq ? qsTr("Double EQ: the radio's TX EQ is on too")
                       : qsTr("This device's microphone: processing before it is sent")
                 color: essb.doubled.length > 0 ? Theme.warning : Theme.textDim
@@ -337,30 +342,10 @@ ColumnLayout {
                 focusPolicy: Qt.NoFocus
                 onClicked: Engine.setTxChain("compOn", false)
             }
-            AppButton {
-                objectName: "essbDexpOff"
-                visible: essb.doubleGate && !essb.doubleComp
-                text: qsTr("DEXP off")
-                Accessible.name: qsTr("Turn the radio's downward expander off")
-                leftPadding: 8
-                rightPadding: 8
-                focusPolicy: Qt.NoFocus
-                onClicked: Engine.setPhone("dexpOn", 0)
-            }
-            AppButton {
-                objectName: "essbGateOff"
-                visible: essb.doubleGate && !essb.doubleComp
-                text: qsTr("Gate off")
-                Accessible.name: qsTr("Turn this device's gate off")
-                leftPadding: 8
-                rightPadding: 8
-                focusPolicy: Qt.NoFocus
-                onClicked: Engine.setTxChain("gateOn", false)
-            }
-            // 469: the EQs' pair once the compressors and the gates are settled.
+            // 469: the EQs' pair once the compressors are settled.
             AppButton {
                 objectName: "essbTxEqOff"
-                visible: essb.doubleEq && !essb.doubleComp && !essb.doubleGate
+                visible: essb.doubleEq && !essb.doubleComp
                 text: qsTr("TX EQ off")
                 Accessible.name: qsTr("Turn the radio's transmit EQ off")
                 leftPadding: 8
@@ -370,7 +355,7 @@ ColumnLayout {
             }
             AppButton {
                 objectName: "essbEqOff"
-                visible: essb.doubleEq && !essb.doubleComp && !essb.doubleGate
+                visible: essb.doubleEq && !essb.doubleComp
                 text: qsTr("EQ off")
                 Accessible.name: qsTr("Turn this device's EQ off")
                 leftPadding: 8

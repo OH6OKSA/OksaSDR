@@ -75,6 +75,7 @@
 #include "models/ProfileLoadCommand.h"
 #include "models/CwRxModel.h"
 #include "core/OliviaDecoder.h"
+#include "core/RsidCodec.h"
 #include "core/PskDecoder.h"
 #include "core/SstvDecoder.h"
 #include "core/RttyDecoder.h"
@@ -8528,6 +8529,11 @@ void MobileEngine::wireCw()
     // from the centre tapped.
     m_oliviaDecoder = std::make_unique<OliviaDecoder>();
     connect(m_rttyAudio.get(), &DecoderAudioModel::pcmReady, m_oliviaDecoder.get(), &OliviaDecoder::feedPcmBlock);
+    // Roadmap 467: RSID listens on the same audio (light: an FFT every 46 ms).
+    m_rsid = std::make_unique<RsidDetector>();
+    connect(m_rttyAudio.get(), &DecoderAudioModel::pcmReady, m_rsid.get(), &RsidDetector::feedPcmBlock);
+    connect(m_rttyAudio.get(), &DecoderAudioModel::sourceReset, m_rsid.get(), &RsidDetector::reset);
+    connect(m_rsid.get(), &RsidDetector::detected, this, &MobileEngine::onRsidDetected);
     connect(m_rttyAudio.get(), &DecoderAudioModel::sourceReset, m_oliviaDecoder.get(), &OliviaDecoder::resetInput);
     connect(m_oliviaDecoder.get(), &OliviaDecoder::textDecoded, this, [this](const QString& text, float snr) {
         appendRttyGated(text, std::clamp(0.5f + (snr - 2.0f) * 0.1f, 0.5f, 1.0f));
@@ -8668,6 +8674,12 @@ QVariantMap MobileEngine::rtty() const
                                             == QLatin1String("True")},
             {QStringLiteral("squelch"), AppSettings::instance().value(kRttySquelchKey, QStringLiteral("True")).toString()
                                             == QLatin1String("True")},
+            // Roadmap 465 (Ian Gilchrist VK1HF, the user's A): the decoded
+            // text at the spectrum's top, off the waterfall's newest lines.
+            {QStringLiteral("textAtTop"), AppSettings::instance().value(QStringLiteral("MobileTextAtTop"), QStringLiteral("False")).toString()
+                                              == QLatin1String("True")},
+            // Roadmap 467: fldigi's RSID heard and sent.
+            {QStringLiteral("rsid"), rsidOn()},
             // Auto: the radio's mark and shift in its RTTY mode; the
             // standard AFSK tones in DIGL / DIGU.
             {QStringLiteral("markHz"), toneHz},
@@ -8695,6 +8707,16 @@ void MobileEngine::setRtty(const QString& key, const QVariant& value)
     } else if (key == QLatin1String("squelch")) {
         AppSettings::instance().setValue(kRttySquelchKey, value.toBool() ? QStringLiteral("True") : QStringLiteral("False"));
         resetRttyGate();
+    } else if (key == QLatin1String("rsid")) {
+        AppSettings::instance().setValue(QStringLiteral("MobileRsid"), value.toBool() ? QStringLiteral("True") : QStringLiteral("False"));
+        AppSettings::instance().save();
+        qCInfo(lcMobile) << "RSID:" << value.toBool();
+        updateRsid();
+        emit rttyDecoderChanged();
+        return;
+    } else if (key == QLatin1String("textAtTop")) {
+        AppSettings::instance().setValue(QStringLiteral("MobileTextAtTop"), value.toBool() ? QStringLiteral("True") : QStringLiteral("False"));
+        qCInfo(lcMobile) << "decoded text at the spectrum's top:" << value.toBool();
     } else {
         return;
     }
@@ -9021,6 +9043,7 @@ void MobileEngine::updateRttyDecoder()
     m_rttyAudio->setSlice(run || pskRun || sstvRun ? m_slice.data() : nullptr);
     m_rttyAudio->setEnabled(run || pskRun || sstvRun);
     updatePskDecoder(pskRun);
+    updateRsid();
     updateSstvDecoder(sstvRun);
     if (run) {
         const QVariantMap r = rtty();

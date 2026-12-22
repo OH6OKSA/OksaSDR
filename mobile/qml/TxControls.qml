@@ -131,8 +131,15 @@ ColumnLayout {
         color: Theme.textDim
         font.pixelSize: Theme.px(13)
     }
-    Label { text: qsTr("Tune power  %1").arg(Engine.tunePower); color: Theme.textDim; font.pixelSize: Theme.px(15) }
+    // 470 C: the tab's controls act in the radio, as the Chain… view says.
+    RowLayout {
+        Layout.fillWidth: true
+        Label { text: qsTr("Tune power  %1").arg(Engine.tunePower); color: Theme.textDim; font.pixelSize: Theme.px(15) }
+        Item { Layout.fillWidth: true }
+        ChainTag { objectName: "txInRadioTag"; text: qsTr("IN THE RADIO") }
+    }
     FineSlider {
+        inRadio: true
         accessibleName: qsTr("Tune power")
         valueText: Engine.rfPowerIsPercent ? qsTr("%1 %").arg(Engine.tunePower) : qsTr("%1 W").arg(Engine.tunePower)
         Layout.fillWidth: true
@@ -164,6 +171,7 @@ ColumnLayout {
     // Watts on a 100 W radio, a percentage on an Aurora (500 W PA).
     Label { text: Engine.rfPowerIsPercent ? qsTr("RF power  %1 %").arg(Engine.rfPower) : qsTr("RF power  %1 W").arg(Engine.rfPower); color: Theme.textDim; font.pixelSize: Theme.px(15) }
     FineSlider {
+        inRadio: true
         accessibleName: qsTr("RF power")
         valueText: Engine.rfPowerIsPercent ? qsTr("%1 %").arg(Engine.rfPower) : qsTr("%1 W").arg(Engine.rfPower)
         Layout.fillWidth: true
@@ -252,6 +260,7 @@ ColumnLayout {
         }
         AppSlider {
             id: procSlider
+            inRadio: true
             Accessible.name: qsTr("Speech processor level")
             Accessible.onIncreaseAction: { increase(); moved() }
             Accessible.onDecreaseAction: { decrease(); moved() }
@@ -300,6 +309,7 @@ ColumnLayout {
         }
         FineSlider {
             id: plSlider
+            inRadio: true
             accessibleName: pl.spokenTitle
             Layout.fillWidth: true
             from: 0; to: 100; stepSize: 1
@@ -352,7 +362,8 @@ ColumnLayout {
             onClicked: Engine.monitor = !Engine.monitor
         }
         FineSlider {
-            accessibleName: qsTr("Monitor level")
+            inRadio: true
+        accessibleName: qsTr("Monitor level")
             Layout.fillWidth: true
             from: 0
             to: 100
@@ -413,6 +424,9 @@ ColumnLayout {
     FineSlider {
         id: micSlider
         objectName: "micLevel"
+        // This device's own gain with this device's microphone; the radio's
+        // mic level with its own.
+        inRadio: !Engine.transmitAvailable
         accessibleName: qsTr("Mic level")
         valueText: Engine.transmitAvailable ? qsTr("%1%2 dB").arg(Engine.micGainDb > 0 ? "+" : "").arg(Math.round(Engine.micGainDb)) : ""
         Layout.fillWidth: true
@@ -669,7 +683,8 @@ ColumnLayout {
         Layout.fillWidth: true
         Label { text: qsTr("Low"); color: Theme.textDim; font.pixelSize: Theme.px(13) }
         FineSlider {
-            accessibleName: qsTr("TX filter low cut")
+            inRadio: true
+        accessibleName: qsTr("TX filter low cut")
             valueText: qsTr("%1 Hz").arg(Engine.txFilterLow)
             Layout.fillWidth: true
             enabled: Engine.connectionState === "connected"
@@ -682,7 +697,8 @@ ColumnLayout {
         Layout.fillWidth: true
         Label { text: qsTr("High"); color: Theme.textDim; font.pixelSize: Theme.px(13) }
         FineSlider {
-            accessibleName: qsTr("TX filter high cut")
+            inRadio: true
+        accessibleName: qsTr("TX filter high cut")
             valueText: qsTr("%1 Hz").arg(Engine.txFilterHigh)
             Layout.fillWidth: true
             enabled: Engine.connectionState === "connected"

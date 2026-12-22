@@ -874,6 +874,8 @@ Page {
                         Layout.preferredHeight: Theme.touchTarget
                         checked: Engine.activeBand === modelData
                         onClicked: Engine.selectBand(modelData)
+                        opacity: bandMarks.dim
+                        BandMarks { id: bandMarks; anchors.fill: parent; band: modelData; lit: parent.checked }
                     }
                 }
             }

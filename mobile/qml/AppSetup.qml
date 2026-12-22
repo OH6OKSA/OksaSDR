@@ -304,6 +304,74 @@ ColumnLayout {
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
     }
+    // Roadmap 463 (Vesa Laulumaa OH6HPS; agreed on pictures 2026-12-21):
+    // conditions in the band buttons. Stations: PSK Reporter's live feed,
+    // the receivers in the squares round this station's locator (Radio
+    // Setup › Logging › Station); MUF: the MUF over the station.
+    RowLayout {
+        Layout.fillWidth: true
+        // Wraps rather than cuts where four buttons leave it little room
+        // (a phone upright).
+        Label { text: qsTr("Band conditions"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true; wrapMode: Text.WordWrap }
+        Repeater {
+            // MUF and Both wait for a MUF source (the user, 2026-12-22:
+            // build 260 ships Stations without waiting for KC2G); the
+            // engine and BandMarks already take them.
+            model: [{ label: qsTr("Off"), mode: 0 }, { label: qsTr("Stations"), mode: 1 }]
+            delegate: AppButton {
+                required property var modelData
+                objectName: "bandConditions" + modelData.mode
+                Accessible.name: qsTr("%1: %2").arg(qsTr("Band conditions")).arg(text)
+                text: modelData.label
+                checked: Engine.bandConditions === modelData.mode
+                Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.bandConditions = modelData.mode
+            }
+        }
+    }
+    // 463 (the user, 2026-12-21: the radius the user's own): how far from
+    // the locator a receiver may be, while Stations or Both is chosen; and
+    // how many receivers within it reported in the last 15 minutes (Vesa
+    // OH6HPS, 2026-12-22: in Lapland 0 stations can mean nobody listening).
+    RowLayout {
+        visible: (Engine.bandConditions & 1) !== 0
+        Layout.fillWidth: true
+        // The receivers under the radius, in the label's own room: the
+        // slider keeps its width on a phone.
+        Label {
+            objectName: "bandConditionsReceivers"
+            text: qsTr("Radius %1 km").arg(Math.round(radiusSlider.shown))
+                  + (Engine.bandStationsLive
+                     ? "\n" + (Engine.bandReceivers === 1 ? qsTr("1 receiver") : qsTr("%1 receivers").arg(Engine.bandReceivers))
+                     : "")
+            color: Theme.textDim
+            font.pixelSize: Theme.px(15)
+            Layout.preferredWidth: Theme.px(120)
+        }
+        FineSlider {
+            id: radiusSlider
+            objectName: "bandConditionsRadius"
+            accessibleName: qsTr("Radius")
+            valueText: qsTr("%1 km").arg(Math.round(shown))
+            Layout.fillWidth: true
+            from: 50
+            to: 500
+            stepSize: 50
+            value: Engine.bandConditionsRadius
+            // Each change subscribes the feed anew: sent where a drag ends.
+            liveDrag: false
+            onMoved: (v) => Engine.bandConditionsRadius = Math.round(v)
+        }
+    }
+    Label {
+        Layout.fillWidth: true
+        text: qsTr("Stations: the stations heard by receivers within the radius of your locator in the last 15 minutes, the count over the band's name; a band with none dims by half (no reports, not necessarily closed), one with a few a little. With no receiver near you reporting, nothing dims.")
+              + (Engine.bandConditions & 1 && Engine.myGrid.length < 4 ? " " + qsTr("Stations needs your locator: Radio Setup › Logging › Station.") : "")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
     // Band plan strip along the bottom of the spectrum.
     Label { text: qsTr("Band plan"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16) }
     Flow {

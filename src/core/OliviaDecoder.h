@@ -35,6 +35,9 @@ public:
     void setCentreHz(double hz);
     // The synchroniser's S/N needed to print (0 prints all, noise too).
     void setThreshold(double snr);
+    // Roadmap 464 (Ian Gilchrist VK1HF): locked, the receiver keeps to the
+    // centre set (2 tone spacings round it) instead of searching 8.
+    void setLocked(bool locked);
     double centreHz() const { return m_centreHz; }
 
     // Test feed: stereo float at 24 kHz.
@@ -69,6 +72,7 @@ private:
     std::atomic<int> m_bandwidth{250};
     std::atomic<double> m_centreHz{1500.0};
     std::atomic<double> m_threshold{0.0};
+    std::atomic<bool> m_locked{false};
 
     // Worker thread only.
     OliviaCodec::Receiver m_rx;

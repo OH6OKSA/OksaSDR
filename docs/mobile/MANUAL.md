@@ -285,7 +285,11 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    Only with a standard call of your own: a nonstandard one (OH6OKSA)
    rides the report as a hash that the other station cannot read until it
    has had the call in full, so its first message still sends the call.
-   Hound mode keeps its own call. A tap on the station's **spot** in the display
+   Hound mode keeps its own call. A tap on a row sent **to you** answers it
+   with the message that follows, as WSJT-X's double-click (since build 260,
+   Vesa Laulumaa OH6HPS): a report gets your R-report, an R-report your RR73
+   and RR73 / RRR your 73 (each closing one logged once); a 73 needs
+   nothing more and the status line says that QSO is done. A tap on the station's **spot** in the display
    calls it too (since build 223 / Android beta 123): at once when it was
    heard in the last two minutes, else the app shows *… : called when heard*
    and calls from its next decoded transmission. Up to three spots can wait
@@ -440,9 +444,24 @@ passband, so the slice stays put and the decoder is moved to the signal.
 2. **Tap a signal** on the display: the decoder goes to its centre (a green
    band as wide as the signal marks where it listens, with its audio
    frequency, e.g. *PSK31 1590*), and **AFC** holds it within 25 Hz as it
-   drifts; −10 / +10 under **Carrier** move it by hand. The text runs on
+   drifts; −10 / +10 under **Carrier** move it by hand, and a tap on the
+   carrier between them types it in hertz (since build 260). The text runs on
    the Digi tab and along the top of the waterfall; **Squelch** keeps band
-   noise out of it between transmissions. A PSK spot on the display puts
+   noise out of it between transmissions. **RSID** (beside Squelch, since
+   build 260, asked by Ian Gilchrist VK1HF) is fldigi's mode identifier: on,
+   the app listens for the short burst of tones (about 1.4 s) a station
+   sends before its text, goes to its mode and centre (an Olivia
+   combination, PSK31 or PSK63, RTTY 45, 50 or 75 baud) and writes
+   *[RSID: Olivia 16/500 at 1500 Hz, receiving it]* in the text; and each
+   transmission of yours starts with the identifier of what you send, as
+   fldigi does. A locked Olivia centre stays where it is. The RSID code is
+   fldigi's (Dave Freese W1HKJ, Stelios Bounanos M0GLD, John Douyere VK2ETA;
+   GNU GPL v3), as Olivia's is. **Text at top** (beside Squelch,
+   since build 260, asked by Ian Gilchrist VK1HF) moves that line, and CW's,
+   to the top of the spectrum, left of RF GAIN, so the waterfall's newest
+   lines, where a new transmission starts, stay in sight; it covers the dB
+   scale's top numbers. A phone on its side keeps the line between the
+   display's buttons, as its spectrum is too low for it. A PSK spot on the display puts
    the Digi tab in PSK31 (or PSK63) and tunes so the signal sounds at the
    carrier, then onto the signal itself.
 3. **Operating** is as in RTTY (above): the calls heard as buttons, the
@@ -470,7 +489,12 @@ same tones and bandwidth.
 1. **Choose Olivia** on Controls › Digi (**Mode**): the slice goes to DIGU
    and FT8 / FT4 decoding stops. **Tones / bandwidth** right under it:
    **8/250** (the usual calling standard), **8/500**, **16/500**,
-   **16/1000** or **32/1000**; the other station's choice decides.
+   **16/1000** or **32/1000**, each with a word on what it is for inside
+   (narrow, common, robust, fast, weak sig.); the other station's choice
+   decides. **More** at the row's end has fldigi's other standard
+   combinations (4/125 to 64/2000) and shows the one chosen there; a press
+   and hold on **Olivia** opens a short guide to them (since build 260,
+   asked by Ian Gilchrist VK1HF).
 2. A **band** button tunes to the band's usual Olivia calling frequency
    (the Olivia Digital Mode group's list: 3.5815, 7.0385, 10.1415, 14.0715,
    18.0975, 21.0715, 24.9215, 28.1215; 160 m 1.8375, in Region 2 1.8255)
@@ -478,7 +502,10 @@ same tones and bandwidth.
 3. **Tap the middle of a signal** on the display: the decoder listens there
    (a band as wide as the signal marks it) and finds the signal within the
    band's width by itself, so no AFC is needed. **Centre** −10 / +10 moves
-   it by hand. The status says where it is received and its S/N; the text
+   it by hand, and a tap on the centre between them types it in hertz
+   (since build 260, asked by Ian Gilchrist VK1HF). **Lock** at the row's
+   end keeps the decoder on that centre (it searches two tone spacings round
+   it instead of eight) and a tap on the display no longer moves it. The status says where it is received and its S/N; the text
    appears after a few seconds, a block at a time (8/250: about 2 s a block,
    several blocks late), and noise can print a few stray letters around a
    transmission.
@@ -1308,6 +1335,21 @@ choose from the radio's list. Tap-tune and the arrow keys use it; Apple
 Pencil drags tune exactly, off the step's grid.
 
 ![Tuning step chooser](manual/step.jpg)
+
+**Band conditions** (since build 260, an idea of Vesa Laulumaa OH6HPS,
+with his rules): Radio Setup › App › **Band conditions** puts on each band
+button how its band is doing near you. **Stations**: how many stations the
+receivers within the **Radius** of your locator (50 to 500 km, 100 km at
+first, as conditions differ a few tens of kilometres away; the locator in
+Radio Setup › Logging › Station) heard on the band in
+the last 15 minutes, from PSK Reporter's live feed. The count shows over the
+band's name. After five minutes of the feed, a band with no stations dims
+by half (no reports is not the same as a closed band: few may be listening
+there) and one with a few stations a little. Under the radius the row says
+how many receivers near you reported in those 15 minutes: with none, no band
+dims at all. **Off** keeps the buttons as they were. Data from PSK Reporter
+by Philip Gladstone; live spots from mqtt.pskreporter.info by Tom Fanning
+M0LTE.
 
 **Band buttons.** Each band returns to the frequency and mode you last used
 there. The radio keeps these in its *band stack*, which is part of the
@@ -2352,7 +2394,12 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   "previous run". Below, the radio's
   8-band receive and transmit equalizer
   (volume is on the info panel's speaker).
-- **TX** — in FM modes first **FM repeater**: **Offset** *Simplex*, *−*
+- **TX** — what acts in the radio carries the Chain… view's amber: the tab
+  says **IN THE RADIO** at its Tune power row, and each slider that sets
+  the radio has a small amber triangle in its bottom right corner (Tune and
+  RF power, PROC, VOX, Delay, DEXP, MON, the TX filter, and Mic level with
+  the radio's microphone); this device's own controls have none (since
+  build 260, asked by Ian Gilchrist VK1HF). In FM modes first **FM repeater**: **Offset** *Simplex*, *−*
   (transmit below) or *+* (above), the **Shift** (0.6, 1.6, 5.0 or 7.6 MHz,
   or type any) and **Tone**: *CTCSS* on transmit with its tone. The radio
   transmits on the shifted frequency and sends the tone; receive stays on
@@ -2465,7 +2512,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   the end says how many matched. MEM must be on (the run says so
   otherwise), the transmit lock armed, and with Automatic over 20 W the
   line warns. About 15 s a point: 20 m's 7 points about two minutes.
-- **eSSB** — this device's microphone processing: AetherSDR's client-side
+- **eSSB** — this device's microphone processing (the heading starts with
+  the Chain… view's blue **THIS DEVICE**, since build 260): AetherSDR's client-side
   transmit chain (the desktop's Aetherial TX chain), run on the phone or
   tablet before the audio is sent, in voice modes with this device's
   microphone: **Gate** (mutes the background between words below the
@@ -2496,13 +2544,15 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   the TX filter in TX. When two of a kind would run in a row (since build
   251 / Android and Linux beta 143, asked by Ian Gilchrist VK1HF), the tab's heading says so in
   orange instead: *Double compression: the radio's PROC is on too* with
-  **PROC off** and **Comp off**, *Double gating: the radio's DEXP is on
-  too* with **DEXP off** and **Gate off**, and *Double EQ: the radio's TX
+  **PROC off** and **Comp off**, and *Double EQ: the radio's TX
   EQ is on too* with **TX EQ off** and **EQ off** when this tab's EQ is on
   and the radio's 8-band transmit EQ (Audio, its TX side) is on and not flat
   (since build 259, Ian Gilchrist VK1HF). With more than one pair the heading
-  names them all and shows the buttons of one pair at a time: the
-  compressors first, then the gates, then the EQs. A button turns that side
+  names them both and shows the buttons of one pair at a time: the
+  compressors first, then the EQs. The Gate and the radio's DEXP are no
+  pair (since build 260, measured on the radio): DEXP acts on the radio's
+  own microphone inputs only, never on this device's audio, which eSSB
+  always uses. A button turns that side
   off; nothing changes by itself. The radio's monitor (MON) is taken before
   its transmit EQ: what MON plays has this tab's processing in it, not the
   radio's EQ; a second receiver hears the radio's EQ on the air.
@@ -2512,8 +2562,16 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   view, this device's stages in their order on a blue rail and the radio's
   on an amber one, each a filled dot while on and a hollow one while off,
   with its settings; MON leaves the radio's rail where it is taken (before
-  the TX EQ); two stages doing one job carry ×2 on both (Comp and PROC, Gate
-  and DEXP, EQ and the TX EQ, the two low cuts). It only shows; nothing
+  the TX EQ); two stages doing one job carry ×2 on both (Comp and PROC, EQ
+  and the TX EQ, the two low cuts). With this device's microphone the
+  radio's DEXP reads "not with this device's microphone" (since build 260).
+  Since build 260 (Ian Gilchrist VK1HF's second version) a stage you can
+  turn on and off is a tick box: a tap on its row turns it on or off (eSSB's
+  stages, and the radio's VOX, DEXP with its own microphone, TX EQ and
+  PROC); the fixed stages keep their dots. ☰ at an eSSB stage's right drags
+  it up or down to another place in the order (the *Order* row's Change…
+  does the same). In two columns a green dashed path runs from *To the
+  radio* over to the radio's box. Otherwise nothing
   changes there. Side by side on a tablet and a phone on its side, one
   under the other on a phone upright. While the tab is open the microphone is open, so the
   Mic meter moves as you set the gate and compressor (nothing is sent
@@ -3178,7 +3236,11 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   sends it, and the row says so.
   **Keep CQ** (between CQ and Halt TX) goes back to CQ after every QSO your CQ brought (and after a
   station that answered goes quiet), until **Halt TX**; a CQ nobody
-  answers still stops after its tries.
+  answers still stops after its tries. When your RR73 did not reach the
+  station just logged and it sends its R-report again, the app sends RR73
+  again and logs the QSO only once: while calling CQ for ten minutes after
+  it, and after a QSO you started by answering for two minutes (since build
+  260, Vesa Laulumaa OH6HPS).
   **Answer CQ** (beside Keep CQ) answers CQs by itself while you are not
   in a QSO or calling CQ: after each slot it picks a CQ heard on the TX
   slice that **Show** lets through and that is not from a station already

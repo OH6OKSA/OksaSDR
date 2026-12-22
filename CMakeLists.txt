@@ -1184,6 +1184,7 @@ set(CORE_SOURCES
     src/core/PskDecoder.cpp
     src/core/OliviaCodec.cpp
     src/core/OliviaDecoder.cpp
+    src/core/RsidCodec.cpp
     src/core/SstvModes.cpp
     src/core/SstvEncoder.cpp
     src/core/SstvDecoder.cpp

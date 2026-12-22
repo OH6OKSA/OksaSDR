@@ -22,6 +22,9 @@ Slider {
     // Only a drag that starts on the handle (a finger's width round it)
     // moves the value; elsewhere the press is the page's.
     property bool handleOnly: vertical
+    // Roadmap 470 A: the slider acts in the radio (an amber corner mark).
+    property bool inRadio: false
+    RadioMark { visible: control.inRadio }
 
     MouseArea {
         id: dragArea

@@ -72,6 +72,9 @@ ColumnLayout {
                 leftPadding: 2
                 rightPadding: 2
                 onClicked: Engine.setTextMode(modelData)
+                // Roadmap 466 (Ian Gilchrist VK1HF): a hold on Olivia opens
+                // a short guide to its tones and bandwidths.
+                onPressAndHold: if (modelData === "Olivia") oliviaGuide.open()
             }
         }
     }
@@ -92,7 +95,11 @@ ColumnLayout {
             AppButton {
                 required property string modelData
                 objectName: "olivia_" + modelData.replace("/", "_")
-                text: modelData
+                // Roadmap 466: what each is for, inside the button (no new
+                // row; longer words did not fit a phone).
+                readonly property var hints: ({ "8/250": qsTr("narrow"), "8/500": qsTr("common"), "16/500": qsTr("robust"),
+                                                "16/1000": qsTr("fast"), "32/1000": qsTr("weak sig.") })
+                text: modelData + "<br><span style='font-size:" + Math.round(Theme.smallFont * 0.8) + "px'>" + hints[modelData] + "</span>"
                 Accessible.name: qsTr("Olivia %1: %2 tones in %3 Hz").arg(modelData)
                                  .arg(modelData.split("/")[0]).arg(modelData.split("/")[1])
                 checked: rtty.k.mode === "Olivia " + modelData
@@ -104,6 +111,81 @@ ColumnLayout {
                 rightPadding: 2
                 onClicked: Engine.setPsk("olivia", modelData)
             }
+        }
+        // Roadmap 466: fldigi's other standard combinations behind More,
+        // which shows the one chosen there.
+        AppButton {
+            id: oliviaMoreButton
+            objectName: "oliviaMore"
+            readonly property var others: ["4/125", "4/250", "4/500", "4/1000", "4/2000", "8/125", "8/1000", "8/2000",
+                                           "16/2000", "32/2000", "64/2000"]
+            readonly property string chosen: String(rtty.k.mode || "").replace("Olivia ", "")
+            readonly property bool otherChosen: others.indexOf(chosen) >= 0
+            text: otherChosen ? chosen : qsTr("More")
+            checked: otherChosen
+            Accessible.name: qsTr("More Olivia tones and bandwidths")
+            focusPolicy: Qt.NoFocus
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            Layout.preferredHeight: Theme.touchTarget
+            leftPadding: 2
+            rightPadding: 2
+            onClicked: oliviaMore.open()
+            Popup {
+                id: oliviaMore
+                objectName: "oliviaMorePopup"
+                // Opens upward, over the row above, so it is never cut off.
+                y: -height - 4
+                x: parent.width - width
+                width: Math.min(340, rtty.width)
+                padding: Theme.spacing
+                background: Rectangle { color: Theme.surfaceRaised; radius: Theme.radius; border.color: Theme.textDim; border.width: 1 }
+                contentItem: GridLayout {
+                    columns: 4
+                    rowSpacing: 4
+                    columnSpacing: 4
+                    Repeater {
+                        model: oliviaMoreButton.others
+                        AppButton {
+                            required property string modelData
+                            objectName: "olivia_" + modelData.replace("/", "_")
+                            text: modelData
+                            Accessible.name: qsTr("Olivia %1: %2 tones in %3 Hz").arg(modelData)
+                                             .arg(modelData.split("/")[0]).arg(modelData.split("/")[1])
+                            checked: oliviaMoreButton.chosen === modelData
+                            focusPolicy: Qt.NoFocus
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Theme.touchTarget
+                            leftPadding: 2
+                            rightPadding: 2
+                            onClicked: {
+                                Engine.setPsk("olivia", modelData)
+                                oliviaMore.close()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // Roadmap 466: a hold on Olivia: a short guide to its combinations.
+    Popup {
+        id: oliviaGuide
+        objectName: "oliviaGuide"
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(380, parent ? parent.width - 24 : 360)
+        padding: Theme.spacing
+        background: Rectangle { color: Theme.surfaceRaised; radius: Theme.radius; border.color: Theme.textDim; border.width: 1 }
+        contentItem: Label {
+            wrapMode: Text.WordWrap
+            color: Theme.text
+            font.pixelSize: Theme.smallFont
+            text: qsTr("<b>Olivia: tones / bandwidth</b><br>More tones: more robust but slower. More bandwidth: faster.<br>"
+                       + "<b>8/500</b> is the one most used; <b>16/500</b> and <b>32/1000</b> for weak signals; "
+                       + "<b>8/250</b> where the band is crowded; <b>16/1000</b> faster on a clear band; "
+                       + "<b>More</b> has fldigi's other combinations.<br>"
+                       + "Use what the other station sends: its trace's width on the waterfall shows the bandwidth.")
         }
     }
     SstvControls {
@@ -294,6 +376,30 @@ ColumnLayout {
             Layout.preferredHeight: Theme.touchTarget
             onClicked: Engine.setRtty("squelch", !checked)
         }
+        // Roadmap 467 (Ian Gilchrist VK1HF): fldigi's RSID: on, the app
+        // listens for the identifier a station sends before its text, goes
+        // to its mode and centre and says so on the text line, and sends one
+        // before each transmission of its own.
+        AppButton {
+            objectName: "rttyRsid"
+            text: qsTr("RSID")
+            checked: !!rtty.r.rsid
+            Accessible.name: qsTr("RSID: hear and send fldigi's mode identifier")
+            Layout.preferredHeight: Theme.touchTarget
+            onClicked: Engine.setRtty("rsid", !checked)
+        }
+        // Roadmap 465 (Ian Gilchrist VK1HF; the user's A, 2026-12-22): the
+        // text line at the spectrum's top, left of RF GAIN, instead of over
+        // the waterfall's newest lines (CW's text line too). A phone on its
+        // side keeps it between the buttons: its spectrum is too low.
+        AppButton {
+            objectName: "rttyTextAtTop"
+            text: qsTr("Text at top")
+            checked: !!rtty.r.textAtTop
+            Accessible.name: qsTr("Decoded text at the top of the spectrum")
+            Layout.preferredHeight: Theme.touchTarget
+            onClicked: Engine.setRtty("textAtTop", !checked)
+        }
         Item { Layout.fillWidth: true }
         AppButton {
             objectName: "rttyClear"
@@ -471,14 +577,20 @@ ColumnLayout {
             Layout.preferredHeight: Theme.touchTarget
             onClicked: Engine.setPsk("carrier", Math.round(rtty.oliviaMode ? rtty.k.carrierHz : rtty.k.trackedHz) - 10)
         }
-        Label {
+        // Roadmap 464 (Ian Gilchrist VK1HF): the centre (Olivia) or the
+        // carrier (PSK) as a field: a tap types it in hertz.
+        AppButton {
+            objectName: "pskCarrierField"
             Layout.fillWidth: true
             Layout.preferredWidth: 2
-            horizontalAlignment: Text.AlignHCenter
+            Layout.preferredHeight: Theme.touchTarget
             // Olivia's centre as set (its decoder's offset shows above).
             text: qsTr("%1 Hz").arg(Math.round(rtty.oliviaMode ? rtty.k.carrierHz : rtty.k.trackedHz))
-            color: Theme.text
+            Accessible.name: rtty.oliviaMode ? qsTr("Centre %1, tap to type it").arg(text) : qsTr("Carrier %1, tap to type it").arg(text)
             font.pixelSize: Theme.px(16)
+            focusPolicy: Qt.NoFocus
+            onClicked: hzEditor.ask(rtty.oliviaMode ? qsTr("Olivia's centre") : qsTr("PSK carrier"),
+                                    Math.round(rtty.oliviaMode ? rtty.k.carrierHz : rtty.k.trackedHz))
         }
         AppButton {
             objectName: "pskCarrierUp"
@@ -489,6 +601,24 @@ ColumnLayout {
             Layout.preferredHeight: Theme.touchTarget
             onClicked: Engine.setPsk("carrier", Math.round(rtty.oliviaMode ? rtty.k.carrierHz : rtty.k.trackedHz) + 10)
         }
+        // Olivia: the decoder keeps to the centre typed (PSK's lock is AFC
+        // off, so it needs no button of its own).
+        AppButton {
+            visible: rtty.oliviaMode
+            objectName: "oliviaLock"
+            text: qsTr("Lock")
+            checked: !!rtty.k.lock
+            Accessible.name: qsTr("Keep Olivia's decoder on the centre")
+            Layout.preferredHeight: Theme.touchTarget
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.setPsk("lock", !checked)
+        }
+    }
+    HzEditor {
+        id: hzEditor
+        from: 200
+        to: 3000
+        onApplied: (hz) => Engine.setPsk("carrier", hz)
     }
     // As the notch panel: each row's name over it, the buttons sharing the
     // width alike.

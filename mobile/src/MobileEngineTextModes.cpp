@@ -24,6 +24,8 @@
 #include "core/PskDecoder.h"
 #include "core/OliviaCodec.h"
 #include "core/OliviaDecoder.h"
+#include "core/RsidCodec.h"
+#include "core/DecoderPcmAdapter.h"
 #include "core/PskEncoder.h"
 #include "core/RttyEncoder.h"
 #include "models/BandSettings.h"
@@ -384,6 +386,28 @@ void MobileEngine::startTextTx()
         audio = RttyEncoder::encode(text, p, &sent);
         what = QStringLiteral("RTTY in %1, mark %2 Hz, space %3 Hz, %4 baud").arg(via).arg(p.markHz).arg(p.spaceHz).arg(p.baud);
     }
+    // Roadmap 467: with RSID on, fldigi's identifier leads each
+    // transmission (not the texts queued after it while keyed), on the
+    // signal's centre: Olivia's centre, PSK's carrier, RTTY's tones' middle.
+    if (rsidOn() && !m_textTransmitting) {
+        QString name;
+        double centre = 0.0;
+        if (pskActive()) {
+            const QVariantMap k = psk();
+            name = k.value(QStringLiteral("mode")).toString();
+            centre = isOlivia(textMode()) ? k.value(QStringLiteral("carrierHz")).toDouble() : k.value(QStringLiteral("trackedHz")).toDouble();
+        } else {
+            const QVariantMap r = rtty();
+            const double baud = r.value(QStringLiteral("baud")).toDouble();
+            name = baud < 47.0 ? QStringLiteral("RTTY 45") : baud < 60.0 ? QStringLiteral("RTTY 50") : QStringLiteral("RTTY 75");
+            centre = r.value(QStringLiteral("markHz")).toDouble() + r.value(QStringLiteral("shiftHz")).toDouble() / 2.0;
+        }
+        const int code = RsidCodec::codeFor(name);
+        if (code >= 0 && centre > 0.0) {
+            audio.prepend(RsidCodec::burst(code, centre, kTextSampleRate, amplitude));
+            what += QStringLiteral(", RSID %1 first").arg(name);
+        }
+    }
     const int durationMs = int(qint64(audio.size() / int(sizeof(float))) * 1000 / kTextSampleRate);
 
     RadioModel& rm = m_session.radioModel();
@@ -598,6 +622,8 @@ QVariantMap MobileEngine::psk() const
                 {QStringLiteral("trackedHz"), tracked},
                 {QStringLiteral("carrierMhz"), dial + sign * tracked / 1e6},
                 {QStringLiteral("afc"), false},
+                // Roadmap 464: the decoder kept on the centre set.
+                {QStringLiteral("lock"), oliviaLocked()},
                 {QStringLiteral("quality"), running ? std::max(0, m_pskQuality) : 0},
                 {QStringLiteral("snr"), running ? m_oliviaSnr : 0.0},
                 {QStringLiteral("locked"), running && m_pskLocked},
@@ -670,6 +696,15 @@ void MobileEngine::setPsk(const QString& key, const QVariant& value)
             m_oliviaDecoder->setCentreHz(double(std::lround(hz)));
         }
         resetRttyGate();
+    } else if (key == QLatin1String("lock")) {
+        // Roadmap 464 (Ian Gilchrist VK1HF): Olivia's decoder keeps to the
+        // centre typed and a tap on the display does not move it.
+        AppSettings::instance().setValue(QStringLiteral("MobileOliviaLock"), value.toBool() ? QStringLiteral("True") : QStringLiteral("False"));
+        if (m_oliviaDecoder) {
+            m_oliviaDecoder->setLocked(value.toBool());
+        }
+        m_oliviaOffsetHz = 0.0;
+        qCInfo(lcMobile) << "Olivia centre lock:" << value.toBool();
     } else if (key == QLatin1String("olivia")) {
         // "TONES/BANDWIDTH", e.g. "8/250".
         const QStringList parts = value.toString().split(QLatin1Char('/'));
@@ -708,6 +743,91 @@ void MobileEngine::setPsk(const QString& key, const QVariant& value)
     emit rttyDecoderChanged();
 }
 
+bool MobileEngine::rsidOn() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileRsid"), QStringLiteral("False")).toString() == QLatin1String("True");
+}
+
+void MobileEngine::updateRsid()
+{
+    if (!m_rsid) {
+        return;
+    }
+    // While a keyboard mode receives (RTTY, PSK, Olivia; not SSTV) and RSID
+    // is on. A lower sideband turns the burst's tones round (RTTY, DIGL).
+    const bool run = rsidOn() && m_connected && rttyDecoderEnabled() && textModeActive() && textMode() != QLatin1String("SSTV");
+    if (run != m_rsid->isEnabled()) {
+        qCInfo(lcMobile) << "RSID detector" << (run ? "on" : "off");
+    }
+    m_rsid->setReverse(m_slice && (m_slice->mode() == QLatin1String("DIGL") || m_slice->mode() == QLatin1String("RTTY")));
+    m_rsid->setEnabled(run);
+}
+
+void MobileEngine::onRsidDetected(int code, double centreHz)
+{
+    const QString name = RsidCodec::nameFor(code);
+    if (name.isEmpty() || m_textTransmitting) {
+        return;
+    }
+    const double hz = double(std::lround(centreHz));
+    qCInfo(lcMobile).noquote() << QStringLiteral("RSID: %1 heard at %2 Hz").arg(name).arg(hz, 0, 'f', 0);
+    if (name.startsWith(QLatin1String("Olivia "))) {
+        if (!isOlivia(textMode())) {
+            setTextMode(QStringLiteral("Olivia"));
+        }
+        setPsk(QStringLiteral("olivia"), name.mid(7));
+        if (!oliviaLocked()) {
+            setPsk(QStringLiteral("carrier"), hz);
+        }
+    } else if (name == QLatin1String("PSK31") || name == QLatin1String("PSK63")) {
+        if (textMode() != name) {
+            setTextMode(name);
+        }
+        setPsk(QStringLiteral("carrier"), hz);
+    } else if (name.startsWith(QLatin1String("RTTY "))) {
+        if (textMode() != QLatin1String("RTTY")) {
+            setTextMode(QStringLiteral("RTTY"));
+        }
+        const int baud = name.mid(5).toInt();
+        setRtty(QStringLiteral("baud"), baud == 45 ? 45.45 : double(baud));
+    }
+    const bool atLineStart = m_rttyDecodedText.isEmpty() || m_rttyDecodedText.endsWith(QLatin1Char('\n'));
+    appendRttyDecoded((atLineStart ? QString() : QStringLiteral("\n"))
+                      + tr("[RSID: %1 at %2 Hz, receiving it]").arg(name).arg(hz, 0, 'f', 0) + QLatin1Char('\n'));
+    emit rttyDecoderChanged();
+}
+
+void MobileEngine::testRsid(const QString& mode, double hz)
+{
+    const int code = RsidCodec::codeFor(mode);
+    if (code < 0 || !m_rsid) {
+        qCInfo(lcMobile).noquote() << "RSID test: no code for" << mode;
+        return;
+    }
+    if (!m_rsid->isEnabled()) {
+        qCInfo(lcMobile) << "RSID test: the detector is off (RSID, a keyboard mode receiving)";
+        return;
+    }
+    // The burst at the receive audio's rate, with a little noise under it,
+    // as if heard on the slice.
+    const QByteArray burst = RsidCodec::burst(code, hz, DecoderPcmBlock::kSampleRateHz, 0.3);
+    QVector<float> pcm(int(burst.size() / sizeof(float)) + DecoderPcmBlock::kSampleRateHz);
+    const float* b = reinterpret_cast<const float*>(burst.constData());
+    quint32 seed = 12345;
+    for (int i = 0; i < pcm.size(); ++i) {
+        seed = seed * 1664525u + 1013904223u;
+        const float noise = (float((seed >> 8) & 0xffff) / 65535.0f - 0.5f) * 0.05f;
+        pcm[i] = noise + (i < int(burst.size() / sizeof(float)) ? b[i] : 0.0f);
+    }
+    qCInfo(lcMobile).noquote() << QStringLiteral("RSID test: %1 (code %2) at %3 Hz fed").arg(mode).arg(code).arg(hz, 0, 'f', 0);
+    m_rsid->feedMono(pcm.constData(), pcm.size(), DecoderPcmBlock::kSampleRateHz);
+}
+
+bool MobileEngine::oliviaLocked() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileOliviaLock"), QStringLiteral("False")).toString() == QLatin1String("True");
+}
+
 void MobileEngine::pskTap(double mhz)
 {
     if (!pskActive() || !m_slice) {
@@ -719,6 +839,12 @@ void MobileEngine::pskTap(double mhz)
         setLastError(isOlivia(textMode())
                          ? tr("Tap the middle of an Olivia signal inside the slice's passband (200-3000 Hz above the frequency in DIGU).")
                          : tr("Tap a PSK signal inside the slice's passband (200-3000 Hz above the frequency in DIGU)."));
+        return;
+    }
+    if (isOlivia(textMode()) && oliviaLocked()) {
+        // Roadmap 464: the locked centre stays where it was typed.
+        qCInfo(lcMobile).noquote() << QStringLiteral("Olivia tap at %1 Hz: the centre is locked").arg(hz, 0, 'f', 1);
+        setLastError(tr("Olivia's centre is locked: turn Lock off to move it with a tap."));
         return;
     }
     qCInfo(lcMobile).noquote() << QStringLiteral("%1 tap: %2 MHz, at %3 Hz").arg(textMode()).arg(mhz, 0, 'f', 6).arg(hz, 0, 'f', 1);
@@ -737,6 +863,7 @@ void MobileEngine::updatePskDecoder(bool run)
             const QVariantMap k = psk();
             m_oliviaDecoder->setMode(oliviaTones(), oliviaBandwidth());
             m_oliviaDecoder->setCentreHz(k.value(QStringLiteral("carrierHz")).toDouble());
+            m_oliviaDecoder->setLocked(oliviaLocked());
             if (!m_oliviaDecoder->isRunning()) {
                 m_oliviaOffsetHz = 0.0;
                 m_oliviaDecoder->start();

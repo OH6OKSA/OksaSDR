@@ -138,6 +138,10 @@ radio interface, with no computer running alongside.
   have hunted come from your log and logbooks and from pota.app's *My
   Hunted Parks* file (**Import Hunted Parks (CSV)**, build 237), so a park
   you still need can be called out.
+- **Band conditions** (build 260, Vesa OH6HPS's idea): on each band
+  button, how many stations receivers within your radius heard there in
+  the last 15 minutes (PSK Reporter's live feed); quiet bands dim (Radio
+  Setup › App).
 - **RTTY, received and sent**, on the Controls **Digi** tab: in the radio's
   RTTY mode (lower sideband, the standard) or as AFSK in DIGL or DIGU, the
   decoder following the sideband (on the upper sideband the mark is the
@@ -155,8 +159,12 @@ radio interface, with no computer running alongside.
   The band buttons under Mode tune to each band's usual RTTY or PSK
   frequency; the macros Repeat as in CW.
 - **Olivia, received and sent** (build 258, Ian VK1HF's wish), on the same
-  **Digi** tab (Mode Olivia): 8/250 to 32/1000 on fldigi's MFSK code, with
-  the band buttons on the Olivia calling frequencies.
+  **Digi** tab (Mode Olivia): 8/250 to 32/1000 and fldigi's other
+  combinations behind More (build 260) on fldigi's MFSK code, with the band
+  buttons on the Olivia calling frequencies, the centre typed and locked,
+  and **RSID** (build 260): fldigi's mode identifier heard (the app goes to
+  the station's mode and centre) and sent before each transmission. **Text
+  at top** puts the decoded text line at the top of the spectrum.
 - **SSTV pictures, received and sent**, on the same **Digi** tab (Mode
   SSTV): Martin, Scottie, Robot, PD, Wraase SC-2 and Pasokon pictures are
   taken by themselves (by the VIS code, or by their lines when the start
@@ -354,7 +362,10 @@ radio interface, with no computer running alongside.
   since build 259) to hear and compare what the chain sends without
   transmitting, and the **TX audio chain** (build 259, by Ian VK1HF): the
   whole way from the microphone to the air in one view, this device's
-  stages and the radio's, what is on and where MON is taken.
+  stages and the radio's, what is on and where MON is taken; since build
+  260 its tick boxes turn stages on and off and eSSB's stages drag into
+  another order, and the TX tab's sliders that set the radio carry an
+  amber corner.
 - **VOX** beside TUNE and ATU in the voice modes (build 259): one tap on
   or off.
 - Hold-to-talk PTT from the device's microphone (the radio's mic input is
@@ -392,7 +403,8 @@ radio interface, with no computer running alongside.
   call to answer it (TX and the display move to its slice; the call goes
   out at once in the slot already running, its past part left out, as
   WSJT-X's late start) or call CQ;
-  the app runs the QSO and logs it. *Keep CQ* goes on calling; *Answer CQ*
+  the app runs the QSO and logs it; a tap on a row sent to you answers with
+  the message that follows it, as WSJT-X's double-click (build 260). *Keep CQ* goes on calling; *Answer CQ*
   answers CQs by itself (the rarest first, five calls each, then the
   next); both stop after a time without a touch on the app, which you
   set. Drag the red TX band to a free
