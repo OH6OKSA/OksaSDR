@@ -21,7 +21,7 @@ ColumnLayout {
         }
     }
     onVisibleChanged: reportSw(visible)
-    Component.onCompleted: reportSw(visible)
+    Component.onCompleted: { reportSw(visible); syncShown() }
     Component.onDestruction: reportSw(false)
     readonly property real slotSeconds: qso.slotSeconds || 15
     property real slotPos: 0
@@ -857,6 +857,76 @@ ColumnLayout {
         }
         return out
     }
+    // Roadmap 505 (Vesa OH6HPS): the list's rows kept, not rebuilt. A JS
+    // array as the model made the list destroy and create every row (an
+    // ItemDelegate) at each change of the decodes, several times a cycle: a
+    // second's stall after each busy FT8 cycle on a Mac, which also cut its
+    // microphone and delayed the TX. The rows now go into this model one by
+    // one (a single role, so each row still gets its modelData): new ones
+    // inserted, gone ones removed, a changed one (its colour, its index)
+    // updated in place.
+    ListModel { id: shownModel; dynamicRoles: true }
+    FontMetrics { id: rowMetrics; font.family: "monospace"; font.pixelSize: Theme.px(13) }
+    function rowKey(r) { return (r.slice || "") + "|" + r.utc + "|" + r.freq + "|" + r.text }
+    // The model's rows' keys and contents, kept beside it: reading them back
+    // from the model (get()) made a JS object each time.
+    property var shownKeys: []
+    property var shownJson: []
+    function syncShown() {
+        const want = digi.shown
+        const keys = want.map(e => rowKey(e.row))
+        const wanted = new Set(keys)
+        const have = digi.shownKeys
+        const json = digi.shownJson
+        for (let i = have.length - 1; i >= 0; --i) {
+            if (!wanted.has(have[i])) {
+                shownModel.remove(i)
+                have.splice(i, 1)
+                json.splice(i, 1)
+            }
+        }
+        for (let i = 0; i < want.length; ++i) {
+            // The row's index in Engine.digiDecodes moves with every new
+            // decode; a tap looks the row up by its key (rowIndex), so only
+            // a change in the row itself (its colour) updates it.
+            const text = JSON.stringify(want[i].row)
+            const at = have.indexOf(keys[i], i)
+            if (at < 0) {
+                shownModel.insert(i, { entry: want[i] })
+                have.splice(i, 0, keys[i])
+                json.splice(i, 0, text)
+                continue
+            }
+            if (at !== i) {
+                shownModel.move(at, i, 1)
+                have.splice(i, 0, have.splice(at, 1)[0])
+                json.splice(i, 0, json.splice(at, 1)[0])
+            }
+            if (json[i] !== text) {
+                shownModel.set(i, { entry: want[i] })
+                json[i] = text
+            }
+        }
+        while (have.length > want.length) {
+            shownModel.remove(have.length - 1)
+            have.pop()
+            json.pop()
+        }
+    }
+    // The row's index in Engine.digiDecodes now, by its key (-1 gone).
+    function rowIndex(key, fallback) {
+        const rows = Engine.digiDecodes
+        if (fallback >= 0 && fallback < rows.length && rowKey(rows[fallback]) === key) {
+            return fallback
+        }
+        for (let i = 0; i < rows.length; ++i) {
+            if (rowKey(rows[i]) === key) {
+                return i
+            }
+        }
+        return -1
+    }
+    onShownChanged: syncShown()
     readonly property var ownShown: {
         const rows = Engine.digiDecodes
         const out = []
@@ -980,22 +1050,25 @@ ColumnLayout {
     // Decodes from every DIGU slice, newest first: slice, UTC, SNR, DT,
     // audio Hz, message. A tap answers (TX and the display move to that
     // slice).
-    component DecodeRow: ItemDelegate {
+    // Roadmap 505: a plain Item with a TapHandler, its flash made only when
+    // it flashes and one FontMetrics for all rows: the ItemDelegate (its
+    // deferred background), two TextMetrics and an animation per row made a
+    // new row cost several ms, some 20 rows a busy FT8 cycle.
+    component DecodeRow: Item {
+        id: decodeRow
         required property var modelData
         readonly property var row: modelData.row
         readonly property string key: row.utc + "|" + row.freq + "|" + row.text
         Component.onCompleted: {
             const left = 1350 - (Date.now() - digi.flashAt)
             if (digi.flashKey === key && left > 0) {
-                flashAnim.loops = Math.max(1, Math.ceil(left / 450))
-                flashAnim.restart()
+                decodeRow.flashRow(Math.max(1, Math.ceil(left / 450)))
             }
         }
         readonly property color ground: digi.rowColour(row)
         readonly property bool lit: ground.a > 0
         Layout.fillWidth: true
         implicitHeight: Math.max(32, decodeText.implicitHeight + 8)
-        padding: 2
         // The message, its SNR and audio Hz, and in words what the row's
         // colour says; a double tap answers, as a tap does.
         Accessible.name: [row.text,
@@ -1004,39 +1077,60 @@ ColumnLayout {
                           rowContent.bd.length < 2 ? "" : qsTr("bearing %1, %2").arg(rowContent.bd[0]).arg(rowContent.bd[1]),
                           digi.hlWords(row.hl)].filter(t => t && t.length > 0).join(", ")
         Accessible.description: qsTr("Answers this station: transmits in the next slot")
-        background: Rectangle {
-            color: parent.ground
+        Accessible.role: Accessible.Button
+        Accessible.onPressAction: answer()
+        Rectangle {
+            anchors.fill: parent
+            color: decodeRow.ground
             radius: 4
-            // A tapped row flashes, so the answer shows where the
-            // finger is even with the status line scrolled away.
-            Rectangle {
+        }
+        // A tapped row flashes, so the answer shows where the finger is even
+        // with the status line scrolled away.
+        function flashRow(loops) {
+            flashLoader.loops = loops
+            if (flashLoader.active && flashLoader.item) {
+                flashLoader.item.run()
+            } else {
+                flashLoader.active = true
+            }
+        }
+        Loader {
+            id: flashLoader
+            property int loops: 3
+            anchors.fill: parent
+            active: false
+            sourceComponent: Rectangle {
                 id: flash
-                anchors.fill: parent
                 radius: 4
                 color: "#ffff00"
                 border.color: "#ffffff"
                 border.width: 2
                 opacity: 0
+                function run() {
+                    flashAnim.loops = flashLoader.loops
+                    flashAnim.restart()
+                }
+                Component.onCompleted: run()
+                SequentialAnimation {
+                    id: flashAnim
+                    NumberAnimation { target: flash; property: "opacity"; to: 0.9; duration: 80 }
+                    PauseAnimation { duration: 170 }
+                    NumberAnimation { target: flash; property: "opacity"; to: 0; duration: 200 }
+                    onFinished: Qt.callLater(() => { flashLoader.active = false })
+                }
             }
         }
-        SequentialAnimation {
-            id: flashAnim
-            loops: 3
-            NumberAnimation { target: flash; property: "opacity"; to: 0.9; duration: 80 }
-            PauseAnimation { duration: 170 }
-            NumberAnimation { target: flash; property: "opacity"; to: 0; duration: 200 }
-        }
-        contentItem: Item {
+        Item {
             id: rowContent
+            anchors.fill: parent
+            anchors.margins: 2
             implicitHeight: decodeText.implicitHeight
             readonly property var bd: digi.bearingFor(row.text).split("|")
             readonly property real room: width - decodeText.implicitWidth - 12
             readonly property string tail: bd.length < 2 ? ""
-                : room >= bothMetrics.advanceWidth ? bd[0] + " " + bd[1]
-                : room >= brgMetrics.advanceWidth ? bd[0] : ""
-            TextMetrics { id: bothMetrics; font: decodeText.font; text: rowContent.bd.length < 2 ? "" : rowContent.bd[0] + " " + rowContent.bd[1] }
-            TextMetrics { id: brgMetrics; font: decodeText.font; text: rowContent.bd.length < 2 ? "" : rowContent.bd[0] }
-            Label {
+                : room >= rowMetrics.advanceWidth(bd[0] + " " + bd[1]) ? bd[0] + " " + bd[1]
+                : room >= rowMetrics.advanceWidth(bd[0]) ? bd[0] : ""
+            Text {
                 id: decodeText
                 anchors.left: parent.left
                 anchors.right: brg.visible ? brg.left : parent.right
@@ -1054,7 +1148,7 @@ ColumnLayout {
                 font.pixelSize: Theme.px(13)
                 elide: Text.ElideRight
             }
-            Label {
+            Text {
                 id: brg
                 visible: rowContent.tail.length > 0
                 anchors.right: parent.right
@@ -1064,16 +1158,19 @@ ColumnLayout {
                 font: decodeText.font
             }
         }
-        onClicked: {
+        function answer() {
             digi.flashKey = key
             digi.flashAt = Date.now()
-            flashAnim.loops = 3
-            flashAnim.restart()
-            Engine.digiAnswer(modelData.index)
+            flashRow(3)
+            const at = digi.rowIndex(digi.rowKey(row), modelData.index)
+            if (at >= 0) {
+                Engine.digiAnswer(at)
+            }
         }
+        TapHandler { onTapped: decodeRow.answer() }
     }
     Repeater {
-        model: digi.useList ? [] : digi.shown
+        model: digi.useList ? [] : shownModel
         delegate: DecodeRow {}
     }
     // (One more gap above the list, where the mark of its start was: the
@@ -1103,7 +1200,7 @@ ColumnLayout {
         clip: true
         spacing: digi.spacing
         boundsBehavior: Flickable.StopAtBounds
-        model: digi.useList ? digi.shown : []
+        model: digi.useList ? shownModel : []
         readonly property bool overflows: contentHeight > height + 1
         ScrollBar.vertical: AppScrollBar { policy: decodeList.overflows ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
         delegate: DecodeRow {
