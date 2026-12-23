@@ -51,8 +51,12 @@
 /* The non-finite input guard tests float bit patterns, which assumes IEEE 754
    binary32 floats (true on all supported platforms).  Fast math options let the
    compiler assume NaN/Inf never occur, which can break other DSP code too. */
+/* AetherSDR local patch (LOCAL_PATCHES.md): MSVC's C mode without /std:c11
+   has no _Static_assert; IEEE 754 binary32 holds on every platform built. */
+#if !defined(_MSC_VER) || defined(__clang__) || (defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L)
 _Static_assert(sizeof(float) == 4 && FLT_MANT_DIG == 24 && FLT_MAX_EXP == 128,
                "rade_c requires IEEE 754 binary32 float");
+#endif
 #if defined(__FAST_MATH__) || defined(_M_FP_FAST)
 #error "rade_c must not be built with fast math (-ffast-math, -Ofast, /fp:fast)"
 #endif
