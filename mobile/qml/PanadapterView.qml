@@ -923,6 +923,9 @@ Rectangle {
         Connections {
             target: Engine
             function onFrequencyChanged() { sweepCanvas.requestPaint() }
+            // Roadmap 515 (the user on the iPad, 2026-12-23): the display
+            // dragged sideways or zoomed left the curves where they were.
+            function onPanGeometryChanged() { sweepCanvas.requestPaint() }
         }
         function xOf(f) { return (f - Engine.panCenterMhz) / Math.max(1e-6, Engine.panBandwidthMhz) * width + width / 2 }
         // The scale's top: 3, or up to 5 for an antenna that reads more.
