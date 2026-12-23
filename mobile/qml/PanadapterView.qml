@@ -645,7 +645,8 @@ Rectangle {
         // with it the only way to turn decoding back on); CW once there is
         // text.
         // SSTV has no text: the waterfall keeps the room (roadmap 327).
-        readonly property bool rtty: Engine.textModeActive && Engine.textMode !== "SSTV"
+        // JS8 (roadmap 468) has its own band activity on the Digi tab.
+        readonly property bool rtty: Engine.textModeActive && Engine.textMode !== "SSTV" && Engine.textMode !== "JS8"
         readonly property string stream: rtty ? Engine.rttyStrip : Engine.cwStrip
         readonly property real streamStart: rtty ? Engine.rttyStripStart : Engine.cwStripStart
         onRttyChanged: cwLine.rewrap()

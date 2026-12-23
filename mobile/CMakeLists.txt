@@ -80,6 +80,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineSpotFeeds.cpp
     src/MobileEngineBandConditions.cpp
     src/MobileEngineSpaceWeather.cpp
+    src/MobileEngineJs8.cpp
     src/MiniMqtt.cpp
     src/MiniMqtt.h
     src/AdifDxcc.h
@@ -323,6 +324,7 @@ qt_add_qml_module(aether-mobile
         qml/StationsDialog.qml
         qml/StepButton.qml
         qml/SectionTab.qml
+        qml/Js8Panel.qml
 )
 
 # The generated QML type registrations include the headers by bare name.

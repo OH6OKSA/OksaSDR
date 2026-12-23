@@ -78,6 +78,12 @@ void Js8Engine::setRunning(bool on)
                     f.insert(QStringLiteral("type"), d->type);
                     f.insert(QStringLiteral("frame"), QString::fromStdString(d->data));
                     f.insert(QStringLiteral("text"), text.message());
+                    // The calls the frame carries (a directed message's
+                    // from / to, a compound frame's call, a heartbeat).
+                    const QStringList dir = text.directedMessage();
+                    f.insert(QStringLiteral("from"), text.isDirectedMessage() ? dir.value(0) : text.compoundCall());
+                    f.insert(QStringLiteral("to"), text.isDirectedMessage() ? dir.value(1) : QString());
+                    f.insert(QStringLiteral("heartbeat"), text.isHeartbeat());
                     f.insert(QStringLiteral("periodMs"), m_decodingPeriod);
                     ++m_decodedInPeriod;
                     emit decoded(f);

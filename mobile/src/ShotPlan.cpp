@@ -803,6 +803,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         m_engine.setRadeActive(arg == QLatin1String("on"));
         qInfo().noquote() << "shot-plan: RADE" << arg << m_engine.radeVersion();
         *delayMs = 2500;
+    } else if (command == QLatin1String("js8demo")) {
+        // js8demo: a few made-up JS8 frames on the Digi tab (pictures).
+        m_engine.js8Demo();
+        *delayMs = 300;
     } else if (command == QLatin1String("tunerswr")) {
         // tunerswr X: roadmap 496's last tuner SWR, read 12 min ago (0 clears).
         m_engine.setTestTunerSwr(arg.toDouble());

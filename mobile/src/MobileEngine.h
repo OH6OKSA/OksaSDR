@@ -912,6 +912,15 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool pskActive READ pskActive NOTIFY rttyDecoderChanged)
     Q_PROPERTY(QVariantMap psk READ psk NOTIFY rttyDecoderChanged)
     // RTTY or PSK received now: what the macros and the text field send in.
+    // Roadmap 468 (Ian Gilchrist VK1HF): JS8 (Normal, 15 s) on the Digi tab:
+    // the band activity [{utc, freq, snr, text, from, tx}] newest last, the
+    // calls heard [{call, snr, freq, age}] newest first, where it transmits
+    // (Hz) and to whom ("" or @ALLCALL: everyone).
+    Q_PROPERTY(QVariantList js8Lines READ js8Lines NOTIFY js8Changed)
+    Q_PROPERTY(QVariantList js8Heard READ js8Heard NOTIFY js8Changed)
+    Q_PROPERTY(int js8TxHz READ js8TxHz WRITE setJs8TxHz NOTIFY js8Changed)
+    Q_PROPERTY(QString js8To READ js8To WRITE setJs8To NOTIFY js8Changed)
+    Q_PROPERTY(bool js8Waiting READ js8Waiting NOTIFY js8Changed)
     Q_PROPERTY(bool textModeActive READ textModeActive NOTIFY rttyDecoderChanged)
     // The Digi tab's keyboard modes (RTTY, PSK31, PSK63): macros [{label,
     // text}] as the CW memories ({CALL}, {HIS}, {NAME}, {RST}, {GRID}), the
@@ -2013,7 +2022,18 @@ public:
     void testRttyFeed(const QString& text);
     QString textMode() const;
     bool pskActive() const;
-    bool textModeActive() const { return rttyActive() || pskActive() || sstvActive(); }
+    bool textModeActive() const { return rttyActive() || pskActive() || sstvActive() || js8Active(); }
+    bool js8Active() const;
+    QVariantList js8Lines() const;
+    QVariantList js8Heard() const;
+    int js8TxHz() const { return m_js8TxHz; }
+    void setJs8TxHz(int hz);
+    QString js8To() const;
+    void setJs8To(const QString& to);
+    bool js8Waiting() const { return m_js8TxTimer.isActive(); }
+    Q_INVOKABLE void js8Heartbeat();
+    Q_INVOKABLE void js8Cq();
+    Q_INVOKABLE void js8ClearActivity();
     bool sstvActive() const;
     QVariantMap sstv() const;
     QVariantList sstvGallery() const { return m_sstvGallery; }
@@ -3249,6 +3269,7 @@ public:
     Q_INVOKABLE void setPanPixels(int width, int height);
 
 signals:
+    void js8Changed();
     void audioPriorityChanged();
     void adaptiveFilterChanged();
     void fmChanged();
@@ -4954,6 +4975,29 @@ private:
     // Roadmap 468: JS8 (receive for now, driven by the render tool's js8
     // verb until its tab is agreed).
     std::unique_ptr<class Js8Engine> m_js8;
+    // Roadmap 468: JS8 on the Digi tab (MobileEngineJs8.cpp).
+    void onJs8Decoded(const QVariantMap& f);
+public:
+    // Render tests (pictures): a few JS8 frames as if heard (made-up calls).
+    void js8Demo();
+private:
+    void js8StartTx();
+    struct Js8Line {
+        qint64 ms{0};       // last frame's period
+        qint64 firstMs{0};  // first frame's period
+        int freq{0};
+        int snr{-99};
+        QString text;
+        QString from;
+        bool closed{false};
+        bool tx{false};
+    };
+    QList<Js8Line> m_js8Lines;
+    struct Js8Heard { QString call; int snr{-99}; int freq{0}; qint64 ms{0}; };
+    QList<Js8Heard> m_js8Heard;
+    QList<QPair<QString, int>> m_js8TxFrames;
+    QTimer m_js8TxTimer;
+    int m_js8TxHz{1500};
     bool m_js8Running{false};
 public:
     void setJs8Running(bool on);

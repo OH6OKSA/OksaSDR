@@ -25,6 +25,8 @@ ColumnLayout {
     readonly property bool pskMode: Engine.textMode === "PSK31" || Engine.textMode === "PSK63" || oliviaMode
     // Roadmap 327: SSTV, the fourth mode: its own view below the mode row.
     readonly property bool sstvMode: Engine.textMode === "SSTV"
+    // Roadmap 468: JS8, its own view below the mode row.
+    readonly property bool js8Mode: Engine.textMode === "JS8"
 
     component Choice: AppButton {
         property string key
@@ -58,7 +60,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 4
         Repeater {
-            model: ["RTTY", "PSK31", "PSK63", "Olivia", "SSTV"]
+            model: ["RTTY", "PSK31", "PSK63", "Olivia", "JS8", "SSTV"]
             AppButton {
                 required property string modelData
                 objectName: "textMode" + modelData
@@ -192,9 +194,14 @@ ColumnLayout {
         visible: rtty.sstvMode && !rtty.inPanel
         Layout.fillWidth: true
     }
+    Js8Panel {
+        visible: rtty.js8Mode
+        inPanel: rtty.inPanel
+        Layout.fillWidth: true
+    }
     // RTTY and PSK: all below.
     ColumnLayout {
-    visible: !rtty.sstvMode
+    visible: !rtty.sstvMode && !rtty.js8Mode
     Layout.fillWidth: true
     spacing: rtty.spacing
     // Roadmap 452 (Ian Gilchrist VK1HF): the mode's customary frequency on

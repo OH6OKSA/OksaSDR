@@ -8605,7 +8605,9 @@ void MobileEngine::wireCw()
     connect(m_rttyAudio.get(), &DecoderAudioModel::pcmReady, m_rsid.get(), &RsidDetector::feedPcmBlock);
     // Roadmap 468: JS8 on the same audio while it runs.
     m_js8 = std::make_unique<Js8Engine>();
+    m_js8TxHz = std::clamp(AppSettings::instance().value(QStringLiteral("MobileJs8TxHz"), QStringLiteral("1500")).toInt(), 500, 2500);
     connect(m_rttyAudio.get(), &DecoderAudioModel::pcmReady, m_js8.get(), &Js8Engine::feed);
+    connect(m_js8.get(), &Js8Engine::decoded, this, &MobileEngine::onJs8Decoded);
     connect(m_js8.get(), &Js8Engine::decoded, this, [](const QVariantMap& f) {
         qCInfo(lcMobile).noquote() << QStringLiteral("JS8 %1 %2 %3 %4 type %5 '%6' -> %7")
                                           .arg(f.value(QStringLiteral("utc")).toInt(), 6, 10, QLatin1Char('0'))
@@ -9136,7 +9138,7 @@ void MobileEngine::updateRttyDecoder()
         m_rttyMarkConnection = connect(m_slice.data(), &SliceModel::rttyMarkChanged, this, &MobileEngine::updateRttyDecoder);
         m_rttyShiftConnection = connect(m_slice.data(), &SliceModel::rttyShiftChanged, this, &MobileEngine::updateRttyDecoder);
     }
-    const bool js8Run = m_connected && m_js8Running;
+    const bool js8Run = m_connected && (m_js8Running || js8Active());
     m_rttyAudio->setSlice(run || pskRun || sstvRun || js8Run ? m_slice.data() : nullptr);
     m_rttyAudio->setEnabled(run || pskRun || sstvRun || js8Run);
     if (m_js8) {
