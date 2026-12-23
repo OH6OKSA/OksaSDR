@@ -20,6 +20,8 @@ The same three files are under *Assets* at the foot of this page. The app says s
 - **Space weather** (roadmap 510; **Ranjith Unnikrishnan VU2OY**): where no ionosonde is within 2000 km (much of Asia, Africa and South America) the line shows the MUF over your locator from KC2G's map (*MUF 21.3 map*).
 - **Mac** (roadmap 508; **Vesa Laulumaa OH6HPS**): a microphone that opens silent at the start, as AirPods did before their input was ready, is opened again.
 
+🍷 **A Christmas wish of my own:** OksaSDR is free and stays free. If it keeps you on the air, a coffee, a beer, a mug of glögg (mulled wine) or a glass of eggnog keeps me going: [☕ Buy me a coffee](https://buymeacoffee.com/oh6oksa) (card, Apple Pay, Google Pay) or [🍻 PayPal](https://www.paypal.me/NikoOksa). Thank you!
+
 ## New in beta 152, the Christmas build (out 2026-12-23; also in beta 153)
 🎄 **Merry Christmas!** From here to the new year is code-free time; acute bugs still get fixed. Thank you for every test, log and idea this year.
 
