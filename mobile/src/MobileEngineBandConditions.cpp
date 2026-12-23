@@ -272,7 +272,9 @@ void MobileEngine::updateBandMuf()
 {
     const Qt::ApplicationState state = QGuiApplication::applicationState();
     const bool inView = state == Qt::ApplicationActive || state == Qt::ApplicationInactive;
-    if (!(bandConditions() & 2) || !m_connected || !inView) {
+    // Roadmap 510: the space-weather line wants the map where no ionosonde is near.
+    const bool forLine = m_swNeedsMap && spaceWeatherOn() && m_swViewers > 0;
+    if (!((bandConditions() & 2) || forLine) || !m_connected || !inView) {
         m_mufTimer.stop();
         return;
     }
@@ -408,6 +410,9 @@ void MobileEngine::evaluateBandMuf()
     if (changed || freshChanged) {
         emit bandMufChanged();
         emit bandEstimatesChanged();
+        if (m_swNeedsMap) {
+            evaluateSpaceWeather();  // roadmap 510: the line's map MUF
+        }
     }
 }
 

@@ -3346,8 +3346,11 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   where the global Kp says little (the auroral zone: Kp 2 while the local K
   is 5); **Kp** NOAA SWPC's estimated planetary K; **MUF** the MUF(3000) of
   the nearest fresh ionosonde and of one about 1500 km toward the equator
-  (KC2G's list of GIRO and INGV stations), where a low-band hop lands; then
-  the age of the oldest number. K 4 is orange, 5 and more red, a MUF from
+  (KC2G's list of GIRO and INGV stations), where a low-band hop lands;
+  where no fresh ionosonde is within 2000 km (much of Asia, Africa and South
+  America) the MUF over your locator from KC2G's map instead, e.g. *Kp 1.0 ·
+  MUF 21.3 map · 3 min* (since build 264; the map is fetched for the line
+  only then); then the age of the oldest number. K 4 is orange, 5 and more red, a MUF from
   14.1 MHz green; in a disturbance the line says what it means for the
   radio (*aurora: 160 and 80 m absorbed*, *unsettled: 160 and 80 m may
   fade*, *storm: HF fades, polar paths closed*). A press and hold shows the

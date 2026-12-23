@@ -32,6 +32,7 @@
 #include <QNetworkRequest>
 #include <QRegularExpression>
 #include <QTimeZone>
+#include <QTimer>
 #include <QtMath>
 
 #include <algorithm>
@@ -439,6 +440,22 @@ void MobileEngine::evaluateSpaceWeather()
         if (nearSt) older(nearSt->ms);
         if (farSt) older(farSt->ms);
     }
+    // Roadmap 510 (Ranjith Unnikrishnan, Kerala; the user's A, 2026-12-23):
+    // no fresh ionosonde near (the nearest to Trivandrum 2947 km away), the
+    // MUF over the locator from KC2G's map, the one Band conditions › MUF
+    // reads, marked "map"; the map is fetched for the line only then.
+    const bool needMap = located && !nearSt && !farSt && m_swFetchedMs > 0;
+    if (needMap != m_swNeedsMap) {
+        m_swNeedsMap = needMap;
+        qCInfo(lcMobile).noquote() << (needMap ? "Space weather: no ionosonde near: the MUF from KC2G's map"
+                                               : "Space weather: an ionosonde near: no map needed for the line");
+        QTimer::singleShot(0, this, [this] { updateBandMuf(); });
+    }
+    const bool mapMuf = needMap && bandMufFresh() && m_bandMuf > 0.0;
+    if (mapMuf) {
+        parts << QStringLiteral("MUF %1 map").arg(mufHtml(m_bandMuf));
+        older(m_bandMufAtMs);
+    }
     if (!parts.isEmpty() && oldest > 0) {
         parts << ageText(now - oldest);
     }
@@ -464,6 +481,7 @@ void MobileEngine::evaluateSpaceWeather()
     m.insert(QStringLiteral("mufFar"), farSt ? farSt->mufd : 0.0);
     m.insert(QStringLiteral("mufFarName"), farSt ? farSt->name : QString());
     m.insert(QStringLiteral("mufFarKm"), farSt ? qRound(farKm) : 0);
+    m.insert(QStringLiteral("mufMap"), mapMuf ? m_bandMuf : 0.0);
     m.insert(QStringLiteral("words"), words);
     m.insert(QStringLiteral("located"), located);
     m.insert(QStringLiteral("nearKiruna"), nearKiruna);
@@ -510,6 +528,9 @@ void MobileEngine::showSpaceWeatherSources()
     if (!m.value(QStringLiteral("mufFarName")).toString().isEmpty()) {
         lines << tr("MUF toward the equator: %1, %2 km").arg(m.value(QStringLiteral("mufFarName")).toString())
                      .arg(m.value(QStringLiteral("mufFarKm")).toInt());
+    }
+    if (m.value(QStringLiteral("mufMap")).toDouble() > 0.0) {
+        lines << tr("MUF: KC2G's map over %1 (no ionosonde within 2000 km), %2 UTC").arg(myGrid().left(4).toUpper(), utc(m_bandMufAtMs));
     }
     if (!m.value(QStringLiteral("located")).toBool()) {
         lines << tr("No locator: Radio Setup › Logging › Station");

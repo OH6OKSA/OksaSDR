@@ -4625,6 +4625,7 @@ private:
     class QNetworkAccessManager* m_swNet{nullptr};
     QTimer m_swTimer;
     int m_swViewers{0};
+    bool m_swNeedsMap{false};  // roadmap 510: no ionosonde near, the line takes KC2G's map
     int m_swPending{0};
     qint64 m_swFetchedMs{0};
     QByteArray m_swMagLastModified;
