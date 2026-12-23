@@ -421,6 +421,7 @@ void SpectrumItem::adoptPicture(const QImage& rows, double lowMhz, double highMh
     m_wfDirtyRows.clear();
     m_wfFullUpload = true;
     m_wfHead = 0;
+    m_wfRowMs.clear();  // another pan's rows: their times not known here
     m_viewLowMhz = lowMhz;
     m_viewHighMhz = highMhz;
     const int w = static_cast<int>(width());
@@ -510,12 +511,14 @@ void SpectrumItem::reportPixels()
     if (m_waterfall.width() != w || m_waterfall.height() < wfH) {
         if (!m_resizeBurst.isValid() || m_resizeBurst.elapsed() > 1000) {
             m_waterfallBeforeResize = waterfallInOrder();
+            m_wfRowMsBeforeResize = rowMsInOrder();
             // A second view of the pan (Big buttons' knob) starts with the
             // main display's history, not an empty (black) waterfall that
             // fills a row at a time.
             if (m_waterfallBeforeResize.isNull() && !m_reportsPixels && m_panId.isEmpty() && s_mainDisplay
                 && s_mainDisplay != this && !s_mainDisplay->m_waterfall.isNull()) {
                 m_waterfallBeforeResize = s_mainDisplay->waterfallInOrder();
+                m_wfRowMsBeforeResize = s_mainDisplay->rowMsInOrder();
                 m_viewLowMhz = s_mainDisplay->m_viewLowMhz;
                 m_viewHighMhz = s_mainDisplay->m_viewHighMhz;
             }
@@ -535,6 +538,10 @@ void SpectrumItem::reportPixels()
         }
         m_waterfall = resized;
         m_wfHead = 0;
+        // The row times follow the rows (one pixel each, newest first).
+        m_wfRowMs = m_wfRowMsBeforeResize;
+        m_wfRowMs.resize(rows, 0);
+        updatePeriods(true);
         m_wfDirtyRows.clear();
         m_wfFullUpload = true;
         update();
@@ -946,6 +953,12 @@ void SpectrumItem::pushRow(const QVector<float>& bins, double lowMhz, double hig
     const int h = m_waterfall.height();
     // The newest row goes one place up the ring, over the oldest.
     m_wfHead = (m_wfHead + h - 1) % h;
+    // Roadmap 498: the row's time, for the FT8 / FT4 periods on its edge.
+    if (m_wfRowMs.size() != h) {
+        m_wfRowMs = QVector<qint64>(h, 0);
+    }
+    m_wfRowMs[m_wfHead] = QDateTime::currentMSecsSinceEpoch();
+    updatePeriods(false);
     auto* row = reinterpret_cast<QRgb*>(m_waterfall.scanLine(m_wfHead));
     const qsizetype n = bins.size();
     // Place the row by frequency: it covers lowMhz..highMhz, which need not
@@ -1128,6 +1141,69 @@ void SpectrumItem::drawTrace(QPainter* painter, qreal w, qreal specH) const
     // Centre line marks the pan centre; the slice marker is drawn in QML.
     painter->setPen(QColor(255, 255, 255, 60));
     painter->drawLine(QPointF(0, specH), QPointF(w, specH));
+}
+
+QVector<qint64> SpectrumItem::rowMsInOrder() const
+{
+    const int h = m_wfRowMs.size();
+    QVector<qint64> out(h, 0);
+    for (int k = 0; k < h; ++k) {
+        out[k] = m_wfRowMs[(m_wfHead + k) % h];
+    }
+    return out;
+}
+
+void SpectrumItem::setPeriodMs(int ms)
+{
+    ms = std::max(0, ms);
+    if (ms == m_periodMs) {
+        return;
+    }
+    m_periodMs = ms;
+    updatePeriods(true);
+}
+
+// Roadmap 498: the visible waterfall rows grouped by FT8 / FT4 period (each
+// row's own time), for the strip at its left edge. At most a few times a
+// second: the rows come 10-50 a second.
+void SpectrumItem::updatePeriods(bool force)
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (!force && now - m_periodsUpdatedMs < 400) {
+        return;
+    }
+    m_periodsUpdatedMs = now;
+    QVariantList list;
+    const int h = m_wfRowMs.size();
+    const int visible = std::min(h, static_cast<int>(height()) - static_cast<int>(height() * m_spectrumFraction));
+    if (m_periodMs > 0 && h > 0) {
+        qint64 cur = -1;
+        int start = 0;
+        auto flush = [&](int end) {
+            if (cur >= 0 && end > start) {
+                list.append(QVariantMap{{QStringLiteral("y"), start}, {QStringLiteral("h"), end - start},
+                                        {QStringLiteral("odd"), cur % 2 == 1}});
+            }
+        };
+        int k = 0;
+        for (; k < visible; ++k) {
+            const qint64 t = m_wfRowMs[(m_wfHead + k) % h];
+            if (t <= 0) {
+                break;
+            }
+            const qint64 p = t / m_periodMs;
+            if (p != cur) {
+                flush(k);
+                cur = p;
+                start = k;
+            }
+        }
+        flush(k);
+    }
+    if (list != m_wfPeriods) {
+        m_wfPeriods = list;
+        emit wfPeriodsChanged();
+    }
 }
 
 QImage SpectrumItem::waterfallInOrder() const

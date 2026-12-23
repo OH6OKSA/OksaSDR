@@ -1043,7 +1043,8 @@ ColumnLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 // FT4's slots are 7.5 s: its time with the seconds, as WSJT-X's.
                 text: "%1 %2 %3 %4 %5  %6".arg(row.slice || " ")
-                                          .arg(row.protocol === "FT4" ? row.utc : row.utc.substring(0, 4))
+                                          // Roadmap 498: Even / Odd after the time (Vesa OH6HPS).
+                                          .arg((row.protocol === "FT4" ? row.utc : row.utc.substring(0, 4)) + (row.slotOdd ? " Odd " : " Even"))
                                           .arg(row.snr === "" ? "   " : ((row.snr >= 0 ? "+" : "") + row.snr))
                                           .arg(row.dt === "" ? "   " : row.dt)
                                           .arg(row.freq)

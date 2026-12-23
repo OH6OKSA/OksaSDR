@@ -49,6 +49,8 @@ Rectangle {
         id: spectrum
         anchors.fill: parent
         engine: Engine
+        // Roadmap 498: FTx periods on the waterfall's edge while it decodes.
+        periodMs: eoStrip.wanted ? Math.round((Engine.digi.slotSeconds || 15) * 1000) : 0
         // Auto AGC-T's clear-spot check compares the S meter with it.
         onNoiseFloorDbmChanged: Engine.noteSpectrumFloor(noiseFloorDbm)
         // To a screen reader: what is shown (tuning by it is to come).
@@ -900,6 +902,48 @@ Rectangle {
     }
 
 
+    // Roadmap 498 (Vesa Laulumaa OH6HPS; the user: "ehdottomasti tuo merkki
+    // näkyviin", "koko sana mahtumaan"): while FT8 / FT4 decodes, a narrow
+    // strip at the waterfall's left edge, each period a band of its own named
+    // Even / Odd, its bounds from each waterfall row's own time; our own
+    // transmit period (the CQ slot or the QSO's) with an amber edge and text.
+    Item {
+        id: eoStrip
+        objectName: "eoStrip"
+        readonly property bool wanted: Engine.digiRunning
+        visible: wanted && spectrum.wfPeriods.length > 0
+        readonly property real wfTop: parent.height * spectrum.spectrumFraction + spectrum.axisHeight
+        x: 0
+        y: wfTop
+        width: Theme.px(38)
+        height: parent.height - wfTop
+        clip: true
+        z: 5
+        Repeater {
+            model: spectrum.wfPeriods
+            delegate: Rectangle {
+                required property var modelData
+                readonly property bool odd: modelData.odd
+                readonly property bool ours: (odd ? "odd" : "even") === Engine.digi.parity
+                // Rows start under the frequency scale, which covers the
+                // waterfall's top axisHeight pixels.
+                y: modelData.y - spectrum.axisHeight
+                height: modelData.h
+                width: eoStrip.width
+                color: odd ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.35)
+                Rectangle { visible: parent.ours; width: 3; height: parent.height; color: Theme.warning }
+                Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.5) }
+                Text {
+                    visible: parent.height >= font.pixelSize + 2
+                    anchors.centerIn: parent
+                    text: parent.odd ? qsTr("Odd") : qsTr("Even")
+                    color: parent.ours ? Theme.warning : "white"
+                    font.pixelSize: Theme.px(11)
+                    font.bold: parent.ours
+                }
+            }
+        }
+    }
     // Divider between the spectrum and the waterfall, as the desktop's: drag
     // it up or down to give either more room; a double tap goes back to the
     // automatic split. The new split applies when the finger lifts (resizing

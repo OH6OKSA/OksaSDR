@@ -3281,6 +3281,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   fade*, *storm: HF fades, polar paths closed*). A press and hold shows the
   sources and their times. Nothing is fetched while it is off or the FTx
   tab is not shown.
+  **Even / Odd** (since the Christmas build; thanks Vesa Laulumaa OH6HPS):
+  every decode row says after its time which period it was heard in
+  (*0100 Even*, *0059 Odd*), and while FT8 / FT4 decodes a narrow strip at
+  the waterfall's left edge marks each period as a band of its own named
+  *Even* / *Odd*, its bounds taken from each waterfall line's own time, so
+  the gaps between the periods in the waterfall line up with it; your own
+  transmit period (the CQ slot, or the QSO's) has an amber edge and text.
   **After RR73** (under More): *Send 73* answers the other station's RR73
   with 73, as before; *End QSO* logs the QSO and ends it without sending
   anything more. After RRR a 73 always goes out (thanks Vesa OH6HPS).

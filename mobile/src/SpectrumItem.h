@@ -64,6 +64,11 @@ class SpectrumItem : public QQuickItem {
     // Height of the frequency scale along the top of the waterfall: what is
     // laid over the waterfall's top (the CW strip) starts under it.
     Q_PROPERTY(double axisHeight READ axisHeight NOTIFY bandPlanHeightChanged)
+    // Roadmap 498 (Vesa Laulumaa OH6HPS): FT8 / FT4 periods on the waterfall,
+    // from each row's own time. periodMs 15000 / 7500 (0: none); wfPeriods
+    // [{y, h, odd}] in pixels from the waterfall's top, newest first.
+    Q_PROPERTY(int periodMs READ periodMs WRITE setPeriodMs NOTIFY wfPeriodsChanged)
+    Q_PROPERTY(QVariantList wfPeriods READ wfPeriods NOTIFY wfPeriodsChanged)
 
 public:
     explicit SpectrumItem(QQuickItem* parent = nullptr);
@@ -91,6 +96,9 @@ public:
     QColor traceColour() const;
     double axisHeight() const { return std::clamp(height() * 0.03, 16.0, 22.0); }
     void setSpectrumFraction(double fraction);
+    int periodMs() const { return m_periodMs; }
+    void setPeriodMs(int ms);
+    QVariantList wfPeriods() const { return m_wfPeriods; }
     // CW autotune (a tap that misses a CW signal by a little): the
     // frequency of the strongest peak within halfHz either side of mhz
     // (0: about 14 px, at least 60 Hz), if it stands 8 dB or more over the
@@ -111,6 +119,7 @@ public:
     Q_INVOKABLE double pskCentreNear(double mhz, double halfHz, double baudHz) const;
 
 signals:
+    void wfPeriodsChanged();
     void panIdChanged();
     void reportsPixelsChanged();
     void engineChanged();
@@ -163,6 +172,10 @@ private:
     // renderer.
     void drawTrace(QPainter* painter, qreal w, qreal specH) const;
     // The waterfall rows, newest first (the ring unrolled).
+    // Roadmap 498: each ring row's time (ms since the epoch; 0 unknown),
+    // newest first as waterfallInOrder.
+    QVector<qint64> rowMsInOrder() const;
+    void updatePeriods(bool force);
     QImage waterfallInOrder() const;
     // Something the trace or the scale strip shows changed: draw it anew.
     void traceChanged();
@@ -185,6 +198,12 @@ private:
     // The waterfall ring: m_wfHead is the newest row, older rows follow it
     // (wrapping to the top). Rows written since the last frame wait in
     // m_wfDirtyRows for the GPU; m_wfFullUpload sends the whole picture.
+    // Roadmap 498: the ring's row times (parallel to m_waterfall's rows).
+    QVector<qint64> m_wfRowMs;
+    QVector<qint64> m_wfRowMsBeforeResize;
+    int m_periodMs{0};
+    qint64 m_periodsUpdatedMs{0};
+    QVariantList m_wfPeriods;
     QImage m_waterfall;
     int m_wfHead{0};
     QVector<int> m_wfDirtyRows;
