@@ -1816,6 +1816,12 @@ beta 130, one row fewer). It follows the amplifier the meters read: an RF2K-S, K
 KPA500 or Power Genius XL (a PGXL's alert is its fault; it has no **Reset
 fault** here). Build 230 / beta 129 coloured an RF2K-S's alone (thanks
 Sergio LU7YS); every one since build 233 / Android beta 130.
+In receive, **Tuner SWR** keeps the SWR the tuner last read in transmit on
+this band: a thin mark on its scale and the number with its age
+(*1.35 · 12 min*; *1.35* on a narrow meter), or *not read yet* (*none*)
+until the tuner has read one on this band since the app started, a
+reminder to check it before a long over; a band change clears it (since
+the Christmas build, asked by Larry Averbeck W9FLA).
 A **Tuner** reading's name is filled with the tuner's state the same way:
 **red** in line (a Tuner Genius XL's Operate, a KAT500's Auto or Manual)
 and while it tunes, **green** Standby, **blue** Bypass, **orange** a fault,

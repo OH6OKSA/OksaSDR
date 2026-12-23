@@ -803,6 +803,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         m_engine.setRadeActive(arg == QLatin1String("on"));
         qInfo().noquote() << "shot-plan: RADE" << arg << m_engine.radeVersion();
         *delayMs = 2500;
+    } else if (command == QLatin1String("tunerswr")) {
+        // tunerswr X: roadmap 496's last tuner SWR, read 12 min ago (0 clears).
+        m_engine.setTestTunerSwr(arg.toDouble());
+        *delayMs = 300;
     } else if (command == QLatin1String("swtest")) {
         // swtest KNOW,KPREV,KP: roadmap 485's line with these values.
         const QStringList v = arg.split(QLatin1Char(','));

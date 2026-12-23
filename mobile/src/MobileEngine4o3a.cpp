@@ -27,6 +27,7 @@
 #include <algorithm>
 #include <memory>
 #include "SecureStore.h"
+#include "QsoLog.h"
 
 #include "core/AppSettings.h"
 #include "core/PgxlConnection.h"
@@ -598,6 +599,77 @@ void MobileEngine::tgxlActivateChannel(int channel)
     if (channel < 1 || channel > 2 || !m_tgxlConn || !m_tgxlConn->isConnected() || !m_tgxlSo2r) return;
     if (!geniusCommandAllowed(true, true, channel == 1 ? "channel A" : "channel B")) return;
     m_tgxlConn->sendCommand(QStringLiteral("activate ch=%1").arg(channel));
+}
+
+// Roadmap 496 (Larry Averbeck: "the lack of any reading ... would act as a
+// reminder"): the SWR a tuner last read while the radio transmitted (a Tuner
+// Genius XL from 5 W, a KAT500, an RF2K-S's or KPA1500's own ATU, as the
+// Tuner SWR meter reads them), kept for the meter in receive with its age;
+// a band change clears it, as the antenna and the match change with it.
+void MobileEngine::sampleTunerSwr()
+{
+    double swr = -1.0;
+    const QVariantMap tg = tgxl();
+    const QVariantMap k = kat500();
+    if (tg.value(QStringLiteral("present")).toBool()) {
+        if (tg.value(QStringLiteral("fwd")).toDouble() >= 5.0) {
+            swr = tg.value(QStringLiteral("swr")).toDouble();
+        }
+    } else if (k.value(QStringLiteral("set")).toBool()) {
+        if (k.value(QStringLiteral("state")).toString() == QLatin1String("connected") && radioTransmitting()
+            && k.contains(QStringLiteral("swr"))) {
+            swr = k.value(QStringLiteral("swr")).toDouble();
+        }
+    } else {
+        const QVariantMap a = amp();
+        const QVariantMap t = a.value(QStringLiteral("set")).toBool() ? a : kpa();
+        if (t.value(QStringLiteral("state")).toString() == QLatin1String("connected") && t.contains(QStringLiteral("swr"))
+            && t.value(QStringLiteral("fwd")).toDouble() >= 1.0) {
+            swr = t.value(QStringLiteral("swr")).toDouble();
+        }
+    }
+    const QString band = QsoLog::bandOf(frequencyMhz());
+    if (!m_tunerSwrLastBand.isEmpty() && band != m_tunerSwrLastBand && m_tunerSwrLastMs > 0) {
+        m_tunerSwrLast = 0.0;
+        m_tunerSwrLastMs = 0;
+        m_tunerSwrLastBand.clear();
+        m_tunerSwrAgeTimer.stop();
+        emit tunerSwrLastChanged();
+    }
+    if (swr < 1.0) {
+        return;
+    }
+    const bool first = m_tunerSwrLastMs == 0;
+    m_tunerSwrLast = swr;
+    m_tunerSwrLastMs = QDateTime::currentMSecsSinceEpoch();
+    m_tunerSwrLastBand = band;
+    if (!m_tunerSwrAgeTimer.isActive()) {
+        m_tunerSwrAgeTimer.setInterval(60 * 1000);
+        disconnect(&m_tunerSwrAgeTimer, nullptr, this, nullptr);
+        connect(&m_tunerSwrAgeTimer, &QTimer::timeout, this, &MobileEngine::tunerSwrLastChanged);
+        m_tunerSwrAgeTimer.start();
+    }
+    if (first) {
+        qCInfo(lcMobile).noquote() << QStringLiteral("Tuner SWR: %1 read on %2, kept for receive").arg(swr, 0, 'f', 2).arg(band);
+    }
+    emit tunerSwrLastChanged();
+}
+
+void MobileEngine::setTestTunerSwr(double swr)
+{
+    m_tunerSwrLast = swr;
+    m_tunerSwrLastMs = swr >= 1.0 ? QDateTime::currentMSecsSinceEpoch() - 12 * 60 * 1000 : 0;
+    m_tunerSwrLastBand = QsoLog::bandOf(frequencyMhz());
+    emit tunerSwrLastChanged();
+}
+
+QVariantMap MobileEngine::tunerSwrLast() const
+{
+    if (m_tunerSwrLastMs == 0) {
+        return {};
+    }
+    return {{QStringLiteral("swr"), m_tunerSwrLast},
+            {QStringLiteral("age"), int((QDateTime::currentMSecsSinceEpoch() - m_tunerSwrLastMs) / 60000)}};
 }
 
 QVariantMap MobileEngine::tgxl() const

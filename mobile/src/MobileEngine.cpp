@@ -1488,6 +1488,13 @@ MobileEngine::MobileEngine(QObject* parent)
     }
 
     connect(&rm, &RadioModel::connectionStateChanged, this, &MobileEngine::onConnectionStateChanged);
+    // Roadmap 496: the tuner's SWR as it is read in transmit, kept for
+    // receive; a band change clears it.
+    connect(this, &MobileEngine::tgxlChanged, this, &MobileEngine::sampleTunerSwr);
+    connect(this, &MobileEngine::kat500Changed, this, &MobileEngine::sampleTunerSwr);
+    connect(this, &MobileEngine::ampChanged, this, &MobileEngine::sampleTunerSwr);
+    connect(this, &MobileEngine::kpaChanged, this, &MobileEngine::sampleTunerSwr);
+    connect(this, &MobileEngine::frequencyChanged, this, &MobileEngine::sampleTunerSwr);
     connect(&rm, &RadioModel::profileLoadStarted, this, [this] { emit radioReshaping(); });
     connect(&rm, &RadioModel::profileLoadCompleted, this, [this] {
         emit radioReshaping();

@@ -156,24 +156,33 @@ Item {
         // A KAT500 (no Tuner Genius XL): its SWR, the last it measured, while
         // the radio transmits.
         case "Tuner SWR": {
+            // Roadmap 496 (Larry Averbeck): in receive, the SWR last read in
+            // transmit on this band as a mark and a number with its age
+            // ("1.35 · 12 min"; on a narrow meter "1.35"), or "not read yet"
+            // ("none"), a reminder to check it.
+            const last = Engine.tunerSwrLast
+            const idle = last.swr !== undefined
+                ? { last: last.swr, idle: Number(last.swr).toFixed(2) + " · " + qsTr("%1 min").arg(last.age),
+                    idleShort: Number(last.swr).toFixed(2) }
+                : { idle: qsTr("not read yet"), idleShort: qsTr("none") }
             // An RF2K-S's or KPA1500's own ATU (roadmap 285): the
             // amplifier's SWR as Amp SWR reads it (it reports no other).
             if (!Engine.tgxl.present && !Engine.kat500.set) {
                 const t = Engine.amp.set ? Engine.amp : Engine.kpa
                 const tf = t.fwd !== undefined ? t.fwd : 0
                 const tlive = t.state === "connected" && t.swr !== undefined && tf >= 1
-                return { v: tlive ? Math.max(1, t.swr) : 1, min: 1, max: 3, live: tlive,
-                         text: "SWR " + (tlive ? Number(t.swr).toFixed(2) : "–"), red: 2 }
+                return Object.assign({ v: tlive ? Math.max(1, t.swr) : 1, min: 1, max: 3, live: tlive,
+                         text: "SWR " + (tlive ? Number(t.swr).toFixed(2) : "–"), red: 2 }, tlive ? {} : idle)
             }
             if (!Engine.tgxl.present) {
                 const k = Engine.kat500
                 const live = k.state === "connected" && Engine.radioTransmitting && k.swr !== undefined
-                return { v: live ? Math.max(1, k.swr) : 1, min: 1, max: 3, live: live,
-                         text: "SWR " + (live ? Number(k.swr).toFixed(2) : "–"), red: 2.5 }
+                return Object.assign({ v: live ? Math.max(1, k.swr) : 1, min: 1, max: 3, live: live,
+                         text: "SWR " + (live ? Number(k.swr).toFixed(2) : "–"), red: 2.5 }, live ? {} : idle)
             }
             const on = (Engine.tgxl.fwd || 0) >= 5
-            return { v: on ? Math.max(1, Engine.tgxl.swr || 1) : 1, min: 1, max: 3, live: !!Engine.tgxl.present && on,
-                     text: "SWR " + (on ? Number(Engine.tgxl.swr || 1).toFixed(2) : "–"), red: 2.5 }
+            return Object.assign({ v: on ? Math.max(1, Engine.tgxl.swr || 1) : 1, min: 1, max: 3, live: !!Engine.tgxl.present && on,
+                     text: "SWR " + (on ? Number(Engine.tgxl.swr || 1).toFixed(2) : "–"), red: 2.5 }, on ? {} : idle)
         }
         case "S":
             return { v: Engine.sMeterDbm, min: -127, max: -13, live: true, text: Engine.sMeterText, red: 1e9 }
@@ -307,6 +316,9 @@ Item {
         text: meter.reading.text
         peak: meter.peak
         showPeak: meter.peakOn
+        // Roadmap 496: Tuner SWR's last reading in receive.
+        lastMark: meter.reading.last !== undefined ? meter.reading.last : NaN
+        idleText: meter.reading.idle === undefined ? "" : width < 200 && meter.reading.idleShort !== undefined ? meter.reading.idleShort : meter.reading.idle
         headerRightInset: (txTag.visible && !meter.analog ? txTag.width : barCaret.width) + 4
     }
     // Roadmap 325 (Larry Averbeck W9FLA): in receive, the reading the face

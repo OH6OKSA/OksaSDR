@@ -693,6 +693,10 @@ class MobileEngine : public QObject {
     // relays them and as the app reads them directly (MobileEngine4o3a.cpp).
     Q_PROPERTY(QVariantMap pgxl READ pgxl NOTIFY pgxlChanged)
     Q_PROPERTY(QVariantMap tgxl READ tgxl NOTIFY tgxlChanged)
+    // Roadmap 496 (Larry Averbeck): the tuner's last SWR read in transmit,
+    // for Tuner SWR in receive: {swr, age (min)}; empty until read on this
+    // band in this session (the meter then says "not read yet").
+    Q_PROPERTY(QVariantMap tunerSwrLast READ tunerSwrLast NOTIFY tunerSwrLastChanged)
     // 4O3A Antenna Genius (MobileEngine4o3a.cpp): read at the address set in
     // Radio Setup › Amp, its two radio ports' band and antennas.
     Q_PROPERTY(QVariantMap ag READ ag NOTIFY agChanged)
@@ -1482,6 +1486,10 @@ public:
     Q_INVOKABLE void removeUsbCable(const QString& sn);
     QVariantMap pgxl() const;
     QVariantMap tgxl() const;
+    QVariantMap tunerSwrLast() const;
+    void sampleTunerSwr();
+    // Render tests: as if the tuner had read this SWR in transmit just now.
+    void setTestTunerSwr(double swr);
     bool hasAmp() const { return m_devFlags.amp; }
     bool hasKpa() const { return m_devFlags.kpa; }
     bool hasKpa500() const { return m_devFlags.kpa500; }
@@ -3401,6 +3409,7 @@ signals:
     void ampChanged();
     void pgxlChanged();
     void tgxlChanged();
+    void tunerSwrLastChanged();
     void agChanged();
     void txSliceInDiguChanged();
     void deviceFlagsChanged();
@@ -4491,6 +4500,11 @@ private:
         QList<QPointF> points;  // x longitude, y latitude
     };
     QList<MufContour> m_mufContours;
+    // Roadmap 496: the tuner's last SWR in transmit (MobileEngine4o3a.cpp).
+    double m_tunerSwrLast{0.0};
+    qint64 m_tunerSwrLastMs{0};
+    QString m_tunerSwrLastBand;
+    QTimer m_tunerSwrAgeTimer;
     class QNetworkAccessManager* m_mufNet{nullptr};
     // Roadmap 485 / 486: space weather (MobileEngineSpaceWeather.cpp).
     void updateSpaceWeather();
