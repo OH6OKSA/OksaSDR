@@ -2593,13 +2593,17 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   first the antenna alone (the ATU bypassed and its memories off for this
   pass, as the radio would otherwise bring its match back at once; the
   yellow curve), then, with MEM on, the ATU's cycle at each point (the
-  green curve, the SWR each match ends on). The antenna's best point is
+  green curve, the SWR each match ends on; where the antenna needs no
+  match the ATU stays bypassed, and the point shows the antenna's own
+  SWR). The antenna's best point is
   marked; the scale reaches up to SWR 5. The line under the buttons says
   the result (*Antenna: 1.66 at 14.325, under 2.0 from 14.282 to 14.325;
   with the ATU: 1.00 at most*) and when; the tune power, the frequency,
   the ATU's memories and its state go back as they were. **Stop** (and
   PTT) ends it, **Clear** takes the curves off the display, **Save CSV**
-  shares the points (MHz, the antenna's SWR, with the ATU). It refuses
+  shares the points (MHz, the antenna's SWR, with the ATU, and how the
+  ATU ended: *tuned*, or *bypass* where the antenna needed no match;
+  since build 264). It refuses
   with an amplifier in Operate or the transmit lock on; check the band is
   clear. Each point goes to the log too, and each band's last sweep is
   kept. About 2 s a point for the antenna, a few more with the ATU.

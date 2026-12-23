@@ -158,6 +158,7 @@ QString MobileEngine::swrSweepStart()
                           || st == ATUStatus::FailBypass;
     m_swpAnt.clear();
     m_swpAtu.clear();
+    m_swpAtuBypassMhz.clear();
     m_swpSummary.clear();
     m_swpShown = true;
     m_swpPass = 1;
@@ -230,6 +231,7 @@ void MobileEngine::swrSweepPoint()
                 return;
             }
             m_swpAtuWaiting = true;
+            m_swpAtuSeenBusy = false;
             m_atuCycleSwr = 0.0;
             atuTune();
             m_swpTimer.disconnect();
@@ -274,16 +276,29 @@ void MobileEngine::swrSweepMeasure()
     m_swpTimer.start(kAfterMs);
 }
 
-void MobileEngine::swrSweepAtuDone(double swr)
+void MobileEngine::swrSweepAtuDone(double swr, bool bypass)
 {
     if (!m_swpAtuWaiting || m_swpIndex < 0 || m_swpIndex >= m_swpPoints.size()) {
         return;
     }
     m_swpAtuWaiting = false;
     const double mhz = m_swpPoints.at(m_swpIndex);
+    if (bypass) {
+        // Bypassed: the ATU out of line leaves the antenna's own SWR, as pass
+        // 1 read it at 1 W (the meter during the cycle read 1.00 on the
+        // FLEX-6600M at 14.3245, the antenna 1.13); the cycle's reading only
+        // where pass 1 has none.
+        for (const QPointF& p : std::as_const(m_swpAnt)) {
+            if (qFuzzyCompare(p.x(), mhz)) swr = p.y();
+        }
+    }
     if (swr >= 1.0) {
         m_swpAtu << QPointF(mhz, swr);
-        qCInfo(lcMobile).noquote() << QStringLiteral("SWR sweep: %1 MHz with the ATU %2").arg(mhz, 0, 'f', 4).arg(swr, 0, 'f', 2);
+        if (bypass) {
+            m_swpAtuBypassMhz << mhz;
+        }
+        qCInfo(lcMobile).noquote() << QStringLiteral("SWR sweep: %1 MHz with the ATU %2%3").arg(mhz, 0, 'f', 4).arg(swr, 0, 'f', 2)
+                                          .arg(bypass ? QStringLiteral(" (bypass: no match needed)") : QString());
     } else {
         if (m_atuInput.valid()) {
             m_atuInput.stop();
@@ -351,6 +366,9 @@ void MobileEngine::swrSweepFinish(const QString& why)
     for (const QPointF& p : std::as_const(m_swpAtu)) b.append(QJsonArray{p.x(), p.y()});
     o.insert(QStringLiteral("ant"), a);
     o.insert(QStringLiteral("atu"), b);
+    QJsonArray byp;
+    for (double f : std::as_const(m_swpAtuBypassMhz)) byp.append(f);
+    o.insert(QStringLiteral("atuBypass"), byp);
     AppSettings::instance().setValue(sweepKey(m_swpBand), QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact)));
     AppSettings::instance().save();
     qCInfo(lcMobile).noquote() << "SWR sweep:" << m_swpBand << "done," << m_swpSummary << "; back to" << m_swpStartMhz
@@ -379,13 +397,21 @@ void MobileEngine::swrSweepShare()
         setLastError(tr("The sweep could not be prepared for sharing."));
         return;
     }
-    f.write("MHz,SWR antenna,SWR with ATU\n");
+    // Roadmap 511: the ATU column says how the ATU ended each point: tuned,
+    // bypass (the antenna needed no match) or empty (no ATU pass or result).
+    f.write("MHz,SWR antenna,SWR with ATU,ATU\n");
     for (const QPointF& p : std::as_const(m_swpAnt)) {
-        QString atu;
+        QString atu, how;
         for (const QPointF& q : std::as_const(m_swpAtu)) {
-            if (qFuzzyCompare(q.x(), p.x())) atu = QString::number(q.y(), 'f', 2);
+            if (qFuzzyCompare(q.x(), p.x())) {
+                atu = QString::number(q.y(), 'f', 2);
+                how = QStringLiteral("tuned");
+            }
         }
-        f.write(QStringLiteral("%1,%2,%3\n").arg(p.x(), 0, 'f', 4).arg(p.y(), 0, 'f', 2).arg(atu).toUtf8());
+        for (double b : std::as_const(m_swpAtuBypassMhz)) {
+            if (qFuzzyCompare(b, p.x())) how = QStringLiteral("bypass");
+        }
+        f.write(QStringLiteral("%1,%2,%3,%4\n").arg(p.x(), 0, 'f', 4).arg(p.y(), 0, 'f', 2).arg(atu, how).toUtf8());
     }
     f.close();
     shareFile(tr("OksaSDR SWR sweep %1").arg(m_swpBand), path, QStringLiteral("text/csv"));
