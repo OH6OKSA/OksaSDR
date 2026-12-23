@@ -28,6 +28,9 @@ ColumnLayout {
     property var a: Engine.amp
     readonly property bool kpa: a.model === "KPA1500"
     readonly property bool kpa500: a.model === "KPA500"
+    // Roadmap 480: a KM3KM Mercury LUX over a serial port (experimental):
+    // antennas 1-3, Operate / Standby, no tune or fault reset of its own.
+    readonly property bool lux: a.model === "Mercury LUX"
     readonly property bool elecraft: kpa || kpa500
     readonly property int fanMax: kpa500 ? 6 : 5
     readonly property bool reading: a.state === "connected"
@@ -145,6 +148,10 @@ ColumnLayout {
         text: {
             const a = ampTab.a
             if (!a.on) return qsTr("Reading is off (Radio Setup › Amp).")
+            if (a.state === "connected" && ampTab.lux)
+                return (!ampTab.control ? qsTr("Read from %1, read only.") : qsTr("Read from %1.")).arg(a.target)
+                       + " " + qsTr("Experimental: KM3KM publishes no protocol; this follows a capture of its own software (thanks Rick N0VT).")
+            if (a.state === "connecting" && ampTab.lux) return qsTr("Opened %1, waiting for the amplifier's status…").arg(a.target)
             if (a.state === "connected")
                 return ampTab.kpa500 ? (!ampTab.control ? qsTr("Read from %1, read only.").arg(a.target) : qsTr("Read from %1.").arg(a.target))
                      : ampTab.kpa && !ampTab.control ? qsTr("Read from %1 every half second, read only.").arg(a.target)
@@ -245,17 +252,17 @@ ColumnLayout {
         Info { label: qsTr("Current"); value: ampTab.num(ampTab.a.amps, ampTab.kpa ? 0 : 1, "A") }
         Info { visible: ampTab.kpa; label: qsTr("Drive"); value: ampTab.num(ampTab.a.drive, 0, "W") }
         Info { label: qsTr("Band"); value: ampTab.text(ampTab.a.band) }
-        Info { visible: !ampTab.elecraft; label: qsTr("Frequency"); value: ampTab.text(ampTab.a.freq) }
+        Info { visible: !ampTab.elecraft && !ampTab.lux; label: qsTr("Frequency"); value: ampTab.text(ampTab.a.freq) }
         Info { visible: !ampTab.kpa500; label: qsTr("Antenna"); value: ampTab.text(ampTab.a.antenna) }
         Info {
-            visible: !ampTab.kpa500
+            visible: !ampTab.kpa500 && !ampTab.lux
             label: qsTr("Tuner")
             value: ampTab.a.tuner === undefined ? "–"
                  : ampTab.a.tuner + (ampTab.a.tunerSetup && ampTab.a.tunerSetup !== "–" ? " (" + ampTab.a.tunerSetup + ")" : "")
         }
-        Info { visible: !ampTab.elecraft; label: qsTr("Interface"); value: ampTab.text(ampTab.a.iface) }
-        Info { visible: !ampTab.elecraft; label: qsTr("Status"); value: ampTab.text(ampTab.a.status) }
-        Info { label: qsTr("Firmware"); value: ampTab.text(ampTab.a.firmware) }
+        Info { visible: !ampTab.elecraft && !ampTab.lux; label: qsTr("Interface"); value: ampTab.text(ampTab.a.iface) }
+        Info { visible: !ampTab.elecraft && !ampTab.lux; label: qsTr("Status"); value: ampTab.text(ampTab.a.status) }
+        Info { visible: !ampTab.lux; label: qsTr("Firmware"); value: ampTab.text(ampTab.a.firmware) }
     }
 
     // ---- Control (Radio Setup › Amp › Control the amplifier) ----
@@ -325,11 +332,12 @@ ColumnLayout {
             Repeater {
                 // A fixed model: the buttons stay while the readings change.
                 // A KPA1500's two connectors, ANT1 and ANT2.
-                model: ampTab.kpa ? 2 : 4
+                model: ampTab.lux ? 3 : ampTab.kpa ? 2 : 4
                 delegate: AppButton {
                     required property int index
                     readonly property int number: index + 1
-                    readonly property string antState: !ampTab.kpa ? ampTab.antennaState(number)
+                    readonly property string antState: ampTab.lux ? (ampTab.a.antenna === undefined ? "" : ampTab.a.antenna === number ? "ACTIVE" : "AVAILABLE")
+                        : !ampTab.kpa ? ampTab.antennaState(number)
                         : ampTab.a.antenna === undefined ? ""
                         : ampTab.a.antenna === "ANT" + number ? "ACTIVE" : "AVAILABLE"
                     objectName: "ampAntenna" + number
@@ -437,7 +445,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
         }
         RowLayout {
-            visible: !ampTab.kpa500
+            visible: !ampTab.kpa500 && !ampTab.lux
             Layout.fillWidth: true
             spacing: 4
             Label { text: qsTr("Tuner"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
@@ -463,6 +471,7 @@ ColumnLayout {
             spacing: Theme.spacing
             AppButton {
                 objectName: "ampReset"
+                visible: !ampTab.lux
                 text: ampTab.elecraft ? qsTr("Clear fault") : qsTr("Reset error")
                 enabled: ampTab.canCommand
                 Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
@@ -499,7 +508,10 @@ ColumnLayout {
     Label {
         Layout.fillWidth: true
         Layout.topMargin: Theme.spacing / 2
-        text: ampTab.control && ampTab.kpa500
+        text: ampTab.lux
+              ? (ampTab.control ? qsTr("Each change asks you first and none works while the radio transmits; the tab shows only what the amplifier reads back. The readings come while it transmits; the tuner and a fault reset stay on the amplifier itself.")
+                                : qsTr("Read only: nothing is sent that changes the amplifier. Control in Radio Setup › Amp adds Operate / Standby and the antenna."))
+              : ampTab.control && ampTab.kpa500
               ? qsTr("Each change asks you first and none works while the radio transmits; the tab shows only what the amplifier reads back. Power turns the amplifier on or off as its own power button does (On needs its rear power switch on). Its band follows the radio's TX frequency (a Flex gives the KPA500 no band data), never while transmitting. The fan minimum changes at a tap, also while transmitting.")
               : ampTab.kpa500
               ? qsTr("Read only: nothing is sent that changes the amplifier, and its band does not follow the radio. Control in Radio Setup › Amp adds the power, Operate / Standby, the band following the radio, the fan minimum and the fault clear.")
@@ -634,7 +646,10 @@ ColumnLayout {
                         const what = confirm.action
                         const n = confirm.antenna
                         confirm.close()
-                        if (ampTab.kpa500) {
+                        if (ampTab.lux) {
+                            if (what === "operate" || what === "standby") Engine.luxSetOperate(what === "operate")
+                            else if (what === "antenna") Engine.luxSelectAntenna(n)
+                        } else if (ampTab.kpa500) {
                             if (what === "poweron" || what === "poweroff") Engine.kpa500SetPower(what === "poweron")
                             else if (what === "operate" || what === "standby") Engine.kpa500SetOperate(what === "operate")
                             else if (what === "reset") Engine.kpa500ClearFault()

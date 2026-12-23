@@ -1571,17 +1571,19 @@ Popup {
                     readonly property var kpaD: tabShown ? Engine.kpa : ({})
                     readonly property var kpa500D: tabShown ? Engine.kpa500 : ({})
                     readonly property var kat500D: tabShown ? Engine.kat500 : ({})
+                    readonly property var luxD: tabShown ? Engine.lux : ({})
                     spacing: Theme.spacing / 2
                     // Roadmap 313: the devices' bools, not their maps.
                     readonly property var inUse: ({
                         "4o3a": Engine.hasPgxl || Engine.hasTgxl || Engine.agAddressSet,
                         "elecraft": Engine.hasKpa || Engine.hasKpa500 || Engine.hasKat500,
-                        "rfkit": Engine.hasAmp
+                        "rfkit": Engine.hasAmp,
+                        "km3km": Engine.hasLux
                     })
                     function shown(maker) { return ampTab.inUse[maker] || Engine.ampMakersShown.indexOf(maker) >= 0 }
                     // In use first, then the order of the row.
                     function rank(maker) {
-                        const order = ["4o3a", "elecraft", "rfkit"]
+                        const order = ["4o3a", "elecraft", "rfkit", "km3km"]
                         const sorted = order.filter(m => ampTab.inUse[m]).concat(order.filter(m => !ampTab.inUse[m]))
                         return sorted.indexOf(maker)
                     }
@@ -1700,7 +1702,9 @@ Popup {
                         Layout.fillWidth: true
                         spacing: 4
                         Repeater {
+                            // Roadmap 480: KM3KM only where there are serial ports (desktop).
                             model: [{ id: "4o3a", name: "4O3A" }, { id: "elecraft", name: "Elecraft" }, { id: "rfkit", name: "RF-KIT" }]
+                                   .concat(Engine.serialSupported ? [{ id: "km3km", name: "KM3KM" }] : [])
                             delegate: AppButton {
                                 required property var modelData
                                 objectName: "ampMaker_" + modelData.id
@@ -1717,9 +1721,10 @@ Popup {
                     }
                     Label {
                         Layout.fillWidth: true
-                        text: ampTab.shown("4o3a") || ampTab.shown("elecraft") || ampTab.shown("rfkit")
+                        text: (ampTab.shown("4o3a") || ampTab.shown("elecraft") || ampTab.shown("rfkit") || ampTab.shown("km3km")
                               ? qsTr("4O3A: Power Genius XL, Tuner Genius XL, Antenna Genius. Elecraft: KPA1500, KPA500, KAT500. RF-KIT: RF2K-S. More makers to come (SPE).")
-                              : qsTr("Choose your amplifier's, tuner's or antenna switch's maker to set it up. 4O3A: Power Genius XL, Tuner Genius XL, Antenna Genius. Elecraft: KPA1500, KPA500, KAT500. RF-KIT: RF2K-S. More makers to come (SPE).")
+                              : qsTr("Choose your amplifier's, tuner's or antenna switch's maker to set it up. 4O3A: Power Genius XL, Tuner Genius XL, Antenna Genius. Elecraft: KPA1500, KPA500, KAT500. RF-KIT: RF2K-S. More makers to come (SPE)."))
+                              + (Engine.serialSupported ? " " + qsTr("KM3KM: Mercury LUX on this computer's USB (experimental).") : "")
                         color: Theme.textDim
                         font.pixelSize: Theme.px(12)
                         wrapMode: Text.WordWrap
@@ -1926,6 +1931,88 @@ Popup {
                                 visible: !!ampTab.kat500D.set
                                 Layout.fillWidth: true
                                 text: qsTr("Control off: read only. Control on: the mode (Auto / Manual / Bypass), the antenna (1-3), the network's bypass, the fault clear and Tune: the KPA500 to STANDBY, the radio's own ATU bypassed, the tuner set to the TX frequency, and the radio's TUNE carrier at the TX tab's Tune power (10-100 W, 20 W or more is best) until the tuner is done. Each asks you first, none works while the radio transmits.")
+                                color: Theme.textDim
+                                font.pixelSize: Theme.px(12)
+                                wrapMode: Text.WordWrap
+                            }
+                        }
+                        // Roadmap 480 (Dan Weite; Rick N0VT's capture): a KM3KM
+                        // Mercury LUX on this computer's USB serial port.
+                        ColumnLayout {
+                            objectName: "ampMakerKm3km"
+                            visible: Engine.serialSupported && ampTab.shown("km3km")
+                            Layout.row: ampTab.rank("km3km")
+                            Layout.fillWidth: true
+                            spacing: Theme.spacing / 2
+                            DeviceHeading { text: qsTr("KM3KM Mercury LUX (experimental)") }
+                            TextSetting {
+                                kind: "address"
+                                objectName: "luxPort"
+                                label: qsTr("Serial port  (%1)").arg(ampTab.luxD.port || qsTr("not set"))
+                                current: ampTab.luxD.port || ""
+                                hint: Qt.platform.os === "windows" ? qsTr("e.g. COM11") : qsTr("e.g. /dev/ttyUSB0")
+                                upper: false
+                                onSaved: (t) => Engine.setLuxPort(t)
+                            }
+                            // The serial ports found now: a tap takes one.
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 4
+                                Repeater {
+                                    model: ampTab.tabShown ? Engine.luxPorts : []
+                                    delegate: AppButton {
+                                        required property string modelData
+                                        text: modelData
+                                        checked: ampTab.luxD.port === modelData
+                                        focusPolicy: Qt.NoFocus
+                                        onClicked: Engine.setLuxPort(modelData)
+                                    }
+                                }
+                                AppButton {
+                                    text: qsTr("Look again")
+                                    focusPolicy: Qt.NoFocus
+                                    onClicked: Engine.refreshLuxPorts()
+                                }
+                            }
+                            OnOff {
+                                visible: !!ampTab.luxD.set
+                                label: qsTr("Read the amplifier")
+                                on: !!ampTab.luxD.on
+                                onToggled: (v) => Engine.setLuxOn(v)
+                            }
+                            OnOff {
+                                objectName: "luxControl"
+                                visible: !!ampTab.luxD.set
+                                label: qsTr("Control the amplifier")
+                                on: !!ampTab.luxD.control
+                                onToggled: (v) => Engine.setLuxControl(v)
+                            }
+                            Label {
+                                objectName: "luxSetupState"
+                                visible: !!ampTab.luxD.set
+                                Layout.fillWidth: true
+                                text: {
+                                    const a = ampTab.luxD
+                                    if (!a.on) return qsTr("Off.")
+                                    if (a.state === "connected") return qsTr("Connected: %1 on %2.").arg(a.device).arg(a.port)
+                                    if (a.state === "failed") return qsTr("Not reached: %1").arg(a.error)
+                                    if (a.state === "connecting") return qsTr("Opened %1, waiting for the amplifier…").arg(a.port)
+                                    return qsTr("Read while connected to a radio.")
+                                }
+                                color: ampTab.luxD.state === "connected" ? Theme.good
+                                     : ampTab.luxD.state === "failed" ? Theme.transmit : Theme.textDim
+                                font.pixelSize: Theme.px(13)
+                                wrapMode: Text.Wrap
+                            }
+                            AppButton {
+                                visible: !!ampTab.luxD.set
+                                text: qsTr("Forget the amplifier")
+                                focusPolicy: Qt.NoFocus
+                                onClicked: Engine.setLuxPort("")
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                text: qsTr("The Mercury LUX's USB serial port on this computer (115200 baud). KM3KM publishes no protocol: this follows a capture of KM3KM's own Mercury LUX PC with an amplifier (thanks Rick N0VT), so it is experimental; close KM3KM's program first, as one port has one user. Once set, Controls gets an Amp tab with forward and reflected power, SWR, current, voltage, temperature, band segment and antenna, and the meters can show them. Control on: Operate / Standby and antennas 1-3, each asked first, none while the radio transmits.")
                                 color: Theme.textDim
                                 font.pixelSize: Theme.px(12)
                                 wrapMode: Text.WordWrap

@@ -4839,7 +4839,8 @@ QStringList MobileEngine::meterKindsFor(const QString& side, bool tx) const
     // KPA1500, Rich Yost N2RY), or a Power Genius XL is there (the radio
     // reports it, or the app reads it).
     const RadioModel& rm = m_session.radioModel();
-    if (m_ampSet || m_kpaSet || m_kpa500Set || rm.amplifier().present() || (m_pgxlConn && m_pgxlConn->isConnected())) {
+    // A Mercury LUX on a serial port too (roadmap 480).
+    if (m_ampSet || m_kpaSet || m_kpa500Set || hasLux() || rm.amplifier().present() || (m_pgxlConn && m_pgxlConn->isConnected())) {
         kinds << QStringLiteral("Amp power") << QStringLiteral("Amp refl") << QStringLiteral("Amp SWR")
               << QStringLiteral("Amp temp") << QStringLiteral("Amp volts") << QStringLiteral("Amp current");
         // A KPA1500's fan speed (0-5), when it is the amplifier the meters

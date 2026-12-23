@@ -30,8 +30,9 @@ Rectangle {
     // W9FLA's PGXL from beta 130, 8 chips on each meter packet).
     property bool active: true
     readonly property string ampKind: !active ? "" : !!Engine.amp.set ? "rf2k" : !!Engine.kpa.set ? "kpa"
-                                    : !!Engine.kpa500.set ? "kpa500" : !!Engine.pgxl.present ? "pgxl" : "rf2k"
+                                    : !!Engine.kpa500.set ? "kpa500" : !!Engine.lux.set ? "lux" : !!Engine.pgxl.present ? "pgxl" : "rf2k"
     readonly property var a: ampKind === "" ? null : ampKind === "kpa" ? Engine.kpa : ampKind === "kpa500" ? Engine.kpa500
+                           : ampKind === "lux" ? Engine.lux
                            : ampKind === "pgxl" ? Engine.pgxl : Engine.amp
     // As the meter's own reading is live (MeterView.ampLive).
     readonly property bool reading: !!a && (ampKind === "pgxl" ? !!a.metersLive : a.state === "connected")
@@ -130,6 +131,7 @@ Rectangle {
                     } else {
                         const on = what === "operate"
                         k === "kpa500" ? Engine.kpa500SetOperate(on) : k === "kpa" ? Engine.kpaSetOperate(on)
+                            : k === "lux" ? Engine.luxSetOperate(on)
                             : k === "pgxl" ? Engine.pgxlSetOperate(on) : Engine.ampSetOperate(on)
                     }
                     close()

@@ -165,6 +165,12 @@ these services:
   clear) over the amplifier's TCP connection, and on its own Standby at
   your Disconnect or from the club drive limit, as for the RF2K-S;
   nothing else is sent to it.
+- **A KM3KM Mercury LUX** (desktop only), only if you
+  choose its serial port in Radio Setup › Amp: while the app is connected
+  to a radio it reads the amplifier's state and meters over that USB
+  serial port of your computer; nothing goes over a network. With Control
+  the amplifier on, it also sends the changes you confirm there (Operate /
+  Standby and the antenna); nothing else is sent to it.
 - **A 4O3A Power Genius XL or Tuner Genius XL** connected to your radio:
   while the app is connected to the radio it reads the device's status
   directly at the address the radio reports (or one you set in Radio Setup

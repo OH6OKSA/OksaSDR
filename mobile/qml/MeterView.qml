@@ -89,10 +89,13 @@ Item {
     // Roadmap 313: the devices' bools, not their maps (every reading).
     readonly property bool kpaAmp: !Engine.hasAmp && Engine.hasKpa
     readonly property bool kpa500Amp: !Engine.hasAmp && !kpaAmp && Engine.hasKpa500
-    readonly property bool pgxlAmp: !Engine.hasAmp && !kpaAmp && !kpa500Amp && Engine.hasPgxl
-    readonly property bool ampSet: Engine.hasAmp || kpaAmp || kpa500Amp || pgxlAmp
+    // Roadmap 480: a KM3KM Mercury LUX on a serial port.
+    readonly property bool luxAmp: !Engine.hasAmp && !kpaAmp && !kpa500Amp && Engine.hasLux
+    readonly property bool pgxlAmp: !Engine.hasAmp && !kpaAmp && !kpa500Amp && !luxAmp && Engine.hasPgxl
+    readonly property bool ampSet: Engine.hasAmp || kpaAmp || kpa500Amp || luxAmp || pgxlAmp
     function ampLive(v) {
         return (pgxlAmp ? !!Engine.pgxl.metersLive
+                : luxAmp ? Engine.lux.state === "connected"
                 : kpaAmp ? Engine.kpa.state === "connected"
                 : kpa500Amp ? Engine.kpa500.state === "connected" : Engine.amp.state === "connected") && v !== undefined
     }
@@ -120,7 +123,7 @@ Item {
         // reflected 0-100 W, current to 25 A; no temperature alarm level
         // known (its own HI TEMP fault guards it).
         const amp = kind.indexOf("Amp ") === 0 ? (pgxlAmp ? Engine.pgxl : kpaAmp ? Engine.kpa
-                                                  : kpa500Amp ? Engine.kpa500 : Engine.amp) : null
+                                                  : kpa500Amp ? Engine.kpa500 : luxAmp ? Engine.lux : Engine.amp) : null
         const fwd = amp && amp.fwd !== undefined ? amp.fwd : 0
         switch (kind) {
         case "Amp power":

@@ -3809,6 +3809,31 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   back (*The amplifier has not shown the change in 3 s*, *The tuner did
   not show the change* if not).
 
+  **KM3KM Mercury LUX** (asked by Dan Weite; desktop only, *experimental*):
+  the amplifier's USB serial port on the computer running the app (Linux,
+  Windows, Mac; an iPhone, iPad or Android phone has no serial port, so
+  there the maker is not offered). Radio Setup › Amp › **KM3KM**: tap the
+  port among the ones found (*/dev/ttyUSB0*, *COM11*; **Look again** after
+  plugging it in) or type it, then **Read the amplifier** and, to change
+  it, **Control the amplifier**. KM3KM publishes no protocol: this follows
+  a capture of KM3KM's own Mercury LUX PC talking to an amplifier (thanks
+  Rick N0VT), so close KM3KM's program first (a serial port has one user)
+  and tell the developer what does not match.
+
+  ![Radio Setup › Amp › KM3KM](manual/lux-setup.jpg)
+
+  Controls › **Amp** then shows *KM3KM Mercury LUX* with its state
+  (**OPERATE** / **STANDBY**), and while it transmits its forward and
+  reflected power, SWR and current; the temperature, voltage, band segment
+  (*30-20 m*, *6 m* ...) and antenna come with each change of its state.
+  With Control on, **Mode** (*Standby* / *Operate*) and **Antenna** *1-3*
+  change it, each asked first and none while the radio transmits; its tuner
+  and a fault reset stay on the amplifier itself. Its readings can go on the
+  four main meters (*Amp power*, *Amp SWR*, *Amp volts* ...), as the other
+  amplifiers' can.
+
+  ![Amp tab with a Mercury LUX](manual/lux-tab.jpg)
+
   **4O3A Power Genius XL and Tuner Genius XL.** A PGXL or TGXL connected to
   the radio shows on the Amp tab by itself: the radio reports it and relays
   its state, power, SWR and Operate / Standby (over SmartLink too), and

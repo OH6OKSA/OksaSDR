@@ -1,5 +1,7 @@
 #pragma once
 
+#include "MercuryLux.h"
+
 #include "models/BandPlanManager.h"
 #include <QJsonArray>
 #include <QJsonObject>
@@ -688,6 +690,12 @@ class MobileEngine : public QObject {
     // bypassed, tuning, swr, bypassSwr, band, freq (kHz), ampKey, fault,
     // antennas (enabled on this band: true / false / null not read).
     Q_PROPERTY(QVariantMap kpa500 READ kpa500 NOTIFY kpa500Changed)
+    // Roadmap 480 (Dan Weite): a KM3KM Mercury LUX on this computer's USB
+    // serial port, experimental (MobileEngineLux.cpp); desktop only.
+    Q_PROPERTY(QVariantMap lux READ lux NOTIFY luxChanged)
+    Q_PROPERTY(bool hasLux READ hasLux NOTIFY luxChanged)
+    Q_PROPERTY(QStringList luxPorts READ luxPorts NOTIFY luxChanged)
+    Q_PROPERTY(bool serialSupported READ serialSupported CONSTANT)
     Q_PROPERTY(QVariantMap kat500 READ kat500 NOTIFY kat500Changed)
     // 4O3A's Power Genius XL and Tuner Genius XL, as the radio reports and
     // relays them and as the app reads them directly (MobileEngine4o3a.cpp).
@@ -2376,6 +2384,16 @@ public:
     // P) also while it is silent, as it is off.
     Q_INVOKABLE void kpa500SetPower(bool on);
     QVariantMap kpa500() const;
+    QVariantMap lux() const;
+    bool hasLux() const;
+    QStringList luxPorts() const;
+    bool serialSupported() const;
+    Q_INVOKABLE void setLuxPort(const QString& port);
+    Q_INVOKABLE void setLuxOn(bool on);
+    Q_INVOKABLE void setLuxControl(bool on);
+    Q_INVOKABLE void luxSetOperate(bool operate);
+    Q_INVOKABLE void luxSelectAntenna(int number);
+    Q_INVOKABLE void refreshLuxPorts() { emit luxChanged(); }
     // KAT500: the same; mode "auto" / "manual" / "bypass"; Tune: its full
     // search with the radio's TUNE carrier (10-100 W), 30 s at most.
     Q_INVOKABLE void setKat500Address(const QString& hostPort);
@@ -3296,6 +3314,7 @@ signals:
     void ampMakersChanged();
     void kpaChanged();
     void kpa500Changed();
+    void luxChanged();
     void kat500Changed();
     void hintsChanged();
     void hintsRequested();
@@ -4567,6 +4586,17 @@ private:
     QString m_swpBand;
     QString m_swpSummary;
     qint64 m_swpMadeMs{0};
+    // Roadmap 480: the Mercury LUX (MobileEngineLux.cpp).
+    void updateLuxLink();
+    bool luxCommandAllowed(const char* what);
+    class SerialLink* m_luxLink{nullptr};
+    QByteArray m_luxBuf;
+    Lux::Status m_luxStatus;
+    bool m_luxHasStatus{false};
+    Lux::Meters m_luxMeters;
+    qint64 m_luxMetersMs{0};
+    QString m_luxState;
+    QString m_luxError;
     class QNetworkAccessManager* m_mufNet{nullptr};
     // Roadmap 485 / 486: space weather (MobileEngineSpaceWeather.cpp).
     void updateSpaceWeather();
