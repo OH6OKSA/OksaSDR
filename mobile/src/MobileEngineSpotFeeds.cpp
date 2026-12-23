@@ -474,7 +474,10 @@ void MobileEngine::onPskReport(const QString& topic, const QByteArray& payload)
             r.source = QStringLiteral("PSK Reporter");
             r.ms = now;
             r.km = distanceTo(rxGrid, receiver);
-            qCInfo(lcMobile).noquote() << "Heard me:" << receiver << rxGrid << mode << snr << "dB on" << r.band;
+            // Roadmap 506 (Vesa OH6HPS): a report without an SNR said "-999 dB".
+            qCInfo(lcMobile).noquote() << "Heard me:" << receiver << rxGrid << mode
+                                       << (snr == -999 ? QStringLiteral("(no SNR)") : QStringLiteral("%1 dB").arg(snr))
+                                       << "on" << r.band;
             noteHeard(r);
         }
         return;
@@ -491,9 +494,9 @@ void MobileEngine::onPskReport(const QString& topic, const QByteArray& payload)
     if (!feedSpotAllowed(m_pskSeen, m_pskBandAdds, sender, hz / 1e6, receiver, kPskRepeatMs, kPskPerBandWindow)) {
         return;
     }
-    const QString comment = QStringLiteral("%1 %2 dB heard by %3%4")
+    const QString comment = QStringLiteral("%1%2 heard by %3%4")
                                 .arg(mode)
-                                .arg(snr)
+                                .arg(snr == -999 ? QString() : QStringLiteral(" %1 dB").arg(snr))
                                 .arg(receiver)
                                 .arg(rxGrid.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(rxGrid.left(4)));
     if (queueRadioSpot(sender, hz / 1e6, QStringLiteral("PSKReporter"), receiver, comment, kPskLifetimeSec,
