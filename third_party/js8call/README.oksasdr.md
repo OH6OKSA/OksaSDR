@@ -29,6 +29,9 @@ OksaSDR changes, each marked "OksaSDR" in the code:
   from JSC_map.cpp / JSC_list.cpp: map words in order with their sizes, the
   list as 3-byte indices into the map plus its one size exception, the prefix
   table in full). Frames built and decoded from it match the compiled tables.
+- **MSVC:** `Costas::array` is a table and a constexpr function, not a
+  constexpr lambda that captured a constexpr local (MSVC: error C2326,
+  "function cannot access 'COSTAS'"); the same arrays.
 - `JSC_checker` (a spell-check helper for the desktop's text box) left out.
 
 Measured with JS8Call-improved's own diagnostic harness (synthesised Normal

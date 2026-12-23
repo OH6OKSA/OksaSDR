@@ -40,19 +40,16 @@ using Array = std::array<std::array<int, 7>, 3>;
  * @param type Selector indicating ORIGINAL or MODIFIED Costas.
  * @return Const reference to the selected Costas `Array`.
  */
-constexpr auto array = [] {
-    constexpr auto COSTAS =
-        std::array{std::array{std::array{4, 2, 5, 6, 1, 3, 0},
-                              std::array{4, 2, 5, 6, 1, 3, 0},
-                              std::array{4, 2, 5, 6, 1, 3, 0}},
-                   std::array{std::array{0, 6, 2, 3, 5, 4, 1},
-                              std::array{1, 5, 0, 2, 3, 6, 4},
-                              std::array{2, 5, 0, 6, 4, 1, 3}}};
+// OksaSDR change (README.oksasdr): a table and a constexpr function in place
+// of the constexpr lambda that captured a constexpr local, which MSVC refuses
+// (error C2326, "function cannot access 'COSTAS'"). The same arrays.
+inline constexpr std::array<Array, 2> COSTAS_ARRAYS{{
+    Array{{{4, 2, 5, 6, 1, 3, 0}, {4, 2, 5, 6, 1, 3, 0}, {4, 2, 5, 6, 1, 3, 0}}},
+    Array{{{0, 6, 2, 3, 5, 4, 1}, {1, 5, 0, 2, 3, 6, 4}, {2, 5, 0, 6, 4, 1, 3}}}}};
 
-    return [COSTAS](Type type) -> Array const & {
-        return COSTAS[static_cast<std::underlying_type_t<Type>>(type)];
-    };
-}();
+constexpr Array const &array(Type type) {
+    return COSTAS_ARRAYS[static_cast<std::underlying_type_t<Type>>(type)];
+}
 } // namespace Costas
 
 /**
