@@ -1,4 +1,5 @@
 #include "MobileEngine.h"
+#include "MidiPairing.h"
 
 #include "FramePacer.h"
 #include "gui/AtuPreTuneCenters.h"
@@ -934,6 +935,11 @@ MobileEngine::MobileEngine(QObject* parent)
     // AudioEngine reads AppSettings in its constructor; main() loads them first.
     m_audioThread = new QThread(this);
     m_audioThread->setObjectName(QStringLiteral("AudioEngine"));
+    // Roadmap 492 (Vesa OH6HPS): the iPad app on a Mac reads its microphone
+    // in push mode, as the Mac build does: Qt's pull mode delivered about 72 %
+    // of the microphone's rate there, less the busier the app (an iPhone or
+    // iPad gives its full rate).
+    AudioEngine::setPushCapture(runningOnMac());
     m_audio = new AudioEngine;
     m_audio->moveToThread(m_audioThread);
     // DFNR comes on on the audio thread once its model is loaded (381).

@@ -50,6 +50,14 @@ class QThread;
 #include <cstdint>
 #include "core/backends/TxAudioSource.h"
 
+// Push-mode microphone capture (QAudioSource writing into a QBuffer polled
+// every 5 ms): always on macOS; on iOS as the iPad app on a Mac (roadmap 492,
+// setPushCapture); on Linux and Android only for a test (AETHER_PUSH_CAPTURE=1);
+// never on Windows.
+#if !defined(Q_OS_WIN)
+#define AETHER_PUSH_CAPTURE 1
+#endif
+
 namespace AetherSDR {
 
 struct RadioCapabilities;
@@ -803,6 +811,11 @@ public:
 #ifdef Q_OS_MACOS
     void setAllowBluetoothTelephonyOutput(bool on);
 #endif
+    // Roadmap 492 (Vesa OH6HPS): the iPad app on a Mac reads its microphone
+    // in push mode, as the Mac build does (pull mode gave about 72 % of the
+    // microphone's rate there). Set before the first TX stream opens.
+    static void setPushCapture(bool on);
+    static bool pushCapture();
     QAudioDevice outputDevice() const { return m_outputDevice; }
     QAudioDevice inputDevice()  const { return m_inputDevice; }
     qsizetype rxBufferBytes() const { return m_rxBufferBytes.load(); }
@@ -1269,7 +1282,7 @@ private:
     QUdpSocket    m_txSocket;
     QAudioSource* m_audioSource{nullptr};
     QPointer<QIODevice> m_micDevice;
-#ifdef Q_OS_MACOS
+#ifdef AETHER_PUSH_CAPTURE
     QTimer*       m_txPollTimer{nullptr};
     QBuffer*      m_micBuffer{nullptr};
 #endif
