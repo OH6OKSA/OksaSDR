@@ -517,7 +517,10 @@ void MobileEngine::syncDigiAudio()
             // PSK Reporter: every station heard by its own call (not <hashed>),
             // at the dial frequency plus the audio offset.
             if (m_pskReporterOn && m_psk && sl && !my.isEmpty() && myGrid().size() >= 4) {
-                m_psk->setReceiver(my, myGrid(), QStringLiteral("OksaSDR %1").arg(appVersion()));
+                // The rig: the connected radio's model (roadmap 507).
+                const QString model = m_session.radioModel().model().trimmed();
+                m_psk->setReceiver(my, myGrid(), QStringLiteral("OksaSDR %1").arg(appVersion()),
+                                   model.isEmpty() ? QString() : QStringLiteral("FlexRadio %1").arg(model));
                 const double sign = sl->mode() == QLatin1String("DIGL") ? -1.0 : 1.0;
                 for (const Ft8Engine::Decode& dec : decodes) {
                     const Ft8Engine::Parsed p = Ft8Engine::parse(dec.text);

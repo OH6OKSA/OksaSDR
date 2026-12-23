@@ -101,8 +101,9 @@ these services:
 - **PSK Reporter**, only if you turn on *Report to PSK Reporter* on the
   FTx tab (off by default): the callsigns, locators, frequencies, SNR and
   times of the FT8 / FT4 stations this device decodes are sent to
-  report.pskreporter.info with your callsign, your grid and the app's name
-  and version, and are published there, as WSJT-X does.
+  report.pskreporter.info with your callsign, your grid, the app's name
+  and version and your radio's model (e.g. *FlexRadio FLEX-6600M*), and
+  are published there, as WSJT-X does.
 - **A time server**, while FT8 / FT4 decoding runs: when it starts and
   every 30 minutes, the app asks the time (a standard NTP request, nothing
   about you is sent) from time.cloudflare.com, or when that does not answer
