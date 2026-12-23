@@ -2543,6 +2543,23 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   the end says how many matched. MEM must be on (the run says so
   otherwise), the transmit lock armed, and with Automatic over 20 W the
   line warns. About 15 s a point: 20 m's 7 points about two minutes.
+- **SWR sweep** (beside ATU pre-tune; since the Christmas build, thanks
+  Pentti Pärnänen OH6PP): the SWR across the band the transmit slice is
+  on, drawn over the spectrum, which zooms to the band. **Sweep** steps a
+  1 W TUNE carrier over 15 points of the band plan's part of the band,
+  first the antenna alone (the ATU bypassed and its memories off for this
+  pass, as the radio would otherwise bring its match back at once; the
+  yellow curve), then, with MEM on, the ATU's cycle at each point (the
+  green curve, the SWR each match ends on). The antenna's best point is
+  marked; the scale reaches up to SWR 5. The line under the buttons says
+  the result (*Antenna: 1.66 at 14.325, under 2.0 from 14.282 to 14.325;
+  with the ATU: 1.00 at most*) and when; the tune power, the frequency,
+  the ATU's memories and its state go back as they were. **Stop** (and
+  PTT) ends it, **Clear** takes the curves off the display, **Save CSV**
+  shares the points (MHz, the antenna's SWR, with the ATU). It refuses
+  with an amplifier in Operate or the transmit lock on; check the band is
+  clear. Each point goes to the log too, and each band's last sweep is
+  kept. About 2 s a point for the antenna, a few more with the ATU.
 - **eSSB** — this device's microphone processing (the heading starts with
   the Chain… view's blue **THIS DEVICE**, since build 261): AetherSDR's client-side
   transmit chain (the desktop's Aetherial TX chain), run on the phone or

@@ -1410,6 +1410,14 @@ public:
     // Bands): each HF / 6 m band of the band plan in IARU R1 segments, the
     // points where the tuner is to find a match: [{name, points: [MHz…]}].
     Q_INVOKABLE QVariantList atuPreTuneBands() const;
+    // Roadmap 499 (Pentti Pärnänen OH6PP): the SWR across this band, the
+    // antenna alone (ATU bypassed) and with the ATU's memories.
+    Q_PROPERTY(QVariantMap swrSweep READ swrSweep NOTIFY swrSweepChanged)
+    QVariantMap swrSweep() const;
+    Q_INVOKABLE QString swrSweepStart();
+    Q_INVOKABLE void swrSweepStop();
+    Q_INVOKABLE void swrSweepClear();
+    Q_INVOKABLE void swrSweepShare();
     // The run (roadmap 296; the TX tab's ATU pre-tune): the transmit slice
     // stepped through the chosen bands' points; at each the ATU's tune
     // cycle, its result awaited (30 s at most); Ask at each point waits for
@@ -3462,6 +3470,7 @@ signals:
     void parkSpotsChanged();
     void huntedParksChanged();
     void preTuneChanged();
+    void swrSweepChanged();
     void updateChanged();
     void profilesChanged();
     void appSetupsChanged();
@@ -4537,6 +4546,27 @@ private:
     qint64 m_tunerSwrLastMs{0};
     QString m_tunerSwrLastBand;
     QTimer m_tunerSwrAgeTimer;
+    // Roadmap 499: the SWR sweep (MobileEngineSwrSweep.cpp).
+    void swrSweepPoint();
+    void swrSweepMeasure();
+    void swrSweepAtuDone(double swr);
+    void swrSweepFinish(const QString& why);
+    QList<double> m_swpPoints;
+    int m_swpIndex{-1};
+    int m_swpPass{0};
+    QList<QPointF> m_swpAnt;
+    QList<QPointF> m_swpAtu;
+    QTimer m_swpTimer;
+    QPointer<SliceModel> m_swpSlice;
+    double m_swpStartMhz{0.0};
+    int m_swpTunePowerBefore{-1};
+    bool m_swpAtuWasBypassed{false};
+    bool m_swpMemoriesBefore{false};
+    bool m_swpAtuWaiting{false};
+    bool m_swpShown{false};
+    QString m_swpBand;
+    QString m_swpSummary;
+    qint64 m_swpMadeMs{0};
     class QNetworkAccessManager* m_mufNet{nullptr};
     // Roadmap 485 / 486: space weather (MobileEngineSpaceWeather.cpp).
     void updateSpaceWeather();

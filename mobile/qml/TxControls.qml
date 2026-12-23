@@ -152,19 +152,99 @@ ColumnLayout {
     }
     // ATU band pre-tune (roadmap 296, the user's choice: here, behind a
     // button, with the display in view); open while a run goes on.
-    AppButton {
-        id: preTuneOpen
-        objectName: "preTuneOpen"
-        visible: Engine.hasTuner
-        text: checked || Engine.preTune.running ? qsTr("ATU pre-tune ▾") : qsTr("ATU pre-tune ▸")
-        checkable: true
+    // Roadmap 499 (Pentti Pärnänen OH6PP): SWR sweep beside it, a half each.
+    RowLayout {
         Layout.fillWidth: true
-        focusPolicy: Qt.NoFocus
+        spacing: 4
+        AppButton {
+            id: preTuneOpen
+            objectName: "preTuneOpen"
+            visible: Engine.hasTuner
+            text: checked || Engine.preTune.running ? qsTr("ATU pre-tune ▾") : qsTr("ATU pre-tune ▸")
+            checkable: true
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            focusPolicy: Qt.NoFocus
+        }
+        AppButton {
+            id: sweepOpen
+            objectName: "swrSweepOpen"
+            text: checked || Engine.swrSweep.running ? qsTr("SWR sweep ▾") : qsTr("SWR sweep ▸")
+            checkable: true
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            focusPolicy: Qt.NoFocus
+        }
     }
     AtuPreTunePanel {
         objectName: "preTuneTx"
         visible: Engine.hasTuner && (preTuneOpen.checked || !!Engine.preTune.running)
         Layout.fillWidth: true
+    }
+    ColumnLayout {
+        id: sweepPanel
+        objectName: "swrSweepPanel"
+        visible: sweepOpen.checked || !!Engine.swrSweep.running
+        Layout.fillWidth: true
+        spacing: 4
+        property string refusal: ""
+        readonly property var sw: Engine.swrSweep
+        Label {
+            Layout.fillWidth: true
+            text: qsTr("A %1 W carrier stepped across this band (the band plan's part), its SWR read at each step and drawn on the display: the antenna alone (ATU bypassed), then with the ATU and its memories. Check the band is clear first; amplifiers to Standby.").arg(sweepPanel.sw.power || 1)
+            color: Theme.textDim
+            font.pixelSize: Theme.px(12)
+            wrapMode: Text.WordWrap
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 4
+            AppButton {
+                objectName: "swrSweepStart"
+                text: sweepPanel.sw.running ? qsTr("Stop") : qsTr("Sweep")
+                Layout.fillWidth: true
+                focusPolicy: Qt.NoFocus
+                onClicked: {
+                    if (sweepPanel.sw.running) {
+                        Engine.swrSweepStop()
+                    } else {
+                        sweepPanel.refusal = Engine.swrSweepStart()
+                    }
+                }
+            }
+            AppButton {
+                objectName: "swrSweepClear"
+                text: qsTr("Clear")
+                enabled: !!sweepPanel.sw.shown && !sweepPanel.sw.running
+                Layout.fillWidth: true
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.swrSweepClear()
+            }
+            AppButton {
+                objectName: "swrSweepCsv"
+                text: qsTr("Save CSV")
+                enabled: (sweepPanel.sw.ant || []).length > 0 && !sweepPanel.sw.running
+                Layout.fillWidth: true
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.swrSweepShare()
+            }
+        }
+        Label {
+            objectName: "swrSweepStatus"
+            Layout.fillWidth: true
+            visible: text.length > 0
+            textFormat: Text.StyledText
+            text: sweepPanel.refusal.length > 0 && !sweepPanel.sw.running ? sweepPanel.refusal
+                  : sweepPanel.sw.running ? qsTr("%1 · %2 %3 of %4").arg(sweepPanel.sw.band)
+                                                .arg(sweepPanel.sw.pass === 2 ? qsTr("with the ATU") : qsTr("antenna"))
+                                                .arg(sweepPanel.sw.index).arg(sweepPanel.sw.total)
+                  : sweepPanel.sw.summary ? "<font color='#e3b341'>\u25A0</font> / <font color='#3fb950'>\u25A0</font> "
+                                            + sweepPanel.sw.summary + (sweepPanel.sw.made ? " · " + sweepPanel.sw.made : "")
+                  : ""
+            color: Theme.text
+            font.pixelSize: Theme.px(13)
+            wrapMode: Text.WordWrap
+        }
     }
 
     // ---- Power ----

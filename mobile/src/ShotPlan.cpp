@@ -803,6 +803,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         m_engine.setRadeActive(arg == QLatin1String("on"));
         qInfo().noquote() << "shot-plan: RADE" << arg << m_engine.radeVersion();
         *delayMs = 2500;
+    } else if (command == QLatin1String("atutune")) {
+        // atutune: the ATU's tune cycle, as the ATU button (transmits).
+        m_engine.atuTune();
+        *delayMs = 6000;
     } else if (command == QLatin1String("js8demo")) {
         // js8demo: a few made-up JS8 frames on the Digi tab (pictures).
         m_engine.js8Demo();
