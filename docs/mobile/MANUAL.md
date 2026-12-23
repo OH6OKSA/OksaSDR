@@ -1462,6 +1462,8 @@ is a touch target with its choices behind it:
 | **ATU** | **ATU ✓** on green once the radio's tuner has tuned for the frequency (green since build 236) | Start the tuner's cycle (it transmits briefly at the tune power) |
 | **MEM** | Lit while the tuner's memories are on | Turn the tuner's memories on or off (shown only where the radio has them) |
 
+![Recordings: a press and hold on the record dot](manual/rx-recordings.jpg)
+
 The speaker opens every slice's volume, mute and pan:
 
 ![Volume, mute and pan of every slice](manual/volume.jpg)
