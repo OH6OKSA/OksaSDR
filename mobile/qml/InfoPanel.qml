@@ -892,6 +892,7 @@ Item {
         parent: info.recPlayUp ? recRowUp : recRowDown
         spacing: 0
         Item {
+            id: recHit
             objectName: "recordHit"
             Accessible.ignored: info.measureOnly
             implicitWidth: info.singleLine ? Math.max(info.slotMin, recIcon.width + info.slotPad) : recIcon.width + 16
@@ -930,7 +931,112 @@ Item {
                     NumberAnimation { to: 1; duration: 600 }
                 }
             }
-            MouseArea { anchors.fill: parent; onClicked: Engine.toggleRecord() }
+            // Roadmap 509 (Ranjith Unnikrishnan; the user's B, 2026-12-23): a
+            // hold opens the receive recordings kept on this device.
+            MouseArea {
+                anchors.fill: parent
+                onClicked: Engine.toggleRecord()
+                onPressAndHold: rxRecList.open()
+            }
+            Popup {
+                id: rxRecList
+                objectName: "rxRecList"
+                parent: Overlay.overlay
+                width: Math.min(440, Theme.windowWidth - 2 * Theme.spacing)
+                height: Math.min(recCol.implicitHeight + 2 * padding, Overlay.overlay.height - 16)
+                modal: true
+                padding: Theme.spacing
+                onAboutToShow: {
+                    const p = recHit.mapToItem(Overlay.overlay, recHit.width / 2, recHit.height)
+                    x = Math.max(8, Math.min(Overlay.overlay.width - width - 8, p.x - width / 2))
+                    y = Math.max(8, Math.min(p.y + 4, Overlay.overlay.height - height - 8))
+                }
+                background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+                contentItem: Flickable {
+                    contentHeight: recCol.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    ColumnLayout {
+                        id: recCol
+                        width: parent.width
+                        spacing: Theme.spacing / 2
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Label { text: qsTr("Recordings"); color: Theme.text; font.pixelSize: Theme.px(18); font.bold: true; Layout.fillWidth: true }
+                            AppButton { text: qsTr("Close"); focusPolicy: Qt.NoFocus; onClicked: rxRecList.close() }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 4
+                            Label { text: qsTr("Keep a copy here"); color: Theme.textDim; font.pixelSize: Theme.px(14); Layout.fillWidth: true }
+                            AppButton {
+                                objectName: "rxRecKeepOff"
+                                text: qsTr("Off")
+                                Accessible.name: qsTr("%1: %2").arg(qsTr("Keep a copy here")).arg(text)
+                                checked: !Engine.rxRecKeepCopy
+                                focusPolicy: Qt.NoFocus
+                                onClicked: Engine.rxRecKeepCopy = false
+                            }
+                            AppButton {
+                                objectName: "rxRecKeepOn"
+                                text: qsTr("On")
+                                Accessible.name: qsTr("%1: %2").arg(qsTr("Keep a copy here")).arg(text)
+                                checked: Engine.rxRecKeepCopy
+                                focusPolicy: Qt.NoFocus
+                                onClicked: Engine.rxRecKeepCopy = true
+                            }
+                        }
+                        Repeater {
+                            model: Engine.rxRecordings
+                            delegate: RowLayout {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                spacing: 4
+                                AppButton {
+                                    objectName: "rxRecPlay_" + modelData.id
+                                    text: Engine.rxRecPlaying === modelData.id ? "\u25A0" : "\u25B6"
+                                    Accessible.name: (Engine.rxRecPlaying === modelData.id ? qsTr("Stop %1") : qsTr("Play %1")).arg(modelData.name)
+                                    implicitHeight: Theme.touchTarget
+                                    Layout.preferredWidth: Theme.touchTarget
+                                    focusPolicy: Qt.NoFocus
+                                    onClicked: Engine.rxRecPlay(modelData.id)
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 0
+                                    Label { text: modelData.name; color: Theme.text; font.pixelSize: Theme.px(15); elide: Text.ElideRight; Layout.fillWidth: true }
+                                    Label { text: modelData.date + " · " + qsTr("%1 s").arg(modelData.seconds); color: Theme.textDim; font.pixelSize: Theme.px(12) }
+                                }
+                                AppButton {
+                                    objectName: "rxRecSend_" + modelData.id
+                                    text: qsTr("Send")
+                                    Accessible.name: qsTr("Send %1 (WAV)").arg(modelData.name)
+                                    implicitHeight: Theme.touchTarget
+                                    focusPolicy: Qt.NoFocus
+                                    onClicked: Engine.rxRecShare(modelData.id)
+                                }
+                                AppButton {
+                                    objectName: "rxRecDelete_" + modelData.id
+                                    text: "\u2715"
+                                    Accessible.name: qsTr("Delete %1").arg(modelData.name)
+                                    implicitHeight: Theme.touchTarget
+                                    Layout.preferredWidth: Theme.touchTarget
+                                    focusPolicy: Qt.NoFocus
+                                    onClicked: Engine.rxRecDelete(modelData.id)
+                                }
+                            }
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: (Engine.rxRecordings.length === 0 ? qsTr("Nothing kept yet.") + " " : "")
+                                  + qsTr("The dot records what you hear in the radio, as before (▶ beside it plays it there, TX Playback sends it). With On, each recording is kept here too: ▶ plays it on this device, Send shares it as a WAV file (WhatsApp, mail), ✕ deletes it.")
+                            color: Theme.textDim
+                            font.pixelSize: Theme.px(12)
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                }
+            }
         }
         Item {
             objectName: "playHit"

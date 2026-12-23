@@ -1377,6 +1377,7 @@ MobileEngine::MobileEngine(QObject* parent)
     loadLastSlice();  // roadmap 242
     setupParkSpots();
     setupPreTune();
+    setupRxRec();
     setupUpdateCheck();
     // The own layouts (roadmap 113), written now when the app leaves the front.
     m_workspace = new MobileWorkspace(this);
@@ -13270,6 +13271,12 @@ void MobileEngine::toggleRecord()
     }
     m_slice->setRecordOn(on);
     qCInfo(lcMobile) << "slice record" << (on ? "on" : "off");
+    // Roadmap 509: a copy on this device while the radio records.
+    if (on) {
+        rxRecStart();
+    } else {
+        rxRecStop(QStringLiteral("the dot"));
+    }
 }
 
 void MobileEngine::togglePlay()
