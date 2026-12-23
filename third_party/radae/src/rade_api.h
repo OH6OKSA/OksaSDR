@@ -37,20 +37,33 @@
 #ifndef __RADE_API__
 #define __RADE_API__
 
+// AetherSDR local patch (kept from the earlier vendored copy; see
+// LOCAL_PATCHES.md): RADE is linked as a static library, so on Windows
+// RADE_EXPORT is empty unless RADE_BUILD_DLL is defined (MSVC rejects
+// __declspec(dllimport) __stdcall on these declarations), and <stddef.h>
+// stands in for <sys/types.h>, which MSVC's C++ mode does not need.
+#ifdef _WIN32
+#include <stddef.h>
+#else
 #include <sys/types.h>
+#endif
 
 #if IS_BUILDING_RADE_API
-#if _WIN32
+#if defined(_WIN32) && defined(RADE_BUILD_DLL)
 #define RADE_EXPORT __declspec(dllexport) __stdcall
+#elif defined(_WIN32)
+#define RADE_EXPORT  /* static lib — no dllexport/stdcall */
 #else
 #define RADE_EXPORT __attribute__((visibility("default")))
-#endif // _WIN32
+#endif
 #else
-#if _WIN32
+#if defined(_WIN32) && defined(RADE_BUILD_DLL)
 #define RADE_EXPORT __declspec(dllimport) __stdcall
+#elif defined(_WIN32)
+#define RADE_EXPORT
 #else
-#define RADE_EXPORT 
-#endif // _WIN32
+#define RADE_EXPORT
+#endif
 #endif // IS_BUILDING_RADE_API
 
 // This declares a single-precision (float) complex number

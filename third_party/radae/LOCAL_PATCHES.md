@@ -10,6 +10,7 @@ that used to be cherry-picked here (`freedv/rade_c` `5cb24369` and `a2d77e85`,
 | File | Change | Why |
 |---|---|---|
 | `oksasdr_config/config.h` (new, empty) | On the RADE sources' include path | rade_c v2.0.0's sources include `config.h` unconditionally, which rade_c's build takes from Opus's autotools tree; ours is built with CMake and writes none. Empty, Opus's headers take their generic C paths (`opus_select_arch()` 0), as this app's RADE did before |
+| `src/rade_api.h`, `src/rade_speech.h` | `RADE_EXPORT` empty on Windows unless `RADE_BUILD_DLL`; `<stddef.h>` for `<sys/types.h>` on Windows (rade_api.h) | RADE is linked as a static library: MSVC refuses `__declspec(dllimport) __stdcall` on the declarations (error C2062 in RADEEngine.cpp). Kept from the earlier vendored copy; lost once in the v2.0.0 re-vendor (the Christmas build's first Windows run) |
 | `cmake/BuildOpus.cmake` | Runs `cmake/PatchOpus.cmake` (copied from rade_c v2.0.0) as the Opus `PATCH_COMMAND` | The RADE V2 decoder's conv layers take up to 1792 inputs: Opus's `MAX_CONV_INPUTS_ALL` is raised to 2048, as rade_c's own build does with Opus 1.6.1 |
 
 These files are AetherSDR / OksaSDR additions, not from rade_c: `rade_text.c/h`

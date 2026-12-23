@@ -48,19 +48,25 @@
 
 #include <stdint.h>
 
-/* Same definition as rade_api.h, so the two can be included in either order. */
+/* Same definition as rade_api.h, so the two can be included in either order.
+   AetherSDR local patch (as in rade_api.h, see LOCAL_PATCHES.md): a static
+   library on Windows, so RADE_EXPORT is empty there unless RADE_BUILD_DLL. */
 #if IS_BUILDING_RADE_API
-#if _WIN32
+#if defined(_WIN32) && defined(RADE_BUILD_DLL)
 #define RADE_EXPORT __declspec(dllexport) __stdcall
+#elif defined(_WIN32)
+#define RADE_EXPORT
 #else
 #define RADE_EXPORT __attribute__((visibility("default")))
-#endif // _WIN32
+#endif
 #else
-#if _WIN32
+#if defined(_WIN32) && defined(RADE_BUILD_DLL)
 #define RADE_EXPORT __declspec(dllimport) __stdcall
+#elif defined(_WIN32)
+#define RADE_EXPORT
 #else
 #define RADE_EXPORT
-#endif // _WIN32
+#endif
 #endif // IS_BUILDING_RADE_API
 
 #ifdef __cplusplus
