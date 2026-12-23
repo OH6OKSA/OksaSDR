@@ -3387,7 +3387,10 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   pskreporter.info under your callsign and grid (set *My grid* in Radio
   Setup › Logging › Station if the radio has no GPS), as WSJT-X does: each station at most once
   per band in five minutes, sent every five minutes and when decoding stops.
-  The line under it counts what was reported.
+  The line under it counts what was reported. With your station PSK Reporter
+  also shows your rig, the radio's model (*FlexRadio FLEX-6600M*), and your
+  antenna as you type it in the **Antenna** field under the setting (*160 m
+  loop*, *3-el yagi*; empty sends none; asked by Vesa Laulumaa OH6HPS).
 
   A QSO between two **nonstandard calls** (yours with a four-letter suffix,
   and theirs with a / suffix such as /QRP) has no FT8 message for a report:

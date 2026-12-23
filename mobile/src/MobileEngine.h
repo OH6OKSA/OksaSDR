@@ -550,6 +550,10 @@ class MobileEngine : public QObject {
     // slice (a QO-100 or transverter station receiving on another slice).
     Q_PROPERTY(bool ftxKeepTx READ ftxKeepTx WRITE setFtxKeepTx NOTIFY digiChanged)
     Q_PROPERTY(QString pskReporterStatus READ pskReporterStatus NOTIFY digiChanged)
+    // Roadmap 507 (Vesa OH6HPS): what PSK Reporter shows with the station:
+    // the antenna as typed in Setup › FTx, the rig from the radio's model.
+    Q_PROPERTY(QString pskReporterAntenna READ pskReporterAntenna WRITE setPskReporterAntenna NOTIFY digiChanged)
+    Q_PROPERTY(QString pskReporterRig READ pskReporterRig NOTIFY pskReporterRigChanged)
     Q_PROPERTY(QString digiCqParity READ digiCqParity WRITE setDigiCqParity NOTIFY digiChanged)
     // Roadmap 487 (Vesa OH6HPS): after the other station's RR73, send 73
     // ("send73", as before) or log and end the QSO ("end"); after RRR 73 always.
@@ -2189,6 +2193,9 @@ public:
     void setFtxKeepTx(bool on);
     void setPskReporter(bool on);
     QString pskReporterStatus() const;
+    QString pskReporterAntenna() const;
+    void setPskReporterAntenna(const QString& text);
+    QString pskReporterRig() const;
     void setDigiAutoCq(bool on);
     bool digiAutoAnswer() const { return m_digiAutoAnswer; }
     void setDigiAutoAnswer(bool on);
@@ -3315,6 +3322,7 @@ signals:
     void kpaChanged();
     void kpa500Changed();
     void luxChanged();
+    void pskReporterRigChanged();
     void kat500Changed();
     void hintsChanged();
     void hintsRequested();

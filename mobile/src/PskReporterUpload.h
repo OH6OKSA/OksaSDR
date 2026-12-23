@@ -24,7 +24,7 @@ public:
     explicit PskReporterUpload(QObject* parent = nullptr);
 
     void setReceiver(const QString& callsign, const QString& locator, const QString& software,
-                     const QString& rig = QString());
+                     const QString& rig = QString(), const QString& antenna = QString());
     // A decoded station; repeats within 5 minutes on the same band are
     // dropped.
     void addSpot(const QString& callsign, const QString& locator, qint64 frequencyHz, int snr, const QString& mode);
@@ -57,6 +57,7 @@ private:
     QString m_locator;
     QString m_software;
     QString m_rig;
+    QString m_antenna;
     QVector<Spot> m_spots;
     QHash<QString, qint64> m_lastSeen;  // call|band -> seconds
     quint32 m_domainId{0};

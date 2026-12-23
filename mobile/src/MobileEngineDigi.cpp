@@ -179,6 +179,10 @@ void MobileEngine::setupDigi()
     m_ft8 = std::make_unique<Ft8Engine>();
     loadDigiSettings();
     m_psk = new PskReporterUpload(this);
+    // Roadmap 507: the rig's name follows the radio's model, which comes with
+    // the radio's info after the connection.
+    connect(&m_session.radioModel(), &RadioModel::infoChanged, this, &MobileEngine::pskReporterRigChanged);
+    connect(this, &MobileEngine::connectionStateChanged, this, &MobileEngine::pskReporterRigChanged);
     // Closing in the middle of a transmission: PROC back on, and what PSK
     // Reporter has queued goes.
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this] {
@@ -517,10 +521,10 @@ void MobileEngine::syncDigiAudio()
             // PSK Reporter: every station heard by its own call (not <hashed>),
             // at the dial frequency plus the audio offset.
             if (m_pskReporterOn && m_psk && sl && !my.isEmpty() && myGrid().size() >= 4) {
-                // The rig: the connected radio's model (roadmap 507).
-                const QString model = m_session.radioModel().model().trimmed();
-                m_psk->setReceiver(my, myGrid(), QStringLiteral("OksaSDR %1").arg(appVersion()),
-                                   model.isEmpty() ? QString() : QStringLiteral("FlexRadio %1").arg(model));
+                // The rig (the connected radio's model) and the antenna
+                // typed in Setup › FTx (roadmap 507).
+                m_psk->setReceiver(my, myGrid(), QStringLiteral("OksaSDR %1").arg(appVersion()), pskReporterRig(),
+                                   pskReporterAntenna());
                 const double sign = sl->mode() == QLatin1String("DIGL") ? -1.0 : 1.0;
                 for (const Ft8Engine::Decode& dec : decodes) {
                     const Ft8Engine::Parsed p = Ft8Engine::parse(dec.text);
@@ -1111,6 +1115,31 @@ void MobileEngine::setFtxKeepTx(bool on)
     qCInfo(lcMobile) << "digi: keep TX on the TX slice" << (on ? "on" : "off");
     emit digiChanged();
     emit slicesChanged();
+}
+
+// Roadmap 507: the antenna as typed (60 characters at most), and the rig
+// as "FlexRadio" and the radio's model, both sent with the receiver record.
+QString MobileEngine::pskReporterAntenna() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobilePskAntenna")).toString();
+}
+
+void MobileEngine::setPskReporterAntenna(const QString& text)
+{
+    const QString t = text.simplified().left(60);
+    if (t == pskReporterAntenna()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobilePskAntenna"), t);
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "pskreporter: antenna" << (t.isEmpty() ? QStringLiteral("(none)") : t);
+    emit digiChanged();
+}
+
+QString MobileEngine::pskReporterRig() const
+{
+    const QString model = m_session.radioModel().model().trimmed();
+    return model.isEmpty() ? QString() : QStringLiteral("FlexRadio %1").arg(model);
 }
 
 void MobileEngine::setPskReporter(bool on)
