@@ -2246,6 +2246,7 @@ public:
     Q_INVOKABLE void digiAnswer(int index);
     // Stops transmitting at once and ends the QSO.
     Q_INVOKABLE void digiHalt();
+    void haltAutoTransmit(const QString& why);  // roadmap 514
     // Tunes to the protocol's dial frequency on a band, in DIGU.
     Q_INVOKABLE void digiTune(double mhz);
     // A test: one decode as if heard now (ShotPlan's digiheard), `ago` whole

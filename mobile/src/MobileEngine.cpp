@@ -1846,6 +1846,7 @@ MobileEngine::MobileEngine(QObject* parent)
         qCWarning(lcMobile).noquote() << "transmit refused:" << message << "(" + key + ")";
         m_lastInterlockMs = QDateTime::currentMSecsSinceEpoch();
         setLastError(message);
+        haltAutoTransmit(message);
     });
     // Which slice transmits changes what PTT/TUNE can do.
     connect(this, &MobileEngine::slicesChanged, this, &MobileEngine::transmitStateChanged);
@@ -5660,6 +5661,41 @@ void MobileEngine::cancelMacroRepeat(const QString& reason)
     m_repeatDueAt = 0;
     m_repeatSending = false;
     emit macroRepeatChanged();
+}
+
+// Roadmap 514 (Jerry DiPietro K9GD, an Aurora AU-510M): the radio refused
+// to transmit (there a PA fault after "Return loss fault occurred"), and
+// the FT8 sequence went on keying into the fault every slot for minutes.
+// The radio's refusal now ends every transmit that would come back by itself:
+// the FTx sequence (as Halt TX), a macro / voice keyer repeat, a text or JS8
+// message under way, the SWR sweep and ATU pre-tune.
+void MobileEngine::haltAutoTransmit(const QString& why)
+{
+    QStringList stopped;
+    if (m_digiTransmitting || m_digiState != QLatin1String("idle") || m_digiAutoAnswer || !m_digiWaitCalls.isEmpty()) {
+        digiHalt();
+        setDigiStatus(tr("Stopped: the radio refused to transmit"));
+        stopped << QStringLiteral("FTx");
+    }
+    if (!m_repeatKind.isEmpty()) {
+        cancelMacroRepeat(QStringLiteral("the radio refused to transmit"));
+        stopped << QStringLiteral("macro repeat");
+    }
+    if (m_textTransmitting) {
+        stopTextTx();
+        stopped << QStringLiteral("text / JS8 message");
+    }
+    if (m_swpIndex >= 0) {
+        swrSweepStop();
+        stopped << QStringLiteral("SWR sweep");
+    }
+    if (m_ptIndex >= 0) {
+        preTuneStop();
+        stopped << QStringLiteral("ATU pre-tune");
+    }
+    if (!stopped.isEmpty()) {
+        qCWarning(lcMobile).noquote() << "the radio refused to transmit (" + why + "): stopped" << stopped.join(QStringLiteral(", "));
+    }
 }
 
 void MobileEngine::stopVoicePreview()

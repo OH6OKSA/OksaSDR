@@ -315,7 +315,12 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    for a station too: nothing is sent while the app is away. On a computer
    (Linux, and the iPad app on a Mac) FT8 / FT4 goes on while another
    window has the keyboard.
-6. **Halt TX** stops at once. Pick a clear TX frequency by dragging the red
+6. **Halt TX** stops at once. When the radio refuses to transmit (its
+   interlock: a PA or return-loss fault, too high an SWR), the sequence
+   stops by itself and says *Stopped: the radio refused to transmit*, with
+   the radio's reason in the notice (since build 264; before, it went on
+   keying every slot). So do a macro repeat, a text or JS8 message, the
+   SWR sweep and ATU pre-tune. Pick a clear TX frequency by dragging the red
    TX band on the display or with **Free**; **TX level** sets the drive
    (0 dB = the TX tab's power); **Report to PSK Reporter** (Setup › FTx)
    shows where you are heard. **Keep TX on the TX slice** (Setup › FTx,
