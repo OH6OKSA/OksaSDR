@@ -10,7 +10,7 @@ taken from the app connected to a real FLEX radio. The app's **Manual**
 button (top row) opens this page.
 
 - [Getting started: what each mode needs](#getting-started-what-each-mode-needs)
-- [Operating by mode](#operating-by-mode): [SSB](#ssb-voice-usb-and-lsb), [CW](#cw), [AM and SAM](#am-and-sam), [FM and repeaters](#fm-nfm-dfm-and-repeaters), [FT8 / FT4](#ft8-and-ft4-digu), [RTTY](#rtty), [PSK31 / PSK63](#psk31-and-psk63-digu), [Olivia](#olivia-digu), [SSTV](#sstv-slow-scan-tv-pictures), [RADE](#rade-digital-voice-freedv), [in every mode](#in-every-mode)
+- [Operating by mode](#operating-by-mode): [SSB](#ssb-voice-usb-and-lsb), [CW](#cw), [AM and SAM](#am-and-sam), [FM and repeaters](#fm-nfm-dfm-and-repeaters), [FT8 / FT4](#ft8-and-ft4-digu), [RTTY](#rtty), [PSK31 / PSK63](#psk31-and-psk63-digu), [Olivia](#olivia-digu), [JS8](#js8-digu), [SSTV](#sstv-slow-scan-tv-pictures), [RADE](#rade-digital-voice-freedv), [in every mode](#in-every-mode)
 - [1. Connecting](#1-connecting)
 - [2. The main screen](#2-the-main-screen)
 - [3. Frequency, mode and the info panel](#3-frequency-mode-and-the-info-panel)
@@ -420,6 +420,27 @@ the display centred on the signal's tones.
 6. **Logging** from the Log tab too: a QSO logged while RTTY is received
    goes in as RTTY on the signal's mark frequency, the same whichever way
    it is received (in DIGL / DIGU not DATA on the carrier, 2 kHz away).
+
+### JS8 (DIGU)
+
+![JS8 on 40 m](manual/tab-js8.jpg)
+
+JS8 (JS8Call's Normal mode: 15 s periods on UTC, 8-FSK about 50 Hz wide)
+through JS8Call-improved's modem and message layer, since the Christmas
+build (asked by Ian Gilchrist VK1HF):
+
+1. Controls › Digi › **Mode**: **JS8**. The slice goes to DIGU, and the band
+   buttons above take JS8's frequencies (7.078, 14.078 MHz … as JS8Call's).
+2. The calls heard, newest first, with their SNR and how long ago: a tap
+   makes that call the one your text goes to (**To**). Below, the band's
+   activity: each station's text in one row by its audio frequency; a tap
+   on a row with a call does the same.
+3. Type your text and tap **Send** (to the call in **To**, or to everyone
+   with none); **CQ** calls everyone with your grid, **HB** sends a
+   heartbeat with your grid (your locator in Radio Setup › Logging ›
+   Station); **TX Hz** is where you transmit. A text goes from the next
+   period, a long one over several; **Stop** ends it, **Clear** empties the
+   activity.
 
 ### PSK31 and PSK63 (DIGU)
 
