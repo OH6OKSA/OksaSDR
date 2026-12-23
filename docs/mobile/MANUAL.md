@@ -601,10 +601,18 @@ USB (20 m), 21.340 and 28.680 USB, and 7.165 (Europe) or 7.171 and 3.735 /
 1. Controls → **FreeDV**: the list shows who is on RADE (from FreeDV
    Reporter); tap one to tune there (the view centres on the filter once
    RADE or the station's sideband is set), or tune 14.236 MHz yourself.
-2. **RADE** on: the slice goes to DIGU and the app decodes; the callsign
-   each station sends shows when they finish.
+2. **RADE** on: the slice goes to DIGU and the app decodes. The button
+   beside it shows the RADE version and a tap changes it (since the
+   Christmas build; asked by Wolfgang DJ3CW and Scott W5SLS): **V2**, the
+   default, is FreeDV 3.0's (DIGU on every band; the callsign goes out
+   during the over, so a station's call shows while it talks); **V1** is
+   FreeDV 2.4's and other apps' (DIGU or DIGL by band; the call when the
+   over ends). V1 and V2 do not hear each other, so a tap on a FreeDV
+   Reporter station takes its version. With V2 a station heard more than
+   about 31 Hz off says *RADE V2 heard above: tune up ▲* (or *below: tune
+   down ▼*), as FreeDV 3.0's arrows do.
 3. Talk with PTT as in SSB (mic level as for voice); your callsign goes out
-   at the end of each over.
+   with each over.
 4. **Report to FreeDV Reporter** puts you on qso.freedv.org (needs your
    grid).
 
