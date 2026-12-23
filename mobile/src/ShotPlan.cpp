@@ -803,6 +803,19 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         m_engine.setRadeActive(arg == QLatin1String("on"));
         qInfo().noquote() << "shot-plan: RADE" << arg << m_engine.radeVersion();
         *delayMs = 2500;
+    } else if (command == QLatin1String("swtest")) {
+        // swtest KNOW,KPREV,KP: roadmap 485's line with these values.
+        const QStringList v = arg.split(QLatin1Char(','));
+        m_engine.setTestSpaceWeather(v.value(0).toInt(), v.value(1).toInt(), v.value(2).toDouble());
+        *delayMs = 300;
+    } else if (command == QLatin1String("mygrid")) {
+        // mygrid LOCATOR: the station's locator, as Radio Setup › Logging.
+        m_engine.setMyGrid(arg);
+        *delayMs = 300;
+    } else if (command == QLatin1String("spaceweather")) {
+        // spaceweather on|off: roadmap 485's line, as FTx › More.
+        m_engine.setSpaceWeatherOn(arg == QLatin1String("on"));
+        *delayMs = 500;
     } else if (command == QLatin1String("radever")) {
         // radever V1|V2: RADE's version (roadmap 251).
         m_engine.setRadeVersion(arg);

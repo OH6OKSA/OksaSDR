@@ -189,6 +189,12 @@ class MobileEngine : public QObject {
     // Roadmap 463 (Vesa Laulumaa OH6HPS): conditions in the band buttons,
     // Radio Setup › App › Band conditions: 0 off, 1 Stations, 2 MUF, 3 Both.
     Q_PROPERTY(int bandConditions READ bandConditions WRITE setBandConditions NOTIFY bandConditionsChanged)
+    // Roadmap 485 (Vesa Laulumaa OH6HPS): the space-weather line on the FTx
+    // tab, off at first (nothing fetched while off): local K (Kiruna, near
+    // it only) now / the 3 hours before, Kp, MUF near / ~1500 km toward the
+    // equator, the age, and in a disturbance what it means for the radio.
+    Q_PROPERTY(bool spaceWeatherOn READ spaceWeatherOn WRITE setSpaceWeatherOn NOTIFY spaceWeatherChanged)
+    Q_PROPERTY(QVariantMap spaceWeather READ spaceWeather NOTIFY spaceWeatherChanged)
     // Band ("20m") → stations receivers near this station heard on it in
     // the last 15 min (PSK Reporter's live feed, the squares round myGrid).
     Q_PROPERTY(QVariantMap bandStations READ bandStations NOTIFY bandStationsChanged)
@@ -2212,6 +2218,16 @@ public:
     // A FreeDV tab shown or hidden (the drawer's and the pinned panel's
     // counted apart): the station list is fetched only while one shows.
     Q_INVOKABLE void freedvViewer(bool shown);
+    bool spaceWeatherOn() const;
+    void setSpaceWeatherOn(bool on);
+    QVariantMap spaceWeather() const { return m_swState; }
+    // The FTx tab shown / hidden: the line's data is fetched only meanwhile.
+    Q_INVOKABLE void spaceWeatherViewer(bool shown);
+    // A hold on the line: where each number comes from and how old it is,
+    // as the notice.
+    Q_INVOKABLE void showSpaceWeatherSources();
+    // Render tests: the local K now / before and Kp as if read just now.
+    void setTestSpaceWeather(int kNow, int kPrev, double kp);
     bool freedvLive() const;
     // Tunes to a listed station; RADE comes on when the station uses it.
     Q_INVOKABLE void freedvTune(double mhz, const QString& mode);
@@ -3256,6 +3272,7 @@ signals:
     void txLockChanged();
     void txFollowsSliceChanged();
     void bandConditionsChanged();
+    void spaceWeatherChanged();
     void bandStationsChanged();
     void bandMufChanged();
     void audioCompressionChanged();
@@ -4469,6 +4486,33 @@ private:
     };
     QList<MufContour> m_mufContours;
     class QNetworkAccessManager* m_mufNet{nullptr};
+    // Roadmap 485 / 486: space weather (MobileEngineSpaceWeather.cpp).
+    void updateSpaceWeather();
+    void fetchSpaceWeather();
+    void evaluateSpaceWeather();
+    bool spaceWeatherWanted() const;
+    struct SwStation {
+        QString name;
+        double lat{0.0};
+        double lon{0.0};
+        double mufd{0.0};
+        qint64 ms{0};
+    };
+    class QNetworkAccessManager* m_swNet{nullptr};
+    QTimer m_swTimer;
+    int m_swViewers{0};
+    int m_swPending{0};
+    qint64 m_swFetchedMs{0};
+    QByteArray m_swMagLastModified;
+    int m_swKNow{-1};
+    int m_swKPrev{-1};
+    double m_swKRangeNow{0.0};
+    qint64 m_swMagLastMs{0};
+    qint64 m_swKNowStartMs{0};
+    double m_swKp{-1.0};
+    qint64 m_swKpMs{0};
+    QList<SwStation> m_swStations;
+    QVariantMap m_swState;
     QTimer m_mufTimer;
     QByteArray m_mufEtag;
     qint64 m_mufMapMs{0};

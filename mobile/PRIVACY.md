@@ -17,7 +17,7 @@ app. It connects to a third-party service only when you use a feature
 that needs it (SmartLink, QRZ.com, a DX cluster, POTA, WWFF, PSK Reporter, your
 own Wavelog or Cloudlog logbook, Logger32 on your PC, your amplifier, a time
 server for FT8 / FT4, a KiwiSDR, FreeDV Reporter, LoTW, the QRZ Logbook, KC2G's
-MUF map, and on
+MUF map, the space-weather line's sources (IRF Kiruna, NOAA SWPC, KC2G), and on
 Android, Linux and Windows GitHub for new versions), as listed
 below.
 
@@ -57,7 +57,14 @@ these services:
   KC2G's whole MUF map (prop.kc2g.com) every 15 minutes while a radio is
   connected and the app is in view; the MUF at your locator is worked out on
   the device, so your locator is not sent (KC2G's server sees only the
-  device's network address, as any web server does). **Heard me** on the Spots tab, if you turn
+  device's network address, as any web server does). **Space weather** on
+  the FTx tab (FTx › More, off by default) reads, every 10 minutes while the
+  FTx tab shows and the app is in view, three public files whole: the Kiruna
+  magnetometer's data for the day (www2.irf.se, Swedish Institute of Space
+  Physics), NOAA SWPC's planetary K (services.swpc.noaa.gov) and KC2G's
+  ionosonde list (prop.kc2g.com); the local K and the nearest ionosondes are
+  worked out on the device, so your locator is not sent (each server sees only
+  the device's network address). **Heard me** on the Spots tab, if you turn
   it on, asks retrieve.pskreporter.info who heard your callsign in the last
   30 minutes: your callsign goes in that query.
 - **A DX cluster**, if you turn it on: the app connects to the cluster

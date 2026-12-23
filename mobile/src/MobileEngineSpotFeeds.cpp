@@ -149,6 +149,7 @@ void MobileEngine::setupSpotFeeds()
     m_mufTimer.setInterval(15 * 60 * 1000);
     connect(&m_mufTimer, &QTimer::timeout, this, &MobileEngine::updateBandMuf);
     connect(qApp, &QGuiApplication::applicationStateChanged, this, &MobileEngine::updateBandMuf);
+    connect(qApp, &QGuiApplication::applicationStateChanged, this, &MobileEngine::updateSpaceWeather);
     // The counts' warm-up runs from the feed's connect; a drop starts it again.
     connect(m_pskMqtt, &MiniMqtt::stateChanged, this, [this] {
         if (m_pskMqtt->state() != QLatin1String("connected")) {

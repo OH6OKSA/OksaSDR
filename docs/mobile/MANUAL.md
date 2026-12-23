@@ -3250,6 +3250,21 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   and picks the best frequency and slot together, as a full band often has
   a gap in one slot only (since the Christmas build; thanks Vesa Laulumaa
   OH6HPS); with *Even* or *Odd* Free looks only at that slot.
+  **Space weather** (under More, off by default; thanks Vesa Laulumaa
+  OH6HPS) puts a line under the band buttons, e.g. *K 1/2 · Kp 0.3 ·
+  MUF 9.6/10.7 · 16 min*: **K** the local K index now / in the 3 hours
+  before, estimated from the Kiruna magnetometer (IRF, CC BY 4.0) by the
+  range method on Kiruna's own scale, shown only within 1200 km of Kiruna,
+  where the global Kp says little (the auroral zone: Kp 2 while the local K
+  is 5); **Kp** NOAA SWPC's estimated planetary K; **MUF** the MUF(3000) of
+  the nearest fresh ionosonde and of one about 1500 km toward the equator
+  (KC2G's list of GIRO and INGV stations), where a low-band hop lands; then
+  the age of the oldest number. K 4 is orange, 5 and more red, a MUF from
+  14.1 MHz green; in a disturbance the line says what it means for the
+  radio (*aurora: 160 and 80 m absorbed*, *unsettled: 160 and 80 m may
+  fade*, *storm: HF fades, polar paths closed*). A press and hold shows the
+  sources and their times. Nothing is fetched while it is off or the FTx
+  tab is not shown.
   **After RR73** (under More): *Send 73* answers the other station's RR73
   with 73, as before; *End QSO* logs the QSO and ends it without sending
   anything more. After RRR a 73 always goes out (thanks Vesa OH6HPS).

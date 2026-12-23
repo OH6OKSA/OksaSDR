@@ -11,6 +11,18 @@ ColumnLayout {
     spacing: Theme.spacing / 2
 
     readonly property var qso: Engine.digi
+    // Roadmap 485: the space-weather line's data is fetched only while an
+    // FTx tab shows (the drawer's and the pinned panel's report apart).
+    property bool swShown: false
+    function reportSw(shown) {
+        if (shown !== swShown) {
+            swShown = shown
+            Engine.spaceWeatherViewer(shown)
+        }
+    }
+    onVisibleChanged: reportSw(visible)
+    Component.onCompleted: reportSw(visible)
+    Component.onDestruction: reportSw(false)
     readonly property real slotSeconds: qso.slotSeconds || 15
     property real slotPos: 0
     // The slot now an odd one (counted from the minute; FT4 too), for the bar.
@@ -153,6 +165,24 @@ ColumnLayout {
         }
     }
 
+    // Roadmap 485 (Vesa Laulumaa OH6HPS): space weather in one line, on from
+    // FTx › More: local K now/before (near Kiruna), Kp, MUF near/toward the
+    // equator, the age; in a disturbance what it means for the radio (the
+    // line wraps for it). A hold shows the sources.
+    Label {
+        objectName: "spaceWeatherLine"
+        visible: Engine.spaceWeatherOn
+        Layout.fillWidth: true
+        textFormat: Text.StyledText
+        text: Engine.spaceWeather.text ? Engine.spaceWeather.text : qsTr("Space weather: reading…")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(13)
+        wrapMode: Text.WordWrap
+        Accessible.name: qsTr("Space weather: %1").arg(text.replace(/<[^>]*>/g, ""))
+        TapHandler {
+            onLongPressed: Engine.showSpaceWeatherSources()
+        }
+    }
     // The slot: where in it we are, and whether the next one is ours.
     ProgressBar {
         id: slotBar
@@ -419,6 +449,34 @@ ColumnLayout {
                 focusPolicy: Qt.NoFocus
                 onClicked: Engine.digiAfterRr73 = modelData.key
             }
+        }
+    }
+    // Roadmap 485: the space-weather line above the slot bar, off at first.
+    RowLayout {
+        visible: digi.settingsShown
+        Layout.fillWidth: true
+        spacing: 4
+        Label {
+            text: qsTr("Space weather")
+            color: Theme.textDim
+        }
+        AppButton {
+            objectName: "spaceWeatherOff"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Space weather")).arg(text)
+            text: qsTr("Off")
+            checked: !Engine.spaceWeatherOn
+            Layout.fillWidth: true
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.spaceWeatherOn = false
+        }
+        AppButton {
+            objectName: "spaceWeatherOn"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Space weather")).arg(text)
+            text: qsTr("On")
+            checked: Engine.spaceWeatherOn
+            Layout.fillWidth: true
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.spaceWeatherOn = true
         }
     }
     // CQ to (Kurt DL5EAG): All, or a direction from the user's own list
