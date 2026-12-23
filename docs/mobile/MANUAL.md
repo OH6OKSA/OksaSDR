@@ -1369,7 +1369,16 @@ K 0-2 good, 3 fair, 4 poor, 5 and more *aurora*, and daylight at your
 station takes them down (160 m two steps, 80 and 60 m one: the D layer);
 40 and 30 m take the worse of the two; 6 m says *aurora* at K 5 and more.
 Stations heard on a band make it at least *fair*. **Off**
-keeps the buttons as they were. Data from PSK Reporter by Philip Gladstone;
+keeps the buttons as they were. **Reading them together:** the station
+counts and the MUF come from two independent sources (the receivers near
+you, the ionosondes' map), and on a normal day they tell the same thing: the
+edge between busy and empty bands lies right at the MUF. One December
+morning, for example, with the MUF at 6.1 / 8.4 MHz, 160 m had 70 stations,
+80 m 78, 60 m 13 and 40 m 102, while 30 m and 20 m had 3 each. When they
+differ, the MUF carrying a band where hardly anyone near you hears a
+station, the cause is almost always auroral absorption; the K index on the
+space-weather line (FTx › More › Space weather) and the word *aurora* in
+**Both** show it. Data from PSK Reporter by Philip Gladstone;
 live spots from mqtt.pskreporter.info by Tom Fanning M0LTE. MUF map by
 Andrew Rodland KC2G (prop.kc2g.com), from GIRO and INGV ionosonde data.
 
