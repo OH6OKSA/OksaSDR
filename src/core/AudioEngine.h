@@ -1317,6 +1317,7 @@ private:
     // position in a multi-rung ladder, which is why a Float-first capture could
     // strand an Int16-capable mic (review of PR #5017).
     bool               m_txReceivedAnyBytes{false};
+    int                m_txSilentReopens{0};  // OksaSDR roadmap 508 (iOS / the iPad app on a Mac)
     // Set by the watchdog, consumed by the next startTxStream(): distinguishes a
     // recovery reopen (advance the ladder) from a fresh start (reset to stage 0).
     bool               m_txSilentOpenRetryArmed{false};

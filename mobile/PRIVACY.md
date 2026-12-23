@@ -234,6 +234,12 @@ record yourself and the eSSB Recordings A–D (since build 258), which stay
 on the device. iOS and Android ask for
 microphone permission first.
 
+Receive recordings (since build 267): while the info row's record dot
+records in the radio and *Keep a copy here* is on, the app writes the
+receive audio it plays to a WAV file on this device. The files stay on the
+device until you delete them; one leaves it only when you choose **Send**,
+to the app you pick in the share sheet.
+
 ## Bluetooth
 
 On an iPhone or iPad the app uses Bluetooth only when you pair a Bluetooth

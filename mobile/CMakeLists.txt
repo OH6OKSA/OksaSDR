@@ -82,6 +82,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineSpaceWeather.cpp
     src/MobileEngineJs8.cpp
     src/MobileEngineSwrSweep.cpp
+    src/MobileEngineRxRec.cpp
     src/MobileEngineLux.cpp
     src/SerialLink.cpp
     src/MiniMqtt.cpp

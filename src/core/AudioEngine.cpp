@@ -9488,6 +9488,53 @@ bool AudioEngine::startTxStream(const QHostAddress& radioAddress, quint16 radioP
 
     m_txSourceStartTime.restart();
     m_txOpenedInputId = dev.id();
+#ifdef Q_OS_IOS
+    // OksaSDR roadmap 508 (Vesa Laulumaa OH6HPS, AirPods Pro 3 on a Mac): opened
+    // at the app's start before the headset's input was ready, the microphone
+    // delivered nothing ("mic 0 frames") until Sound from went to the radio
+    // and back, which opens it again. A source with no bytes 2 s after its
+    // open is opened again, at most three times (2, 4 and 8 s apart) until one
+    // delivers; bytes waiting unread count as delivered (in receive nothing
+    // reads them).
+    {
+        const quint64 silentGen = m_txLifecycleGeneration;
+        const int waitMs = 2000 << std::min(m_txSilentReopens, 2);
+        QTimer::singleShot(waitMs, this, [this, silentGen, waitMs]() {
+            if (!m_audioSource || silentGen != m_txLifecycleGeneration) return;
+            bool delivered = m_txReceivedAnyBytes;
+#ifdef AETHER_PUSH_CAPTURE
+            if (pushCapture()) {
+                delivered = delivered || (m_micBuffer && m_micBuffer->isOpen() && m_micBuffer->pos() > 0);
+            } else
+#endif
+            {
+                delivered = delivered || (m_micDevice && m_micDevice->bytesAvailable() > 0);
+            }
+            if (delivered) {
+                m_txSilentReopens = 0;
+                return;
+            }
+            if (m_txSilentReopens >= 3) {
+                if (m_txSilentReopens++ == 3) {
+                    qCWarning(lcAudio) << "AudioEngine: TX source still produced no bytes after three reopens;"
+                                          " left open (roadmap 508)";
+                }
+                return;
+            }
+            ++m_txSilentReopens;
+            qCWarning(lcAudio).noquote() << QStringLiteral("AudioEngine: TX source produced no bytes in %1 s: "
+                                                           "opened again, try %2 of 3 (an input route not ready "
+                                                           "at the open, roadmap 508)")
+                                                .arg(waitMs / 1000).arg(m_txSilentReopens);
+            const QHostAddress reopenAddr = m_txAddress;
+            const quint16 reopenPort = m_txPort;
+            QMetaObject::invokeMethod(this, [this, reopenAddr, reopenPort]() {
+                stopTxStream();
+                startTxStream(reopenAddr, reopenPort);
+            }, Qt::QueuedConnection);
+        });
+    }
+#endif
     qCWarning(lcAudio) << "AudioEngine: TX stream started ->" << radioAddress.toString()
              << ":" << radioPort << "streamId:" << Qt::hex << m_txStreamId
              << Qt::dec << "device:" << dev.description() << "id:" << dev.id()
@@ -9916,6 +9963,7 @@ void AudioEngine::onTxAudioReady()
     m_micBuffer->buffer().clear();
     m_micBuffer->seek(0);
     if (data.isEmpty()) return;
+    m_txReceivedAnyBytes = true;  // the silent-open checks (#2929, OksaSDR roadmap 508)
     // Push mode has no read to bound: the capture callback keeps appending
     // between 5 ms polls, so a stalled audio thread hands over one block as
     // large as the stall. Apply the same drop-to-latest policy the pull path

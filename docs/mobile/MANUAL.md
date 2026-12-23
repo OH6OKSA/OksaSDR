@@ -315,7 +315,12 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    for a station too: nothing is sent while the app is away. On a computer
    (Linux, and the iPad app on a Mac) FT8 / FT4 goes on while another
    window has the keyboard.
-6. **Halt TX** stops at once. Pick a clear TX frequency by dragging the red
+6. **Halt TX** stops at once. When the radio refuses to transmit (its
+   interlock: a PA or return-loss fault, too high an SWR), the sequence
+   stops by itself and says *Stopped: the radio refused to transmit*, with
+   the radio's reason in the notice (since build 267; before, it went on
+   keying every slot). So do a macro repeat, a text or JS8 message, the
+   SWR sweep and ATU pre-tune. Pick a clear TX frequency by dragging the red
    TX band on the display or with **Free**; **TX level** sets the drive
    (0 dB = the TX tab's power); **Report to PSK Reporter** (Setup › FTx)
    shows where you are heard. **Keep TX on the TX slice** (Setup › FTx,
@@ -1448,7 +1453,7 @@ is a touch target with its choices behind it:
 | **AGC-M** | AGC mode: F, M, S (fast, medium, slow) or OFF; **AGC-A** while AGC-T is set automatically, by the radio's own Auto AGC-T or by Follow (in the AGC panel, below) as it follows the noise (thanks Tommy W6TPR) | AGC mode, AGC threshold and RF gain |
 | Speaker | Audio on (blue) / muted (red), with this slice's volume beside it (0–100; a new slice starts at 50) | Every slice's volume (AF gain), Mute and pan (left–right, read as C, L n or R n; it snaps to centre near the middle, and double-tap centres), and the [sleep timer](#sleep-timer). **Press and hold** mutes and unmutes at once (since build 255, asked by Ian Gilchrist VK1HF) |
 | Lock | Tuning lock open / locked | Lock or unlock tuning. A tune the lock refuses (a band button, Band, a step, the VFO, a drag) makes it flash, and a notice in the middle of the display says *Slice A's tuning lock is on*, also over an open Controls panel (build 248) |
-| Dot | Record: hollow, red and blinking while recording | Record this slice's receive audio in the radio (tap again to stop) |
+| Dot | Record: hollow, red and blinking while recording | Record this slice's receive audio in the radio (tap again to stop). With *Keep a copy here* on (on at first; since build 267, asked by Ranjith Unnikrishnan), the receive audio this device plays is kept on it too. A press and hold opens **Recordings**: *Keep a copy here* Off / On, and each kept recording (frequency and mode, date, length): ▶ plays it on this device, **Send** shares it as a WAV file (WhatsApp, mail), ✕ deletes it. A copy stops at 20 min (the radio records on); with Audio › Sound from: The radio nothing reaches the device, so nothing is kept |
 | Triangle | Play: dim until something is recorded, filled while playing | Play the recording back; with PTT held during playback it goes on the air (the radio's quick record, as SmartSDR's REC / PLAY) **Press and hold** for **TX Playback** (since build 258, as AetherSDR's PLAY menu): the radio transmits the recording on this slice, keyed for it and unkeyed when it ends, this device's microphone silent meanwhile; a tap on the triangle, the entry again or PTT stops it |
 | **SPLIT** | Split on (amber) or off (grey); shown while the radio can transmit and has a slice free for it (always with split by XIT) | Start or end [split](#6-split); hold to pick the offset |
 | **QSK** | In CW modes: break-in on (bright) or off | — |
@@ -1456,6 +1461,8 @@ is a touch target with its choices behind it:
 | **TUNE** | Yellow-orange when it can transmit (since build 251 / Android and Linux beta 143; dark red as PTT from build 241, which users took for PTT; grey before); bright red with ● while it sends the tune carrier; grey in transmit-lock standby (*TUNE · SB*) and where it cannot transmit | Send the carrier at the tune power; tap again to stop (in standby hold a second to arm) |
 | **ATU** | **ATU ✓** on green once the radio's tuner has tuned for the frequency (green since build 236) | Start the tuner's cycle (it transmits briefly at the tune power) |
 | **MEM** | Lit while the tuner's memories are on | Turn the tuner's memories on or off (shown only where the radio has them) |
+
+![Recordings: a press and hold on the record dot](manual/rx-recordings.jpg)
 
 The speaker opens every slice's volume, mute and pan:
 
@@ -2588,13 +2595,25 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   first the antenna alone (the ATU bypassed and its memories off for this
   pass, as the radio would otherwise bring its match back at once; the
   yellow curve), then, with MEM on, the ATU's cycle at each point (the
-  green curve, the SWR each match ends on). The antenna's best point is
+  green curve, the SWR each match ends on; where the antenna needs no
+  match the ATU stays bypassed, and the point shows the antenna's own
+  SWR). The antenna's best point is
   marked; the scale reaches up to SWR 5. The line under the buttons says
   the result (*Antenna: 1.66 at 14.325, under 2.0 from 14.282 to 14.325;
-  with the ATU: 1.00 at most*) and when; the tune power, the frequency,
+  with the ATU: 1.00 at most*) and when; where the antenna's lowest point
+  is the band's first or last step and the curve still falls toward it, it
+  adds that the resonance is outside the band, with an estimate when the
+  points allow one (*lowest at the band's top edge: the resonance is above
+  the band, about 14.36 MHz*, since build 267; an idea of Vesa Laulumaa
+  OH6HPS), and the display marks it beside the best point (*▶ ≈14.36*);
+  the sweep itself transmits only inside the band; the tune power, the frequency,
   the ATU's memories and its state go back as they were. **Stop** (and
   PTT) ends it, **Clear** takes the curves off the display, **Save CSV**
-  shares the points (MHz, the antenna's SWR, with the ATU). It refuses
+  shares the points (MHz, the antenna's SWR, with the ATU, and how the
+  ATU ended: *tuned*, *bypass* where the antenna needed no match, or
+  *failed* where it found none and stayed bypassed (that point then has
+  the antenna's own SWR); since build 267). A point the ATU cannot match
+  shows no "tune failed" notice during the sweep. It refuses
   with an amplifier in Operate or the transmit lock on; check the band is
   clear. Each point goes to the log too, and each band's last sweep is
   kept. About 2 s a point for the antenna, a few more with the ATU.
@@ -3335,8 +3354,11 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   where the global Kp says little (the auroral zone: Kp 2 while the local K
   is 5); **Kp** NOAA SWPC's estimated planetary K; **MUF** the MUF(3000) of
   the nearest fresh ionosonde and of one about 1500 km toward the equator
-  (KC2G's list of GIRO and INGV stations), where a low-band hop lands; then
-  the age of the oldest number. K 4 is orange, 5 and more red, a MUF from
+  (KC2G's list of GIRO and INGV stations), where a low-band hop lands;
+  where no fresh ionosonde is within 2000 km (much of Asia, Africa and South
+  America) the MUF over your locator from KC2G's map instead, e.g. *Kp 1.0 ·
+  MUF 21.3 map · 3 min* (since build 267; the map is fetched for the line
+  only then); then the age of the oldest number. K 4 is orange, 5 and more red, a MUF from
   14.1 MHz green; in a disturbance the line says what it means for the
   radio (*aurora: 160 and 80 m absorbed*, *unsettled: 160 and 80 m may
   fade*, *storm: HF fades, polar paths closed*). A press and hold shows the

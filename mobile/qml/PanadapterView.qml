@@ -923,6 +923,9 @@ Rectangle {
         Connections {
             target: Engine
             function onFrequencyChanged() { sweepCanvas.requestPaint() }
+            // Roadmap 515 (the user on the iPad, 2026-12-23): the display
+            // dragged sideways or zoomed left the curves where they were.
+            function onPanGeometryChanged() { sweepCanvas.requestPaint() }
         }
         function xOf(f) { return (f - Engine.panCenterMhz) / Math.max(1e-6, Engine.panBandwidthMhz) * width + width / 2 }
         // The scale's top: 3, or up to 5 for an antenna that reads more.
@@ -964,7 +967,11 @@ Rectangle {
                 for (const p of ant) if (p[1] < best[1]) best = p
                 ctx.fillStyle = "#e3b341"
                 ctx.beginPath(); ctx.arc(xOf(best[0]), yOf(best[1]), 4, 0, 2 * Math.PI); ctx.fill()
-                const label = best[1].toFixed(2) + " @ " + best[0].toFixed(3)
+                // Roadmap 513: the resonance outside the band, toward its side.
+                const edge = sw.edge || 0
+                const mark = edge < 0 ? "  \u25C0 " + (sw.edgeMhz > 0 ? "\u2248" + sw.edgeMhz.toFixed(2) : qsTr("below the band"))
+                           : edge > 0 ? "  \u25B6 " + (sw.edgeMhz > 0 ? "\u2248" + sw.edgeMhz.toFixed(2) : qsTr("above the band")) : ""
+                const label = best[1].toFixed(2) + " @ " + best[0].toFixed(3) + mark
                 const w = ctx.measureText(label).width
                 const lx = xOf(best[0]) + 6 + w > width - 4 ? xOf(best[0]) - 6 - w : xOf(best[0]) + 6
                 ctx.fillText(label, lx, yOf(best[1]) - 6)

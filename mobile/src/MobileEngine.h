@@ -48,9 +48,11 @@ class QJSEngine;
 class QQmlEngine;
 class QThread;
 class QSoundEffect;
+class QFile;
 class Ft8Engine;
 
 namespace AetherSDR {
+class PcmFrame;
 class AudioEngine;
 class RfkitConnection;
 class Kpa1500Connection;
@@ -1260,6 +1262,11 @@ class MobileEngine : public QObject {
     // names, kept on this device: [{id, name, date, seconds}], newest first;
     // the one playing ("" none).
     Q_PROPERTY(QVariantList essbSaved READ essbSaved NOTIFY essbRecorderChanged)
+    // Roadmap 509: the receive recordings kept on this device (MobileEngineRxRec.cpp).
+    Q_PROPERTY(bool rxRecKeepCopy READ rxRecKeepCopy WRITE setRxRecKeepCopy NOTIFY rxRecChanged)
+    Q_PROPERTY(QVariantList rxRecordings READ rxRecordings NOTIFY rxRecChanged)
+    Q_PROPERTY(QString rxRecPlaying READ rxRecPlaying NOTIFY rxRecChanged)
+    Q_PROPERTY(bool rxRecCopying READ rxRecCopying NOTIFY rxRecChanged)
     Q_PROPERTY(QString essbSavedPlaying READ essbSavedPlaying NOTIFY essbRecorderChanged)
     // "idle", "recording", "preview", "playback", "unavailable".
     Q_PROPERTY(QString dvkState READ dvkState NOTIFY dvkChanged)
@@ -1430,6 +1437,14 @@ public:
     Q_INVOKABLE void swrSweepStop();
     Q_INVOKABLE void swrSweepClear();
     Q_INVOKABLE void swrSweepShare();
+    bool rxRecKeepCopy() const;
+    void setRxRecKeepCopy(bool on);
+    QVariantList rxRecordings() const;
+    QString rxRecPlaying() const { return m_rxRecPlaying; }
+    bool rxRecCopying() const { return m_rxRecFile != nullptr; }
+    Q_INVOKABLE void rxRecPlay(const QString& id);
+    Q_INVOKABLE void rxRecShare(const QString& id);
+    Q_INVOKABLE void rxRecDelete(const QString& id);
     // The run (roadmap 296; the TX tab's ATU pre-tune): the transmit slice
     // stepped through the chosen bands' points; at each the ATU's tune
     // cycle, its result awaited (30 s at most); Ask at each point waits for
@@ -2246,6 +2261,7 @@ public:
     Q_INVOKABLE void digiAnswer(int index);
     // Stops transmitting at once and ends the QSO.
     Q_INVOKABLE void digiHalt();
+    void haltAutoTransmit(const QString& why);  // roadmap 514
     // Tunes to the protocol's dial frequency on a band, in DIGU.
     Q_INVOKABLE void digiTune(double mhz);
     // A test: one decode as if heard now (ShotPlan's digiheard), `ago` whole
@@ -3420,6 +3436,7 @@ signals:
     void panDisplayChanged();
     void dvkChanged();
     void essbRecorderChanged();
+    void rxRecChanged();
     void essbRadioSourceChanged();
     void macroRepeatChanged();
     // The connected-stations list was asked for (Radio Setup); the operate
@@ -3879,6 +3896,22 @@ private:
     QPointer<SliceModel> m_ptSlice;
     QTimer m_ptTimer;
     void setupPreTune();
+    // Roadmap 509.
+    void setupRxRec();
+    void rxRecStart();
+    void rxRecStop(const QString& why);
+    void rxRecEndPlay();
+    void onRxRecFrame(const AetherSDR::PcmFrame& frame);
+    QFile* m_rxRecFile{nullptr};
+    QMetaObject::Connection m_rxRecConn;
+    QString m_rxRecId;
+    QString m_rxRecName;
+    QString m_rxRecPlaying;
+    int m_rxRecRate{0};
+    int m_rxRecChannels{0};
+    qint64 m_rxRecFrames{0};
+    bool m_rxRecOpenedOutput{false};
+    QElapsedTimer m_rxRecPlayClock;
     void preTuneNext();
     void preTuneBegin();
     void preTuneResult(const QString& result, int kind);  // kind: 1 ok, 0 failed, -1 skipped
@@ -4576,13 +4609,15 @@ private:
     // Roadmap 499: the SWR sweep (MobileEngineSwrSweep.cpp).
     void swrSweepPoint();
     void swrSweepMeasure();
-    void swrSweepAtuDone(double swr);
+    void swrSweepAtuDone(double swr, bool bypass = false, bool failed = false);
     void swrSweepFinish(const QString& why);
     QList<double> m_swpPoints;
     int m_swpIndex{-1};
     int m_swpPass{0};
     QList<QPointF> m_swpAnt;
     QList<QPointF> m_swpAtu;
+    QList<double> m_swpAtuBypassMhz;  // roadmap 511: the points the ATU left bypassed
+    QList<double> m_swpAtuFailedMhz;  // roadmap 516: no match there, the ATU bypassed
     QTimer m_swpTimer;
     QPointer<SliceModel> m_swpSlice;
     double m_swpStartMhz{0.0};
@@ -4590,6 +4625,7 @@ private:
     bool m_swpAtuWasBypassed{false};
     bool m_swpMemoriesBefore{false};
     bool m_swpAtuWaiting{false};
+    bool m_swpAtuSeenBusy{false};
     bool m_swpShown{false};
     QString m_swpBand;
     QString m_swpSummary;
@@ -4621,6 +4657,7 @@ private:
     class QNetworkAccessManager* m_swNet{nullptr};
     QTimer m_swTimer;
     int m_swViewers{0};
+    bool m_swNeedsMap{false};  // roadmap 510: no ionosonde near, the line takes KC2G's map
     int m_swPending{0};
     qint64 m_swFetchedMs{0};
     QByteArray m_swMagLastModified;
