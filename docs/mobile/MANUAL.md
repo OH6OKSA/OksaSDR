@@ -3809,10 +3809,10 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   back (*The amplifier has not shown the change in 3 s*, *The tuner did
   not show the change* if not).
 
-  **KM3KM Mercury LUX** (asked by Dan Weite; desktop only, *experimental*):
-  the amplifier's USB serial port on the computer running the app (Linux,
-  Windows, Mac; an iPhone, iPad or Android phone has no serial port, so
-  there the maker is not offered). Radio Setup › Amp › **KM3KM**: tap the
+  **KM3KM Mercury LUX** (asked by Dan Weite; Linux and Windows only,
+  *experimental*): the amplifier's USB serial port on the computer running
+  the app. The iPhone, iPad and Mac app and the Android app cannot open a
+  serial port, so there the maker is not offered. Radio Setup › Amp › **KM3KM**: tap the
   port among the ones found (*/dev/ttyUSB0*, *COM11*; **Look again** after
   plugging it in) or type it, then **Read the amplifier** and, to change
   it, **Control the amplifier**. KM3KM publishes no protocol: this follows

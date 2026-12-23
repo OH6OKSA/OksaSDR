@@ -166,7 +166,7 @@ these services:
   clear) over the amplifier's TCP connection, and on its own Standby at
   your Disconnect or from the club drive limit, as for the RF2K-S;
   nothing else is sent to it.
-- **A KM3KM Mercury LUX** (desktop only), only if you
+- **A KM3KM Mercury LUX** (Linux and Windows), only if you
   choose its serial port in Radio Setup › Amp: while the app is connected
   to a radio it reads the amplifier's state and meters over that USB
   serial port of your computer; nothing goes over a network. With Control
