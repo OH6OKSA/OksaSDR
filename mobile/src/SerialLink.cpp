@@ -201,8 +201,8 @@ bool SerialLink::write(const QByteArray& data)
 
 void SerialLink::readAvailable()
 {
-    char buf[1024];
 #if defined(Q_OS_WIN)
+    char buf[1024];
     if (!m_handle) return;
     DWORD n = 0;
     if (!ReadFile(static_cast<HANDLE>(m_handle), buf, sizeof(buf), &n, nullptr)) {
@@ -215,6 +215,7 @@ void SerialLink::readAvailable()
         emit received(QByteArray(buf, int(n)));
     }
 #elif !defined(Q_OS_IOS) && !defined(Q_OS_ANDROID)
+    char buf[1024];
     if (m_fd < 0) return;
     const ssize_t n = ::read(m_fd, buf, sizeof(buf));
     if (n > 0) {
