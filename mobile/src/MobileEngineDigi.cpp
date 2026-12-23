@@ -988,10 +988,13 @@ bool MobileEngine::digiSliceIsFt4(const SliceModel* slice) const
     if (const auto it = m_sliceFt4.constFind(slice->sliceId()); it != m_sliceFt4.cend()) {
         return it.value();
     }
-    // On a protocol's dial frequency (within 1 kHz, the nearer one): that
+    // On a protocol's dial frequency (within 200 Hz, the nearer one): that
     // protocol (7.0475 FT4, 7.074 FT8); elsewhere the last one chosen.
+    // Roadmap 504 (Vesa OH6HPS): within 1 kHz, 80 m's band memory at 3.5745
+    // CW (500 Hz under FT4's 3.575, 1.5 kHz over FT8's 3.573) turned FT8
+    // decoding into FT4 at a band button; a dial is an exact frequency.
     const double mhz = slice->frequency();
-    double nearest = 0.001;
+    double nearest = 0.0002;
     int found = -1;
     for (const BandFreq& b : kBandFreqs) {
         if (b.ft8 > 0.0 && std::abs(mhz - b.ft8) < nearest) {
