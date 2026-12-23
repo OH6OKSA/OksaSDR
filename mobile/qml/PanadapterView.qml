@@ -49,6 +49,8 @@ Rectangle {
         id: spectrum
         anchors.fill: parent
         engine: Engine
+        // Roadmap 498: FTx periods on the waterfall's edge while it decodes.
+        periodMs: eoStrip.wanted ? Math.round((Engine.digi.slotSeconds || 15) * 1000) : 0
         // Auto AGC-T's clear-spot check compares the S meter with it.
         onNoiseFloorDbmChanged: Engine.noteSpectrumFloor(noiseFloorDbm)
         // To a screen reader: what is shown (tuning by it is to come).
@@ -643,7 +645,8 @@ Rectangle {
         // with it the only way to turn decoding back on); CW once there is
         // text.
         // SSTV has no text: the waterfall keeps the room (roadmap 327).
-        readonly property bool rtty: Engine.textModeActive && Engine.textMode !== "SSTV"
+        // JS8 (roadmap 468) has its own band activity on the Digi tab.
+        readonly property bool rtty: Engine.textModeActive && Engine.textMode !== "SSTV" && Engine.textMode !== "JS8"
         readonly property string stream: rtty ? Engine.rttyStrip : Engine.cwStrip
         readonly property real streamStart: rtty ? Engine.rttyStripStart : Engine.cwStripStart
         onRttyChanged: cwLine.rewrap()
@@ -900,6 +903,116 @@ Rectangle {
     }
 
 
+    // Roadmap 499 (Pentti Pärnänen OH6PP): the SWR sweep's curves over the
+    // spectrum, yellow the antenna alone, green with the ATU, the antenna's
+    // best point marked; Clear on the TX tab takes them away.
+    Canvas {
+        id: sweepCanvas
+        objectName: "swrSweepCurves"
+        readonly property var sw: Engine.swrSweep
+        visible: !!sw.shown && ((sw.ant || []).length > 0 || (sw.atu || []).length > 0)
+        x: 0
+        y: 0
+        width: parent.width
+        height: parent.height * spectrum.spectrumFraction
+        z: 4
+        onVisibleChanged: requestPaint()
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onSwChanged: requestPaint()
+        Connections {
+            target: Engine
+            function onFrequencyChanged() { sweepCanvas.requestPaint() }
+        }
+        function xOf(f) { return (f - Engine.panCenterMhz) / Math.max(1e-6, Engine.panBandwidthMhz) * width + width / 2 }
+        // The scale's top: 3, or up to 5 for an antenna that reads more.
+        readonly property real scaleTop: {
+            let m = 3
+            for (const p of (sw.ant || []).concat(sw.atu || [])) m = Math.max(m, p[1])
+            return Math.min(5, Math.ceil(m))
+        }
+        // Above the band plan strip at the spectrum's foot.
+        readonly property real foot: spectrum.bandPlanHeight + 10
+        function yOf(s) { return height - foot - (Math.min(scaleTop, Math.max(1, s)) - 1) / (scaleTop - 1) * (height - foot - 16) }
+        onPaint: {
+            const ctx = getContext("2d")
+            ctx.reset()
+            if (!visible)
+                return
+            const ant = sw.ant || [], atu = sw.atu || []
+            const all = ant.concat(atu)
+            const lo = Math.min.apply(null, all.map(p => p[0])), hi = Math.max.apply(null, all.map(p => p[0]))
+            ctx.lineWidth = 1
+            ctx.font = Math.round(Theme.px(11)) + "px sans-serif"
+            for (const s of (scaleTop > 3 ? [1.5, 2, 3, scaleTop] : [1.5, 2, 3])) {
+                ctx.strokeStyle = "rgba(255,255,255,0.18)"
+                ctx.beginPath(); ctx.moveTo(xOf(lo), yOf(s)); ctx.lineTo(xOf(hi), yOf(s)); ctx.stroke()
+                ctx.fillStyle = "rgba(255,255,255,0.7)"
+                ctx.fillText("SWR " + s, xOf(lo) + 4, yOf(s) - 3)
+            }
+            ctx.lineWidth = 2
+            for (const c of [{ pts: ant, col: "#e3b341" }, { pts: atu, col: "#3fb950" }]) {
+                if (c.pts.length < 2)
+                    continue
+                ctx.strokeStyle = c.col
+                ctx.beginPath()
+                c.pts.forEach((p, i) => { if (i === 0) ctx.moveTo(xOf(p[0]), yOf(p[1])); else ctx.lineTo(xOf(p[0]), yOf(p[1])) })
+                ctx.stroke()
+            }
+            if (ant.length > 0) {
+                let best = ant[0]
+                for (const p of ant) if (p[1] < best[1]) best = p
+                ctx.fillStyle = "#e3b341"
+                ctx.beginPath(); ctx.arc(xOf(best[0]), yOf(best[1]), 4, 0, 2 * Math.PI); ctx.fill()
+                const label = best[1].toFixed(2) + " @ " + best[0].toFixed(3)
+                const w = ctx.measureText(label).width
+                const lx = xOf(best[0]) + 6 + w > width - 4 ? xOf(best[0]) - 6 - w : xOf(best[0]) + 6
+                ctx.fillText(label, lx, yOf(best[1]) - 6)
+            }
+        }
+    }
+    // Roadmap 498 (Vesa Laulumaa OH6HPS; the user: "ehdottomasti tuo merkki
+    // näkyviin", "koko sana mahtumaan"): while FT8 / FT4 decodes, a narrow
+    // strip at the waterfall's left edge, each period a band of its own named
+    // Even / Odd, its bounds from each waterfall row's own time; our own
+    // transmit period (the CQ slot or the QSO's) with an amber edge and text.
+    Item {
+        id: eoStrip
+        objectName: "eoStrip"
+        readonly property bool wanted: Engine.digiRunning
+        visible: wanted && spectrum.wfPeriods.length > 0
+        readonly property real wfTop: parent.height * spectrum.spectrumFraction + spectrum.axisHeight
+        x: 0
+        y: wfTop
+        width: Theme.px(38)
+        height: parent.height - wfTop
+        clip: true
+        z: 5
+        Repeater {
+            model: spectrum.wfPeriods
+            delegate: Rectangle {
+                required property var modelData
+                readonly property bool odd: modelData.odd
+                readonly property bool ours: (odd ? "odd" : "even") === Engine.digi.parity
+                // Rows start under the frequency scale, which covers the
+                // waterfall's top axisHeight pixels.
+                y: modelData.y - spectrum.axisHeight
+                height: modelData.h
+                width: eoStrip.width
+                color: odd ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.35)
+                Rectangle { visible: parent.ours; width: 3; height: parent.height; color: Theme.warning }
+                Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.5) }
+                Text {
+                    visible: parent.height >= font.pixelSize + 2
+                    anchors.centerIn: parent
+                    text: parent.odd ? qsTr("Odd") : qsTr("Even")
+                    color: parent.ours ? Theme.warning : "white"
+                    font.pixelSize: Theme.px(11)
+                    font.bold: parent.ours
+                }
+            }
+        }
+    }
     // Divider between the spectrum and the waterfall, as the desktop's: drag
     // it up or down to give either more room; a double tap goes back to the
     // automatic split. The new split applies when the finger lifts (resizing

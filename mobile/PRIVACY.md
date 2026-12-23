@@ -16,7 +16,8 @@ default) reach the developer only when you send them from your own mail
 app. It connects to a third-party service only when you use a feature
 that needs it (SmartLink, QRZ.com, a DX cluster, POTA, WWFF, PSK Reporter, your
 own Wavelog or Cloudlog logbook, Logger32 on your PC, your amplifier, a time
-server for FT8 / FT4, a KiwiSDR, FreeDV Reporter, LoTW, the QRZ Logbook, and on
+server for FT8 / FT4, a KiwiSDR, FreeDV Reporter, LoTW, the QRZ Logbook, KC2G's
+MUF map, the space-weather line's sources (IRF Kiruna, NOAA SWPC, KC2G), and on
 Android, Linux and Windows GitHub for new versions), as listed
 below.
 
@@ -54,8 +55,19 @@ these services:
   sends nothing of yours there. **Band conditions › Stations** in Radio
   Setup › App, if you turn it on, subscribes on the same feed to the reports
   of the receivers in the four-character locator squares within the radius
-  you choose (50 to 500 km): the squares (about 100 km each) tell the feed
-  your rough area, nothing more. **Heard me** on the Spots tab, if you turn
+  you choose (10 to 500 km): the squares (about 100 km each) tell the feed
+  your rough area, nothing more. **Band conditions › MUF** (or Both) reads
+  KC2G's whole MUF map (prop.kc2g.com) every 15 minutes while a radio is
+  connected and the app is in view; the MUF at your locator is worked out on
+  the device, so your locator is not sent (KC2G's server sees only the
+  device's network address, as any web server does). **Space weather** on
+  the FTx tab (FTx › More, off by default) reads, every 10 minutes while the
+  FTx tab shows and the app is in view, three public files whole: the Kiruna
+  magnetometer's data for the day (www2.irf.se, Swedish Institute of Space
+  Physics), NOAA SWPC's planetary K (services.swpc.noaa.gov) and KC2G's
+  ionosonde list (prop.kc2g.com); the local K and the nearest ionosondes are
+  worked out on the device, so your locator is not sent (each server sees only
+  the device's network address). **Heard me** on the Spots tab, if you turn
   it on, asks retrieve.pskreporter.info who heard your callsign in the last
   30 minutes: your callsign goes in that query.
 - **A DX cluster**, if you turn it on: the app connects to the cluster
@@ -92,8 +104,10 @@ these services:
 - **PSK Reporter**, only if you turn on *Report to PSK Reporter* on the
   FTx tab (off by default): the callsigns, locators, frequencies, SNR and
   times of the FT8 / FT4 stations this device decodes are sent to
-  report.pskreporter.info with your callsign, your grid and the app's name
-  and version, and are published there, as WSJT-X does.
+  report.pskreporter.info with your callsign, your grid, the app's name
+  and version, your radio's model (e.g. *FlexRadio FLEX-6600M*) and the
+  antenna you type in Setup › FTx, if any, and are published there, as
+  WSJT-X does.
 - **A time server**, while FT8 / FT4 decoding runs: when it starts and
   every 30 minutes, the app asks the time (a standard NTP request, nothing
   about you is sent) from time.cloudflare.com, or when that does not answer
@@ -156,6 +170,12 @@ these services:
   clear) over the amplifier's TCP connection, and on its own Standby at
   your Disconnect or from the club drive limit, as for the RF2K-S;
   nothing else is sent to it.
+- **A KM3KM Mercury LUX** (Linux and Windows), only if you
+  choose its serial port in Radio Setup › Amp: while the app is connected
+  to a radio it reads the amplifier's state and meters over that USB
+  serial port of your computer; nothing goes over a network. With Control
+  the amplifier on, it also sends the changes you confirm there (Operate /
+  Standby and the antenna); nothing else is sent to it.
 - **A 4O3A Power Genius XL or Tuner Genius XL** connected to your radio:
   while the app is connected to the radio it reads the device's status
   directly at the address the radio reports (or one you set in Radio Setup

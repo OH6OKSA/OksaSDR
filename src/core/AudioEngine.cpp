@@ -126,6 +126,7 @@ static void copyDfnrSettings(const DeepFilterFilter& source,
 #endif
 
 namespace {
+std::atomic<bool> g_pushCapture{false};
 constexpr qint64 kTxAutoRestartMinRuntimeMs = 60000;
 constexpr qint64 kScopeEmitMinIntervalMs = 25;  // ~40 fps, per RX/TX source
 // The strip's "Waveform CE-SSB" panel renders at higher refresh than
@@ -2934,8 +2935,9 @@ QJsonArray AudioEngine::audioEndpointDiagnostics() const
     endpoints.append(rx);
 
     const bool txRunning = m_audioSource != nullptr;
-#ifdef Q_OS_MACOS
-    const bool txDeviceOpen = m_micBuffer && m_micBuffer->isOpen();
+#ifdef AETHER_PUSH_CAPTURE
+    const bool txDeviceOpen = pushCapture() ? (m_micBuffer && m_micBuffer->isOpen())
+                                            : (!m_micDevice.isNull() && m_micDevice->isOpen());
 #else
     const bool txDeviceOpen = !m_micDevice.isNull() && m_micDevice->isOpen();
 #endif
@@ -8865,8 +8867,11 @@ TxCaptureHealthTracker::CaptureState AudioEngine::txCaptureState(QAudio::State s
 
 qint64 AudioEngine::txCaptureBufferedBytes() const
 {
-#ifdef Q_OS_MACOS
-    return m_micBuffer ? m_micBuffer->size() : 0;
+#ifdef AETHER_PUSH_CAPTURE
+    if (pushCapture()) {
+        return m_micBuffer ? m_micBuffer->size() : 0;
+    }
+    return m_micDevice ? m_micDevice->bytesAvailable() : 0;
 #else
     return m_micDevice ? m_micDevice->bytesAvailable() : 0;
 #endif
@@ -9224,8 +9229,13 @@ bool AudioEngine::startTxStream(const QHostAddress& radioAddress, quint16 radioP
              << (m_txInputRate != TxVoiceProcessor::kDspRate)
              << "RADE resample to 24k:" << m_radeTxNeedsResample;
 
-#ifdef Q_OS_MACOS
-    // macOS: QAudioSource pull mode broken — use push mode with QBuffer
+#ifdef AETHER_PUSH_CAPTURE
+    // macOS: QAudioSource pull mode broken — use push mode with QBuffer.
+    // Roadmap 492: the iPad app on a Mac too (setPushCapture).
+    if (pushCapture()) {
+#if !defined(Q_OS_MACOS)
+    qCWarning(lcAudio) << "AudioEngine: microphone in push mode (a QBuffer polled every 5 ms, roadmap 492)";
+#endif
     const quint64 txLifecycleGeneration = ++m_txLifecycleGeneration;
     m_micBuffer = new QBuffer(this);
     m_micBuffer->open(QIODevice::ReadWrite);
@@ -9321,8 +9331,14 @@ bool AudioEngine::startTxStream(const QHostAddress& radioAddress, quint16 radioP
             startTxStream(addr, port);
         }, Qt::QueuedConnection);
     }, Qt::QueuedConnection);
-#else
-    // Linux/Windows: pull mode works fine
+    }
+#endif
+#if !defined(Q_OS_MACOS)
+#ifdef AETHER_PUSH_CAPTURE
+    else
+#endif
+    {
+    // Linux/Windows: pull mode works fine (iPhone, iPad and Android too)
     m_audioSource = new QAudioSource(dev, fmt, this);
     m_micDevice = m_audioSource->start();
     if (!m_micDevice) {
@@ -9456,6 +9472,7 @@ bool AudioEngine::startTxStream(const QHostAddress& radioAddress, quint16 radioP
         });
     }
 #endif
+    }
 #endif
 
     m_txCaptureHealthClock.restart();
@@ -9498,7 +9515,7 @@ void AudioEngine::stopTxStream()
         logTxCaptureHealthSummary(QStringLiteral("source lifecycle ended"), false);
     }
     ++m_txLifecycleGeneration;
-#ifdef Q_OS_MACOS
+#ifdef AETHER_PUSH_CAPTURE
     QTimer* pollTimer = m_txPollTimer;
     m_txPollTimer = nullptr;
     QBuffer* micBuffer = m_micBuffer;
@@ -9508,7 +9525,7 @@ void AudioEngine::stopTxStream()
     m_audioSource = nullptr;
     m_micDevice = nullptr;
 
-#ifdef Q_OS_MACOS
+#ifdef AETHER_PUSH_CAPTURE
     if (pollTimer) {
         pollTimer->stop();
         delete pollTimer;
@@ -9523,7 +9540,7 @@ void AudioEngine::stopTxStream()
         }
         delete audioSource;
     }
-#ifdef Q_OS_MACOS
+#ifdef AETHER_PUSH_CAPTURE
     if (micBuffer) {
         delete micBuffer;
     }
@@ -9837,7 +9854,8 @@ void AudioEngine::onTxAudioReady()
         }
         // Capture must keep being consumed while TCI owns TX audio, on every
         // platform — all three backends accumulate, just in different memory.
-#ifdef Q_OS_MACOS
+#ifdef AETHER_PUSH_CAPTURE
+        if (pushCapture()) {
         // Push mode: QAudioSource writes into m_micBuffer, which only the
         // unsuppressed path below clears. Left alone it grows for the whole TCI
         // session (~192 KB/s at 48 kHz stereo Int16) — the same multi-GB
@@ -9848,7 +9866,13 @@ void AudioEngine::onTxAudioReady()
             m_micBuffer->seek(0);
             m_txCaptureHealth.recordMicRead(txCaptureNowMs());
         }
-#else
+        }
+#endif
+#if !defined(Q_OS_MACOS)
+#ifdef AETHER_PUSH_CAPTURE
+        else
+#endif
+        {
         // Pull mode: an unread Qt/PipeWire ring stops producing readyRead edges
         // (#4230), and Qt/WASAPI appends every unread block to an unbounded
         // residue. The latter crossed 2 GiB after multi-hour TCI sessions and
@@ -9870,13 +9894,16 @@ void AudioEngine::onTxAudioReady()
                 noteTxCaptureBacklogDiscard(drained.discardedBytes);
             }
         }
+        }
 #endif
         if (m_audioSource) {
             observeTxCaptureState(m_audioSource->state(), bufferedBeforeDrain);
         }
         return;
     }
-#ifdef Q_OS_MACOS
+    QByteArray data;
+#ifdef AETHER_PUSH_CAPTURE
+    if (pushCapture()) {
     if (!m_micBuffer || !m_audioSource) return;
     if (m_audioSource->state() == QAudio::StoppedState) return;
     if (!m_micBuffer->isOpen()) return;
@@ -9885,7 +9912,7 @@ void AudioEngine::onTxAudioReady()
     if (!m_hostModulation && m_txStreamId == 0 && m_remoteTxStreamId == 0) return;
     qint64 avail = m_micBuffer->pos();
     if (avail <= 0) return;
-    QByteArray data = m_micBuffer->data();
+    data = m_micBuffer->data();
     m_micBuffer->buffer().clear();
     m_micBuffer->seek(0);
     if (data.isEmpty()) return;
@@ -9902,7 +9929,13 @@ void AudioEngine::onTxAudioReady()
             noteTxCaptureBacklogDiscard(stale);
         }
     }
-#else
+    }
+#endif
+#if !defined(Q_OS_MACOS)
+#ifdef AETHER_PUSH_CAPTURE
+    else
+#endif
+    {
     if (!m_micDevice
         || (!m_hostModulation && m_txStreamId == 0 && m_remoteTxStreamId == 0)) return;
     // Drop-to-latest: if a residue survived the drain above, transmit the
@@ -9922,8 +9955,9 @@ void AudioEngine::onTxAudioReady()
     if (micRead.deliveredBytes()) {
         m_txReceivedAnyBytes = true;  // disarms the WASAPI silent-open watchdog (#2929)
     }
-    QByteArray data = micRead.block;
+    data = micRead.block;
     if (data.isEmpty()) return;
+    }
 #endif
 
     m_txCaptureHealth.recordMicRead(txCaptureNowMs());
@@ -11276,6 +11310,25 @@ void AudioEngine::applyBackendAudioCapabilities(
         // now false. Flex-owned streams retain their own lifecycle.
         stopTxStream();
     }
+}
+
+} // namespace AetherSDR
+
+namespace AetherSDR {
+
+void AudioEngine::setPushCapture(bool on)
+{
+    g_pushCapture.store(on);
+}
+
+bool AudioEngine::pushCapture()
+{
+#if defined(Q_OS_MACOS)
+    return true;
+#else
+    static const bool test = qEnvironmentVariableIntValue("AETHER_PUSH_CAPTURE") > 0;
+    return g_pushCapture.load() || test;
+#endif
 }
 
 } // namespace AetherSDR

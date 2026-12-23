@@ -35,6 +35,12 @@ Item {
     readonly property int mufGrade: !mufKnown ? -1
                                   : ft8 <= Engine.bandMuf ? 0 : ft8 <= Engine.bandMuf * 1.15 ? 1 : 2
     readonly property bool topOpen: mufKnown && mufGrade === 0 && band === highestOpen()
+    // Roadmap 486 (Vesa OH6HPS; the user: "sana"): with Both, the band's
+    // estimate in a word in place of the MUF number, and a thin line in its
+    // colour at the button's foot.
+    readonly property string estimate: mode === 3 && Engine.bandEstimates[band] !== undefined ? Engine.bandEstimates[band] : ""
+    readonly property color estColour: ({ "good": "#3fb950", "fair": "#e3b341", "poor": "#f0883e", "closed": "#8b949e",
+                                          "aurora": "#c678dd" })[estimate] || Theme.textDim
     readonly property real dim: {
         if (heardFrom && count > 0)
             return count <= 5 ? 0.82 : 1
@@ -74,8 +80,30 @@ Item {
         font.bold: true
     }
     Text {
+        objectName: "bandEstimate"
+        visible: bm.estimate.length > 0
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: Math.round(parent.height * 0.3)
+        text: bm.estimate === "good" ? qsTr("good") : bm.estimate === "fair" ? qsTr("fair") : bm.estimate === "poor" ? qsTr("poor")
+            : bm.estimate === "closed" ? qsTr("closed") : qsTr("aurora")
+        color: bm.lit ? Theme.buttonTextOn : bm.estColour
+        font.pixelSize: Theme.px(11)
+        font.bold: true
+    }
+    Rectangle {
+        visible: bm.estimate.length > 0
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 2
+        width: parent.width * 0.6
+        height: 3
+        radius: 1
+        color: bm.estColour
+    }
+    Text {
         objectName: "bandMuf"
-        visible: bm.topOpen
+        visible: bm.topOpen && bm.estimate.length === 0
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: Math.round(parent.height * 0.3)

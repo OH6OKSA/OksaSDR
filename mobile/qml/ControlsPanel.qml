@@ -52,7 +52,7 @@ ColumnLayout {
     ].concat(ampSet ? [{ name: "Amp", button: qsTr("Amp"), title: qsTr("Amplifier"), component: ampSection }] : [])
     // A bool of its own: Engine.amp changes with every reading, and a new
     // sections list would rebuild every tab.
-    readonly property bool ampSet: Engine.hasAmp || Engine.hasKpa || Engine.hasKpa500 || Engine.hasKat500
+    readonly property bool ampSet: Engine.hasAmp || Engine.hasKpa || Engine.hasKpa500 || Engine.hasKat500 || Engine.hasLux
                                    || Engine.hasPgxl || Engine.hasTgxl || Engine.hasAg
     // One row of all on a wide panel, else rows of six (6 + 6); with the
     // Amp tab rows of seven (7 + 6) where the widest label still fits at
@@ -664,6 +664,8 @@ ColumnLayout {
             AmpControls { a: visible ? Engine.amp : ({}); visible: Engine.hasAmp; Layout.fillWidth: true }
             AmpControls { a: visible ? Engine.kpa : ({}); visible: Engine.hasKpa; Layout.fillWidth: true }
             AmpControls { a: visible ? Engine.kpa500 : ({}); visible: Engine.hasKpa500; Layout.fillWidth: true }
+            // Roadmap 480: a KM3KM Mercury LUX (experimental, desktop).
+            AmpControls { a: visible ? Engine.lux : ({}); visible: Engine.hasLux; Layout.fillWidth: true }
             Kat500Controls { visible: Engine.hasKat500; Layout.fillWidth: true }
             GeniusControls { visible: Engine.hasPgxl || Engine.hasTgxl || Engine.hasAg; Layout.fillWidth: true }
         }

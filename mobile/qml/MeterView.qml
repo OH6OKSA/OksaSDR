@@ -89,10 +89,13 @@ Item {
     // Roadmap 313: the devices' bools, not their maps (every reading).
     readonly property bool kpaAmp: !Engine.hasAmp && Engine.hasKpa
     readonly property bool kpa500Amp: !Engine.hasAmp && !kpaAmp && Engine.hasKpa500
-    readonly property bool pgxlAmp: !Engine.hasAmp && !kpaAmp && !kpa500Amp && Engine.hasPgxl
-    readonly property bool ampSet: Engine.hasAmp || kpaAmp || kpa500Amp || pgxlAmp
+    // Roadmap 480: a KM3KM Mercury LUX on a serial port.
+    readonly property bool luxAmp: !Engine.hasAmp && !kpaAmp && !kpa500Amp && Engine.hasLux
+    readonly property bool pgxlAmp: !Engine.hasAmp && !kpaAmp && !kpa500Amp && !luxAmp && Engine.hasPgxl
+    readonly property bool ampSet: Engine.hasAmp || kpaAmp || kpa500Amp || luxAmp || pgxlAmp
     function ampLive(v) {
         return (pgxlAmp ? !!Engine.pgxl.metersLive
+                : luxAmp ? Engine.lux.state === "connected"
                 : kpaAmp ? Engine.kpa.state === "connected"
                 : kpa500Amp ? Engine.kpa500.state === "connected" : Engine.amp.state === "connected") && v !== undefined
     }
@@ -120,7 +123,7 @@ Item {
         // reflected 0-100 W, current to 25 A; no temperature alarm level
         // known (its own HI TEMP fault guards it).
         const amp = kind.indexOf("Amp ") === 0 ? (pgxlAmp ? Engine.pgxl : kpaAmp ? Engine.kpa
-                                                  : kpa500Amp ? Engine.kpa500 : Engine.amp) : null
+                                                  : kpa500Amp ? Engine.kpa500 : luxAmp ? Engine.lux : Engine.amp) : null
         const fwd = amp && amp.fwd !== undefined ? amp.fwd : 0
         switch (kind) {
         case "Amp power":
@@ -156,24 +159,33 @@ Item {
         // A KAT500 (no Tuner Genius XL): its SWR, the last it measured, while
         // the radio transmits.
         case "Tuner SWR": {
+            // Roadmap 496 (Larry Averbeck): in receive, the SWR last read in
+            // transmit on this band as a mark and a number with its age
+            // ("1.35 · 12 min"; on a narrow meter "1.35"), or "not read yet"
+            // ("none"), a reminder to check it.
+            const last = Engine.tunerSwrLast
+            const idle = last.swr !== undefined
+                ? { last: last.swr, idle: Number(last.swr).toFixed(2) + " · " + qsTr("%1 min").arg(last.age),
+                    idleShort: Number(last.swr).toFixed(2) }
+                : { idle: qsTr("not read yet"), idleShort: qsTr("none") }
             // An RF2K-S's or KPA1500's own ATU (roadmap 285): the
             // amplifier's SWR as Amp SWR reads it (it reports no other).
             if (!Engine.tgxl.present && !Engine.kat500.set) {
                 const t = Engine.amp.set ? Engine.amp : Engine.kpa
                 const tf = t.fwd !== undefined ? t.fwd : 0
                 const tlive = t.state === "connected" && t.swr !== undefined && tf >= 1
-                return { v: tlive ? Math.max(1, t.swr) : 1, min: 1, max: 3, live: tlive,
-                         text: "SWR " + (tlive ? Number(t.swr).toFixed(2) : "–"), red: 2 }
+                return Object.assign({ v: tlive ? Math.max(1, t.swr) : 1, min: 1, max: 3, live: tlive,
+                         text: "SWR " + (tlive ? Number(t.swr).toFixed(2) : "–"), red: 2 }, tlive ? {} : idle)
             }
             if (!Engine.tgxl.present) {
                 const k = Engine.kat500
                 const live = k.state === "connected" && Engine.radioTransmitting && k.swr !== undefined
-                return { v: live ? Math.max(1, k.swr) : 1, min: 1, max: 3, live: live,
-                         text: "SWR " + (live ? Number(k.swr).toFixed(2) : "–"), red: 2.5 }
+                return Object.assign({ v: live ? Math.max(1, k.swr) : 1, min: 1, max: 3, live: live,
+                         text: "SWR " + (live ? Number(k.swr).toFixed(2) : "–"), red: 2.5 }, live ? {} : idle)
             }
             const on = (Engine.tgxl.fwd || 0) >= 5
-            return { v: on ? Math.max(1, Engine.tgxl.swr || 1) : 1, min: 1, max: 3, live: !!Engine.tgxl.present && on,
-                     text: "SWR " + (on ? Number(Engine.tgxl.swr || 1).toFixed(2) : "–"), red: 2.5 }
+            return Object.assign({ v: on ? Math.max(1, Engine.tgxl.swr || 1) : 1, min: 1, max: 3, live: !!Engine.tgxl.present && on,
+                     text: "SWR " + (on ? Number(Engine.tgxl.swr || 1).toFixed(2) : "–"), red: 2.5 }, on ? {} : idle)
         }
         case "S":
             return { v: Engine.sMeterDbm, min: -127, max: -13, live: true, text: Engine.sMeterText, red: 1e9 }
@@ -217,7 +229,7 @@ Item {
                      text: Math.round(Engine.compressionDb) > 0 ? "Comp −" + Engine.compressionDb.toFixed(0) + " dB" : "Comp 0 dB", red: 1e9 }
         case "PA temp":
             return { v: Engine.paTempC, min: 0, max: 120, live: Engine.hasPaTemp,
-                     text: "PA " + Engine.paTempC.toFixed(0) + " °C", red: 70 }
+                     text: "Temp " + Engine.paTempC.toFixed(0) + " °C", red: 70 }
         case "Volts":
             return { v: Engine.supplyVolts, min: 10, max: 16, live: Engine.hasSupplyVolts,
                      text: Engine.supplyVolts.toFixed(1) + " V", red: 15 }
@@ -307,6 +319,9 @@ Item {
         text: meter.reading.text
         peak: meter.peak
         showPeak: meter.peakOn
+        // Roadmap 496: Tuner SWR's last reading in receive.
+        lastMark: meter.reading.last !== undefined ? meter.reading.last : NaN
+        idleText: meter.reading.idle === undefined ? "" : width < 200 && meter.reading.idleShort !== undefined ? meter.reading.idleShort : meter.reading.idle
         headerRightInset: (txTag.visible && !meter.analog ? txTag.width : barCaret.width) + 4
     }
     // Roadmap 325 (Larry Averbeck W9FLA): in receive, the reading the face
@@ -602,7 +617,7 @@ Item {
                                 delegate: AppButton {
                                     required property string modelData
                                     objectName: "meterKind" + modelData.replace(/ /g, "") + (section.modelData.tx ? "Tx" : "Rx")
-                                    text: modelData
+                                    text: modelData === "PA temp" ? qsTr("Temp") : modelData
                                     checked: (section.modelData.tx ? meter.txKind : meter.rxKind) === modelData
                                     focusPolicy: Qt.NoFocus
                                     Layout.preferredWidth: chooser.cellWidth

@@ -51,7 +51,10 @@ Rectangle {
         : stateWord === "OPERATE" ? qsTr("OPER") : stateWord === "AUTO" ? qsTr("AUTO") : stateWord === "MANUAL" ? qsTr("MAN")
         : stateWord === "IN LINE" ? qsTr("IN") : ""
     TextMetrics { id: fullMetrics; font: label.font; text: chip.name + " " + chip.word }
-    readonly property string shown: word.length > 0 && fullMetrics.advanceWidth + 10 <= roomWidth
+    // Roadmap 495: OPER and STBY by colour alone unless asked for; BYPASS,
+    // TUNING, AUTO, MAN and a fault say what the colour does not.
+    readonly property bool wordWanted: !Engine.meterStateColourOnly || (word !== qsTr("OPER") && word !== qsTr("STBY"))
+    readonly property string shown: wordWanted && word.length > 0 && fullMetrics.advanceWidth + 10 <= roomWidth
                                     ? name + " " + word : mode === "FAULT" ? name + " !" : name
     implicitWidth: label.implicitWidth + (mode ? 10 : 0)
     implicitHeight: Math.round(fontPx * 1.4)

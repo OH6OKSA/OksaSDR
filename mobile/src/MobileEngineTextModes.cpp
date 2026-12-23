@@ -18,6 +18,8 @@
 // from the lookup, {RST} = 599, {GRID} = this station's locator.
 
 #include "MobileEngine.h"
+#include "Ft8Engine.h"
+#include "Js8Engine.h"
 
 #include "core/AppSettings.h"
 #include "core/AudioEngine.h"
@@ -37,6 +39,7 @@
 #include <QPointer>
 #include <QRegularExpression>
 #include <QTimer>
+#include <QTimeZone>
 
 #include <cmath>
 
@@ -116,6 +119,11 @@ bool isPsk(const QString& mode)
 bool isOlivia(const QString& mode)
 {
     return mode == QLatin1String("Olivia");
+}
+
+bool isJs8(const QString& mode)
+{
+    return mode == QLatin1String("JS8");
 }
 
 int oliviaTones()
@@ -294,6 +302,7 @@ bool MobileEngine::sendText(const QString& text)
     if (textMode() == QLatin1String("SSTV")) {
         return refuse(tr("SSTV sends pictures, not text: use its Send slots on the Digi tab."));
     }
+    const bool js8 = isJs8(textMode());
     if (!transmitAvailable()) {
         return refuse(transmitUnavailableReason());
     }
@@ -313,6 +322,47 @@ bool MobileEngine::sendText(const QString& text)
     const QString expanded = expandTextMacro(text, &error);
     if (!error.isEmpty()) {
         return refuse(error);
+    }
+    // Roadmap 468: JS8's frames, sent from the next period's start.
+    if (js8) {
+        if (m_textTransmitting || m_js8TxTimer.isActive()) {
+            return refuse(tr("JS8 is transmitting: wait for it or Stop it."));
+        }
+        const QString call = digiMyCall();
+        if (call.isEmpty()) {
+            return refuse(tr("No callsign: Radio Setup › Logging › Station."));
+        }
+        QString to = js8To();
+        if (to == QLatin1String("@ALLCALL")) {
+            to.clear();
+        }
+        const QList<QPair<QString, int>> frames = Js8Engine::frames(call, myGrid(), to, expanded.toUpper().trimmed());
+        if (frames.isEmpty()) {
+            return refuse(tr("Nothing JS8 can send in that text."));
+        }
+        m_js8TxFrames = frames;
+        const qint64 now = Ft8Engine::nowMs();
+        qint64 start = Js8Engine::periodStartMs(now) + 15000;
+        if (start - now < 1500) {
+            start += 15000;
+        }
+        m_js8TxTimer.setSingleShot(true);
+        disconnect(&m_js8TxTimer, nullptr, this, nullptr);
+        connect(&m_js8TxTimer, &QTimer::timeout, this, &MobileEngine::js8StartTx);
+        m_js8TxTimer.start(int(start - now - 300));
+        Js8Line line;
+        line.ms = line.firstMs = start;
+        line.freq = m_js8TxHz;
+        line.text = (to.isEmpty() ? QString() : to + QLatin1Char(' ')) + expanded.toUpper().trimmed();
+        line.from = call;
+        line.tx = true;
+        line.closed = true;
+        m_js8Lines.append(line);
+        qCInfo(lcMobile).noquote() << QStringLiteral("JS8 TX: %1 frame(s) at %2 Hz from %3 UTC: %4")
+                                          .arg(frames.size()).arg(m_js8TxHz)
+                                          .arg(QDateTime::fromMSecsSinceEpoch(start, QTimeZone::UTC).toString(QStringLiteral("HH:mm:ss")), line.text);
+        emit js8Changed();
+        return true;
     }
     if (pskActive() && isOlivia(textMode()) ? OliviaCodec::sendable(expanded).trimmed().isEmpty()
         : pskActive()                     ? PskEncoder::sendable(expanded).trimmed().isEmpty()
@@ -496,6 +546,18 @@ void MobileEngine::onTextTxFinished()
 
 QVariantList MobileEngine::textFrequencies(const QString& mode, const QString& plan) const
 {
+    // Roadmap 468: JS8's dial frequencies (JS8Call's own list).
+    if (isJs8(mode)) {
+        static const struct { const char* band; double mhz; } js8[] = {
+            {"160m", 1.842}, {"80m", 3.578}, {"40m", 7.078}, {"30m", 10.130}, {"20m", 14.078}, {"17m", 18.104},
+            {"15m", 21.078}, {"12m", 24.922}, {"10m", 28.078}, {"6m", 50.318}};
+        QVariantList out;
+        for (const auto& b : js8) {
+            out.append(QVariantMap{{QStringLiteral("band"), QString::fromLatin1(b.band)}, {QStringLiteral("mhz"), b.mhz}});
+        }
+        Q_UNUSED(plan);
+        return out;
+    }
     const bool psk = isPsk(mode);
     const bool olivia = isOlivia(mode);
     if (!psk && !olivia && mode != QLatin1String("RTTY")) {
@@ -570,6 +632,12 @@ void MobileEngine::stopTextTx()
 {
     cancelMacroRepeat(QStringLiteral("Stop"));
     m_textTxQueue.clear();
+    // Roadmap 468: a JS8 message waiting for its period goes too.
+    if (m_js8TxTimer.isActive()) {
+        m_js8TxTimer.stop();
+        m_js8TxFrames.clear();
+        emit js8Changed();
+    }
     if (!m_textTransmitting) {
         return;
     }
@@ -586,7 +654,7 @@ QString MobileEngine::textMode() const
         return QStringLiteral("RTTY");
     }
     const QString mode = AppSettings::instance().value(kTextModeKey, QStringLiteral("RTTY")).toString();
-    return isPsk(mode) || isOlivia(mode) || mode == QLatin1String("SSTV") ? mode : QStringLiteral("RTTY");
+    return isPsk(mode) || isOlivia(mode) || isJs8(mode) || mode == QLatin1String("SSTV") ? mode : QStringLiteral("RTTY");
 }
 
 // PSK31, PSK63 and (roadmap 453) Olivia: the DIGU keyboard modes received
@@ -649,7 +717,7 @@ QVariantMap MobileEngine::psk() const
 
 void MobileEngine::setTextMode(const QString& mode)
 {
-    if (!m_slice || (mode != QLatin1String("RTTY") && !isPsk(mode) && !isOlivia(mode) && mode != QLatin1String("SSTV"))) {
+    if (!m_slice || (mode != QLatin1String("RTTY") && !isPsk(mode) && !isOlivia(mode) && !isJs8(mode) && mode != QLatin1String("SSTV"))) {
         return;
     }
     if (mode == QLatin1String("RTTY")) {

@@ -10,7 +10,7 @@ taken from the app connected to a real FLEX radio. The app's **Manual**
 button (top row) opens this page.
 
 - [Getting started: what each mode needs](#getting-started-what-each-mode-needs)
-- [Operating by mode](#operating-by-mode): [SSB](#ssb-voice-usb-and-lsb), [CW](#cw), [AM and SAM](#am-and-sam), [FM and repeaters](#fm-nfm-dfm-and-repeaters), [FT8 / FT4](#ft8-and-ft4-digu), [RTTY](#rtty), [PSK31 / PSK63](#psk31-and-psk63-digu), [Olivia](#olivia-digu), [SSTV](#sstv-slow-scan-tv-pictures), [RADE](#rade-digital-voice-freedv), [in every mode](#in-every-mode)
+- [Operating by mode](#operating-by-mode): [SSB](#ssb-voice-usb-and-lsb), [CW](#cw), [AM and SAM](#am-and-sam), [FM and repeaters](#fm-nfm-dfm-and-repeaters), [FT8 / FT4](#ft8-and-ft4-digu), [RTTY](#rtty), [PSK31 / PSK63](#psk31-and-psk63-digu), [Olivia](#olivia-digu), [JS8](#js8-digu), [SSTV](#sstv-slow-scan-tv-pictures), [RADE](#rade-digital-voice-freedv), [in every mode](#in-every-mode)
 - [1. Connecting](#1-connecting)
 - [2. The main screen](#2-the-main-screen)
 - [3. Frequency, mode and the info panel](#3-frequency-mode-and-the-info-panel)
@@ -286,7 +286,7 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    rides the report as a hash that the other station cannot read until it
    has had the call in full, so its first message still sends the call.
    Hound mode keeps its own call. A tap on a row sent **to you** answers it
-   with the message that follows, as WSJT-X's double-click (since build 260,
+   with the message that follows, as WSJT-X's double-click (since build 261,
    Vesa Laulumaa OH6HPS): a report gets your R-report, an R-report your RR73
    and RR73 / RRR your 73 (each closing one logged once); a 73 needs
    nothing more and the status line says that QSO is done. A tap on the station's **spot** in the display
@@ -421,6 +421,27 @@ the display centred on the signal's tones.
    goes in as RTTY on the signal's mark frequency, the same whichever way
    it is received (in DIGL / DIGU not DATA on the carrier, 2 kHz away).
 
+### JS8 (DIGU)
+
+![JS8 on 40 m](manual/tab-js8.jpg)
+
+JS8 (JS8Call's Normal mode: 15 s periods on UTC, 8-FSK about 50 Hz wide)
+through JS8Call-improved's modem and message layer, since the Christmas
+build (asked by Ian Gilchrist VK1HF):
+
+1. Controls › Digi › **Mode**: **JS8**. The slice goes to DIGU, and the band
+   buttons above take JS8's frequencies (7.078, 14.078 MHz … as JS8Call's).
+2. The calls heard, newest first, with their SNR and how long ago: a tap
+   makes that call the one your text goes to (**To**). Below, the band's
+   activity: each station's text in one row by its audio frequency; a tap
+   on a row with a call does the same.
+3. Type your text and tap **Send** (to the call in **To**, or to everyone
+   with none); **CQ** calls everyone with your grid, **HB** sends a
+   heartbeat with your grid (your locator in Radio Setup › Logging ›
+   Station); **TX Hz** is where you transmit. A text goes from the next
+   period, a long one over several; **Stop** ends it, **Clear** empties the
+   activity.
+
 ### PSK31 and PSK63 (DIGU)
 
 ![PSK31 on 20 m](manual/mode-psk.jpg)
@@ -445,7 +466,7 @@ passband, so the slice stays put and the decoder is moved to the signal.
    band as wide as the signal marks where it listens, with its audio
    frequency, e.g. *PSK31 1590*), and **AFC** holds it within 25 Hz as it
    drifts; −10 / +10 under **Carrier** move it by hand, and a tap on the
-   carrier between them types it in hertz (since build 260). The text runs on
+   carrier between them types it in hertz (since build 261). The text runs on
    the Digi tab and along the top of the waterfall; **Squelch** keeps band
    noise out of it between transmissions. **RSID** (beside Squelch, since
    build 260, asked by Ian Gilchrist VK1HF) is fldigi's mode identifier: on,
@@ -457,7 +478,7 @@ passband, so the slice stays put and the decoder is moved to the signal.
    fldigi does. A locked Olivia centre stays where it is. The RSID code is
    fldigi's (Dave Freese W1HKJ, Stelios Bounanos M0GLD, John Douyere VK2ETA;
    GNU GPL v3), as Olivia's is. **Text at top** (beside Squelch,
-   since build 260, asked by Ian Gilchrist VK1HF) moves that line, and CW's,
+   since build 261, asked by Ian Gilchrist VK1HF) moves that line, and CW's,
    to the top of the spectrum, left of RF GAIN, so the waterfall's newest
    lines, where a new transmission starts, stay in sight; it covers the dB
    scale's top numbers. A phone on its side keeps the line between the
@@ -493,7 +514,7 @@ same tones and bandwidth.
    (narrow, common, robust, fast, weak sig.); the other station's choice
    decides. **More** at the row's end has fldigi's other standard
    combinations (4/125 to 64/2000) and shows the one chosen there; a press
-   and hold on **Olivia** opens a short guide to them (since build 260,
+   and hold on **Olivia** opens a short guide to them (since build 261,
    asked by Ian Gilchrist VK1HF).
 2. A **band** button tunes to the band's usual Olivia calling frequency
    (the Olivia Digital Mode group's list: 3.5815, 7.0385, 10.1415, 14.0715,
@@ -503,7 +524,7 @@ same tones and bandwidth.
    (a band as wide as the signal marks it) and finds the signal within the
    band's width by itself, so no AFC is needed. **Centre** −10 / +10 moves
    it by hand, and a tap on the centre between them types it in hertz
-   (since build 260, asked by Ian Gilchrist VK1HF). **Lock** at the row's
+   (since build 261, asked by Ian Gilchrist VK1HF). **Lock** at the row's
    end keeps the decoder on that centre (it searches two tone spacings round
    it instead of eight) and a tap on the display no longer moves it. The status says where it is received and its S/N; the text
    appears after a few seconds, a block at a time (8/250: about 2 s a block,
@@ -580,10 +601,18 @@ USB (20 m), 21.340 and 28.680 USB, and 7.165 (Europe) or 7.171 and 3.735 /
 1. Controls → **FreeDV**: the list shows who is on RADE (from FreeDV
    Reporter); tap one to tune there (the view centres on the filter once
    RADE or the station's sideband is set), or tune 14.236 MHz yourself.
-2. **RADE** on: the slice goes to DIGU and the app decodes; the callsign
-   each station sends shows when they finish.
+2. **RADE** on: the slice goes to DIGU and the app decodes. The button
+   beside it shows the RADE version and a tap changes it (since the
+   Christmas build; asked by Wolfgang DJ3CW and Scott W5SLS): **V2**, the
+   default, is FreeDV 3.0's (DIGU on every band; the callsign goes out
+   during the over, so a station's call shows while it talks); **V1** is
+   FreeDV 2.4's and other apps' (DIGU or DIGL by band; the call when the
+   over ends). V1 and V2 do not hear each other, so a tap on a FreeDV
+   Reporter station takes its version. With V2 a station heard more than
+   about 31 Hz off says *RADE V2 heard above: tune up ▲* (or *below: tune
+   down ▼*), as FreeDV 3.0's arrows do.
 3. Talk with PTT as in SSB (mic level as for voice); your callsign goes out
-   at the end of each over.
+   with each over.
 4. **Report to FreeDV Reporter** puts you on qso.freedv.org (needs your
    grid).
 
@@ -1336,20 +1365,51 @@ Pencil drags tune exactly, off the step's grid.
 
 ![Tuning step chooser](manual/step.jpg)
 
-**Band conditions** (since build 260, an idea of Vesa Laulumaa OH6HPS,
+**Band conditions** (since build 261, an idea of Vesa Laulumaa OH6HPS,
 with his rules): Radio Setup › App › **Band conditions** puts on each band
 button how its band is doing near you. **Stations**: how many stations the
-receivers within the **Radius** of your locator (50 to 500 km, 100 km at
-first, as conditions differ a few tens of kilometres away; the locator in
-Radio Setup › Logging › Station) heard on the band in
+receivers within the **Radius** of your locator (10 to 500 km in steps of
+10, 100 km at first, as conditions differ a few tens of kilometres away; a
+small radius suits crowded areas such as Japan, and is as exact as your
+locator: a six-character one or the radio's GPS, as a four-character one's
+centre may be some 70 km off; the locator in Radio Setup › Logging ›
+Station) heard on the band in
 the last 15 minutes, from PSK Reporter's live feed. The count shows over the
 band's name. After five minutes of the feed, a band with no stations dims
 by half (no reports is not the same as a closed band: few may be listening
 there) and one with a few stations a little. Under the radius the row says
 how many receivers near you reported in those 15 minutes: with none, no band
-dims at all. **Off** keeps the buttons as they were. Data from PSK Reporter
-by Philip Gladstone; live spots from mqtt.pskreporter.info by Tom Fanning
-M0LTE.
+dims at all. **MUF**: the maximum usable frequency (MUF(3000)) over your
+locator, read off KC2G's MUF map (prop.kc2g.com) every 15 minutes, shows as
+"MUF 7" under the highest band it still carries; a band above it dims, one
+just above it (up to 15 %, longer hops and scatter) by half. A band counts by
+its FT8 frequency, so 15 m is open from a MUF of 21.074. A map over 90
+minutes old (or none read) dims nothing. **Both**: stations and the MUF
+together; a band with stations heard is never dimmed by the MUF (summer's
+sporadic E on 6 m shows in the receivers while the MUF would close it), and
+a band dims fully only with no stations heard and the MUF below it. With
+**Both** each band also says in a word what to expect, in place of the MUF
+number, with a thin line in its colour at the button's foot (since the
+Christmas build; thanks Vesa Laulumaa OH6HPS): *good*, *fair*, *poor*,
+*closed* or *aurora*. 20 m and up go by the MUF over you (up to the band
+good, up to 1.15x fair, up to 1.3x poor); 160 to 60 m by the local K index
+(the Kiruna magnetometer near it, else Kp; see FTx › More › Space weather):
+K 0-2 good, 3 fair, 4 poor, 5 and more *aurora*, and daylight at your
+station takes them down (160 m two steps, 80 and 60 m one: the D layer);
+40 and 30 m take the worse of the two; 6 m says *aurora* at K 5 and more.
+Stations heard on a band make it at least *fair*. **Off**
+keeps the buttons as they were. **Reading them together:** the station
+counts and the MUF come from two independent sources (the receivers near
+you, the ionosondes' map), and on a normal day they tell the same thing: the
+edge between busy and empty bands lies right at the MUF. One December
+morning, for example, with the MUF at 6.1 / 8.4 MHz, 160 m had 70 stations,
+80 m 78, 60 m 13 and 40 m 102, while 30 m and 20 m had 3 each. When they
+differ, the MUF carrying a band where hardly anyone near you hears a
+station, the cause is almost always auroral absorption; the K index on the
+space-weather line (FTx › More › Space weather) and the word *aurora* in
+**Both** show it. Data from PSK Reporter by Philip Gladstone;
+live spots from mqtt.pskreporter.info by Tom Fanning M0LTE. MUF map by
+Andrew Rodland KC2G (prop.kc2g.com), from GIRO and INGV ionosonde data.
 
 **Band buttons.** Each band returns to the frequency and mode you last used
 there. The radio keeps these in its *band stack*, which is part of the
@@ -1736,7 +1796,7 @@ are left out, their ticks kept, and the reading shows without its unit.
 
 ![The amplifier's readings on the meters while transmitting](manual/meter-amp.jpg)
 
-Receive offers S, Mic, PA temperature, supply voltage and Fan; transmit adds
+Receive offers S, Mic, Temp (the radio's own PA temperature; the amplifier's is Amp Temp), supply voltage and Fan; transmit adds
 Power, SWR, ALC and Compression, which the radio reads only while
 transmitting, and leaves S out (it has nothing to read on the air).
 **Fan** is the radio's main fan speed in RPM, offered where the radio
@@ -1777,9 +1837,12 @@ colours amplifiers' own lamps use: **red** Operate, **green** Standby,
 **orange** a fault (*Amp !* on a small phone); a Power Genius XL in
 FlexRadio's own scheme instead (since build 255, as its front panel and
 SmartSDR; thanks Larry Averbeck W9FLA): **yellow** Standby, **green**
-Operate, **red** while the radio transmits; where the meter has room
-the state's word is in it too (*Amp Power OPER*), and a screen reader says
-it. A tap on that name (the rest of the meter still chooses what it shows)
+Operate, **red** while the radio transmits. The colour alone tells the
+state (since the Christmas build; thanks Larry Averbeck W9FLA): Radio Setup ›
+App › **Amp and tuner state on meters: Colour + word** puts OPER / STBY in
+the name where the meter has room (*Amp Power OPER*), as before; a fault
+always says so, and a tuner's BYPASS or TUNING too. A screen reader says the
+state either way. A tap on that name (the rest of the meter still chooses what it shows)
 opens the amplifier's modes: its model and mode (*KPA1500: OPERATE*) with
 **Amp tab ›** beside them, after a fault the fault with **Reset fault**
 (orange) beside it, and **Standby** / **Operate** (the present one in its
@@ -1791,6 +1854,12 @@ beta 130, one row fewer). It follows the amplifier the meters read: an RF2K-S, K
 KPA500 or Power Genius XL (a PGXL's alert is its fault; it has no **Reset
 fault** here). Build 230 / beta 129 coloured an RF2K-S's alone (thanks
 Sergio LU7YS); every one since build 233 / Android beta 130.
+In receive, **Tuner SWR** keeps the SWR the tuner last read in transmit on
+this band: a thin mark on its scale and the number with its age
+(*1.35 · 12 min*; *1.35* on a narrow meter), or *not read yet* (*none*)
+until the tuner has read one on this band since the app started, a
+reminder to check it before a long over; a band change clears it (since
+the Christmas build, asked by Larry Averbeck W9FLA).
 A **Tuner** reading's name is filled with the tuner's state the same way:
 **red** in line (a Tuner Genius XL's Operate, a KAT500's Auto or Manual)
 and while it tunes, **green** Standby, **blue** Bypass, **orange** a fault,
@@ -2512,8 +2581,25 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   the end says how many matched. MEM must be on (the run says so
   otherwise), the transmit lock armed, and with Automatic over 20 W the
   line warns. About 15 s a point: 20 m's 7 points about two minutes.
+- **SWR sweep** (beside ATU pre-tune; since the Christmas build, thanks
+  Pentti Pärnänen OH6PP): the SWR across the band the transmit slice is
+  on, drawn over the spectrum, which zooms to the band. **Sweep** steps a
+  1 W TUNE carrier over 15 points of the band plan's part of the band,
+  first the antenna alone (the ATU bypassed and its memories off for this
+  pass, as the radio would otherwise bring its match back at once; the
+  yellow curve), then, with MEM on, the ATU's cycle at each point (the
+  green curve, the SWR each match ends on). The antenna's best point is
+  marked; the scale reaches up to SWR 5. The line under the buttons says
+  the result (*Antenna: 1.66 at 14.325, under 2.0 from 14.282 to 14.325;
+  with the ATU: 1.00 at most*) and when; the tune power, the frequency,
+  the ATU's memories and its state go back as they were. **Stop** (and
+  PTT) ends it, **Clear** takes the curves off the display, **Save CSV**
+  shares the points (MHz, the antenna's SWR, with the ATU). It refuses
+  with an amplifier in Operate or the transmit lock on; check the band is
+  clear. Each point goes to the log too, and each band's last sweep is
+  kept. About 2 s a point for the antenna, a few more with the ATU.
 - **eSSB** — this device's microphone processing (the heading starts with
-  the Chain… view's blue **THIS DEVICE**, since build 260): AetherSDR's client-side
+  the Chain… view's blue **THIS DEVICE**, since build 261): AetherSDR's client-side
   transmit chain (the desktop's Aetherial TX chain), run on the phone or
   tablet before the audio is sent, in voice modes with this device's
   microphone: **Gate** (mutes the background between words below the
@@ -2550,7 +2636,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   (since build 259, Ian Gilchrist VK1HF). With more than one pair the heading
   names them both and shows the buttons of one pair at a time: the
   compressors first, then the EQs. The Gate and the radio's DEXP are no
-  pair (since build 260, measured on the radio): DEXP acts on the radio's
+  pair (since build 261, measured on the radio): DEXP acts on the radio's
   own microphone inputs only, never on this device's audio, which eSSB
   always uses. A button turns that side
   off; nothing changes by itself. The radio's monitor (MON) is taken before
@@ -2564,7 +2650,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   with its settings; MON leaves the radio's rail where it is taken (before
   the TX EQ); two stages doing one job carry ×2 on both (Comp and PROC, EQ
   and the TX EQ, the two low cuts). With this device's microphone the
-  radio's DEXP reads "not with this device's microphone" (since build 260).
+  radio's DEXP reads "not with this device's microphone" (since build 261).
   Since build 260 (Ian Gilchrist VK1HF's second version) a stage you can
   turn on and off is a tick box: a tap on its row turns it on or off (eSSB's
   stages, and the radio's VOX, DEXP with its own microphone, TX EQ and
@@ -2584,8 +2670,17 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   radio and starts its quick record on the TX slice while you speak; tap
   it again (or after 30 s) and the radio unkeys, the RF power comes back
   as it was, and the radio plays its recording back while the app saves
-  it in the slot (the TX slice heard, the others quiet meanwhile). It
-  replaces the radio's own one quick recording. Rec refuses with an
+  it in the slot (the TX slice heard, the others quiet meanwhile). The
+  button before Rec shows the power Rec keys at: **0 W** at first, a tap
+  for the RF power set (e.g. **100 W**, into a dummy load; the power is
+  then left as it is), a tap again for 0 W (since the Christmas build;
+  thanks Joe N9VX). It replaces the radio's own one quick recording.
+  **Saved recordings** (since the Christmas build; thanks Joe N9VX): a
+  press and hold on A to D, then **Save to Saved recordings**, keeps that
+  recording on this device under its name, apart from the four slots;
+  **Saved N** at the end of the As recorded / Current settings row lists
+  them with the date and length: ▶ plays one as recorded (■ stops it),
+  **Send** shares it as a WAV file (16-bit, 24 kHz mono), ✕ deletes it. Rec refuses with an
   amplifier in Operate, transmit lock on, VOX on, the TX slice in a data
   or CW mode, or the radio's audio off on this device. A radio whose
   quick record holds its receiver while it transmits plays back silence;
@@ -3225,8 +3320,38 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   a reply fed in 1.4 s into a CQ turned it into the report in the same
   slot.
   **CQ** calls CQ on the **TX slice** (the one with the red TX badge), in
-  the slot set by **CQ slot**: *Auto* (the next one), *Even* (FT8: 0 and
+  the slot set by **CQ slot**: *Auto*, *Even* (FT8: 0 and
   30 s, FT4: 0, 15, 30, 45 s) or *Odd* (15 and 45 s; FT4: 7.5, 22.5 …).
+  *Auto* takes the slot that is freer at your TX frequency (the next one
+  when they are alike), and **Free** with *Auto* looks at even and odd apart
+  and picks the best frequency and slot together, as a full band often has
+  a gap in one slot only (since the Christmas build; thanks Vesa Laulumaa
+  OH6HPS); with *Even* or *Odd* Free looks only at that slot.
+  **Space weather** (under More, off by default; thanks Vesa Laulumaa
+  OH6HPS) puts a line under the band buttons, e.g. *K 1/2 · Kp 0.3 ·
+  MUF 9.6/10.7 · 16 min*: **K** the local K index now / in the 3 hours
+  before, estimated from the Kiruna magnetometer (IRF, CC BY 4.0) by the
+  range method on Kiruna's own scale, shown only within 1200 km of Kiruna,
+  where the global Kp says little (the auroral zone: Kp 2 while the local K
+  is 5); **Kp** NOAA SWPC's estimated planetary K; **MUF** the MUF(3000) of
+  the nearest fresh ionosonde and of one about 1500 km toward the equator
+  (KC2G's list of GIRO and INGV stations), where a low-band hop lands; then
+  the age of the oldest number. K 4 is orange, 5 and more red, a MUF from
+  14.1 MHz green; in a disturbance the line says what it means for the
+  radio (*aurora: 160 and 80 m absorbed*, *unsettled: 160 and 80 m may
+  fade*, *storm: HF fades, polar paths closed*). A press and hold shows the
+  sources and their times. Nothing is fetched while it is off or the FTx
+  tab is not shown.
+  **Even / Odd** (since the Christmas build; thanks Vesa Laulumaa OH6HPS):
+  every decode row says after its time which period it was heard in
+  (*0100 Even*, *0059 Odd*), and while FT8 / FT4 decodes a narrow strip at
+  the waterfall's left edge marks each period as a band of its own named
+  *Even* / *Odd*, its bounds taken from each waterfall line's own time, so
+  the gaps between the periods in the waterfall line up with it; your own
+  transmit period (the CQ slot, or the QSO's) has an amber edge and text.
+  **After RR73** (under More): *Send 73* answers the other station's RR73
+  with 73, as before; *End QSO* logs the QSO and ends it without sending
+  anything more. After RRR a 73 always goes out (thanks Vesa OH6HPS).
   **CQ to** directs the CQ: *All* is a plain CQ, *DX*, *NA* or *EU* send
   *CQ DX K1ABC FN42* and so on, and the CQ button then reads *CQ DX*.
   **+** adds your own: 1 to 4 letters (a continent, a country, POTA) or 3
@@ -3291,7 +3416,10 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   pskreporter.info under your callsign and grid (set *My grid* in Radio
   Setup › Logging › Station if the radio has no GPS), as WSJT-X does: each station at most once
   per band in five minutes, sent every five minutes and when decoding stops.
-  The line under it counts what was reported.
+  The line under it counts what was reported. With your station PSK Reporter
+  also shows your rig, the radio's model (*FlexRadio FLEX-6600M*), and your
+  antenna as you type it in the **Antenna** field under the setting (*160 m
+  loop*, *3-el yagi*; empty sends none; asked by Vesa Laulumaa OH6HPS).
 
   A QSO between two **nonstandard calls** (yours with a four-letter suffix,
   and theirs with a / suffix such as /QRP) has no FT8 message for a report:
@@ -3721,6 +3849,31 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   KPA500's Fan minimum); the tab shows a change once the device reads it
   back (*The amplifier has not shown the change in 3 s*, *The tuner did
   not show the change* if not).
+
+  **KM3KM Mercury LUX** (asked by Dan Weite; Linux and Windows only,
+  *experimental*): the amplifier's USB serial port on the computer running
+  the app. The iPhone, iPad and Mac app and the Android app cannot open a
+  serial port, so there the maker is not offered. Radio Setup › Amp › **KM3KM**: tap the
+  port among the ones found (*/dev/ttyUSB0*, *COM11*; **Look again** after
+  plugging it in) or type it, then **Read the amplifier** and, to change
+  it, **Control the amplifier**. KM3KM publishes no protocol: this follows
+  a capture of KM3KM's own Mercury LUX PC talking to an amplifier (thanks
+  Rick N0VT), so close KM3KM's program first (a serial port has one user)
+  and tell the developer what does not match.
+
+  ![Radio Setup › Amp › KM3KM](manual/lux-setup.jpg)
+
+  Controls › **Amp** then shows *KM3KM Mercury LUX* with its state
+  (**OPERATE** / **STANDBY**), and while it transmits its forward and
+  reflected power, SWR and current; the temperature, voltage, band segment
+  (*30-20 m*, *6 m* ...) and antenna come with each change of its state.
+  With Control on, **Mode** (*Standby* / *Operate*) and **Antenna** *1-3*
+  change it, each asked first and none while the radio transmits; its tuner
+  and a fault reset stay on the amplifier itself. Its readings can go on the
+  four main meters (*Amp power*, *Amp SWR*, *Amp volts* ...), as the other
+  amplifiers' can.
+
+  ![Amp tab with a Mercury LUX](manual/lux-tab.jpg)
 
   **4O3A Power Genius XL and Tuner Genius XL.** A PGXL or TGXL connected to
   the radio shows on the Amp tab by itself: the radio reports it and relays
@@ -4435,7 +4588,9 @@ something you did shows there, for example a tune the tuning lock refuses,
 a tuning step, a USB cable setting or calibration the radio did not take, a
 spot the DX cluster or POTA did not take, and an amplifier, tuner or
 antenna switch command that cannot go now. An ATU tune that fails says so
-there too, with the SWR it ended on.
+there too, with the SWR it ended on. Since the Christmas build the radio's
+own warnings and errors show there as well, as *The radio: ...* (thanks Ian
+VK1HF and Ed).
 
 ![No slice notice](manual/noslice.jpg)
 
@@ -4446,6 +4601,7 @@ there too, with the SWR it ended on.
 | *The radio did not give this app a panadapter* | The radio's panadapters are all in use by your other devices or programs (each device shows one, but empty ones left by closed slices held theirs before build 202) | On the other device: **Close N other pans**, or close a panadapter in SmartSDR; then connect again |
 | *No slice transmits* | No slice has transmit | Press and hold a slice → **Make TX slice** |
 | *Interlock / did not accept the transmit request* | The radio refused to transmit; its reason is shown | Check TX antenna, band, other clients |
+| *The radio: Untuned SWR above 3:1. ATU power limited to 250W.* (the power slider goes back to about half) | The radio (here an Aurora AU-510 with its ATU) limits its own power on a band whose antenna is not matched; *ATU power limit cleared. Full power restored.* when it is | Pick the band's antenna from the antenna label on the info panel (the radio remembers it per band), or tune with **ATU** |
 | A band button opens another band | The radio's band stack (in its global profile) holds that frequency | Tune the band where you want it and save the profile |
 | *The radio has no callsign for {CALL}* | No callsign in the radio | Setup → Radio → Callsign |
 | *No call for {HIS} …* | A memory with `{HIS}` and no call being worked | Pick a heard call on the CW tab or type it in the Log tab's Call field |

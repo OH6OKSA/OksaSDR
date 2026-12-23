@@ -23,6 +23,7 @@
 #include "MiniMqtt.h"
 
 #include <QDateTime>
+#include <QGuiApplication>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -143,6 +144,12 @@ void MobileEngine::setupSpotFeeds()
     // 463: the counts age out of their 15 minutes once a minute.
     m_condTimer.setInterval(60 * 1000);
     connect(&m_condTimer, &QTimer::timeout, this, &MobileEngine::refreshBandStations);
+    // 463 MUF: KC2G's map every 15 minutes while it is wanted, and again
+    // when the app comes back into view.
+    m_mufTimer.setInterval(15 * 60 * 1000);
+    connect(&m_mufTimer, &QTimer::timeout, this, &MobileEngine::updateBandMuf);
+    connect(qApp, &QGuiApplication::applicationStateChanged, this, &MobileEngine::updateBandMuf);
+    connect(qApp, &QGuiApplication::applicationStateChanged, this, &MobileEngine::updateSpaceWeather);
     // The counts' warm-up runs from the feed's connect; a drop starts it again.
     connect(m_pskMqtt, &MiniMqtt::stateChanged, this, [this] {
         if (m_pskMqtt->state() != QLatin1String("connected")) {
@@ -155,6 +162,9 @@ void MobileEngine::setupSpotFeeds()
     connect(this, &MobileEngine::qrzChanged, this, [this] {
         if (bandConditions() & 1) {
             updatePskFeed();
+        }
+        if (bandConditions() & 2) {
+            evaluateBandMuf();
         }
     });
     // The skimmer spots asked of the cluster at each login (DX Spider keeps
@@ -372,6 +382,8 @@ void MobileEngine::seedHeardMe()
 
 void MobileEngine::updatePskFeed()
 {
+    // 463 MUF: the same moments (a radio connected, the setting changed).
+    updateBandMuf();
     if (!m_pskMqtt) {
         return;
     }
@@ -462,7 +474,10 @@ void MobileEngine::onPskReport(const QString& topic, const QByteArray& payload)
             r.source = QStringLiteral("PSK Reporter");
             r.ms = now;
             r.km = distanceTo(rxGrid, receiver);
-            qCInfo(lcMobile).noquote() << "Heard me:" << receiver << rxGrid << mode << snr << "dB on" << r.band;
+            // Roadmap 506 (Vesa OH6HPS): a report without an SNR said "-999 dB".
+            qCInfo(lcMobile).noquote() << "Heard me:" << receiver << rxGrid << mode
+                                       << (snr == -999 ? QStringLiteral("(no SNR)") : QStringLiteral("%1 dB").arg(snr))
+                                       << "on" << r.band;
             noteHeard(r);
         }
         return;
@@ -479,9 +494,9 @@ void MobileEngine::onPskReport(const QString& topic, const QByteArray& payload)
     if (!feedSpotAllowed(m_pskSeen, m_pskBandAdds, sender, hz / 1e6, receiver, kPskRepeatMs, kPskPerBandWindow)) {
         return;
     }
-    const QString comment = QStringLiteral("%1 %2 dB heard by %3%4")
+    const QString comment = QStringLiteral("%1%2 heard by %3%4")
                                 .arg(mode)
-                                .arg(snr)
+                                .arg(snr == -999 ? QString() : QStringLiteral(" %1 dB").arg(snr))
                                 .arg(receiver)
                                 .arg(rxGrid.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(rxGrid.left(4)));
     if (queueRadioSpot(sender, hz / 1e6, QStringLiteral("PSKReporter"), receiver, comment, kPskLifetimeSec,

@@ -12,10 +12,10 @@
 #ifdef HAVE_RADE
 extern "C" {
 #include "rade_api.h"
+#include "rade_speech.h"
 #include "rade_text.h"
-#include "lpcnet.h"
-#include "fargan.h"
 }
+#include "rade_v2_text.h"
 #endif
 
 #ifdef RADE_WAV_TAP
@@ -68,7 +68,48 @@ static void radeTextCallbackFn(rade_text_t, const char *txt, int len, void *stat
     auto *engine = static_cast<RADEEngine*>(state);
     emit engine->eooCallsignReceived(QString::fromUtf8(txt, len));
 }
+
+// RADE V2's callsign, streamed during the over. Runs on the thread feeding
+// receive audio (this engine's); queued so the slot sees it after rade_rx().
+static void radeV2TextCallbackFn(rade_v2_text_t, const char *txt, int len, void *state)
+{
+    auto *engine = static_cast<RADEEngine*>(state);
+    const QString cs = QString::fromLatin1(txt, len).trimmed();
+    QMetaObject::invokeMethod(engine, [engine, cs] { emit engine->eooCallsignReceived(cs); }, Qt::QueuedConnection);
+}
+
+namespace {
+// V2's transmit level: rade_tx() peaks at 1.0 (its own band-pass filter and
+// clipper). FreeDV writes it at 16384 per 1.0 (-6 dBFS), which on a FLEX's
+// DAX transmit gave 4.4 W at RF power 10 W (FLEX-6600M, 2026-12-23); 0.7 gave
+// 8.3 W, the same as 0.9 and 1.0 (the radio's limit), so 0.7 drives it fully
+// and still linearly (V1 here peaks at 1.15, into the limit: 8.4 W).
+constexpr float kV2TxScale = 0.7f;
+// Receive: real audio goes in at twice its int16 / 16384 (rade_api.h), i.e.
+// 4x a float sample; the V2 receiver's AGC then corrects +/-20 dB.
+constexpr float kV2RxScale = 4.0f;
+}
 #endif
+
+void RADEEngine::setMode(Mode mode)
+{
+    if (mode == m_mode) {
+        return;
+    }
+#ifdef HAVE_RADE
+    const bool wasActive = m_rade != nullptr;
+    if (wasActive) {
+        stop();
+    }
+    m_mode = mode;
+    qCInfo(lcRade) << "RADEEngine: mode" << modeName();
+    if (wasActive) {
+        start();
+    }
+#else
+    m_mode = mode;
+#endif
+}
 
 RADEEngine::RADEEngine(QObject* parent)
     : QObject(parent)
@@ -86,28 +127,28 @@ bool RADEEngine::start()
 
     rade_initialize();
 
+    const bool v2 = m_mode == Mode::V2;
     m_rade = rade_open(const_cast<char*>("dummy"),
-                       RADE_USE_C_ENCODER | RADE_USE_C_DECODER | RADE_VERBOSE_0);
+                       RADE_USE_C_ENCODER | RADE_USE_C_DECODER | RADE_VERBOSE_0 | (v2 ? RADE_MODE_V2 : 0));
     if (!m_rade) {
-        qCWarning(lcRade) << "RADEEngine: rade_open() failed";
+        qCWarning(lcRade) << "RADEEngine: rade_open() failed" << modeName();
         rade_finalize();
         return false;
     }
 
-    // TX: LPCNet feature extractor (speech → features)
-    m_lpcnetEnc = lpcnet_encoder_create();
-    if (!m_lpcnetEnc) {
-        qCWarning(lcRade) << "RADEEngine: lpcnet_encoder_create() failed";
+    // TX: LPCNet feature extractor (speech → features); RX: FARGAN vocoder
+    // (features → speech), primed with silence by rade_speech_dec_open().
+    m_speechEnc = rade_speech_enc_open();
+    m_speechDec = rade_speech_dec_open();
+    if (!m_speechEnc || !m_speechDec) {
+        qCWarning(lcRade) << "RADEEngine: rade_speech_enc/dec_open() failed";
+        rade_speech_enc_close(m_speechEnc); m_speechEnc = nullptr;
+        rade_speech_dec_close(m_speechDec); m_speechDec = nullptr;
         rade_close(m_rade); m_rade = nullptr;
         rade_finalize();
         return false;
     }
-
-    // RX: FARGAN vocoder (features → speech)
-    auto* fargan = new FARGANState;
-    fargan_init(fargan);
-    m_fargan = fargan;
-    m_farganWarmedUp = false;
+    m_mistune = 0;
 
     // Create resamplers
     m_down24to8  = std::make_unique<Resampler>(24000, 8000);
@@ -124,17 +165,29 @@ bool RADEEngine::start()
     m_rxAccum.clear();
     m_synced = false;
 
-    m_radeText = rade_text_create();
-    if (m_radeText) {
-        rade_text_set_rx_callback(m_radeText, radeTextCallbackFn, this);
+    if (v2) {
+        m_v2Text = rade_v2_text_create();
+        if (m_v2Text) {
+            rade_v2_text_set_rx_callback(m_v2Text, radeV2TextCallbackFn, this);
+        } else {
+            qCWarning(lcRade) << "RADEEngine: rade_v2_text_create() failed — V2 callsign disabled";
+        }
     } else {
-        qCWarning(lcRade) << "RADEEngine: rade_text_create() failed — EOO callsign decode disabled";
+        m_radeText = rade_text_create();
+        if (m_radeText) {
+            rade_text_set_rx_callback(m_radeText, radeTextCallbackFn, this);
+        } else {
+            qCWarning(lcRade) << "RADEEngine: rade_text_create() failed — EOO callsign decode disabled";
+        }
+    }
+    if (!m_txCallsign.isEmpty()) {
+        setTxCallsign(QString::fromLatin1(m_txCallsign));
     }
 
     int n_features = rade_n_features_in_out(m_rade);
     int n_tx_out = rade_n_tx_out(m_rade);
     int nin = rade_nin(m_rade);
-    qCDebug(lcRade) << "RADEEngine: started — n_features=" << n_features
+    qCInfo(lcRade) << "RADEEngine: started" << modeName() << "— n_features=" << n_features
             << "n_tx_out=" << n_tx_out << "nin=" << nin;
     return true;
 #else
@@ -148,17 +201,23 @@ void RADEEngine::stop()
 #ifdef HAVE_RADE
     if (!m_rade) return;
 
-    if (m_lpcnetEnc) {
-        lpcnet_encoder_destroy(m_lpcnetEnc);
-        m_lpcnetEnc = nullptr;
-    }
-    if (m_fargan) {
-        delete static_cast<FARGANState*>(m_fargan);
-        m_fargan = nullptr;
-    }
+    rade_speech_enc_close(m_speechEnc);
+    m_speechEnc = nullptr;
+    rade_speech_dec_close(m_speechDec);
+    m_speechDec = nullptr;
     if (m_radeText) {
         rade_text_destroy(m_radeText);
         m_radeText = nullptr;
+    }
+    if (m_v2Text) {
+        rade_v2_text_destroy(m_v2Text);
+        m_v2Text = nullptr;
+    }
+    m_rxFeatAccum.clear();
+    m_rxOutAccum.clear();
+    if (m_mistune != 0) {
+        m_mistune = 0;
+        emit mistuneChanged(0);
     }
 
     rade_close(m_rade);
@@ -169,7 +228,6 @@ void RADEEngine::stop()
     m_txFeatAccum.clear();
     m_rxAccum.clear();
     m_synced = false;
-    m_farganWarmedUp = false;
     m_eooRequested = false;
     m_eooSent = false;
     m_eooFinished = false;
@@ -238,8 +296,15 @@ void RADEEngine::setEooRequested(bool requested, quint64 requestId)
 void RADEEngine::setTxCallsign(const QString& callsign)
 {
 #ifdef HAVE_RADE
-    if (!m_rade || !m_radeText) return;
     const QByteArray cs = callsign.toUpper().trimmed().toLatin1();
+    m_txCallsign = cs;
+    if (m_rade && m_v2Text) {
+        // V2: streamed during the over, the text looping (up to 32 characters).
+        rade_v2_text_generate_tx_string(m_v2Text, cs.constData(), cs.size());
+        qCDebug(lcRade) << "RADEEngine: TX V2 callsign streamed —" << cs;
+        return;
+    }
+    if (!m_rade || !m_radeText) return;
     const int n_eoo_bits = rade_n_eoo_bits(m_rade);
     std::vector<float> eooSyms(n_eoo_bits);
     rade_text_generate_tx_string(m_radeText, cs.constData(), cs.size(),
@@ -260,7 +325,7 @@ void RADEEngine::feedTxAudio(const QByteArray& pcm, const TxCoordinator::Context
         resetTx(context);
     }
 #ifdef HAVE_RADE
-    if (!m_rade || !m_lpcnetEnc || m_eooFinished) return;
+    if (!m_rade || !m_speechEnc || m_eooFinished) return;
 
     if (m_eooRequested && pcm.isEmpty())
         qCDebug(lcRade) << "RADEEngine: drain kick —"
@@ -285,25 +350,25 @@ void RADEEngine::feedTxAudio(const QByteArray& pcm, const TxCoordinator::Context
         m_txAccum.append(mono16kInt16);
     }
 
-    // Process 10ms frames (LPCNET_FRAME_SIZE = 160 samples @ 16kHz)
-    while ((m_txAccum.size() / sizeof(int16_t)) >= LPCNET_FRAME_SIZE || (m_eooRequested && !m_txAccum.isEmpty())) {
-        int nToTake = std::min<int>(LPCNET_FRAME_SIZE, static_cast<int>(m_txAccum.size() / sizeof(int16_t)));
+    // Process 10ms frames (RADE_SPEECH_FRAME_SAMPLES = 160 samples @ 16kHz)
+    while ((m_txAccum.size() / sizeof(int16_t)) >= RADE_SPEECH_FRAME_SAMPLES || (m_eooRequested && !m_txAccum.isEmpty())) {
+        int nToTake = std::min<int>(RADE_SPEECH_FRAME_SAMPLES, static_cast<int>(m_txAccum.size() / sizeof(int16_t)));
         QByteArray sampleArray = m_txAccum.left(nToTake * sizeof(int16_t));
         m_txAccum.remove(0, sampleArray.size());
 
         // Pad partial frame with zeros if draining
-        if (sampleArray.size() < (int)(LPCNET_FRAME_SIZE * sizeof(int16_t))) {
-            sampleArray.append(QByteArray((LPCNET_FRAME_SIZE * sizeof(int16_t)) - sampleArray.size(), 0));
+        if (sampleArray.size() < (int)(RADE_SPEECH_FRAME_SAMPLES * sizeof(int16_t))) {
+            sampleArray.append(QByteArray((RADE_SPEECH_FRAME_SAMPLES * sizeof(int16_t)) - sampleArray.size(), 0));
         }
 
         const int16_t* samples = reinterpret_cast<const int16_t*>(sampleArray.constData());
 
         // Extract features for one 10ms frame
-        float features[NB_TOTAL_FEATURES];
-        lpcnet_compute_single_frame_features(m_lpcnetEnc, const_cast<int16_t*>(samples), features, 0);
+        float features[RADE_SPEECH_NB_FEATURES];
+        rade_speech_enc_frame(m_speechEnc, samples, features);
 
         // Accumulate features (RADE needs n_features_in features per call)
-        m_txFeatAccum.append(reinterpret_cast<const char*>(features), NB_TOTAL_FEATURES * sizeof(float));
+        m_txFeatAccum.append(reinterpret_cast<const char*>(features), RADE_SPEECH_NB_FEATURES * sizeof(float));
     }
 
     // RADE encoder needs 12 feature frames (120ms)
@@ -318,16 +383,21 @@ void RADEEngine::feedTxAudio(const QByteArray& pcm, const TxCoordinator::Context
         m_txFeatAccum.remove(0, nToProcess * sizeof(float));
 
         std::vector<RADE_COMP> tx_out(n_tx_out);
-        rade_tx(m_rade, tx_out.data(), feat_in.data());
+        if (m_v2Text) {
+            // V2: one bit of the (looping) callsign per modem frame, as FreeDV.
+            rade_tx_set_data_symbol(m_rade, rade_v2_text_tx_next_symbol(m_v2Text));
+        }
+        const int n_out = rade_tx(m_rade, tx_out.data(), feat_in.data());
 
         // 3. Convert RADE_COMP → 8kHz mono float32 (take real part)
-        QByteArray modem8k(n_tx_out * static_cast<int>(sizeof(float)), Qt::Uninitialized);
+        const float txScale = m_mode == Mode::V2 ? kV2TxScale : 1.0f;
+        QByteArray modem8k(n_out * static_cast<int>(sizeof(float)), Qt::Uninitialized);
         auto* out = reinterpret_cast<float*>(modem8k.data());
-        for (int i = 0; i < n_tx_out; ++i)
-            out[i] = tx_out[i].real;
+        for (int i = 0; i < n_out; ++i)
+            out[i] = tx_out[i].real * txScale;
 
         // 4. Upsample 8kHz mono float32 → 24kHz stereo float32
-        QByteArray stereo24k = m_up8to24->processMonoToStereo(out, n_tx_out);
+        QByteArray stereo24k = m_up8to24->processMonoToStereo(out, n_out);
 #ifdef RADE_WAV_TAP
         m_tapVoiceAccum.append(stereo24k);
         m_tap8kVoiceAccum.append(modem8k);
@@ -345,8 +415,9 @@ void RADEEngine::feedTxAudio(const QByteArray& pcm, const TxCoordinator::Context
         
         if (n > 0) {
             std::vector<float> eoo_mono(n);
+            const float eooScale = m_mode == Mode::V2 ? kV2TxScale : 1.0f;
             for (int i = 0; i < n; ++i)
-                eoo_mono[i] = eoo_samples[i].real;
+                eoo_mono[i] = eoo_samples[i].real * eooScale;
 
             QByteArray eoo24k = m_up8to24->processMonoToStereo(eoo_mono.data(), n);
 
@@ -412,9 +483,10 @@ void RADEEngine::feedTxAudio(const QByteArray& pcm, const TxCoordinator::Context
 void RADEEngine::feedRxAudio(int channel, const QByteArray& pcm)
 {
 #ifdef HAVE_RADE
-    if (!m_rade || !m_fargan) return;
+    if (!m_rade || !m_speechDec) return;
     if (channel != 1) return;  // only process DAX channel 1
-    auto* fargan = static_cast<FARGANState*>(m_fargan);
+    const bool v2 = m_mode == Mode::V2;
+    const float rxScale = v2 ? kV2RxScale : 1.0f;
 
     QByteArray speech16k;
 
@@ -429,7 +501,7 @@ void RADEEngine::feedRxAudio(int channel, const QByteArray& pcm)
     // Append as RADE_COMP to accumulator
     for (int i = 0; i < nSamples; ++i) {
         RADE_COMP c;
-        c.real = samples[i];
+        c.real = std::isfinite(samples[i]) ? samples[i] * rxScale : 0.0f;
         c.imag = 0.0f;
         m_rxAccum.append(reinterpret_cast<const char*>(&c), sizeof(RADE_COMP));
     }
@@ -444,12 +516,24 @@ void RADEEngine::feedRxAudio(int channel, const QByteArray& pcm)
         std::vector<float> eoo_out(n_eoo_bits);
 
         auto* rx_in = reinterpret_cast<RADE_COMP*>(m_rxAccum.data());
-        int n_out = rade_rx(m_rade, features_out.data(), &has_eoo, eoo_out.data(), rx_in);
+        // V2 has no EOO bits (its callsign is streamed): NULL, as the API asks.
+        int n_out = rade_rx(m_rade, features_out.data(), &has_eoo, v2 ? nullptr : eoo_out.data(), rx_in);
+        if (v2 && n_out > 0 && m_v2Text) {
+            // One soft data symbol per frame decoded: the callsign channel.
+            rade_v2_text_rx_symbol(m_v2Text, rade_rx_get_data_symbol(m_rade));
+        }
+        if (v2) {
+            const int mt = rade_mistune(m_rade);
+            if (mt != m_mistune) {
+                m_mistune = mt;
+                emit mistuneChanged(mt);
+            }
+        }
 
         // Remove consumed samples
         m_rxAccum.remove(0, nin * sizeof(RADE_COMP));
 
-        if (has_eoo && m_radeText) {
+        if (has_eoo && m_radeText && !v2) {
             qCDebug(lcRade) << "RADEEngine: EOO frame received — decoding callsign (LDPC+CRC)";
             // eoo_out contains n_eoo_bits floats in IQIQI order; symSize = n_eoo_bits/2
             rade_text_rx(m_radeText, eoo_out.data(),
@@ -462,28 +546,19 @@ void RADEEngine::feedRxAudio(int channel, const QByteArray& pcm)
             m_rxFeatAccum.append(reinterpret_cast<const char*>(&features_out[0]), sizeof(float) * n_out);
         }
 
-        while (m_rxFeatAccum.size() >= qsizetype(sizeof(float) * NB_TOTAL_FEATURES))
+        while (m_rxFeatAccum.size() >= qsizetype(sizeof(float) * RADE_SPEECH_NB_FEATURES))
         {
-            // FARGAN warmup: need initial features
-            if (!m_farganWarmedUp) {
-                // Feed zeros for warmup
-                float zeros[320] = {0};
-                float warmup_features[5 * NB_TOTAL_FEATURES] = {0};
-                fargan_cont(fargan, zeros, warmup_features);
-                m_farganWarmedUp = true;
-            }
-
-            // Process features frame by frame (NB_TOTAL_FEATURES per frame)
-            // FARGAN uses only first NB_FEATURES (20) features
+            // Process features frame by frame (RADE_SPEECH_NB_FEATURES per
+            // frame); the decoder was primed with silence when opened.
             const float* feat = reinterpret_cast<const float*>(m_rxFeatAccum.constData());
-            float fpcm[LPCNET_FRAME_SIZE];
-            fargan_synthesize(fargan, fpcm, feat);
+            float fpcm[RADE_SPEECH_FRAME_SAMPLES];
+            rade_speech_dec_frame(m_speechDec, feat, fpcm);
 
             // Append float32 samples directly
             speech16k.append(reinterpret_cast<const char*>(fpcm),
-                             LPCNET_FRAME_SIZE * sizeof(float));
+                             RADE_SPEECH_FRAME_SAMPLES * sizeof(float));
 
-            m_rxFeatAccum.remove(0, sizeof(float) * NB_TOTAL_FEATURES);
+            m_rxFeatAccum.remove(0, sizeof(float) * RADE_SPEECH_NB_FEATURES);
         }
 
         nin = rade_nin(m_rade);
@@ -509,6 +584,10 @@ void RADEEngine::feedRxAudio(int channel, const QByteArray& pcm)
     // Update sync status
     bool synced = rade_sync(m_rade) != 0;
     if (synced != m_synced) {
+        // V2: the place in the callsign's cycle is lost with the sync.
+        if (!synced && m_v2Text) {
+            rade_v2_text_rx_reset(m_v2Text);
+        }
         m_synced = synced;
         emit syncChanged(synced);
     }
@@ -525,7 +604,8 @@ void RADEEngine::feedRxAudio(int channel, const QByteArray& pcm)
 QString RADEEngine::versionString()
 {
 #ifdef HAVE_RADE
-    return QString("RADE v%1").arg(rade_version());
+    // rade_version() is the API's, not the waveform's (V1 / V2 is mode()).
+    return QString("rade_c API %1.%2").arg(rade_version()).arg(rade_version_minor());
 #else
     return QString();
 #endif

@@ -51,13 +51,31 @@ ColumnLayout {
             focusPolicy: Qt.NoFocus
             onClicked: Engine.rade = !Engine.rade
         }
+        // Roadmap 251 (Wolfgang DJ3CW, Scott W5SLS): RADE's version in its
+        // own button, a tap for the other: V2 (FreeDV 3.0) or V1 (FreeDV
+        // 2.4 and other apps); they do not hear each other.
+        AppButton {
+            objectName: "radeVersion"
+            text: Engine.radeVersion
+            Accessible.name: qsTr("RADE version: %1").arg(Engine.radeVersion)
+            Layout.preferredWidth: implicitWidth
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.radeVersion = Engine.radeVersion === "V2" ? "V1" : "V2"
+        }
         Label {
             Layout.fillWidth: true
             text: {
                 const r = Engine.radeStatus
                 if (!r.active)
-                    return qsTr("FreeDV RADE in the app: talk with PTT as usual; the radio goes to DIGU / DIGL.")
-                let line = r.synced ? qsTr("Synced, SNR %1 dB").arg(r.snr) : qsTr("Listening for RADE…")
+                    return Engine.radeVersion === "V2"
+                        ? qsTr("RADE V2 (FreeDV 3.0): PTT as usual, DIGU on all bands. Tap for V1 (FreeDV 2.4).")
+                        : qsTr("RADE V1 (FreeDV 2.4, other apps): PTT as usual, DIGU / DIGL by band. Tap for V2.")
+                let line = r.synced ? qsTr("Synced, SNR %1 dB").arg(r.snr) : qsTr("Listening for RADE %1…").arg(r.version)
+                // V2 hears only +/-31 Hz off: which way to tune.
+                if (!r.synced && r.mistune > 0)
+                    line = qsTr("RADE V2 heard above: tune up ▲")
+                else if (!r.synced && r.mistune < 0)
+                    line = qsTr("RADE V2 heard below: tune down ▼")
                 if (r.callsign)
                     line += " · " + qsTr("last: %1").arg(r.callsign)
                 return line

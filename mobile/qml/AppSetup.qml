@@ -314,10 +314,10 @@ ColumnLayout {
         // (a phone upright).
         Label { text: qsTr("Band conditions"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true; wrapMode: Text.WordWrap }
         Repeater {
-            // MUF and Both wait for a MUF source (the user, 2026-12-22:
-            // build 260 ships Stations without waiting for KC2G); the
-            // engine and BandMarks already take them.
-            model: [{ label: qsTr("Off"), mode: 0 }, { label: qsTr("Stations"), mode: 1 }]
+            // The four agreed 2026-12-21 (MUF from KC2G's map, the user
+            // 2026-12-22: without waiting for KC2G's answer).
+            model: [{ label: qsTr("Off"), mode: 0 }, { label: qsTr("Stations"), mode: 1 },
+                    { label: qsTr("MUF"), mode: 2 }, { label: qsTr("Both"), mode: 3 }]
             delegate: AppButton {
                 required property var modelData
                 objectName: "bandConditions" + modelData.mode
@@ -355,9 +355,9 @@ ColumnLayout {
             accessibleName: qsTr("Radius")
             valueText: qsTr("%1 km").arg(Math.round(shown))
             Layout.fillWidth: true
-            from: 50
+            from: 10
             to: 500
-            stepSize: 50
+            stepSize: 10
             value: Engine.bandConditionsRadius
             // Each change subscribes the feed anew: sent where a drag ends.
             liveDrag: false
@@ -367,7 +367,8 @@ ColumnLayout {
     Label {
         Layout.fillWidth: true
         text: qsTr("Stations: the stations heard by receivers within the radius of your locator in the last 15 minutes, the count over the band's name; a band with none dims by half (no reports, not necessarily closed), one with a few a little. With no receiver near you reporting, nothing dims.")
-              + (Engine.bandConditions & 1 && Engine.myGrid.length < 4 ? " " + qsTr("Stations needs your locator: Radio Setup › Logging › Station.") : "")
+              + " " + qsTr("MUF: the maximum usable frequency over your locator from KC2G's MUF map (prop.kc2g.com, from GIRO and INGV ionosondes), read every 15 minutes, under the highest open band; a band above it dims, one just above it (up to 15 %) by half. A map over 90 minutes old dims nothing. Both: a band with stations heard never dims by the MUF.")
+              + (Engine.bandConditions !== 0 && Engine.myGrid.length < 4 ? " " + qsTr("Band conditions need your locator: Radio Setup › Logging › Station.") : "")
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
@@ -411,6 +412,27 @@ ColumnLayout {
             rightPadding: 10
             focusPolicy: Qt.NoFocus
             onClicked: Engine.bandPlanLock = !Engine.bandPlanLock
+        }
+    }
+    // Roadmap 495 (Larry Averbeck; the user: "valinta oletuksena päällä"):
+    // an amplifier's and a tuner's state on a meter's name by colour alone.
+    RowLayout {
+        Layout.fillWidth: true
+        Label {
+            text: qsTr("Amp and tuner state on meters")
+            color: Theme.textDim
+            font.pixelSize: Theme.px(15)
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+        }
+        AppButton {
+            objectName: "meterStateColourOnly"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Amp and tuner state on meters")).arg(text)
+            text: Engine.meterStateColourOnly ? qsTr("Colour") : qsTr("Colour + word")
+            checked: !Engine.meterStateColourOnly
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.meterStateColourOnly = !Engine.meterStateColourOnly
         }
     }
     // Felt taps (iPhone, Android phones): PTT, the step buttons, − / + and a

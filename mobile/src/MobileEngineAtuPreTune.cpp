@@ -29,6 +29,15 @@ void MobileEngine::setupPreTune()
 {
     m_ptTimer.setSingleShot(true);
     connect(&m_session.radioModel().transmitModel(), &TransmitModel::atuStateChanged, this, [this] {
+        // Roadmap 499: the SWR sweep's ATU pass waits for the cycle's end.
+        if (m_swpAtuWaiting) {
+            using S2 = ATUStatus;
+            const auto st = m_session.radioModel().transmitModel().atuStatus();
+            if (st == S2::Successful || st == S2::OK || st == S2::Fail || st == S2::FailBypass || st == S2::Aborted) {
+                const double swr = m_atuCycleSwr;
+                QTimer::singleShot(0, this, [this, swr] { swrSweepAtuDone(swr >= 1.0 ? swr : -1.0); });
+            }
+        }
         if (m_ptIndex < 0 || !m_ptTuning) {
             return;
         }

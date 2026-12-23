@@ -144,9 +144,19 @@ jobs:
         run: command -v ninja || brew install ninja
 
       - name: Select Xcode
+        # The newest release Xcode 27; on a runner without it (IOS_RUNNER set
+        # to an Intel macos-26-intel while GitHub's arm64 Macs are short, as
+        # on 2026-12-22 for build 261) the newest release Xcode 26, which
+        # builds with the iOS 26 SDK (the iPhone Duo's inner screen then runs
+        # the app in compatibility mode until the next Xcode 27 build).
         run: |
           set -o pipefail
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_27*.app | grep -vi beta | sort -V | tail -1)"
+          xc="$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1 || true)"
+          if [ -z "$xc" ]; then
+            xc="$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1)"
+            echo "::warning::No Xcode 27 on this runner: building with $(basename "$xc") (iOS 26 SDK)"
+          fi
+          sudo xcode-select -s "$xc"
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-path
 

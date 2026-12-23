@@ -163,6 +163,30 @@ ColumnLayout {
             onClicked: Engine.pskReporter = true
         }
     }
+    // Roadmap 507 (Vesa OH6HPS): the antenna PSK Reporter shows with the
+    // station; the rig is the radio's model.
+    RowLayout {
+        Layout.fillWidth: true
+        Label { text: qsTr("Antenna"); color: Theme.textDim; font.pixelSize: Theme.px(14) }
+        TextField {
+            objectName: "pskAntenna"
+            Accessible.name: qsTr("Antenna for PSK Reporter")
+            Layout.fillWidth: true
+            placeholderText: qsTr("e.g. 160 m loop, 3-el yagi")
+            text: Engine.pskReporterAntenna
+            font.pixelSize: Theme.px(14)
+            onEditingFinished: if (text !== Engine.pskReporterAntenna) Engine.pskReporterAntenna = text
+        }
+    }
+    Label {
+        Layout.fillWidth: true
+        text: Engine.pskReporterRig.length > 0
+              ? qsTr("PSK Reporter shows with your station the radio's model as the rig (%1) and this antenna.").arg(Engine.pskReporterRig)
+              : qsTr("PSK Reporter shows with your station the radio's model as the rig and this antenna.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
     Label {
         Layout.fillWidth: true
         visible: Engine.pskReporter && Engine.pskReporterStatus.length > 0

@@ -23,7 +23,9 @@ quint16 reportPort()
 constexpr int kSendIntervalMs = 5 * 60 * 1000;
 constexpr qint64 kRepeatSecs = 5 * 60;
 constexpr int kMaxPacket = 1400;
-constexpr quint16 kReceiverTemplate = 0x9992;
+// Roadmap 507: the receiver's template got rigInformation, under a new id so
+// that PSK Reporter's copy of the old three-field one is not mixed with it.
+constexpr quint16 kReceiverTemplate = 0x9994;
 constexpr quint16 kSenderTemplate = 0x9993;
 
 void put16(QByteArray& b, quint16 v)
@@ -64,16 +66,20 @@ void setLength(QByteArray& set)
 QByteArray templates()
 {
     // Receiver (options template set 3): receiverCallsign 2, receiverLocator 4,
-    // decodingSoftware 8.
+    // decodingSoftware 8, rigInformation 13 and antennaInformation 9 (roadmap
+    // 507, Vesa OH6HPS: the radio's model, as WSJT-X sends its rig, and the
+    // antenna typed in Setup › FTx; empty sends an empty string).
     QByteArray rx;
     put16(rx, 3);
     put16(rx, 0);
     put16(rx, kReceiverTemplate);
-    put16(rx, 3);  // fields
+    put16(rx, 5);  // fields
     put16(rx, 0);  // scope fields
     field(rx, 2, 0xffff);
     field(rx, 4, 0xffff);
     field(rx, 8, 0xffff);
+    field(rx, 13, 0xffff);
+    field(rx, 9, 0xffff);
     pad4(rx);
     setLength(rx);
     // Sender (template set 2): senderCallsign 1, frequency 5, sNR 6, mode 10,
@@ -119,11 +125,14 @@ PskReporterUpload::PskReporterUpload(QObject* parent)
     });
 }
 
-void PskReporterUpload::setReceiver(const QString& callsign, const QString& locator, const QString& software)
+void PskReporterUpload::setReceiver(const QString& callsign, const QString& locator, const QString& software,
+                                    const QString& rig, const QString& antenna)
 {
     m_callsign = callsign.trimmed().toUpper();
     m_locator = locator.trimmed().toUpper();
     m_software = software;
+    m_rig = rig.trimmed();
+    m_antenna = antenna.trimmed();
 }
 
 void PskReporterUpload::addSpot(const QString& callsign, const QString& locator, qint64 frequencyHz, int snr,
@@ -152,6 +161,8 @@ QVector<QByteArray> PskReporterUpload::buildPackets(qint64 nowSecs, bool withTem
     putString(rxData, m_callsign);
     putString(rxData, m_locator);
     putString(rxData, m_software);
+    putString(rxData, m_rig);
+    putString(rxData, m_antenna);
     pad4(rxData);
     setLength(rxData);
     const QByteArray tmpl = withTemplates ? templates() : QByteArray();

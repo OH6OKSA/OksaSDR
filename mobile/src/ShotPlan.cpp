@@ -798,6 +798,41 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         m_engine.injectStatusForTest(object, kvs);
         qInfo().noquote() << "shot-plan: status" << object << kvs.keys().join(QLatin1Char(','));
         *delayMs = 300;
+    } else if (command == QLatin1String("rade")) {
+        // rade on|off: RADE digital voice, as the FreeDV tab's RADE button.
+        m_engine.setRadeActive(arg == QLatin1String("on"));
+        qInfo().noquote() << "shot-plan: RADE" << arg << m_engine.radeVersion();
+        *delayMs = 2500;
+    } else if (command == QLatin1String("atutune")) {
+        // atutune: the ATU's tune cycle, as the ATU button (transmits).
+        m_engine.atuTune();
+        *delayMs = 6000;
+    } else if (command == QLatin1String("js8demo")) {
+        // js8demo: a few made-up JS8 frames on the Digi tab (pictures).
+        m_engine.js8Demo();
+        *delayMs = 300;
+    } else if (command == QLatin1String("tunerswr")) {
+        // tunerswr X: roadmap 496's last tuner SWR, read 12 min ago (0 clears).
+        m_engine.setTestTunerSwr(arg.toDouble());
+        *delayMs = 300;
+    } else if (command == QLatin1String("swtest")) {
+        // swtest KNOW,KPREV,KP: roadmap 485's line with these values.
+        const QStringList v = arg.split(QLatin1Char(','));
+        m_engine.setTestSpaceWeather(v.value(0).toInt(), v.value(1).toInt(), v.value(2).toDouble());
+        *delayMs = 300;
+    } else if (command == QLatin1String("mygrid")) {
+        // mygrid LOCATOR: the station's locator, as Radio Setup › Logging.
+        m_engine.setMyGrid(arg);
+        *delayMs = 300;
+    } else if (command == QLatin1String("spaceweather")) {
+        // spaceweather on|off: roadmap 485's line, as FTx › More.
+        m_engine.setSpaceWeatherOn(arg == QLatin1String("on"));
+        *delayMs = 500;
+    } else if (command == QLatin1String("radever")) {
+        // radever V1|V2: RADE's version (roadmap 251).
+        m_engine.setRadeVersion(arg);
+        qInfo().noquote() << "shot-plan: RADE version" << m_engine.radeVersion();
+        *delayMs = 800;
     } else if (command == QLatin1String("ptt")) {
         // The radio keyed as PTT held, for what must not happen while it
         // transmits (the amplifier's commands); a DIGU TX slice with no
@@ -1174,6 +1209,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // (roadmap 305; the system's file picker cannot be driven here).
         qInfo().noquote() << "shot-plan: huntedcsv:" << m_engine.importHuntedParks(QUrl::fromLocalFile(arg));
         *delayMs = 500;
+    } else if (command == QLatin1String("radiomsg")) {
+        // radiomsg SEVERITY TEXT: a radio M message (0 info, 1 warning, 2 error).
+        m_engine.injectRadioMessage(arg.toInt(), args.mid(1).join(QLatin1Char(' ')));
+        *delayMs = 300;
     } else if (command == QLatin1String("radiostatus")) {
         // A radio status line for a device the test radio lacks (a PGXL).
         m_engine.injectRadioStatus(args.join(QLatin1Char(' ')));
@@ -2376,6 +2415,12 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
     } else if (command == QLatin1String("textsend")) {
         // textsend TEXT: the Digi tab's text field sent (RTTY, PSK, Olivia).
         qInfo().noquote() << "shot-plan: textsend" << (m_engine.sendText(args.join(QLatin1Char(' '))) ? "queued" : "refused");
+        *delayMs = 500;
+    } else if (command == QLatin1String("js8")) {
+        // js8 on|off: roadmap 468's JS8 receive on the active slice (its
+        // frames go to the log) until JS8 has a tab of its own.
+        m_engine.setJs8Running(arg != QLatin1String("off"));
+        qInfo().noquote() << "shot-plan: js8" << arg;
         *delayMs = 500;
     } else if (command == QLatin1String("rsidtest")) {
         // rsidtest HZ MODE...: fldigi's RSID burst for MODE ("Olivia 16/500",

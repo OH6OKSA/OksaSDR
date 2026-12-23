@@ -519,8 +519,22 @@ void FreeDvClient::sendInitialFreqChange()
     if (m_myFreqMhz <= 0.0) return;
     // Server knows our callsign/grid from auth — freq_change only needs the frequency.
     sendEvent("freq_change", QJsonObject{
-        {"freq", static_cast<qint64>(m_myFreqMhz * 1.0e6)}
+        {"freq", static_cast<qint64>(m_myFreqMhz * 1.0e6)},
+        {"sideband", m_reportSideband}
     });
+}
+
+void FreeDvClient::setReportMode(const QString& mode)
+{
+    m_reportMode = mode.isEmpty() ? QStringLiteral("RADEV1") : mode;
+}
+
+void FreeDvClient::setReportSideband(const QString& sideband)
+{
+    if (sideband == m_reportSideband) return;
+    m_reportSideband = sideband;
+    // Sent with the frequency, which has not changed (as FreeDV 3.0).
+    if (m_reportingEnabled && m_connected.load()) sendInitialFreqChange();
 }
 
 void FreeDvClient::enableReporting(const QString& callsign, const QString& grid,
@@ -587,7 +601,8 @@ void FreeDvClient::reportFreqChange(double freqMhz)
     m_myFreqMhz = freqMhz;
     if (!m_reportingEnabled || !m_connected.load()) return;
     sendEvent("freq_change", QJsonObject{
-        {"freq", static_cast<qint64>(freqMhz * 1.0e6)}
+        {"freq", static_cast<qint64>(freqMhz * 1.0e6)},
+        {"sideband", m_reportSideband}
     });
 }
 
@@ -595,7 +610,7 @@ void FreeDvClient::reportTxState(bool transmitting)
 {
     if (!m_reportingEnabled || !m_connected.load()) return;
     sendEvent("tx_report", QJsonObject{
-        {"mode",         QString("RADEV1")},
+        {"mode",         m_reportMode},
         {"transmitting", transmitting}
     });
 }
@@ -636,7 +651,7 @@ void FreeDvClient::updateRxCallsign(const QString& callsign)
     qCDebug(lcDxCluster) << "FreeDvClient: sending immediate rx_report for EOO callsign" << callsign;
     sendEvent("rx_report", QJsonObject{
         {"callsign", m_rxCallsign},
-        {"mode",     QString("RADEV1")},
+        {"mode",     m_reportMode},
         {"snr",      static_cast<int>(m_lastSnr)}
     });
 }
@@ -649,7 +664,7 @@ void FreeDvClient::onSnrTimer()
                          << m_rxCallsign << "' snr=" << m_lastSnr;
     sendEvent("rx_report", QJsonObject{
         {"callsign", m_rxCallsign},
-        {"mode",     QString("RADEV1")},
+        {"mode",     m_reportMode},
         {"snr",      static_cast<int>(m_lastSnr)}
     });
 }

@@ -49,7 +49,7 @@ ipad_shots=(overview infopanel slicerow spectrum filter agc antenna mode frequen
 phone_shots=(phone-portrait phone-menu memory-edit log-page ft8-hound big-buttons big-buttons-log big-buttons-knob park-spots)
 for t in "${tabs[@]}"; do phone_shots+=("tab-$t"); done
 sstv_shots=(mode-sstv sstv-send)
-modes_shots=(mode-usb mode-cw mode-am mode-fm fm-tx tx-lock mode-rtty rtty-panel tab-rtty digi-operating mode-psk)
+modes_shots=(mode-usb mode-cw mode-am mode-fm fm-tx tx-lock mode-rtty rtty-panel tab-rtty digi-operating mode-psk tab-js8)
 amp_shots=(tab-amp amp-controls amp-confirm amp-tune setup-amp setup-txband setup-rx setup-kiwi setup-usb meter-amp)
 midi_shots=(setup-midi)
 logging_shots=(setup-logging setup-contest)
@@ -388,6 +388,11 @@ if want "${modes_shots[@]}"; then
             printf 'textmode PSK31\nwait 2000\nfreq 14.0695\nwait 15000\ntextclear\n'
             echo "pskfeed +6 CQ CQ CQ de OH2XYZ OH2XYZ OH2XYZ pse k"
             printf 'wait 14000\nshot mode-psk\ntextmode RTTY\nwait 2000\n'
+        fi
+        # Roadmap 468: JS8 on the Digi tab, its demo rows (js8demo).
+        if want tab-js8; then
+            printf 'textmode JS8\nwait 2000\nfreq 7.078\nwait 8000\njs8demo\nwait 2000\n'
+            printf 'drawer RTTY\nwait 1500\nscroll 0\nwait 800\nshot tab-js8\nclose\ntextmode RTTY\nwait 2000\n'
         fi
         printf 'freq 14.074\nmode DIGU\nwait 3000\n'
     } | plan modes 440x956 "${src[@]}"
@@ -739,6 +744,7 @@ done
 for m in usb cw am fm rtty psk sstv; do
     jpg "mode-$m" "" 330x
 done
+jpg tab-js8 440x520+0+436
 jpg ft8-hound 440x520+0+436
 jpg park-spots "" 330x
 jpg tab-amp 440x520+0+436

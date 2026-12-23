@@ -11,6 +11,18 @@ ColumnLayout {
     spacing: Theme.spacing / 2
 
     readonly property var qso: Engine.digi
+    // Roadmap 485: the space-weather line's data is fetched only while an
+    // FTx tab shows (the drawer's and the pinned panel's report apart).
+    property bool swShown: false
+    function reportSw(shown) {
+        if (shown !== swShown) {
+            swShown = shown
+            Engine.spaceWeatherViewer(shown)
+        }
+    }
+    onVisibleChanged: reportSw(visible)
+    Component.onCompleted: { reportSw(visible); syncShown() }
+    Component.onDestruction: reportSw(false)
     readonly property real slotSeconds: qso.slotSeconds || 15
     property real slotPos: 0
     // The slot now an odd one (counted from the minute; FT4 too), for the bar.
@@ -153,6 +165,24 @@ ColumnLayout {
         }
     }
 
+    // Roadmap 485 (Vesa Laulumaa OH6HPS): space weather in one line, on from
+    // FTx › More: local K now/before (near Kiruna), Kp, MUF near/toward the
+    // equator, the age; in a disturbance what it means for the radio (the
+    // line wraps for it). A hold shows the sources.
+    Label {
+        objectName: "spaceWeatherLine"
+        visible: Engine.spaceWeatherOn
+        Layout.fillWidth: true
+        textFormat: Text.StyledText
+        text: Engine.spaceWeather.text ? Engine.spaceWeather.text : qsTr("Space weather: reading…")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(13)
+        wrapMode: Text.WordWrap
+        Accessible.name: qsTr("Space weather: %1").arg(text.replace(/<[^>]*>/g, ""))
+        TapHandler {
+            onLongPressed: Engine.showSpaceWeatherSources()
+        }
+    }
     // The slot: where in it we are, and whether the next one is ours.
     ProgressBar {
         id: slotBar
@@ -372,7 +402,8 @@ ColumnLayout {
             onClicked: Engine.digiHoundAllHz = !Engine.digiHoundAllHz
         }
     }
-    // CQ's slot (even = 0 / 30 s, odd = 15 / 45 s in FT8; Auto = the next).
+    // CQ's slot (even = 0 / 30 s, odd = 15 / 45 s in FT8; Auto = the one
+    // freer at the TX frequency, or the one Free chose: roadmap 497).
     RowLayout {
         visible: digi.settingsShown
         Layout.fillWidth: true
@@ -394,6 +425,58 @@ ColumnLayout {
                 focusPolicy: Qt.NoFocus
                 onClicked: Engine.digiCqParity = modelData.key
             }
+        }
+    }
+    // Roadmap 487 (Vesa OH6HPS): after the other station's RR73, send 73 (as
+    // before) or log and end the QSO without it; after RRR 73 always.
+    RowLayout {
+        visible: digi.settingsShown
+        Layout.fillWidth: true
+        spacing: 4
+        Label {
+            text: qsTr("After RR73")
+            color: Theme.textDim
+        }
+        Repeater {
+            model: [{ key: "send73", text: qsTr("Send 73") }, { key: "end", text: qsTr("End QSO") }]
+            delegate: AppButton {
+                required property var modelData
+                objectName: "digiAfterRr73_" + modelData.key
+                Accessible.name: qsTr("%1: %2").arg(qsTr("After RR73")).arg(text)
+                text: modelData.text
+                checked: Engine.digiAfterRr73 === modelData.key
+                Layout.fillWidth: true
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.digiAfterRr73 = modelData.key
+            }
+        }
+    }
+    // Roadmap 485: the space-weather line above the slot bar, off at first.
+    RowLayout {
+        visible: digi.settingsShown
+        Layout.fillWidth: true
+        spacing: 4
+        Label {
+            text: qsTr("Space weather")
+            color: Theme.textDim
+        }
+        AppButton {
+            objectName: "spaceWeatherOff"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Space weather")).arg(text)
+            text: qsTr("Off")
+            checked: !Engine.spaceWeatherOn
+            Layout.fillWidth: true
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.spaceWeatherOn = false
+        }
+        AppButton {
+            objectName: "spaceWeatherOn"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Space weather")).arg(text)
+            text: qsTr("On")
+            checked: Engine.spaceWeatherOn
+            Layout.fillWidth: true
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.spaceWeatherOn = true
         }
     }
     // CQ to (Kurt DL5EAG): All, or a direction from the user's own list
@@ -774,6 +857,76 @@ ColumnLayout {
         }
         return out
     }
+    // Roadmap 505 (Vesa OH6HPS): the list's rows kept, not rebuilt. A JS
+    // array as the model made the list destroy and create every row (an
+    // ItemDelegate) at each change of the decodes, several times a cycle: a
+    // second's stall after each busy FT8 cycle on a Mac, which also cut its
+    // microphone and delayed the TX. The rows now go into this model one by
+    // one (a single role, so each row still gets its modelData): new ones
+    // inserted, gone ones removed, a changed one (its colour, its index)
+    // updated in place.
+    ListModel { id: shownModel; dynamicRoles: true }
+    FontMetrics { id: rowMetrics; font.family: "monospace"; font.pixelSize: Theme.px(13) }
+    function rowKey(r) { return (r.slice || "") + "|" + r.utc + "|" + r.freq + "|" + r.text }
+    // The model's rows' keys and contents, kept beside it: reading them back
+    // from the model (get()) made a JS object each time.
+    property var shownKeys: []
+    property var shownJson: []
+    function syncShown() {
+        const want = digi.shown
+        const keys = want.map(e => rowKey(e.row))
+        const wanted = new Set(keys)
+        const have = digi.shownKeys
+        const json = digi.shownJson
+        for (let i = have.length - 1; i >= 0; --i) {
+            if (!wanted.has(have[i])) {
+                shownModel.remove(i)
+                have.splice(i, 1)
+                json.splice(i, 1)
+            }
+        }
+        for (let i = 0; i < want.length; ++i) {
+            // The row's index in Engine.digiDecodes moves with every new
+            // decode; a tap looks the row up by its key (rowIndex), so only
+            // a change in the row itself (its colour) updates it.
+            const text = JSON.stringify(want[i].row)
+            const at = have.indexOf(keys[i], i)
+            if (at < 0) {
+                shownModel.insert(i, { entry: want[i] })
+                have.splice(i, 0, keys[i])
+                json.splice(i, 0, text)
+                continue
+            }
+            if (at !== i) {
+                shownModel.move(at, i, 1)
+                have.splice(i, 0, have.splice(at, 1)[0])
+                json.splice(i, 0, json.splice(at, 1)[0])
+            }
+            if (json[i] !== text) {
+                shownModel.set(i, { entry: want[i] })
+                json[i] = text
+            }
+        }
+        while (have.length > want.length) {
+            shownModel.remove(have.length - 1)
+            have.pop()
+            json.pop()
+        }
+    }
+    // The row's index in Engine.digiDecodes now, by its key (-1 gone).
+    function rowIndex(key, fallback) {
+        const rows = Engine.digiDecodes
+        if (fallback >= 0 && fallback < rows.length && rowKey(rows[fallback]) === key) {
+            return fallback
+        }
+        for (let i = 0; i < rows.length; ++i) {
+            if (rowKey(rows[i]) === key) {
+                return i
+            }
+        }
+        return -1
+    }
+    onShownChanged: syncShown()
     readonly property var ownShown: {
         const rows = Engine.digiDecodes
         const out = []
@@ -897,22 +1050,25 @@ ColumnLayout {
     // Decodes from every DIGU slice, newest first: slice, UTC, SNR, DT,
     // audio Hz, message. A tap answers (TX and the display move to that
     // slice).
-    component DecodeRow: ItemDelegate {
+    // Roadmap 505: a plain Item with a TapHandler, its flash made only when
+    // it flashes and one FontMetrics for all rows: the ItemDelegate (its
+    // deferred background), two TextMetrics and an animation per row made a
+    // new row cost several ms, some 20 rows a busy FT8 cycle.
+    component DecodeRow: Item {
+        id: decodeRow
         required property var modelData
         readonly property var row: modelData.row
         readonly property string key: row.utc + "|" + row.freq + "|" + row.text
         Component.onCompleted: {
             const left = 1350 - (Date.now() - digi.flashAt)
             if (digi.flashKey === key && left > 0) {
-                flashAnim.loops = Math.max(1, Math.ceil(left / 450))
-                flashAnim.restart()
+                decodeRow.flashRow(Math.max(1, Math.ceil(left / 450)))
             }
         }
         readonly property color ground: digi.rowColour(row)
         readonly property bool lit: ground.a > 0
         Layout.fillWidth: true
         implicitHeight: Math.max(32, decodeText.implicitHeight + 8)
-        padding: 2
         // The message, its SNR and audio Hz, and in words what the row's
         // colour says; a double tap answers, as a tap does.
         Accessible.name: [row.text,
@@ -921,46 +1077,68 @@ ColumnLayout {
                           rowContent.bd.length < 2 ? "" : qsTr("bearing %1, %2").arg(rowContent.bd[0]).arg(rowContent.bd[1]),
                           digi.hlWords(row.hl)].filter(t => t && t.length > 0).join(", ")
         Accessible.description: qsTr("Answers this station: transmits in the next slot")
-        background: Rectangle {
-            color: parent.ground
+        Accessible.role: Accessible.Button
+        Accessible.onPressAction: answer()
+        Rectangle {
+            anchors.fill: parent
+            color: decodeRow.ground
             radius: 4
-            // A tapped row flashes, so the answer shows where the
-            // finger is even with the status line scrolled away.
-            Rectangle {
+        }
+        // A tapped row flashes, so the answer shows where the finger is even
+        // with the status line scrolled away.
+        function flashRow(loops) {
+            flashLoader.loops = loops
+            if (flashLoader.active && flashLoader.item) {
+                flashLoader.item.run()
+            } else {
+                flashLoader.active = true
+            }
+        }
+        Loader {
+            id: flashLoader
+            property int loops: 3
+            anchors.fill: parent
+            active: false
+            sourceComponent: Rectangle {
                 id: flash
-                anchors.fill: parent
                 radius: 4
                 color: "#ffff00"
                 border.color: "#ffffff"
                 border.width: 2
                 opacity: 0
+                function run() {
+                    flashAnim.loops = flashLoader.loops
+                    flashAnim.restart()
+                }
+                Component.onCompleted: run()
+                SequentialAnimation {
+                    id: flashAnim
+                    NumberAnimation { target: flash; property: "opacity"; to: 0.9; duration: 80 }
+                    PauseAnimation { duration: 170 }
+                    NumberAnimation { target: flash; property: "opacity"; to: 0; duration: 200 }
+                    onFinished: Qt.callLater(() => { flashLoader.active = false })
+                }
             }
         }
-        SequentialAnimation {
-            id: flashAnim
-            loops: 3
-            NumberAnimation { target: flash; property: "opacity"; to: 0.9; duration: 80 }
-            PauseAnimation { duration: 170 }
-            NumberAnimation { target: flash; property: "opacity"; to: 0; duration: 200 }
-        }
-        contentItem: Item {
+        Item {
             id: rowContent
+            anchors.fill: parent
+            anchors.margins: 2
             implicitHeight: decodeText.implicitHeight
             readonly property var bd: digi.bearingFor(row.text).split("|")
             readonly property real room: width - decodeText.implicitWidth - 12
             readonly property string tail: bd.length < 2 ? ""
-                : room >= bothMetrics.advanceWidth ? bd[0] + " " + bd[1]
-                : room >= brgMetrics.advanceWidth ? bd[0] : ""
-            TextMetrics { id: bothMetrics; font: decodeText.font; text: rowContent.bd.length < 2 ? "" : rowContent.bd[0] + " " + rowContent.bd[1] }
-            TextMetrics { id: brgMetrics; font: decodeText.font; text: rowContent.bd.length < 2 ? "" : rowContent.bd[0] }
-            Label {
+                : room >= rowMetrics.advanceWidth(bd[0] + " " + bd[1]) ? bd[0] + " " + bd[1]
+                : room >= rowMetrics.advanceWidth(bd[0]) ? bd[0] : ""
+            Text {
                 id: decodeText
                 anchors.left: parent.left
                 anchors.right: brg.visible ? brg.left : parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 // FT4's slots are 7.5 s: its time with the seconds, as WSJT-X's.
                 text: "%1 %2 %3 %4 %5  %6".arg(row.slice || " ")
-                                          .arg(row.protocol === "FT4" ? row.utc : row.utc.substring(0, 4))
+                                          // Roadmap 498: Even / Odd after the time (Vesa OH6HPS).
+                                          .arg((row.protocol === "FT4" ? row.utc : row.utc.substring(0, 4)) + (row.slotOdd ? " Odd " : " Even"))
                                           .arg(row.snr === "" ? "   " : ((row.snr >= 0 ? "+" : "") + row.snr))
                                           .arg(row.dt === "" ? "   " : row.dt)
                                           .arg(row.freq)
@@ -970,7 +1148,7 @@ ColumnLayout {
                 font.pixelSize: Theme.px(13)
                 elide: Text.ElideRight
             }
-            Label {
+            Text {
                 id: brg
                 visible: rowContent.tail.length > 0
                 anchors.right: parent.right
@@ -980,16 +1158,19 @@ ColumnLayout {
                 font: decodeText.font
             }
         }
-        onClicked: {
+        function answer() {
             digi.flashKey = key
             digi.flashAt = Date.now()
-            flashAnim.loops = 3
-            flashAnim.restart()
-            Engine.digiAnswer(modelData.index)
+            flashRow(3)
+            const at = digi.rowIndex(digi.rowKey(row), modelData.index)
+            if (at >= 0) {
+                Engine.digiAnswer(at)
+            }
         }
+        TapHandler { onTapped: decodeRow.answer() }
     }
     Repeater {
-        model: digi.useList ? [] : digi.shown
+        model: digi.useList ? [] : shownModel
         delegate: DecodeRow {}
     }
     // (One more gap above the list, where the mark of its start was: the
@@ -1019,7 +1200,7 @@ ColumnLayout {
         clip: true
         spacing: digi.spacing
         boundsBehavior: Flickable.StopAtBounds
-        model: digi.useList ? digi.shown : []
+        model: digi.useList ? shownModel : []
         readonly property bool overflows: contentHeight > height + 1
         ScrollBar.vertical: AppScrollBar { policy: decodeList.overflows ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
         delegate: DecodeRow {

@@ -79,6 +79,11 @@ qt_add_executable(aether-mobile
     src/MobileEngineSpotAlerts.cpp
     src/MobileEngineSpotFeeds.cpp
     src/MobileEngineBandConditions.cpp
+    src/MobileEngineSpaceWeather.cpp
+    src/MobileEngineJs8.cpp
+    src/MobileEngineSwrSweep.cpp
+    src/MobileEngineLux.cpp
+    src/SerialLink.cpp
     src/MiniMqtt.cpp
     src/MiniMqtt.h
     src/AdifDxcc.h
@@ -322,6 +327,7 @@ qt_add_qml_module(aether-mobile
         qml/StationsDialog.qml
         qml/StepButton.qml
         qml/SectionTab.qml
+        qml/Js8Panel.qml
 )
 
 # The generated QML type registrations include the headers by bare name.
@@ -359,6 +365,18 @@ else()
     target_compile_options(ft8lib PRIVATE -w)
 endif()
 target_link_libraries(aether-mobile PRIVATE ft8lib)
+
+# JS8 (roadmap 468): JS8Call-improved's modem and message layer, GPLv3, in
+# third_party/js8call (its README.oksasdr.md: no Boost, no Eigen, pocketfft
+# for the float FFTs, the JSC dictionary read from a compressed resource).
+set(JS8_DIR ${CMAKE_SOURCE_DIR}/third_party/js8call)
+target_sources(aether-mobile PRIVATE
+    ${JS8_DIR}/JS8.cpp ${JS8_DIR}/JS8.h ${JS8_DIR}/FrequencyTracker.cpp
+    ${JS8_DIR}/Varicode.cpp ${JS8_DIR}/Varicode.h ${JS8_DIR}/DecodedText.cpp
+    ${JS8_DIR}/JSC.cpp ${JS8_DIR}/js8globals.cpp
+    src/Js8Engine.cpp src/Js8Engine.h)
+target_include_directories(aether-mobile PRIVATE ${JS8_DIR})
+qt_add_resources(aether-mobile "js8_jsc" PREFIX "/js8" BASE ${JS8_DIR} FILES ${JS8_DIR}/jsc.qz)
 
 target_link_libraries(aether-mobile PRIVATE
     aethercore

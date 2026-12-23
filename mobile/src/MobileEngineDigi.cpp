@@ -179,6 +179,10 @@ void MobileEngine::setupDigi()
     m_ft8 = std::make_unique<Ft8Engine>();
     loadDigiSettings();
     m_psk = new PskReporterUpload(this);
+    // Roadmap 507: the rig's name follows the radio's model, which comes with
+    // the radio's info after the connection.
+    connect(&m_session.radioModel(), &RadioModel::infoChanged, this, &MobileEngine::pskReporterRigChanged);
+    connect(this, &MobileEngine::connectionStateChanged, this, &MobileEngine::pskReporterRigChanged);
     // Closing in the middle of a transmission: PROC back on, and what PSK
     // Reporter has queued goes.
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this] {
@@ -517,7 +521,10 @@ void MobileEngine::syncDigiAudio()
             // PSK Reporter: every station heard by its own call (not <hashed>),
             // at the dial frequency plus the audio offset.
             if (m_pskReporterOn && m_psk && sl && !my.isEmpty() && myGrid().size() >= 4) {
-                m_psk->setReceiver(my, myGrid(), QStringLiteral("OksaSDR %1").arg(appVersion()));
+                // The rig (the connected radio's model) and the antenna
+                // typed in Setup › FTx (roadmap 507).
+                m_psk->setReceiver(my, myGrid(), QStringLiteral("OksaSDR %1").arg(appVersion()), pskReporterRig(),
+                                   pskReporterAntenna());
                 const double sign = sl->mode() == QLatin1String("DIGL") ? -1.0 : 1.0;
                 for (const Ft8Engine::Decode& dec : decodes) {
                     const Ft8Engine::Parsed p = Ft8Engine::parse(dec.text);
@@ -988,10 +995,13 @@ bool MobileEngine::digiSliceIsFt4(const SliceModel* slice) const
     if (const auto it = m_sliceFt4.constFind(slice->sliceId()); it != m_sliceFt4.cend()) {
         return it.value();
     }
-    // On a protocol's dial frequency (within 1 kHz, the nearer one): that
+    // On a protocol's dial frequency (within 200 Hz, the nearer one): that
     // protocol (7.0475 FT4, 7.074 FT8); elsewhere the last one chosen.
+    // Roadmap 504 (Vesa OH6HPS): within 1 kHz, 80 m's band memory at 3.5745
+    // CW (500 Hz under FT4's 3.575, 1.5 kHz over FT8's 3.573) turned FT8
+    // decoding into FT4 at a band button; a dial is an exact frequency.
     const double mhz = slice->frequency();
-    double nearest = 0.001;
+    double nearest = 0.0002;
     int found = -1;
     for (const BandFreq& b : kBandFreqs) {
         if (b.ft8 > 0.0 && std::abs(mhz - b.ft8) < nearest) {
@@ -1105,6 +1115,31 @@ void MobileEngine::setFtxKeepTx(bool on)
     qCInfo(lcMobile) << "digi: keep TX on the TX slice" << (on ? "on" : "off");
     emit digiChanged();
     emit slicesChanged();
+}
+
+// Roadmap 507: the antenna as typed (60 characters at most), and the rig
+// as "FlexRadio" and the radio's model, both sent with the receiver record.
+QString MobileEngine::pskReporterAntenna() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobilePskAntenna")).toString();
+}
+
+void MobileEngine::setPskReporterAntenna(const QString& text)
+{
+    const QString t = text.simplified().left(60);
+    if (t == pskReporterAntenna()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobilePskAntenna"), t);
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "pskreporter: antenna" << (t.isEmpty() ? QStringLiteral("(none)") : t);
+    emit digiChanged();
+}
+
+QString MobileEngine::pskReporterRig() const
+{
+    const QString model = m_session.radioModel().model().trimmed();
+    return model.isEmpty() ? QString() : QStringLiteral("FlexRadio %1").arg(model);
 }
 
 void MobileEngine::setPskReporter(bool on)
@@ -1435,6 +1470,24 @@ void MobileEngine::digiAutoAnswerPick(const QVariantList& decodes)
         m_digiAutoQso = true;
         setDigiStatus(tr("Answer CQ: calling %1, %2 calls at most").arg(call).arg(m_digiAnswerCalls));
     }
+}
+
+QString MobileEngine::digiAfterRr73() const
+{
+    const QString v = AppSettings::instance().value(QStringLiteral("MobileDigiAfterRr73"), QStringLiteral("send73")).toString();
+    return v == QLatin1String("end") ? v : QStringLiteral("send73");
+}
+
+void MobileEngine::setDigiAfterRr73(const QString& value)
+{
+    const QString v = value == QLatin1String("end") ? value : QStringLiteral("send73");
+    if (v == digiAfterRr73()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileDigiAfterRr73"), v);
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "digi: after RR73:" << (v == QLatin1String("end") ? "end the QSO" : "send 73");
+    emit digiChanged();
 }
 
 void MobileEngine::setDigiCqParity(const QString& parity)
@@ -1879,25 +1932,15 @@ void MobileEngine::widenDigiFilter(SliceModel* slice)
     qCInfo(lcMobile) << "digi: filter" << lo << hi << "too narrow for FT8 / FT4: opened to 3000 Hz";
 }
 
-void MobileEngine::digiFindFreeTx()
+QVector<int> MobileEngine::digiHeardFreqs(int parity) const
 {
+    QVector<int> heard;
     if (!m_ft8) {
-        return;
+        return heard;
     }
     const int txId = digiSlice() ? digiSlice()->sliceId() : -1;
     const qint64 slotLen = qint64(m_ft8->slotSeconds() * 1000);
     const qint64 since = Ft8Engine::nowMs() - 4 * slotLen;
-    // The slot CQ goes out in, when chosen: stations there are the ones a
-    // transmission would sit on top of.
-    // A Hound calls in the odd slot, at 1000 Hz and up, among the other
-    // Hounds there.
-    const int parity = m_digiHound                              ? 1
-                       : m_digiCqParity == QLatin1String("even") ? 0
-                       : m_digiCqParity == QLatin1String("odd")  ? 1
-                                                                 : -1;
-    const int lowest = m_digiHound ? 1000 : 200;
-    const int width = digiTxProtocol() == QLatin1String("FT4") ? 90 : 50;
-    QVector<int> heard;
     for (const QVariant& v : std::as_const(m_digiDecodes)) {
         const QVariantMap d = v.toMap();
         if (d.value(QStringLiteral("hl")) == QLatin1String("tx") || d.value(QStringLiteral("sliceId"), txId).toInt() != txId
@@ -1909,10 +1952,11 @@ void MobileEngine::digiFindFreeTx()
         }
         heard.append(d.value(QStringLiteral("freq")).toInt());
     }
-    if (heard.isEmpty()) {
-        setDigiStatus(tr("No stations heard in the last minute: TX stays at %1 Hz").arg(m_digiTxHz));
-        return;
-    }
+    return heard;
+}
+
+int MobileEngine::digiBestFreeHz(const QVector<int>& heard, int lowest, int width, int* gapOut) const
+{
     // Each candidate's distance to the nearest signal (a signal is its
     // tone plus the mode's width); the largest wins, the nearest to the
     // current TX on a tie.
@@ -1931,9 +1975,70 @@ void MobileEngine::digiFindFreeTx()
             best = c;
         }
     }
+    if (gapOut) {
+        *gapOut = bestGap;
+    }
+    return best;
+}
+
+void MobileEngine::digiFindFreeTx()
+{
+    if (!m_ft8) {
+        return;
+    }
+    // The slot CQ goes out in, when chosen: stations there are the ones a
+    // transmission would sit on top of.
+    // A Hound calls in the odd slot, at 1000 Hz and up, among the other
+    // Hounds there.
+    const int parity = m_digiHound                              ? 1
+                       : m_digiCqParity == QLatin1String("even") ? 0
+                       : m_digiCqParity == QLatin1String("odd")  ? 1
+                                                                 : -1;
+    const int lowest = m_digiHound ? 1000 : 200;
+    const int width = digiTxProtocol() == QLatin1String("FT4") ? 90 : 50;
+    if (parity >= 0) {
+        const QVector<int> heard = digiHeardFreqs(parity);
+        if (heard.isEmpty()) {
+            setDigiStatus(tr("No stations heard in the last minute: TX stays at %1 Hz").arg(m_digiTxHz));
+            return;
+        }
+        int gap = 0;
+        const int best = digiBestFreeHz(heard, lowest, width, &gap);
+        setDigiTxHz(best);
+        qCInfo(lcMobile) << "digi: free TX" << best << "Hz, clear by" << gap << "Hz of" << heard.size() << "signals";
+        setDigiStatus(tr("TX moved to %1 Hz, %2 Hz clear of the %3 signals heard").arg(best).arg(gap).arg(heard.size()));
+        return;
+    }
+    // Roadmap 497 (Vesa OH6HPS): CQ slot Auto: each period apart, as a full
+    // band often has a gap in one period that the two together hide; the
+    // best pair of frequency and period wins, and CQ then goes out in it.
+    const QVector<int> even = digiHeardFreqs(0);
+    const QVector<int> odd = digiHeardFreqs(1);
+    if (even.isEmpty() && odd.isEmpty()) {
+        setDigiStatus(tr("No stations heard in the last minute: TX stays at %1 Hz").arg(m_digiTxHz));
+        return;
+    }
+    int gapEven = 0, gapOdd = 0;
+    const int bestEven = digiBestFreeHz(even, lowest, width, &gapEven);
+    const int bestOdd = digiBestFreeHz(odd, lowest, width, &gapOdd);
+    const qint64 slotLen = qint64(m_ft8->slotSeconds() * 1000);
+    const int next = int((Ft8Engine::nowMs() / slotLen + 1) % 2);
+    int pick = gapEven > gapOdd ? 0 : gapOdd > gapEven ? 1 : -1;
+    if (pick < 0) {
+        const int dEven = std::abs(bestEven - m_digiTxHz), dOdd = std::abs(bestOdd - m_digiTxHz);
+        pick = dEven < dOdd ? 0 : dOdd < dEven ? 1 : next;
+    }
+    const int best = pick == 0 ? bestEven : bestOdd;
+    const int gap = pick == 0 ? gapEven : gapOdd;
+    const int count = pick == 0 ? int(even.size()) : int(odd.size());
     setDigiTxHz(best);
-    qCInfo(lcMobile) << "digi: free TX" << best << "Hz, clear by" << bestGap << "Hz of" << heard.size() << "signals";
-    setDigiStatus(tr("TX moved to %1 Hz, %2 Hz clear of the %3 signals heard").arg(best).arg(bestGap).arg(heard.size()));
+    m_digiAutoParity = pick;
+    m_digiAutoParityHz = best;
+    qCInfo(lcMobile).noquote() << QStringLiteral("digi: free TX %1 Hz in the %2 period, clear by %3 Hz of %4 signals (even: %5 Hz clear at %6, odd: %7 Hz clear at %8)")
+                                      .arg(best).arg(pick == 0 ? QStringLiteral("even") : QStringLiteral("odd")).arg(gap).arg(count)
+                                      .arg(gapEven).arg(bestEven).arg(gapOdd).arg(bestOdd);
+    setDigiStatus(pick == 0 ? tr("TX moved to %1 Hz, even period: %2 Hz clear of the %3 signals heard there").arg(best).arg(gap).arg(count)
+                            : tr("TX moved to %1 Hz, odd period: %2 Hz clear of the %3 signals heard there").arg(best).arg(gap).arg(count));
 }
 
 void MobileEngine::digiZoom()
@@ -2005,9 +2110,33 @@ void MobileEngine::digiCallCq()
     m_digiTxMsg = digiMessage(QStringLiteral("cq"));
     m_digiFromCq = true;
     m_digiAutoQso = false;
-    m_digiTxParity = m_digiCqParity == QLatin1String("even") ? 0
-                     : m_digiCqParity == QLatin1String("odd") ? 1
-                     : int((Ft8Engine::nowMs() / slotLen + 1) % 2);
+    if (m_digiCqParity == QLatin1String("even") || m_digiCqParity == QLatin1String("odd")) {
+        m_digiTxParity = m_digiCqParity == QLatin1String("even") ? 0 : 1;
+    } else if (m_digiAutoParity >= 0 && m_digiAutoParityHz == m_digiTxHz) {
+        // Roadmap 497: the period Free found with this frequency.
+        m_digiTxParity = m_digiAutoParity;
+        qCInfo(lcMobile) << "digi: CQ in the" << (m_digiTxParity ? "odd" : "even") << "period Free chose";
+    } else {
+        // Roadmap 497: the period freer at the TX frequency (signals within
+        // the mode's width of it in the last four periods); the next to
+        // start on a tie, as before.
+        const int width = digiTxProtocol() == QLatin1String("FT4") ? 90 : 50;
+        const auto near = [&](int parity) {
+            int n = 0;
+            for (int f : digiHeardFreqs(parity)) {
+                if (f + width > m_digiTxHz && f < m_digiTxHz + width) {
+                    ++n;
+                }
+            }
+            return n;
+        };
+        const int nEven = near(0), nOdd = near(1);
+        const int next = int((Ft8Engine::nowMs() / slotLen + 1) % 2);
+        m_digiTxParity = nEven < nOdd ? 0 : nOdd < nEven ? 1 : next;
+        qCInfo(lcMobile).noquote() << QStringLiteral("digi: CQ in the %1 period (at %2 Hz: %3 signals even, %4 odd)")
+                                          .arg(m_digiTxParity ? QStringLiteral("odd") : QStringLiteral("even"))
+                                          .arg(m_digiTxHz).arg(nEven).arg(nOdd);
+    }
     m_digiTries = 0;
     setDigiStatus(tr("Calling CQ"));
 }
@@ -2181,6 +2310,11 @@ void MobileEngine::digiAnswer(int index)
                 m_digiRptRcvd = x;
                 m_digiTxMsg = digiMessage(QStringLiteral("rreport"));
             }
+        } else if (p.to == my && x == QLatin1String("RR73") && digiAfterRr73() == QLatin1String("end")) {
+            // Roadmap 487: a tap on their RR73 logs and ends, nothing sent.
+            digiLogQso();
+            digiFinishQso(tr("RR73 from %1: QSO logged and ended (no 73)").arg(p.de));
+            return;
         } else if (p.to == my && (x == QLatin1String("RR73") || x == QLatin1String("RRR"))) {
             digiLogQso();
             m_digiTxMsg = digiMessage(QStringLiteral("73"));
@@ -3148,6 +3282,10 @@ void MobileEngine::handleDigiDecodes(const QVariantList& decodes, qint64 slotMs)
             m_digiEndAfterTx = true;
             m_digiTries = 0;
             setDigiStatus(tr("Report %1 from %2; sending RR73").arg(m_digiRptRcvd, m_digiDx));
+        } else if (extra == QLatin1String("RR73") && digiAfterRr73() == QLatin1String("end")) {
+            // Roadmap 487: logged and ended, nothing more sent.
+            digiLogQso();
+            digiFinishQso(tr("RR73 from %1: QSO logged and ended (no 73)").arg(p.de));
         } else if (extra == QLatin1String("RR73") || extra == QLatin1String("RRR")) {
             digiLogQso();
             m_digiTxMsg = digiMessage(QStringLiteral("73"));

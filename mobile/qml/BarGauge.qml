@@ -19,6 +19,10 @@ Item {
     // Peak hold value; the marker shows while showPeak and reading.
     property real peak: min
     property bool showPeak: false
+    // Roadmap 496 (Larry Averbeck): a reading kept from transmit, shown in
+    // receive as a thin mark on the scale, and the header's text then.
+    property real lastMark: NaN
+    property string idleText: ""
     // Room the host keeps at the header's right (the chooser's caret).
     property real headerRightInset: 0
 
@@ -143,12 +147,21 @@ Item {
         color: gauge.lightFace ? "#8a5500" : "#f0b429"   // 4.67 : 1 on a light track (roadmap 230)
     }
 
+    Rectangle {
+        objectName: "barLastMark"
+        visible: !gauge.live && !isNaN(gauge.lastMark)
+        width: 2
+        height: gauge.barHeight + 6
+        y: gauge.barY - 3
+        x: Math.max(0, Math.min(gauge.width - width, gauge.xOf(gauge.lastMark) - width / 2))
+        color: Theme.text
+    }
     // Header: the S unit or the meter's name (left, blue), the value alone
     // (right), as on the analog face.
     readonly property string shortName: MeterMarks.meterName(kind, width < 120)
     readonly property var parts: text.trim().split(/\s+/)
     readonly property string valueText: {
-        if (!live) return "–"
+        if (!live) return idleText.length > 0 ? idleText : "–"
         if (kind === "S") return parts.slice(1).join(" ")
         return /^[A-Za-z]+$/.test(parts[0]) ? parts.slice(1).join(" ") : parts.join(" ")
     }

@@ -1,4 +1,5 @@
 #include "MobileEngine.h"
+#include "MidiPairing.h"
 
 #include "FramePacer.h"
 #include "gui/AtuPreTuneCenters.h"
@@ -37,6 +38,7 @@
 #include <QTime>
 #include <QUrl>
 #include "Ft8Engine.h"
+#include "Js8Engine.h"
 #include "ShareText.h"
 #include "Haptics.h"
 
@@ -933,6 +935,11 @@ MobileEngine::MobileEngine(QObject* parent)
     // AudioEngine reads AppSettings in its constructor; main() loads them first.
     m_audioThread = new QThread(this);
     m_audioThread->setObjectName(QStringLiteral("AudioEngine"));
+    // Roadmap 492 (Vesa OH6HPS): the iPad app on a Mac reads its microphone
+    // in push mode, as the Mac build does: Qt's pull mode delivered about 72 %
+    // of the microphone's rate there, less the busier the app (an iPhone or
+    // iPad gives its full rate).
+    AudioEngine::setPushCapture(runningOnMac());
     m_audio = new AudioEngine;
     m_audio->moveToThread(m_audioThread);
     // DFNR comes on on the audio thread once its model is loaded (381).
@@ -1487,6 +1494,13 @@ MobileEngine::MobileEngine(QObject* parent)
     }
 
     connect(&rm, &RadioModel::connectionStateChanged, this, &MobileEngine::onConnectionStateChanged);
+    // Roadmap 496: the tuner's SWR as it is read in transmit, kept for
+    // receive; a band change clears it.
+    connect(this, &MobileEngine::tgxlChanged, this, &MobileEngine::sampleTunerSwr);
+    connect(this, &MobileEngine::kat500Changed, this, &MobileEngine::sampleTunerSwr);
+    connect(this, &MobileEngine::ampChanged, this, &MobileEngine::sampleTunerSwr);
+    connect(this, &MobileEngine::kpaChanged, this, &MobileEngine::sampleTunerSwr);
+    connect(this, &MobileEngine::frequencyChanged, this, &MobileEngine::sampleTunerSwr);
     connect(&rm, &RadioModel::profileLoadStarted, this, [this] { emit radioReshaping(); });
     connect(&rm, &RadioModel::profileLoadCompleted, this, [this] {
         emit radioReshaping();
@@ -1510,6 +1524,16 @@ MobileEngine::MobileEngine(QObject* parent)
     // The radio refused this app as a station (multiFLEX off with another on
     // it, or no station slot left): no retry, which only met the same refusal
     // again, and an answer saying what to do.
+    // Roadmap 502 (Ian VK1HF, Ed's Aurora AU-510): the radio's own warnings
+    // and errors on the screen, not only in the log. Ed's power slider kept
+    // snapping back to 48 %: the radio had said "Untuned SWR above 3:1. ATU
+    // power limited to 250W." on every band whose antenna was not matched.
+    connect(&rm, &RadioModel::radioMessageReceived, this, [this](const QString& text, MessageSeverity severity) {
+        if (severity == MessageSeverity::Info || text.trimmed().isEmpty()) {
+            return;
+        }
+        setLastError(tr("The radio: %1").arg(text.trimmed()));
+    });
     connect(&rm, &RadioModel::guiClientRegistrationFailed, this, [this](const QString& detail) {
         m_wanUserDisconnect = true;
         m_wanReconnectTimer.stop();
@@ -3692,6 +3716,11 @@ void MobileEngine::wireTransmit()
                                        << (t.memoriesEnabled() ? "(memories on)" : "");
             if (status == ATUStatus::InProgress) {
                 m_atuCycleSwr = 0.0;
+                m_atuSamples.clear();
+                m_atuCycleStartMs = QDateTime::currentMSecsSinceEpoch();
+                m_tuneCarrierHadAtu = true;
+            } else if (was == int(ATUStatus::InProgress)) {
+                logAtuCycle(t, int(status));
             }
             if ((status == ATUStatus::Fail || status == ATUStatus::FailBypass) && was >= 0) {
                 setLastError(swr.isEmpty()
@@ -3706,6 +3735,49 @@ void MobileEngine::wireTransmit()
             m_atuTunedFreqMhz = -1.0;
         }
         emit atuChanged();
+    });
+    // Roadmap 491: a TUNE carrier's SWR and power, with the ATU as it stood
+    // (bypassed: the antenna alone), unless an ATU cycle ran in it (that one
+    // has its own line).
+    connect(&tm, &TransmitModel::tuneChanged, this, [this](bool tuning) {
+        const TransmitModel& t = m_session.radioModel().transmitModel();
+        if (tuning) {
+            m_tuneCarrierOn = true;
+            m_tuneCarrierHadAtu = t.atuStatus() == ATUStatus::InProgress;
+            m_tuneSamples.clear();
+            return;
+        }
+        if (!m_tuneCarrierOn) {
+            return;
+        }
+        m_tuneCarrierOn = false;
+        double peakW = 0.0;
+        for (const QPointF& p : std::as_const(m_tuneSamples)) {
+            peakW = std::max(peakW, p.x());
+        }
+        // The carrier's SWR: the median of the readings near its full power.
+        QList<double> near;
+        for (const QPointF& p : std::as_const(m_tuneSamples)) {
+            if (p.x() >= 0.8 * peakW) {
+                near << p.y();
+            }
+        }
+        if (m_tuneCarrierHadAtu || near.isEmpty()) {
+            return;
+        }
+        std::sort(near.begin(), near.end());
+        const double carrierSwr = near.at(near.size() / 2);
+        const auto status = t.atuStatus();
+        const QString atu = !t.hasTuner() ? QStringLiteral("no ATU")
+            : (!t.atuEnabled() || status == ATUStatus::Bypass || status == ATUStatus::ManualBypass
+               || status == ATUStatus::FailBypass) ? QStringLiteral("ATU bypassed: the antenna alone")
+            : (status == ATUStatus::Successful || status == ATUStatus::OK) ? QStringLiteral("ATU in line, tuned")
+            : QStringLiteral("ATU in line");
+        qCInfo(lcMobile).noquote() << QStringLiteral("TUNE carrier: %1 MHz, SWR %2 at %3 W (%4)")
+                                          .arg(QString::number(t.transmitFreq(), 'f', 6))
+                                          .arg(carrierSwr, 0, 'f', 2)
+                                          .arg(qRound(peakW))
+                                          .arg(atu);
     });
     connect(&tm, &TransmitModel::micStateChanged, this, &MobileEngine::txAudioChanged);
     connect(&tm, &TransmitModel::phoneStateChanged, this, &MobileEngine::phoneChanged);
@@ -3785,6 +3857,12 @@ void MobileEngine::wireTransmit()
         if (swrValid && fwdPower > 0.5f && radioTransmitting()
             && m_session.radioModel().transmitModel().atuStatus() == ATUStatus::InProgress) {
             m_atuCycleSwr = swr;
+            if (m_atuSamples.size() < 2000) {
+                m_atuSamples << QPointF(fwdPower, swr);  // roadmap 491
+            }
+        } else if (swrValid && fwdPower > 0.5f && radioTransmitting() && m_tuneCarrierOn
+                   && m_tuneSamples.size() < 2000) {
+            m_tuneSamples << QPointF(fwdPower, swr);
         }
         // The log's TX power: peaks over each transmission, kept at its end.
         if (radioTransmitting()) {
@@ -4768,7 +4846,8 @@ QStringList MobileEngine::meterKindsFor(const QString& side, bool tx) const
     // KPA1500, Rich Yost N2RY), or a Power Genius XL is there (the radio
     // reports it, or the app reads it).
     const RadioModel& rm = m_session.radioModel();
-    if (m_ampSet || m_kpaSet || m_kpa500Set || rm.amplifier().present() || (m_pgxlConn && m_pgxlConn->isConnected())) {
+    // A Mercury LUX on a serial port too (roadmap 480).
+    if (m_ampSet || m_kpaSet || m_kpa500Set || hasLux() || rm.amplifier().present() || (m_pgxlConn && m_pgxlConn->isConnected())) {
         kinds << QStringLiteral("Amp power") << QStringLiteral("Amp refl") << QStringLiteral("Amp SWR")
               << QStringLiteral("Amp temp") << QStringLiteral("Amp volts") << QStringLiteral("Amp current");
         // A KPA1500's fan speed (0-5), when it is the amplifier the meters
@@ -8532,6 +8611,24 @@ void MobileEngine::wireCw()
     // Roadmap 467: RSID listens on the same audio (light: an FFT every 46 ms).
     m_rsid = std::make_unique<RsidDetector>();
     connect(m_rttyAudio.get(), &DecoderAudioModel::pcmReady, m_rsid.get(), &RsidDetector::feedPcmBlock);
+    // Roadmap 468: JS8 on the same audio while it runs.
+    m_js8 = std::make_unique<Js8Engine>();
+    m_js8TxHz = std::clamp(AppSettings::instance().value(QStringLiteral("MobileJs8TxHz"), QStringLiteral("1500")).toInt(), 500, 2500);
+    connect(m_rttyAudio.get(), &DecoderAudioModel::pcmReady, m_js8.get(), &Js8Engine::feed);
+    connect(m_js8.get(), &Js8Engine::decoded, this, &MobileEngine::onJs8Decoded);
+    connect(m_js8.get(), &Js8Engine::decoded, this, [](const QVariantMap& f) {
+        qCInfo(lcMobile).noquote() << QStringLiteral("JS8 %1 %2 %3 %4 type %5 '%6' -> %7")
+                                          .arg(f.value(QStringLiteral("utc")).toInt(), 6, 10, QLatin1Char('0'))
+                                          .arg(f.value(QStringLiteral("snr")).toInt())
+                                          .arg(f.value(QStringLiteral("dt")).toDouble(), 0, 'f', 1)
+                                          .arg(f.value(QStringLiteral("freq")).toInt())
+                                          .arg(f.value(QStringLiteral("type")).toInt())
+                                          .arg(f.value(QStringLiteral("frame")).toString(), f.value(QStringLiteral("text")).toString());
+    });
+    connect(m_js8.get(), &Js8Engine::periodDecoded, this, [](qint64 periodMs, int frames) {
+        qCInfo(lcMobile).noquote() << "JS8: period" << QDateTime::fromMSecsSinceEpoch(periodMs, QTimeZone::UTC).toString(QStringLiteral("HH:mm:ss"))
+                                   << "decoded," << frames << "frames";
+    });
     connect(m_rttyAudio.get(), &DecoderAudioModel::sourceReset, m_rsid.get(), &RsidDetector::reset);
     connect(m_rsid.get(), &RsidDetector::detected, this, &MobileEngine::onRsidDetected);
     connect(m_rttyAudio.get(), &DecoderAudioModel::sourceReset, m_oliviaDecoder.get(), &OliviaDecoder::resetInput);
@@ -9024,6 +9121,15 @@ void MobileEngine::appendRttyDecoded(const QString& text)
     }
 }
 
+void MobileEngine::setJs8Running(bool on)
+{
+    if (on == m_js8Running) {
+        return;
+    }
+    m_js8Running = on;
+    updateRttyDecoder();
+}
+
 void MobileEngine::updateRttyDecoder()
 {
     if (!m_rttyDecoder || !m_rttyAudio) {
@@ -9040,8 +9146,12 @@ void MobileEngine::updateRttyDecoder()
         m_rttyMarkConnection = connect(m_slice.data(), &SliceModel::rttyMarkChanged, this, &MobileEngine::updateRttyDecoder);
         m_rttyShiftConnection = connect(m_slice.data(), &SliceModel::rttyShiftChanged, this, &MobileEngine::updateRttyDecoder);
     }
-    m_rttyAudio->setSlice(run || pskRun || sstvRun ? m_slice.data() : nullptr);
-    m_rttyAudio->setEnabled(run || pskRun || sstvRun);
+    const bool js8Run = m_connected && (m_js8Running || js8Active());
+    m_rttyAudio->setSlice(run || pskRun || sstvRun || js8Run ? m_slice.data() : nullptr);
+    m_rttyAudio->setEnabled(run || pskRun || sstvRun || js8Run);
+    if (m_js8) {
+        m_js8->setRunning(js8Run);
+    }
     updatePskDecoder(pskRun);
     updateRsid();
     updateSstvDecoder(sstvRun);
@@ -10575,6 +10685,23 @@ void MobileEngine::toggleAmpMaker(const QString& maker)
 const QString kHapticsKey = QStringLiteral("MobileHaptics");
 const QString kUsageOnKey = QStringLiteral("MobileUsageOn");
 const QString kUsageKey = QStringLiteral("MobileUsage");
+
+bool MobileEngine::meterStateColourOnly() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileMeterStateColourOnly"), QStringLiteral("True")).toString()
+        == QLatin1String("True");
+}
+
+void MobileEngine::setMeterStateColourOnly(bool on)
+{
+    if (on == meterStateColourOnly()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileMeterStateColourOnly"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "meter state words:" << (on ? "colour only" : "with OPER / STBY");
+    emit meterStateColourOnlyChanged();
+}
 
 bool MobileEngine::hapticsOn() const
 {
@@ -15573,12 +15700,59 @@ void MobileEngine::askWanStationConflict()
     qCInfo(lcMobile) << "station conflict: SmartLink lists no stations on the radio, nothing to ask";
 }
 
+void MobileEngine::logAtuCycle(const TransmitModel& t, int endStatus)
+{
+    // Roadmap 491: one line per ATU cycle, its readings from start to end.
+    const char* end = endStatus == int(ATUStatus::Successful) ? "tuned"
+        : endStatus == int(ATUStatus::OK) ? "OK"
+        : endStatus == int(ATUStatus::FailBypass) ? "failed, bypassed"
+        : endStatus == int(ATUStatus::Fail) ? "failed"
+        : endStatus == int(ATUStatus::Aborted) ? "aborted" : "ended";
+    const double secs = m_atuCycleStartMs > 0 ? (QDateTime::currentMSecsSinceEpoch() - m_atuCycleStartMs) / 1000.0 : 0.0;
+    // The first and last readings near the cycle's full power: the antenna
+    // as first measured, and the match the ATU left.
+    double peakW = 0.0;
+    for (const QPointF& p : std::as_const(m_atuSamples)) {
+        peakW = std::max(peakW, p.x());
+    }
+    double first = 0.0, last = 0.0;
+    for (const QPointF& p : std::as_const(m_atuSamples)) {
+        if (p.x() >= 0.8 * peakW) {
+            if (first < 1.0) {
+                first = p.y();
+            }
+            last = p.y();
+        }
+    }
+    const QString readings = first >= 1.0
+        ? QStringLiteral("SWR %1 at its start (the antenna as first measured), %2 at its end, %3 W")
+              .arg(first, 0, 'f', 2)
+              .arg(last, 0, 'f', 2)
+              .arg(qRound(peakW))
+        : QStringLiteral("no SWR read (no carrier seen: a memory recalled?)");
+    qCInfo(lcMobile).noquote() << QStringLiteral("ATU cycle %1: %2 MHz, %3, %4 s%5")
+                                      .arg(QLatin1String(end))
+                                      .arg(QString::number(t.transmitFreq(), 'f', 6), readings)
+                                      .arg(secs, 0, 'f', 1)
+                                      .arg(t.memoriesEnabled() ? QStringLiteral(", memories on") : QString());
+}
+
 void MobileEngine::setLastError(const QString& error)
 {
     // Every notice is announced, even a repeat of the last one: the display
     // shows each as a popup (lastErrorChanged), so a second refusal must
     // show again.
     m_lastError = error;
+    // Roadmap 481 (Joe Word N9VX's log): what the user saw is in a sent log
+    // too; the same notice again within 2 s (a held key, a repeated tap) once.
+    if (!error.isEmpty()) {
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        if (error != m_lastErrorLogged || now - m_lastErrorLoggedMs > 2000) {
+            qCInfo(lcMobile).noquote() << "notice:" << error;
+        }
+        m_lastErrorLogged = error;
+        m_lastErrorLoggedMs = now;
+    }
     emit lastErrorChanged();
 }
 

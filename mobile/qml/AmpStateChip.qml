@@ -30,8 +30,9 @@ Rectangle {
     // W9FLA's PGXL from beta 130, 8 chips on each meter packet).
     property bool active: true
     readonly property string ampKind: !active ? "" : !!Engine.amp.set ? "rf2k" : !!Engine.kpa.set ? "kpa"
-                                    : !!Engine.kpa500.set ? "kpa500" : !!Engine.pgxl.present ? "pgxl" : "rf2k"
+                                    : !!Engine.kpa500.set ? "kpa500" : !!Engine.lux.set ? "lux" : !!Engine.pgxl.present ? "pgxl" : "rf2k"
     readonly property var a: ampKind === "" ? null : ampKind === "kpa" ? Engine.kpa : ampKind === "kpa500" ? Engine.kpa500
+                           : ampKind === "lux" ? Engine.lux
                            : ampKind === "pgxl" ? Engine.pgxl : Engine.amp
     // As the meter's own reading is live (MeterView.ampLive).
     readonly property bool reading: !!a && (ampKind === "pgxl" ? !!a.metersLive : a.state === "connected")
@@ -53,7 +54,10 @@ Rectangle {
     readonly property string word: mode === "OPERATE" ? qsTr("OPER") : mode === "STANDBY" ? qsTr("STBY")
                                   : mode === "FAULT" ? qsTr("FAULT") : ""
     TextMetrics { id: fullMetrics; font: label.font; text: chip.name + " " + chip.word }
-    readonly property string shown: word.length > 0 && fullMetrics.advanceWidth + 10 <= roomWidth
+    // Roadmap 495 (Larry Averbeck): by colour alone unless the user asks
+    // for the word (Radio Setup › App); a fault always says so.
+    readonly property bool wordWanted: mode === "FAULT" || !Engine.meterStateColourOnly
+    readonly property string shown: wordWanted && word.length > 0 && fullMetrics.advanceWidth + 10 <= roomWidth
                                     ? name + " " + word : mode === "FAULT" ? name + " !" : name
     implicitWidth: label.implicitWidth + (mode ? 10 : 0)
     implicitHeight: Math.round(fontPx * 1.4)
@@ -127,6 +131,7 @@ Rectangle {
                     } else {
                         const on = what === "operate"
                         k === "kpa500" ? Engine.kpa500SetOperate(on) : k === "kpa" ? Engine.kpaSetOperate(on)
+                            : k === "lux" ? Engine.luxSetOperate(on)
                             : k === "pgxl" ? Engine.pgxlSetOperate(on) : Engine.ampSetOperate(on)
                     }
                     close()

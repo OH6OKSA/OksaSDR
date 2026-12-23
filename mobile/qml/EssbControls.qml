@@ -278,7 +278,9 @@ ColumnLayout {
         Layout.fillWidth: true
         text: Engine.cwMode ? qsTr("eSSB processes speech from this device's microphone; CW does not use it.")
               : Engine.essbRadioSource
-                ? qsTr("eSSB processes this device's microphone. With the radio's microphone, Rec keys the radio at 0 W while you speak and saves what the radio recorded (a FLEX-6000 records only silence).")
+                ? (Engine.essbRecZeroW
+                   ? qsTr("eSSB processes this device's microphone. With the radio's microphone, Rec keys the radio at 0 W while you speak and saves what the radio recorded (a FLEX-6000 records only silence). The button before Rec sets the power: a tap for the RF power, into a dummy load.")
+                   : qsTr("eSSB processes this device's microphone. With the radio's microphone, Rec keys the radio at the RF power set (%1 W): use a dummy load. A tap on the button before Rec goes back to 0 W.").arg(Engine.rfPower))
                 : qsTr("eSSB and its Recordings work on this device's microphone while it transmits.")
                   + (Engine.transmitUnavailableReason.length > 0 ? " " + Engine.transmitUnavailableReason : "")
         color: Theme.textDim
@@ -394,6 +396,20 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 4
+                // Roadmap 490 (Joe Word N9VX, the user): the power Rec keys
+                // the radio at with its own microphone, in the button.
+                AppButton {
+                    objectName: "essbRecPower"
+                    visible: Engine.essbRadioSource
+                    text: Engine.essbRecZeroW ? qsTr("0 W") : qsTr("%1 W").arg(Engine.rfPower)
+                    Accessible.name: Engine.essbRecZeroW ? qsTr("Rec power: 0 W") : qsTr("Rec power: %1 W, into a dummy load").arg(Engine.rfPower)
+                    checked: !Engine.essbRecZeroW
+                    enabled: !Engine.essbRecording && !Engine.essbRadioSaving
+                    Layout.preferredWidth: implicitWidth
+                    implicitHeight: Theme.touchTarget
+                    focusPolicy: Qt.NoFocus
+                    onClicked: Engine.essbRecZeroW = !Engine.essbRecZeroW
+                }
                 AppButton {
                     id: essbRecButton
                     objectName: "essbRecord"
@@ -494,8 +510,93 @@ ColumnLayout {
                     checked: Engine.essbPlayCurrent
                     onClicked: Engine.essbPlayCurrent = true
                 }
+                // Roadmap 489 (Joe Word N9VX): the recordings saved from A-D.
+                AppButton {
+                    objectName: "essbSavedButton"
+                    Layout.preferredWidth: implicitWidth
+                    implicitHeight: Theme.touchTarget
+                    focusPolicy: Qt.NoFocus
+                    text: qsTr("Saved %1").arg(Engine.essbSaved.length)
+                    onClicked: essbSavedList.open()
+                }
             }
             EssbSlotMenu { id: essbSlotMenu }
+            Popup {
+                id: essbSavedList
+                objectName: "essbSavedList"
+                parent: Overlay.overlay
+                anchors.centerIn: parent
+                width: Math.min(420, Theme.windowWidth - 2 * Theme.spacing)
+                modal: true
+                padding: Theme.spacing
+                background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+                contentItem: ColumnLayout {
+                    spacing: Theme.spacing / 2
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Label { text: qsTr("Saved recordings"); color: Theme.text; font.pixelSize: Theme.px(18); font.bold: true; Layout.fillWidth: true }
+                        AppButton { text: qsTr("Close"); focusPolicy: Qt.NoFocus; onClicked: essbSavedList.close() }
+                    }
+                    Flickable {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Math.min(savedColumn.implicitHeight, Theme.windowHeight * 0.55)
+                        contentHeight: savedColumn.implicitHeight
+                        clip: true
+                        ColumnLayout {
+                            id: savedColumn
+                            width: parent.width
+                            spacing: Theme.spacing / 2
+                            Repeater {
+                                model: Engine.essbSaved
+                                delegate: RowLayout {
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    spacing: 4
+                                    AppButton {
+                                        objectName: "essbSavedPlay_" + modelData.id
+                                        text: Engine.essbSavedPlaying === modelData.id ? "\u25A0" : "\u25B6"
+                                        Accessible.name: (Engine.essbSavedPlaying === modelData.id ? qsTr("Stop %1") : qsTr("Play %1")).arg(modelData.name)
+                                        implicitHeight: Theme.touchTarget
+                                        Layout.preferredWidth: Theme.touchTarget
+                                        focusPolicy: Qt.NoFocus
+                                        onClicked: Engine.essbPlaySaved(modelData.id)
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 0
+                                        Label { text: modelData.name; color: Theme.text; font.pixelSize: Theme.px(15); elide: Text.ElideRight; Layout.fillWidth: true }
+                                        Label { text: modelData.date + " · " + qsTr("%1 s").arg(modelData.seconds); color: Theme.textDim; font.pixelSize: Theme.px(12) }
+                                    }
+                                    AppButton {
+                                        text: qsTr("Send")
+                                        Accessible.name: qsTr("Send %1 (WAV)").arg(modelData.name)
+                                        implicitHeight: Theme.touchTarget
+                                        focusPolicy: Qt.NoFocus
+                                        onClicked: Engine.essbShareSaved(modelData.id)
+                                    }
+                                    AppButton {
+                                        text: "\u2715"
+                                        Accessible.name: qsTr("Delete %1").arg(modelData.name)
+                                        implicitHeight: Theme.touchTarget
+                                        Layout.preferredWidth: Theme.touchTarget
+                                        focusPolicy: Qt.NoFocus
+                                        onClicked: Engine.essbDeleteSaved(modelData.id)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        text: Engine.essbSaved.length === 0
+                              ? qsTr("Nothing saved yet. A press and hold on A to D, then Save to Saved recordings, keeps that recording here under its name.")
+                              : qsTr("A press and hold on A to D, then Save to Saved recordings, keeps that recording here under its name. ▶ plays it as recorded; Send shares the file (WAV).")
+                        color: Theme.textDim
+                        font.pixelSize: Theme.px(12)
+                        wrapMode: Text.WordWrap
+                    }
+                }
+            }
         }
         StageBox {
             visible: essb.acts

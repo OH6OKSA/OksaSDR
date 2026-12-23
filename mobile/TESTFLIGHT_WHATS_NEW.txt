@@ -1,6 +1,6 @@
 OksaSDR (formerly "AetherSDR Mobile")
 
-Welcome, and thank you for testing! OksaSDR is one app for the whole station: the FlexRadio, FT8/FT4, RTTY, PSK, CW, a voice keyer, RADE, the log, spots and DX alerts, with no other programs beside it. Built on the AetherSDR engine, it talks to your radio directly: on your home network, over SmartLink, or over your own VPN.
+Welcome, and thank you for testing! OksaSDR is one app for the whole station: the FlexRadio, FT8/FT4, JS8, RTTY, PSK, CW, a voice keyer, RADE, the log, spots and DX alerts, with no other programs beside it. Built on the AetherSDR engine, it talks to your radio directly: on your home network, over SmartLink, or over your own VPN.
 
 GETTING STARTED
 - Connect: at home tap your radio under On this network, or enter its IP address, or sign in to SmartLink on the Connect page.
@@ -8,31 +8,32 @@ GETTING STARTED
 - [TX] = transmits. Test at low power or into a dummy load first. The app sets the radio's mic input to PC (this device's microphone) when it connects, and puts the radio's own back at Disconnect.
 - The Manual button (top row) opens the user manual.
 
-NEW IN THIS BUILD
-- Band conditions (Vesa OH6HPS): Radio Setup > App > Band conditions > Stations shows over each band button how many stations receivers near you heard in the last 15 minutes; quiet bands dim. The radius is yours, 50-500 km.
-- FTx (Vesa OH6HPS): a station that missed your RR73 after a QSO you answered gets it again; a tap on a row sent to you picks the next message, as in WSJT-X. [TX]
-- Olivia (Ian VK1HF): the centre typed in hertz with Lock; More has fldigi's other combinations; hints in the buttons and a guide on a hold; RSID beside Squelch hears and sends fldigi's mode identifier. [TX]
-- Text at top (Ian VK1HF): the decoded text line at the top of the spectrum, off the waterfall's newest lines.
-- What acts in the radio is marked: an amber corner on its sliders and IN THE RADIO / THIS DEVICE on the TX and eSSB tabs (Ian VK1HF).
-- TX audio chain, Ian's second version: tick boxes turn stages on and off, drag eSSB's stages into another order (Ian VK1HF).
-- DEXP: measured, it never acts on this device's microphone, so eSSB no longer warns about it.
+THE CHRISTMAS BUILD
+Merry Christmas! Until the new year it is code-free time; acute bugs still get fixed. Thank you for every test, log and idea!
 
-RECENT (builds 258-259)
-- 259: the TX audio chain view; VOX beside TUNE; TX slice Stays or Follows; eSSB on the radio's microphone.
-- 258: the Maestro layout; TX Playback; Olivia; RTTY / PSK band buttons; eSSB Recordings A-D.
+NEW IN THIS BUILD
+- JS8 (Ian VK1HF): Controls > Digi > Mode > JS8: the calls heard, the band's activity, Send, CQ and HB. [TX]
+- RADE V2 (FreeDV 3.0; Wolfgang DJ3CW, Scott W5SLS): the V2 / V1 button beside RADE on the FreeDV tab, V2 by default; a tap on a FreeDV Reporter station takes its version. [TX]
+- SWR sweep (Pentti OH6PP): the TX tab's SWR sweep draws the band's SWR at 1 W, the antenna alone and with the ATU. [TX]
+- Space weather and band estimates (Vesa OH6HPS): FTx > More > Space weather shows K, Kp and the MUF; Band conditions > Both says good, fair, poor, closed or aurora on each band.
+- FTx (Vesa OH6HPS): Even / Odd on the decode rows and the waterfall's edge; After RR73: Send 73 or End QSO; a band button no longer turns FT8 into FT4; the decode list keeps its rows, so a busy band no longer stalls the app. [TX]
+- PSK Reporter (Vesa OH6HPS): your radio's model as the rig, and an Antenna field in Setup > FTx.
+- eSSB (Joe N9VX): Saved recordings to keep, play, share as WAV and delete; Rec power: 0 W or your RF power with the radio's microphone. [TX]
+- Mac (Vesa OH6HPS): the iPad app on a Mac reads the microphone at its full rate, so eSSB recordings no longer crumble.
+- Meters (Larry W9FLA): Temp; the amplifier's and tuner's state by colour alone; Tuner SWR keeps its last reading.
+- The radio's own warnings show in the app, e.g. "ATU power limited to 250W" (Ian VK1HF, for Ed).
+- KM3KM Mercury LUX on a USB serial port, experimental, Linux and Windows only (Dan Weite).
+
+RECENT: 262 Band conditions > Stations, Olivia's RSID; 259 the TX audio chain, VOX beside TUNE.
 
 PLEASE TRY
-- Receive on a few bands with zoom, Band and the 3D view.
 - Your connection type: home network, SmartLink or VPN. Disconnect and reconnect; the spectrum and audio should come back.
 - Voice transmit with the device mic or a Bluetooth headset, and tell me how it sounds at the other end. [TX]
-- CW keying, CWX memories (F1–F12 on a keyboard) and the decoder. [TX]
-- The Log tab: log a few contacts; share the ADIF file and your QRZ.com account in Setup > Logging.
 - FT8 / FT4 on the FTx tab: decode, drag the red TX band to a free frequency, answer a CQ at low power and check the log. [TX]
-- The FreeDV tab: pick a RADE station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
+- The FreeDV tab: pick a RADE V2 station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: Band conditions (Radio Setup > App), RSID and Text at top on the Digi tab with Olivia, and the tick boxes in the TX audio chain. [TX]
-- SSTV on 14.230 USB (Controls > Digi > Mode > SSTV), and Contest mode (Setup > Logging > Contest).
+- New: JS8 on the Digi tab, the SWR sweep on the TX tab and Space weather on the FTx tab. [TX]
 
 REPORTING A PROBLEM
 Right after it happens, open Log in the top row and tap Send to the developer: a mail to oh6oksa@gmail.com opens with the log attached. Add your radio model and what you were doing. Screenshots or a screen recording help a lot.

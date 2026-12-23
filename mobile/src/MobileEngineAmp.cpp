@@ -187,6 +187,8 @@ void MobileEngine::setupAmp()
         }
     });
     connect(this, &MobileEngine::connectionStateChanged, this, &MobileEngine::updateAmpLink);
+    // Roadmap 480: the Mercury LUX on a serial port, read while connected.
+    connect(this, &MobileEngine::connectionStateChanged, this, &MobileEngine::updateLuxLink);
     connect(qApp, &QGuiApplication::applicationStateChanged, this, &MobileEngine::updateAmpLink);
     connect(this, &MobileEngine::txMetersChanged, this, &MobileEngine::updateAmpPollRate);
     connect(this, &MobileEngine::tuneStateChanged, this, &MobileEngine::updateAmpPollRate);

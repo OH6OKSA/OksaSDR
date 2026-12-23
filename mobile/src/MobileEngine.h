@@ -1,5 +1,7 @@
 #pragma once
 
+#include "MercuryLux.h"
+
 #include "models/BandPlanManager.h"
 #include <QJsonArray>
 #include <QJsonObject>
@@ -189,6 +191,16 @@ class MobileEngine : public QObject {
     // Roadmap 463 (Vesa Laulumaa OH6HPS): conditions in the band buttons,
     // Radio Setup › App › Band conditions: 0 off, 1 Stations, 2 MUF, 3 Both.
     Q_PROPERTY(int bandConditions READ bandConditions WRITE setBandConditions NOTIFY bandConditionsChanged)
+    // Roadmap 485 (Vesa Laulumaa OH6HPS): the space-weather line on the FTx
+    // tab, off at first (nothing fetched while off): local K (Kiruna, near
+    // it only) now / the 3 hours before, Kp, MUF near / ~1500 km toward the
+    // equator, the age, and in a disturbance what it means for the radio.
+    Q_PROPERTY(bool spaceWeatherOn READ spaceWeatherOn WRITE setSpaceWeatherOn NOTIFY spaceWeatherChanged)
+    Q_PROPERTY(QVariantMap spaceWeather READ spaceWeather NOTIFY spaceWeatherChanged)
+    // Roadmap 486 (Vesa OH6HPS; the user: "sana"): with Band conditions ›
+    // Both, each band's estimate in a word in place of the MUF number:
+    // {"20m": "good", ...}: good / fair / poor / closed / aurora.
+    Q_PROPERTY(QVariantMap bandEstimates READ bandEstimates NOTIFY bandEstimatesChanged)
     // Band ("20m") → stations receivers near this station heard on it in
     // the last 15 min (PSK Reporter's live feed, the squares round myGrid).
     Q_PROPERTY(QVariantMap bandStations READ bandStations NOTIFY bandStationsChanged)
@@ -538,7 +550,14 @@ class MobileEngine : public QObject {
     // slice (a QO-100 or transverter station receiving on another slice).
     Q_PROPERTY(bool ftxKeepTx READ ftxKeepTx WRITE setFtxKeepTx NOTIFY digiChanged)
     Q_PROPERTY(QString pskReporterStatus READ pskReporterStatus NOTIFY digiChanged)
+    // Roadmap 507 (Vesa OH6HPS): what PSK Reporter shows with the station:
+    // the antenna as typed in Setup › FTx, the rig from the radio's model.
+    Q_PROPERTY(QString pskReporterAntenna READ pskReporterAntenna WRITE setPskReporterAntenna NOTIFY digiChanged)
+    Q_PROPERTY(QString pskReporterRig READ pskReporterRig NOTIFY pskReporterRigChanged)
     Q_PROPERTY(QString digiCqParity READ digiCqParity WRITE setDigiCqParity NOTIFY digiChanged)
+    // Roadmap 487 (Vesa OH6HPS): after the other station's RR73, send 73
+    // ("send73", as before) or log and end the QSO ("end"); after RRR 73 always.
+    Q_PROPERTY(QString digiAfterRr73 READ digiAfterRr73 WRITE setDigiAfterRr73 NOTIFY digiChanged)
     // A directed CQ (Kurt DL5EAG): "CQ DX CALL GRID"; "" a plain CQ. The
     // choices are the user's own (1-4 letters or 3 digits, as FT8 carries).
     // Only a standard call can send one (digiCqDirectable).
@@ -575,6 +594,10 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool rade READ radeActive WRITE setRadeActive NOTIFY radeChanged)
     Q_PROPERTY(bool radeAvailable READ radeAvailable CONSTANT)
     Q_PROPERTY(QVariantMap radeStatus READ radeStatus NOTIFY radeChanged)
+    // Roadmap 251 (Wolfgang DJ3CW, Scott W5SLS): RADE V1 or V2 (FreeDV 3.0,
+    // 2026-12-22): "V1" / "V2", V2 at first. They do not hear each other; V2
+    // runs in USB (DIGU) on every band, V1 in the band's voice sideband.
+    Q_PROPERTY(QString radeVersion READ radeVersion WRITE setRadeVersion NOTIFY radeChanged)
     // FreeDV Reporter (qso.freedv.org, the FreeDV tab): report this station
     // while RADE runs (off by default; callsign, grid, frequency, transmit
     // and what RADE hears go to the public map), the message shown there,
@@ -671,11 +694,21 @@ class MobileEngine : public QObject {
     // bypassed, tuning, swr, bypassSwr, band, freq (kHz), ampKey, fault,
     // antennas (enabled on this band: true / false / null not read).
     Q_PROPERTY(QVariantMap kpa500 READ kpa500 NOTIFY kpa500Changed)
+    // Roadmap 480 (Dan Weite): a KM3KM Mercury LUX on this computer's USB
+    // serial port, experimental (MobileEngineLux.cpp); desktop only.
+    Q_PROPERTY(QVariantMap lux READ lux NOTIFY luxChanged)
+    Q_PROPERTY(bool hasLux READ hasLux NOTIFY luxChanged)
+    Q_PROPERTY(QStringList luxPorts READ luxPorts NOTIFY luxChanged)
+    Q_PROPERTY(bool serialSupported READ serialSupported CONSTANT)
     Q_PROPERTY(QVariantMap kat500 READ kat500 NOTIFY kat500Changed)
     // 4O3A's Power Genius XL and Tuner Genius XL, as the radio reports and
     // relays them and as the app reads them directly (MobileEngine4o3a.cpp).
     Q_PROPERTY(QVariantMap pgxl READ pgxl NOTIFY pgxlChanged)
     Q_PROPERTY(QVariantMap tgxl READ tgxl NOTIFY tgxlChanged)
+    // Roadmap 496 (Larry Averbeck): the tuner's last SWR read in transmit,
+    // for Tuner SWR in receive: {swr, age (min)}; empty until read on this
+    // band in this session (the meter then says "not read yet").
+    Q_PROPERTY(QVariantMap tunerSwrLast READ tunerSwrLast NOTIFY tunerSwrLastChanged)
     // 4O3A Antenna Genius (MobileEngine4o3a.cpp): read at the address set in
     // Radio Setup › Amp, its two radio ports' band and antennas.
     Q_PROPERTY(QVariantMap ag READ ag NOTIFY agChanged)
@@ -891,6 +924,15 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool pskActive READ pskActive NOTIFY rttyDecoderChanged)
     Q_PROPERTY(QVariantMap psk READ psk NOTIFY rttyDecoderChanged)
     // RTTY or PSK received now: what the macros and the text field send in.
+    // Roadmap 468 (Ian Gilchrist VK1HF): JS8 (Normal, 15 s) on the Digi tab:
+    // the band activity [{utc, freq, snr, text, from, tx}] newest last, the
+    // calls heard [{call, snr, freq, age}] newest first, where it transmits
+    // (Hz) and to whom ("" or @ALLCALL: everyone).
+    Q_PROPERTY(QVariantList js8Lines READ js8Lines NOTIFY js8Changed)
+    Q_PROPERTY(QVariantList js8Heard READ js8Heard NOTIFY js8Changed)
+    Q_PROPERTY(int js8TxHz READ js8TxHz WRITE setJs8TxHz NOTIFY js8Changed)
+    Q_PROPERTY(QString js8To READ js8To WRITE setJs8To NOTIFY js8Changed)
+    Q_PROPERTY(bool js8Waiting READ js8Waiting NOTIFY js8Changed)
     Q_PROPERTY(bool textModeActive READ textModeActive NOTIFY rttyDecoderChanged)
     // The Digi tab's keyboard modes (RTTY, PSK31, PSK63): macros [{label,
     // text}] as the CW memories ({CALL}, {HIS}, {NAME}, {RST}, {GRID}), the
@@ -1210,7 +1252,15 @@ class MobileEngine : public QObject {
     // radio transmits (its quick record while keyed at 0 W, then its
     // playback saved here); essbRadioSaving while that playback is saved.
     Q_PROPERTY(bool essbRadioSource READ essbRadioSource NOTIFY essbRadioSourceChanged)
+    // Roadmap 490 (Joe Word N9VX, the user): Rec with the radio's microphone
+    // keys at 0 W (at first) or at the RF power set (into a dummy load).
+    Q_PROPERTY(bool essbRecZeroW READ essbRecZeroW WRITE setEssbRecZeroW NOTIFY essbRecorderChanged)
     Q_PROPERTY(bool essbRadioSaving READ essbRadioSaving NOTIFY essbRecorderChanged)
+    // Roadmap 489 (Joe Word N9VX): recordings saved from A-D under their
+    // names, kept on this device: [{id, name, date, seconds}], newest first;
+    // the one playing ("" none).
+    Q_PROPERTY(QVariantList essbSaved READ essbSaved NOTIFY essbRecorderChanged)
+    Q_PROPERTY(QString essbSavedPlaying READ essbSavedPlaying NOTIFY essbRecorderChanged)
     // "idle", "recording", "preview", "playback", "unavailable".
     Q_PROPERTY(QString dvkState READ dvkState NOTIFY dvkChanged)
     Q_PROPERTY(int dvkActiveId READ dvkActiveId NOTIFY dvkChanged)
@@ -1372,6 +1422,14 @@ public:
     // Bands): each HF / 6 m band of the band plan in IARU R1 segments, the
     // points where the tuner is to find a match: [{name, points: [MHz…]}].
     Q_INVOKABLE QVariantList atuPreTuneBands() const;
+    // Roadmap 499 (Pentti Pärnänen OH6PP): the SWR across this band, the
+    // antenna alone (ATU bypassed) and with the ATU's memories.
+    Q_PROPERTY(QVariantMap swrSweep READ swrSweep NOTIFY swrSweepChanged)
+    QVariantMap swrSweep() const;
+    Q_INVOKABLE QString swrSweepStart();
+    Q_INVOKABLE void swrSweepStop();
+    Q_INVOKABLE void swrSweepClear();
+    Q_INVOKABLE void swrSweepShare();
     // The run (roadmap 296; the TX tab's ATU pre-tune): the transmit slice
     // stepped through the chosen bands' points; at each the ATU's tune
     // cycle, its result awaited (30 s at most); Ask at each point waits for
@@ -1462,6 +1520,10 @@ public:
     Q_INVOKABLE void removeUsbCable(const QString& sn);
     QVariantMap pgxl() const;
     QVariantMap tgxl() const;
+    QVariantMap tunerSwrLast() const;
+    void sampleTunerSwr();
+    // Render tests: as if the tuner had read this SWR in transmit just now.
+    void setTestTunerSwr(double swr);
     bool hasAmp() const { return m_devFlags.amp; }
     bool hasKpa() const { return m_devFlags.kpa; }
     bool hasKpa500() const { return m_devFlags.kpa500; }
@@ -1508,6 +1570,7 @@ public:
     // The render tool's stand-in for a radio status line ("amplifier 0x1
     // model=PowerGeniusXL ip=... state=IDLE"): fed to the radio model as if
     // the radio had sent it, for devices the test radio does not have.
+    void injectRadioMessage(int severity, const QString& text);
     void injectRadioStatus(const QString& line);
     // The render tool's network change (netchange): as the system reporting
     // the device on another network, after the settling wait.
@@ -1979,7 +2042,18 @@ public:
     void testRttyFeed(const QString& text);
     QString textMode() const;
     bool pskActive() const;
-    bool textModeActive() const { return rttyActive() || pskActive() || sstvActive(); }
+    bool textModeActive() const { return rttyActive() || pskActive() || sstvActive() || js8Active(); }
+    bool js8Active() const;
+    QVariantList js8Lines() const;
+    QVariantList js8Heard() const;
+    int js8TxHz() const { return m_js8TxHz; }
+    void setJs8TxHz(int hz);
+    QString js8To() const;
+    void setJs8To(const QString& to);
+    bool js8Waiting() const { return m_js8TxTimer.isActive(); }
+    Q_INVOKABLE void js8Heartbeat();
+    Q_INVOKABLE void js8Cq();
+    Q_INVOKABLE void js8ClearActivity();
     bool sstvActive() const;
     QVariantMap sstv() const;
     QVariantList sstvGallery() const { return m_sstvGallery; }
@@ -2119,6 +2193,9 @@ public:
     void setFtxKeepTx(bool on);
     void setPskReporter(bool on);
     QString pskReporterStatus() const;
+    QString pskReporterAntenna() const;
+    void setPskReporterAntenna(const QString& text);
+    QString pskReporterRig() const;
     void setDigiAutoCq(bool on);
     bool digiAutoAnswer() const { return m_digiAutoAnswer; }
     void setDigiAutoAnswer(bool on);
@@ -2138,6 +2215,8 @@ public:
     void noteOperator();
     QString digiCqParity() const { return m_digiCqParity; }
     void setDigiCqParity(const QString& parity);
+    QString digiAfterRr73() const;
+    void setDigiAfterRr73(const QString& value);
     QString digiCqTarget() const { return m_digiCqTarget; }
     void setDigiCqTarget(const QString& target);
     QStringList digiCqTargets() const { return m_digiCqTargets; }
@@ -2186,6 +2265,8 @@ public:
     bool radeActive() const;
     void setRadeActive(bool on);
     QVariantMap radeStatus() const;
+    QString radeVersion() const;
+    void setRadeVersion(const QString& version);
     bool freedvReporter() const { return m_freedvReporterOn; }
     void setFreedvReporter(bool on);
     QString freedvMessage() const { return m_freedvMessage; }
@@ -2197,6 +2278,17 @@ public:
     // A FreeDV tab shown or hidden (the drawer's and the pinned panel's
     // counted apart): the station list is fetched only while one shows.
     Q_INVOKABLE void freedvViewer(bool shown);
+    bool spaceWeatherOn() const;
+    void setSpaceWeatherOn(bool on);
+    QVariantMap spaceWeather() const { return m_swState; }
+    // The FTx tab shown / hidden: the line's data is fetched only meanwhile.
+    Q_INVOKABLE void spaceWeatherViewer(bool shown);
+    // A hold on the line: where each number comes from and how old it is,
+    // as the notice.
+    Q_INVOKABLE void showSpaceWeatherSources();
+    QVariantMap bandEstimates() const;
+    // Render tests: the local K now / before and Kp as if read just now.
+    void setTestSpaceWeather(int kNow, int kPrev, double kp);
     bool freedvLive() const;
     // Tunes to a listed station; RADE comes on when the station uses it.
     Q_INVOKABLE void freedvTune(double mhz, const QString& mode);
@@ -2299,6 +2391,16 @@ public:
     // P) also while it is silent, as it is off.
     Q_INVOKABLE void kpa500SetPower(bool on);
     QVariantMap kpa500() const;
+    QVariantMap lux() const;
+    bool hasLux() const;
+    QStringList luxPorts() const;
+    bool serialSupported() const;
+    Q_INVOKABLE void setLuxPort(const QString& port);
+    Q_INVOKABLE void setLuxOn(bool on);
+    Q_INVOKABLE void setLuxControl(bool on);
+    Q_INVOKABLE void luxSetOperate(bool operate);
+    Q_INVOKABLE void luxSelectAntenna(int number);
+    Q_INVOKABLE void refreshLuxPorts() { emit luxChanged(); }
     // KAT500: the same; mode "auto" / "manual" / "bypass"; Tune: its full
     // search with the radio's TUNE carrier (10-100 W), 30 s at most.
     Q_INVOKABLE void setKat500Address(const QString& hostPort);
@@ -2336,12 +2438,19 @@ public:
     // Felt taps on or off in this app (View), on by default; the system's own
     // setting still applies when on.
     Q_PROPERTY(bool hapticsOn READ hapticsOn WRITE setHapticsOn NOTIFY hapticsChanged)
+    // Roadmap 495 (Larry Averbeck): an amplifier's and a tuner's state on a
+    // meter's name by colour alone (on at first), or with OPER / STBY too.
+    Q_PROPERTY(bool meterStateColourOnly READ meterStateColourOnly WRITE setMeterStateColourOnly NOTIFY meterStateColourOnlyChanged)
     // Radio Setup › Amp: the manufacturers chosen to show ("4o3a", "rfkit");
     // a maker with a device set up shows anyway (RadioSetupPage).
     Q_PROPERTY(QStringList ampMakersShown READ ampMakersShown NOTIFY ampMakersChanged)
     QStringList ampMakersShown() const;
     Q_INVOKABLE void toggleAmpMaker(const QString& maker);
+    bool essbRecZeroW() const;
+    void setEssbRecZeroW(bool on);
     bool hapticsOn() const;
+    bool meterStateColourOnly() const;
+    void setMeterStateColourOnly(bool on);
     void setHapticsOn(bool on);
     // Roadmap 368 (Ian Gilchrist VK1HF; the user chose: kept on this device,
     // sent by the operator through the mail app): a usage summary counted
@@ -2934,6 +3043,12 @@ public:
     // The eSSB settings the slot was recorded with, back on the tab.
     Q_INVOKABLE void essbUseSettings(int slot);
     Q_INVOKABLE void essbClear(int slot);
+    QVariantList essbSaved() const;
+    QString essbSavedPlaying() const { return m_essbSavedPlaying; }
+    Q_INVOKABLE void essbSave(int slot);
+    Q_INVOKABLE void essbPlaySaved(const QString& id);
+    Q_INVOKABLE void essbShareSaved(const QString& id);
+    Q_INVOKABLE void essbDeleteSaved(const QString& id);
     // Recording and playback stop (PTT, a disconnect, the test plan).
     Q_INVOKABLE void essbStopAll(const QString& why);
     // A Mic meter face showing (MeterView): in receive this device's
@@ -3187,6 +3302,7 @@ public:
     Q_INVOKABLE void setPanPixels(int width, int height);
 
 signals:
+    void js8Changed();
     void audioPriorityChanged();
     void adaptiveFilterChanged();
     void fmChanged();
@@ -3199,11 +3315,14 @@ signals:
     void disconnectCauseChanged();
     void callsignChanged();
     void bandPlanChanged();
+    void meterStateColourOnlyChanged();
     void hapticsChanged();
     void usageChanged();
     void ampMakersChanged();
     void kpaChanged();
     void kpa500Changed();
+    void luxChanged();
+    void pskReporterRigChanged();
     void kat500Changed();
     void hintsChanged();
     void hintsRequested();
@@ -3233,6 +3352,8 @@ signals:
     void txLockChanged();
     void txFollowsSliceChanged();
     void bandConditionsChanged();
+    void spaceWeatherChanged();
+    void bandEstimatesChanged();
     void bandStationsChanged();
     void bandMufChanged();
     void audioCompressionChanged();
@@ -3355,6 +3476,7 @@ signals:
     void ampChanged();
     void pgxlChanged();
     void tgxlChanged();
+    void tunerSwrLastChanged();
     void agChanged();
     void txSliceInDiguChanged();
     void deviceFlagsChanged();
@@ -3375,6 +3497,7 @@ signals:
     void parkSpotsChanged();
     void huntedParksChanged();
     void preTuneChanged();
+    void swrSweepChanged();
     void updateChanged();
     void profilesChanged();
     void appSetupsChanged();
@@ -3464,6 +3587,8 @@ private:
     qint64 m_sentPanSizeMs{0};
     void setConnectionState(const QString& state);
     void setLastError(const QString& error);
+    QString m_lastErrorLogged;
+    qint64 m_lastErrorLoggedMs{0};
     void connectToHostAddress(const QString& entered, const QHostAddress& address);
     void connectWithInfo(const RadioInfo& info, const QString& displayName, const QString& address = {});
     void wireTransmit();
@@ -4208,6 +4333,15 @@ private:
     int m_digiTxHz{1200};
     bool m_digiTxHzSavePending{false};
     int m_digiTxParity{0};
+    // Roadmap 497 (Vesa Laulumaa OH6HPS): with CQ slot Auto, the period
+    // Free chose with the frequency (even 0 / odd 1), kept while the TX
+    // frequency stays the one it found.
+    int m_digiAutoParity{-1};
+    int m_digiAutoParityHz{0};
+    // Each period's signals heard on the TX slice in the last four periods
+    // (one period, or both with -1), and the best clear place among them.
+    QVector<int> digiHeardFreqs(int parity) const;
+    int digiBestFreeHz(const QVector<int>& heard, int lowest, int width, int* gap) const;
     int m_digiTries{0};
     int m_digiTxSeq{0};
     // The slot a tap started late in (its message cut to stay in time).
@@ -4274,6 +4408,7 @@ private:
     QList<QMetaObject::Connection> m_radeConnections;
     bool m_radeSynced{false};
     float m_radeSnr{0.0f};
+    int m_radeMistune{0};  // V2: +1 the signal too high, -1 too low (tune), 0
     QString m_radeRxCallsign;
     // FreeDV Reporter (MobileEngineFreeDv.cpp).
     void setupFreeDv();
@@ -4423,6 +4558,92 @@ private:
     bool m_condTestLive{false};
     bool m_condRefreshQueued{false};
     bool m_condLive{false};
+    // 463 MUF (the user, 2026-12-22: KC2G's map without waiting for its
+    // answer): the contour lines of prop.kc2g.com's MUF(3000) map, read every
+    // 15 min while MUF or Both is chosen, a radio is connected and the app is
+    // in view; the MUF at this station's locator read off them.
+    struct MufContour {
+        int index{0};
+        double value{0.0};
+        QList<QPointF> points;  // x longitude, y latitude
+    };
+    QList<MufContour> m_mufContours;
+    // Roadmap 496: the tuner's last SWR in transmit (MobileEngine4o3a.cpp).
+    double m_tunerSwrLast{0.0};
+    qint64 m_tunerSwrLastMs{0};
+    QString m_tunerSwrLastBand;
+    QTimer m_tunerSwrAgeTimer;
+    // Roadmap 499: the SWR sweep (MobileEngineSwrSweep.cpp).
+    void swrSweepPoint();
+    void swrSweepMeasure();
+    void swrSweepAtuDone(double swr);
+    void swrSweepFinish(const QString& why);
+    QList<double> m_swpPoints;
+    int m_swpIndex{-1};
+    int m_swpPass{0};
+    QList<QPointF> m_swpAnt;
+    QList<QPointF> m_swpAtu;
+    QTimer m_swpTimer;
+    QPointer<SliceModel> m_swpSlice;
+    double m_swpStartMhz{0.0};
+    int m_swpTunePowerBefore{-1};
+    bool m_swpAtuWasBypassed{false};
+    bool m_swpMemoriesBefore{false};
+    bool m_swpAtuWaiting{false};
+    bool m_swpShown{false};
+    QString m_swpBand;
+    QString m_swpSummary;
+    qint64 m_swpMadeMs{0};
+    // Roadmap 480: the Mercury LUX (MobileEngineLux.cpp).
+    void updateLuxLink();
+    bool luxCommandAllowed(const char* what);
+    class SerialLink* m_luxLink{nullptr};
+    QByteArray m_luxBuf;
+    Lux::Status m_luxStatus;
+    bool m_luxHasStatus{false};
+    Lux::Meters m_luxMeters;
+    qint64 m_luxMetersMs{0};
+    QString m_luxState;
+    QString m_luxError;
+    class QNetworkAccessManager* m_mufNet{nullptr};
+    // Roadmap 485 / 486: space weather (MobileEngineSpaceWeather.cpp).
+    void updateSpaceWeather();
+    void fetchSpaceWeather();
+    void evaluateSpaceWeather();
+    bool spaceWeatherWanted() const;
+    struct SwStation {
+        QString name;
+        double lat{0.0};
+        double lon{0.0};
+        double mufd{0.0};
+        qint64 ms{0};
+    };
+    class QNetworkAccessManager* m_swNet{nullptr};
+    QTimer m_swTimer;
+    int m_swViewers{0};
+    int m_swPending{0};
+    qint64 m_swFetchedMs{0};
+    QByteArray m_swMagLastModified;
+    int m_swKNow{-1};
+    int m_swKPrev{-1};
+    double m_swKRangeNow{0.0};
+    qint64 m_swMagLastMs{0};
+    qint64 m_swKNowStartMs{0};
+    double m_swKp{-1.0};
+    qint64 m_swKpMs{0};
+    QList<SwStation> m_swStations;
+    QVariantMap m_swState;
+    QTimer m_mufTimer;
+    QByteArray m_mufEtag;
+    qint64 m_mufMapMs{0};
+    qint64 m_mufFetchedMs{0};
+    bool m_mufFetching{false};
+    bool m_mufFreshShown{false};
+    bool m_mufTest{false};
+    void updateBandMuf();
+    void fetchBandMuf();
+    void evaluateBandMuf();
+    static double mufAtPoint(const QList<MufContour>& contours, double lat, double lon, QString* how);
     // A spot delivered by two topics (this country's and a near square's)
     // is handled once: its sequence number.
     QSet<qint64> m_pskSqSeen;
@@ -4754,12 +4975,16 @@ private:
     void essbRadioAbort(const QString& why);
     int m_essbTargetSlot{-1};
     int m_essbPlayingSlot{-1};
+    QString m_essbSavedPlaying;  // roadmap 489
     bool m_essbPlayingCurrent{false};
     double m_essbPlayOffset{0.0};
     QElapsedTimer m_essbPlayClock;
     QVariantMap m_essbRecordChain;
     void essbStartPlay(int slot, double offsetSeconds);
     void essbStopPlay(const QString& why);
+    // Roadmap 482: this device's output opened for a replay while the
+    // receive audio plays on the radio.
+    bool m_essbOpenedOutput{false};
     void onEssbLocalPlaybackFinished();
     void onEssbRecorded(const QByteArray& raw, int rate, const QByteArray& processed);
     void onEssbReplayFinished(bool ended);
@@ -4815,6 +5040,37 @@ private:
     std::unique_ptr<OliviaDecoder> m_oliviaDecoder;
     // Roadmap 467: fldigi's RSID on the same receive audio while RSID is on.
     std::unique_ptr<RsidDetector> m_rsid;
+    // Roadmap 468: JS8 (receive for now, driven by the render tool's js8
+    // verb until its tab is agreed).
+    std::unique_ptr<class Js8Engine> m_js8;
+    // Roadmap 468: JS8 on the Digi tab (MobileEngineJs8.cpp).
+    void onJs8Decoded(const QVariantMap& f);
+public:
+    // Render tests (pictures): a few JS8 frames as if heard (made-up calls).
+    void js8Demo();
+private:
+    void js8StartTx();
+    struct Js8Line {
+        qint64 ms{0};       // last frame's period
+        qint64 firstMs{0};  // first frame's period
+        int freq{0};
+        int snr{-99};
+        QString text;
+        QString from;
+        bool closed{false};
+        bool tx{false};
+    };
+    QList<Js8Line> m_js8Lines;
+    struct Js8Heard { QString call; int snr{-99}; int freq{0}; qint64 ms{0}; };
+    QList<Js8Heard> m_js8Heard;
+    QList<QPair<QString, int>> m_js8TxFrames;
+    QTimer m_js8TxTimer;
+    int m_js8TxHz{1500};
+    bool m_js8Running{false};
+public:
+    void setJs8Running(bool on);
+    bool js8Running() const { return m_js8Running; }
+private:
     void onRsidDetected(int code, double centreHz);
     void updateRsid();
     double m_oliviaOffsetHz{0.0};
@@ -4887,6 +5143,19 @@ private:
     int m_atuLoggedStatus{-1};
     // The SWR seen last while the ATU's cycle transmitted.
     double m_atuCycleSwr{0.0};
+    // Roadmap 491 (Pentti Parnanen OH6PP): a tune's readings for the log,
+    // so a log sent from afar tells the antenna from the tuner: the cycle's
+    // first SWR (the antenna as the radio first measures it), its power and
+    // length; and a TUNE carrier's SWR and power with the ATU as it stood.
+    // The meter's readings (x forward W, y SWR) while the cycle or the
+    // carrier is up: only those near its full power count, as the meter
+    // reads 1.0 while the power rises and falls.
+    QList<QPointF> m_atuSamples;
+    qint64 m_atuCycleStartMs{0};
+    bool m_tuneCarrierOn{false};
+    bool m_tuneCarrierHadAtu{false};
+    QList<QPointF> m_tuneSamples;
+    void logAtuCycle(const TransmitModel& t, int endStatus);
     double m_compressionDb{0.0};
     double m_alcDbfs{-100.0};
     bool m_alcAvailable{false};
