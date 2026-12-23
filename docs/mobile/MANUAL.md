@@ -2602,8 +2602,10 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   the ATU's memories and its state go back as they were. **Stop** (and
   PTT) ends it, **Clear** takes the curves off the display, **Save CSV**
   shares the points (MHz, the antenna's SWR, with the ATU, and how the
-  ATU ended: *tuned*, or *bypass* where the antenna needed no match;
-  since build 264). It refuses
+  ATU ended: *tuned*, *bypass* where the antenna needed no match, or
+  *failed* where it found none and stayed bypassed (that point then has
+  the antenna's own SWR); since build 264). A point the ATU cannot match
+  shows no "tune failed" notice during the sweep. It refuses
   with an amplifier in Operate or the transmit lock on; check the band is
   clear. Each point goes to the log too, and each band's last sweep is
   kept. About 2 s a point for the antenna, a few more with the ATU.

@@ -35,7 +35,12 @@ void MobileEngine::setupPreTune()
             const auto st = m_session.radioModel().transmitModel().atuStatus();
             if (st == S2::InProgress) {
                 m_swpAtuSeenBusy = true;
-            } else if (st == S2::Successful || st == S2::OK || st == S2::Fail || st == S2::FailBypass || st == S2::Aborted) {
+            } else if (st == S2::FailBypass) {
+                // Roadmap 516 (the user's 160 m sweep, iPad, 1.8533 MHz): no
+                // match, the ATU bypassed: the antenna's own SWR, not the
+                // meter's 1.00 during the cycle.
+                QTimer::singleShot(0, this, [this] { swrSweepAtuDone(-1.0, true, true); });
+            } else if (st == S2::Successful || st == S2::OK || st == S2::Fail || st == S2::Aborted) {
                 const double swr = m_atuCycleSwr;
                 QTimer::singleShot(0, this, [this, swr] { swrSweepAtuDone(swr >= 1.0 ? swr : -1.0); });
             } else if (st == S2::Bypass && m_swpAtuSeenBusy) {

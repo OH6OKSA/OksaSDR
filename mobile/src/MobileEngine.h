@@ -4577,7 +4577,7 @@ private:
     // Roadmap 499: the SWR sweep (MobileEngineSwrSweep.cpp).
     void swrSweepPoint();
     void swrSweepMeasure();
-    void swrSweepAtuDone(double swr, bool bypass = false);
+    void swrSweepAtuDone(double swr, bool bypass = false, bool failed = false);
     void swrSweepFinish(const QString& why);
     QList<double> m_swpPoints;
     int m_swpIndex{-1};
@@ -4585,6 +4585,7 @@ private:
     QList<QPointF> m_swpAnt;
     QList<QPointF> m_swpAtu;
     QList<double> m_swpAtuBypassMhz;  // roadmap 511: the points the ATU left bypassed
+    QList<double> m_swpAtuFailedMhz;  // roadmap 516: no match there, the ATU bypassed
     QTimer m_swpTimer;
     QPointer<SliceModel> m_swpSlice;
     double m_swpStartMhz{0.0};

@@ -3722,7 +3722,10 @@ void MobileEngine::wireTransmit()
             } else if (was == int(ATUStatus::InProgress)) {
                 logAtuCycle(t, int(status));
             }
-            if ((status == ATUStatus::Fail || status == ATUStatus::FailBypass) && was >= 0) {
+            // Roadmap 516: the SWR sweep and ATU pre-tune say each point's
+            // result themselves; a failed point is not an error notice there.
+            if ((status == ATUStatus::Fail || status == ATUStatus::FailBypass) && was >= 0
+                && m_swpIndex < 0 && m_ptIndex < 0) {
                 setLastError(swr.isEmpty()
                                  ? tr("ATU: the tune failed: no match on this frequency.")
                                  : tr("ATU: the tune failed (%1): no match on this frequency.").arg(swr));

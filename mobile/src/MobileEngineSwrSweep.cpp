@@ -159,6 +159,7 @@ QString MobileEngine::swrSweepStart()
     m_swpAnt.clear();
     m_swpAtu.clear();
     m_swpAtuBypassMhz.clear();
+    m_swpAtuFailedMhz.clear();
     m_swpSummary.clear();
     m_swpShown = true;
     m_swpPass = 1;
@@ -276,7 +277,7 @@ void MobileEngine::swrSweepMeasure()
     m_swpTimer.start(kAfterMs);
 }
 
-void MobileEngine::swrSweepAtuDone(double swr, bool bypass)
+void MobileEngine::swrSweepAtuDone(double swr, bool bypass, bool failed)
 {
     if (!m_swpAtuWaiting || m_swpIndex < 0 || m_swpIndex >= m_swpPoints.size()) {
         return;
@@ -294,11 +295,14 @@ void MobileEngine::swrSweepAtuDone(double swr, bool bypass)
     }
     if (swr >= 1.0) {
         m_swpAtu << QPointF(mhz, swr);
-        if (bypass) {
+        if (failed) {
+            m_swpAtuFailedMhz << mhz;
+        } else if (bypass) {
             m_swpAtuBypassMhz << mhz;
         }
         qCInfo(lcMobile).noquote() << QStringLiteral("SWR sweep: %1 MHz with the ATU %2%3").arg(mhz, 0, 'f', 4).arg(swr, 0, 'f', 2)
-                                          .arg(bypass ? QStringLiteral(" (bypass: no match needed)") : QString());
+                                          .arg(failed ? QStringLiteral(" (no match: the ATU bypassed)")
+                                               : bypass ? QStringLiteral(" (bypass: no match needed)") : QString());
     } else {
         if (m_atuInput.valid()) {
             m_atuInput.stop();
@@ -397,8 +401,9 @@ void MobileEngine::swrSweepShare()
         setLastError(tr("The sweep could not be prepared for sharing."));
         return;
     }
-    // Roadmap 511: the ATU column says how the ATU ended each point: tuned,
-    // bypass (the antenna needed no match) or empty (no ATU pass or result).
+    // Roadmap 511 / 516: the ATU column says how the ATU ended each point:
+    // tuned, bypass (the antenna needed no match), failed (no match, the ATU
+    // bypassed: the antenna's own SWR) or empty (no ATU pass or result).
     f.write("MHz,SWR antenna,SWR with ATU,ATU\n");
     for (const QPointF& p : std::as_const(m_swpAnt)) {
         QString atu, how;
@@ -410,6 +415,9 @@ void MobileEngine::swrSweepShare()
         }
         for (double b : std::as_const(m_swpAtuBypassMhz)) {
             if (qFuzzyCompare(b, p.x())) how = QStringLiteral("bypass");
+        }
+        for (double b : std::as_const(m_swpAtuFailedMhz)) {
+            if (qFuzzyCompare(b, p.x())) how = QStringLiteral("failed");
         }
         f.write(QStringLiteral("%1,%2,%3,%4\n").arg(p.x(), 0, 'f', 4).arg(p.y(), 0, 'f', 2).arg(atu, how).toUtf8());
     }
