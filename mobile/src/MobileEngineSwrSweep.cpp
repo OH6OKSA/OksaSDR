@@ -51,6 +51,75 @@ QVariantList pointsList(const QList<QPointF>& pts)
     }
     return out;
 }
+// Roadmap 513 (Vesa Laulumaa OH6HPS; the user's B, 2026-12-23): the
+// antenna's lowest point at the band's first or last step, the curve still
+// falling toward it: the resonance lies outside the band (the sweep sends
+// only inside it). Its frequency is estimated from the reflection
+// coefficient |G| = (SWR-1)/(SWR+1), about linear in the detuning near a
+// resonance: a line through the four steps nearest the edge, taken to
+// |G| = 0. Shown only when the line fits (R^2 >= 0.9) and lands no further
+// out than the band is wide.
+struct SweepEdge {
+    int side = 0;      // -1 bottom, +1 top, 0 none
+    double mhz = 0.0;  // the estimate, 0 when not clear
+};
+SweepEdge sweepEdge(const QList<QPointF>& ant)
+{
+    SweepEdge e;
+    const int n = int(ant.size());
+    if (n < 4) {
+        return e;
+    }
+    int best = 0;
+    for (int i = 1; i < n; ++i) {
+        if (ant.at(i).y() < ant.at(best).y()) best = i;
+    }
+    if (best == 0 && ant.at(0).y() < ant.at(1).y() - 0.005) {
+        e.side = -1;
+    } else if (best == n - 1 && ant.at(n - 1).y() < ant.at(n - 2).y() - 0.005) {
+        e.side = 1;
+    } else {
+        return e;
+    }
+    const int k = 4;
+    double sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
+    for (int j = 0; j < k; ++j) {
+        const QPointF& p = ant.at(e.side < 0 ? j : n - 1 - j);
+        const double rho = (p.y() - 1.0) / (p.y() + 1.0);
+        sx += p.x(); sy += rho; sxx += p.x() * p.x(); sxy += p.x() * rho; syy += rho * rho;
+    }
+    const double den = k * sxx - sx * sx;
+    if (std::abs(den) < 1e-12) {
+        return e;
+    }
+    const double b = (k * sxy - sx * sy) / den;
+    const double a = (sy - b * sx) / k;
+    const double vy = k * syy - sy * sy;
+    const double r2 = vy > 1e-12 ? (k * sxy - sx * sy) * (k * sxy - sx * sy) / (den * vy) : 0.0;
+    if (std::abs(b) < 1e-9 || r2 < 0.9) {
+        return e;
+    }
+    const double f0 = -a / b;
+    const double edge = e.side < 0 ? ant.first().x() : ant.last().x();
+    const double width = ant.last().x() - ant.first().x();
+    const bool outward = e.side < 0 ? (b > 0 && f0 < edge) : (b < 0 && f0 > edge);
+    if (outward && std::abs(f0 - edge) <= width) {
+        e.mhz = f0;
+    }
+    return e;
+}
+QString edgeText(const SweepEdge& e)
+{
+    if (e.side == 0) {
+        return {};
+    }
+    QString s = e.side < 0 ? MobileEngine::tr("lowest at the band's bottom edge: the resonance is below the band")
+                           : MobileEngine::tr("lowest at the band's top edge: the resonance is above the band");
+    if (e.mhz > 0.0) {
+        s += MobileEngine::tr(", about %1 MHz").arg(e.mhz, 0, 'f', 2);
+    }
+    return s;
+}
 QString summaryOf(const QList<QPointF>& ant, const QList<QPointF>& atu)
 {
     QStringList parts;
@@ -75,6 +144,9 @@ QString summaryOf(const QList<QPointF>& ant, const QList<QPointF>& atu)
         const auto worst = std::max_element(atu.begin(), atu.end(), [](const QPointF& a, const QPointF& b) { return a.y() < b.y(); });
         parts << MobileEngine::tr("with the ATU: %1 at most").arg(worst->y(), 0, 'f', 2);
     }
+    if (const QString edge = edgeText(sweepEdge(ant)); !edge.isEmpty()) {
+        parts << edge;
+    }
     return parts.join(QStringLiteral("; "));
 }
 } // namespace
@@ -92,6 +164,13 @@ QVariantMap MobileEngine::swrSweep() const
                     {QStringLiteral("atu"), pointsList(m_swpAtu)},
                     {QStringLiteral("summary"), m_swpSummary},
                     {QStringLiteral("power"), kSweepPowerW}};
+    // Roadmap 513: the display marks a resonance outside the band beside the
+    // antenna's best point.
+    if (!running) {
+        const SweepEdge e = sweepEdge(m_swpAnt);
+        out.insert(QStringLiteral("edge"), e.side);
+        out.insert(QStringLiteral("edgeMhz"), e.mhz);
+    }
     if (m_swpMadeMs > 0) {
         out.insert(QStringLiteral("made"), QLocale().toString(QDateTime::fromMSecsSinceEpoch(m_swpMadeMs), QStringLiteral("d.M. HH.mm")));
     }

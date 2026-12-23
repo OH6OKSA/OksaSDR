@@ -2598,7 +2598,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   SWR). The antenna's best point is
   marked; the scale reaches up to SWR 5. The line under the buttons says
   the result (*Antenna: 1.66 at 14.325, under 2.0 from 14.282 to 14.325;
-  with the ATU: 1.00 at most*) and when; the tune power, the frequency,
+  with the ATU: 1.00 at most*) and when; where the antenna's lowest point
+  is the band's first or last step and the curve still falls toward it, it
+  adds that the resonance is outside the band, with an estimate when the
+  points allow one (*lowest at the band's top edge: the resonance is above
+  the band, about 14.36 MHz*, since build 264; an idea of Vesa Laulumaa
+  OH6HPS), and the display marks it beside the best point (*▶ ≈14.36*);
+  the sweep itself transmits only inside the band; the tune power, the frequency,
   the ATU's memories and its state go back as they were. **Stop** (and
   PTT) ends it, **Clear** takes the curves off the display, **Save CSV**
   shares the points (MHz, the antenna's SWR, with the ATU, and how the
