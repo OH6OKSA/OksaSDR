@@ -8,23 +8,14 @@ GETTING STARTED
 - [TX] = transmits. Test at low power or into a dummy load first. The app sets the radio's mic input to PC (this device's microphone) when it connects, and puts the radio's own back at Disconnect.
 - The Manual button (top row) opens the user manual.
 
-THE CHRISTMAS BUILD
-Merry Christmas! Until the new year it is code-free time; acute bugs still get fixed. Thank you for every test, log and idea!
+SOME FIXES BEFORE CHRISTMAS
+- FTx (Jerry K9GD): when the radio refuses to transmit (a PA or SWR fault), FT8 stops at once and says why, instead of keying again every slot. [TX]
+- Receive recordings (Ranjith VU2OY): the record dot in the slice's info row records in the radio as before, and keeps a copy on this device. A press and hold on the dot opens Recordings: play one here, Send it as a WAV file (WhatsApp, mail), delete it; Keep a copy here turns the copy off.
+- SWR sweep (Vesa OH6HPS): a point the ATU leaves bypassed or cannot match shows the antenna's own SWR, and the CSV says tuned, bypass or failed; a lowest point at the band's edge says the resonance is outside the band, with an estimate; the curves follow the display when you move or zoom it. [TX]
+- Space weather (Ranjith VU2OY): where no ionosonde is near (e.g. India), the MUF over your locator from KC2G's map.
+- Mac (Vesa OH6HPS): a microphone that opens silent at the start (AirPods) is opened again.
 
-NEW IN THIS BUILD
-- JS8 (Ian VK1HF): Controls > Digi > Mode > JS8: the calls heard, the band's activity, Send, CQ and HB. [TX]
-- RADE V2 (FreeDV 3.0; Wolfgang DJ3CW, Scott W5SLS): the V2 / V1 button beside RADE on the FreeDV tab, V2 by default; a tap on a FreeDV Reporter station takes its version. [TX]
-- SWR sweep (Pentti OH6PP): the TX tab's SWR sweep draws the band's SWR at 1 W, the antenna alone and with the ATU. [TX]
-- Space weather and band estimates (Vesa OH6HPS): FTx > More > Space weather shows K, Kp and the MUF; Band conditions > Both says good, fair, poor, closed or aurora on each band.
-- FTx (Vesa OH6HPS): Even / Odd on the decode rows and the waterfall's edge; After RR73: Send 73 or End QSO; a band button no longer turns FT8 into FT4; the decode list keeps its rows, so a busy band no longer stalls the app. [TX]
-- PSK Reporter (Vesa OH6HPS): your radio's model as the rig, and an Antenna field in Setup > FTx.
-- eSSB (Joe N9VX): Saved recordings to keep, play, share as WAV and delete; Rec power: 0 W or your RF power with the radio's microphone. [TX]
-- Mac (Vesa OH6HPS): the iPad app on a Mac reads the microphone at its full rate, so eSSB recordings no longer crumble.
-- Meters (Larry W9FLA): Temp; the amplifier's and tuner's state by colour alone; Tuner SWR keeps its last reading.
-- The radio's own warnings show in the app, e.g. "ATU power limited to 250W" (Ian VK1HF, for Ed).
-- KM3KM Mercury LUX on a USB serial port, experimental, Linux and Windows only (Dan Weite).
-
-RECENT: 262 Band conditions > Stations, Olivia's RSID; 259 the TX audio chain, VOX beside TUNE.
+RECENT: 263 the Christmas build: JS8, RADE V2, SWR sweep, space weather and band estimates, Even / Odd, PSK Reporter's rig and antenna, eSSB Saved recordings, Temp, the radio's warnings, Mercury LUX; 262 Band conditions > Stations.
 
 PLEASE TRY
 - Your connection type: home network, SmartLink or VPN. Disconnect and reconnect; the spectrum and audio should come back.
@@ -33,7 +24,7 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE V2 station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: JS8 on the Digi tab, the SWR sweep on the TX tab and Space weather on the FTx tab. [TX]
+- New: a press and hold on the record dot (Recordings), and the TX tab's SWR sweep on your bands. [TX]
 
 REPORTING A PROBLEM
 Right after it happens, open Log in the top row and tap Send to the developer: a mail to oh6oksa@gmail.com opens with the log attached. Add your radio model and what you were doing. Screenshots or a screen recording help a lot.
