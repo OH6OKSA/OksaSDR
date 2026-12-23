@@ -13,6 +13,7 @@
 //    in the microphone's place, never to the radio).
 
 #include "MobileEngine.h"
+#include "ShareText.h"
 
 #include "core/AppSettings.h"
 #include "core/AudioEngine.h"
@@ -21,6 +22,9 @@
 #include "models/SliceModel.h"
 
 #include <QDir>
+#include <QJsonArray>
+#include <QLocale>
+#include <QRegularExpression>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -319,8 +323,192 @@ void MobileEngine::essbStartPlay(int slot, double offsetSeconds)
     emit essbRecorderChanged();
 }
 
+// Roadmap 489 (Joe Word N9VX): recordings kept from A-D under their names
+// (the slot's hold menu › Save), as recorded (what the chain sent), in
+// essb/saved/<id>.out.f32 (24 kHz mono float), listed in MobileEssbSaved.
+namespace {
+const QString kEssbSavedKey = QStringLiteral("MobileEssbSaved");
+QString essbSavedPath(const QString& id) { return essbDir() + QStringLiteral("/saved/%1.out.f32").arg(id); }
+QJsonArray essbSavedList()
+{
+    return QJsonDocument::fromJson(AppSettings::instance().value(kEssbSavedKey, QString()).toString().toUtf8()).array();
+}
+void essbSetSavedList(const QJsonArray& list)
+{
+    AppSettings::instance().setValue(kEssbSavedKey, QString::fromUtf8(QJsonDocument(list).toJson(QJsonDocument::Compact)));
+    AppSettings::instance().save();
+}
+} // namespace
+
+QVariantList MobileEngine::essbSaved() const
+{
+    QVariantList out;
+    const QJsonArray list = essbSavedList();
+    for (const QJsonValue& v : list) {
+        const QJsonObject o = v.toObject();
+        const QDateTime t = QDateTime::fromSecsSinceEpoch(qint64(o.value(QStringLiteral("t")).toDouble()));
+        out.append(QVariantMap{{QStringLiteral("id"), o.value(QStringLiteral("id")).toString()},
+                               {QStringLiteral("name"), o.value(QStringLiteral("name")).toString()},
+                               {QStringLiteral("date"), QLocale().toString(t, QStringLiteral("d.M. HH.mm"))},
+                               {QStringLiteral("seconds"), std::max(1, int(std::lround(o.value(QStringLiteral("ms")).toInt() / 1000.0)))}});
+    }
+    return out;
+}
+
+void MobileEngine::essbSave(int slot)
+{
+    if (slot < 0 || slot >= kEssbSlots || !essbHas(slot)) {
+        return;
+    }
+    const QJsonObject meta = essbMeta(slot);
+    const QString id = QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss")) + QString(essbLetter(slot));
+    QDir().mkpath(essbDir() + QStringLiteral("/saved"));
+    QFile::remove(essbSavedPath(id));
+    if (!QFile::copy(essbOutPath(slot), essbSavedPath(id))) {
+        setLastError(tr("Recording %1 could not be saved.").arg(essbLetter(slot)));
+        return;
+    }
+    QString name = meta.value(QStringLiteral("name")).toString().trimmed();
+    if (name.isEmpty()) {
+        name = tr("Recording %1").arg(essbLetter(slot));
+    }
+    QJsonArray list = essbSavedList();
+    list.prepend(QJsonObject{{QStringLiteral("id"), id},
+                             {QStringLiteral("name"), name},
+                             {QStringLiteral("ms"), meta.value(QStringLiteral("ms")).toInt()},
+                             {QStringLiteral("t"), double(QDateTime::currentSecsSinceEpoch())}});
+    essbSetSavedList(list);
+    qCInfo(lcMobile).noquote() << QStringLiteral("eSSB recorder: %1 saved as \"%2\" (%3 saved)").arg(essbLetter(slot)).arg(name).arg(list.size());
+    setLastError(tr("Saved: %1").arg(name));
+    emit essbRecorderChanged();
+}
+
+void MobileEngine::essbPlaySaved(const QString& id)
+{
+    // A tap on the one playing stops it.
+    if (!m_essbSavedPlaying.isEmpty()) {
+        const bool same = m_essbSavedPlaying == id;
+        m_essbSavedPlaying.clear();
+        QMetaObject::invokeMethod(m_audio, &AudioEngine::stopLocalPlayback, Qt::QueuedConnection);
+        QTimer::singleShot(100, this, [this] {
+            if (m_essbSavedPlaying.isEmpty() && m_essbPlayingSlot < 0) {
+                m_audio->setLocalPlaybackSolo(false);
+            }
+        });
+        emit essbRecorderChanged();
+        if (same) {
+            return;
+        }
+    }
+    if (const QString why = essbRefusal(false); !why.isEmpty()) {
+        setLastError(why);
+        return;
+    }
+    essbStopPlay(QStringLiteral("a saved one plays"));
+    const QByteArray mono = essbRead(essbSavedPath(id));
+    const qsizetype frames = mono.size() / qsizetype(sizeof(float));
+    if (frames < 2) {
+        setLastError(tr("That recording could not be read."));
+        return;
+    }
+    QByteArray stereo(frames * 2 * qsizetype(sizeof(float)), Qt::Uninitialized);
+    const auto* in = reinterpret_cast<const float*>(mono.constData());
+    auto* out = reinterpret_cast<float*>(stereo.data());
+    for (qsizetype i = 0; i < frames; ++i) {
+        out[2 * i] = out[2 * i + 1] = in[i];
+    }
+    QMetaObject::invokeMethod(m_audio, [audio = m_audio, stereo] { audio->startLocalPlayback(stereo, 0); }, Qt::QueuedConnection);
+    if (audioOnRadio() && !m_essbOpenedOutput) {
+        m_essbOpenedOutput = true;
+        startAudio();
+    }
+    m_audio->setLocalPlaybackSolo(true);
+    m_essbSavedPlaying = id;
+    m_essbPlayClock.start();
+    qCInfo(lcMobile).noquote() << "eSSB recorder: playing saved" << id;
+    emit essbRecorderChanged();
+}
+
+void MobileEngine::essbShareSaved(const QString& id)
+{
+    const QByteArray mono = essbRead(essbSavedPath(id));
+    const qsizetype frames = mono.size() / qsizetype(sizeof(float));
+    QString name;
+    for (const QJsonValue& v : essbSavedList()) {
+        if (v.toObject().value(QStringLiteral("id")).toString() == id) {
+            name = v.toObject().value(QStringLiteral("name")).toString();
+        }
+    }
+    if (frames < 2) {
+        setLastError(tr("That recording could not be read."));
+        return;
+    }
+    // 16-bit PCM WAV, 24 kHz mono, in the folder Android shares from.
+    const QString dir = QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("share"));
+    QDir().mkpath(dir);
+    QString base = name;
+    base.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9 ._+-]")), QStringLiteral("_"));
+    const QString path = QDir(dir).filePath(QStringLiteral("OksaSDR-%1.wav").arg(base.trimmed().isEmpty() ? id : base.trimmed()));
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly)) {
+        setLastError(tr("The recording could not be prepared for sharing."));
+        return;
+    }
+    const quint32 dataBytes = quint32(frames * 2);
+    auto le32 = [&](quint32 v) { const char b[4] = {char(v), char(v >> 8), char(v >> 16), char(v >> 24)}; f.write(b, 4); };
+    auto le16 = [&](quint16 v) { const char b[2] = {char(v), char(v >> 8)}; f.write(b, 2); };
+    f.write("RIFF", 4); le32(36 + dataBytes); f.write("WAVEfmt ", 8); le32(16); le16(1); le16(1);
+    le32(kEssbOutRate); le32(kEssbOutRate * 2); le16(2); le16(16); f.write("data", 4); le32(dataBytes);
+    const auto* in = reinterpret_cast<const float*>(mono.constData());
+    QByteArray pcm(qsizetype(dataBytes), Qt::Uninitialized);
+    auto* o = reinterpret_cast<qint16*>(pcm.data());
+    for (qsizetype i = 0; i < frames; ++i) {
+        const float v = std::isfinite(in[i]) ? std::clamp(in[i], -1.0f, 1.0f) : 0.0f;
+        o[i] = qint16(std::lround(v * 32767.0f));
+    }
+    f.write(pcm);
+    f.close();
+    qCInfo(lcMobile).noquote() << "eSSB recorder: sharing saved" << id << "as WAV";
+    shareFile(tr("OksaSDR recording %1").arg(name), path, QStringLiteral("audio/wav"));
+}
+
+void MobileEngine::essbDeleteSaved(const QString& id)
+{
+    if (m_essbSavedPlaying == id) {
+        essbPlaySaved(id);  // stops it
+    }
+    QJsonArray list = essbSavedList();
+    for (qsizetype i = 0; i < list.size(); ++i) {
+        if (list.at(i).toObject().value(QStringLiteral("id")).toString() == id) {
+            list.removeAt(i);
+            break;
+        }
+    }
+    essbSetSavedList(list);
+    QFile::remove(essbSavedPath(id));
+    qCInfo(lcMobile).noquote() << "eSSB recorder: saved" << id << "deleted";
+    emit essbRecorderChanged();
+}
+
 void MobileEngine::onEssbLocalPlaybackFinished()
 {
+    // Roadmap 489: a saved recording played to its end.
+    if (!m_essbSavedPlaying.isEmpty() && m_essbPlayClock.elapsed() >= 300) {
+        m_essbSavedPlaying.clear();
+        QTimer::singleShot(100, this, [this] {
+            if (m_essbSavedPlaying.isEmpty() && m_essbPlayingSlot < 0) {
+                m_audio->setLocalPlaybackSolo(false);
+                if (m_essbOpenedOutput) {
+                    m_essbOpenedOutput = false;
+                    if (audioOnRadio()) {
+                        stopAudio();
+                    }
+                }
+            }
+        });
+        emit essbRecorderChanged();
+        return;
+    }
     // The recording as recorded played to its end (not one replaced just now).
     if (m_essbPlayingSlot < 0 || m_essbPlayingCurrent || m_essbPlayClock.elapsed() < 300) {
         return;

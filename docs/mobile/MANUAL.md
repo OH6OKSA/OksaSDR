@@ -2619,7 +2619,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   button before Rec shows the power Rec keys at: **0 W** at first, a tap
   for the RF power set (e.g. **100 W**, into a dummy load; the power is
   then left as it is), a tap again for 0 W (since the Christmas build;
-  thanks Joe N9VX). It replaces the radio's own one quick recording. Rec refuses with an
+  thanks Joe N9VX). It replaces the radio's own one quick recording.
+  **Saved recordings** (since the Christmas build; thanks Joe N9VX): a
+  press and hold on A to D, then **Save to Saved recordings**, keeps that
+  recording on this device under its name, apart from the four slots;
+  **Saved N** at the end of the As recorded / Current settings row lists
+  them with the date and length: ▶ plays one as recorded (■ stops it),
+  **Send** shares it as a WAV file (16-bit, 24 kHz mono), ✕ deletes it. Rec refuses with an
   amplifier in Operate, transmit lock on, VOX on, the TX slice in a data
   or CW mode, or the radio's audio off on this device. A radio whose
   quick record holds its receiver while it transmits plays back silence;

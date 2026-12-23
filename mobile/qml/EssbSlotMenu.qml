@@ -57,6 +57,15 @@ Popup {
                 onClicked: { Engine.essbRename(essbMenu.slotIndex, nameField.text); essbMenu.close() }
             }
         }
+        // Roadmap 489 (Joe Word N9VX): kept under its name in Saved
+        // recordings (the Saved button), apart from A-D.
+        AppButton {
+            objectName: "essbSlotSave"
+            Layout.fillWidth: true
+            text: qsTr("Save to Saved recordings")
+            Accessible.name: qsTr("Save recording %1 to Saved recordings").arg(essbMenu.slotLetter)
+            onClicked: { Engine.essbSave(essbMenu.slotIndex); essbMenu.close() }
+        }
         AppButton {
             objectName: "essbSlotUseSettings"
             Layout.fillWidth: true

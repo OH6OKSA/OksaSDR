@@ -1235,6 +1235,11 @@ class MobileEngine : public QObject {
     // keys at 0 W (at first) or at the RF power set (into a dummy load).
     Q_PROPERTY(bool essbRecZeroW READ essbRecZeroW WRITE setEssbRecZeroW NOTIFY essbRecorderChanged)
     Q_PROPERTY(bool essbRadioSaving READ essbRadioSaving NOTIFY essbRecorderChanged)
+    // Roadmap 489 (Joe Word N9VX): recordings saved from A-D under their
+    // names, kept on this device: [{id, name, date, seconds}], newest first;
+    // the one playing ("" none).
+    Q_PROPERTY(QVariantList essbSaved READ essbSaved NOTIFY essbRecorderChanged)
+    Q_PROPERTY(QString essbSavedPlaying READ essbSavedPlaying NOTIFY essbRecorderChanged)
     // "idle", "recording", "preview", "playback", "unavailable".
     Q_PROPERTY(QString dvkState READ dvkState NOTIFY dvkChanged)
     Q_PROPERTY(int dvkActiveId READ dvkActiveId NOTIFY dvkChanged)
@@ -2985,6 +2990,12 @@ public:
     // The eSSB settings the slot was recorded with, back on the tab.
     Q_INVOKABLE void essbUseSettings(int slot);
     Q_INVOKABLE void essbClear(int slot);
+    QVariantList essbSaved() const;
+    QString essbSavedPlaying() const { return m_essbSavedPlaying; }
+    Q_INVOKABLE void essbSave(int slot);
+    Q_INVOKABLE void essbPlaySaved(const QString& id);
+    Q_INVOKABLE void essbShareSaved(const QString& id);
+    Q_INVOKABLE void essbDeleteSaved(const QString& id);
     // Recording and playback stop (PTT, a disconnect, the test plan).
     Q_INVOKABLE void essbStopAll(const QString& why);
     // A Mic meter face showing (MeterView): in receive this device's
@@ -4875,6 +4886,7 @@ private:
     void essbRadioAbort(const QString& why);
     int m_essbTargetSlot{-1};
     int m_essbPlayingSlot{-1};
+    QString m_essbSavedPlaying;  // roadmap 489
     bool m_essbPlayingCurrent{false};
     double m_essbPlayOffset{0.0};
     QElapsedTimer m_essbPlayClock;
