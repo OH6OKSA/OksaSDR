@@ -195,6 +195,10 @@ class MobileEngine : public QObject {
     // equator, the age, and in a disturbance what it means for the radio.
     Q_PROPERTY(bool spaceWeatherOn READ spaceWeatherOn WRITE setSpaceWeatherOn NOTIFY spaceWeatherChanged)
     Q_PROPERTY(QVariantMap spaceWeather READ spaceWeather NOTIFY spaceWeatherChanged)
+    // Roadmap 486 (Vesa OH6HPS; the user: "sana"): with Band conditions ›
+    // Both, each band's estimate in a word in place of the MUF number:
+    // {"20m": "good", ...}: good / fair / poor / closed / aurora.
+    Q_PROPERTY(QVariantMap bandEstimates READ bandEstimates NOTIFY bandEstimatesChanged)
     // Band ("20m") → stations receivers near this station heard on it in
     // the last 15 min (PSK Reporter's live feed, the squares round myGrid).
     Q_PROPERTY(QVariantMap bandStations READ bandStations NOTIFY bandStationsChanged)
@@ -2226,6 +2230,7 @@ public:
     // A hold on the line: where each number comes from and how old it is,
     // as the notice.
     Q_INVOKABLE void showSpaceWeatherSources();
+    QVariantMap bandEstimates() const;
     // Render tests: the local K now / before and Kp as if read just now.
     void setTestSpaceWeather(int kNow, int kPrev, double kp);
     bool freedvLive() const;
@@ -3273,6 +3278,7 @@ signals:
     void txFollowsSliceChanged();
     void bandConditionsChanged();
     void spaceWeatherChanged();
+    void bandEstimatesChanged();
     void bandStationsChanged();
     void bandMufChanged();
     void audioCompressionChanged();

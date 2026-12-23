@@ -108,7 +108,9 @@ void MobileEngine::setBandConditions(int mode)
     AppSettings::instance().save();
     qCInfo(lcMobile).noquote() << "Band conditions:" << (mode == 0 ? "off" : mode == 1 ? "stations" : mode == 2 ? "MUF" : "both");
     emit bandConditionsChanged();
+    emit bandEstimatesChanged();
     updatePskFeed();
+    updateSpaceWeather();
 }
 
 int MobileEngine::bandConditionsRadius() const
@@ -143,6 +145,7 @@ void MobileEngine::setTestBandMuf(double mhz)
     m_bandMufAtMs = mhz > 0.0 ? QDateTime::currentMSecsSinceEpoch() : 0;
     qCInfo(lcMobile).noquote() << "Band conditions: test MUF" << m_bandMuf;
     emit bandMufChanged();
+    emit bandEstimatesChanged();
 }
 
 namespace {
@@ -404,6 +407,7 @@ void MobileEngine::evaluateBandMuf()
     }
     if (changed || freshChanged) {
         emit bandMufChanged();
+        emit bandEstimatesChanged();
     }
 }
 
@@ -432,6 +436,7 @@ void MobileEngine::setTestBandStations(const QString& spec)
     m_condLive = true;
     qCInfo(lcMobile).noquote() << "Band conditions: test stations" << spec;
     emit bandStationsChanged();
+    emit bandEstimatesChanged();
 }
 
 bool MobileEngine::bandStationsLive() const
@@ -552,6 +557,7 @@ void MobileEngine::refreshBandStations()
         m_condLive = live;
         m_bandReceivers = receivers;
         emit bandStationsChanged();
+        emit bandEstimatesChanged();
     }
 }
 

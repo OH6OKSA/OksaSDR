@@ -1358,7 +1358,17 @@ its FT8 frequency, so 15 m is open from a MUF of 21.074. A map over 90
 minutes old (or none read) dims nothing. **Both**: stations and the MUF
 together; a band with stations heard is never dimmed by the MUF (summer's
 sporadic E on 6 m shows in the receivers while the MUF would close it), and
-a band dims fully only with no stations heard and the MUF below it. **Off**
+a band dims fully only with no stations heard and the MUF below it. With
+**Both** each band also says in a word what to expect, in place of the MUF
+number, with a thin line in its colour at the button's foot (since the
+Christmas build; thanks Vesa Laulumaa OH6HPS): *good*, *fair*, *poor*,
+*closed* or *aurora*. 20 m and up go by the MUF over you (up to the band
+good, up to 1.15x fair, up to 1.3x poor); 160 to 60 m by the local K index
+(the Kiruna magnetometer near it, else Kp; see FTx › More › Space weather):
+K 0-2 good, 3 fair, 4 poor, 5 and more *aurora*, and daylight at your
+station takes them down (160 m two steps, 80 and 60 m one: the D layer);
+40 and 30 m take the worse of the two; 6 m says *aurora* at K 5 and more.
+Stations heard on a band make it at least *fair*. **Off**
 keeps the buttons as they were. Data from PSK Reporter by Philip Gladstone;
 live spots from mqtt.pskreporter.info by Tom Fanning M0LTE. MUF map by
 Andrew Rodland KC2G (prop.kc2g.com), from GIRO and INGV ionosonde data.

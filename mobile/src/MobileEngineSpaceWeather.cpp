@@ -123,7 +123,90 @@ bool MobileEngine::spaceWeatherWanted() const
 {
     const Qt::ApplicationState state = QGuiApplication::applicationState();
     const bool inView = state == Qt::ApplicationActive || state == Qt::ApplicationInactive;
-    return inView && spaceWeatherOn() && m_swViewers > 0;
+    // 486: Band conditions › Both takes the local K for its low-band words.
+    return inView && ((spaceWeatherOn() && m_swViewers > 0) || (bandConditions() == 3 && m_connected));
+}
+
+namespace {
+// The sun's elevation (degrees) at a place now: NOAA's short formula.
+double sunElevation(double lat, double lon, qint64 ms)
+{
+    const double d = ms / 86400000.0 - 10957.5;  // days since J2000.0
+    const double g = qDegreesToRadians(std::fmod(357.529 + 0.98560028 * d, 360.0));
+    const double q = std::fmod(280.459 + 0.98564736 * d, 360.0);
+    const double L = qDegreesToRadians(q + 1.915 * std::sin(g) + 0.020 * std::sin(2 * g));
+    const double e = qDegreesToRadians(23.439 - 0.00000036 * d);
+    const double ra = std::atan2(std::cos(e) * std::sin(L), std::cos(L));
+    const double dec = std::asin(std::sin(e) * std::sin(L));
+    const double gmst = std::fmod(18.697374558 + 24.06570982441908 * d, 24.0);
+    const double ha = qDegreesToRadians(gmst * 15.0 + lon) - ra;
+    const double la = qDegreesToRadians(lat);
+    return qRadiansToDegrees(std::asin(std::sin(la) * std::sin(dec) + std::cos(la) * std::cos(dec) * std::cos(ha)));
+}
+}
+
+// Roadmap 486: a word per band from the same data as 485 and 463. 20 m and
+// up from the MUF over the station (KC2G's map, 463): up to the band's FT8
+// frequency good, up to 1.15x fair, up to 1.3x poor, above closed. 160-60 m
+// from the local K (Kiruna near it, else Kp): 0-2 good, 3 fair, 4 poor, 5+
+// aurora; daylight at the station takes them down (the D layer: 160 m two
+// steps, 80 and 60 m one). 40 and 30 m the worse of the two. 6 m: aurora at
+// K 5+, else by the MUF. Stations heard on a band (463) make it at least fair.
+QVariantMap MobileEngine::bandEstimates() const
+{
+    QVariantMap out;
+    if (bandConditions() != 3) {
+        return out;
+    }
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    double lat = 0.0, lon = 0.0;
+    const bool located = swGridCentre(myGrid(), lat, lon);
+    const bool nearKiruna = located && swDistanceKm(lat, lon, kKirunaLat, kKirunaLon) <= kLocalKMaxKm;
+    int k = -1;
+    if (nearKiruna && m_swKNow >= 0 && now - m_swMagLastMs <= kMagFreshMs) {
+        k = std::max(m_swKNow, m_swKPrev);
+    } else if (m_swKp >= 0.0 && now - m_swKpMs <= kKpFreshMs) {
+        k = int(std::lround(m_swKp));
+    }
+    const bool day = located && sunElevation(lat, lon, now) > 0.0;
+    const bool mufOk = bandMufFresh() && m_bandMuf > 0.0;
+    static const char* const kWords[] = {"good", "fair", "poor", "closed"};
+    auto byMuf = [&](double ft8) -> int {
+        if (!mufOk) return -1;
+        return ft8 <= m_bandMuf ? 0 : ft8 <= m_bandMuf * 1.15 ? 1 : ft8 <= m_bandMuf * 1.3 ? 2 : 3;
+    };
+    // 0..3 as kWords, 4 aurora.
+    auto byK = [&](int steps) -> int {
+        if (k < 0) return -1;
+        if (k >= 5) return 4;
+        const int base = k <= 2 ? 0 : k == 3 ? 1 : 2;
+        return std::min(3, base + (day ? steps : 0));
+    };
+    const struct { const char* band; double ft8; int kind; int daySteps; } bands[] = {
+        {"160m", 1.840, 0, 2}, {"80m", 3.573, 0, 1}, {"60m", 5.357, 0, 1}, {"40m", 7.074, 1, 0}, {"30m", 10.136, 1, 0},
+        {"20m", 14.074, 2, 0}, {"17m", 18.100, 2, 0}, {"15m", 21.074, 2, 0}, {"12m", 24.915, 2, 0}, {"10m", 28.074, 2, 0},
+        {"6m", 50.313, 3, 0}};
+    for (const auto& b : bands) {
+        int g = -1;
+        if (b.kind == 0) {
+            g = byK(b.daySteps);
+        } else if (b.kind == 1) {
+            const int a = byK(0), m = byMuf(b.ft8);
+            g = a == 4 ? 4 : std::max(a, m);
+        } else if (b.kind == 2) {
+            g = byMuf(b.ft8);
+        } else {
+            g = k >= 5 ? 4 : byMuf(b.ft8);
+        }
+        const int heard = m_bandStations.value(QString::fromLatin1(b.band)).toInt();
+        if (heard > 0 && g >= 2 && g != 4) {
+            g = 1;
+        }
+        if (g >= 0) {
+            out.insert(QString::fromLatin1(b.band), g == 4 ? QStringLiteral("aurora") : QString::fromLatin1(kWords[g]));
+        }
+    }
+    return out;
 }
 
 void MobileEngine::updateSpaceWeather()
@@ -384,6 +467,7 @@ void MobileEngine::evaluateSpaceWeather()
     m.insert(QStringLiteral("words"), words);
     m.insert(QStringLiteral("located"), located);
     m.insert(QStringLiteral("nearKiruna"), nearKiruna);
+    emit bandEstimatesChanged();
     if (m != m_swState) {
         m_swState = m;
         qCInfo(lcMobile).noquote() << "Space weather:" << QString(m.value(QStringLiteral("text")).toString()).remove(QRegularExpression(QStringLiteral("<[^>]*>")));
