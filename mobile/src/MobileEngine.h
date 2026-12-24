@@ -2304,7 +2304,8 @@ public:
     Q_INVOKABLE void showSpaceWeatherSources();
     QVariantMap bandEstimates() const;
     // Render tests: the local K now / before and Kp as if read just now.
-    void setTestSpaceWeather(int kNow, int kPrev, double kp);
+    // blockMin: minutes of data in the current 3-hour block (517), -1 the real clock's.
+    void setTestSpaceWeather(int kNow, int kPrev, double kp, int blockMin = -1);
     bool freedvLive() const;
     // Tunes to a listed station; RADE comes on when the station uses it.
     Q_INVOKABLE void freedvTune(double mhz, const QString& mode);
@@ -4646,6 +4647,8 @@ private:
     void updateSpaceWeather();
     void fetchSpaceWeather();
     void evaluateSpaceWeather();
+    // Roadmap 517: the one local K the band buttons and the line both use.
+    int localK() const;
     bool spaceWeatherWanted() const;
     struct SwStation {
         QString name;

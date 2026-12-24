@@ -1398,7 +1398,8 @@ number, with a thin line in its colour at the button's foot (since the
 Christmas build; thanks Vesa Laulumaa OH6HPS): *good*, *fair*, *poor*,
 *closed* or *aurora*. 20 m and up go by the MUF over you (up to the band
 good, up to 1.15x fair, up to 1.3x poor); 160 to 60 m by the local K index
-(the Kiruna magnetometer near it, else Kp; see FTx › More › Space weather):
+(the Kiruna magnetometer near it, else Kp; the same K the space-weather
+line goes by, see FTx › More › Space weather):
 K 0-2 good, 3 fair, 4 poor, 5 and more *aurora*, and daylight at your
 station takes them down (160 m two steps, 80 and 60 m one: the D layer);
 40 and 30 m take the worse of the two; 6 m says *aurora* at K 5 and more.
@@ -3351,9 +3352,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   a gap in one slot only (since the Christmas build; thanks Vesa Laulumaa
   OH6HPS); with *Even* or *Odd* Free looks only at that slot.
   **Space weather** (under More, off by default; thanks Vesa Laulumaa
-  OH6HPS) puts a line under the band buttons, e.g. *K 1/2 · Kp 0.3 ·
-  MUF 9.6/10.7 · 16 min*: **K** the local K index now / in the 3 hours
-  before, estimated from the Kiruna magnetometer (IRF, CC BY 4.0) by the
+  OH6HPS) puts a line under the band buttons, e.g. *K 1 · Kp 0.3 ·
+  MUF 9.6/10.7 · 16 min*: **K** the local K index of the current 3-hour
+  block, and the block before it when that was worse (*K 4, 6 earlier*;
+  in the next build, before it *K 4/6*); during a new block's first hour
+  of data the worse of the two counts, after that the current one, for
+  the line's words and the band buttons alike (a block just begun reads
+  low). It is estimated from the Kiruna magnetometer (IRF, CC BY 4.0) by the
   range method on Kiruna's own scale, shown only within 1200 km of Kiruna,
   where the global Kp says little (the auroral zone: Kp 2 while the local K
   is 5); **Kp** NOAA SWPC's estimated planetary K; **MUF** the MUF(3000) of
