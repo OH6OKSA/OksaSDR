@@ -903,18 +903,28 @@ Rectangle {
     }
 
 
-    // Roadmap 499 (Pentti Pärnänen OH6PP): the SWR sweep's curves over the
-    // spectrum, yellow the antenna alone, green with the ATU, the antenna's
-    // best point marked; Clear on the TX tab takes them away.
+    // Roadmap 499 (Pentti Pärnänen OH6PP): the SWR sweep's curves, yellow
+    // the antenna alone, green with the ATU, the antenna's best point
+    // marked; Clear on the TX tab takes them away.
+    // Roadmap 518 (the user on the iPad: the spectrum's top is full of data,
+    // the most in 3D): in a dark strip at the waterfall's foot, over its
+    // oldest rows, a third of the waterfall high (76-120 px); on a phone
+    // above the zoom / + Slice buttons that lie on the waterfall. A
+    // panadapter too low for it (a phone on its side) keeps them over the
+    // spectrum.
     Canvas {
         id: sweepCanvas
         objectName: "swrSweepCurves"
         readonly property var sw: Engine.swrSweep
         visible: !!sw.shown && ((sw.ant || []).length > 0 || (sw.atu || []).length > 0)
+        readonly property real wfTop: parent.height * spectrum.spectrumFraction + spectrum.axisHeight
+        readonly property real stripH: Math.round(Math.min(Theme.px(120), Math.max(Theme.px(76), (parent.height - wfTop) * 0.34)))
+        readonly property real stripBottom: panArea.buttonsBelow ? parent.height : zoomRow.y - 4
+        readonly property bool inStrip: stripBottom - wfTop >= stripH + 20
         x: 0
-        y: 0
+        y: inStrip ? stripBottom - stripH : 0
         width: parent.width
-        height: parent.height * spectrum.spectrumFraction
+        height: inStrip ? stripH : parent.height * spectrum.spectrumFraction
         z: 4
         onVisibleChanged: requestPaint()
         onWidthChanged: requestPaint()
@@ -934,20 +944,28 @@ Rectangle {
             for (const p of (sw.ant || []).concat(sw.atu || [])) m = Math.max(m, p[1])
             return Math.min(5, Math.ceil(m))
         }
-        // Above the band plan strip at the spectrum's foot.
-        readonly property real foot: spectrum.bandPlanHeight + 10
-        function yOf(s) { return height - foot - (Math.min(scaleTop, Math.max(1, s)) - 1) / (scaleTop - 1) * (height - foot - 16) }
+        // Over the spectrum: above the band plan strip at its foot.
+        readonly property real foot: inStrip ? 6 : spectrum.bandPlanHeight + 10
+        function yOf(s) { return height - foot - (Math.min(scaleTop, Math.max(1, s)) - 1) / (scaleTop - 1) * (height - foot - (inStrip ? 18 : 16)) }
+        onInStripChanged: requestPaint()
         onPaint: {
             const ctx = getContext("2d")
             ctx.reset()
             if (!visible)
                 return
+            if (inStrip) {
+                ctx.fillStyle = "rgba(0,0,0,0.62)"
+                ctx.fillRect(0, 0, width, height)
+                ctx.fillStyle = "rgba(255,255,255,0.35)"
+                ctx.fillRect(0, 0, width, 1)
+            }
             const ant = sw.ant || [], atu = sw.atu || []
             const all = ant.concat(atu)
             const lo = Math.min.apply(null, all.map(p => p[0])), hi = Math.max.apply(null, all.map(p => p[0]))
             ctx.lineWidth = 1
             ctx.font = Math.round(Theme.px(11)) + "px sans-serif"
-            for (const s of (scaleTop > 3 ? [1.5, 2, 3, scaleTop] : [1.5, 2, 3])) {
+            // The strip is low: SWR 2 and the top only.
+            for (const s of (inStrip ? [2, scaleTop] : scaleTop > 3 ? [1.5, 2, 3, scaleTop] : [1.5, 2, 3])) {
                 ctx.strokeStyle = "rgba(255,255,255,0.18)"
                 ctx.beginPath(); ctx.moveTo(xOf(lo), yOf(s)); ctx.lineTo(xOf(hi), yOf(s)); ctx.stroke()
                 ctx.fillStyle = "rgba(255,255,255,0.7)"

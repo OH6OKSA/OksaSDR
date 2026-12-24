@@ -2590,7 +2590,10 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   line warns. About 15 s a point: 20 m's 7 points about two minutes.
 - **SWR sweep** (beside ATU pre-tune; since the Christmas build, thanks
   Pentti Pärnänen OH6PP): the SWR across the band the transmit slice is
-  on, drawn over the spectrum, which zooms to the band. **Sweep** steps a
+  on, drawn in a dark strip at the waterfall's foot, over its oldest rows
+  (in the next build; on a phone above the zoom and + Slice buttons, and
+  over the spectrum where the panadapter is too low for the strip, as a
+  phone on its side), while the display zooms to the band. **Sweep** steps a
   1 W TUNE carrier over 15 points of the band plan's part of the band,
   first the antenna alone (the ATU bypassed and its memories off for this
   pass, as the radio would otherwise bring its match back at once; the
@@ -2598,7 +2601,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   green curve, the SWR each match ends on; where the antenna needs no
   match the ATU stays bypassed, and the point shows the antenna's own
   SWR). The antenna's best point is
-  marked; the scale reaches up to SWR 5. The line under the buttons says
+  marked; the scale reaches up to SWR 5 (in the strip only the lines
+  SWR 2 and its top are drawn). The line under the buttons says
   the result (*Antenna: 1.66 at 14.325, under 2.0 from 14.282 to 14.325;
   with the ATU: 1.00 at most*) and when; where the antenna's lowest point
   is the band's first or last step and the curve still falls toward it, it
