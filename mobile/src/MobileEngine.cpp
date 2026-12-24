@@ -1679,6 +1679,13 @@ MobileEngine::MobileEngine(QObject* parent)
     }
     update3DGuard();
     connect(this, &MobileEngine::displayLevelsChanged, this, &MobileEngine::update3DGuard);
+    // Roadmap 522: the app closed during an SWR sweep puts the tune power
+    // and the ATU memories back, as a Disconnect does.
+    connect(qApp, &QCoreApplication::aboutToQuit, this, [this] {
+        if (m_swpIndex >= 0) {
+            swrSweepStop();
+        }
+    });
     connect(qApp, &QCoreApplication::aboutToQuit, this, [] {
         AppSettings::instance().setValue(QStringLiteral("Mobile3DRunning"), 0);
         AppSettings::instance().save();
@@ -2443,6 +2450,12 @@ void MobileEngine::disconnectRadio(const QString& why)
     // "crashes" were orderly disconnects with nothing in the log saying who).
     m_disconnectWhy = why.isEmpty() ? QStringLiteral("the operator's Disconnect") : why;
     qCInfo(lcMobile).noquote() << "disconnect asked:" << m_disconnectWhy;
+    // Roadmap 522: a sweep still running puts the tune power and the ATU
+    // memories back first; its commands go out before the connection closes
+    // (the disconnect flushes the socket).
+    if (m_swpIndex >= 0) {
+        swrSweepStop();
+    }
     // Roadmap 431 (Ranjith Unnikrishnan VU2OY, build 255: "I had disconnected
     // the 6400 and reconnected, the prior decodes still stayed and did not
     // clear"): a Disconnect asked for starts the next session with an empty
