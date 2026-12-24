@@ -1687,8 +1687,10 @@ MobileEngine::MobileEngine(QObject* parent)
     // may have been changed in Settings meanwhile).
     m_systemTextScale = systemTextScale();
     qCInfo(lcMobile) << "system text size" << m_systemTextScale << "app text scale" << textScale();
+    readBatteryUnrestricted();
     connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
         if (state != Qt::ApplicationActive) return;
+        readBatteryUnrestricted();
         const double v = systemTextScale();
         if (std::abs(v - m_systemTextScale) > 0.001) {
             m_systemTextScale = v;
@@ -17553,6 +17555,33 @@ void MobileEngine::setCallsign(const QString& callsign)
     rm.setStationCallsign(call);
     qCInfo(lcMobile) << "callsign set to" << call;
     emit callsignChanged();
+}
+
+// Battery optimization on Android (roadmap 98 / 333): only read here; the
+// operator sets it in OksaSDR's App info page.
+void MobileEngine::readBatteryUnrestricted()
+{
+#ifdef Q_OS_ANDROID
+    const bool on = QJniObject::callStaticMethod<jboolean>("fi/oh6oksa/oksasdr/Platform", "batteryUnrestricted",
+        "(Landroid/content/Context;)Z", QNativeInterface::QAndroidApplication::context().object());
+    if (on != m_batteryUnrestricted) {
+        m_batteryUnrestricted = on;
+        qCInfo(lcMobile) << "battery optimization" << (on ? "off for OksaSDR (Unrestricted)" : "on");
+        emit batteryUnrestrictedChanged();
+    }
+#endif
+}
+
+void MobileEngine::openBatterySettings()
+{
+#ifdef Q_OS_ANDROID
+    QNativeInterface::QAndroidApplication::runOnAndroidMainThread([] {
+        const QString result = QJniObject::callStaticObjectMethod("fi/oh6oksa/oksasdr/Platform", "openBatterySettings",
+            "(Landroid/content/Context;)Ljava/lang/String;",
+            QNativeInterface::QAndroidApplication::context().object()).toString();
+        qCInfo(lcMobile).noquote() << "battery settings:" << result;
+    });
+#endif
 }
 
 } // namespace AetherSDR::mobile

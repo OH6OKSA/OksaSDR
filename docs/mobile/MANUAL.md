@@ -4909,16 +4909,20 @@ processor run a 32-bit Android (e.g. the Galaxy Tab A 10.1 of 2019, SM-T510),
 and there Android answers *App not installed*.
 
 **Permissions, asked once.**
-- *Notifications*, *microphone* and *battery optimization* — the first
-  time you connect. The microphone is used only while PTT is held (or a
+- *Notifications* and *microphone* — the first time you connect. The microphone is used only while PTT is held (or a
   voice macro is recorded); if you refused it, PTT asks again, and when
   Android no longer asks, turn it on in Settings → Apps → OksaSDR →
   Permissions → Microphone.
-- Allow notifications and battery: while connected, OksaSDR runs a service with a notification
+- Allow notifications: while connected, OksaSDR runs a service with a notification
   (*OksaSDR — Connected to the radio*) so receive audio and the connection
-  keep going when another app is in front or the screen is off. Some phones
-  (OnePlus, Xiaomi, Huawei) also have their own setting: Settings → Apps →
-  OksaSDR → Battery → allow background activity.
+  keep going when another app is in front or the screen is off.
+- *Battery* (Setup › App): its line says whether Android's battery
+  optimization leaves OksaSDR alone (*Unrestricted*) or may stop receive in
+  the background (*Optimized*, the default on many phones). *Settings* opens
+  OksaSDR's App info page: there Battery › *Unrestricted* (on OnePlus,
+  Xiaomi and Huawei: *Allow background activity*). OksaSDR no longer asks
+  this with a dialog of its own, as Google Play does not allow that dialog
+  for an app like it.
 
 **Bluetooth headsets.** With a headset connected, receive audio and the
 microphone go through it (the hands-free link, as on the iPhone). Since

@@ -113,9 +113,11 @@ The Android beta needs no invitation: download it and install it.
    *Downloads* and choose *Keep*.
 3. Android asks to allow installing apps from the browser or file
    manager: allow it, then *Install*.
-4. Open OksaSDR. On the first connect allow notifications, the microphone
-   and "no battery optimization", so receive keeps going in the background
-   and PTT can transmit (see the [manual](MANUAL.md#13-android)).
+4. Open OksaSDR. On the first connect allow notifications and the
+   microphone, so receive keeps going in the background and PTT can
+   transmit; on phones that stop apps in the background, also set Setup ›
+   App › Battery › Settings › Unrestricted (see the
+   [manual](MANUAL.md#13-android)).
 
 You need Android 9 or newer on a 64-bit ARM phone or tablet. A newer beta
 installs over the old one; from beta 107 the app tells you when one is out

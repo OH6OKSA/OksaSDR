@@ -636,8 +636,12 @@ public final class Platform {
 
     // ---- Keeping the app alive in the background: Android 13+ hides a
     // foreground service's notification without the notification permission,
-    // and battery optimization (aggressive on some phones) can still freeze
-    // the app. Both asked once, through the system's own dialogs.
+    // asked once through the system's dialog. Battery optimization
+    // (aggressive on some phones) can still freeze the app; Google Play does
+    // not allow a ham radio app the dialog that asks for the exemption
+    // (REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, roadmap 98 / 333), so Setup ›
+    // App › Battery opens the app's own App info page instead (no permission
+    // needed), where the operator sets Unrestricted.
 
     public static String askBackgroundPermissions(Context context) {
         StringBuilder out = new StringBuilder();
@@ -664,21 +668,42 @@ public final class Platform {
         if (!perms.isEmpty() && activity != null) {
             activity.requestPermissions(perms.toArray(new String[0]), 4801);
         }
-        PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
-        boolean exempt = pm.isIgnoringBatteryOptimizations(context.getPackageName());
-        if (!exempt) {
+        out.append(out.length() > 0 ? ", " : "").append("battery optimization ")
+           .append(batteryUnrestricted(context) ? "off for OksaSDR" : "on (Setup › App › Battery)");
+        return out.toString();
+    }
+
+    // True when Android leaves OksaSDR out of battery optimization
+    // (Unrestricted, or the old exemption list).
+    public static boolean batteryUnrestricted(Context context) {
+        try {
+            PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+            return pm != null && pm.isIgnoringBatteryOptimizations(context.getPackageName());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    // OksaSDR's App info page (Battery / App battery usage is there), or
+    // Android's list of apps under battery optimization when a phone has no
+    // App info page to open.
+    public static String openBatterySettings(Context context) {
+        try {
+            Intent info = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + context.getPackageName()));
+            info.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(info);
+            return "App info opened";
+        } catch (Exception e) {
             try {
-                Intent ask = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                        Uri.parse("package:" + context.getPackageName()));
-                ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                context.startActivity(ask);
-            } catch (Exception e) {
-                out.append(", battery dialog failed: ").append(e);
+                Intent list = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                list.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(list);
+                return "battery optimization list opened (App info: " + e + ")";
+            } catch (Exception e2) {
+                return "not opened: " + e2;
             }
         }
-        out.append(out.length() > 0 ? ", " : "").append("battery optimization ")
-           .append(exempt ? "off for OksaSDR" : "asked");
-        return out.toString();
     }
 
     // ---- Why the previous run ended: reason and description, and for a

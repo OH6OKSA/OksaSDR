@@ -276,6 +276,11 @@ class MobileEngine : public QObject {
     // app's beta, updateBeta a newer one found (0: none), updateOffered while
     // it is not dismissed, updateStatus the last read in a line.
     Q_PROPERTY(bool updateCheckBuilt READ updateCheckBuilt CONSTANT)
+    // Android: whether battery optimization leaves OksaSDR alone
+    // (Unrestricted); read at start and each time the app comes back, as it
+    // is set in the system's App info page (openBatterySettings, Setup › App
+    // › Battery). Always false elsewhere.
+    Q_PROPERTY(bool batteryUnrestricted READ batteryUnrestricted NOTIFY batteryUnrestrictedChanged)
     // The operator's own layouts of the tablet page (roadmap 113;
     // MobileWorkspace, the desktop's Workspace Canvas model).
     Q_PROPERTY(QObject* workspace READ workspace CONSTANT)
@@ -1669,6 +1674,10 @@ public:
     Q_INVOKABLE void checkForUpdateNow();
     // Later on the offer: not offered again until a newer beta.
     Q_INVOKABLE void dismissUpdate();
+    bool batteryUnrestricted() const { return m_batteryUnrestricted; }
+    // Android: OksaSDR's App info page, where Battery › Unrestricted is
+    // (Google Play allows a ham radio app no dialog asking the exemption).
+    Q_INVOKABLE void openBatterySettings();
     QString manualUrl() const;
     // Writes the callsign to the radio (`radio callsign`, as SmartSDR's Radio
     // Setup) and keeps the client-side copy in step.
@@ -3524,6 +3533,7 @@ signals:
     void preTuneChanged();
     void swrSweepChanged();
     void updateChanged();
+    void batteryUnrestrictedChanged();
     void profilesChanged();
     void appSetupsChanged();
     void agcAutoChanged();
@@ -4963,6 +4973,8 @@ private:
     QString m_updateNotesUrl;
     QString m_updateStatus;
     bool m_updateChecking = false;
+    bool m_batteryUnrestricted = false;
+    void readBatteryUnrestricted();
     void requestLatestRelease(bool asked);
     void setupUpdateCheck();
     void readLatestRelease(const QByteArray& body);
