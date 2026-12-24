@@ -1398,7 +1398,8 @@ number, with a thin line in its colour at the button's foot (since the
 Christmas build; thanks Vesa Laulumaa OH6HPS): *good*, *fair*, *poor*,
 *closed* or *aurora*. 20 m and up go by the MUF over you (up to the band
 good, up to 1.15x fair, up to 1.3x poor); 160 to 60 m by the local K index
-(the Kiruna magnetometer near it, else Kp; see FTx › More › Space weather):
+(the Kiruna magnetometer near it, else Kp; the same K the space-weather
+line goes by, see FTx › More › Space weather):
 K 0-2 good, 3 fair, 4 poor, 5 and more *aurora*, and daylight at your
 station takes them down (160 m two steps, 80 and 60 m one: the D layer);
 40 and 30 m take the worse of the two; 6 m says *aurora* at K 5 and more.
@@ -2590,7 +2591,10 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   line warns. About 15 s a point: 20 m's 7 points about two minutes.
 - **SWR sweep** (beside ATU pre-tune; since the Christmas build, thanks
   Pentti Pärnänen OH6PP): the SWR across the band the transmit slice is
-  on, drawn over the spectrum, which zooms to the band. **Sweep** steps a
+  on, drawn in a dark strip at the waterfall's foot, over its oldest rows
+  (in the next build; on a phone above the zoom and + Slice buttons, and
+  over the spectrum where the panadapter is too low for the strip, as a
+  phone on its side), while the display zooms to the band. **Sweep** steps a
   1 W TUNE carrier over 15 points of the band plan's part of the band,
   first the antenna alone (the ATU bypassed and its memories off for this
   pass, as the radio would otherwise bring its match back at once; the
@@ -2598,7 +2602,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   green curve, the SWR each match ends on; where the antenna needs no
   match the ATU stays bypassed, and the point shows the antenna's own
   SWR). The antenna's best point is
-  marked; the scale reaches up to SWR 5. The line under the buttons says
+  marked; the scale reaches up to SWR 5 (in the strip only the lines
+  SWR 2 and its top are drawn). The line under the buttons says
   the result (*Antenna: 1.66 at 14.325, under 2.0 from 14.282 to 14.325;
   with the ATU: 1.00 at most*) and when; where the antenna's lowest point
   is the band's first or last step and the curve still falls toward it, it
@@ -3347,9 +3352,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   a gap in one slot only (since the Christmas build; thanks Vesa Laulumaa
   OH6HPS); with *Even* or *Odd* Free looks only at that slot.
   **Space weather** (under More, off by default; thanks Vesa Laulumaa
-  OH6HPS) puts a line under the band buttons, e.g. *K 1/2 · Kp 0.3 ·
-  MUF 9.6/10.7 · 16 min*: **K** the local K index now / in the 3 hours
-  before, estimated from the Kiruna magnetometer (IRF, CC BY 4.0) by the
+  OH6HPS) puts a line under the band buttons, e.g. *K 1 · Kp 0.3 ·
+  MUF 9.6/10.7 · 16 min*: **K** the local K index of the current 3-hour
+  block, and the block before it when that was worse (*K 4, 6 earlier*;
+  in the next build, before it *K 4/6*); during a new block's first hour
+  of data the worse of the two counts, after that the current one, for
+  the line's words and the band buttons alike (a block just begun reads
+  low). It is estimated from the Kiruna magnetometer (IRF, CC BY 4.0) by the
   range method on Kiruna's own scale, shown only within 1200 km of Kiruna,
   where the global Kp says little (the auroral zone: Kp 2 while the local K
   is 5); **Kp** NOAA SWPC's estimated planetary K; **MUF** the MUF(3000) of
@@ -4384,6 +4393,24 @@ tab holds.
       only one of them can have it at a time.
     - On a **Mac** use Ulanzi Studio to give the dial the app's keys
       (below); the switch is not shown there.
+  - **FlexControl** (the FlexRadio knob on USB; Windows and Linux, in the
+    next build; asked by Vel Tins DJ3CW): it is a USB serial device, not
+    MIDI, so it has its own place under the Ulanzi Dial. Tap its port among
+    the ones found (Windows: a COM port; Linux: */dev/ttyACM0* or
+    */dev/ttyUSB0*; **Look again** after plugging it in); the chosen one
+    again lets it go. The line under the ports says *Open on COM5.*, or why
+    it was not opened (most often SmartSDR or the desktop AetherSDR has it:
+    a serial port has one program at a time); it is tried again every few
+    seconds. Until you learn otherwise the knob tunes by the step and its
+    press is *Step larger*; **Learn** by a function, then turn the knob (the
+    VFO knob or a level) or press a button: each of the three buttons and
+    the knob's press counts as three controls, a tap, a double tap and a
+    hold (*FlexControl 2 (double tap)*). The buttons send a press without a
+    hold, so **PTT (hold)**, the paddles and the straight key are not
+    learned for them: learn **MOX**, which keys only with **Transmit from
+    the controller** on and ends when the FlexControl goes. **Reverse the
+    knob** turns its direction around. On Linux the port needs the user
+    in the *dialout* group (or *uucp*, by the distribution).
 
   ![Radio Setup › MIDI/Keys](manual/setup-midi.jpg)
 - **App** — not a setting of the radio: how this app looks and behaves on
@@ -4882,16 +4909,20 @@ processor run a 32-bit Android (e.g. the Galaxy Tab A 10.1 of 2019, SM-T510),
 and there Android answers *App not installed*.
 
 **Permissions, asked once.**
-- *Notifications*, *microphone* and *battery optimization* — the first
-  time you connect. The microphone is used only while PTT is held (or a
+- *Notifications* and *microphone* — the first time you connect. The microphone is used only while PTT is held (or a
   voice macro is recorded); if you refused it, PTT asks again, and when
   Android no longer asks, turn it on in Settings → Apps → OksaSDR →
   Permissions → Microphone.
-- Allow notifications and battery: while connected, OksaSDR runs a service with a notification
+- Allow notifications: while connected, OksaSDR runs a service with a notification
   (*OksaSDR — Connected to the radio*) so receive audio and the connection
-  keep going when another app is in front or the screen is off. Some phones
-  (OnePlus, Xiaomi, Huawei) also have their own setting: Settings → Apps →
-  OksaSDR → Battery → allow background activity.
+  keep going when another app is in front or the screen is off.
+- *Battery* (Setup › App): its line says whether Android's battery
+  optimization leaves OksaSDR alone (*Unrestricted*) or may stop receive in
+  the background (*Optimized*, the default on many phones). *Settings* opens
+  OksaSDR's App info page: there Battery › *Unrestricted* (on OnePlus,
+  Xiaomi and Huawei: *Allow background activity*). OksaSDR no longer asks
+  this with a dialog of its own, as Google Play does not allow that dialog
+  for an app like it.
 
 **Bluetooth headsets.** With a headset connected, receive audio and the
 microphone go through it (the hands-free link, as on the iPhone). Since

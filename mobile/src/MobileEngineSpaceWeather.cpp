@@ -146,6 +146,20 @@ double sunElevation(double lat, double lon, qint64 ms)
 }
 }
 
+// Roadmap 517 (the user on the iPad, 2026-12-24: the buttons said
+// "aurora" while the line said "unsettled"): one local K for both. The
+// previous 3-hour block counts only during the current block's first hour
+// of data (a block just begun has few minutes and reads low); after that
+// the current block's K. -1 without fresh data.
+int MobileEngine::localK() const
+{
+    if (m_swKNow < 0) {
+        return -1;
+    }
+    const bool young = m_swKNowStartMs > 0 && m_swMagLastMs - m_swKNowStartMs < 60LL * 60 * 1000;
+    return young && m_swKPrev > m_swKNow ? m_swKPrev : m_swKNow;
+}
+
 // Roadmap 486: a word per band from the same data as 485 and 463. 20 m and
 // up from the MUF over the station (KC2G's map, 463): up to the band's FT8
 // frequency good, up to 1.15x fair, up to 1.3x poor, above closed. 160-60 m
@@ -165,7 +179,7 @@ QVariantMap MobileEngine::bandEstimates() const
     const bool nearKiruna = located && swDistanceKm(lat, lon, kKirunaLat, kKirunaLon) <= kLocalKMaxKm;
     int k = -1;
     if (nearKiruna && m_swKNow >= 0 && now - m_swMagLastMs <= kMagFreshMs) {
-        k = std::max(m_swKNow, m_swKPrev);
+        k = localK();
     } else if (m_swKp >= 0.0 && now - m_swKpMs <= kKpFreshMs) {
         k = int(std::lround(m_swKp));
     }
@@ -392,9 +406,12 @@ void MobileEngine::evaluateSpaceWeather()
              : k == 4 ? QStringLiteral("<font color='#ffa726'><b>%1</b></font>").arg(t)
                       : t;
     };
+    // Roadmap 517: the K now, and the block before only when it was worse
+    // ("K 4, 6 earlier"); the words below go by the same K as the buttons.
+    const int kEff = kLocal ? localK() : -1;
     if (kLocal) {
-        parts << (m_swKPrev >= 0 ? QStringLiteral("K %1/%2").arg(kHtml(m_swKNow), kHtml(m_swKPrev))
-                                 : QStringLiteral("K %1").arg(kHtml(m_swKNow)));
+        parts << (m_swKPrev > m_swKNow ? tr("K %1, %2 earlier").arg(kHtml(m_swKNow), kHtml(m_swKPrev))
+                                       : QStringLiteral("K %1").arg(kHtml(m_swKNow)));
         older(m_swMagLastMs);
     }
     const bool kpFresh = m_swKp >= 0.0 && now - m_swKpMs <= kKpFreshMs;
@@ -461,9 +478,9 @@ void MobileEngine::evaluateSpaceWeather()
     }
     // In a disturbance: what it means for the radio.
     QString words;
-    if (kLocal && m_swKNow >= 5) {
+    if (kLocal && kEff >= 5) {
         words = tr("aurora: 160 and 80 m absorbed");
-    } else if (kLocal && m_swKNow == 4) {
+    } else if (kLocal && kEff == 4) {
         words = tr("unsettled: 160 and 80 m may fade");
     } else if (kpFresh && m_swKp >= 5.0) {
         words = tr("storm: HF fades, polar paths closed");
@@ -493,13 +510,13 @@ void MobileEngine::evaluateSpaceWeather()
     }
 }
 
-void MobileEngine::setTestSpaceWeather(int kNow, int kPrev, double kp)
+void MobileEngine::setTestSpaceWeather(int kNow, int kPrev, double kp, int blockMin)
 {
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     m_swKNow = kNow;
     m_swKPrev = kPrev;
     m_swMagLastMs = now - 2 * 60 * 1000;
-    m_swKNowStartMs = now - now % (3LL * 3600 * 1000);
+    m_swKNowStartMs = blockMin >= 0 ? m_swMagLastMs - blockMin * 60LL * 1000 : now - now % (3LL * 3600 * 1000);
     m_swKp = kp;
     m_swKpMs = now - 60 * 1000;
     m_swFetchedMs = now;

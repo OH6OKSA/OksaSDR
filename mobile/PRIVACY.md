@@ -176,6 +176,11 @@ these services:
   serial port of your computer; nothing goes over a network. With Control
   the amplifier on, it also sends the changes you confirm there (Operate /
   Standby and the antenna); nothing else is sent to it.
+- **A FlexControl knob** (Linux and Windows), only if you choose its
+  serial port in Radio Setup › MIDI/Keys › FlexControl: the app reads its
+  turns and button presses over that USB serial port of your computer and
+  sends it nothing; what it learned stays in the app's settings on this
+  device.
 - **A 4O3A Power Genius XL or Tuner Genius XL** connected to your radio:
   while the app is connected to the radio it reads the device's status
   directly at the address the radio reports (or one you set in Radio Setup

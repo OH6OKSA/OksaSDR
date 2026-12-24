@@ -2589,6 +2589,79 @@ Popup {
                             font.pixelSize: Theme.px(12)
                             wrapMode: Text.WordWrap
                         }
+                        // The FlexControl knob (roadmap 519, Vel Tins DJ3CW):
+                        // USB serial, not MIDI; Windows and Linux only.
+                        ColumnLayout {
+                            objectName: "flexControlSetup"
+                            visible: !!midiTab.m.fcSupported
+                            Layout.fillWidth: true
+                            spacing: Theme.spacing / 2
+                            Label {
+                                Layout.fillWidth: true
+                                text: qsTr("FlexControl")
+                                color: Theme.text
+                                font.pixelSize: Theme.px(15)
+                            }
+                            // The serial ports found now: a tap takes one, the
+                            // chosen one again lets it go.
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 4
+                                Repeater {
+                                    // The chosen port stays here while unplugged, so a tap can let it go.
+                                    model: (midiTab.m.fcPorts || []).concat(midiTab.m.fcPort && (midiTab.m.fcPorts || []).indexOf(midiTab.m.fcPort) < 0 ? [midiTab.m.fcPort] : [])
+                                    delegate: AppButton {
+                                        required property string modelData
+                                        objectName: "flexControlPort_" + modelData.replace(/[^A-Za-z0-9]/g, "")
+                                        text: modelData
+                                        checked: midiTab.m.fcPort === modelData
+                                        leftPadding: 12
+                                        rightPadding: 12
+                                        focusPolicy: Qt.NoFocus
+                                        onClicked: Engine.setFlexControlPort(checked ? "" : modelData)
+                                    }
+                                }
+                                AppButton {
+                                    objectName: "flexControlLookAgain"
+                                    text: qsTr("Look again")
+                                    focusPolicy: Qt.NoFocus
+                                    onClicked: Engine.refreshFlexControlPorts()
+                                }
+                            }
+                            Label {
+                                objectName: "flexControlState"
+                                Layout.fillWidth: true
+                                text: !midiTab.m.fcPort ? qsTr("Off: tap the FlexControl's port above (Windows: a COM port; Linux: /dev/ttyUSB… or /dev/ttyACM…).")
+                                      : midiTab.m.fcOpen ? qsTr("Open on %1.").arg(midiTab.m.fcPort)
+                                      : qsTr("Not opened on %1: %2 Tried again every few seconds; close SmartSDR or another program that has it.").arg(midiTab.m.fcPort).arg(midiTab.m.fcError || "")
+                                color: midiTab.m.fcPort && !midiTab.m.fcOpen ? Theme.warning : Theme.textDim
+                                font.pixelSize: Theme.px(12)
+                                wrapMode: Text.WordWrap
+                            }
+                            OnOff {
+                                objectName: "flexControlReverse"
+                                visible: !!midiTab.m.fcPort
+                                label: qsTr("Reverse the knob")
+                                on: !!midiTab.m.fcReverse
+                                onToggled: (v) => Engine.setFlexControlReverse(v)
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                text: qsTr("The FlexControl knob on this computer's USB. Until learned otherwise its knob tunes the VFO by the step and its press steps larger; Learn on a function below, then turn the knob or press a button (a tap, a double tap or a hold each count as their own). Its buttons send a press without a hold, so MOX is learned instead of PTT.")
+                                color: Theme.textDim
+                                font.pixelSize: Theme.px(12)
+                                wrapMode: Text.WordWrap
+                            }
+                            Label {
+                                objectName: "flexControlNote"
+                                visible: text.length > 0
+                                Layout.fillWidth: true
+                                text: midiTab.m.fcNote || ""
+                                color: Theme.text
+                                font.pixelSize: Theme.px(13)
+                                wrapMode: Text.WordWrap
+                            }
+                        }
                         OnOff {
                             objectName: "midiAuto"
                             label: qsTr("Connect to it by itself")

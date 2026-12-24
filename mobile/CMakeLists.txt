@@ -72,6 +72,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineAdaptive.cpp
     src/MobileEngineMidi.cpp
     src/MobileEngineUlanzi.cpp
+    src/MobileEngineFlexControl.cpp
     src/MobileEnginePttKey.cpp
     src/MobileEngineKeyMap.cpp
     src/MobileEngineScreenReader.cpp
@@ -499,10 +500,12 @@ if(ANDROID)
         QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"
         QT_ANDROID_APP_NAME "OksaSDR"
         QT_ANDROID_MIN_SDK_VERSION 28
-        # 35 until Android 16's target behaviour (predictive back, a tablet's
-        # orientation lock ignored) is checked on a device; Google Play takes
-        # 36 only (roadmap 333), so it goes up before the first Play upload.
-        QT_ANDROID_TARGET_SDK_VERSION 35
+        # 36, as Google Play asks of new apps and updates since 31 Aug 2026
+        # (roadmap 333). Android 16's target behaviour checked against the
+        # code: predictive back is already on (enableOnBackInvokedCallback in
+        # the manifest), the app locks no orientation (a tablet's lock would
+        # be ignored), and edge to edge is handled (Engine.windowUnderBars).
+        QT_ANDROID_TARGET_SDK_VERSION 36
         QT_ANDROID_VERSION_CODE "${_aether_version_code}"
         QT_ANDROID_VERSION_NAME "${PROJECT_VERSION}"
     )

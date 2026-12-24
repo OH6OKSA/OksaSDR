@@ -40,7 +40,7 @@ only way to have it all.
 | **Find stations** | DX cluster, POTA and WWFF, the Reverse Beacon Network and PSK Reporter, alerts for the calls and DXCC you need; a tap on a spot tunes and answers | a cluster client, the POTA site |
 | **Amplifier and tuner** | Elecraft KPA1500, KPA500 / KAT500, RF-KIT RF2K-S, 4O3A Power Genius XL and Tuner Genius XL: readings on the meters, control and tune | each device's own app |
 | **Voice** | The device's microphone or a Bluetooth or USB-C headset, a voice keyer, eSSB processing with recordings to compare microphones, the radio's recording played on the air | |
-| **Your way to operate** | Touch, a keyboard (Space is PTT), MIDI controllers (a ready map for the Hercules DJControl Starlight), a Bluetooth dial, Big buttons for the car, your own screen layouts (ready-made: Radio face and a Maestro-style panel), light and dark themes, VoiceOver and TalkBack | |
+| **Your way to operate** | Touch, a keyboard (Space is PTT), MIDI controllers (a ready map for the Hercules DJControl Starlight), a Bluetooth dial, FlexRadio's FlexControl knob, Big buttons for the car, your own screen layouts (ready-made: Radio face and a Maestro-style panel), light and dark themes, VoiceOver and TalkBack | |
 | **Special stations** | QO-100 and transverters: TX kept on its slice, a slice that follows another | |
 
 The [user manual](docs/mobile/MANUAL.md) has every function with pictures and
@@ -210,6 +210,11 @@ radio interface, with no computer running alongside.
   it is one more controller for Learn: its knob tunes by the step or sets a
   level (slice volume, AGC-T, RF power, CW speed), its press and top keys
   step the tuning and key **MOX** (build 233).
+- **FlexControl** (Linux and Windows): FlexRadio's knob on the computer's
+  USB, its port chosen in Radio Setup › MIDI/Keys › FlexControl. The knob
+  tunes the VFO by the step and its press makes the step larger until
+  learned otherwise; Learn puts its three buttons on any function, a tap, a
+  double tap and a hold each on their own (build 268).
 - **Amplifier: RF-KIT RF2K-S**: its address in Radio Setup › Amp, and
   Controls gets an **Amp** tab with what the amplifier reports over its
   own network port: Operate / Standby, forward power with a 3-second peak

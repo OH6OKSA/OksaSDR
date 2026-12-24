@@ -432,9 +432,9 @@ void MobileEngine::swrSweepFinish(const QString& why)
     } else if (t.hasTuner() && !m_swpAtuWasBypassed && m_swpPass == 1) {
         // In line before, bypassed for the antenna pass and no ATU pass ran:
         // its match again at the starting frequency (from its memory).
-        QTimer::singleShot(1200, this, [this] { atuTune(); });
+        QTimer::singleShot(1200, this, [this] { if (m_connected) atuTune(); });
     } else if (t.hasTuner() && !m_swpAtuWasBypassed) {
-        QTimer::singleShot(1200, this, [this] { atuTune(); });
+        QTimer::singleShot(1200, this, [this] { if (m_connected) atuTune(); });
     }
     m_swpSlice = nullptr;
     m_swpMadeMs = QDateTime::currentMSecsSinceEpoch();

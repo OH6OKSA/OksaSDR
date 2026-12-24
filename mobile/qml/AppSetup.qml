@@ -469,6 +469,38 @@ ColumnLayout {
             onClicked: Engine.showHints()
         }
     }
+    // Battery optimization on Android (roadmap 98 / 333): Google Play allows
+    // a ham radio app no dialog asking the exemption, so Settings opens
+    // OksaSDR's App info page, where the operator sets Unrestricted.
+    RowLayout {
+        visible: Qt.platform.os === "android"
+        Layout.fillWidth: true
+        Label {
+            text: qsTr("Battery")
+            color: Theme.textDim
+            font.pixelSize: Theme.px(15)
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+        }
+        AppButton {
+            objectName: "batterySettings"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Battery")).arg(text)
+            text: qsTr("Settings")
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.openBatterySettings()
+        }
+    }
+    Label {
+        visible: Qt.platform.os === "android"
+        Layout.fillWidth: true
+        text: Engine.batteryUnrestricted
+              ? qsTr("Unrestricted: Android leaves OksaSDR running in the background.")
+              : qsTr("Optimized: on some phones Android stops receive in the background. Settings opens OksaSDR's App info: there Battery › Unrestricted (on some phones: Allow background activity).")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(13)
+        wrapMode: Text.Wrap
+    }
     // New betas from GitHub (roadmap 111): only in the GitHub APK and the
     // CI's Linux AppImage (roadmap 280; TestFlight, the App Store and Play
     // update theirs).

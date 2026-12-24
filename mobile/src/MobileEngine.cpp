@@ -1002,6 +1002,7 @@ MobileEngine::MobileEngine(QObject* parent)
     setupAgcAuto();
     setupMidi();
     setupUlanzi();
+    setupFlexControl();
     setupPttKey();
     setupKeyMap();
     setupDocumentPicker();
@@ -1678,6 +1679,13 @@ MobileEngine::MobileEngine(QObject* parent)
     }
     update3DGuard();
     connect(this, &MobileEngine::displayLevelsChanged, this, &MobileEngine::update3DGuard);
+    // Roadmap 522: the app closed during an SWR sweep puts the tune power
+    // and the ATU memories back, as a Disconnect does.
+    connect(qApp, &QCoreApplication::aboutToQuit, this, [this] {
+        if (m_swpIndex >= 0) {
+            swrSweepStop();
+        }
+    });
     connect(qApp, &QCoreApplication::aboutToQuit, this, [] {
         AppSettings::instance().setValue(QStringLiteral("Mobile3DRunning"), 0);
         AppSettings::instance().save();
@@ -1686,8 +1694,10 @@ MobileEngine::MobileEngine(QObject* parent)
     // may have been changed in Settings meanwhile).
     m_systemTextScale = systemTextScale();
     qCInfo(lcMobile) << "system text size" << m_systemTextScale << "app text scale" << textScale();
+    readBatteryUnrestricted();
     connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
         if (state != Qt::ApplicationActive) return;
+        readBatteryUnrestricted();
         const double v = systemTextScale();
         if (std::abs(v - m_systemTextScale) > 0.001) {
             m_systemTextScale = v;
@@ -2441,6 +2451,12 @@ void MobileEngine::disconnectRadio(const QString& why)
     // "crashes" were orderly disconnects with nothing in the log saying who).
     m_disconnectWhy = why.isEmpty() ? QStringLiteral("the operator's Disconnect") : why;
     qCInfo(lcMobile).noquote() << "disconnect asked:" << m_disconnectWhy;
+    // Roadmap 522: a sweep still running puts the tune power and the ATU
+    // memories back first; its commands go out before the connection closes
+    // (the disconnect flushes the socket).
+    if (m_swpIndex >= 0) {
+        swrSweepStop();
+    }
     // Roadmap 431 (Ranjith Unnikrishnan VU2OY, build 255: "I had disconnected
     // the 6400 and reconnected, the prior decodes still stayed and did not
     // clear"): a Disconnect asked for starts the next session with an empty
@@ -17553,6 +17569,33 @@ void MobileEngine::setCallsign(const QString& callsign)
     rm.setStationCallsign(call);
     qCInfo(lcMobile) << "callsign set to" << call;
     emit callsignChanged();
+}
+
+// Battery optimization on Android (roadmap 98 / 333): only read here; the
+// operator sets it in OksaSDR's App info page.
+void MobileEngine::readBatteryUnrestricted()
+{
+#ifdef Q_OS_ANDROID
+    const bool on = QJniObject::callStaticMethod<jboolean>("fi/oh6oksa/oksasdr/Platform", "batteryUnrestricted",
+        "(Landroid/content/Context;)Z", QNativeInterface::QAndroidApplication::context().object());
+    if (on != m_batteryUnrestricted) {
+        m_batteryUnrestricted = on;
+        qCInfo(lcMobile) << "battery optimization" << (on ? "off for OksaSDR (Unrestricted)" : "on");
+        emit batteryUnrestrictedChanged();
+    }
+#endif
+}
+
+void MobileEngine::openBatterySettings()
+{
+#ifdef Q_OS_ANDROID
+    QNativeInterface::QAndroidApplication::runOnAndroidMainThread([] {
+        const QString result = QJniObject::callStaticObjectMethod("fi/oh6oksa/oksasdr/Platform", "openBatterySettings",
+            "(Landroid/content/Context;)Ljava/lang/String;",
+            QNativeInterface::QAndroidApplication::context().object()).toString();
+        qCInfo(lcMobile).noquote() << "battery settings:" << result;
+    });
+#endif
 }
 
 } // namespace AetherSDR::mobile

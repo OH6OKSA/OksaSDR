@@ -8,14 +8,12 @@ GETTING STARTED
 - [TX] = transmits. Test at low power or into a dummy load first. The app sets the radio's mic input to PC (this device's microphone) when it connects, and puts the radio's own back at Disconnect.
 - The Manual button (top row) opens the user manual.
 
-SOME FIXES BEFORE CHRISTMAS
-- FTx (Jerry K9GD): when the radio refuses to transmit (a PA or SWR fault), FT8 stops at once and says why, instead of keying again every slot. [TX]
-- Receive recordings (Ranjith VU2OY): the record dot in the slice's info row records in the radio as before, and keeps a copy on this device. A press and hold on the dot opens Recordings: play one here, Send it as a WAV file (WhatsApp, mail), delete it; Keep a copy here turns the copy off.
-- SWR sweep (Vesa OH6HPS): a point the ATU leaves bypassed or cannot match shows the antenna's own SWR, and the CSV says tuned, bypass or failed; a lowest point at the band's edge says the resonance is outside the band, with an estimate; the curves follow the display when you move or zoom it. [TX]
-- Space weather (Ranjith VU2OY): where no ionosonde is near (e.g. India), the MUF over your locator from KC2G's map.
-- Mac (Vesa OH6HPS): a microphone that opens silent at the start (AirPods) is opened again.
+NEW IN 268
+- SWR sweep: on the iPad and on a phone held upright, the curves are drawn in a strip of their own at the waterfall's foot, off the spectrum's busy top. A Disconnect or closing the app during a sweep now puts the tune power and the ATU memories back, as the sweep's own end does. [TX]
+- Space weather: the band buttons and the space-weather line use the same local K. The previous three-hour block still counts for the first hour of a new one, and the line says so (K 4, 6 earlier).
+- FlexControl, Windows and Linux (Wolfgang DJ3CW): the FlexRadio FlexControl knob on the computer's USB, in Radio Setup > MIDI/Keys > FlexControl. The knob tunes, its press makes the step larger, and Learn puts its buttons on any function (a tap, a double tap and a hold each count as their own).
 
-RECENT: 263 the Christmas build: JS8, RADE V2, SWR sweep, space weather and band estimates, Even / Odd, PSK Reporter's rig and antenna, eSSB Saved recordings, Temp, the radio's warnings, Mercury LUX; 262 Band conditions > Stations.
+RECENT: 267 some fixes before Christmas (FTx stops when the radio refuses, receive recordings on the device, SWR sweep with the ATU, KC2G's MUF); 263 the Christmas build: JS8, RADE V2, SWR sweep, space weather and band estimates, Even / Odd, PSK Reporter's rig and antenna, eSSB Saved recordings, Temp, the radio's warnings, Mercury LUX; 262 Band conditions > Stations.
 
 PLEASE TRY
 - Your connection type: home network, SmartLink or VPN. Disconnect and reconnect; the spectrum and audio should come back.
@@ -24,7 +22,7 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE V2 station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: a press and hold on the record dot (Recordings), and the TX tab's SWR sweep on your bands. [TX]
+- New: the TX tab's SWR sweep on your bands, its curves now at the waterfall's foot. [TX]
 
 REPORTING A PROBLEM
 Right after it happens, open Log in the top row and tap Send to the developer: a mail to oh6oksa@gmail.com opens with the log attached. Add your radio model and what you were doing. Screenshots or a screen recording help a lot.

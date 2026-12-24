@@ -276,6 +276,11 @@ class MobileEngine : public QObject {
     // app's beta, updateBeta a newer one found (0: none), updateOffered while
     // it is not dismissed, updateStatus the last read in a line.
     Q_PROPERTY(bool updateCheckBuilt READ updateCheckBuilt CONSTANT)
+    // Android: whether battery optimization leaves OksaSDR alone
+    // (Unrestricted); read at start and each time the app comes back, as it
+    // is set in the system's App info page (openBatterySettings, Setup › App
+    // › Battery). Always false elsewhere.
+    Q_PROPERTY(bool batteryUnrestricted READ batteryUnrestricted NOTIFY batteryUnrestrictedChanged)
     // The operator's own layouts of the tablet page (roadmap 113;
     // MobileWorkspace, the desktop's Workspace Canvas model).
     Q_PROPERTY(QObject* workspace READ workspace CONSTANT)
@@ -1669,6 +1674,10 @@ public:
     Q_INVOKABLE void checkForUpdateNow();
     // Later on the offer: not offered again until a newer beta.
     Q_INVOKABLE void dismissUpdate();
+    bool batteryUnrestricted() const { return m_batteryUnrestricted; }
+    // Android: OksaSDR's App info page, where Battery › Unrestricted is
+    // (Google Play allows a ham radio app no dialog asking the exemption).
+    Q_INVOKABLE void openBatterySettings();
     QString manualUrl() const;
     // Writes the callsign to the radio (`radio callsign`, as SmartSDR's Radio
     // Setup) and keeps the client-side copy in step.
@@ -2304,7 +2313,8 @@ public:
     Q_INVOKABLE void showSpaceWeatherSources();
     QVariantMap bandEstimates() const;
     // Render tests: the local K now / before and Kp as if read just now.
-    void setTestSpaceWeather(int kNow, int kPrev, double kp);
+    // blockMin: minutes of data in the current 3-hour block (517), -1 the real clock's.
+    void setTestSpaceWeather(int kNow, int kPrev, double kp, int blockMin = -1);
     bool freedvLive() const;
     // Tunes to a listed station; RADE comes on when the station uses it.
     Q_INVOKABLE void freedvTune(double mhz, const QString& mode);
@@ -2713,6 +2723,13 @@ public:
     // Steinert DM5HF) as another controller on Radio Setup › MIDI: on, its
     // knob and keys are learned for the same functions (MobileEngineUlanzi.cpp).
     Q_INVOKABLE void setUlanziOn(bool on);
+    // The FlexControl knob on this computer's USB (roadmap 519; Windows and
+    // Linux): its serial port ("" none), the knob reversed, the ports again.
+    Q_INVOKABLE void setFlexControlPort(const QString& port);
+    Q_INVOKABLE void setFlexControlReverse(bool on);
+    Q_INVOKABLE void refreshFlexControlPorts();
+    // The device's bytes as they come (also the render tool's "flexcontrol").
+    void flexControlRead(const QByteArray& data);
     // One key of the dial in the Linux code space (UlanziChordDecoder), value
     // 0 release, 1 press, 2 repeat; -1 = the dial went (released all).
     void ulanziKey(int linuxKey, int value);
@@ -3516,6 +3533,7 @@ signals:
     void preTuneChanged();
     void swrSweepChanged();
     void updateChanged();
+    void batteryUnrestrictedChanged();
     void profilesChanged();
     void appSetupsChanged();
     void agcAutoChanged();
@@ -4487,6 +4505,28 @@ private:
     QString m_digitalMaxNote;
     // The Ulanzi Dial (MobileEngineUlanzi.cpp).
     void setupUlanzi();
+    // The FlexControl knob (MobileEngineFlexControl.cpp).
+    void setupFlexControl();
+    QString flexControlPort() const;
+    void flexControlOpen();
+    void flexControlClose(const QString& why);
+    void flexControlCommand(const QByteArray& cmd);
+    void flexControlEvent(const QString& signature, int steps);
+    bool flexControlLearn(const QString& signature);
+    void flexControlSave();
+    void flexControlUnbind(const QString& paramId);
+    void flexControlClearAll();
+    QString flexControlName(const QString& signature) const;
+    QString flexControlSource(const QString& paramId) const;
+    void flexControlStatus(QVariantMap& m) const;
+    class SerialLink* m_fcLink{nullptr};
+    QTimer* m_fcRetry{nullptr};
+    QByteArray m_fcBuffer;
+    // control signature ("KNOB", "1S", "4L" ...) -> MIDI function id
+    QHash<QString, QString> m_fcMap;
+    QString m_fcError;
+    QString m_fcNote;
+    bool m_fcKeyed{false};     // the FlexControl ran a transmit function
     void applyColorScheme();
     // The learned PTT key (MobileEnginePttKey.cpp).
     void setupPttKey();
@@ -4646,6 +4686,8 @@ private:
     void updateSpaceWeather();
     void fetchSpaceWeather();
     void evaluateSpaceWeather();
+    // Roadmap 517: the one local K the band buttons and the line both use.
+    int localK() const;
     bool spaceWeatherWanted() const;
     struct SwStation {
         QString name;
@@ -4931,6 +4973,8 @@ private:
     QString m_updateNotesUrl;
     QString m_updateStatus;
     bool m_updateChecking = false;
+    bool m_batteryUnrestricted = false;
+    void readBatteryUnrestricted();
     void requestLatestRelease(bool asked);
     void setupUpdateCheck();
     void readLatestRelease(const QByteArray& body);
