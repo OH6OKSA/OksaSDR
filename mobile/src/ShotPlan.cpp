@@ -815,6 +815,17 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // tunerswr X: roadmap 496's last tuner SWR, read 12 min ago (0 clears).
         m_engine.setTestTunerSwr(arg.toDouble());
         *delayMs = 300;
+    } else if (command == QLatin1String("flexcontrol")) {
+        // flexcontrol BYTES: the FlexControl's serial bytes as if they came
+        // (roadmap 519's tests without the knob); a plan line cannot hold
+        // ';', so "U02,X1S,S" stands for "U02;X1S;S;".
+        QByteArray bytes = arg.toLatin1();
+        bytes.replace(',', ';');
+        if (!bytes.endsWith(';')) {
+            bytes.append(';');
+        }
+        m_engine.flexControlRead(bytes);
+        *delayMs = 300;
     } else if (command == QLatin1String("swtest")) {
         // swtest KNOW,KPREV,KP[,MIN]: roadmap 485's line with these values;
         // MIN the minutes of data in the current block (517's first hour).

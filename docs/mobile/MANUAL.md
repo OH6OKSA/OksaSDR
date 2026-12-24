@@ -4393,6 +4393,24 @@ tab holds.
       only one of them can have it at a time.
     - On a **Mac** use Ulanzi Studio to give the dial the app's keys
       (below); the switch is not shown there.
+  - **FlexControl** (the FlexRadio knob on USB; Windows and Linux, in the
+    next build; asked by Vel Tins DJ3CW): it is a USB serial device, not
+    MIDI, so it has its own place under the Ulanzi Dial. Tap its port among
+    the ones found (Windows: a COM port; Linux: */dev/ttyACM0* or
+    */dev/ttyUSB0*; **Look again** after plugging it in); the chosen one
+    again lets it go. The line under the ports says *Open on COM5.*, or why
+    it was not opened (most often SmartSDR or the desktop AetherSDR has it:
+    a serial port has one program at a time); it is tried again every few
+    seconds. Until you learn otherwise the knob tunes by the step and its
+    press is *Step larger*; **Learn** by a function, then turn the knob (the
+    VFO knob or a level) or press a button: each of the three buttons and
+    the knob's press counts as three controls, a tap, a double tap and a
+    hold (*FlexControl 2 (double tap)*). The buttons send a press without a
+    hold, so **PTT (hold)**, the paddles and the straight key are not
+    learned for them: learn **MOX**, which keys only with **Transmit from
+    the controller** on and ends when the FlexControl goes. **Reverse the
+    knob** turns its direction around. On Linux the port needs the user
+    in the *dialout* group (or *uucp*, by the distribution).
 
   ![Radio Setup › MIDI/Keys](manual/setup-midi.jpg)
 - **App** — not a setting of the radio: how this app looks and behaves on

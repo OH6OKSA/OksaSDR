@@ -1002,6 +1002,7 @@ MobileEngine::MobileEngine(QObject* parent)
     setupAgcAuto();
     setupMidi();
     setupUlanzi();
+    setupFlexControl();
     setupPttKey();
     setupKeyMap();
     setupDocumentPicker();

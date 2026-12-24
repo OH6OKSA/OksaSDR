@@ -866,6 +866,11 @@ QVariantMap MobileEngine::midi() const
         if (!dial.isEmpty()) {
             source = source.isEmpty() ? dial : source + QStringLiteral(" · ") + dial;
         }
+        // And a FlexControl control (roadmap 519, MobileEngineFlexControl.cpp).
+        const QString fc = flexControlSource(p.id);
+        if (!fc.isEmpty()) {
+            source = source.isEmpty() ? fc : source + QStringLiteral(" · ") + fc;
+        }
         // Something × can clear: a MIDI control, the dial's, a learned key.
         bool bound = !source.isEmpty() || std::any_of(m_keyMap.cbegin(), m_keyMap.cend(),
                                                        [&p](const QString& id) { return id == p.id; });
@@ -902,6 +907,7 @@ QVariantMap MobileEngine::midi() const
     m.insert(QStringLiteral("vfoPosition"), m_midiVfoPosition);
     m.insert(QStringLiteral("vfoPositionCc"), m_midiVfoPositionCc);
     ulanziStatus(m);
+    flexControlStatus(m);
     return m;
 }
 
@@ -1018,6 +1024,7 @@ void MobileEngine::midiUnbind(const QString& paramId)
         it = it.value() == paramId ? m_ulanziMap.erase(it) : std::next(it);
     }
     ulanziSave();
+    flexControlUnbind(paramId);
     midiSaveBindings();
     qCInfo(lcMobile).noquote() << "MIDI: unbound" << paramId;
     emit midiChanged();
@@ -1032,6 +1039,7 @@ void MobileEngine::midiClearAll()
     m_ulanziMap.clear();
     m_ulanziNote.clear();
     ulanziSave();
+    flexControlClearAll();
     midiSaveBindings();
     qCInfo(lcMobile) << "MIDI: every binding cleared";
     emit midiChanged();

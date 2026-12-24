@@ -72,6 +72,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineAdaptive.cpp
     src/MobileEngineMidi.cpp
     src/MobileEngineUlanzi.cpp
+    src/MobileEngineFlexControl.cpp
     src/MobileEnginePttKey.cpp
     src/MobileEngineKeyMap.cpp
     src/MobileEngineScreenReader.cpp

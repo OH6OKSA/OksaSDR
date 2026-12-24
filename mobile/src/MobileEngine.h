@@ -2714,6 +2714,13 @@ public:
     // Steinert DM5HF) as another controller on Radio Setup › MIDI: on, its
     // knob and keys are learned for the same functions (MobileEngineUlanzi.cpp).
     Q_INVOKABLE void setUlanziOn(bool on);
+    // The FlexControl knob on this computer's USB (roadmap 519; Windows and
+    // Linux): its serial port ("" none), the knob reversed, the ports again.
+    Q_INVOKABLE void setFlexControlPort(const QString& port);
+    Q_INVOKABLE void setFlexControlReverse(bool on);
+    Q_INVOKABLE void refreshFlexControlPorts();
+    // The device's bytes as they come (also the render tool's "flexcontrol").
+    void flexControlRead(const QByteArray& data);
     // One key of the dial in the Linux code space (UlanziChordDecoder), value
     // 0 release, 1 press, 2 repeat; -1 = the dial went (released all).
     void ulanziKey(int linuxKey, int value);
@@ -4488,6 +4495,28 @@ private:
     QString m_digitalMaxNote;
     // The Ulanzi Dial (MobileEngineUlanzi.cpp).
     void setupUlanzi();
+    // The FlexControl knob (MobileEngineFlexControl.cpp).
+    void setupFlexControl();
+    QString flexControlPort() const;
+    void flexControlOpen();
+    void flexControlClose(const QString& why);
+    void flexControlCommand(const QByteArray& cmd);
+    void flexControlEvent(const QString& signature, int steps);
+    bool flexControlLearn(const QString& signature);
+    void flexControlSave();
+    void flexControlUnbind(const QString& paramId);
+    void flexControlClearAll();
+    QString flexControlName(const QString& signature) const;
+    QString flexControlSource(const QString& paramId) const;
+    void flexControlStatus(QVariantMap& m) const;
+    class SerialLink* m_fcLink{nullptr};
+    QTimer* m_fcRetry{nullptr};
+    QByteArray m_fcBuffer;
+    // control signature ("KNOB", "1S", "4L" ...) -> MIDI function id
+    QHash<QString, QString> m_fcMap;
+    QString m_fcError;
+    QString m_fcNote;
+    bool m_fcKeyed{false};     // the FlexControl ran a transmit function
     void applyColorScheme();
     // The learned PTT key (MobileEnginePttKey.cpp).
     void setupPttKey();
