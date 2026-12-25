@@ -110,6 +110,8 @@ class MobileEngine : public QObject {
     Q_OBJECT
     Q_PROPERTY(AetherSDR::mobile::RadioListModel* radios READ radios CONSTANT)
     Q_PROPERTY(QString connectionState READ connectionState NOTIFY connectionStateChanged)
+    // False while the app is in the background, where nobody sees it (roadmap 541).
+    Q_PROPERTY(bool displayActive READ displayActive NOTIFY displayActiveChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
     // Why the last session with the radio ended, when it was not the
     // operator's Disconnect (roadmap 138); empty after a connect.
@@ -1308,6 +1310,7 @@ public:
 
     RadioListModel* radios() { return &m_radios; }
     QString connectionState() const { return m_connectionState; }
+    bool displayActive() const { return m_displayActive; }
     QString lastError() const { return m_lastError; }
     QString disconnectCause() const { return m_disconnectCause; }
     QString callsign() const;
@@ -3344,6 +3347,7 @@ signals:
     void bandsChanged();
     void keyboardOnPageChanged();
     void connectionStateChanged();
+    void displayActiveChanged();
     void lastErrorChanged();
     void disconnectCauseChanged();
     void callsignChanged();

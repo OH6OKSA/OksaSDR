@@ -170,8 +170,36 @@ ApplicationWindow {
         id: pages
         anchors.fill: parent
         anchors.bottomMargin: window.keyboardLift
-        sourceComponent: Engine.connectionState !== "connected" ? connectPage
-                       : window.pagePhone ? phoneOperatePage : operatePage
+        // Roadmap 541 (the developer's OnePlus Open, 1.1 (271)): a link lost in
+        // the background closed the operating page and the app's own reconnect
+        // built it again, seen by nobody. The background gives little processor
+        // for it: 13 s without sound. So while the app is away a page that no
+        // longer holds only goes, and the next one is built once it is seen.
+        readonly property Component wanted: Engine.connectionState !== "connected" ? connectPage
+                                          : window.pagePhone ? phoneOperatePage : operatePage
+        function follow() {
+            if (sourceComponent === wanted)
+                return
+            if (!Engine.displayActive) {
+                if (sourceComponent)
+                    Engine.logUi("page: closed while away, the next one waits for the app in front")
+                sourceComponent = null
+                return
+            }
+            const waited = built && !sourceComponent
+            const t = Date.now()
+            sourceComponent = wanted
+            built = true
+            if (waited)
+                Engine.logUi("page: built in front in " + (Date.now() - t) + " ms")
+        }
+        property bool built: false
+        onWantedChanged: follow()
+        Component.onCompleted: follow()
+        Connections {
+            target: Engine
+            function onDisplayActiveChanged() { pages.follow() }
+        }
     }
 
     // A spot alert (roadmap 132) over whichever operating page is shown, in

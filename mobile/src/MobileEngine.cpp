@@ -7894,6 +7894,7 @@ void MobileEngine::setDisplayActive(bool onScreen)
     qCInfo(lcMobile) << "display" << (onScreen ? "resumed" : "paused (app in the background)");
     markCwDecodedAway(!onScreen);
     updateAwayRates();
+    emit displayActiveChanged();
 }
 
 // Roadmap 538 (the user, 1.1 (271) on a OnePlus Open): in the background the
