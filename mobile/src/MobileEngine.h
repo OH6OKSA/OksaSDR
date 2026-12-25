@@ -5327,6 +5327,10 @@ private:
     void repairCwPitch(int hz);
     bool m_micDefaulted{false};
     bool m_displayActive{true};
+    // Roadmap 538: in the background the radio sends next to no spectrum.
+    void setDisplayActive(bool onScreen);
+    void updateAwayRates();
+    QHash<QString, QPair<int, int>> m_awayRates;   // pan id: the user's fps and waterfall rate
     int m_fftFramesSeen{0};
     int m_wfRowsSeen{0};
     quint32 m_otherWfStreamSeen{0};
