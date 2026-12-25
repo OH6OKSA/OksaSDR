@@ -122,6 +122,20 @@ qt_add_executable(aether-mobile
     src/CallsignSpeech.cpp
     ${AETHER_MOBILE_RESOURCES}
 )
+# Roadmap 483: the program file is OksaSDR on every platform (OksaSDR.app
+# and its executable on iOS / Mac, libOksaSDR on Android, OksaSDR in the
+# AppImage, OksaSDR.exe on Windows); the CMake target stays aether-mobile
+# and the bundle id, so updates and settings carry over.
+set_target_properties(aether-mobile PROPERTIES OUTPUT_NAME OksaSDR)
+# A desktop Linux build keeps aether-mobile beside it as a link, so scripts
+# that start build-mobile/mobile/aether-mobile run this build and never a
+# stale binary of the old name (the AppImage copies only OksaSDR).
+if(UNIX AND NOT APPLE AND NOT ANDROID)
+    add_custom_command(TARGET aether-mobile POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E create_symlink OksaSDR aether-mobile
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+        VERBATIM)
+endif()
 if(IOS)
     target_sources(aether-mobile PRIVATE ios/ScreenAwake.mm ios/SecureStore.mm ios/AudioSession.mm ios/ShareText.mm
                                          ios/SideKeys.mm ios/Haptics.mm ios/TextScale.mm ios/KeyboardGuard.mm ios/RightClick.mm
@@ -483,7 +497,6 @@ if(WIN32)
     # the UTF-8 code page. The manifest goes in as a source, so CMake's own
     # mt.exe step embeds it (upstream's #3237).
     set_target_properties(aether-mobile PROPERTIES
-        OUTPUT_NAME OksaSDR
         WIN32_EXECUTABLE TRUE)
     string(REGEX REPLACE "[^0-9]" "" OKSA_WIN_BUILD "${AETHER_MOBILE_BUILD_NUMBER}")
     if(OKSA_WIN_BUILD STREQUAL "" OR OKSA_WIN_BUILD GREATER 65535)

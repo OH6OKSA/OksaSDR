@@ -20,8 +20,8 @@ set -euo pipefail
 archive="$1"
 entitlements="$2"
 keep="${3:-}"
-app="$archive/Products/Applications/aether-mobile.app"
-test -d "$app" || { echo "ERROR: no aether-mobile.app in $archive"; exit 1; }
+app="$archive/Products/Applications/OksaSDR.app"
+test -d "$app" || { echo "ERROR: no OksaSDR.app in $archive"; exit 1; }
 test -f "$entitlements" || { echo "ERROR: no entitlements file $entitlements"; exit 1; }
 
 if [ -n "$keep" ]; then

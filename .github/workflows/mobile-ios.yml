@@ -308,8 +308,8 @@ jobs:
         run: |
           set -o pipefail
           cmake --build build-ios --target aether-mobile -- -k 0 2>&1 | tee app.log
-          app="$(find build-ios/mobile -maxdepth 2 -name 'aether-mobile.app' -type d | head -1)"
-          test -n "$app" || { echo "ERROR: no aether-mobile.app produced"; exit 1; }
+          app="$(find build-ios/mobile -maxdepth 2 -name 'OksaSDR.app' -type d | head -1)"
+          test -n "$app" || { echo "ERROR: no OksaSDR.app produced"; exit 1; }
       - name: Configure Xcode project (iOS app)
         run: |
           set -o pipefail
@@ -336,15 +336,15 @@ jobs:
             -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/aether-mobile.xcarchive" archive \
             CODE_SIGNING_ALLOWED=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
-            2>&1 | tee xcode-archive.log | grep -E "error:|warning: .*aether-mobile|ARCHIVE" || true
-          test -d "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/aether-mobile.app"
+            2>&1 | tee xcode-archive.log | grep -E "error:|warning: .*(aether-mobile|OksaSDR)|ARCHIVE" || true
+          test -d "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/OksaSDR.app"
           # The same ad hoc signing with the entitlements as an upload build's
           # (roadmap 165), so a run on another branch shows it works.
           bash mobile/tools/ios-entitlements.sh "$RUNNER_TEMP/aether-mobile.xcarchive" \
             mobile/ios/OksaSDR.entitlements "$RUNNER_TEMP/app-as-archived"
           # The speech model went into the bundle where VoskSpeech looks.
-          find "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/aether-mobile.app/vosk" -type f
-          test -f "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/aether-mobile.app/vosk/en-us/am/final.mdl"
+          find "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/OksaSDR.app/vosk" -type f
+          test -f "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/OksaSDR.app/vosk/en-us/am/final.mdl"
           # The same symbols as an upload build's, so a run on another branch
           # shows the dSYM is found before a TestFlight build relies on it.
           bash mobile/tools/ios-symbols.sh "$RUNNER_TEMP/aether-mobile.xcarchive" build-xcode testflight-symbols || true
@@ -375,8 +375,8 @@ jobs:
           # archived app's signature: the export keeps what that carries.
           bash mobile/tools/ios-entitlements.sh "$RUNNER_TEMP/aether-mobile.xcarchive" \
             mobile/ios/OksaSDR.entitlements "$RUNNER_TEMP/app-as-archived"
-          find "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/aether-mobile.app/vosk" -type f
-          test -f "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/aether-mobile.app/vosk/en-us/am/final.mdl"
+          find "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/OksaSDR.app/vosk" -type f
+          test -f "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/OksaSDR.app/vosk/en-us/am/final.mdl"
           # Symbols of exactly the binary that goes to TestFlight: the dSYM
           # into the archive before the export (uploaded with the build) and
           # into the testflight-symbols artifact, for tester crash reports
@@ -419,12 +419,12 @@ jobs:
           # The app as archived, before the ad hoc signing with the
           # entitlements (ios-entitlements.sh kept it): sideloading re-signs it
           # with a free Apple ID, which cannot have Multicast Networking.
-          app="$RUNNER_TEMP/app-as-archived/aether-mobile.app"
-          test -d "$app" || app="$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/aether-mobile.app"
-          test -d "$app" || { echo "ERROR: no aether-mobile.app in the archive"; exit 1; }
+          app="$RUNNER_TEMP/app-as-archived/OksaSDR.app"
+          test -d "$app" || app="$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/OksaSDR.app"
+          test -d "$app" || { echo "ERROR: no OksaSDR.app in the archive"; exit 1; }
           rm -rf Payload && mkdir Payload && cp -R "$app" Payload/
-          ditto -c -k --sequesterRsrc --keepParent Payload aether-mobile-unsigned.ipa
-          ls -la aether-mobile-unsigned.ipa
+          ditto -c -k --sequesterRsrc --keepParent Payload OksaSDR-unsigned.ipa
+          ls -la OksaSDR-unsigned.ipa
       - name: Summarize errors
         if: always()
         run: |
@@ -479,8 +479,8 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: aether-mobile-unsigned-ipa
-          path: aether-mobile-unsigned.ipa
+          name: OksaSDR-unsigned-ipa
+          path: OksaSDR-unsigned.ipa
           if-no-files-found: error
 
   # Keeps the artifact store small: after a successful build, delete artifacts

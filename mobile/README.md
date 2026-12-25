@@ -24,7 +24,7 @@ Linux desktop's entry and icon for its AppImage (roadmap 91, built by
 scripts/setup/setup-qt.sh            # pinned Qt, includes Qt Quick
 cmake -B build-mobile -DAETHER_MOBILE=ON
 cmake --build build-mobile --target aether-mobile --parallel
-build-mobile/mobile/aether-mobile --demo
+build-mobile/mobile/OksaSDR --demo
 ```
 
 The `--demo` option connects to the simulator as soon as it is listed;
@@ -115,7 +115,7 @@ branch that changes the app (engine, `mobile/src`, `mobile/qml`,
 `mobile/ios`, shaders) builds it; on `mobile/oksasdr` the build is signed
 and uploaded to TestFlight, and its build number is the workflow's run
 number. Docs, screenshots and tools do not start a build. Without the
-signing secrets the workflow uploads `aether-mobile-unsigned.ipa` as a run
+signing secrets the workflow uploads `OksaSDR-unsigned.ipa` as a run
 artifact (sideload it with your own Apple ID if you like).
 
 ### TestFlight for your own fork
