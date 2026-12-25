@@ -82,7 +82,7 @@ def main() -> int:
         print(f"fit-check: approved ({STORE / f'fit-ok-{key}'})")
         return 0
 
-    app = ROOT / "build-mobile/mobile/aether-mobile"
+    app = ROOT / "build-mobile/mobile/OksaSDR"
     out = Path(args.out)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
