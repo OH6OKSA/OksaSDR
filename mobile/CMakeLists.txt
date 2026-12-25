@@ -452,7 +452,7 @@ set(AETHER_MOBILE_VERSION_CODE "" CACHE STRING "Android versionCode of aether-mo
 # number takes no more builds: raise it for the next one (1.1) then. The
 # build number keeps growing on its own.
 set(OKSASDR_VERSION_MAJOR 1)
-set(OKSASDR_VERSION_MINOR 0)
+set(OKSASDR_VERSION_MINOR 1)
 set(OKSASDR_VERSION_PATCH 0)
 set(OKSASDR_VERSION "${OKSASDR_VERSION_MAJOR}.${OKSASDR_VERSION_MINOR}")
 target_compile_definitions(aether-mobile PRIVATE OKSASDR_VERSION="${OKSASDR_VERSION}")

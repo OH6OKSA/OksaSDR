@@ -6,10 +6,12 @@ GETTING STARTED
 - [TX] = transmits. Test at low power or into a dummy load first. The app sets the radio's mic input to PC (this device's microphone) when it connects, and puts the radio's own back at Disconnect.
 - The Manual button (top row) opens the user manual.
 
-NEW IN 270
-- OksaSDR has its own version number, starting from 1.0. It looks smaller than 26.10.2, but this build is the newer one: please update. Nothing else has changed since 268.
+NEW IN 271
+- Version 1.1. OksaSDR has its own version number now: 1.1 looks smaller than 26.10.2, but it is the newer one. If TestFlight offers 26.10.2, open Previous Builds and install 1.1.
+- RADE: the screen no longer stands still for a moment while a station is heard, and DAX transmit goes off after a dropped connection.
+- FreeDV Reporter shows your mode (RADEV1 / RADEV2) as soon as RADE is on, also when you only listen.
 
-RECENT: 268 the SWR sweep's curves at the waterfall's foot, and a Disconnect during a sweep restores the tune power; one local K in the band buttons and the space-weather line; FlexControl on Windows and Linux; 267 some fixes before Christmas (FTx stops when the radio refuses, receive recordings on the device, SWR sweep with the ATU, KC2G's MUF); 263 the Christmas build: JS8, RADE V2, SWR sweep, space weather and band estimates, Even / Odd, PSK Reporter's rig and antenna, eSSB Saved recordings, Temp, the radio's warnings, Mercury LUX; 262 Band conditions > Stations.
+RECENT: 270 the own version number; 268 the SWR sweep's curves at the waterfall's foot, and a Disconnect during a sweep restores the tune power; one local K in the band buttons and the space-weather line; FlexControl on Windows and Linux; 267 some fixes before Christmas (FTx stops when the radio refuses, receive recordings on the device, SWR sweep with the ATU, KC2G's MUF); 263 the Christmas build: JS8, RADE V2, SWR sweep, space weather and band estimates, Even / Odd, PSK Reporter's rig and antenna, eSSB Saved recordings, Temp, the radio's warnings, Mercury LUX; 262 Band conditions > Stations.
 
 PLEASE TRY
 - Your connection type: home network, SmartLink or VPN. Disconnect and reconnect; the spectrum and audio should come back.
