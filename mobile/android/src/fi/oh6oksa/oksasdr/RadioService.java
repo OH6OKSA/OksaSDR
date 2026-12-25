@@ -20,11 +20,20 @@ import android.os.PowerManager;
 public class RadioService extends Service {
     private static final String CHANNEL = "oksasdr_connection";
     private static final int NOTIFICATION_ID = 1;
+    // The service while it runs in front, else null: a reconnect keeps it
+    // (roadmap 537), as Android 12+ refuses startForegroundService() from the
+    // background, where the link is usually lost.
+    private static volatile RadioService running;
     private PowerManager.WakeLock wakeLock;
     private WifiManager.WifiLock wifiLock;
 
     // Returns "started" or why not, for the app's log.
     public static String start(Context context) {
+        RadioService service = running;
+        if (service != null) {
+            service.show("Connected to the radio");
+            return "kept through the reconnect";
+        }
         try {
             context.startForegroundService(new Intent(context, RadioService.class));
             return "started";
@@ -33,8 +42,40 @@ public class RadioService extends Service {
         }
     }
 
+    // The link was lost and the app tries again: true when the service runs on.
+    public static boolean retrying() {
+        RadioService service = running;
+        if (service == null) {
+            return false;
+        }
+        service.show("Reconnecting to the radio…");
+        return true;
+    }
+
     public static void stop(Context context) {
+        running = null;  // a start right after this one asks for a new service
         context.stopService(new Intent(context, RadioService.class));
+    }
+
+    private void show(String text) {
+        try {
+            ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(NOTIFICATION_ID, notification(text));
+        } catch (Exception e) {
+            // Only the text: the service runs on.
+        }
+    }
+
+    private Notification notification(String text) {
+        Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        PendingIntent tap = PendingIntent.getActivity(this, 0, open,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        return new Notification.Builder(this, CHANNEL)
+                .setContentTitle("OksaSDR")
+                .setContentText(text)
+                .setSmallIcon(android.R.drawable.stat_sys_headset)
+                .setContentIntent(tap)
+                .setOngoing(true)
+                .build();
     }
 
     @Override
@@ -42,16 +83,7 @@ public class RadioService extends Service {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         nm.createNotificationChannel(new NotificationChannel(
                 CHANNEL, "Radio connection", NotificationManager.IMPORTANCE_LOW));
-        Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
-        PendingIntent tap = PendingIntent.getActivity(this, 0, open,
-                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification notification = new Notification.Builder(this, CHANNEL)
-                .setContentTitle("OksaSDR")
-                .setContentText("Connected to the radio")
-                .setSmallIcon(android.R.drawable.stat_sys_headset)
-                .setContentIntent(tap)
-                .setOngoing(true)
-                .build();
+        Notification notification = notification("Connected to the radio");
         if (Build.VERSION.SDK_INT >= 29) {
             startForeground(NOTIFICATION_ID, notification,
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
@@ -68,11 +100,15 @@ public class RadioService extends Service {
             wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "OksaSDR:radio");
             wifiLock.acquire();
         }
+        running = this;
         return START_NOT_STICKY;
     }
 
     @Override
     public void onDestroy() {
+        if (running == this) {
+            running = null;
+        }
         if (wakeLock != null && wakeLock.isHeld()) {
             wakeLock.release();
         }

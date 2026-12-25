@@ -8,7 +8,7 @@ Q_LOGGING_CATEGORY(lcBackground, "aether.mobile.background")
 
 namespace AetherSDR::mobile {
 
-void setKeepScreenAwake(bool awake)
+void setKeepScreenAwake(bool awake, bool)
 {
     dispatch_async(dispatch_get_main_queue(), ^{
         [UIApplication sharedApplication].idleTimerDisabled = awake ? YES : NO;

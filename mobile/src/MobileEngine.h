@@ -5358,6 +5358,11 @@ private:
     int m_smartLinkRetryMs{0};
     void retrySmartLinkSignIn(const QString& why);
     QTimer m_wanReconnectTimer;
+    // Roadmap 537: runs while Android's foreground service is kept through
+    // the app's own retries after a lost link; when it ends, the service goes.
+    QTimer m_serviceHoldTimer;
+    void endServiceHold(const char* why);
+    void releaseHeldService(const char* why);
     // A network change while the app runs (Wi-Fi to a phone's hotspot and
     // back, the developer's iPad 2026-11-16): the SmartLink server connection
     // is made again at once, and a connect request the server does not

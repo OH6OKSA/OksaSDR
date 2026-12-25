@@ -893,6 +893,11 @@ public:
     // timer brings the link back when the radio finishes booting.
     void rebootRadio();
     bool isWan() const { return m_wanConn != nullptr; }
+    // True while a dropped direct connection is tried again by itself (the
+    // client keeps its background service through it; OksaSDR roadmap 537).
+    bool reconnectsByItself() const {
+        return !m_wanConn && !m_intentionalDisconnect && !m_radioWakeActive && !m_lastInfo.address.isNull();
+    }
 
     // Phase 2 of GHSA-wfx7-w6p8-4jr2 (#2951): forward the user's
     // cert-mismatch decision down to the active WAN connection. No-op
