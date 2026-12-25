@@ -1414,7 +1414,9 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                 near = QPointF(xy.value(0).toDouble(), xy.value(1).toDouble());
             }
         }
-        const QString text = byText ? words.join(QLatin1Char(' ')) : arg.section(QLatin1Char('@'), 1);
+        // NAME@A_B: the text "A B" (the words end at a space).
+        const QString text = byText ? words.join(QLatin1Char(' '))
+                                    : arg.section(QLatin1Char('@'), 1).replace(QLatin1Char('_'), QLatin1Char(' '));
         auto rightOf = [minX](const QQuickItem* item) {
             return minX < 0 || item->mapToScene(QPointF(item->width() / 2.0, 0)).x() >= minX;
         };

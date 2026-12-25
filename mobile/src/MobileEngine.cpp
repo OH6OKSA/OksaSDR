@@ -1443,6 +1443,10 @@ MobileEngine::MobileEngine(QObject* parent)
                 m_callLookup = {{QStringLiteral("call"), call}, {QStringLiteral("error"), message}};
                 emit callLookupChanged();
             }
+            if (call.compare(m_stationCall, Qt::CaseInsensitive) == 0) {
+                m_stationInfo = {{QStringLiteral("call"), call}, {QStringLiteral("error"), message}};
+                emit stationInfoChanged();
+            }
         });
         // The sign-in check after Save: shown under the account fields.
         connect(&lookup, &CallsignLookupService::loginTestFinished, this, [this](bool ok, const QString& message) {
@@ -10599,20 +10603,38 @@ void MobileEngine::lookupCallsign(const QString& call)
     m_lookupCall = c;
     m_callLookup.clear();
     emit callLookupChanged();
-    if (c.size() < 3) {
+    startLookup(c);
+}
+
+void MobileEngine::lookupStation(const QString& call)
+{
+    const QString c = call.trimmed().toUpper();
+    m_stationCall = c;
+    m_stationInfo.clear();
+    emit stationInfoChanged();
+    startLookup(c);
+}
+
+void MobileEngine::startLookup(const QString& call)
+{
+    if (call.size() < 3) {
         return;
     }
     CallsignLookupService& lookup = CallsignLookupService::instance();
     if (!m_session.radioModel().callsign().isEmpty()) {
         lookup.setOwnCallsign(m_session.radioModel().callsign());
     }
-    lookup.lookup(c);
+    lookup.lookup(call);
 }
 
 void MobileEngine::applyCallInfo(const CallsignInfo& info)
 {
     const QVariantMap m = callInfoMap(info);
     completePendingQso(info.call, m);
+    if (info.call.compare(m_stationCall, Qt::CaseInsensitive) == 0) {
+        m_stationInfo = m;
+        emit stationInfoChanged();
+    }
     if (info.call.compare(m_lookupCall, Qt::CaseInsensitive) != 0) {
         return;
     }

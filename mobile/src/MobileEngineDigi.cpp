@@ -2141,6 +2141,11 @@ void MobileEngine::digiCallCq()
     setDigiStatus(tr("Calling CQ"));
 }
 
+QString MobileEngine::digiSender(const QString& message) const
+{
+    return Ft8Engine::parse(message).de;
+}
+
 void MobileEngine::digiAnswer(int index)
 {
     if (index < 0 || index >= m_digiDecodes.size()) {

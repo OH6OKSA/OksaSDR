@@ -277,6 +277,14 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    the station that sent the grid (on *TO9W 5X7W KJ60* to 5X7W, not to
    TO9W), always the short path, and your own transmission's row shows
    none (its grid is yours; since build 236).
+   **Who is it?** Press and hold a decode, or click it with the mouse's
+   right button (from build 272, asked by a TestFlight tester): a card opens
+   under the row with the station's name, QTH and country, grid, distance
+   and bearing, CQ zone, LoTW / eQSL, and whether you have worked it before.
+   **Answer** on the card calls the station, as a tap on the row does; a tap
+   beside the card closes it and nothing is sent. The name and QTH come from
+   QRZ.com (Radio Setup › Logging); without an account the card shows the
+   country from the prefix. The Log tab's own fields are left as they are.
 3. **Answer**: tap a decode. The app calls, runs the QSO (report, R-report,
    RR73, 73) and logs it. Answering a CQ, the first message carries your
    grid, as WSJT-X's Tx1; with **Answer a CQ with** › *Report* in Setup ›

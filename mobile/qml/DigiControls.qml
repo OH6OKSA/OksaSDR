@@ -1056,6 +1056,10 @@ ColumnLayout {
     // new row cost several ms, some 20 rows a busy FT8 cycle.
     component DecodeRow: Item {
         id: decodeRow
+        objectName: "digiRow"
+        readonly property string text: row.text
+        // A right click on a Mac too (RightClick.h, iOS).
+        readonly property bool takesRightClick: true
         required property var modelData
         readonly property var row: modelData.row
         readonly property string key: row.utc + "|" + row.freq + "|" + row.text
@@ -1076,7 +1080,7 @@ ColumnLayout {
                           qsTr("%1 Hz").arg(row.freq),
                           rowContent.bd.length < 2 ? "" : qsTr("bearing %1, %2").arg(rowContent.bd[0]).arg(rowContent.bd[1]),
                           digi.hlWords(row.hl)].filter(t => t && t.length > 0).join(", ")
-        Accessible.description: qsTr("Answers this station: transmits in the next slot")
+        Accessible.description: qsTr("Answers this station: transmits in the next slot. Hold for who it is.")
         Accessible.role: Accessible.Button
         Accessible.onPressAction: answer()
         Rectangle {
@@ -1167,7 +1171,134 @@ ColumnLayout {
                 Engine.digiAnswer(at)
             }
         }
-        TapHandler { onTapped: decodeRow.answer() }
+        TapHandler {
+            onTapped: decodeRow.answer()
+            onLongPressed: stationCard.openFor(decodeRow)
+        }
+        // The mouse's right button as a press and hold (as 533).
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            onTapped: stationCard.openFor(decodeRow)
+        }
+    }
+    // Roadmap 534 (a TestFlight tester: "the ability to click on a callsign
+    // and get operator data"): a press and hold on a decode opens who the
+    // station is; a tap answers it as before.
+    Popup {
+        id: stationCard
+        objectName: "stationCard"
+        parent: Overlay.overlay
+        modal: true
+        dim: false
+        padding: Theme.spacing
+        property var row: ({})
+        property int modelIndex: -1
+        property string call: ""
+        property var worked: ({})
+        readonly property var info: Engine.stationInfo.call === call ? Engine.stationInfo : ({})
+        // The bearing and distance: to the QTH of its QRZ.com page, else to
+        // the grid it sent.
+        readonly property var heard: call.length > 0 ? digi.bearingFor(row.text).split("|") : []
+        readonly property real roomWidth: parent ? parent.width : 0
+        onRoomWidthChanged: close()  // turned or folded: the row is elsewhere
+        onClosed: call = ""
+        function openFor(r) {
+            // Not for this station's own transmissions, nor a call sent as a
+            // hash not known here.
+            const c = r.row.hl === "tx" ? "" : Engine.digiSender(r.row.text)
+            console.info("station card:", c.length < 3 ? "no call to show" : c)
+            if (c.length < 3) return
+            row = r.row; modelIndex = r.modelData.index; call = c
+            worked = Engine.workedInfo(c)
+            Engine.haptic("step")
+            Engine.lookupStation(c)
+            const p = r.mapToItem(Overlay.overlay, 0, 0)
+            // Inside the list's own width: clear of a phone's camera edge.
+            width = Math.min(360, r.width)
+            x = p.x + (r.width - width) / 2
+            // Under the row; above it where there is no room.
+            y = Qt.binding(() => p.y + r.height + 4 + height <= Overlay.overlay.height - 8 ? p.y + r.height + 4
+                                                                                           : Math.max(8, p.y - height - 4))
+            open()
+        }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 1 }
+        contentItem: ColumnLayout {
+            spacing: 2
+            RowLayout {
+                Layout.fillWidth: true
+                Label { text: stationCard.call; color: Theme.text; font.pixelSize: Theme.px(20); font.bold: true; Layout.fillWidth: true }
+                Label {
+                    text: qsTr("%1 dB · %2 Hz").arg((stationCard.row.snr >= 0 ? "+" : "") + stationCard.row.snr).arg(stationCard.row.freq)
+                    color: Theme.textDim
+                    font.pixelSize: Theme.px(13)
+                }
+            }
+            Label {
+                Layout.fillWidth: true
+                text: stationCard.info.name ? stationCard.info.name
+                      : stationCard.info.error ? stationCard.info.error : stationCard.info.call ? "" : qsTr("Looking up…")
+                visible: text.length > 0
+                color: Theme.text
+                font.pixelSize: Theme.px(16)
+                elide: Text.ElideRight
+            }
+            Label {
+                Layout.fillWidth: true
+                text: stationCard.info.qth || stationCard.info.country || ""
+                visible: text.length > 0
+                color: Theme.text
+                font.pixelSize: Theme.px(14)
+                wrapMode: Text.WordWrap
+            }
+            Label {
+                Layout.fillWidth: true
+                text: {
+                    const i = stationCard.info, parts = []
+                    if (i.grid) parts.push(i.grid)
+                    if (i.distanceKm !== undefined && !i.prefixOnly) parts.push(Theme.distance(i.distanceKm) + " " + i.bearing + "°")
+                    else if (stationCard.heard.length > 1) parts.push(stationCard.heard[1] + " " + stationCard.heard[0])
+                    if (i.continent) parts.push(i.continent)
+                    if (i.cqZone) parts.push("CQ " + i.cqZone)
+                    if (i.lotw) parts.push("LoTW")
+                    if (i.eqsl) parts.push("eQSL")
+                    return parts.join(" · ")
+                }
+                visible: text.length > 0
+                color: Theme.textDim
+                font.pixelSize: Theme.px(13)
+                wrapMode: Text.WordWrap
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: !!stationCard.info.prefixOnly && Engine.qrzUser.length === 0
+                text: qsTr("Country from the prefix; a QRZ.com account (Radio Setup › Logging) adds name and QTH.")
+                color: Theme.textDim
+                font.pixelSize: Theme.px(12)
+                wrapMode: Text.WordWrap
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 4
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: stationCard.worked.dupe ? qsTr("Worked on this band and mode · %n time(s) in all", "", stationCard.worked.worked)
+                          : stationCard.worked.worked > 0 ? qsTr("Worked %n time(s) before", "", stationCard.worked.worked) : qsTr("Not worked before")
+                    color: stationCard.worked.dupe ? Theme.transmit : stationCard.worked.worked > 0 ? Theme.warning : Theme.textDim
+                    font.pixelSize: Theme.px(13)
+                }
+                AppButton {
+                    objectName: "stationAnswer"
+                    text: qsTr("Answer")
+                    focusPolicy: Qt.NoFocus
+                    onClicked: {
+                        const at = digi.rowIndex(digi.rowKey(stationCard.row), stationCard.modelIndex)
+                        stationCard.close()
+                        if (at >= 0) Engine.digiAnswer(at)
+                    }
+                }
+            }
+        }
     }
     Repeater {
         model: digi.useList ? [] : shownModel

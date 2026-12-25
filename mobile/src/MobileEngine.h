@@ -632,6 +632,9 @@ class MobileEngine : public QObject {
     // An edit or deletion being written (roadmap 130).
     Q_PROPERTY(bool qsoLogBusy READ qsoLogBusy NOTIFY qsoLogBusyChanged)
     Q_PROPERTY(QVariantMap callLookup READ callLookup NOTIFY callLookupChanged)
+    // Who a decode in the FTx list is from (roadmap 534): the same fields as
+    // callLookup, apart from it so the Log tab's own look-up stays.
+    Q_PROPERTY(QVariantMap stationInfo READ stationInfo NOTIFY stationInfoChanged)
     Q_PROPERTY(QString lastSpotCall READ lastSpotCall NOTIFY lastSpotCallChanged)
     // The park of the spot tuned to last (POTA / WWFF and its reference, or
     // empty), for the Log tab's Their park (roadmap 109).
@@ -2160,6 +2163,7 @@ public:
     void setLogBackToCall(bool on);
     bool qsoLogBusy() const;
     QVariantMap callLookup() const { return m_callLookup; }
+    QVariantMap stationInfo() const { return m_stationInfo; }
     QString lastSpotCall() const { return m_lastSpotCall; }
     QString lastSpotSig() const { return m_lastSpotSig; }
     QString lastSpotRef() const { return m_lastSpotRef; }
@@ -2171,6 +2175,10 @@ public:
     // Looks the call up (debounced by the caller); the answer arrives in
     // callLookup. An empty call clears it.
     Q_INVOKABLE void lookupCallsign(const QString& call);
+    // The same for one station of the FTx list; the answer in stationInfo.
+    Q_INVOKABLE void lookupStation(const QString& call);
+    // The call a decoded FTx message is from; empty when it names none.
+    Q_INVOKABLE QString digiSender(const QString& message) const;
     // What a contact logged now would carry from the radio: freq (MHz), band,
     // mode, rst (59 or 599), power (W), utc ("HH:MM"), myCall, myGrid.
     Q_INVOKABLE QVariantMap qsoDefaults() const;
@@ -3504,6 +3512,7 @@ signals:
     void digiFilterChanged();
     void digiListScrollChanged();
     void callLookupChanged();
+    void stationInfoChanged();
     void lastSpotCallChanged();
     void qrzChanged();
     void onlineLogChanged();
@@ -4880,10 +4889,13 @@ private:
     QString m_qrzStatus;                 // QRZ.com sign-in check, as shown
     QString m_qrzStatusKind;             // "checking", "ok", "failed", "unreachable" or ""
     QVariantMap m_callLookup;
+    QString m_stationCall;               // the call stationInfo is for
+    QVariantMap m_stationInfo;
     QString m_lastSpotCall;
     QString m_lastSpotSig;
     QString m_lastSpotRef;
     void applyCallInfo(const CallsignInfo& info);
+    void startLookup(const QString& call);
     void pttToggleLimitReached();
     void txArmTick();
     void syncDigiAudioLater();
