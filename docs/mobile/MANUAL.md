@@ -726,7 +726,13 @@ downloads; since build 230 / Android beta 129).
   dropped session from a tap on Disconnect. This works with the app in the background too (the
   radio's audio playing on, the screen off or another app in front): on
   iPhone and iPad the app asks iOS for time to finish the reconnect, which
-  takes about 10 s, so the audio comes back without opening the app. If the radio no longer has the app's slice then (a
+  takes about 10 s, so the audio comes back without opening the app; on
+  Android the *Reconnecting to the radio…* notification stays while the
+  app tries, for at most 10 minutes (since build 272). While the app is
+  in the background the radio sends it next to no spectrum and waterfall,
+  only the audio at full rate, which saves data and battery, and the app
+  waits 15 s for an answer before it calls the link lost; back in front
+  your own FPS and waterfall speed return at once (since build 272). If the radio no longer has the app's slice then (a
   radio that takes one station still holding the old session), the app
   makes it again on the frequency, mode and filter it had. And when the
   radio gives the app a slice from its own memory on another band (an

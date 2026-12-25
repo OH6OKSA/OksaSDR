@@ -673,6 +673,14 @@ public final class Platform {
         return out.toString();
     }
 
+    // True while OksaSDR's window shows, focused or not (split screen).
+    public static boolean windowShown(Context context) {
+        if (!(context instanceof android.app.Activity)) return false;
+        android.view.Window window = ((android.app.Activity) context).getWindow();
+        android.view.View view = window == null ? null : window.peekDecorView();
+        return view != null && view.getWindowVisibility() == android.view.View.VISIBLE && view.isShown();
+    }
+
     // True when Android leaves OksaSDR out of battery optimization
     // (Unrestricted, or the old exemption list).
     public static boolean batteryUnrestricted(Context context) {

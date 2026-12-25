@@ -1775,11 +1775,22 @@ MobileEngine::MobileEngine(QObject* parent)
             m_sideDah = false;
             m_spacePtt = false;
         }
-        if (onScreen != m_displayActive) {
-            m_displayActive = onScreen;
-            qCInfo(lcMobile) << "display" << (onScreen ? "resumed" : "paused (app in the background)");
-            markCwDecodedAway(!onScreen);
+#ifdef Q_OS_ANDROID
+        // Android may report Inactive a moment after Suspended (the two came
+        // in the wrong order, 1.1 (271) on a OnePlus Open): the app was away
+        // and the display ran on. Only a window that shows resumes it.
+        if (state == Qt::ApplicationInactive && !m_displayActive) {
+            QTimer::singleShot(700, this, [this] {
+                if (QGuiApplication::applicationState() == Qt::ApplicationInactive
+                    && QJniObject::callStaticMethod<jboolean>("fi/oh6oksa/oksasdr/Platform", "windowShown",
+                           "(Landroid/content/Context;)Z", QNativeInterface::QAndroidApplication::context().object())) {
+                    setDisplayActive(true);
+                }
+            });
+            return;
         }
+#endif
+        setDisplayActive(onScreen);
     });
     connect(&rm, &RadioModel::sliceAdded, this, &MobileEngine::onSliceAdded);
     connect(&rm, &RadioModel::otherClientsChanged, this, [this](int, const QStringList&) { emit stationsChanged(); });
@@ -7874,6 +7885,80 @@ QVariantMap MobileEngine::panDisplay() const
     };
 }
 
+void MobileEngine::setDisplayActive(bool onScreen)
+{
+    if (onScreen == m_displayActive) {
+        return;
+    }
+    m_displayActive = onScreen;
+    qCInfo(lcMobile) << "display" << (onScreen ? "resumed" : "paused (app in the background)");
+    markCwDecodedAway(!onScreen);
+    updateAwayRates();
+}
+
+// Roadmap 538 (the user, 1.1 (271) on a OnePlus Open): in the background the
+// spectrum and waterfall nobody sees went on at full speed, about 140 kB/s.
+// The phone let them through late, the answers to the pings with them, and
+// the link was given up every 16 s; with the slowest rates it held. So while
+// the app is away the radio is asked for one frame a second and its slowest
+// waterfall, and for the user's own rates again when the app is back. The
+// audio is a stream of its own. The radio keeps the waterfall rate with the
+// band, so the user's rates are also saved: an app ended in the background
+// puts them back at its next start.
+void MobileEngine::updateAwayRates()
+{
+    constexpr int kAwayFps = 1;
+    constexpr int kAwayRate = 1;
+    static const QString kSaved = QStringLiteral("MobilePanRatesBeforeAway");
+    RadioModel& rm = m_session.radioModel();
+    const bool away = !m_displayActive;
+    rm.setPatientPings(away);
+    if (!m_connected || !rm.usesFlexCommandPlane()) {
+        return;
+    }
+    auto& settings = AppSettings::instance();
+    const QStringList saved = settings.value(kSaved, QString()).toString().split(QLatin1Char(','));
+    const int savedFps = saved.size() == 2 ? saved.at(0).toInt() : 0;
+    const int savedRate = saved.size() == 2 ? saved.at(1).toInt() : 0;
+    const auto send = [&rm](PanadapterModel* pan, int fps, int rate) {
+        rm.sendCommand(QStringLiteral("display pan set %1 fps=%2").arg(pan->panId()).arg(fps));
+        rm.sendCommand(QStringLiteral("display panafall set %1 line_duration=%2").arg(pan->waterfallId()).arg(rate));
+    };
+    bool restored = false;
+    const QList<PanadapterModel*> pans = rm.panadapters();
+    for (PanadapterModel* pan : pans) {
+        if (!pan || pan->waterfallId().isEmpty()) {
+            continue;
+        }
+        const QString id = pan->panId();
+        const bool leftSlow = pan->waterfallLineDuration() == kAwayRate && savedRate > 0;
+        const int fps = leftSlow && savedFps > 0 ? savedFps : pan->fps() > kAwayFps ? pan->fps() : 25;
+        const int rate = leftSlow ? savedRate : pan->waterfallLineDuration() > 0 ? pan->waterfallLineDuration() : 80;
+        if (away && !m_awayRates.contains(id)) {
+            m_awayRates.insert(id, {fps, rate});
+            if (!leftSlow) {
+                settings.setValue(kSaved, QStringLiteral("%1,%2").arg(fps).arg(rate));
+                settings.save();
+            }
+            send(pan, kAwayFps, kAwayRate);
+            qCInfo(lcMobile) << "spectrum: slowest while away, pan" << id << "was fps" << fps << "waterfall" << rate;
+        } else if (!away && (m_awayRates.contains(id) || leftSlow)) {
+            const QPair<int, int> own = m_awayRates.value(id, {fps, rate});
+            send(pan, own.first, own.second);
+            pan->setDisplayRates(own.first, own.second);
+            restored = true;
+            qCInfo(lcMobile) << "spectrum: back to fps" << own.first << "waterfall" << own.second << "pan" << id;
+        }
+    }
+    if (!away) {
+        m_awayRates.clear();
+        if (restored) {
+            settings.remove(kSaved);
+            settings.save();
+        }
+    }
+}
+
 void MobileEngine::setPanDisplay(const QString& key, int value)
 {
     if (!m_pan || !m_connected) {
@@ -7895,6 +7980,7 @@ void MobileEngine::setPanDisplay(const QString& key, int value)
         }
     } else if (key == QLatin1String("wfRate")) {
         const int v = std::clamp(value, 1, 100);
+        AppSettings::instance().remove(QStringLiteral("MobilePanRatesBeforeAway"));  // the user's choice now
         if (rm.requestPanDisplayRates(id, fps, v)) {
             m_pan->setDisplayRates(0, v);
         }
@@ -14630,6 +14716,9 @@ void MobileEngine::setFilterWidth(int widthHz)
 void MobileEngine::onConnectionStateChanged(bool connected)
 {
     const bool wasConnected = m_connected;
+    if (!connected) {
+        m_awayRates.clear();  // roadmap 538: the next session's pans have the same ids
+    }
     if (!connected && m_followId >= 0) {
         setSliceFollow(-1, -1);  // roadmap 282: a slice's id means nothing in the next session
     }
@@ -15350,6 +15439,19 @@ void MobileEngine::bindPan(PanadapterModel* pan)
     m_panConnections.clear();
     m_pan = pan;
     if (pan) {
+        // A pan made while the app is away (a reconnect) streams at full
+        // speed until told; one left slow by an ended app gets its own back.
+        QTimer::singleShot(800, this, &MobileEngine::updateAwayRates);
+        // The radio sets the band's own waterfall rate at a band change.
+        m_panConnections.append(connect(pan, &PanadapterModel::waterfallLineDurationReported, this,
+                                        [this, id = pan->panId()](int rate) {
+            if (!m_displayActive && rate > 1) {
+                m_awayRates.remove(id);
+                QTimer::singleShot(0, this, &MobileEngine::updateAwayRates);
+            } else if (m_displayActive && rate == 1) {
+                QTimer::singleShot(0, this, &MobileEngine::updateAwayRates);
+            }
+        }));
         m_panConnections.append(connect(pan, &PanadapterModel::infoChanged, this, &MobileEngine::panGeometryChanged));
         // The band stack moves the view too: centre after it.
         m_panConnections.append(connect(pan, &PanadapterModel::infoChanged, this, &MobileEngine::noteCentreChange));
