@@ -52,7 +52,7 @@ def main() -> int:
     ap.add_argument("--theme", choices=("dark", "light"), default="dark")
     args = ap.parse_args()
     root = Path(args.root)
-    app = root / "build-mobile/mobile/aether-mobile"
+    app = root / "build-mobile/mobile/OksaSDR"
     if not app.exists():
         print(f"no app at {app}")
         return 2

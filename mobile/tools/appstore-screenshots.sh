@@ -20,7 +20,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 BUILD="$ROOT/build-mobile"
-APP="$BUILD/mobile/aether-mobile"
+APP="$BUILD/mobile/OksaSDR"
 OUT="$ROOT/mobile/appstore/screenshots"
 RADIO=""
 BUILD_NUMBER=""

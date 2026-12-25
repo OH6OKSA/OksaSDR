@@ -226,7 +226,7 @@ jobs:
           mkdir -p AppDir/usr/bin AppDir/usr/lib AppDir/usr/share/applications \
                    AppDir/usr/share/icons/hicolor/256x256/apps AppDir/usr/share/oksasdr/vosk \
                    AppDir/usr/plugins/multimedia AppDir/usr/plugins/wayland-graphics-integration-client
-          cp build/mobile/aether-mobile AppDir/usr/bin/
+          cp build/mobile/OksaSDR AppDir/usr/bin/
           cp mobile/linux/oksasdr.desktop AppDir/usr/share/applications/
           cp mobile/linux/oksasdr.png AppDir/usr/share/icons/hicolor/256x256/apps/
           # Vosk: opened at run time from usr/lib, its model from usr/share.
@@ -277,7 +277,7 @@ jobs:
         run: |
           set -euo pipefail
           fail=0
-          for f in usr/bin/aether-mobile usr/lib/libvosk.so usr/lib/libsecret-1.so.0 \
+          for f in usr/bin/OksaSDR usr/lib/libvosk.so usr/lib/libsecret-1.so.0 \
                    usr/share/oksasdr/vosk/en-us/am/final.mdl \
                    usr/plugins/platforms/libqxcb.so usr/plugins/platforms/libqoffscreen.so \
                    usr/plugins/multimedia/libffmpegmediaplugin.so \
@@ -290,7 +290,7 @@ jobs:
             || { echo "MISSING plugins/tls: SmartLink needs TLS"; fail=1; }
           ls AppDir/usr/lib/ | grep -q '^libqt6keychain' && echo "ok  qtkeychain" \
             || { echo "MISSING libqt6keychain"; fail=1; }
-          if LD_LIBRARY_PATH=AppDir/usr/lib ldd AppDir/usr/bin/aether-mobile | grep 'not found'; then fail=1; fi
+          if LD_LIBRARY_PATH=AppDir/usr/lib ldd AppDir/usr/bin/OksaSDR | grep 'not found'; then fail=1; fi
           if LD_LIBRARY_PATH=AppDir/usr/lib ldd AppDir/usr/lib/libsecret-1.so.0 | grep 'not found'; then fail=1; fi
           exit $fail
 
