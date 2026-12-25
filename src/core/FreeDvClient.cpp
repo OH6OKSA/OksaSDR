@@ -236,6 +236,12 @@ void FreeDvClient::handleSocketIO(const QString& payload)
         emit rawLineReceived("Connected to qso.freedv.org");
         if (m_reportingEnabled && !m_myCallsign.isEmpty()) {
             sendInitialFreqChange();
+            // The mode at once, as FreeDV sends it: without this the station's
+            // TX Mode stays empty on the list until its first over.
+            sendEvent("tx_report", QJsonObject{
+                {"mode",         m_reportMode},
+                {"transmitting", m_myTransmitting}
+            });
             if (!m_myMessage.isEmpty())
                 sendEvent("message_update", QJsonObject{{"message", m_myMessage}});
         }
@@ -567,6 +573,7 @@ void FreeDvClient::disableReporting()
 {
     if (!m_reportingEnabled) return;
     m_reportingEnabled = false;
+    m_myTransmitting = false;
     m_snrTimer->stop();
     m_radeSynced = false;
     m_lastSnr    = -99.0f;
@@ -608,6 +615,7 @@ void FreeDvClient::reportFreqChange(double freqMhz)
 
 void FreeDvClient::reportTxState(bool transmitting)
 {
+    m_myTransmitting = transmitting;
     if (!m_reportingEnabled || !m_connected.load()) return;
     sendEvent("tx_report", QJsonObject{
         {"mode",         m_reportMode},
