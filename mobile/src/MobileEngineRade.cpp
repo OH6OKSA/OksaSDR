@@ -76,7 +76,7 @@ QVariantMap MobileEngine::radeStatus() const
 {
     return {{QStringLiteral("active"), radeActive()},
             {QStringLiteral("synced"), m_radeSynced},
-            {QStringLiteral("snr"), qRound(m_radeSnr)},
+            {QStringLiteral("snr"), m_radeSnrShown},
             {QStringLiteral("callsign"), m_radeRxCallsign},
             {QStringLiteral("mistune"), m_radeMistune},
             {QStringLiteral("version"), radeVersion()}};
@@ -219,7 +219,8 @@ void MobileEngine::activateRade()
     // Modem audio goes out on the radio's dax_tx stream, which the radio
     // modulates only with DAX transmit on.
     rm.ensureDaxTxStream(DaxTxRequestReason::RadeModemTx);
-    m_radePrevDax = rm.transmitModel().daxOn();
+    m_radePrevDax = rm.transmitModel().daxOn() && !m_radeDaxLeftOn;
+    m_radeDaxLeftOn = false;
     rm.transmitModel().setDax(true);
     m_audio->setRadeMode(true);
 
@@ -421,6 +422,8 @@ void MobileEngine::activateRade()
 
     m_radeSynced = false;
     m_radeSnr = 0;
+    m_radeSnrShown = 0;
+    m_radeSnrClock.invalidate();
     m_radeMistune = 0;
     m_radeRxCallsign.clear();
     connect(engine, &RADEEngine::mistuneChanged, this, [this](int direction) {
@@ -436,8 +439,18 @@ void MobileEngine::activateRade()
         emit radeChanged();
     });
     connect(engine, &RADEEngine::snrChanged, this, [this](float snr) {
+        // The decoder reports it with every DAX packet, close to 190 times a
+        // second. As radeChanged each one also ran the band plan's and the
+        // digital decoders' updates: the screen stood still for seconds
+        // while a station was heard (roadmap 530).
         m_radeSnr = snr;
-        emit radeChanged();
+        const int shown = qRound(snr);
+        if (shown == m_radeSnrShown || (m_radeSnrClock.isValid() && m_radeSnrClock.elapsed() < 250)) {
+            return;
+        }
+        m_radeSnrShown = shown;
+        m_radeSnrClock.start();
+        emit radeStatusChanged();
     });
     connect(engine, &RADEEngine::eooCallsignReceived, this, [this](const QString& call) {
         m_radeRxCallsign = call;
@@ -509,6 +522,17 @@ void MobileEngine::restoreAfterRade(SliceModel* s)
 // killed while RADE ran): the radio kept it muted. Unmuted on the connect.
 void MobileEngine::healRadeMute()
 {
+    // DAX transmit as well, after the app's own reconnect. Later than that
+    // another program may have turned it on for itself.
+    if (m_radeDaxLeftOn && m_connected && !radeActive() && m_radeResumeClock.isValid()
+        && m_radeResumeClock.elapsed() < 180000) {
+        m_radeDaxLeftOn = false;
+        TransmitModel& tm = m_session.radioModel().transmitModel();
+        if (tm.daxOn()) {
+            qCInfo(lcMobile) << "RADE had DAX transmit on when the session went: off";
+            tm.setDax(false);
+        }
+    }
     AppSettings& settings = AppSettings::instance();
     if (settings.value(kRadeMutedKey).toString() != QLatin1String("1") || !m_connected || radeActive()) {
         return;
@@ -600,6 +624,9 @@ void MobileEngine::deactivateRade()
     rm.setDigitalVoiceTxSlice(-1);
     if (rm.transmitModel().daxOn() != m_radePrevDax) {
         rm.transmitModel().setDax(m_radePrevDax);
+    }
+    if (!m_radePrevDax && !rm.isConnected()) {
+        m_radeDaxLeftOn = true;
     }
     if (m_radeEngine) {
         disconnect(m_audio, &AudioEngine::txRawPcmReady, m_radeEngine, nullptr);

@@ -19,7 +19,7 @@ Dialog {
     readonly property string platform: linux ? "Linux" : windows ? "Windows" : "Android"
     // Named on its item: Accessible on a Popup itself is refused ("must be
     // attached to an object deriving from Item").
-    Component.onCompleted: contentItem.parent.Accessible.name = Qt.binding(() => Engine.updateSameBeta ? qsTr("A newer build of %1 beta %2").arg(offer.platform).arg(Engine.updateBeta) : qsTr("%1 beta %2 is out").arg(offer.platform).arg(Engine.updateBeta))
+    Component.onCompleted: contentItem.parent.Accessible.name = Qt.binding(() => Engine.updateSameBeta ? qsTr("The released %1 build %2 is out").arg(offer.platform).arg(Engine.updateBeta) : qsTr("%1 build %2 is out").arg(offer.platform).arg(Engine.updateBeta))
     parent: Overlay.overlay
     anchors.centerIn: parent
     width: Math.min(440, parent ? parent.width - 24 : 400)
@@ -37,8 +37,8 @@ Dialog {
         spacing: Theme.spacing
         Label {
             Layout.fillWidth: true
-            text: Engine.updateSameBeta ? qsTr("A newer build of %1 beta %2").arg(offer.platform).arg(Engine.updateBeta)
-                                        : qsTr("%1 beta %2 is out").arg(offer.platform).arg(Engine.updateBeta)
+            text: Engine.updateSameBeta ? qsTr("The released %1 build %2 is out").arg(offer.platform).arg(Engine.updateBeta)
+                                        : qsTr("%1 build %2 is out").arg(offer.platform).arg(Engine.updateBeta)
             Accessible.role: Accessible.Heading
             color: Theme.text
             font.pixelSize: Theme.px(20)
@@ -51,12 +51,12 @@ Dialog {
             // Linux: the AppImage is a file to start, not to install;
             // Windows: the zip is a folder to unpack.
             text: offer.linux
-                  ? qsTr("This is beta %1. Download the new AppImage, make it executable (chmod +x, or the file manager's Properties › Permissions) and start it in place of this one; your settings stay.").arg(Engine.ownBeta)
+                  ? qsTr("This is build %1. Download the new AppImage, make it executable (chmod +x, or the file manager's Properties › Permissions) and start it in place of this one; your settings stay.").arg(Engine.ownBeta)
                   : offer.windows
-                  ? qsTr("This is beta %1. Download the new zip, unpack it (right-click › Extract All) and start OksaSDR.exe in the new folder in place of this one; your settings stay.").arg(Engine.ownBeta)
+                  ? qsTr("This is build %1. Download the new zip, unpack it (right-click › Extract All) and start OksaSDR.exe in the new folder in place of this one; your settings stay.").arg(Engine.ownBeta)
                   : Engine.updateSameBeta
-                  ? qsTr("This is an earlier build of beta %1 (a preview). Download the released APK and open it: Android installs it over this one, and your settings stay.").arg(Engine.ownBeta)
-                  : qsTr("This is beta %1. Download the new APK and open it: Android installs it over this one, and your settings stay.").arg(Engine.ownBeta)
+                  ? qsTr("This is a preview of build %1. Download the released APK and open it: Android installs it over this one, and your settings stay.").arg(Engine.ownBeta)
+                  : qsTr("This is build %1. Download the new APK and open it: Android installs it over this one, and your settings stay.").arg(Engine.ownBeta)
             color: Theme.textDim
             font.pixelSize: Theme.px(15)
             wrapMode: Text.Wrap

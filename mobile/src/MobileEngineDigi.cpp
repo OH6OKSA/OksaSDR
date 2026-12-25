@@ -1166,7 +1166,7 @@ QString MobileEngine::pskReporterStatus() const
         return tr("Needs the radio's callsign (Radio Setup).");
     }
     if (myGrid().size() < 4) {
-        return tr("Needs your grid (Log tab › My grid, or the radio's GPS).");
+        return tr("Needs your grid (Radio Setup › Logging › My grid, or the radio's GPS).");
     }
     return tr("%1 stations reported, %2 waiting (sent every 5 minutes)").arg(m_psk->spotsSent()).arg(m_psk->spotsQueued());
 }

@@ -600,7 +600,7 @@ class MobileEngine : public QObject {
     // callsign of the last end of over).
     Q_PROPERTY(bool rade READ radeActive WRITE setRadeActive NOTIFY radeChanged)
     Q_PROPERTY(bool radeAvailable READ radeAvailable CONSTANT)
-    Q_PROPERTY(QVariantMap radeStatus READ radeStatus NOTIFY radeChanged)
+    Q_PROPERTY(QVariantMap radeStatus READ radeStatus NOTIFY radeStatusChanged)
     // Roadmap 251 (Wolfgang DJ3CW, Scott W5SLS): RADE V1 or V2 (FreeDV 3.0,
     // 2026-12-22): "V1" / "V2", V2 at first. They do not hear each other; V2
     // runs in USB (DIGU) on every band, V1 in the band's voice sideband.
@@ -3485,6 +3485,8 @@ signals:
     void adifImported(const QVariantMap& result);
     void digiChanged();
     void radeChanged();
+    // radeStatus alone: with every radeChanged, and for the SNR in between.
+    void radeStatusChanged();
     void freedvChanged();
     void freedvStationsChanged();
     void digiDecodesChanged();
@@ -4443,6 +4445,9 @@ private:
     int m_radePrevFilterHigh{0};
     bool m_radeAssignedDax{false};
     bool m_radePrevDax{false};
+    // The session went while RADE had the radio's DAX transmit on: still on
+    // there, and not the operator's choice (roadmap 529).
+    bool m_radeDaxLeftOn{false};
     int m_radeDaxChannel{0};
     TransmitModel::PttRelease m_radePttRelease;
     quint64 m_radeEooRequestId{0};
@@ -4459,6 +4464,8 @@ private:
     QList<QMetaObject::Connection> m_radeConnections;
     bool m_radeSynced{false};
     float m_radeSnr{0.0f};
+    int m_radeSnrShown{0};
+    QElapsedTimer m_radeSnrClock;
     int m_radeMistune{0};  // V2: +1 the signal too high, -1 too low (tune), 0
     QString m_radeRxCallsign;
     // FreeDV Reporter (MobileEngineFreeDv.cpp).

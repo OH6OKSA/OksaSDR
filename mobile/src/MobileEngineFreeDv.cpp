@@ -90,6 +90,14 @@ void MobileEngine::setupFreeDv()
         }
     });
     connect(this, &MobileEngine::radeChanged, this, &MobileEngine::updateFreeDv);
+#ifdef HAVE_WEBSOCKETS
+    // The SNR between them, for the rx_report.
+    connect(this, &MobileEngine::radeStatusChanged, this, [this] {
+        if (m_freedv && m_freedvReporting) {
+            m_freedv->updateRxSnr(m_radeSnr);
+        }
+    });
+#endif
     connect(this, &MobileEngine::connectionStateChanged, this, &MobileEngine::updateFreeDv);
 }
 
@@ -161,7 +169,7 @@ QString MobileEngine::freedvStatus() const
         return tr("Needs the radio's callsign (Radio Setup).");
     }
     if (myGrid().size() < 4) {
-        return tr("Needs your grid (Log tab › My grid, or the radio's GPS).");
+        return tr("Needs your grid (Radio Setup › Logging › My grid, or the radio's GPS).");
     }
     if (!radeActive()) {
         return tr("Reports while RADE is on.");

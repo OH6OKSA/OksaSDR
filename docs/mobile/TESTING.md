@@ -106,7 +106,7 @@ The Android beta needs no invitation: download it and install it.
 
 1. On the phone, open
    **[github.com/OH6OKSA/OksaSDR/releases/latest](https://github.com/OH6OKSA/OksaSDR/releases/latest)**
-   (always the newest beta) and tap `OksaSDR-android-beta….apk` in the
+   (always the newest version) and tap `OksaSDR-android-….apk` in the
    **Download** table at the top of the page (about 245 MB; the same file
    is under *Assets* at the foot of the page).
 2. Open the downloaded file. If Chrome keeps it waiting, open ⋮ →
@@ -119,12 +119,13 @@ The Android beta needs no invitation: download it and install it.
    App › Battery › Settings › Unrestricted (see the
    [manual](MANUAL.md#13-android)).
 
-You need Android 9 or newer on a 64-bit ARM phone or tablet. A newer beta
-installs over the old one; from beta 107 the app tells you when one is out
-(*Android beta N is out*, **Download**), and Setup › App › New versions
+You need Android 9 or newer on a 64-bit ARM phone or tablet. A newer version
+installs over the old one, and the app tells you when one is out
+(*Android build N is out*, **Download**); Setup › App › New versions
 shows the last check. The number in brackets after the version in the
-app's top row is the beta's: (35) for beta 35 (on the iPhone and iPad it is
-the TestFlight build). Report problems the same way as on the iPhone
+app's top row is the build, the same on every platform from build 271 on
+(before it Android, Linux and Windows showed their own beta number, the
+last one 154). Report problems the same way as on the iPhone
 (*Log → Send to the developer* or *Share*), and say "Android", your phone model and Android
 version. An email to oh6oksa@gmail.com with what you would like to test is
 welcome, but not needed to start.
@@ -136,7 +137,7 @@ the same release page as the Android APK:
 
 1. Open
    **[github.com/OH6OKSA/OksaSDR/releases/latest](https://github.com/OH6OKSA/OksaSDR/releases/latest)**
-   and click `OksaSDR-linux-beta….AppImage` in the **Download** table at
+   and click `OksaSDR-linux-….AppImage` in the **Download** table at
    the top of the page (the same file is under *Assets* at its foot).
 2. Allow it to run: a downloaded file is not a program until you say so,
    and without this a double-click does not start the app. In the file
@@ -148,7 +149,7 @@ the same release page as the Android APK:
 3. Start it with a double-click, or `./OksaSDR-*.AppImage` in a terminal.
 4. Connect as on the other devices: the radio's address on your network,
    SmartLink, or your VPN.
-5. From build 236 the app tells when a newer beta is out (*Linux beta N
+5. The app tells when a newer version is out (*Linux build N
    is out*, **Download**); **Setup › App → New versions** turns the check
    off.
 
@@ -164,7 +165,7 @@ release page:
 
 1. Open
    **[github.com/OH6OKSA/OksaSDR/releases/latest](https://github.com/OH6OKSA/OksaSDR/releases/latest)**
-   and click `OksaSDR-windows-beta….zip` in the **Download** table (the
+   and click `OksaSDR-windows-….zip` in the **Download** table (the
    same file is under *Assets* at the page's foot).
 2. Unpack it: right-click the zip › *Extract All*. Nothing is installed;
    the folder is the app.
@@ -175,7 +176,7 @@ release page:
    networks.
 4. Connect as on the other devices: the radio's address on your network,
    SmartLink, or your VPN.
-5. The app tells when a newer beta is out (*Windows beta N is out*,
+5. The app tells when a newer version is out (*Windows build N is out*,
    **Download**): unpack the new zip and start its OksaSDR.exe; your
    settings stay.
 

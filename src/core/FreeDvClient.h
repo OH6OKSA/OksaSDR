@@ -141,6 +141,7 @@ private:
     QString m_myMessage;
     double  m_myFreqMhz{0.0};
     QString m_reportMode{QStringLiteral("RADEV1")};
+    bool    m_myTransmitting{false};  // sent again after a reconnect
     QString m_reportSideband;
     float   m_lastSnr{-99.0f};
     bool    m_radeSynced{false};

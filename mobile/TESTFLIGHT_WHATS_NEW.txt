@@ -1,5 +1,3 @@
-OksaSDR (formerly "AetherSDR Mobile")
-
 Welcome, and thank you for testing! OksaSDR is one app for the whole station: the FlexRadio, FT8/FT4, JS8, RTTY, PSK, CW, a voice keyer, RADE, the log, spots and DX alerts, with no other programs beside it. Built on the AetherSDR engine, it talks to your radio directly: on your home network, over SmartLink, or over your own VPN.
 
 GETTING STARTED
@@ -8,12 +6,12 @@ GETTING STARTED
 - [TX] = transmits. Test at low power or into a dummy load first. The app sets the radio's mic input to PC (this device's microphone) when it connects, and puts the radio's own back at Disconnect.
 - The Manual button (top row) opens the user manual.
 
-NEW IN 268
-- SWR sweep: on the iPad and on a phone held upright, the curves are drawn in a strip of their own at the waterfall's foot, off the spectrum's busy top. A Disconnect or closing the app during a sweep now puts the tune power and the ATU memories back, as the sweep's own end does. [TX]
-- Space weather: the band buttons and the space-weather line use the same local K. The previous three-hour block still counts for the first hour of a new one, and the line says so (K 4, 6 earlier).
-- FlexControl, Windows and Linux (Wolfgang DJ3CW): the FlexRadio FlexControl knob on the computer's USB, in Radio Setup > MIDI/Keys > FlexControl. The knob tunes, its press makes the step larger, and Learn puts its buttons on any function (a tap, a double tap and a hold each count as their own).
+NEW IN 271
+- Version 1.1. OksaSDR has its own version number now: 1.1 looks smaller than 26.10.2, but it is the newer one. If TestFlight offers 26.10.2, open Previous Builds and install 1.1.
+- RADE: the screen no longer stands still for a moment while a station is heard, and DAX transmit goes off after a dropped connection.
+- FreeDV Reporter shows your mode (RADEV1 / RADEV2) as soon as RADE is on, also when you only listen.
 
-RECENT: 267 some fixes before Christmas (FTx stops when the radio refuses, receive recordings on the device, SWR sweep with the ATU, KC2G's MUF); 263 the Christmas build: JS8, RADE V2, SWR sweep, space weather and band estimates, Even / Odd, PSK Reporter's rig and antenna, eSSB Saved recordings, Temp, the radio's warnings, Mercury LUX; 262 Band conditions > Stations.
+RECENT: 270 the own version number; 268 the SWR sweep's curves at the waterfall's foot, and a Disconnect during a sweep restores the tune power; one local K in the band buttons and the space-weather line; FlexControl on Windows and Linux; 267 some fixes before Christmas (FTx stops when the radio refuses, receive recordings on the device, SWR sweep with the ATU, KC2G's MUF); 263 the Christmas build: JS8, RADE V2, SWR sweep, space weather and band estimates, Even / Odd, PSK Reporter's rig and antenna, eSSB Saved recordings, Temp, the radio's warnings, Mercury LUX; 262 Band conditions > Stations.
 
 PLEASE TRY
 - Your connection type: home network, SmartLink or VPN. Disconnect and reconnect; the spectrum and audio should come back.
