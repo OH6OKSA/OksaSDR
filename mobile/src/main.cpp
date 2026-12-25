@@ -387,15 +387,16 @@ int main(int argc, char* argv[])
     // Roadmap 50: the app names itself to KiwiSDR servers as what it is.
     AetherSDR::KiwiSdrClient::setClientName(QStringLiteral("OksaSDR"));
     QGuiApplication::setOrganizationName(QStringLiteral("AetherSDR"));
-    QGuiApplication::setApplicationVersion(QStringLiteral(AETHERSDR_VERSION));
+    QGuiApplication::setApplicationVersion(QStringLiteral(OKSASDR_VERSION));
 #if !defined(Q_OS_IOS) && !defined(Q_OS_ANDROID) && !defined(Q_OS_MACOS)
     // The Linux desktop (roadmap 91): the window's icon, and the entry
     // oksasdr.desktop as the Wayland app ID, so the dock shows OksaSDR's.
     QGuiApplication::setDesktopFileName(QStringLiteral("oksasdr"));
     QGuiApplication::setWindowIcon(QIcon(QStringLiteral(":/oksasdr.png")));
 #endif
-    qInfo().noquote() << QStringLiteral("OksaSDR %1 (build %2)")
-                             .arg(QStringLiteral(AETHERSDR_VERSION), QStringLiteral(AETHER_MOBILE_BUILD_NUMBER));
+    qInfo().noquote() << QStringLiteral("OksaSDR %1 (build %2), AetherSDR engine %3")
+                             .arg(QStringLiteral(OKSASDR_VERSION), QStringLiteral(AETHER_MOBILE_BUILD_NUMBER),
+                                  QStringLiteral(AETHERSDR_VERSION));
 #if defined(Q_OS_IOS)
     // Whether the build was signed with Multicast Networking (roadmap 165):
     // without it iOS drops the radio's discovery broadcasts, and a log of an

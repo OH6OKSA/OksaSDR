@@ -324,7 +324,7 @@ void openRunFile()
     if (s_fileFd >= 0) {
         // Before main() sets the application version: the macro, as main() uses.
         const QByteArray head = QStringLiteral("OksaSDR %1 (build %2) — %3, started %4\n")
-            .arg(QStringLiteral(AETHERSDR_VERSION), QStringLiteral(AETHER_MOBILE_BUILD_NUMBER),
+            .arg(QStringLiteral(OKSASDR_VERSION), QStringLiteral(AETHER_MOBILE_BUILD_NUMBER),
                  QSysInfo::prettyProductName(),
                  QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH:mm:ss")))
             .toUtf8();

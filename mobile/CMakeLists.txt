@@ -446,6 +446,16 @@ set(AETHER_MOBILE_TEAM_ID "" CACHE STRING "Apple Developer Team ID that signs ae
 # Android's versionCode must grow with every APK, while the number the app
 # shows is the beta's there (android-beta-N shows N), so the two are apart.
 set(AETHER_MOBILE_VERSION_CODE "" CACHE STRING "Android versionCode of aether-mobile (empty: the build number)")
+# Roadmap 524: OksaSDR's own version, the one the stores and the app show,
+# apart from the AetherSDR engine's PROJECT_VERSION (26.10.x). It starts at
+# 1.0, the App Store's first version. Once Apple has approved a version, its
+# number takes no more builds: raise it for the next one (1.1) then. The
+# build number keeps growing on its own.
+set(OKSASDR_VERSION_MAJOR 1)
+set(OKSASDR_VERSION_MINOR 0)
+set(OKSASDR_VERSION_PATCH 0)
+set(OKSASDR_VERSION "${OKSASDR_VERSION_MAJOR}.${OKSASDR_VERSION_MINOR}")
+target_compile_definitions(aether-mobile PRIVATE OKSASDR_VERSION="${OKSASDR_VERSION}")
 # The build number in the app too (Log, developer link), to tell builds apart.
 target_compile_definitions(aether-mobile PRIVATE AETHER_MOBILE_BUILD_NUMBER="${AETHER_MOBILE_BUILD_NUMBER}")
 # The newer-version check (roadmap 111, MobileEngineUpdate.cpp): the GitHub
@@ -504,7 +514,7 @@ if(ANDROID)
         # be ignored), and edge to edge is handled (Engine.windowUnderBars).
         QT_ANDROID_TARGET_SDK_VERSION 36
         QT_ANDROID_VERSION_CODE "${_aether_version_code}"
-        QT_ANDROID_VERSION_NAME "${PROJECT_VERSION}"
+        QT_ANDROID_VERSION_NAME "${OKSASDR_VERSION}"
     )
     # Qt loads OpenSSL at run time for TLS (SmartLink, FlexRadio release
     # checks); Android has none, so the APK carries it. Point this at a
@@ -563,13 +573,13 @@ if(IOS)
         MACOSX_BUNDLE_GUI_IDENTIFIER "${AETHER_MOBILE_BUNDLE_ID}"
         MACOSX_BUNDLE_BUNDLE_NAME "OksaSDR"
         MACOSX_BUNDLE_BUNDLE_VERSION "${AETHER_MOBILE_BUILD_NUMBER}"
-        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${OKSASDR_VERSION}"
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/ios/Info.plist.in"
         XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${AETHER_MOBILE_BUNDLE_ID}"
         XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
         XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon"
         XCODE_ATTRIBUTE_CURRENT_PROJECT_VERSION "${AETHER_MOBILE_BUILD_NUMBER}"
-        XCODE_ATTRIBUTE_MARKETING_VERSION "${PROJECT_VERSION}"
+        XCODE_ATTRIBUTE_MARKETING_VERSION "${OKSASDR_VERSION}"
         # Multicast Networking, for finding a radio by its discovery
         # broadcasts (roadmap 165). The CI archives unsigned and signs the
         # archived app with this file before the export
