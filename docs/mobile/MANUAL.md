@@ -4494,7 +4494,11 @@ tab holds.
     network change leaving another old login): the line says so as long as
     the refusals go on, and the app gets on by itself once the cluster lets
     the old login go. To get on at once, give this device its own SSID in
-    the callsign, e.g. *OH6OKSA-2*.
+    the callsign, e.g. *OH6OKSA-2*. A cluster may also refuse a callsign
+    for some minutes after many logins in a short time: the line then
+    tells the time, and the app makes the next login after it. The
+    cluster stays connected while the app reconnects to the radio by
+    itself (since build 272).
   - **Park spots** (asked by Robin Bishop G5OUT) — **POTA** and **WWFF**
     each bring in the activators on the air now, from pota.app and
     wwff.co, read once a minute while a radio is connected. Like the

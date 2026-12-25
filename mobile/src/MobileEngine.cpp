@@ -2901,6 +2901,15 @@ void MobileEngine::wireSmartLink()
 
     // An unexpected drop of a remote session retries every few seconds until
     // it is back, the user disconnects, or sign-in is needed again.
+    m_dxLoginWait.setSingleShot(true);
+    connect(&m_dxLoginWait, &QTimer::timeout, this, [this] {
+        // The address of the last login, which a test may have given.
+        if (m_dxState != QLatin1String("off")) {
+            m_dxError.clear();
+            m_dx->connectToCluster(m_dx->host(), m_dx->port(), dxCallsign());
+            emit dxClusterChanged();
+        }
+    });
     m_serviceHoldTimer.setSingleShot(true);
     connect(&m_serviceHoldTimer, &QTimer::timeout, this, [this] { releaseHeldService("no connection in 10 minutes"); });
     m_wanReconnectTimer.setSingleShot(true);
@@ -3123,6 +3132,7 @@ void MobileEngine::releaseHeldService(const char* why)
     if (!m_connected) {
         qCInfo(lcMobile) << "background service released:" << why;
         setKeepScreenAwake(false);
+        parkDxCluster();
     }
 }
 
@@ -12199,6 +12209,15 @@ void MobileEngine::setupDxCluster()
                                                                 .arg(m_dxNetworkMoved.elapsed() / 1000)
                                                          : QString())
                                               .arg(m_dxLastLine);
+            // Roadmap 539: "... is not allowed to login for another 263 secs": each
+            // try before that only made it longer (263, 317, 349 s). Wait it out.
+            static const QRegularExpression refused(QStringLiteral("not allowed to login for another (\\d+) sec"),
+                                                    QRegularExpression::CaseInsensitiveOption);
+            const QRegularExpressionMatch wait = refused.match(m_dxLastLine);
+            if (wait.hasMatch() && m_dxState != QLatin1String("off")) {
+                waitForDxLogin(wait.captured(1).toInt());
+                return;
+            }
             if (++m_dxShortSessions >= 2) {
                 const QString call = dxCluster().value(QStringLiteral("callsign")).toString();
                 m_dxError = moved
@@ -12731,6 +12750,7 @@ void MobileEngine::connectDxCluster()
         return;
     }
     m_dxWanted = true;
+    m_dxLoginWait.stop();
     m_dxState = QStringLiteral("connecting");
     m_dxError.clear();
     m_dxShortSessions = 0;
@@ -12746,6 +12766,7 @@ void MobileEngine::connectDxCluster()
 void MobileEngine::testDxConnect(const QString& host, quint16 port)
 {
     m_dxWanted = true;
+    m_dxLoginWait.stop();
     m_dxState = QStringLiteral("connecting");
     m_dxError.clear();
     m_dxShortSessions = 0;
@@ -12755,9 +12776,38 @@ void MobileEngine::testDxConnect(const QString& host, quint16 port)
     emit dxClusterChanged();
 }
 
+// The cluster said how long it takes no login from this callsign: the client's
+// own tries stop, and the login is made once when that time is over.
+void MobileEngine::waitForDxLogin(int secs)
+{
+    const int wait = std::clamp(secs, 1, 30 * 60) + 10;
+    m_dx->disconnect();
+    m_dxState = QStringLiteral("connecting");
+    m_dxError = tr("the cluster takes no login from this callsign before %1, after many in a short time")
+                    .arg(QTime::currentTime().addSecs(wait).toString(QStringLiteral("HH:mm")));
+    qCInfo(lcMobile) << "DX cluster: no login for" << secs << "s, the next one in" << wait << "s";
+    m_dxLoginWait.start(wait * 1000);
+    emit dxClusterChanged();
+}
+
+// The cluster feeds the radio; without one it waits (and comes back with the
+// radio when it was on).
+void MobileEngine::parkDxCluster()
+{
+    if (!m_dx || m_dxState == QLatin1String("off")) {
+        return;
+    }
+    m_dxLoginWait.stop();
+    m_dx->disconnect();
+    m_dxState = QStringLiteral("off");
+    m_dxQueue.clear();
+    emit dxClusterChanged();
+}
+
 void MobileEngine::disconnectDxCluster()
 {
     m_dxWanted = false;
+    m_dxLoginWait.stop();
     m_dxState = QStringLiteral("off");
     // The cluster's spots not yet sent; the park programs' stay queued.
     m_dxQueue.removeIf([](const QString& cmd) { return cmd.contains(QLatin1String(" source=DXCluster ")); });
@@ -14928,13 +14978,8 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         if (m_iambicKeyer) {
             m_iambicKeyer->stop();
         }
-        // The cluster feeds the radio; without one it waits (and comes back
-        // with the radio when it was on).
-        if (m_dx && m_dxState != QLatin1String("off")) {
-            m_dx->disconnect();
-            m_dxState = QStringLiteral("off");
+        if (m_dxState != QLatin1String("off")) {
             m_dxQueue.clear();
-            emit dxClusterChanged();
         }
     }
     if (connected) {
@@ -14966,6 +15011,13 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         }
         m_serviceHoldTimer.stop();
         setKeepScreenAwake(true);
+        // Kept through the reconnect, but the device moved to another network
+        // meanwhile: that login's connection is gone, a new one is made below.
+        if (m_dxKeptSince.isValid() && m_dxNetworkMoved.isValid()
+            && m_dxNetworkMoved.elapsed() <= m_dxKeptSince.elapsed() + 30000) {
+            parkDxCluster();
+        }
+        m_dxKeptSince.invalidate();
         watchHeadsetLink();
         setConnectionState(QStringLiteral("connected"));
         // PSK Reporter's feed (roadmap 136) once the radio's status has
@@ -15050,6 +15102,14 @@ void MobileEngine::onConnectionStateChanged(bool connected)
     }
     // A failed try comes here too: it neither ends the time nor renews it.
     setKeepScreenAwake(false, m_serviceHoldTimer.isActive());
+    // Roadmap 539: the DX cluster stays on through the app's own retries. A new
+    // login with each reconnect (seven in four minutes, the developer's phone)
+    // made the cluster refuse the callsign for minutes.
+    if (!m_serviceHoldTimer.isActive()) {
+        parkDxCluster();
+    } else if (wasConnected) {
+        m_dxKeptSince.start();
+    }
     stopAudio();
     bindSlice(nullptr);
     bindPan(nullptr);

@@ -4964,6 +4964,10 @@ private:
     QString m_dxState{QStringLiteral("off")};
     QString m_dxError;
     QElapsedTimer m_dxConnectedAt;
+    QTimer m_dxLoginWait;          // roadmap 539: until the cluster takes a login again
+    QElapsedTimer m_dxKeptSince;   // the radio's drop the cluster was kept through
+    void waitForDxLogin(int secs);
+    void parkDxCluster();
     int m_dxShortSessions{0};
     int m_dxSpotCount{0};
     QDateTime m_dxLastSpotUtc;
