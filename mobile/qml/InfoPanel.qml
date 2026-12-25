@@ -398,14 +398,22 @@ Item {
                     // somewhere, rather than having to go into volume"): a
                     // press and hold mutes and unmutes, nothing new on screen.
                     Accessible.description: qsTr("hold to mute or unmute")
+                    // Roadmap 533 (Pentti Pärnänen OH6PP, on a Mac): a right
+                    // click does the same (takesRightClick: RightClick.h, iOS).
+                    readonly property bool takesRightClick: true
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: volumePopup.open()
-                        onPressAndHold: {
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        function toggleMute(how) {
                             Engine.haptic("step")
                             Engine.muted = !Engine.muted
-                            console.info("speaker: held,", Engine.muted ? "muted" : "unmuted")
+                            console.info("speaker:", how, Engine.muted ? "muted" : "unmuted")
                         }
+                        onClicked: (mouse) => {
+                            if (mouse.button === Qt.RightButton) toggleMute("right click,")
+                            else volumePopup.open()
+                        }
+                        onPressAndHold: toggleMute("held,")
                     }
                 }
                 // Tuning lock: tap to lock; flashes when a tune is refused.

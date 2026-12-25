@@ -279,7 +279,7 @@ const QStringList kPlanCommands{
     QStringLiteral("close"), QStringLiteral("drawer"), QStringLiteral("scroll"), QStringLiteral("pin"),
     QStringLiteral("controls"), QStringLiteral("tap"), QStringLiteral("tapmhz"), QStringLiteral("holdmhz"),
     QStringLiteral("hold"), QStringLiteral("freq"), QStringLiteral("span"), QStringLiteral("mode"),
-    QStringLiteral("slices"), QStringLiteral("tapname"), QStringLiteral("showname"), QStringLiteral("holdname"),
+    QStringLiteral("slices"), QStringLiteral("tapname"), QStringLiteral("showname"), QStringLiteral("holdname"), QStringLiteral("rightname"),
     QStringLiteral("taptext"), QStringLiteral("dragname"), QStringLiteral("a11y"), QStringLiteral("a11ypress"),
     QStringLiteral("a11yinc"), QStringLiteral("a11ydec"), QStringLiteral("focus"), QStringLiteral("focussweep"),
     QStringLiteral("keys"), QStringLiteral("layoutitems"), QStringLiteral("agcstate"), QStringLiteral("tnfs"),

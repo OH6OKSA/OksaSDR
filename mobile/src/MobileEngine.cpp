@@ -46,6 +46,7 @@
 #include "SecureStore.h"
 #include "SideKeys.h"
 #include "KeyboardGuard.h"
+#include "RightClick.h"
 
 #include "core/AppActivity.h"
 #include "core/AppSettings.h"
@@ -100,6 +101,9 @@
 #include <QInputMethodQueryEvent>
 #include <QQuickItem>
 #include <QQuickWindow>
+#ifdef Q_OS_IOS
+#include <qpa/qwindowsysteminterface.h>
+#endif
 #include <QElapsedTimer>
 #include <QDesktopServices>
 #include "core/KiwiSdrClient.h"
@@ -406,6 +410,17 @@ public:
             }
         }
         return nullptr;
+    }
+    // Whether the item under the point, or one it is in, asks for the right
+    // mouse button (roadmap 533).
+    static bool takesRightClickAt(QQuickItem* root, const QPointF& scenePos)
+    {
+        for (QQuickItem* up = deepestAt(root, scenePos); up; up = up->parentItem()) {
+            if (up->property("takesRightClick").toBool()) {
+                return true;
+            }
+        }
+        return false;
     }
     static bool keepsTextFocusAt(QQuickItem* root, const QPointF& scenePos)
     {
@@ -2131,6 +2146,12 @@ MobileEngine::MobileEngine(QObject* parent)
         connect(QGuiApplication::inputMethod(), &QInputMethod::visibleChanged, this, [this] {
             if (QGuiApplication::inputMethod()->isVisible()) {
                 guardKeyboard();
+            }
+        });
+        // The window is there once the app is in front.
+        connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+            if (state == Qt::ApplicationActive) {
+                watchRightClicks();
             }
         });
 #endif
@@ -4621,6 +4642,41 @@ void MobileEngine::guardKeyboard()
         qCInfo(lcMobile) << "keyboard: Qt's hide-the-keyboard gesture is kept from presses on PTT:" << asking
                          << "gesture(s) found";
     }
+}
+
+void MobileEngine::watchRightClicks()
+{
+#ifdef Q_OS_IOS
+    auto shown = []() -> QQuickWindow* {
+        for (QWindow* top : QGuiApplication::topLevelWindows()) {
+            auto* window = qobject_cast<QQuickWindow*>(top);
+            if (window && window->isVisible()) {
+                return window;
+            }
+        }
+        return nullptr;
+    };
+    const int windows = mobile::watchRightClicks(
+        [shown](double x, double y) {
+            QQuickWindow* window = shown();
+            return window && TextFocusRelease::takesRightClickAt(window->contentItem(), QPointF(x, y));
+        },
+        [shown](double x, double y) {
+            if (QQuickWindow* window = shown()) {
+                // Points, as Qt's own iOS plugin gives them.
+                const QPointF at(x, y);
+                const QPointF global = window->mapToGlobal(at);
+                QWindowSystemInterface::handleMouseEvent(window, at, global, Qt::RightButton, Qt::RightButton,
+                                                         QEvent::MouseButtonPress);
+                QWindowSystemInterface::handleMouseEvent(window, at, global, Qt::NoButton, Qt::RightButton,
+                                                         QEvent::MouseButtonRelease);
+            }
+        });
+    if (windows != m_rightClickWindows) {
+        m_rightClickWindows = windows;
+        qCInfo(lcMobile) << "mouse: right clicks watched in" << windows << "window(s)";
+    }
+#endif
 }
 
 void MobileEngine::setTestTransmitAvailable(bool on)

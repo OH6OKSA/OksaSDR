@@ -2584,6 +2584,9 @@ public:
     // that keep the text field (KeyboardGuard.h); asked again whenever the
     // keyboard comes up.
     void guardKeyboard();
+    // iOS: right clicks on the items that ask for them (takesRightClick in
+    // QML) reach them as the right button (RightClick.h).
+    void watchRightClicks();
     void setTestAddButtons(bool on)
     {
         if (on != m_testAddButtons) {
@@ -4596,6 +4599,7 @@ private:
     QPointF m_pressMark;
     qint64 m_pressMarkMs{0};
     int m_keyboardGuards{-1};
+    int m_rightClickWindows{-1};         // watchRightClicks(), iOS
     QString m_controlsSection;
     bool m_controlsDrawerOpen{false};
     int m_testSafeTop{0};

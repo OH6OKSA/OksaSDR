@@ -1363,13 +1363,15 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         *delayMs = 100;
     } else if (command == QLatin1String("tapname") || command == QLatin1String("showname")
                || command == QLatin1String("holdname") || command == QLatin1String("taptext")
+               || command == QLatin1String("rightname")
                || command == QLatin1String("dragname")) {
         // A finger on the named control's middle, through the window system
         // (click only emits its clicked): whatever covers it, a popup's
         // press-outside close included, acts as for a user. showname only
         // scrolls it into view; holdname keeps the finger down 1.2 s (a
         // press and hold), or MS given last (holdname bigExit 300: shorter
-        // than Exit's hold). NAME@TEXT: of the controls so named, the one
+        // than Exit's hold); rightname is a click of the mouse's right
+        // button. NAME@TEXT: of the controls so named, the one
         // showing TEXT (the step buttons share a name); taptext TEXT: the
         // control showing TEXT, for one with no name (− written as -).
         auto shows = [](const QQuickItem* item, const QString& text) {
@@ -1541,7 +1543,13 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                 return;
             }
             const QPointF g = window->mapToGlobal(p);
-            qInfo().noquote() << QStringLiteral("shot-plan: %1 %2 at %3,%4").arg(command == QLatin1String("holdname") ? QStringLiteral("hold") : QStringLiteral("tap"), arg).arg(qRound(p.x())).arg(qRound(p.y()));
+            qInfo().noquote() << QStringLiteral("shot-plan: %1 %2 at %3,%4").arg(command == QLatin1String("holdname") ? QStringLiteral("hold") : command == QLatin1String("rightname") ? QStringLiteral("right click") : QStringLiteral("tap"), arg).arg(qRound(p.x())).arg(qRound(p.y()));
+            if (command == QLatin1String("rightname")) {
+                nativeMouse(window, p, g, Qt::RightButton, Qt::RightButton, QEvent::MouseButtonPress);
+                nativeMouse(window, p, g, Qt::NoButton, Qt::RightButton, QEvent::MouseButtonRelease);
+                QWindowSystemInterface::flushWindowSystemEvents();
+                return;
+            }
             nativeMouse(window, p, g, Qt::LeftButton, Qt::LeftButton, QEvent::MouseButtonPress);
             QWindowSystemInterface::flushWindowSystemEvents();
             if (command == QLatin1String("holdname")) {
