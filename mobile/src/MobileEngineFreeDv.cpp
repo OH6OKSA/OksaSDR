@@ -169,7 +169,7 @@ QString MobileEngine::freedvStatus() const
         return tr("Needs the radio's callsign (Radio Setup).");
     }
     if (myGrid().size() < 4) {
-        return tr("Needs your grid (Log tab › My grid, or the radio's GPS).");
+        return tr("Needs your grid (Radio Setup › Logging › My grid, or the radio's GPS).");
     }
     if (!radeActive()) {
         return tr("Reports while RADE is on.");
