@@ -208,6 +208,9 @@ void MobileEngine::readLatestRelease(const QByteArray& body)
     AppSettings::instance().setValue(kUpdateCheckedKey, QString::number(QDateTime::currentSecsSinceEpoch()));
     AppSettings::instance().save();
     const QJsonObject release = QJsonDocument::fromJson(body).object();
+    // Roadmap 525: N is the one build number of every platform (TestFlight's)
+    // from build 271 on. The tag keeps its old form: the apps already
+    // installed (up to beta 154) look for it, and 271 is newer than 154.
     static const QRegularExpression tagRe(QStringLiteral("^android-beta-(\\d+)$"));
     const QRegularExpressionMatch m = tagRe.match(release.value(QStringLiteral("tag_name")).toString());
     const QString checked = QDateTime::currentDateTime().toString(QStringLiteral("HH:mm"));
@@ -216,7 +219,7 @@ void MobileEngine::readLatestRelease(const QByteArray& body)
         // offer, nothing wrong.
         qCInfo(lcMobile).noquote() << "update check: the latest release is not an Android beta -"
                                    << release.value(QStringLiteral("tag_name")).toString();
-        m_updateStatus = tr("Beta %1; checked %2.").arg(ownBeta()).arg(checked);
+        m_updateStatus = tr("Build %1; checked %2.").arg(ownBeta()).arg(checked);
         emit updateChanged();
         return;
     }
@@ -263,14 +266,14 @@ void MobileEngine::readLatestRelease(const QByteArray& body)
         m_updateApkUrl = apk;
         m_updateNotesUrl = page;
         m_updateStatus = newerBuild
-                             ? tr("A newer build of beta %1 is out (this one is an earlier build); checked %2.").arg(latest).arg(checked)
-                             : tr("Beta %1 is out (this is beta %2); checked %3.").arg(latest).arg(own).arg(checked);
+                             ? tr("The released build %1 is out (this one is its preview); checked %2.").arg(latest).arg(checked)
+                             : tr("Build %1 is out (this is build %2); checked %3.").arg(latest).arg(own).arg(checked);
     } else {
         m_updateBeta = 0;
         m_updateSameBeta = false;
         m_updateApkUrl.clear();
         m_updateNotesUrl.clear();
-        m_updateStatus = tr("Beta %1 is the newest; checked %2.").arg(own).arg(checked);
+        m_updateStatus = tr("Build %1 is the newest; checked %2.").arg(own).arg(checked);
     }
     qCInfo(lcMobile).noquote() << "update check:"
                                << (m_updateBeta == 0 ? "nothing to offer" : m_updateSameBeta ? "offered, a newer build of this beta" : "offered, a newer beta");

@@ -538,8 +538,8 @@ ColumnLayout {
         visible: Engine.updateCheckBuilt
         Layout.fillWidth: true
         text: (Engine.updateCheck
-               ? qsTr("Asks GitHub once a day whether a newer beta is out (GitHub sees this device's address). ")
-               : qsTr("Off: no new beta is looked for. "))
+               ? qsTr("Asks GitHub once a day whether a newer version is out (GitHub sees this device's address). ")
+               : qsTr("Off: no new version is looked for. "))
               + Engine.updateStatus
         color: Theme.textDim
         font.pixelSize: Theme.px(13)
@@ -548,8 +548,8 @@ ColumnLayout {
     AppButton {
         objectName: "updateDownload"
         visible: Engine.updateCheckBuilt && Engine.updateBeta > 0
-        text: Engine.updateSameBeta ? qsTr("Download the released beta %1").arg(Engine.updateBeta)
-                                    : qsTr("Download beta %1").arg(Engine.updateBeta)
+        text: Engine.updateSameBeta ? qsTr("Download the released build %1").arg(Engine.updateBeta)
+                                    : qsTr("Download build %1").arg(Engine.updateBeta)
         Layout.fillWidth: true
         focusPolicy: Qt.NoFocus
         onClicked: Qt.openUrlExternally(Engine.updateApkUrl)

@@ -93,7 +93,7 @@ Android releases) is checked and partly published automatically:
 - Android releases: when `mobile/android/release.env` names a tag that is not
   on GitHub yet, the Android build of `mobile/oksasdr` publishes the
   release-signed APK as that release, marked Latest (so `releases/latest`
-  is always the newest beta), with `mobile/android/RELEASE_NOTES.md` as the
+  is always the newest version), with `mobile/android/RELEASE_NOTES.md` as the
   page's text: the download links first, then that beta's own notes. The
   notes of the beta before move into `mobile/android/RELEASE_HISTORY.md`,
   so the files are never far down the page.
@@ -153,8 +153,9 @@ secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`,
 `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` the APK is release-signed;
 on `mobile/oksasdr`, when `android/release.env` names a tag that is not on
 GitHub yet, it is published as that release (see Keeping GitHub up to
-date). The app shows the beta's number in brackets (`android-beta-N` shows
-N).
+date). The app shows the build number in brackets (`android-beta-N` shows
+N). From build 271 on N is the iOS run number, so every platform shows the
+same build (roadmap 525); the pre-push hook refuses another number.
 
 ## Developer link
 

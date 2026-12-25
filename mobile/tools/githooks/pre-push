@@ -25,6 +25,25 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     [ "$base" = "$zero" ] && base=""
     echo "pre-push: $remote_ref"
     python3 "$root/mobile/tools/docs-check.py" ${base:+--base "$base"} --head "$local_sha" || status=1
+    # Roadmap 525: one build number on every platform. A push that releases a
+    # new tag names the number its own iOS build is about to get.
+    if [ "$remote_ref" = "refs/heads/mobile/oksasdr" ] && [ -n "$base" ] \
+        && [ -n "$(git diff --name-only "$base" "$local_sha" -- mobile/android/release.env)" ]; then
+        tag="$(git show "$local_sha:mobile/android/release.env" | sed -n 's/^TAG="\(.*\)"$/\1/p')"
+        slug="${2##*github.com?}"
+        last="$(gh api "repos/${slug%.git}/actions/workflows/mobile-ios.yml/runs?per_page=1" --jq '.workflow_runs[0].run_number' 2>/dev/null || true)"
+        if ! git ls-remote --exit-code --tags "$2" "refs/tags/$tag" >/dev/null 2>&1; then
+            if [ -z "$last" ]; then
+                echo "pre-push: the next iOS build number was not read from GitHub (gh); $tag is not checked" >&2
+                status=1
+            elif [ "${tag##*-}" != "$((last + 1))" ]; then
+                echo "pre-push: $tag does not match the iOS build this push starts ($((last + 1))): fix mobile/android/release.env and the notes" >&2
+                status=1
+            else
+                echo "pre-push: $tag is the iOS build's number"
+            fi
+        fi
+    fi
     if [ "${OKSA_CLASSIC_CHECK:-}" != "skip" ] \
         && [ -n "$(git diff --name-only ${base:+"$base"} "$local_sha" -- mobile/qml mobile/src)" ]; then
         key="$(git rev-parse "$local_sha:mobile/qml")-$(git rev-parse "$local_sha:mobile/src")"

@@ -4884,23 +4884,23 @@ Android.
 **Installing.** Download the newest APK from
 [the latest release](https://github.com/OH6OKSA/OksaSDR/releases/latest) on the phone, open
 it, and allow installing from your browser or file manager when Android
-asks. A newer beta installs over the old one and keeps your settings.
+asks. A newer version installs over the old one and keeps your settings.
 
 **New versions.** The app asks GitHub about once a day (and at start)
-whether a newer beta is out. When one is, it says *Android beta N is out*:
+whether a newer version is out. When one is, it says *Android build N is out*
+(the same build number as on the iPhone and iPad, in brackets in the top row):
 **Download** opens the APK in the browser (open it to install over this
 one), **What's new** the release page, **Later** asks no more about that
-beta. Since build 204 a newer build of the same beta number is offered
-too (*A newer build of Android beta N*): a preview's APK has the coming
-release's number, and the released one is the newer build. **Setup › App
-→ New versions** shows the last check and *Download beta N*, and turns the
+build. A preview has the coming release's number, so its release is offered
+too (*The released Android build N is out*). **Setup › App
+→ New versions** shows the last check and *Download build N*, and turns the
 check off (GitHub then sees nothing from the app). Since build 255 (asked
 by Ian Gilchrist VK1HF) **Check now** beside it asks at once, also with the
 daily check off, and on a touch screen a **pull down on the radio list**
 (the full list and My radios) does the same before connecting: a line at
 the list's top says *Let go to check for a new version*, then the result.
 On the iPhone, iPad and Mac TestFlight updates the app.
-The Linux AppImage asks the same since build 236 (*Linux beta N is out*):
+The Linux AppImage asks the same since build 236 (*Linux build N is out*):
 **Download** gets the new AppImage, which you make executable and start
 in place of the old one (your settings stay).
 Android 9 or newer, 64-bit ARM (practically every phone and tablet from the
@@ -4992,7 +4992,7 @@ home routers do not pass the radio's data back in.
 OksaSDR for Windows is a preview since build 257: the same app as on the
 other devices, from the same code, for 64-bit Windows 10 and 11 (x64).
 
-**Installing.** Download `OksaSDR-windows-beta….zip` from
+**Installing.** Download `OksaSDR-windows-….zip` from
 [the latest release](https://github.com/OH6OKSA/OksaSDR/releases/latest),
 unpack it (right-click › *Extract All*) and start **OksaSDR.exe** in the
 unpacked folder. Nothing is installed: to remove it, delete the folder.
@@ -5005,7 +5005,7 @@ info › Run anyway** starts it. With Smart App Control on (some new Windows
 allow one app.
 
 **New versions.** As on Android and Linux the app asks GitHub about once a
-day whether a newer beta is out (*Windows beta N is out*): **Download**
+day whether a newer version is out (*Windows build N is out*): **Download**
 gets the new zip; unpack it and start its OksaSDR.exe in place of the old
 one. Your settings stay: they are kept apart from the desktop AetherSDR's,
 in `%LOCALAPPDATA%\OksaSDR`, and the SmartLink sign-in and other secrets in
