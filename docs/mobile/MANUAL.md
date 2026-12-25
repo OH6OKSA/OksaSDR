@@ -740,7 +740,10 @@ downloads; since build 230 / Android beta 129).
   in the background the radio sends it next to no spectrum and waterfall,
   only the audio at full rate, which saves data and battery, and the app
   waits 15 s for an answer before it calls the link lost; back in front
-  your own FPS and waterfall speed return at once (since build 272). If the radio no longer has the app's slice then (a
+  your own FPS and waterfall speed return at once (since build 272).
+  After a reconnect in the background the page itself is built only when
+  you open the app, a moment after it shows, so the audio does not wait
+  for it (since build 272). If the radio no longer has the app's slice then (a
   radio that takes one station still holding the old session), the app
   makes it again on the frequency, mode and filter it had. And when the
   radio gives the app a slice from its own memory on another band (an
