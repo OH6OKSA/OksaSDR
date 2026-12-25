@@ -4445,6 +4445,9 @@ private:
     int m_radePrevFilterHigh{0};
     bool m_radeAssignedDax{false};
     bool m_radePrevDax{false};
+    // The session went while RADE had the radio's DAX transmit on: still on
+    // there, and not the operator's choice (roadmap 529).
+    bool m_radeDaxLeftOn{false};
     int m_radeDaxChannel{0};
     TransmitModel::PttRelease m_radePttRelease;
     quint64 m_radeEooRequestId{0};

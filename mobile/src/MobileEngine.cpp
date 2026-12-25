@@ -5866,6 +5866,7 @@ void MobileEngine::setDax(bool on)
 {
     if (m_connected) {
         qCInfo(lcMobile) << "TX: DAX" << (on ? "on" : "off") << "from the TX tab";
+        m_radeDaxLeftOn = false;
         m_session.radioModel().transmitModel().setDax(on);
     }
 }
