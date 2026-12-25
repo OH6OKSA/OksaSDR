@@ -275,7 +275,7 @@ void applyAudioRoute()
 // RadioService foreground service (notification, wake and Wi-Fi locks) so
 // receive keeps running while another app is in front; and the audio route
 // the operator chose (applyAudioRoute).
-void setKeepScreenAwake(bool awake)
+void setKeepScreenAwake(bool awake, bool retrying)
 {
     static constexpr jint kFlagKeepScreenOn = 0x00000080;  // WindowManager.LayoutParams
     QNativeInterface::QAndroidApplication::runOnAndroidMainThread([awake] {
@@ -298,6 +298,9 @@ void setKeepScreenAwake(bool awake)
                 qCInfo(lcAndroid).noquote() << "background:" << result;
             });
         }
+    } else if (retrying) {
+        const bool kept = QJniObject::callStaticMethod<jboolean>("fi/oh6oksa/oksasdr/RadioService", "retrying", "()Z");
+        qCInfo(lcAndroid).noquote() << "foreground service:" << (kept ? "kept while reconnecting" : "not running, reconnecting without it");
     } else {
         QJniObject::callStaticMethod<void>("fi/oh6oksa/oksasdr/RadioService", "stop",
                                            "(Landroid/content/Context;)V", androidContext().object());

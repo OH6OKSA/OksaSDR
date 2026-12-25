@@ -2268,6 +2268,7 @@ MobileEngine::~MobileEngine()
         disconnect(c);
     }
     m_digiSliceConnections.clear();
+    m_serviceHoldTimer.stop();
     setKeepScreenAwake(false);
     if (m_discovery) {
         m_discovery->stop();
@@ -2451,6 +2452,7 @@ void MobileEngine::disconnectRadio(const QString& why)
     // "crashes" were orderly disconnects with nothing in the log saying who).
     m_disconnectWhy = why.isEmpty() ? QStringLiteral("the operator's Disconnect") : why;
     qCInfo(lcMobile).noquote() << "disconnect asked:" << m_disconnectWhy;
+    endServiceHold("disconnect asked");  // asked while the app was trying again
     // Roadmap 522: a sweep still running puts the tune power and the ATU
     // memories back first; its commands go out before the connection closes
     // (the disconnect flushes the socket).
@@ -2863,6 +2865,8 @@ void MobileEngine::wireSmartLink()
 
     // An unexpected drop of a remote session retries every few seconds until
     // it is back, the user disconnects, or sign-in is needed again.
+    m_serviceHoldTimer.setSingleShot(true);
+    connect(&m_serviceHoldTimer, &QTimer::timeout, this, [this] { releaseHeldService("no connection in 10 minutes"); });
     m_wanReconnectTimer.setSingleShot(true);
     m_wanReconnectTimer.setInterval(kWanReconnectMs);
     connect(&m_wanReconnectTimer, &QTimer::timeout, this, [this] {
@@ -3068,9 +3072,30 @@ void MobileEngine::signInSmartLink(const QString& email, const QString& password
     m_smartLink.login(email.trimmed(), password);
 }
 
+// The service kept through the app's own retries goes (roadmap 537): the
+// operator ended them, the app gave up, or the time is out.
+void MobileEngine::endServiceHold(const char* why)
+{
+    if (m_serviceHoldTimer.isActive()) {
+        m_serviceHoldTimer.stop();
+        releaseHeldService(why);
+    }
+}
+
+void MobileEngine::releaseHeldService(const char* why)
+{
+    if (!m_connected) {
+        qCInfo(lcMobile) << "background service released:" << why;
+        setKeepScreenAwake(false);
+    }
+}
+
 void MobileEngine::signOutSmartLink()
 {
     m_wanReconnectTimer.stop();
+    if (m_wanActive) {
+        endServiceHold("signed out of SmartLink");
+    }
     m_smartLinkRetryTimer.stop();
     m_smartLinkRetryMs = 0;
     m_favouriteSerial.clear();
@@ -14604,6 +14629,7 @@ void MobileEngine::setFilterWidth(int widthHz)
 
 void MobileEngine::onConnectionStateChanged(bool connected)
 {
+    const bool wasConnected = m_connected;
     if (!connected && m_followId >= 0) {
         setSliceFollow(-1, -1);  // roadmap 282: a slice's id means nothing in the next session
     }
@@ -14770,6 +14796,7 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         if (!audioOnRadio()) {
             startAudio();   // with the audio on the radio there is nothing to play here
         }
+        m_serviceHoldTimer.stop();
         setKeepScreenAwake(true);
         watchHeadsetLink();
         setConnectionState(QStringLiteral("connected"));
@@ -14842,7 +14869,19 @@ void MobileEngine::onConnectionStateChanged(bool connected)
     m_micCheckOpen = false;
     m_voxMicOpen = false;
     stopDeviceMicrophoneCapture(true);
-    setKeepScreenAwake(false);
+    // Roadmap 537: a link lost in the background reconnected without
+    // Android's foreground service (starting one from there is refused), and
+    // Android then starved the app until it dropped again. The service stays
+    // while the app tries again by itself, at most 10 minutes from the drop:
+    // it holds the processor and the Wi-Fi awake, and the radio may be off.
+    const bool retrying = (m_wanActive && m_wanReconnectTimer.isActive()) || m_session.radioModel().reconnectsByItself();
+    if (retrying && wasConnected) {
+        m_serviceHoldTimer.start(10 * 60 * 1000);
+    } else if (!retrying) {
+        m_serviceHoldTimer.stop();
+    }
+    // A failed try comes here too: it neither ends the time nor renews it.
+    setKeepScreenAwake(false, m_serviceHoldTimer.isActive());
     stopAudio();
     bindSlice(nullptr);
     bindPan(nullptr);
@@ -15742,6 +15781,10 @@ void MobileEngine::setConnectionState(const QString& state)
             m_pendingWanConflict.clear();
         } else if (state == QLatin1String("idle") && !m_pendingWanConflict.isEmpty()) {
             askWanStationConflict();
+        }
+        // Idle with nothing trying again: the app gave the connection up.
+        if (state == QLatin1String("idle") && !m_session.radioModel().reconnectsByItself()) {
+            endServiceHold("no longer trying to reconnect");
         }
     }
 }
