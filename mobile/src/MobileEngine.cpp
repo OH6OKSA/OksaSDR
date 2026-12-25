@@ -892,6 +892,7 @@ MobileEngine::MobileEngine(QObject* parent)
     s_instance = this;
     m_bandPlan.loadPlans();
     connect(this, &MobileEngine::radeChanged, this, &MobileEngine::bandPlanRegionChanged);
+    connect(this, &MobileEngine::radeChanged, this, &MobileEngine::radeStatusChanged);
     // Roadmap 458: the crossfader's volumes at most every kCrossfadeStepMs.
     m_crossfadeTimer.setSingleShot(true);
     connect(&m_crossfadeTimer, &QTimer::timeout, this, &MobileEngine::crossfadeTick);

@@ -76,7 +76,7 @@ QVariantMap MobileEngine::radeStatus() const
 {
     return {{QStringLiteral("active"), radeActive()},
             {QStringLiteral("synced"), m_radeSynced},
-            {QStringLiteral("snr"), qRound(m_radeSnr)},
+            {QStringLiteral("snr"), m_radeSnrShown},
             {QStringLiteral("callsign"), m_radeRxCallsign},
             {QStringLiteral("mistune"), m_radeMistune},
             {QStringLiteral("version"), radeVersion()}};
@@ -421,6 +421,8 @@ void MobileEngine::activateRade()
 
     m_radeSynced = false;
     m_radeSnr = 0;
+    m_radeSnrShown = 0;
+    m_radeSnrClock.invalidate();
     m_radeMistune = 0;
     m_radeRxCallsign.clear();
     connect(engine, &RADEEngine::mistuneChanged, this, [this](int direction) {
@@ -436,8 +438,18 @@ void MobileEngine::activateRade()
         emit radeChanged();
     });
     connect(engine, &RADEEngine::snrChanged, this, [this](float snr) {
+        // The decoder reports it with every DAX packet, close to 190 times a
+        // second. As radeChanged each one also ran the band plan's and the
+        // digital decoders' updates: the screen stood still for seconds
+        // while a station was heard (roadmap 530).
         m_radeSnr = snr;
-        emit radeChanged();
+        const int shown = qRound(snr);
+        if (shown == m_radeSnrShown || (m_radeSnrClock.isValid() && m_radeSnrClock.elapsed() < 250)) {
+            return;
+        }
+        m_radeSnrShown = shown;
+        m_radeSnrClock.start();
+        emit radeStatusChanged();
     });
     connect(engine, &RADEEngine::eooCallsignReceived, this, [this](const QString& call) {
         m_radeRxCallsign = call;

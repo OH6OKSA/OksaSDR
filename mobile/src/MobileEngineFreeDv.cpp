@@ -90,6 +90,14 @@ void MobileEngine::setupFreeDv()
         }
     });
     connect(this, &MobileEngine::radeChanged, this, &MobileEngine::updateFreeDv);
+#ifdef HAVE_WEBSOCKETS
+    // The SNR between them, for the rx_report.
+    connect(this, &MobileEngine::radeStatusChanged, this, [this] {
+        if (m_freedv && m_freedvReporting) {
+            m_freedv->updateRxSnr(m_radeSnr);
+        }
+    });
+#endif
     connect(this, &MobileEngine::connectionStateChanged, this, &MobileEngine::updateFreeDv);
 }
 
