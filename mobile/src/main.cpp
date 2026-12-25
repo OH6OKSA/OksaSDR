@@ -326,6 +326,10 @@ int main(int argc, char* argv[])
     // Mesa (llvmpipe in a VM) the 3D view stayed empty.
     {
         QSurfaceFormat format = QSurfaceFormat::defaultFormat();
+        // Ask for desktop OpenGL explicitly: with the default renderable type
+        // Qt picks OpenGL ES on NVIDIA's EGL (Wayland), and ES 3.3 does not
+        // exist, so context creation fails with EGL_BAD_MATCH (0x3009).
+        format.setRenderableType(QSurfaceFormat::OpenGL);
         format.setVersion(3, 3);
         format.setProfile(QSurfaceFormat::CoreProfile);
         QSurfaceFormat::setDefaultFormat(format);
