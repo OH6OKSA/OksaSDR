@@ -769,7 +769,8 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool tnfHasDepth READ tnfHasDepth NOTIFY tnfsChanged)
     // Spots the radio holds (from every client, and from this app's DX
     // cluster connection): {index, call, freq (MHz), mode, comment, spotter,
-    // color, source}; empty while showSpots is off.
+    // color, background (#AARRGGBB, empty when it has none), source}; empty
+    // while showSpots is off.
     Q_PROPERTY(QVariantList spots READ spots NOTIFY spotsChanged)
     Q_PROPERTY(bool showSpots READ showSpots WRITE setShowSpots NOTIFY spotsChanged)
     // Spot filters (remembered): modes "all", "cw", "phone" or "digital"

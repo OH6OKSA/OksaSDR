@@ -595,10 +595,15 @@ Rectangle {
             // park not hunted yet, the tag filled in the spot's colour.
             readonly property bool newPark: !!modelData.spot.newPark
             readonly property color tagColor: panArea.spotColor(modelData.spot.color)
+            // A spot's own background (a logging program's status colour) over
+            // the dark tag, by its own opacity; a new park's fill goes first.
+            readonly property color tagFill: newPark ? tagColor
+                                             : modelData.spot.background ? Qt.tint("#d90f1419", modelData.spot.background)
+                                             : "#d90f1419"
             Rectangle {
                 anchors.fill: parent
                 radius: 4
-                color: spotTag.newPark ? spotTag.tagColor : "#d90f1419"
+                color: spotTag.tagFill
                 border.color: spotTag.tagColor
                 border.width: 1
             }

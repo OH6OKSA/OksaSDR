@@ -12595,10 +12595,18 @@ QVariantList MobileEngine::spots() const
         // not hunted it yet (the display fills such a spot's tag).
         const QString parkRef = activatorPark(s.callsign);
         const bool newPark = !parkRef.isEmpty() && !parkHunted(parkRef);
+        // The tag's own background, when the program that made the spot gave
+        // one: "#AARRGGBB" with its own opacity, as the desktop draws it with
+        // its background override off. A missing, malformed or fully
+        // transparent one is none.
+        const QColor background = s.backgroundColor.startsWith(QLatin1Char('#')) ? QColor(s.backgroundColor) : QColor();
+        const bool hasBackground = background.isValid() && background.alpha() > 0;
         out << QVariantMap{{QStringLiteral("index"), s.index}, {QStringLiteral("call"), s.callsign},
                            {QStringLiteral("freq"), s.rxFreqMhz}, {QStringLiteral("mode"), s.mode},
                            {QStringLiteral("comment"), s.comment}, {QStringLiteral("spotter"), s.spotterCallsign},
-                           {QStringLiteral("color"), s.color}, {QStringLiteral("source"), s.source},
+                           {QStringLiteral("color"), s.color},
+                           {QStringLiteral("background"), hasBackground ? background.name(QColor::HexArgb) : QString()},
+                           {QStringLiteral("source"), s.source},
                            {QStringLiteral("park"), parkRef}, {QStringLiteral("newPark"), newPark}};
     }
     return out;

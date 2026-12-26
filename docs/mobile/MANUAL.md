@@ -2036,7 +2036,9 @@ side), so the row never grows when a slice opens.
   centres on the filter); with Setup › Spots › *A tap on a spot* on
   *Answer* (the default) an FT8 or FT4 spot's tap also calls the station,
   and a CW, RTTY or PSK spot's tap answers it; on *Tune* the tap only
-  tunes (below, under *Spot alerts*). Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
+  tunes (below, under *Spot alerts*). A spot shows in the text
+  and background colours its program gave it (a park you have not hunted
+  is filled in the spot's colour instead). Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
   *DX cluster* connects the app to a cluster of your choice and *Park
   spots* brings in the POTA and WWFF activators.
 - **Notches (TNF)** — **press and hold** on the display where a notch
@@ -4545,7 +4547,8 @@ tab holds.
     approval first.
     **Parks you have not hunted** (since build 236; asked by Tyler
     K0OTC): an activator's spot in a park you have not hunted shows its
-    tag filled in the spot's colour (the others stay outlined), and
+    tag filled in the spot's colour (the others keep the dark tag, or the
+    background their program gave them), and
     *Spot alerts › New park* can call it out (below). The parks you have
     hunted come from your log and logbooks (*Their park*; Wavelog's and
     QRZ.com's POTA_REF, WWFF_REF and SIG_INFO too, so build 236 reads
