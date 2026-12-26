@@ -315,7 +315,10 @@ ColumnLayout {
                 color: Theme.text
             }
         }
-        onAccepted: setups.show(Engine.exportAppSetup(setupPicker.currentText), "")
+        onAccepted: {
+            const r = Engine.exportAppSetup(setupPicker.currentText)
+            setups.show(r, r.note || "")
+        }
     }
 
     AppDialog {

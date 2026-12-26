@@ -10286,7 +10286,7 @@ bool MobileEngine::shareCabrillo(const QString& file)
     out.write(text.toUtf8());
     out.close();
     qCInfo(lcMobile).noquote() << "share Cabrillo:" << name << text.count(QStringLiteral("\nQSO:")) << "contacts";
-    return shareFile(tr("%1 (Cabrillo)").arg(name), path, QStringLiteral("text/plain"));
+    return shareOut(tr("%1 (Cabrillo)").arg(name), path, QStringLiteral("text/plain"));
 }
 
 QString MobileEngine::cwSerialText() const
@@ -11402,6 +11402,18 @@ bool MobileEngine::openLogFile(const QString& file)
     return true;
 }
 
+// A file out of the app: the share sheet, or on a computer a copy in Downloads
+// and a notice of where it is (roadmap 552).
+bool MobileEngine::shareOut(const QString& subject, const QString& path, const QString& mimeType)
+{
+    const bool shown = shareFile(subject, path, mimeType);
+    const QString note = savedCopyNote();
+    if (!note.isEmpty()) {
+        setLastError(note);
+    }
+    return shown;
+}
+
 bool MobileEngine::shareLogFile(const QString& file)
 {
     const QFileInfo f(file);
@@ -11419,7 +11431,7 @@ bool MobileEngine::shareLogFile(const QString& file)
         return false;
     }
     qCInfo(lcMobile).noquote() << "share filed log:" << f.completeBaseName();
-    return shareFile(tr("OksaSDR log %1 (ADIF)").arg(f.completeBaseName()), path, QStringLiteral("text/plain"));
+    return shareOut(tr("OksaSDR log %1 (ADIF)").arg(f.completeBaseName()), path, QStringLiteral("text/plain"));
 }
 
 bool MobileEngine::shareQsoLog()
@@ -11439,7 +11451,7 @@ bool MobileEngine::shareQsoLog()
         return false;
     }
     qCInfo(lcMobile) << "share QSO log:" << m_qsoLog->count() << "contacts";
-    return shareFile(tr("OksaSDR log (ADIF)"), path, QStringLiteral("text/plain"));
+    return shareOut(tr("OksaSDR log (ADIF)"), path, QStringLiteral("text/plain"));
 }
 
 QVariantMap MobileEngine::qsoDefaults() const

@@ -1110,8 +1110,8 @@ A **press and hold** on a layout's button opens its menu (since build
 251, asked by Larry Averbeck W9FLA): **Rename…**, **Duplicate** (a copy
 named *Layout 1 (2)*), **Export…** (the layout, upright and on its side,
 as a file to keep or share: the share sheet on an iPhone, iPad or
-Android; on a desktop it is saved in the app's folder and its path is
-copied) and **Delete…** (asked first; it cannot be undone). **Import…**
+Android; on Windows and Linux it is saved in your Downloads folder and the
+app says its name) and **Delete…** (asked first; it cannot be undone). **Import…**
 beside **Edit** and **New** takes such a file back in, from this device
 or another, under a name of its own (*Contest (2)* when *Contest* is
 there); a line under the buttons says what was done.
@@ -3058,7 +3058,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   (ADIF)**, in Setup › Logging since build 202 (**Logbooks…** below opens
   it), opens the share sheet with the whole log as an `.adi` file: mail
   it, save it to Files or Drive, AirDrop it, or open it in your logbook
-  program or TQSL for LoTW; the log file's place is under it. Beside
+  program or TQSL for LoTW (on Windows and Linux the file is saved in
+  Downloads); the log file's place is under it. Beside
   *Log: N contacts* a green line shows the run you are working (since
   build 206, asked by Christoph Steinert DM5HF after a POTA activation of
   126 QSOs in an hour and a half): *34 this session · 84 / h*, the
@@ -5075,6 +5076,13 @@ networks, or the radio is not found on your network.
 info › Run anyway** starts it. With Smart App Control on (some new Windows
 11 installations) Windows does not start it, and that setting has no way to
 allow one app.
+
+**Files out of the app** (since build 274; found by Larry Averbeck W9FLA).
+What opens the share sheet on a phone or a tablet, *Share*, *Export* or
+*Send* on a log, a setup, a layout, a picture or a recording, saves the
+file in your **Downloads** folder on Windows and Linux, and the app says
+so: *Saved in Downloads: OksaSDR-setup-Home.json*. A name already there
+gets (2), (3) and so on: nothing is written over.
 
 **New versions.** As on Android and Linux the app asks GitHub about once a
 day whether a newer version is out (*Windows build N is out*): **Download**

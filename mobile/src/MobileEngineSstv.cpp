@@ -238,7 +238,7 @@ void MobileEngine::shareSstvPicture(const QString& file)
     if (!QFileInfo::exists(file)) {
         return;
     }
-    shareFile(QFileInfo(file).fileName(), file, QStringLiteral("image/png"));
+    shareOut(QFileInfo(file).fileName(), file, QStringLiteral("image/png"));
 }
 
 // The render tool's "sstvfeed MODE": a test card sent in that mode into the

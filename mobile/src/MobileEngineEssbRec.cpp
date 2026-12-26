@@ -469,7 +469,7 @@ void MobileEngine::essbShareSaved(const QString& id)
     f.write(pcm);
     f.close();
     qCInfo(lcMobile).noquote() << "eSSB recorder: sharing saved" << id << "as WAV";
-    shareFile(tr("OksaSDR recording %1").arg(name), path, QStringLiteral("audio/wav"));
+    shareOut(tr("OksaSDR recording %1").arg(name), path, QStringLiteral("audio/wav"));
 }
 
 void MobileEngine::essbDeleteSaved(const QString& id)

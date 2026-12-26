@@ -203,7 +203,7 @@ ColumnLayout {
             text: qsTr("Export…")
             onTriggered: {
                 const r = ws.exportLayout(layoutMenu.layoutId)
-                layoutNote.show(r.ok ? "" : r.error)
+                layoutNote.show(r.ok ? (r.note || "") : r.error)
             }
         }
         MenuItem {
