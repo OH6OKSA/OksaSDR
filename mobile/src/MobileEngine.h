@@ -304,6 +304,8 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool updateChecking READ updateChecking NOTIFY updateChanged)
     // The online manual (docs/mobile/MANUAL.md on the fork's GitHub).
     Q_PROPERTY(QString manualUrl READ manualUrl CONSTANT)
+    // Roadmap 549: both stores ask for the privacy policy inside the app.
+    Q_PROPERTY(QString privacyUrl READ privacyUrl CONSTANT)
     // The operator's callsign (the radio's; {CALL} in CW memories).
     Q_PROPERTY(QString callsign READ callsign NOTIFY callsignChanged)
     Q_PROPERTY(QString radioName READ radioName NOTIFY connectionStateChanged)
@@ -1703,6 +1705,7 @@ public:
     // (Google Play allows a ham radio app no dialog asking the exemption).
     Q_INVOKABLE void openBatterySettings();
     QString manualUrl() const;
+    QString privacyUrl() const;
     // Writes the callsign to the radio (`radio callsign`, as SmartSDR's Radio
     // Setup) and keeps the client-side copy in step.
     Q_INVOKABLE void setCallsign(const QString& callsign);

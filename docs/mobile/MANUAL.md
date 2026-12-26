@@ -893,7 +893,9 @@ radio is changed: the check reads and closes without connecting a station.
 Each step also goes into the log.
 
 The top row shows the app version, **Manual** and **Log** (see
-[Reporting a problem](#12-reporting-a-problem)).
+[Reporting a problem](#12-reporting-a-problem)). **Privacy policy** is at the
+end of the list, and in **⋯** on the simple start page: what the app stores
+and what it sends.
 
 When you connect, the radio's microphone input is switched to *PC* so the
 device's microphone can be used for transmit.

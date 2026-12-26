@@ -16173,6 +16173,11 @@ QString MobileEngine::manualUrl() const
     return QStringLiteral("https://github.com/OH6OKSA/OksaSDR/blob/HEAD/docs/mobile/MANUAL.md");
 }
 
+QString MobileEngine::privacyUrl() const
+{
+    return QStringLiteral("https://github.com/OH6OKSA/OksaSDR/blob/HEAD/mobile/PRIVACY.md");
+}
+
 int MobileEngine::cpuCores() const
 {
     return std::max(1, QThread::idealThreadCount());

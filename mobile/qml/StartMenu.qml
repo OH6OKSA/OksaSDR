@@ -95,6 +95,8 @@ Drawer {
             note: "v" + Engine.appVersion
             onClicked: { sheet.close(); Qt.openUrlExternally(Engine.manualUrl) }
         }
+        // Roadmap 549: Google Play and the App Store ask for it in the app.
+        Item_ { objectName: "menuPrivacy"; label: qsTr("Privacy policy"); onClicked: { sheet.close(); Qt.openUrlExternally(Engine.privacyUrl) } }
     }
     }
 }

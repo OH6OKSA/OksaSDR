@@ -774,6 +774,20 @@ Page {
                 font.pixelSize: Theme.px(14)
                 wrapMode: Text.Wrap
             }
+            // Roadmap 549: the privacy policy, at the list's end as the row at
+            // the top is full on a phone; on the simple start page in ⋯.
+            Label {
+                objectName: "connectPrivacy"
+                text: qsTr("Privacy policy")
+                color: Theme.accent
+                font.pixelSize: Theme.px(16)
+                verticalAlignment: Text.AlignVCenter
+                Layout.preferredHeight: Theme.touchTarget
+                Accessible.role: Accessible.Link
+                Accessible.name: text
+                Accessible.onPressAction: Qt.openUrlExternally(Engine.privacyUrl)
+                TapHandler { onTapped: Qt.openUrlExternally(Engine.privacyUrl) }
+            }
         }
     }
 
