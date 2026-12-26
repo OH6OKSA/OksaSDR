@@ -58,7 +58,7 @@ elecraft_shots=(tab-kpa500 kpa500-controls kat500-controls setup-elecraft)
 layout_shots=(layout-edit layout-own)
 theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-spot-alerts setup-ftx setup-ftx-colours setup-phonecw setup-transmit spot-alert)
 all_shots=(connect "${ipad_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser
-           "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet)
+           "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet ft8-card)
 if [ "$LIST" = 1 ]; then
     printf '%s\n' "${all_shots[@]}" | sort -u
     exit 0
@@ -664,6 +664,12 @@ if want ft8-tablet; then
     printf 'ready\nwait 8000\nfreq 7.074\nwait 1500\ndrawer Digi\nwait 1200\ntapname digiDecode\nwait 36000\nshot ft8-tablet\ntapname digiDecode\nwait 1000\nclose\nwait 600\nfreq 14.074\nwait 1500\nslices\n' \
         | plan ft8-tablet 1366x1024 "${src[@]}"
 fi
+# The station's card (roadmap 534): a CQ put on the list by the plan (W1AW, the
+# ARRL's own station), pressed and held. Nothing is sent: transmit is blocked.
+if want ft8-card; then
+    printf 'ready\nwait 8000\ntxblock on\ndrawer Digi\nwait 1200\ntapname digiDecode\nwait 800\ndigiheard 1487 -12 0 CQ W1AW FN31\nwait 300\nholdname digiRow@CQ_W1AW_FN31\nwait 4000\nshot ft8-card\ntap 5,5\nwait 600\ntapname digiDecode\nwait 1000\nclose\nwait 600\ntxblock off\nfreq 14.074\nwait 1500\nslices\n' \
+        | plan ft8-card 440x956 "${src[@]}"
+fi
 if want ft8-list-only ft8-tablet && [ "$DRY" = 0 ]; then
     command grep -h "shot-plan: slice" "$TMP"/ft8-list-only.log "$TMP"/ft8-tablet.log 2>/dev/null | tail -n 2 | sed 's/^/  left: /'
 fi
@@ -720,6 +726,7 @@ jpg rade-on 440x620+0+0
 jpg ft8-running "" 330x
 jpg ft8-list-only "" 330x
 jpg ft8-tablet "" 1100x
+jpg ft8-card "" 330x
 jpg tx-meters 985x140+0+200
 jpg frequency 700x720+333+150 500x
 jpg noslice 985x600+0+340 800x

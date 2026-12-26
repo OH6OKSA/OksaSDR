@@ -137,6 +137,9 @@ public:
     // ADIF MODE / SUBMODE of a radio mode (USB -> SSB/USB, DIGU -> DATA...).
     static QPair<QString, QString> adifMode(const QString& radioMode);
     static QString modeGroup(const QString& adifMode);
+    // The name operators use for it: FT4, JS8, PSK31, FREEDV (ADIF submodes),
+    // else the ADIF mode (SSB, CW, FT8, DATA).
+    static QString shownMode(const QString& radioMode);
 
 private:
     void writeMirror();

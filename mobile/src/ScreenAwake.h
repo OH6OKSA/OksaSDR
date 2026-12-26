@@ -6,7 +6,12 @@ namespace AetherSDR::mobile {
 // timer; Android keep-screen-on flag). On Android it also runs the
 // connection's foreground service, so receive continues in the background.
 // A no-op on platforms without either.
-void setKeepScreenAwake(bool awake);
+//
+// retrying (with awake false; Android): the link was lost and the app tries
+// again by itself, so the service stays, its notification saying so. Android
+// 12+ refuses to start it again from the background, and without it the
+// reconnected app was throttled there and dropped again (roadmap 537).
+void setKeepScreenAwake(bool awake, bool retrying = false);
 
 // Asks the system for time to finish a reconnect in the background (iOS:
 // a background task, about 30 s). The app otherwise runs in the background

@@ -71,7 +71,14 @@ What I would like to test:
    **Install**.
 2. New builds arrive in TestFlight; it shows what is new in each one
    (*What to Test*). Turn on automatic updates in TestFlight, or update by
-   hand.
+   hand. **From 26.10.2 to 1.x:** OksaSDR has a version number of its own
+   since build 270 (1.0, then 1.1), as it is on its way to the App Store,
+   Google Play and, we hope, the Microsoft Store. 1.x is the newer one, but
+   TestFlight sorts by the number and may still show the old 26.10.2 first,
+   also as an *Update*. Then open OksaSDR in TestFlight, tap **Previous
+   Builds** › **Versions**, choose the newest 1.x and tap **Install**. Do
+   not delete the app first: installed over the old one, it should keep your
+   settings.
 3. Each build works for 90 days, so keep updating.
 
 The [user manual](MANUAL.md) (also the app's **Manual** button) describes

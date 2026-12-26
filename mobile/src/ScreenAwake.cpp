@@ -4,7 +4,7 @@
 
 namespace AetherSDR::mobile {
 
-void setKeepScreenAwake(bool)
+void setKeepScreenAwake(bool, bool)
 {
 }
 

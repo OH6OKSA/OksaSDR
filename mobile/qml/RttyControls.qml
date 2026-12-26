@@ -66,6 +66,7 @@ ColumnLayout {
                 objectName: "textMode" + modelData
                 Accessible.name: qsTr("%1: %2").arg(qsTr("Mode")).arg(text)
                 text: modelData
+                fitText: true  // a pixel smaller where it would be cut (544)
                 checked: Engine.textMode === modelData
                 focusPolicy: Qt.NoFocus
                 Layout.fillWidth: true
@@ -354,6 +355,8 @@ ColumnLayout {
             onTextChanged: Qt.callLater(() => rttyText.contentY = Math.max(0, rttyText.contentHeight - rttyText.height))
         }
     }
+    // Narrower buttons before a row wider than the tab: RSID and Text at top
+    // made it wider than an iPad's pinned column (roadmap 544).
     RowLayout {
         Layout.fillWidth: true
         spacing: 4
@@ -363,6 +366,9 @@ ColumnLayout {
             text: qsTr("Autotune")
             enabled: Engine.rttyActive
             Layout.preferredHeight: Theme.touchTarget
+            Layout.fillWidth: true
+            Layout.maximumWidth: implicitWidth
+            Layout.minimumWidth: implicitContentWidth + leftPadding + rightPadding
             onClicked: Engine.rttyAutotune()
         }
         // PSK: AFC follows a drifting signal (within 25 Hz of the tap).
@@ -373,6 +379,9 @@ ColumnLayout {
             text: qsTr("AFC")
             checked: rtty.k.afc
             Layout.preferredHeight: Theme.touchTarget
+            Layout.fillWidth: true
+            Layout.maximumWidth: implicitWidth
+            Layout.minimumWidth: implicitContentWidth + leftPadding + rightPadding
             onClicked: Engine.setPsk("afc", !checked)
         }
         // Noise's letters held back between transmissions.
@@ -381,6 +390,9 @@ ColumnLayout {
             text: qsTr("Squelch")
             checked: rtty.r.squelch
             Layout.preferredHeight: Theme.touchTarget
+            Layout.fillWidth: true
+            Layout.maximumWidth: implicitWidth
+            Layout.minimumWidth: implicitContentWidth + leftPadding + rightPadding
             onClicked: Engine.setRtty("squelch", !checked)
         }
         // Roadmap 467 (Ian Gilchrist VK1HF): fldigi's RSID: on, the app
@@ -393,6 +405,9 @@ ColumnLayout {
             checked: !!rtty.r.rsid
             Accessible.name: qsTr("RSID: hear and send fldigi's mode identifier")
             Layout.preferredHeight: Theme.touchTarget
+            Layout.fillWidth: true
+            Layout.maximumWidth: implicitWidth
+            Layout.minimumWidth: implicitContentWidth + leftPadding + rightPadding
             onClicked: Engine.setRtty("rsid", !checked)
         }
         // Roadmap 465 (Ian Gilchrist VK1HF; the user's A, 2026-12-22): the
@@ -405,6 +420,9 @@ ColumnLayout {
             checked: !!rtty.r.textAtTop
             Accessible.name: qsTr("Decoded text at the top of the spectrum")
             Layout.preferredHeight: Theme.touchTarget
+            Layout.fillWidth: true
+            Layout.maximumWidth: implicitWidth
+            Layout.minimumWidth: implicitContentWidth + leftPadding + rightPadding
             onClicked: Engine.setRtty("textAtTop", !checked)
         }
         Item { Layout.fillWidth: true }
@@ -412,6 +430,9 @@ ColumnLayout {
             objectName: "rttyClear"
             text: qsTr("Clear")
             Layout.preferredHeight: Theme.touchTarget
+            Layout.fillWidth: true
+            Layout.maximumWidth: implicitWidth
+            Layout.minimumWidth: implicitContentWidth + leftPadding + rightPadding
             onClicked: Engine.clearRttyText()
         }
     }

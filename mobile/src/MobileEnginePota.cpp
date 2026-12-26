@@ -118,8 +118,7 @@ QVariantMap MobileEngine::potaSpotInfo() const
     if (digiRunning()) {
         mode = digiProtocol();
     } else {
-        const auto adif = QsoLog::adifMode(d.value(QStringLiteral("mode")).toString());
-        mode = adif.first == QLatin1String("PSK") ? adif.second : adif.first;
+        mode = QsoLog::shownMode(d.value(QStringLiteral("mode")).toString());
     }
     const QStringList parks = potaParks(m_myRef);
     QString why;

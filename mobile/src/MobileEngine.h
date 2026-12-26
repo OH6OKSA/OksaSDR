@@ -110,6 +110,8 @@ class MobileEngine : public QObject {
     Q_OBJECT
     Q_PROPERTY(AetherSDR::mobile::RadioListModel* radios READ radios CONSTANT)
     Q_PROPERTY(QString connectionState READ connectionState NOTIFY connectionStateChanged)
+    // False while the app is in the background, where nobody sees it (roadmap 541).
+    Q_PROPERTY(bool displayActive READ displayActive NOTIFY displayActiveChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
     // Why the last session with the radio ended, when it was not the
     // operator's Disconnect (roadmap 138); empty after a connect.
@@ -281,6 +283,10 @@ class MobileEngine : public QObject {
     // is set in the system's App info page (openBatterySettings, Setup › App
     // › Battery). Always false elsewhere.
     Q_PROPERTY(bool batteryUnrestricted READ batteryUnrestricted NOTIFY batteryUnrestrictedChanged)
+    // Android (roadmap 536): the radio was lost in the background with the
+    // optimization on, and the app is in front again: BatteryNotice says so,
+    // at most once a week.
+    Q_PROPERTY(bool batteryNotice READ batteryNotice NOTIFY batteryNoticeChanged)
     // The operator's own layouts of the tablet page (roadmap 113;
     // MobileWorkspace, the desktop's Workspace Canvas model).
     Q_PROPERTY(QObject* workspace READ workspace CONSTANT)
@@ -618,7 +624,13 @@ class MobileEngine : public QObject {
     // frequency: {callsign, grid, km, mhz, mode, tx, rxOnly, heard, snr,
     // message, you}. Fetched while the FreeDV tab shows or RADE reports.
     Q_PROPERTY(QVariantList freedvStations READ freedvStations NOTIFY freedvStationsChanged)
-    Q_PROPERTY(bool freedvAllBands READ freedvAllBands WRITE setFreedvAllBands NOTIFY freedvStationsChanged)
+    // Which of them (roadmap 543): "freq" (the transmit slice's own
+    // frequency), "band" or "all"; and in the callsigns' order.
+    Q_PROPERTY(QString freedvShow READ freedvShow WRITE setFreedvShow NOTIFY freedvStationsChanged)
+    Q_PROPERTY(bool freedvByCall READ freedvByCall WRITE setFreedvByCall NOTIFY freedvStationsChanged)
+    // Another station asks this one to its frequency: call, mhz, sideband,
+    // message; empty when none waits.
+    Q_PROPERTY(QVariantMap freedvQsy READ freedvQsy NOTIFY freedvQsyChanged)
     // Dial frequencies of the protocol on each band: band, mhz.
     Q_PROPERTY(QVariantList digiFrequencies READ digiFrequencies NOTIFY digiChanged)
     Q_PROPERTY(int qsoCount READ qsoCount NOTIFY qsoLogChanged)
@@ -632,6 +644,9 @@ class MobileEngine : public QObject {
     // An edit or deletion being written (roadmap 130).
     Q_PROPERTY(bool qsoLogBusy READ qsoLogBusy NOTIFY qsoLogBusyChanged)
     Q_PROPERTY(QVariantMap callLookup READ callLookup NOTIFY callLookupChanged)
+    // Who a decode in the FTx list is from (roadmap 534): the same fields as
+    // callLookup, apart from it so the Log tab's own look-up stays.
+    Q_PROPERTY(QVariantMap stationInfo READ stationInfo NOTIFY stationInfoChanged)
     Q_PROPERTY(QString lastSpotCall READ lastSpotCall NOTIFY lastSpotCallChanged)
     // The park of the spot tuned to last (POTA / WWFF and its reference, or
     // empty), for the Log tab's Their park (roadmap 109).
@@ -1308,6 +1323,7 @@ public:
 
     RadioListModel* radios() { return &m_radios; }
     QString connectionState() const { return m_connectionState; }
+    bool displayActive() const { return m_displayActive; }
     QString lastError() const { return m_lastError; }
     QString disconnectCause() const { return m_disconnectCause; }
     QString callsign() const;
@@ -1675,6 +1691,10 @@ public:
     // Later on the offer: not offered again until a newer beta.
     Q_INVOKABLE void dismissUpdate();
     bool batteryUnrestricted() const { return m_batteryUnrestricted; }
+    bool batteryNotice() const { return m_batteryNotice; }
+    Q_INVOKABLE void dismissBatteryNotice();
+    // The link went without the operator asking (Android; a test elsewhere).
+    void batteryLinkLost();
     // Android: OksaSDR's App info page, where Battery › Unrestricted is
     // (Google Play allows a ham radio app no dialog asking the exemption).
     Q_INVOKABLE void openBatterySettings();
@@ -2160,6 +2180,7 @@ public:
     void setLogBackToCall(bool on);
     bool qsoLogBusy() const;
     QVariantMap callLookup() const { return m_callLookup; }
+    QVariantMap stationInfo() const { return m_stationInfo; }
     QString lastSpotCall() const { return m_lastSpotCall; }
     QString lastSpotSig() const { return m_lastSpotSig; }
     QString lastSpotRef() const { return m_lastSpotRef; }
@@ -2171,6 +2192,10 @@ public:
     // Looks the call up (debounced by the caller); the answer arrives in
     // callLookup. An empty call clears it.
     Q_INVOKABLE void lookupCallsign(const QString& call);
+    // The same for one station of the FTx list; the answer in stationInfo.
+    Q_INVOKABLE void lookupStation(const QString& call);
+    // The call a decoded FTx message is from; empty when it names none.
+    Q_INVOKABLE QString digiSender(const QString& message) const;
     // What a contact logged now would carry from the radio: freq (MHz), band,
     // mode, rst (59 or 599), power (W), utc ("HH:MM"), myCall, myGrid.
     Q_INVOKABLE QVariantMap qsoDefaults() const;
@@ -2298,8 +2323,18 @@ public:
     void setFreedvMessage(const QString& message);
     QString freedvStatus() const;
     QVariantList freedvStations() const { return m_freedvStations; }
-    bool freedvAllBands() const { return m_freedvAllBands; }
-    void setFreedvAllBands(bool all);
+    QString freedvShow() const { return m_freedvShow; }
+    bool freedvByCall() const { return m_freedvByCall; }
+    QVariantMap freedvQsy() const { return m_freedvQsy; }
+    void setFreedvShow(const QString& show);
+    void setFreedvByCall(bool on);
+    // Why the station SID cannot be asked to this frequency now ("" when it
+    // can), and the asking.
+    Q_INVOKABLE QString freedvAskBlocked(const QString& sid) const;
+    Q_INVOKABLE void freedvAsk(const QString& sid);
+    // The waiting request: tuned to, or put away.
+    Q_INVOKABLE void freedvQsyDone(bool tune);
+    void freedvQsyReceived(const QString& call, double mhz, const QString& sideband, const QString& message);
     // A FreeDV tab shown or hidden (the drawer's and the pinned panel's
     // counted apart): the station list is fetched only while one shows.
     Q_INVOKABLE void freedvViewer(bool shown);
@@ -2584,6 +2619,9 @@ public:
     // that keep the text field (KeyboardGuard.h); asked again whenever the
     // keyboard comes up.
     void guardKeyboard();
+    // iOS: right clicks on the items that ask for them (takesRightClick in
+    // QML) reach them as the right button (RightClick.h).
+    void watchRightClicks();
     void setTestAddButtons(bool on)
     {
         if (on != m_testAddButtons) {
@@ -3344,6 +3382,7 @@ signals:
     void bandsChanged();
     void keyboardOnPageChanged();
     void connectionStateChanged();
+    void displayActiveChanged();
     void lastErrorChanged();
     void disconnectCauseChanged();
     void callsignChanged();
@@ -3489,6 +3528,7 @@ signals:
     void radeStatusChanged();
     void freedvChanged();
     void freedvStationsChanged();
+    void freedvQsyChanged();
     void digiDecodesChanged();
     void cwAutotuneRequested();
     // To the display: the RTTY signal's mark near nearMhz (within halfHz),
@@ -3501,6 +3541,7 @@ signals:
     void digiFilterChanged();
     void digiListScrollChanged();
     void callLookupChanged();
+    void stationInfoChanged();
     void lastSpotCallChanged();
     void qrzChanged();
     void onlineLogChanged();
@@ -3536,6 +3577,7 @@ signals:
     void swrSweepChanged();
     void updateChanged();
     void batteryUnrestrictedChanged();
+    void batteryNoticeChanged();
     void profilesChanged();
     void appSetupsChanged();
     void agcAutoChanged();
@@ -4417,6 +4459,15 @@ private:
     QString m_digiLastLoggedCall;
     QString m_digiLastLoggedBand;
     qint64 m_digiLastLoggedMs{0};
+    QString m_digiLastLoggedMode;  // FT8 / FT4, and its reports
+    QString m_digiLastLoggedSent;
+    QString m_digiLastLoggedRcvd;
+    // How long after a contact is logged the same station on the same band is
+    // that contact still (its 73, a repeated report), not a new one.
+    static constexpr qint64 kDigiRepeatWindowMs = 10 * 60 * 1000;
+    // How long after its start a contact in the log is "this one".
+    static constexpr qint64 kLoggedNowSecs = 60 * 60;
+    bool digiJustLogged(const QString& call, const QString& band) const;
 
     // ---- RADE (MobileEngineRade.cpp) ----
     void activateRade();
@@ -4596,6 +4647,7 @@ private:
     QPointF m_pressMark;
     qint64 m_pressMarkMs{0};
     int m_keyboardGuards{-1};
+    int m_rightClickWindows{-1};         // watchRightClicks(), iOS
     QString m_controlsSection;
     bool m_controlsDrawerOpen{false};
     int m_testSafeTop{0};
@@ -4862,7 +4914,10 @@ private:
     bool m_freedvStarted{false};     // the client's connection wanted (it reconnects by itself)
     QString m_freedvLastRxCall;      // RADE's end-of-over call last passed on
     QString m_freedvLastStatus;      // freedvChanged only when the words change
-    bool m_freedvAllBands{false};
+    QString m_freedvShow{QStringLiteral("band")};
+    bool m_freedvByCall{false};
+    QVariantMap m_freedvQsy;
+    QHash<QString, QString> m_freedvAsked;  // sid -> "14.236 at 10:32"
     QString m_freedvMessage;
     QString m_freedvError;
     QVariantList m_freedvStations;
@@ -4876,10 +4931,13 @@ private:
     QString m_qrzStatus;                 // QRZ.com sign-in check, as shown
     QString m_qrzStatusKind;             // "checking", "ok", "failed", "unreachable" or ""
     QVariantMap m_callLookup;
+    QString m_stationCall;               // the call stationInfo is for
+    QVariantMap m_stationInfo;
     QString m_lastSpotCall;
     QString m_lastSpotSig;
     QString m_lastSpotRef;
     void applyCallInfo(const CallsignInfo& info);
+    void startLookup(const QString& call);
     void pttToggleLimitReached();
     void txArmTick();
     void syncDigiAudioLater();
@@ -4944,6 +5002,10 @@ private:
     QString m_dxState{QStringLiteral("off")};
     QString m_dxError;
     QElapsedTimer m_dxConnectedAt;
+    QTimer m_dxLoginWait;          // roadmap 539: until the cluster takes a login again
+    QElapsedTimer m_dxKeptSince;   // the radio's drop the cluster was kept through
+    void waitForDxLogin(int secs);
+    void parkDxCluster();
     int m_dxShortSessions{0};
     int m_dxSpotCount{0};
     QDateTime m_dxLastSpotUtc;
@@ -4981,6 +5043,10 @@ private:
     QString m_updateStatus;
     bool m_updateChecking = false;
     bool m_batteryUnrestricted = false;
+    bool m_batteryNotice = false;
+    bool m_lostWhileAway = false;
+    QElapsedTimer m_frontSince;
+    void batteryNoticeInFront();
     void readBatteryUnrestricted();
     void requestLatestRelease(bool asked);
     void setupUpdateCheck();
@@ -5311,6 +5377,10 @@ private:
     void repairCwPitch(int hz);
     bool m_micDefaulted{false};
     bool m_displayActive{true};
+    // Roadmap 538: in the background the radio sends next to no spectrum.
+    void setDisplayActive(bool onScreen);
+    void updateAwayRates();
+    QHash<QString, QPair<int, int>> m_awayRates;   // pan id: the user's fps and waterfall rate
     int m_fftFramesSeen{0};
     int m_wfRowsSeen{0};
     quint32 m_otherWfStreamSeen{0};
@@ -5342,6 +5412,11 @@ private:
     int m_smartLinkRetryMs{0};
     void retrySmartLinkSignIn(const QString& why);
     QTimer m_wanReconnectTimer;
+    // Roadmap 537: runs while Android's foreground service is kept through
+    // the app's own retries after a lost link; when it ends, the service goes.
+    QTimer m_serviceHoldTimer;
+    void endServiceHold(const char* why);
+    void releaseHeldService(const char* why);
     // A network change while the app runs (Wi-Fi to a phone's hotspot and
     // back, the developer's iPad 2026-11-16): the SmartLink server connection
     // is made again at once, and a connect request the server does not

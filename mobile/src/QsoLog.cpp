@@ -667,11 +667,26 @@ QPair<QString, QString> QsoLog::adifMode(const QString& radioMode)
     if (m == QLatin1String("DIGU") || m == QLatin1String("DIGL")) {
         return {QStringLiteral("DATA"), QString()};
     }
+    // ADIF 3: FT4 and JS8 are submodes of MFSK (FT8 a mode of its own), and
+    // FreeDV's RADE is FREEDV under DIGITALVOICE (roadmap 542).
+    if (m == QLatin1String("FT4") || m == QLatin1String("JS8")) {
+        return {QStringLiteral("MFSK"), m};
+    }
+    if (m == QLatin1String("FREEDV")) {
+        return {QStringLiteral("DIGITALVOICE"), m};
+    }
     // ADIF 3: OLIVIA with its submode, e.g. "OLIVIA 8/250" (roadmap 453).
     if (m.startsWith(QLatin1String("OLIVIA"))) {
         return {QStringLiteral("OLIVIA"), m.contains(QLatin1Char('/')) ? m : QString()};
     }
     return {m, QString()};
+}
+
+QString QsoLog::shownMode(const QString& radioMode)
+{
+    const auto [mode, submode] = adifMode(radioMode);
+    const bool bySub = mode == QLatin1String("PSK") || mode == QLatin1String("MFSK") || mode == QLatin1String("DIGITALVOICE");
+    return bySub && !submode.isEmpty() ? submode : mode;
 }
 
 QString QsoLog::modeGroup(const QString& adifMode)
@@ -682,7 +697,8 @@ QString QsoLog::modeGroup(const QString& adifMode)
     }
     if (m == QLatin1String("SSB") || m == QLatin1String("AM") || m == QLatin1String("FM")
         || m == QLatin1String("USB") || m == QLatin1String("LSB") || m == QLatin1String("NFM")
-        || m == QLatin1String("SAM") || m == QLatin1String("DFM")) {
+        || m == QLatin1String("SAM") || m == QLatin1String("DFM")
+        || m == QLatin1String("DIGITALVOICE")) {
         return QStringLiteral("PHONE");
     }
     return QStringLiteral("DATA");

@@ -277,6 +277,17 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    the station that sent the grid (on *TO9W 5X7W KJ60* to 5X7W, not to
    TO9W), always the short path, and your own transmission's row shows
    none (its grid is yours; since build 236).
+   **Who is it?** Press and hold a decode, or click it with the mouse's
+   right button (from build 272, asked by a TestFlight tester): a card opens
+   under the row with the station's name, QTH and country, grid, distance
+   and bearing, CQ zone, LoTW / eQSL, and whether you have worked it before.
+   **Answer** on the card calls the station, as a tap on the row does; a tap
+   beside the card closes it and nothing is sent. The name and QTH come from
+   QRZ.com (Radio Setup › Logging); without an account the card shows the
+   country from the prefix. The Log tab's own fields are left as they are.
+
+   ![A station's card under its decode: name, QTH, country, grid, distance and bearing, and Answer](manual/ft8-card.jpg)
+
 3. **Answer**: tap a decode. The app calls, runs the QSO (report, R-report,
    RR73, 73) and logs it. Answering a CQ, the first message carries your
    grid, as WSJT-X's Tx1; with **Answer a CQ with** › *Report* in Setup ›
@@ -726,7 +737,16 @@ downloads; since build 230 / Android beta 129).
   dropped session from a tap on Disconnect. This works with the app in the background too (the
   radio's audio playing on, the screen off or another app in front): on
   iPhone and iPad the app asks iOS for time to finish the reconnect, which
-  takes about 10 s, so the audio comes back without opening the app. If the radio no longer has the app's slice then (a
+  takes about 10 s, so the audio comes back without opening the app; on
+  Android the *Reconnecting to the radio…* notification stays while the
+  app tries, for at most 10 minutes (since build 272). While the app is
+  in the background the radio sends it next to no spectrum and waterfall,
+  only the audio at full rate, which saves data and battery, and the app
+  waits 15 s for an answer before it calls the link lost; back in front
+  your own FPS and waterfall speed return at once (since build 272).
+  After a reconnect in the background the page itself is built only when
+  you open the app, a moment after it shows, so the audio does not wait
+  for it (since build 272). If the radio no longer has the app's slice then (a
   radio that takes one station still holding the old session), the app
   makes it again on the frequency, mode and filter it had. And when the
   radio gives the app a slice from its own memory on another band (an
@@ -1242,7 +1262,8 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
 - **Log** beside the mode (asked by Michael Walker) logs a contact in big
   type: the call in a large field (its name and QTH under it once
   looked up), the two reports with big **−** / **+** (59 or 599 by mode,
-  the strength digit stepped; an FTx report in dB), then **Log CALL**. The
+  the strength digit stepped; an FTx report in dB), then **Log CALL**
+  (**Log CALL again** when the contact is in the log already). The
   time is when the call was typed, My park from the Log tab goes with it,
   and the call is the Log tab's too; **🎤** beside the call spells it by
   voice, as on the Log tab. **Cancel** goes back; PTT stays at
@@ -1452,7 +1473,7 @@ is a touch target with its choices behind it:
 | **ANT1** (red) | Transmit antenna | Choose the TX antenna |
 | **2.7K** | Receive filter width | Filters and DSP |
 | **AGC-M** | AGC mode: F, M, S (fast, medium, slow) or OFF; **AGC-A** while AGC-T is set automatically, by the radio's own Auto AGC-T or by Follow (in the AGC panel, below) as it follows the noise (thanks Tommy W6TPR) | AGC mode, AGC threshold and RF gain |
-| Speaker | Audio on (blue) / muted (red), with this slice's volume beside it (0–100; a new slice starts at 50) | Every slice's volume (AF gain), Mute and pan (left–right, read as C, L n or R n; it snaps to centre near the middle, and double-tap centres), and the [sleep timer](#sleep-timer). **Press and hold** mutes and unmutes at once (since build 255, asked by Ian Gilchrist VK1HF) |
+| Speaker | Audio on (blue) / muted (red), with this slice's volume beside it (0–100; a new slice starts at 50) | Every slice's volume (AF gain), Mute and pan (left–right, read as C, L n or R n; it snaps to centre near the middle, and double-tap centres), and the [sleep timer](#sleep-timer). **Press and hold** mutes and unmutes at once (since build 255, asked by Ian Gilchrist VK1HF); so does a click of the mouse's right button (from build 272, asked by Pentti Pärnänen OH6PP) |
 | Lock | Tuning lock open / locked | Lock or unlock tuning. A tune the lock refuses (a band button, Band, a step, the VFO, a drag) makes it flash, and a notice in the middle of the display says *Slice A's tuning lock is on*, also over an open Controls panel (build 248) |
 | Dot | Record: hollow, red and blinking while recording | Record this slice's receive audio in the radio (tap again to stop). With *Keep a copy here* on (on at first; since build 267, asked by Ranjith Unnikrishnan), the receive audio this device plays is kept on it too. A press and hold opens **Recordings**: *Keep a copy here* Off / On, and each kept recording (frequency and mode, date, length): ▶ plays it on this device, **Send** shares it as a WAV file (WhatsApp, mail), ✕ deletes it. A copy stops at 20 min (the radio records on); with Audio › Sound from: The radio nothing reaches the device, so nothing is kept |
 | Triangle | Play: dim until something is recorded, filled while playing | Play the recording back; with PTT held during playback it goes on the air (the radio's quick record, as SmartSDR's REC / PLAY) **Press and hold** for **TX Playback** (since build 258, as AetherSDR's PLAY menu): the radio transmits the recording on this slice, keyed for it and unkeyed when it ends, this device's microphone silent meanwhile; a tap on the triangle, the entry again or PTT stops it |
@@ -2598,8 +2619,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   1 W TUNE carrier over 15 points of the band plan's part of the band,
   first the antenna alone (the ATU bypassed and its memories off for this
   pass, as the radio would otherwise bring its match back at once; the
-  yellow curve), then, with MEM on, the ATU's cycle at each point (the
-  green curve, the SWR each match ends on; where the antenna needs no
+  yellow curve), then, with MEM on, the ATU's cycle at each point, at the
+  **Tune power** set above, not at 1 W (the green curve, the SWR each
+  match ends on; where the antenna needs no
   match the ATU stays bypassed, and the point shows the antenna's own
   SWR). The antenna's best point is
   marked; the scale reaches up to SWR 5 (in the strip only the lines
@@ -2957,8 +2979,14 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   spot, or an FT8 / FT4 QSO the app logs by itself (it waits a few seconds
   for QRZ.com, then logs it with what it has). It also says when the
   call was **worked before** and when it would be a **dupe** on this band
-  and mode. The reports start at 59 (599 in CW and data) and follow the
-  mode until you type one. Frequency, band, mode, power, the UTC time the
+  and mode. A contact that is in the log already, since the app logged it by
+  itself or you pressed Log, reads *✓ In the log: FT8 at 05:11 UTC* in green
+  for the first hour, and the button then reads **Log CALL again** (since
+  build 272). The reports start at 59 (599 in CW and data; empty in FT8,
+  FT4 and JS8, whose reports are in dB) and follow the
+  mode until you type one. The mode is the one the app works: FT8, FT4,
+  JS8, PSK, RTTY, SSTV or FreeDV, not the radio's DIGU (since build 272).
+  Frequency, band, mode, power, the UTC time the
   call was typed and your own callsign come from the radio; your grid
   comes from the radio's GPS, or from *My grid*. **Their park** and **My
   park** (POTA or WWFF with the reference) go into ADIF's SIG / MY_SIG
@@ -3524,7 +3552,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   gone on (thanks Ben Morris KT4O). As soon as a QSO starts, the Log
   tab shows its call (lookup and worked before), FT8 / FT4 as the mode and
   the reports as they are exchanged; the app logs the QSO itself at the
-  end, so the Log button there is not needed. **TX power** in the log is
+  end, so the Log button there is not needed: the tab then says *✓ In the
+  log* with the mode and the time. **TX power** in the log is
   the last transmission's measured peak (an amplifier's output when a
   linked PGXL, RF2K-S or KPA1500 is in Operate), not the RF power setting. **Halt TX** stops at once. PTT is
   hidden while FT8 / FT4 decodes (the app keys the radio itself), and the
@@ -3593,15 +3622,32 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   SNR. The line under it says whether it reports (green: *Reporting as …*)
   or what it needs; the text field sets the short message shown there.
 
-  **Stations** lists who is on FreeDV Reporter now, on this band or on all
-  bands, the stations on the air first: those transmitting now (*TX now*
-  in red), then the most recently heard (*TX 3 min ago*), then the others
-  by frequency. Each shows its callsign, grid and distance, frequency,
+  **Stations** lists who is on FreeDV Reporter now: **My freq** (only the
+  stations on your frequency), **This band** or **All bands**. The stations
+  on the air come first: those transmitting now (*TX now* in red), then the
+  most recently heard (*TX 3 min ago*), then the others by frequency. With
+  **A–Z** on, the list keeps the order of the callsigns instead, so a
+  station stays in its place. Each shows its callsign, grid and distance, frequency,
   mode, whom it hears and the message it shows. Your own station is
   outlined. A tap tunes there; for a RADE station (mode RADEV1) RADE comes
   on too, and for an SSB station (LSB / USB) RADE goes off and the slice
   takes the station's sideband, so you hear it. The list is fetched only while the tab
   is open.
+
+  **Ask a station to your frequency:** press and hold it on the list (or
+  click it with the right mouse button). A card shows who it is, with
+  **Tune there** and **Request QSY to** *your frequency*. The request goes
+  over the internet through FreeDV Reporter to that station alone; nothing
+  is transmitted, and no answer comes back: you see it accepted when the
+  station moves. The card then says when you asked. It needs RADE and
+  *Report to FreeDV Reporter* on at your end, and the other station's
+  program has to show requests (FreeDV's own does).
+
+  **When a station asks you**, a notice says so on any page, for example
+  *DL2GRF asks you to 14.240 USB*, with the station's message if it wrote
+  one. **Tune there** goes to the frequency, **Stay here** closes the
+  notice. Nothing tunes by itself, PTT works while the notice is open, and
+  during your own transmission it waits until you stop.
 
 - **Digi** — the keyboard digital modes: RTTY, PSK31, PSK63 and Olivia,
   received and sent, as in [Operating by mode › RTTY](#rtty),
@@ -4477,7 +4523,11 @@ tab holds.
     network change leaving another old login): the line says so as long as
     the refusals go on, and the app gets on by itself once the cluster lets
     the old login go. To get on at once, give this device its own SSID in
-    the callsign, e.g. *OH6OKSA-2*.
+    the callsign, e.g. *OH6OKSA-2*. A cluster may also refuse a callsign
+    for some minutes after many logins in a short time: the line then
+    tells the time, and the app makes the next login after it. The
+    cluster stays connected while the app reconnects to the radio by
+    itself (since build 272).
   - **Park spots** (asked by Robin Bishop G5OUT) — **POTA** and **WWFF**
     each bring in the activators on the air now, from pota.app and
     wwff.co, read once a minute while a radio is connected. Like the
@@ -4922,7 +4972,10 @@ and there Android answers *App not installed*.
   OksaSDR's App info page: there Battery › *Unrestricted* (on OnePlus,
   Xiaomi and Huawei: *Allow background activity*). OksaSDR no longer asks
   this with a dialog of its own, as Google Play does not allow that dialog
-  for an app like it.
+  for an app like it. When the radio was lost in the background with the
+  setting on *Optimized*, the app says so once it is in front again, at most
+  once a week, with **Settings** to the same page and **Not now** (since
+  build 272).
 
 **Bluetooth headsets.** With a headset connected, receive audio and the
 microphone go through it (the hands-free link, as on the iPhone). Since

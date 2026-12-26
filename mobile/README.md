@@ -1,12 +1,12 @@
 # OksaSDR: the mobile client (`mobile/`)
 
-OksaSDR is a touch client for iPhone, iPad, Mac (Apple silicon) and Android
-that links `libaethercore` in-process and talks to the radio directly, with
+OksaSDR is a client for iPhone, iPad, Mac (Apple silicon), Android, Linux and
+Windows that links `libaethercore` in-process and talks to the radio directly, with
 no PC, `aetherd` or SmartSDR in between. It is configured only when
 `AETHER_MOBILE` is ON (see `BUILD-OPTIONS.md`).
 
-Status: beta, on TestFlight (iPhone, iPad, Mac) and as Android betas in
-GitHub Releases. What it does is in the [README](../README.md) and the
+Status: beta, on TestFlight (iPhone, iPad, Mac) and in GitHub Releases
+(Android, Linux and a Windows preview). What it does is in the [README](../README.md) and the
 [user manual](../docs/mobile/MANUAL.md); what changed and what comes next is
 in the [roadmap](ROADMAP.md). Privacy policy: [PRIVACY.md](PRIVACY.md).
 

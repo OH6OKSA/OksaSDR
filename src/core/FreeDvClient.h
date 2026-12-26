@@ -71,6 +71,9 @@ signals:
     // to enable its message field, since updateMessage() only reaches the
     // server while reporting is active (#4231).
     void reportingStateChanged(bool enabled);
+    // Another station asks this one to come to its frequency (FreeDV's
+    // "Request QSY"; docs/reporting-protocol.md of freedv-backend).
+    void qsyRequested(const QString& callsign, double freqMhz, const QString& sideband, const QString& message);
 
 public slots:
     // Defer QWebSocket + timer construction to the worker thread (#1929) —
@@ -92,6 +95,9 @@ public slots:
     void setReportSideband(const QString& sideband);
     void reportTxState(bool transmitting);
     void updateMessage(const QString& message);
+    // Ask the station SID to come to FREQMHZ. Only while reporting: the
+    // server says who asks. Nothing comes back.
+    void requestQsy(const QString& sid, double freqMhz, const QString& sideband, const QString& message);
 
     // Feed live SNR from RADEEngine::snrChanged — throttled to 1 s by internal timer.
     void updateRxSnr(float snrDb);

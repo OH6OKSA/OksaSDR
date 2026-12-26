@@ -115,6 +115,7 @@ qt_add_executable(aether-mobile
     src/DeviceId.h
     src/SideKeys.h
     src/KeyboardGuard.h
+    src/RightClick.h
     src/MidiPairing.h
     src/VoiceInput.h
     src/CallsignSpeech.h
@@ -123,7 +124,7 @@ qt_add_executable(aether-mobile
 )
 if(IOS)
     target_sources(aether-mobile PRIVATE ios/ScreenAwake.mm ios/SecureStore.mm ios/AudioSession.mm ios/ShareText.mm
-                                         ios/SideKeys.mm ios/Haptics.mm ios/TextScale.mm ios/KeyboardGuard.mm
+                                         ios/SideKeys.mm ios/Haptics.mm ios/TextScale.mm ios/KeyboardGuard.mm ios/RightClick.mm
                                          ios/DeviceId.mm ios/MidiPairing.mm ios/VoiceInput.mm ios/LocalNotify.mm ios/PhotoPicker.mm
                                          src/VoskSpeech.h src/VoskSpeech.cpp
                                          src/SignedEntitlements.h src/SignedEntitlements.cpp)
@@ -158,13 +159,13 @@ if(IOS)
 elseif(ANDROID)
     target_sources(aether-mobile PRIVATE android/AndroidJni.h android/ScreenAwake.cpp android/SecureStore.cpp
                                          src/AudioSession.cpp android/ShareText.cpp src/SideKeys.cpp android/KeyLog.cpp src/PhotoPicker.cpp
-                                         android/Haptics.cpp android/TextScale.cpp src/DeviceId.cpp src/KeyboardGuard.cpp
+                                         android/Haptics.cpp android/TextScale.cpp src/DeviceId.cpp src/KeyboardGuard.cpp src/RightClick.cpp
                                          android/MidiPairing.cpp android/VoiceInput.cpp
                                          src/VoskSpeech.h src/VoskSpeech.cpp)
     target_include_directories(aether-mobile PRIVATE src)
 else()
     target_sources(aether-mobile PRIVATE src/ScreenAwake.cpp src/SecureStore.cpp src/AudioSession.cpp src/ShareText.cpp src/PhotoPicker.cpp
-                                         src/SideKeys.cpp src/Haptics.cpp src/TextScale.cpp src/KeyboardGuard.cpp
+                                         src/SideKeys.cpp src/Haptics.cpp src/TextScale.cpp src/KeyboardGuard.cpp src/RightClick.cpp
                                          src/DeviceId.cpp src/MidiPairing.cpp src/VoiceInput.cpp
                                          src/VoskSpeech.h src/VoskSpeech.cpp)
     target_link_libraries(aether-mobile PRIVATE ${CMAKE_DL_LIBS})
@@ -261,6 +262,8 @@ qt_add_qml_module(aether-mobile
         qml/BigButtonsView.qml
         qml/SetupSuggestion.qml
         qml/UpdateOffer.qml
+        qml/BatteryNotice.qml
+        qml/QsyNotice.qml
         qml/SimpleStart.qml
         qml/PullToCheck.qml
         qml/MacroButton.qml

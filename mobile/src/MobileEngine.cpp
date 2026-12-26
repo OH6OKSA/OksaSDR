@@ -46,6 +46,7 @@
 #include "SecureStore.h"
 #include "SideKeys.h"
 #include "KeyboardGuard.h"
+#include "RightClick.h"
 
 #include "core/AppActivity.h"
 #include "core/AppSettings.h"
@@ -100,6 +101,9 @@
 #include <QInputMethodQueryEvent>
 #include <QQuickItem>
 #include <QQuickWindow>
+#ifdef Q_OS_IOS
+#include <qpa/qwindowsysteminterface.h>
+#endif
 #include <QElapsedTimer>
 #include <QDesktopServices>
 #include "core/KiwiSdrClient.h"
@@ -176,6 +180,8 @@ bool isAddressOrHostName(const QString& entered)
         "^(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\\.?$"));
     return !QHostAddress(entered).isNull() || kHostName.match(entered).hasMatch();
 }
+// Roadmap 536: the day the battery notice was last shown (once a week at most).
+const QString kBatteryNoticeKey = QStringLiteral("MobileBatteryNoticeDay");
 const QString kControlsVisibleKey = QStringLiteral("MobileControlsVisible");
 const QString kTuneRowsShownKey = QStringLiteral("MobileTuneRowsShown");
 const QString kRadioStepButtonsKey = QStringLiteral("MobileRadioStepButtons");
@@ -406,6 +412,17 @@ public:
             }
         }
         return nullptr;
+    }
+    // Whether the item under the point, or one it is in, asks for the right
+    // mouse button (roadmap 533).
+    static bool takesRightClickAt(QQuickItem* root, const QPointF& scenePos)
+    {
+        for (QQuickItem* up = deepestAt(root, scenePos); up; up = up->parentItem()) {
+            if (up->property("takesRightClick").toBool()) {
+                return true;
+            }
+        }
+        return false;
     }
     static bool keepsTextFocusAt(QQuickItem* root, const QPointF& scenePos)
     {
@@ -1428,6 +1445,10 @@ MobileEngine::MobileEngine(QObject* parent)
                 m_callLookup = {{QStringLiteral("call"), call}, {QStringLiteral("error"), message}};
                 emit callLookupChanged();
             }
+            if (call.compare(m_stationCall, Qt::CaseInsensitive) == 0) {
+                m_stationInfo = {{QStringLiteral("call"), call}, {QStringLiteral("error"), message}};
+                emit stationInfoChanged();
+            }
         });
         // The sign-in check after Save: shown under the account fields.
         connect(&lookup, &CallsignLookupService::loginTestFinished, this, [this](bool ok, const QString& message) {
@@ -1608,6 +1629,7 @@ MobileEngine::MobileEngine(QObject* parent)
         m_lastLinkErrorAge.start();
 #ifdef Q_OS_ANDROID
         callLinkLossCheck();
+        batteryLinkLost();
 #endif
     });
     connect(&rm, &RadioModel::connectionError, this, [this](const QString& msg) {
@@ -1699,6 +1721,10 @@ MobileEngine::MobileEngine(QObject* parent)
     connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
         if (state != Qt::ApplicationActive) return;
         readBatteryUnrestricted();
+        if (!m_displayActive) {  // from the background: that comes next
+            m_frontSince.start();
+        }
+        batteryNoticeInFront();
         const double v = systemTextScale();
         if (std::abs(v - m_systemTextScale) > 0.001) {
             m_systemTextScale = v;
@@ -1775,11 +1801,22 @@ MobileEngine::MobileEngine(QObject* parent)
             m_sideDah = false;
             m_spacePtt = false;
         }
-        if (onScreen != m_displayActive) {
-            m_displayActive = onScreen;
-            qCInfo(lcMobile) << "display" << (onScreen ? "resumed" : "paused (app in the background)");
-            markCwDecodedAway(!onScreen);
+#ifdef Q_OS_ANDROID
+        // Android may report Inactive a moment after Suspended (the two came
+        // in the wrong order, 1.1 (271) on a OnePlus Open): the app was away
+        // and the display ran on. Only a window that shows resumes it.
+        if (state == Qt::ApplicationInactive && !m_displayActive) {
+            QTimer::singleShot(700, this, [this] {
+                if (QGuiApplication::applicationState() == Qt::ApplicationInactive
+                    && QJniObject::callStaticMethod<jboolean>("fi/oh6oksa/oksasdr/Platform", "windowShown",
+                           "(Landroid/content/Context;)Z", QNativeInterface::QAndroidApplication::context().object())) {
+                    setDisplayActive(true);
+                }
+            });
+            return;
         }
+#endif
+        setDisplayActive(onScreen);
     });
     connect(&rm, &RadioModel::sliceAdded, this, &MobileEngine::onSliceAdded);
     connect(&rm, &RadioModel::otherClientsChanged, this, [this](int, const QStringList&) { emit stationsChanged(); });
@@ -2133,6 +2170,12 @@ MobileEngine::MobileEngine(QObject* parent)
                 guardKeyboard();
             }
         });
+        // The window is there once the app is in front.
+        connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+            if (state == Qt::ApplicationActive) {
+                watchRightClicks();
+            }
+        });
 #endif
         qApp->installEventFilter(new AppleControlKeys(this));
         qCInfo(lcMobile) << "keyboard: iPad app on a Mac:" << (runningAsIosAppOnMac() ? "yes" : "no");
@@ -2269,6 +2312,7 @@ MobileEngine::~MobileEngine()
         disconnect(c);
     }
     m_digiSliceConnections.clear();
+    m_serviceHoldTimer.stop();
     setKeepScreenAwake(false);
     if (m_discovery) {
         m_discovery->stop();
@@ -2452,6 +2496,7 @@ void MobileEngine::disconnectRadio(const QString& why)
     // "crashes" were orderly disconnects with nothing in the log saying who).
     m_disconnectWhy = why.isEmpty() ? QStringLiteral("the operator's Disconnect") : why;
     qCInfo(lcMobile).noquote() << "disconnect asked:" << m_disconnectWhy;
+    endServiceHold("disconnect asked");  // asked while the app was trying again
     // Roadmap 522: a sweep still running puts the tune power and the ATU
     // memories back first; its commands go out before the connection closes
     // (the disconnect flushes the socket).
@@ -2864,6 +2909,17 @@ void MobileEngine::wireSmartLink()
 
     // An unexpected drop of a remote session retries every few seconds until
     // it is back, the user disconnects, or sign-in is needed again.
+    m_dxLoginWait.setSingleShot(true);
+    connect(&m_dxLoginWait, &QTimer::timeout, this, [this] {
+        // The address of the last login, which a test may have given.
+        if (m_dxState != QLatin1String("off")) {
+            m_dxError.clear();
+            m_dx->connectToCluster(m_dx->host(), m_dx->port(), dxCallsign());
+            emit dxClusterChanged();
+        }
+    });
+    m_serviceHoldTimer.setSingleShot(true);
+    connect(&m_serviceHoldTimer, &QTimer::timeout, this, [this] { releaseHeldService("no connection in 10 minutes"); });
     m_wanReconnectTimer.setSingleShot(true);
     m_wanReconnectTimer.setInterval(kWanReconnectMs);
     connect(&m_wanReconnectTimer, &QTimer::timeout, this, [this] {
@@ -3069,9 +3125,31 @@ void MobileEngine::signInSmartLink(const QString& email, const QString& password
     m_smartLink.login(email.trimmed(), password);
 }
 
+// The service kept through the app's own retries goes (roadmap 537): the
+// operator ended them, the app gave up, or the time is out.
+void MobileEngine::endServiceHold(const char* why)
+{
+    if (m_serviceHoldTimer.isActive()) {
+        m_serviceHoldTimer.stop();
+        releaseHeldService(why);
+    }
+}
+
+void MobileEngine::releaseHeldService(const char* why)
+{
+    if (!m_connected) {
+        qCInfo(lcMobile) << "background service released:" << why;
+        setKeepScreenAwake(false);
+        parkDxCluster();
+    }
+}
+
 void MobileEngine::signOutSmartLink()
 {
     m_wanReconnectTimer.stop();
+    if (m_wanActive) {
+        endServiceHold("signed out of SmartLink");
+    }
     m_smartLinkRetryTimer.stop();
     m_smartLinkRetryMs = 0;
     m_favouriteSerial.clear();
@@ -4622,6 +4700,41 @@ void MobileEngine::guardKeyboard()
         qCInfo(lcMobile) << "keyboard: Qt's hide-the-keyboard gesture is kept from presses on PTT:" << asking
                          << "gesture(s) found";
     }
+}
+
+void MobileEngine::watchRightClicks()
+{
+#ifdef Q_OS_IOS
+    auto shown = []() -> QQuickWindow* {
+        for (QWindow* top : QGuiApplication::topLevelWindows()) {
+            auto* window = qobject_cast<QQuickWindow*>(top);
+            if (window && window->isVisible()) {
+                return window;
+            }
+        }
+        return nullptr;
+    };
+    const int windows = mobile::watchRightClicks(
+        [shown](double x, double y) {
+            QQuickWindow* window = shown();
+            return window && TextFocusRelease::takesRightClickAt(window->contentItem(), QPointF(x, y));
+        },
+        [shown](double x, double y) {
+            if (QQuickWindow* window = shown()) {
+                // Points, as Qt's own iOS plugin gives them.
+                const QPointF at(x, y);
+                const QPointF global = window->mapToGlobal(at);
+                QWindowSystemInterface::handleMouseEvent(window, at, global, Qt::RightButton, Qt::RightButton,
+                                                         QEvent::MouseButtonPress);
+                QWindowSystemInterface::handleMouseEvent(window, at, global, Qt::NoButton, Qt::RightButton,
+                                                         QEvent::MouseButtonRelease);
+            }
+        });
+    if (windows != m_rightClickWindows) {
+        m_rightClickWindows = windows;
+        qCInfo(lcMobile) << "mouse: right clicks watched in" << windows << "window(s)";
+    }
+#endif
 }
 
 void MobileEngine::setTestTransmitAvailable(bool on)
@@ -7850,6 +7963,81 @@ QVariantMap MobileEngine::panDisplay() const
     };
 }
 
+void MobileEngine::setDisplayActive(bool onScreen)
+{
+    if (onScreen == m_displayActive) {
+        return;
+    }
+    m_displayActive = onScreen;
+    qCInfo(lcMobile) << "display" << (onScreen ? "resumed" : "paused (app in the background)");
+    markCwDecodedAway(!onScreen);
+    updateAwayRates();
+    emit displayActiveChanged();
+}
+
+// Roadmap 538 (the user, 1.1 (271) on a OnePlus Open): in the background the
+// spectrum and waterfall nobody sees went on at full speed, about 140 kB/s.
+// The phone let them through late, the answers to the pings with them, and
+// the link was given up every 16 s; with the slowest rates it held. So while
+// the app is away the radio is asked for one frame a second and its slowest
+// waterfall, and for the user's own rates again when the app is back. The
+// audio is a stream of its own. The radio keeps the waterfall rate with the
+// band, so the user's rates are also saved: an app ended in the background
+// puts them back at its next start.
+void MobileEngine::updateAwayRates()
+{
+    constexpr int kAwayFps = 1;
+    constexpr int kAwayRate = 1;
+    static const QString kSaved = QStringLiteral("MobilePanRatesBeforeAway");
+    RadioModel& rm = m_session.radioModel();
+    const bool away = !m_displayActive;
+    rm.setPatientPings(away);
+    if (!m_connected || !rm.usesFlexCommandPlane()) {
+        return;
+    }
+    auto& settings = AppSettings::instance();
+    const QStringList saved = settings.value(kSaved, QString()).toString().split(QLatin1Char(','));
+    const int savedFps = saved.size() == 2 ? saved.at(0).toInt() : 0;
+    const int savedRate = saved.size() == 2 ? saved.at(1).toInt() : 0;
+    const auto send = [&rm](PanadapterModel* pan, int fps, int rate) {
+        rm.sendCommand(QStringLiteral("display pan set %1 fps=%2").arg(pan->panId()).arg(fps));
+        rm.sendCommand(QStringLiteral("display panafall set %1 line_duration=%2").arg(pan->waterfallId()).arg(rate));
+    };
+    bool restored = false;
+    const QList<PanadapterModel*> pans = rm.panadapters();
+    for (PanadapterModel* pan : pans) {
+        if (!pan || pan->waterfallId().isEmpty()) {
+            continue;
+        }
+        const QString id = pan->panId();
+        const bool leftSlow = pan->waterfallLineDuration() == kAwayRate && savedRate > 0;
+        const int fps = leftSlow && savedFps > 0 ? savedFps : pan->fps() > kAwayFps ? pan->fps() : 25;
+        const int rate = leftSlow ? savedRate : pan->waterfallLineDuration() > 0 ? pan->waterfallLineDuration() : 80;
+        if (away && !m_awayRates.contains(id)) {
+            m_awayRates.insert(id, {fps, rate});
+            if (!leftSlow) {
+                settings.setValue(kSaved, QStringLiteral("%1,%2").arg(fps).arg(rate));
+                settings.save();
+            }
+            send(pan, kAwayFps, kAwayRate);
+            qCInfo(lcMobile) << "spectrum: slowest while away, pan" << id << "was fps" << fps << "waterfall" << rate;
+        } else if (!away && (m_awayRates.contains(id) || leftSlow)) {
+            const QPair<int, int> own = m_awayRates.value(id, {fps, rate});
+            send(pan, own.first, own.second);
+            pan->setDisplayRates(own.first, own.second);
+            restored = true;
+            qCInfo(lcMobile) << "spectrum: back to fps" << own.first << "waterfall" << own.second << "pan" << id;
+        }
+    }
+    if (!away) {
+        m_awayRates.clear();
+        if (restored) {
+            settings.remove(kSaved);
+            settings.save();
+        }
+    }
+}
+
 void MobileEngine::setPanDisplay(const QString& key, int value)
 {
     if (!m_pan || !m_connected) {
@@ -7871,6 +8059,7 @@ void MobileEngine::setPanDisplay(const QString& key, int value)
         }
     } else if (key == QLatin1String("wfRate")) {
         const int v = std::clamp(value, 1, 100);
+        AppSettings::instance().remove(QStringLiteral("MobilePanRatesBeforeAway"));  // the user's choice now
         if (rm.requestPanDisplayRates(id, fps, v)) {
             m_pan->setDisplayRates(0, v);
         }
@@ -10544,20 +10733,38 @@ void MobileEngine::lookupCallsign(const QString& call)
     m_lookupCall = c;
     m_callLookup.clear();
     emit callLookupChanged();
-    if (c.size() < 3) {
+    startLookup(c);
+}
+
+void MobileEngine::lookupStation(const QString& call)
+{
+    const QString c = call.trimmed().toUpper();
+    m_stationCall = c;
+    m_stationInfo.clear();
+    emit stationInfoChanged();
+    startLookup(c);
+}
+
+void MobileEngine::startLookup(const QString& call)
+{
+    if (call.size() < 3) {
         return;
     }
     CallsignLookupService& lookup = CallsignLookupService::instance();
     if (!m_session.radioModel().callsign().isEmpty()) {
         lookup.setOwnCallsign(m_session.radioModel().callsign());
     }
-    lookup.lookup(c);
+    lookup.lookup(call);
 }
 
 void MobileEngine::applyCallInfo(const CallsignInfo& info)
 {
     const QVariantMap m = callInfoMap(info);
     completePendingQso(info.call, m);
+    if (info.call.compare(m_stationCall, Qt::CaseInsensitive) == 0) {
+        m_stationInfo = m;
+        emit stationInfoChanged();
+    }
     if (info.call.compare(m_lookupCall, Qt::CaseInsensitive) != 0) {
         return;
     }
@@ -11255,20 +11462,48 @@ QVariantMap MobileEngine::qsoDefaults() const
     // the reports exchanged so far, not DIGU and 599.
     QString rstSent;
     QString rstRcvd;
+    const bool viaData = mode == QLatin1String("DIGU") || mode == QLatin1String("DIGL");
     if (!m_digiDx.isEmpty() && m_digiDx.compare(m_workedCall, Qt::CaseInsensitive) == 0) {
         mode = digiProtocol();
         rstSent = m_digiRptSent;
         rstRcvd = m_digiRptRcvd;
+    } else if (viaData && digiJustLogged(m_workedCall, QsoLog::bandOf(mhz))) {
+        // That QSO is over and logged, and its call still in the Log tab
+        // (roadmap 542, Dean Landis II N7VBN: logged again from there it went
+        // to QRZ.com as DATA): still its mode and its reports.
+        mode = m_digiLastLoggedMode;
+        rstSent = m_digiLastLoggedSent;
+        rstRcvd = m_digiLastLoggedRcvd;
+    } else if (viaData && m_slice && radeActive() && m_slice->sliceId() == m_radeSliceId) {
+        mode = QStringLiteral("FREEDV");
+    } else if (viaData && digiRunning()) {
+        // The mode the app itself works on the slice, not the radio's.
+        mode = digiProtocol();
+    } else if (js8Active()) {
+        mode = QStringLiteral("JS8");
+    } else if (viaData && sstvActive()) {
+        mode = QStringLiteral("SSTV");
     }
     const QString group = QsoLog::modeGroup(QsoLog::adifMode(mode).first);
+    const bool inDb = mode == QLatin1String("FT8") || mode == QLatin1String("FT4") || mode == QLatin1String("JS8");
     return {{QStringLiteral("freq"), mhz}, {QStringLiteral("band"), QsoLog::bandOf(mhz)},
             {QStringLiteral("rstSent"), rstSent}, {QStringLiteral("rstRcvd"), rstRcvd},
             // No report until the slice's mode is known (59 voice, 599 CW and data).
             {QStringLiteral("mode"), mode},
-            {QStringLiteral("rst"), mode.isEmpty() ? QString() : group == QLatin1String("PHONE") ? QStringLiteral("59") : QStringLiteral("599")},
+            // FT8, FT4 and JS8 reports are in dB: none until one is known.
+            {QStringLiteral("rst"), mode.isEmpty() || inDb ? QString() : group == QLatin1String("PHONE") ? QStringLiteral("59") : QStringLiteral("599")},
             {QStringLiteral("power"), loggedTxPowerW()},
             {QStringLiteral("utc"), QDateTime::currentDateTimeUtc().toString(QStringLiteral("HH:mm"))},
             {QStringLiteral("myCall"), m_session.radioModel().callsign()}, {QStringLiteral("myGrid"), myGrid()}};
+}
+
+// An FT8 / FT4 QSO with the call the app logged by itself on the band, within
+// the time a repeat of it is no new QSO.
+bool MobileEngine::digiJustLogged(const QString& call, const QString& band) const
+{
+    return !m_digiLastLoggedCall.isEmpty() && call.trimmed().compare(m_digiLastLoggedCall, Qt::CaseInsensitive) == 0
+        && band.compare(m_digiLastLoggedBand, Qt::CaseInsensitive) == 0
+        && QDateTime::currentMSecsSinceEpoch() - m_digiLastLoggedMs < kDigiRepeatWindowMs;
 }
 
 QVariantMap MobileEngine::workedInfo(const QString& call) const
@@ -11323,7 +11558,31 @@ QVariantMap MobileEngine::workedInfo(const QString& call) const
             }
         }
     }
-    return {{QStringLiteral("worked"), worked}, {QStringLiteral("dupe"), dupe}};
+    // This very contact, logged a moment ago (by FT8 / FT4 itself, or by a
+    // press before): the Log tab says so with its mode and time (roadmap
+    // 542). A contest's log keeps its own words.
+    QString nowMode;
+    QString nowTime;
+    if (!contest && !c.isEmpty()) {
+        const QDateTime utc = QDateTime::currentDateTimeUtc();
+        const QString group = QsoLog::modeGroup(mode);
+        const QList<QsoEntry>& entries = m_qsoLog->entries();
+        for (auto it = entries.crbegin(); it != entries.crend(); ++it) {
+            if (it->call != c || it->band != band.toLower() || QsoLog::modeGroup(it->mode) != group) {
+                continue;
+            }
+            const QDateTime on(QDate(int(it->date / 10000), int(it->date / 100 % 100), int(it->date % 100)),
+                               QTime(it->time / 100, it->time % 100), QTimeZone::UTC);
+            const qint64 ago = on.isValid() ? on.secsTo(utc) : -1;
+            if (ago >= -60 && ago < kLoggedNowSecs) {
+                nowMode = it->submode.isEmpty() || it->mode == QLatin1String("SSB") ? it->mode : it->submode;
+                nowTime = on.toString(QStringLiteral("HH:mm"));
+            }
+            break;
+        }
+    }
+    return {{QStringLiteral("worked"), worked}, {QStringLiteral("dupe"), dupe},
+            {QStringLiteral("nowMode"), nowMode}, {QStringLiteral("nowTime"), nowTime}};
 }
 
 bool MobileEngine::logQso(const QVariantMap& fields)
@@ -12010,6 +12269,15 @@ void MobileEngine::setupDxCluster()
                                                                 .arg(m_dxNetworkMoved.elapsed() / 1000)
                                                          : QString())
                                               .arg(m_dxLastLine);
+            // Roadmap 539: "... is not allowed to login for another 263 secs": each
+            // try before that only made it longer (263, 317, 349 s). Wait it out.
+            static const QRegularExpression refused(QStringLiteral("not allowed to login for another (\\d+) sec"),
+                                                    QRegularExpression::CaseInsensitiveOption);
+            const QRegularExpressionMatch wait = refused.match(m_dxLastLine);
+            if (wait.hasMatch() && m_dxState != QLatin1String("off")) {
+                waitForDxLogin(wait.captured(1).toInt());
+                return;
+            }
             if (++m_dxShortSessions >= 2) {
                 const QString call = dxCluster().value(QStringLiteral("callsign")).toString();
                 m_dxError = moved
@@ -12246,7 +12514,7 @@ QString MobileEngine::dxSpotLine(const QString& call, const QString& remark) con
     // note), so the mode when none is typed.
     QString text = remark.simplified();
     if (text.isEmpty()) {
-        text = QsoLog::adifMode(qsoDefaults().value(QStringLiteral("mode")).toString()).first;
+        text = QsoLog::shownMode(qsoDefaults().value(QStringLiteral("mode")).toString());
     }
     if (text.isEmpty()) {
         text = QStringLiteral("Spotted via OksaSDR");
@@ -12542,6 +12810,7 @@ void MobileEngine::connectDxCluster()
         return;
     }
     m_dxWanted = true;
+    m_dxLoginWait.stop();
     m_dxState = QStringLiteral("connecting");
     m_dxError.clear();
     m_dxShortSessions = 0;
@@ -12557,6 +12826,7 @@ void MobileEngine::connectDxCluster()
 void MobileEngine::testDxConnect(const QString& host, quint16 port)
 {
     m_dxWanted = true;
+    m_dxLoginWait.stop();
     m_dxState = QStringLiteral("connecting");
     m_dxError.clear();
     m_dxShortSessions = 0;
@@ -12566,9 +12836,38 @@ void MobileEngine::testDxConnect(const QString& host, quint16 port)
     emit dxClusterChanged();
 }
 
+// The cluster said how long it takes no login from this callsign: the client's
+// own tries stop, and the login is made once when that time is over.
+void MobileEngine::waitForDxLogin(int secs)
+{
+    const int wait = std::clamp(secs, 1, 30 * 60) + 10;
+    m_dx->disconnect();
+    m_dxState = QStringLiteral("connecting");
+    m_dxError = tr("the cluster takes no login from this callsign before %1, after many in a short time")
+                    .arg(QTime::currentTime().addSecs(wait).toString(QStringLiteral("HH:mm")));
+    qCInfo(lcMobile) << "DX cluster: no login for" << secs << "s, the next one in" << wait << "s";
+    m_dxLoginWait.start(wait * 1000);
+    emit dxClusterChanged();
+}
+
+// The cluster feeds the radio; without one it waits (and comes back with the
+// radio when it was on).
+void MobileEngine::parkDxCluster()
+{
+    if (!m_dx || m_dxState == QLatin1String("off")) {
+        return;
+    }
+    m_dxLoginWait.stop();
+    m_dx->disconnect();
+    m_dxState = QStringLiteral("off");
+    m_dxQueue.clear();
+    emit dxClusterChanged();
+}
+
 void MobileEngine::disconnectDxCluster()
 {
     m_dxWanted = false;
+    m_dxLoginWait.stop();
     m_dxState = QStringLiteral("off");
     // The cluster's spots not yet sent; the park programs' stay queued.
     m_dxQueue.removeIf([](const QString& cmd) { return cmd.contains(QLatin1String(" source=DXCluster ")); });
@@ -14605,6 +14904,10 @@ void MobileEngine::setFilterWidth(int widthHz)
 
 void MobileEngine::onConnectionStateChanged(bool connected)
 {
+    const bool wasConnected = m_connected;
+    if (!connected) {
+        m_awayRates.clear();  // roadmap 538: the next session's pans have the same ids
+    }
     if (!connected && m_followId >= 0) {
         setSliceFollow(-1, -1);  // roadmap 282: a slice's id means nothing in the next session
     }
@@ -14735,13 +15038,8 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         if (m_iambicKeyer) {
             m_iambicKeyer->stop();
         }
-        // The cluster feeds the radio; without one it waits (and comes back
-        // with the radio when it was on).
-        if (m_dx && m_dxState != QLatin1String("off")) {
-            m_dx->disconnect();
-            m_dxState = QStringLiteral("off");
+        if (m_dxState != QLatin1String("off")) {
             m_dxQueue.clear();
-            emit dxClusterChanged();
         }
     }
     if (connected) {
@@ -14771,7 +15069,15 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         if (!audioOnRadio()) {
             startAudio();   // with the audio on the radio there is nothing to play here
         }
+        m_serviceHoldTimer.stop();
         setKeepScreenAwake(true);
+        // Kept through the reconnect, but the device moved to another network
+        // meanwhile: that login's connection is gone, a new one is made below.
+        if (m_dxKeptSince.isValid() && m_dxNetworkMoved.isValid()
+            && m_dxNetworkMoved.elapsed() <= m_dxKeptSince.elapsed() + 30000) {
+            parkDxCluster();
+        }
+        m_dxKeptSince.invalidate();
         watchHeadsetLink();
         setConnectionState(QStringLiteral("connected"));
         // PSK Reporter's feed (roadmap 136) once the radio's status has
@@ -14843,7 +15149,27 @@ void MobileEngine::onConnectionStateChanged(bool connected)
     m_micCheckOpen = false;
     m_voxMicOpen = false;
     stopDeviceMicrophoneCapture(true);
-    setKeepScreenAwake(false);
+    // Roadmap 537: a link lost in the background reconnected without
+    // Android's foreground service (starting one from there is refused), and
+    // Android then starved the app until it dropped again. The service stays
+    // while the app tries again by itself, at most 10 minutes from the drop:
+    // it holds the processor and the Wi-Fi awake, and the radio may be off.
+    const bool retrying = (m_wanActive && m_wanReconnectTimer.isActive()) || m_session.radioModel().reconnectsByItself();
+    if (retrying && wasConnected) {
+        m_serviceHoldTimer.start(10 * 60 * 1000);
+    } else if (!retrying) {
+        m_serviceHoldTimer.stop();
+    }
+    // A failed try comes here too: it neither ends the time nor renews it.
+    setKeepScreenAwake(false, m_serviceHoldTimer.isActive());
+    // Roadmap 539: the DX cluster stays on through the app's own retries. A new
+    // login with each reconnect (seven in four minutes, the developer's phone)
+    // made the cluster refuse the callsign for minutes.
+    if (!m_serviceHoldTimer.isActive()) {
+        parkDxCluster();
+    } else if (wasConnected) {
+        m_dxKeptSince.start();
+    }
     stopAudio();
     bindSlice(nullptr);
     bindPan(nullptr);
@@ -15312,6 +15638,19 @@ void MobileEngine::bindPan(PanadapterModel* pan)
     m_panConnections.clear();
     m_pan = pan;
     if (pan) {
+        // A pan made while the app is away (a reconnect) streams at full
+        // speed until told; one left slow by an ended app gets its own back.
+        QTimer::singleShot(800, this, &MobileEngine::updateAwayRates);
+        // The radio sets the band's own waterfall rate at a band change.
+        m_panConnections.append(connect(pan, &PanadapterModel::waterfallLineDurationReported, this,
+                                        [this, id = pan->panId()](int rate) {
+            if (!m_displayActive && rate > 1) {
+                m_awayRates.remove(id);
+                QTimer::singleShot(0, this, &MobileEngine::updateAwayRates);
+            } else if (m_displayActive && rate == 1) {
+                QTimer::singleShot(0, this, &MobileEngine::updateAwayRates);
+            }
+        }));
         m_panConnections.append(connect(pan, &PanadapterModel::infoChanged, this, &MobileEngine::panGeometryChanged));
         // The band stack moves the view too: centre after it.
         m_panConnections.append(connect(pan, &PanadapterModel::infoChanged, this, &MobileEngine::noteCentreChange));
@@ -15743,6 +16082,10 @@ void MobileEngine::setConnectionState(const QString& state)
             m_pendingWanConflict.clear();
         } else if (state == QLatin1String("idle") && !m_pendingWanConflict.isEmpty()) {
             askWanStationConflict();
+        }
+        // Idle with nothing trying again: the app gave the connection up.
+        if (state == QLatin1String("idle") && !m_session.radioModel().reconnectsByItself()) {
+            endServiceHold("no longer trying to reconnect");
         }
     }
 }
@@ -17586,6 +17929,58 @@ void MobileEngine::readBatteryUnrestricted()
         emit batteryUnrestrictedChanged();
     }
 #endif
+}
+
+// Roadmap 536: a fresh install has the optimization on, and on some phones it
+// ends receive in the background; nothing told that (Google Play allows no
+// dialog asking the exemption). Not always the cause (538), so the notice says
+// "on some phones".
+void MobileEngine::batteryLinkLost()
+{
+    if (m_batteryUnrestricted) {
+        return;
+    }
+    // A process Android held still finds the link dead only once it runs
+    // again, so just back in front counts too.
+    const bool justBack = m_displayActive && m_frontSince.isValid() && m_frontSince.elapsed() < 20000;
+    if (!m_displayActive || justBack) {
+        m_lostWhileAway = true;
+    }
+    if (justBack) {
+        batteryNoticeInFront();
+    }
+}
+
+void MobileEngine::batteryNoticeInFront()
+{
+    if (m_batteryUnrestricted) {
+        m_lostWhileAway = false;
+        if (m_batteryNotice) {
+            m_batteryNotice = false;
+            emit batteryNoticeChanged();
+        }
+        return;
+    }
+    if (!std::exchange(m_lostWhileAway, false) || m_batteryNotice) {
+        return;
+    }
+    const QDate last = QDate::fromString(AppSettings::instance().value(kBatteryNoticeKey, QString()).toString(), Qt::ISODate);
+    if (last.isValid() && std::abs(last.daysTo(QDate::currentDate())) < 7) {
+        return;
+    }
+    AppSettings::instance().setValue(kBatteryNoticeKey, QDate::currentDate().toString(Qt::ISODate));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "battery optimization on and the radio was lost in the background: saying so";
+    m_batteryNotice = true;
+    emit batteryNoticeChanged();
+}
+
+void MobileEngine::dismissBatteryNotice()
+{
+    if (m_batteryNotice) {
+        m_batteryNotice = false;
+        emit batteryNoticeChanged();
+    }
 }
 
 void MobileEngine::openBatterySettings()

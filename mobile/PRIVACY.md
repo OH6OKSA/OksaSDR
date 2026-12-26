@@ -119,7 +119,9 @@ these services:
   is on, your callsign, your grid, the app's name and version, the
   frequency, when you transmit, the message you type there and the
   callsigns and SNR of the stations RADE hears are sent to qso.freedv.org
-  and shown publicly there, as FreeDV does.
+  and shown publicly there, as FreeDV does. When you tap *Request QSY*, your
+  frequency and sideband go through the same server to the station you
+  asked, with your callsign.
 - **Wavelog or Cloudlog**, only if you enter your logbook's address and API
   key in Radio Setup › Logging: each QSO you log is sent to that logbook (your own
   server, or the one you use) with its ADIF fields. When you save, the app

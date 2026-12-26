@@ -893,6 +893,11 @@ public:
     // timer brings the link back when the radio finishes booting.
     void rebootRadio();
     bool isWan() const { return m_wanConn != nullptr; }
+    // True while a dropped direct connection is tried again by itself (the
+    // client keeps its background service through it; OksaSDR roadmap 537).
+    bool reconnectsByItself() const {
+        return !m_wanConn && !m_intentionalDisconnect && !m_radioWakeActive && !m_lastInfo.address.isNull();
+    }
 
     // Phase 2 of GHSA-wfx7-w6p8-4jr2 (#2951): forward the user's
     // cert-mismatch decision down to the active WAN connection. No-op
@@ -1037,6 +1042,8 @@ public:
     // `wfRate` is the 1..100 rate control, not milliseconds despite the Flex
     // wire name `line_duration` (core/WaterfallRate.h, #4606).
     bool requestPanDisplayRates(const QString& panId, int fps, int wfRate);
+    // 15 unanswered pings instead of 5 before the link counts as lost.
+    void setPatientPings(bool on) { m_patientPings = on; }
     bool requestPanBand(const QString& panId, const QString& bandKey);
 
     // CAT (rigctld / SmartCAT) retune. In-span keeps autopan=0 (Doppler tools
@@ -2478,6 +2485,9 @@ private:
     // throttle has already cut UDP load, and a remote path stalls for a few
     // seconds more often than it dies, so brief TCP stalls are more likely to
     // be transient congestion than a dead link.
+    // The longer wait on the radio's own network too (OksaSDR roadmap 538):
+    // an app in the background gets its answers late, not never.
+    bool m_patientPings{false};
     static constexpr int PING_MISS_DISCONNECT      = 5;
     static constexpr int PING_MISS_DISCONNECT_POOR = 15;
     static constexpr qint64 MULTIFLEX_CLIENT_CONNECT_PING_GRACE_MS = 5000;

@@ -968,6 +968,11 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         QWindowSystemInterface::handleApplicationStateChanged<QWindowSystemInterface::SynchronousDelivery>(state, true);
         qInfo().noquote() << "shot-plan: app state" << arg << QGuiApplication::applicationState();
         *delayMs = 500;
+    } else if (command == QLatin1String("batterylost")) {
+        // The radio lost now, as Android's linkLost says it: with the app in
+        // the background, BatteryNotice opens when it is in front again.
+        m_engine.batteryLinkLost();
+        *delayMs = 100;
     } else if (command == QLatin1String("ampstate")) {
         // What the Amp tab shows: the link and every reading.
         const QVariantMap a = m_engine.amp();
@@ -999,10 +1004,29 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // The TX tab's Tune power (put it back after a test).
         m_engine.setTunePower(arg.toInt());
         *delayMs = 800;
+    } else if (command == QLatin1String("freedvqsy")) {
+        // Another station's request, as FreeDV Reporter passes it on:
+        // `freedvqsy CALL MHZ USB|LSB [message]`. Nothing is sent.
+        m_engine.freedvQsyReceived(arg, args.value(1).toDouble(), args.value(2), args.mid(3).join(QLatin1Char(' ')));
+        *delayMs = 800;
+    } else if (command == QLatin1String("freedvask")) {
+        // `freedvask CALL MHZ`: ask that station to this frequency, as the
+        // card's Request QSY (for a second copy of this app, never a
+        // stranger). The blocked reason is logged too.
+        for (const QVariant& v : m_engine.freedvStations()) {
+            const QVariantMap s = v.toMap();
+            if (s.value(QStringLiteral("callsign")).toString() == arg
+                && std::abs(s.value(QStringLiteral("mhz")).toDouble() - args.value(1).toDouble()) < 0.0005) {
+                const QString sid = s.value(QStringLiteral("sid")).toString();
+                qInfo().noquote() << "shot-plan: freedvask" << arg << "blocked:" << m_engine.freedvAskBlocked(sid);
+                m_engine.freedvAsk(sid);
+            }
+        }
+        *delayMs = 500;
     } else if (command == QLatin1String("freedvlist")) {
         // FreeDV Reporter's stations on all bands, one line each, for a plan
         // that goes where someone is on the air (the list is public).
-        m_engine.setFreedvAllBands(true);
+        m_engine.setFreedvShow(QStringLiteral("all"));
         for (const QVariant& v : m_engine.freedvStations()) {
             const QVariantMap s = v.toMap();
             qInfo().noquote() << "shot-plan: freedv" << s.value(QStringLiteral("callsign")).toString()
@@ -1363,13 +1387,15 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         *delayMs = 100;
     } else if (command == QLatin1String("tapname") || command == QLatin1String("showname")
                || command == QLatin1String("holdname") || command == QLatin1String("taptext")
+               || command == QLatin1String("rightname")
                || command == QLatin1String("dragname")) {
         // A finger on the named control's middle, through the window system
         // (click only emits its clicked): whatever covers it, a popup's
         // press-outside close included, acts as for a user. showname only
         // scrolls it into view; holdname keeps the finger down 1.2 s (a
         // press and hold), or MS given last (holdname bigExit 300: shorter
-        // than Exit's hold). NAME@TEXT: of the controls so named, the one
+        // than Exit's hold); rightname is a click of the mouse's right
+        // button. NAME@TEXT: of the controls so named, the one
         // showing TEXT (the step buttons share a name); taptext TEXT: the
         // control showing TEXT, for one with no name (− written as -).
         auto shows = [](const QQuickItem* item, const QString& text) {
@@ -1412,7 +1438,9 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                 near = QPointF(xy.value(0).toDouble(), xy.value(1).toDouble());
             }
         }
-        const QString text = byText ? words.join(QLatin1Char(' ')) : arg.section(QLatin1Char('@'), 1);
+        // NAME@A_B: the text "A B" (the words end at a space).
+        const QString text = byText ? words.join(QLatin1Char(' '))
+                                    : arg.section(QLatin1Char('@'), 1).replace(QLatin1Char('_'), QLatin1Char(' '));
         auto rightOf = [minX](const QQuickItem* item) {
             return minX < 0 || item->mapToScene(QPointF(item->width() / 2.0, 0)).x() >= minX;
         };
@@ -1541,7 +1569,13 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                 return;
             }
             const QPointF g = window->mapToGlobal(p);
-            qInfo().noquote() << QStringLiteral("shot-plan: %1 %2 at %3,%4").arg(command == QLatin1String("holdname") ? QStringLiteral("hold") : QStringLiteral("tap"), arg).arg(qRound(p.x())).arg(qRound(p.y()));
+            qInfo().noquote() << QStringLiteral("shot-plan: %1 %2 at %3,%4").arg(command == QLatin1String("holdname") ? QStringLiteral("hold") : command == QLatin1String("rightname") ? QStringLiteral("right click") : QStringLiteral("tap"), arg).arg(qRound(p.x())).arg(qRound(p.y()));
+            if (command == QLatin1String("rightname")) {
+                nativeMouse(window, p, g, Qt::RightButton, Qt::RightButton, QEvent::MouseButtonPress);
+                nativeMouse(window, p, g, Qt::NoButton, Qt::RightButton, QEvent::MouseButtonRelease);
+                QWindowSystemInterface::flushWindowSystemEvents();
+                return;
+            }
             nativeMouse(window, p, g, Qt::LeftButton, Qt::LeftButton, QEvent::MouseButtonPress);
             QWindowSystemInterface::flushWindowSystemEvents();
             if (command == QLatin1String("holdname")) {
@@ -1849,9 +1883,14 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         qInfo().noquote() << "shot-plan: qso" << QString::number(d.value(QStringLiteral("freq")).toDouble(), 'f', 6)
                           << d.value(QStringLiteral("mode")).toString() << d.value(QStringLiteral("band")).toString()
                           << "rst" << d.value(QStringLiteral("rst")).toString()
+                          << "sent" << d.value(QStringLiteral("rstSent")).toString() << "rcvd" << d.value(QStringLiteral("rstRcvd")).toString()
                           << "power" << d.value(QStringLiteral("power")).toInt() << "| slice"
                           << QString::number(m_engine.frequencyMhz(), 'f', 6) << m_engine.mode();
         *delayMs = 100;
+    } else if (command == QLatin1String("workedcall")) {
+        // workedcall [CALL]: the call in the Log tab, as typed there.
+        m_engine.setWorkedCall(arg);
+        *delayMs = 900;
     } else if (command == QLatin1String("logqso")) {
         // KEY=VALUE | KEY=VALUE ...: MobileEngine::logQso with those fields
         // (call, rstSent, rstRcvd, timeOn HHMM, comment...), as the Log tab
@@ -2738,7 +2777,8 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // numbers (roadmap 164: a radio's name cut to "★ OT…" at a large
         // text size on a narrow phone, passed in pictures before). cut: the
         // text is elided or lost lines; wide: it paints past its own box
-        // (over its neighbour or under a clip); out: its box ends outside
+        // (over its neighbour or under a clip); clip: its box ends past the
+        // side of the frame that holds it; out: its box ends outside
         // the window at a side; off: above or below it. TAG names the view
         // in the log.
         int texts = 0;
@@ -2775,6 +2815,17 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                     // dialog taller than the screen (its last rows and
                     // buttons out of reach).
                     kind = QStringLiteral("off");
+                }
+                // Cut at a side by a frame that does not scroll sideways (a
+                // tab whose row is wider than the pinned column: roadmap 544).
+                for (const QQuickItem* p = item->parentItem(); p && kind.isEmpty(); p = p->parentItem()) {
+                    if (!p->clip() || p->width() <= 0 || p->property("contentWidth").toReal() > p->width() + 1.0) {
+                        continue;
+                    }
+                    const QRectF in = item->mapRectToItem(p, QRectF(0, 0, item->width(), item->height()));
+                    if ((in.left() < -1.0 || in.right() > p->width() + 1.0) && in.bottom() > 0 && in.top() < p->height()) {
+                        kind = QStringLiteral("clip");
+                    }
                 }
                 if (kind.isEmpty()) {
                     continue;
