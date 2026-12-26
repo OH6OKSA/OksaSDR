@@ -10,6 +10,8 @@
 
 **Get it:** [iPhone, iPad, Mac: join on TestFlight](https://testflight.apple.com/join/NevPHEWt) ([how](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md)) · [Android: the APK](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [Linux: the AppImage](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [Windows (preview): the zip](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [User manual](docs/mobile/MANUAL.md) · [OksaSDR Users on Facebook](https://www.facebook.com/groups/1468327561855382)
 
+**Coming soon:** the App Store (iPhone, iPad, Mac), Google Play (Android) and the Microsoft Store (Windows); for Linux the AppImage stays here on GitHub.
+
 **Video tour:** [OksaSDR: one app for the whole FlexRadio station](https://youtu.be/RqsEaMzjZ30), 26 minutes from installing the app to the last menu, with English subtitles.
 
 OksaSDR runs the AetherSDR engine (`libaethercore`) on the device itself and
@@ -78,13 +80,18 @@ callsign when you join).
 
 ## Support
 
-<h1 align="center"><a href="https://buymeacoffee.com/oh6oksa">☕ Buy me a coffee</a> · <a href="https://www.paypal.me/NikoOksa">🍻 Buy me a beer</a></h1>
+<h1 align="center"><a href="https://buymeacoffee.com/oh6oksa">☕ Buy me a coffee</a> · <a href="https://www.paypal.me/NikoOksa">🍻 Buy me a beer</a> · <a href="https://oksa.fi/oksasdr-merch.html">👕 OksaSDR shop</a></h1>
 
 OksaSDR is free. If it is useful to you and you would like to buy
 me a coffee or a beer, you can do it through the links above: by card,
 Apple Pay or Google Pay on Buy Me a Coffee, or through PayPal. The desktop project that
 makes all of this possible takes support through
 [Open Collective](https://opencollective.com/aethersdr).
+
+**[The OksaSDR shop](https://oksa.fi/oksasdr-merch.html)** has T-shirts, hoodies,
+mugs, caps and more with your own callsign. For supporters there is a plaque
+with your callsign and your own number, and a numbered Founding Member award
+of which only 100 are made. Zazzle prints and ships them worldwide.
 
 ## About the author
 
