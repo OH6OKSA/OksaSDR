@@ -172,14 +172,15 @@ ColumnLayout {
                 onClicked: Engine.freedvShow = modelData[0]
             }
         }
+        // Their order, a tap for the next (roadmap 545, Stefan DF6VI).
         AppButton {
-            objectName: "freedvByCall"
-            Accessible.name: qsTr("In the order of the callsigns")
-            text: qsTr("A–Z")
-            checked: Engine.freedvByCall
+            objectName: "freedvOrder"
+            readonly property var orders: ({ air: qsTr("On air"), call: qsTr("A–Z"), near: qsTr("Nearest") })
+            Accessible.name: qsTr("Order: %1").arg(text)
+            text: orders[Engine.freedvOrder] || orders.air
             fitText: true
             focusPolicy: Qt.NoFocus
-            onClicked: Engine.freedvByCall = !Engine.freedvByCall
+            onClicked: Engine.freedvOrder = Engine.freedvOrder === "air" ? "call" : Engine.freedvOrder === "call" ? "near" : "air"
         }
     }
     Label {

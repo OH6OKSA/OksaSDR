@@ -35,8 +35,9 @@ void MobileEngine::loadFreeDvSettings()
     const bool all = settings.value(QStringLiteral("MobileFreeDvAllBands"), QStringLiteral("False")).toString()
                      == QLatin1String("True");  // as kept before roadmap 543
     m_freedvShow = settings.value(QStringLiteral("MobileFreeDvShow"), all ? QStringLiteral("all") : QStringLiteral("band")).toString();
-    m_freedvByCall = settings.value(QStringLiteral("MobileFreeDvByCall"), QStringLiteral("False")).toString()
-                     == QLatin1String("True");
+    const bool byCall = settings.value(QStringLiteral("MobileFreeDvByCall"), QStringLiteral("False")).toString()
+                        == QLatin1String("True");  // as kept before roadmap 545
+    m_freedvOrder = settings.value(QStringLiteral("MobileFreeDvOrder"), byCall ? QStringLiteral("call") : QStringLiteral("air")).toString();
     m_freedvMessage = settings.value(QStringLiteral("MobileFreeDvMessage")).toString();
 }
 
@@ -146,13 +147,13 @@ void MobileEngine::setFreedvShow(const QString& show)
     emit freedvStationsChanged();
 }
 
-void MobileEngine::setFreedvByCall(bool on)
+void MobileEngine::setFreedvOrder(const QString& order)
 {
-    if (on == m_freedvByCall) {
+    if (order == m_freedvOrder) {
         return;
     }
-    m_freedvByCall = on;
-    AppSettings::instance().setValue(QStringLiteral("MobileFreeDvByCall"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    m_freedvOrder = order;
+    AppSettings::instance().setValue(QStringLiteral("MobileFreeDvOrder"), order);
     AppSettings::instance().save();
     rebuildFreedvStations();
     emit freedvStationsChanged();
@@ -399,12 +400,23 @@ void MobileEngine::rebuildFreedvStations()
                                 {QStringLiteral("you"), !me.isEmpty() && st.callsign.compare(me, Qt::CaseInsensitive) == 0},
                             }});
         }
-        std::sort(rows.begin(), rows.end(), [byCall = m_freedvByCall](const Row& a, const Row& b) {
+        std::sort(rows.begin(), rows.end(), [byCall = m_freedvOrder == QLatin1String("call"), near = m_freedvOrder == QLatin1String("near")](const Row& a, const Row& b) {
             if (byCall) {
                 const int c = a.map.value(QStringLiteral("callsign")).toString().compare(b.map.value(QStringLiteral("callsign")).toString(),
                                                                                           Qt::CaseInsensitive);
                 if (c != 0) {
                     return c < 0;
+                }
+            }
+            if (near) {  // a station without a grid goes last, and this one
+                const auto km = [](const Row& r) { return r.map.value(QStringLiteral("you")).toBool() ? QVariant() : r.map.value(QStringLiteral("km")); };
+                const QVariant ka = km(a);
+                const QVariant kb = km(b);
+                if (ka.isValid() != kb.isValid()) {
+                    return ka.isValid();
+                }
+                if (ka.toInt() != kb.toInt()) {
+                    return ka.toInt() < kb.toInt();
                 }
             }
             if (a.tx != b.tx) {

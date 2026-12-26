@@ -3623,11 +3623,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   or what it needs; the text field sets the short message shown there.
 
   **Stations** lists who is on FreeDV Reporter now: **My freq** (only the
-  stations on your frequency), **This band** or **All bands**. The stations
-  on the air come first: those transmitting now (*TX now* in red), then the
-  most recently heard (*TX 3 min ago*), then the others by frequency. With
-  **A–Z** on, the list keeps the order of the callsigns instead, so a
-  station stays in its place. Each shows its callsign, grid and distance, frequency,
+  stations on your frequency), **This band** or **All bands**. The last
+  button is their order, and a tap changes it: **On air** has those
+  transmitting now first (*TX now* in red), then the most recently heard
+  (*TX 3 min ago*), then the others by frequency; **A–Z** keeps the order of
+  the callsigns, so a station stays in its place; **Nearest** has the
+  shortest distance from your grid first, and the stations without a grid
+  last. Each shows its callsign, grid and distance, frequency,
   mode, whom it hears and the message it shows. Your own station is
   outlined. A tap tunes there; for a RADE station (mode RADEV1) RADE comes
   on too, and for an SSB station (LSB / USB) RADE goes off and the slice

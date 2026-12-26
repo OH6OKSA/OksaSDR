@@ -625,9 +625,10 @@ class MobileEngine : public QObject {
     // message, you}. Fetched while the FreeDV tab shows or RADE reports.
     Q_PROPERTY(QVariantList freedvStations READ freedvStations NOTIFY freedvStationsChanged)
     // Which of them (roadmap 543): "freq" (the transmit slice's own
-    // frequency), "band" or "all"; and in the callsigns' order.
+    // frequency), "band" or "all"; and their order (545): "air" (on the
+    // air first), "call" or "near" (the shortest distance first).
     Q_PROPERTY(QString freedvShow READ freedvShow WRITE setFreedvShow NOTIFY freedvStationsChanged)
-    Q_PROPERTY(bool freedvByCall READ freedvByCall WRITE setFreedvByCall NOTIFY freedvStationsChanged)
+    Q_PROPERTY(QString freedvOrder READ freedvOrder WRITE setFreedvOrder NOTIFY freedvStationsChanged)
     // Another station asks this one to its frequency: call, mhz, sideband,
     // message; empty when none waits.
     Q_PROPERTY(QVariantMap freedvQsy READ freedvQsy NOTIFY freedvQsyChanged)
@@ -2324,10 +2325,10 @@ public:
     QString freedvStatus() const;
     QVariantList freedvStations() const { return m_freedvStations; }
     QString freedvShow() const { return m_freedvShow; }
-    bool freedvByCall() const { return m_freedvByCall; }
+    QString freedvOrder() const { return m_freedvOrder; }
     QVariantMap freedvQsy() const { return m_freedvQsy; }
     void setFreedvShow(const QString& show);
-    void setFreedvByCall(bool on);
+    void setFreedvOrder(const QString& order);
     // Why the station SID cannot be asked to this frequency now ("" when it
     // can), and the asking.
     Q_INVOKABLE QString freedvAskBlocked(const QString& sid) const;
@@ -4915,7 +4916,7 @@ private:
     QString m_freedvLastRxCall;      // RADE's end-of-over call last passed on
     QString m_freedvLastStatus;      // freedvChanged only when the words change
     QString m_freedvShow{QStringLiteral("band")};
-    bool m_freedvByCall{false};
+    QString m_freedvOrder{QStringLiteral("air")};
     QVariantMap m_freedvQsy;
     QHash<QString, QString> m_freedvAsked;  // sid -> "14.236 at 10:32"
     QString m_freedvMessage;
