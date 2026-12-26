@@ -207,8 +207,11 @@ jobs:
           git checkout -q "$ANDROID_OPENSSL_COMMIT"
           ls -la "ssl_3/$ANDROID_ABI"
 
-      # Vosk for logging by voice (roadmap 81): libvosk from the release's
-      # Android zip and the small English model, both pinned by SHA-256;
+      # Vosk for logging by voice (roadmap 81): libvosk from Alphacephei's
+      # own Android package in Maven Central and the small English model, both
+      # pinned by SHA-256. 0.3.75 is built for 16 KB memory pages, which
+      # Google Play asks of every library (0.3.45, the last one on GitHub's
+      # releases, was for 4 KB only);
       # the model goes into the APK's assets (mobile/android/assets/vosk is
       # not in git), with Vosk's licence (Apache 2.0) beside it.
       - name: Restore Vosk
@@ -216,7 +219,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/vosk-dl
-          key: vosk-0.3.45-en-us-0.15-v1
+          key: vosk-0.3.75-en-us-0.15-v1
 
       - name: Vosk (libvosk and the English model)
         run: |
@@ -229,14 +232,15 @@ jobs:
             fi
             echo "$3  $dl/$2" | sha256sum -c --quiet
           }
-          get https://github.com/alphacep/vosk-api/releases/download/v0.3.45/vosk-android-0.3.45.zip \
-              vosk-android-0.3.45.zip c5a59838f98c052b7e295f9c2aae45f68ab279e376ae8f49f18ab918448ec33a
+          get https://repo1.maven.org/maven2/com/alphacephei/vosk-android/0.3.75/vosk-android-0.3.75.aar \
+              vosk-android-0.3.75.aar ab2f8b91ac8051561aa325546b35fed9a68b36b8121bac5c6fb927525c4adfad
           get https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip \
               vosk-model-small-en-us-0.15.zip 30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498
           get https://raw.githubusercontent.com/alphacep/vosk-api/v0.3.45/COPYING \
               COPYING bb618af833c817ab01c1564bd3ec75ba4b4f9cf30910a4a2168e30a674ee8cc6
-          rm -rf "$RUNNER_TEMP/vosk" mobile/android/assets/vosk
-          unzip -q "$dl/vosk-android-0.3.45.zip" -d "$RUNNER_TEMP/vosk"
+          rm -rf "$RUNNER_TEMP/vosk" "$RUNNER_TEMP/vosk-aar" mobile/android/assets/vosk
+          unzip -q "$dl/vosk-android-0.3.75.aar" "jni/*" -d "$RUNNER_TEMP/vosk-aar"
+          mv "$RUNNER_TEMP/vosk-aar/jni" "$RUNNER_TEMP/vosk"
           unzip -q "$dl/vosk-model-small-en-us-0.15.zip" -d "$RUNNER_TEMP/vosk-model"
           mkdir -p mobile/android/assets/vosk
           mv "$RUNNER_TEMP/vosk-model/vosk-model-small-en-us-0.15" mobile/android/assets/vosk/en-us
@@ -327,6 +331,18 @@ jobs:
         run: |
           set -o pipefail
           unsigned=build-android/mobile/android-build/build/outputs/apk/release/android-build-release-unsigned.apk
+          # Google Play asks for 16 KB memory pages of every library: one
+          # built for 4 KB only stops the build here, not in Play Console.
+          rm -rf "$RUNNER_TEMP/pages" && mkdir -p "$RUNNER_TEMP/pages"
+          unzip -q "$unsigned" 'lib/*' -d "$RUNNER_TEMP/pages"
+          readelf="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          small=0
+          while IFS= read -r so; do
+            if "$readelf" -lW "$so" | grep -qE '^ *LOAD .* 0x([0-9a-f]{1,3}|[123][0-9a-f]{3})$'; then
+              echo "::error::$(basename "$so") is built for 4 KB memory pages"; small=1
+            fi
+          done < <(find "$RUNNER_TEMP/pages/lib" -name '*.so')
+          test "$small" = 0
           "$BUILD_TOOLS/zipalign" -f -P 16 4 "$unsigned" aligned.apk
           ks="$RUNNER_TEMP/sign.jks"
           if [ "$HAS_SIGNING" = "true" ]; then
