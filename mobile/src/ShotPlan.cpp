@@ -1009,6 +1009,11 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // `freedvqsy CALL MHZ USB|LSB [message]`. Nothing is sent.
         m_engine.freedvQsyReceived(arg, args.value(1).toDouble(), args.value(2), args.mid(3).join(QLatin1Char(' ')));
         *delayMs = 800;
+    } else if (command == QLatin1String("freedvheard")) {
+        // `freedvheard CALL SNR [minutes ago]`: a report of this station, as
+        // another station's rx_report gives it. Nothing is sent.
+        m_engine.freedvHeard(arg, args.value(1).toInt(), QDateTime::currentDateTimeUtc().addSecs(-60 * args.value(2).toInt()));
+        *delayMs = 300;
     } else if (command == QLatin1String("freedvask")) {
         // `freedvask CALL MHZ`: ask that station to this frequency, as the
         // card's Request QSY (for a second copy of this app, never a

@@ -629,6 +629,9 @@ class MobileEngine : public QObject {
     // air first), "call" or "near" (the shortest distance first).
     Q_PROPERTY(QString freedvShow READ freedvShow WRITE setFreedvShow NOTIFY freedvStationsChanged)
     Q_PROPERTY(QString freedvOrder READ freedvOrder WRITE setFreedvOrder NOTIFY freedvStationsChanged)
+    // Who hears this station's RADE and how well (roadmap 547), the newest
+    // first, at most two: {call, snr, agoMin}. From their own reports.
+    Q_PROPERTY(QVariantList freedvHeardBy READ freedvHeardBy NOTIFY freedvHeardByChanged)
     // Another station asks this one to its frequency: call, mhz, sideband,
     // message; empty when none waits.
     Q_PROPERTY(QVariantMap freedvQsy READ freedvQsy NOTIFY freedvQsyChanged)
@@ -2326,9 +2329,11 @@ public:
     QVariantList freedvStations() const { return m_freedvStations; }
     QString freedvShow() const { return m_freedvShow; }
     QString freedvOrder() const { return m_freedvOrder; }
+    QVariantList freedvHeardBy() const { return m_freedvHeardBy; }
     QVariantMap freedvQsy() const { return m_freedvQsy; }
     void setFreedvShow(const QString& show);
     void setFreedvOrder(const QString& order);
+    void freedvHeard(const QString& call, int snr, const QDateTime& at);
     // Why the station SID cannot be asked to this frequency now ("" when it
     // can), and the asking.
     Q_INVOKABLE QString freedvAskBlocked(const QString& sid) const;
@@ -3529,6 +3534,7 @@ signals:
     void radeStatusChanged();
     void freedvChanged();
     void freedvStationsChanged();
+    void freedvHeardByChanged();
     void freedvQsyChanged();
     void digiDecodesChanged();
     void cwAutotuneRequested();
@@ -4917,6 +4923,12 @@ private:
     QString m_freedvLastStatus;      // freedvChanged only when the words change
     QString m_freedvShow{QStringLiteral("band")};
     QString m_freedvOrder{QStringLiteral("air")};
+    void rebuildFreedvHeardBy();
+    QHash<QString, QPair<int, QDateTime>> m_freedvHeard;  // call -> SNR there, when
+    QVariantList m_freedvHeardBy;
+    double m_freedvHeardMhz{0.0};    // the frequency those reports are for
+    QDateTime m_freedvTxFrom;        // this station's over: began, ended
+    QDateTime m_freedvTxTo;
     QVariantMap m_freedvQsy;
     QHash<QString, QString> m_freedvAsked;  // sid -> "14.236 at 10:32"
     QString m_freedvMessage;

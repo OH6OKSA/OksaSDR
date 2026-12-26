@@ -3622,6 +3622,15 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   SNR. The line under it says whether it reports (green: *Reporting as …*)
   or what it needs; the text field sets the short message shown there.
 
+  **Heard by**, in green beside the RADE button, is how well others hear
+  *you*: for example *Heard by DF6VI 7 dB*. It comes from the other
+  station's own report to FreeDV Reporter, also while you are still
+  transmitting, so you see whether it makes sense to go on. A second station
+  of the last minute is beside it, and an older report tells its age (*3 min
+  ago*). The line is there only when someone on your frequency has reported
+  you in the last 10 minutes; another frequency or RADE off clears it. The
+  other station must have its reporting to FreeDV Reporter on.
+
   **Stations** lists who is on FreeDV Reporter now: **My freq** (only the
   stations on your frequency), **This band** or **All bands**. The last
   button is their order, and a tap changes it: **On air** has those

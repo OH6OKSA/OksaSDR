@@ -41,6 +41,7 @@ public:
         QString  rxCallsign;
         float    snr{-99.0f};
         QDateTime lastUpdate;
+        QDateTime rxReportTime;  // the last rx_report that came live (not in the first bulk)
     };
 
     explicit FreeDvClient(QObject* parent = nullptr);

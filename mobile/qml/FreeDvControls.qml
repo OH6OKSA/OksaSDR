@@ -64,7 +64,10 @@ ColumnLayout {
             focusPolicy: Qt.NoFocus
             onClicked: Engine.radeVersion = Engine.radeVersion === "V2" ? "V1" : "V2"
         }
-        Label {
+        ColumnLayout {
+          Layout.fillWidth: true
+          spacing: 2
+          Label {
             Layout.fillWidth: true
             text: {
                 const r = Engine.radeStatus
@@ -85,6 +88,19 @@ ColumnLayout {
             color: Engine.radeStatus.synced ? Theme.good : Theme.textDim
             font.pixelSize: Theme.px(12)
             wrapMode: Text.WordWrap
+          }
+          // How well the others hear this station (roadmap 547).
+          Label {
+            objectName: "freedvHeardBy"
+            Layout.fillWidth: true
+            visible: text.length > 0
+            text: Engine.freedvHeardBy.length === 0 ? "" : qsTr("Heard by %1").arg(Engine.freedvHeardBy.map(
+                      h => qsTr("%1 %2 dB").arg(h.call).arg(h.snr) + (h.agoMin > 0 ? ", " + qsTr("%1 min ago").arg(h.agoMin) : "")).join(" · "))
+            color: Theme.good
+            font.pixelSize: Theme.px(14)
+            font.bold: true
+            wrapMode: Text.WordWrap
+          }
         }
     }
 

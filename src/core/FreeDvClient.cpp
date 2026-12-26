@@ -474,6 +474,9 @@ void FreeDvClient::onRxReport(const QJsonObject& data)
         rxInfo.snr        = static_cast<float>(snr);
         rxInfo.rxCallsign = txCall;
         rxInfo.lastUpdate = QDateTime::currentDateTimeUtc();
+        if (!m_inBulkUpdate) {
+            rxInfo.rxReportTime = rxInfo.lastUpdate;
+        }
         emit stationUpdated(sid, rxInfo);
     }
 
