@@ -18,6 +18,9 @@ ColumnLayout {
     // The run being worked: its count and rate (roadmap 141).
     property var run: Engine.qsoRun()
     property var worked: ({ worked: 0, dupe: false })
+    // This contact is in the log since a moment ago (roadmap 542): FT8 / FT4
+    // logged it by itself, or Log was pressed already.
+    readonly property bool loggedNow: callField.text.length > 0 && (worked.nowTime || "").length > 0
     property string timeOn: ""
     function refreshDefaults() {
         defaults = Engine.qsoDefaults()
@@ -207,6 +210,14 @@ ColumnLayout {
             logTab.worked = Engine.workedInfo(callField.text)
         }
     }
+    // Another band or mode: worked there, or not.
+    readonly property string workedOn: (defaults.band || "") + " " + (defaults.mode || "")
+    onWorkedOnChanged: if (callField.text.length > 0) worked = Engine.workedInfo(callField.text)
+    // A contact logged while its call stands here (FT8 / FT4 by itself).
+    Connections {
+        target: Engine
+        function onQsoLogChanged() { logTab.worked = Engine.workedInfo(callField.text) }
+    }
 
     // ---- Lookup card ----
     Rectangle {
@@ -258,14 +269,17 @@ ColumnLayout {
             }
             Label {
                 Layout.fillWidth: true
+                objectName: "logWorked"
                 visible: logTab.worked.worked > 0
-                text: logTab.worked.dupe ? (Engine.contestOn && !Engine.contestDupePerMode
+                text: logTab.loggedNow ? qsTr("✓ In the log: %1 at %2 UTC").arg(logTab.worked.nowMode).arg(logTab.worked.nowTime)
+                      : logTab.worked.dupe ? (Engine.contestOn && !Engine.contestDupePerMode
                                             ? qsTr("DUPE on this band · worked %n time(s)", "", logTab.worked.worked)
                                             : qsTr("DUPE on this band and mode · worked %n time(s)", "", logTab.worked.worked))
                                          : qsTr("Worked %n time(s) before", "", logTab.worked.worked)
-                color: logTab.worked.dupe ? Theme.transmit : Theme.warning
+                color: logTab.loggedNow ? Theme.good : logTab.worked.dupe ? Theme.transmit : Theme.warning
                 font.pixelSize: Theme.px(13)
-                font.bold: logTab.worked.dupe
+                font.bold: logTab.worked.dupe || logTab.loggedNow
+                wrapMode: Text.WordWrap
             }
             Label {
                 Layout.fillWidth: true
@@ -519,7 +533,7 @@ ColumnLayout {
             objectName: "logLog"
             Layout.fillWidth: true
             Layout.preferredHeight: Theme.touchTarget
-            text: qsTr("Log %1").arg(callField.text.toUpperCase())
+            text: (logTab.loggedNow ? qsTr("Log %1 again") : qsTr("Log %1")).arg(callField.text.toUpperCase())
             enabled: callField.text.trim().length >= 3
             focusPolicy: Qt.NoFocus
             onClicked: {

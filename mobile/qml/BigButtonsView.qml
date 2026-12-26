@@ -132,12 +132,19 @@ Rectangle {
     property string logRstSent: "59"
     property string logRstRcvd: "59"
     property string logResult: ""
+    // In the log since a moment ago, as the Log tab says it (roadmap 542).
+    property bool loggedNow: false
+    function checkLogged() {
+        loggedNow = logCall.text.trim().length >= 3 && (Engine.workedInfo(logCall.text).nowTime || "").length > 0
+    }
     function openLog() {
         const d = Engine.qsoDefaults()
-        logRstSent = d.rstSent || d.rst || "59"
-        logRstRcvd = d.rstRcvd || d.rst || "59"
+        // Empty in FT8, FT4 and JS8 until a report is known (dB, not 599).
+        logRstSent = d.rstSent || d.rst || (d.mode ? "" : "59")
+        logRstRcvd = d.rstRcvd || d.rst || (d.mode ? "" : "59")
         logTimeOn = ""
         logCall.text = Engine.workedCall
+        checkLogged()
         logging = true
         logCall.forceActiveFocus()
     }
@@ -148,6 +155,7 @@ Rectangle {
     // − / + step a report: an RST's strength digit (59, 599) from 1 to 9,
     // an FTx report in dB.
     function stepReport(rst, direction) {
+        if (rst.length === 0) return "+00"
         if (/^[1-5][1-9][1-9]?$/.test(rst)) {
             const strength = Math.max(1, Math.min(9, parseInt(rst[1]) + direction))
             return rst[0] + strength + rst.slice(2)
@@ -1125,7 +1133,7 @@ Rectangle {
             }
             AppButton {
                 objectName: "bigLogSave"
-                text: qsTr("Log %1").arg(logCall.text.trim().toUpperCase())
+                text: (big.loggedNow ? qsTr("Log %1 again") : qsTr("Log %1")).arg(logCall.text.trim().toUpperCase())
                 enabled: logCall.text.trim().length >= 3
                 checked: enabled
                 primary: true
@@ -1157,7 +1165,15 @@ Rectangle {
         Timer {
             id: lookupDelay
             interval: 600
-            onTriggered: if (logCall.text.trim().length >= 3) Engine.lookupCallsign(logCall.text)
+            onTriggered: {
+                if (logCall.text.trim().length >= 3) Engine.lookupCallsign(logCall.text)
+                big.checkLogged()
+            }
+        }
+        Connections {
+            target: Engine
+            enabled: big.logging
+            function onQsoLogChanged() { big.checkLogged() }
         }
         Label {
             objectName: "bigLogLookup"

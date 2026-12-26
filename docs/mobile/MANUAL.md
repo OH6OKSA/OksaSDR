@@ -1259,7 +1259,8 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
 - **Log** beside the mode (asked by Michael Walker) logs a contact in big
   type: the call in a large field (its name and QTH under it once
   looked up), the two reports with big **−** / **+** (59 or 599 by mode,
-  the strength digit stepped; an FTx report in dB), then **Log CALL**. The
+  the strength digit stepped; an FTx report in dB), then **Log CALL**
+  (**Log CALL again** when the contact is in the log already). The
   time is when the call was typed, My park from the Log tab goes with it,
   and the call is the Log tab's too; **🎤** beside the call spells it by
   voice, as on the Log tab. **Cancel** goes back; PTT stays at
@@ -2974,8 +2975,14 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   spot, or an FT8 / FT4 QSO the app logs by itself (it waits a few seconds
   for QRZ.com, then logs it with what it has). It also says when the
   call was **worked before** and when it would be a **dupe** on this band
-  and mode. The reports start at 59 (599 in CW and data) and follow the
-  mode until you type one. Frequency, band, mode, power, the UTC time the
+  and mode. A contact that is in the log already, since the app logged it by
+  itself or you pressed Log, reads *✓ In the log: FT8 at 05:11 UTC* in green
+  for the first hour, and the button then reads **Log CALL again** (since
+  build 272). The reports start at 59 (599 in CW and data; empty in FT8,
+  FT4 and JS8, whose reports are in dB) and follow the
+  mode until you type one. The mode is the one the app works: FT8, FT4,
+  JS8, PSK, RTTY, SSTV or FreeDV, not the radio's DIGU (since build 272).
+  Frequency, band, mode, power, the UTC time the
   call was typed and your own callsign come from the radio; your grid
   comes from the radio's GPS, or from *My grid*. **Their park** and **My
   park** (POTA or WWFF with the reference) go into ADIF's SIG / MY_SIG
@@ -3541,7 +3548,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   gone on (thanks Ben Morris KT4O). As soon as a QSO starts, the Log
   tab shows its call (lookup and worked before), FT8 / FT4 as the mode and
   the reports as they are exchanged; the app logs the QSO itself at the
-  end, so the Log button there is not needed. **TX power** in the log is
+  end, so the Log button there is not needed: the tab then says *✓ In the
+  log* with the mode and the time. **TX power** in the log is
   the last transmission's measured peak (an amplifier's output when a
   linked PGXL, RF2K-S or KPA1500 is in Operate), not the RF power setting. **Halt TX** stops at once. PTT is
   hidden while FT8 / FT4 decodes (the app keys the radio itself), and the

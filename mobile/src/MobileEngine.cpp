@@ -11454,20 +11454,48 @@ QVariantMap MobileEngine::qsoDefaults() const
     // the reports exchanged so far, not DIGU and 599.
     QString rstSent;
     QString rstRcvd;
+    const bool viaData = mode == QLatin1String("DIGU") || mode == QLatin1String("DIGL");
     if (!m_digiDx.isEmpty() && m_digiDx.compare(m_workedCall, Qt::CaseInsensitive) == 0) {
         mode = digiProtocol();
         rstSent = m_digiRptSent;
         rstRcvd = m_digiRptRcvd;
+    } else if (viaData && digiJustLogged(m_workedCall, QsoLog::bandOf(mhz))) {
+        // That QSO is over and logged, and its call still in the Log tab
+        // (roadmap 542, Dean Landis II N7VBN: logged again from there it went
+        // to QRZ.com as DATA): still its mode and its reports.
+        mode = m_digiLastLoggedMode;
+        rstSent = m_digiLastLoggedSent;
+        rstRcvd = m_digiLastLoggedRcvd;
+    } else if (viaData && m_slice && radeActive() && m_slice->sliceId() == m_radeSliceId) {
+        mode = QStringLiteral("FREEDV");
+    } else if (viaData && digiRunning()) {
+        // The mode the app itself works on the slice, not the radio's.
+        mode = digiProtocol();
+    } else if (js8Active()) {
+        mode = QStringLiteral("JS8");
+    } else if (viaData && sstvActive()) {
+        mode = QStringLiteral("SSTV");
     }
     const QString group = QsoLog::modeGroup(QsoLog::adifMode(mode).first);
+    const bool inDb = mode == QLatin1String("FT8") || mode == QLatin1String("FT4") || mode == QLatin1String("JS8");
     return {{QStringLiteral("freq"), mhz}, {QStringLiteral("band"), QsoLog::bandOf(mhz)},
             {QStringLiteral("rstSent"), rstSent}, {QStringLiteral("rstRcvd"), rstRcvd},
             // No report until the slice's mode is known (59 voice, 599 CW and data).
             {QStringLiteral("mode"), mode},
-            {QStringLiteral("rst"), mode.isEmpty() ? QString() : group == QLatin1String("PHONE") ? QStringLiteral("59") : QStringLiteral("599")},
+            // FT8, FT4 and JS8 reports are in dB: none until one is known.
+            {QStringLiteral("rst"), mode.isEmpty() || inDb ? QString() : group == QLatin1String("PHONE") ? QStringLiteral("59") : QStringLiteral("599")},
             {QStringLiteral("power"), loggedTxPowerW()},
             {QStringLiteral("utc"), QDateTime::currentDateTimeUtc().toString(QStringLiteral("HH:mm"))},
             {QStringLiteral("myCall"), m_session.radioModel().callsign()}, {QStringLiteral("myGrid"), myGrid()}};
+}
+
+// An FT8 / FT4 QSO with the call the app logged by itself on the band, within
+// the time a repeat of it is no new QSO.
+bool MobileEngine::digiJustLogged(const QString& call, const QString& band) const
+{
+    return !m_digiLastLoggedCall.isEmpty() && call.trimmed().compare(m_digiLastLoggedCall, Qt::CaseInsensitive) == 0
+        && band.compare(m_digiLastLoggedBand, Qt::CaseInsensitive) == 0
+        && QDateTime::currentMSecsSinceEpoch() - m_digiLastLoggedMs < kDigiRepeatWindowMs;
 }
 
 QVariantMap MobileEngine::workedInfo(const QString& call) const
@@ -11522,7 +11550,31 @@ QVariantMap MobileEngine::workedInfo(const QString& call) const
             }
         }
     }
-    return {{QStringLiteral("worked"), worked}, {QStringLiteral("dupe"), dupe}};
+    // This very contact, logged a moment ago (by FT8 / FT4 itself, or by a
+    // press before): the Log tab says so with its mode and time (roadmap
+    // 542). A contest's log keeps its own words.
+    QString nowMode;
+    QString nowTime;
+    if (!contest && !c.isEmpty()) {
+        const QDateTime utc = QDateTime::currentDateTimeUtc();
+        const QString group = QsoLog::modeGroup(mode);
+        const QList<QsoEntry>& entries = m_qsoLog->entries();
+        for (auto it = entries.crbegin(); it != entries.crend(); ++it) {
+            if (it->call != c || it->band != band.toLower() || QsoLog::modeGroup(it->mode) != group) {
+                continue;
+            }
+            const QDateTime on(QDate(int(it->date / 10000), int(it->date / 100 % 100), int(it->date % 100)),
+                               QTime(it->time / 100, it->time % 100), QTimeZone::UTC);
+            const qint64 ago = on.isValid() ? on.secsTo(utc) : -1;
+            if (ago >= -60 && ago < kLoggedNowSecs) {
+                nowMode = it->submode.isEmpty() || it->mode == QLatin1String("SSB") ? it->mode : it->submode;
+                nowTime = on.toString(QStringLiteral("HH:mm"));
+            }
+            break;
+        }
+    }
+    return {{QStringLiteral("worked"), worked}, {QStringLiteral("dupe"), dupe},
+            {QStringLiteral("nowMode"), nowMode}, {QStringLiteral("nowTime"), nowTime}};
 }
 
 bool MobileEngine::logQso(const QVariantMap& fields)
@@ -12454,7 +12506,7 @@ QString MobileEngine::dxSpotLine(const QString& call, const QString& remark) con
     // note), so the mode when none is typed.
     QString text = remark.simplified();
     if (text.isEmpty()) {
-        text = QsoLog::adifMode(qsoDefaults().value(QStringLiteral("mode")).toString()).first;
+        text = QsoLog::shownMode(qsoDefaults().value(QStringLiteral("mode")).toString());
     }
     if (text.isEmpty()) {
         text = QStringLiteral("Spotted via OksaSDR");

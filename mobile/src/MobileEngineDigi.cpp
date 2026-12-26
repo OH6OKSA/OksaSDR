@@ -67,9 +67,6 @@ constexpr qint64 kAutoRetryMs = 30 * 60 * 1000;
 constexpr qint64 kSpotCallHeardMs = 2 * 60 * 1000;
 // How often FT8 / FT4 ask the time server again while running.
 constexpr int kNtpResyncMs = 30 * 60 * 1000;
-// How long after a contact is logged the same station on the same band is
-// that contact still (its 73, a repeated report), not a new one.
-constexpr qint64 kDigiRepeatWindowMs = 10 * 60 * 1000;
 // Roadmap 488 (Vesa Laulumaa OH6HPS): how long after a QSO ends in idle (it
 // started from our answer, not our CQ) the station just logged sending its
 // R-report again still gets RR73 again: four FT8 cycles.
@@ -3065,6 +3062,9 @@ void MobileEngine::digiLogQso()
     m_digiLastLoggedCall = m_digiDx;
     m_digiLastLoggedBand = band;
     m_digiLastLoggedMs = nowMs;
+    m_digiLastLoggedMode = digiTxProtocol();
+    m_digiLastLoggedSent = m_digiRptSent;
+    m_digiLastLoggedRcvd = m_digiRptRcvd;
     if (m_digiDryRun) {  // a test's made-up QSO stays out of the log
         m_digiLogged = true;
         qCInfo(lcMobile) << "digi: dry run, not logged:" << m_digiDx;

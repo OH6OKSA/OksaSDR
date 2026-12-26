@@ -1859,9 +1859,14 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         qInfo().noquote() << "shot-plan: qso" << QString::number(d.value(QStringLiteral("freq")).toDouble(), 'f', 6)
                           << d.value(QStringLiteral("mode")).toString() << d.value(QStringLiteral("band")).toString()
                           << "rst" << d.value(QStringLiteral("rst")).toString()
+                          << "sent" << d.value(QStringLiteral("rstSent")).toString() << "rcvd" << d.value(QStringLiteral("rstRcvd")).toString()
                           << "power" << d.value(QStringLiteral("power")).toInt() << "| slice"
                           << QString::number(m_engine.frequencyMhz(), 'f', 6) << m_engine.mode();
         *delayMs = 100;
+    } else if (command == QLatin1String("workedcall")) {
+        // workedcall [CALL]: the call in the Log tab, as typed there.
+        m_engine.setWorkedCall(arg);
+        *delayMs = 900;
     } else if (command == QLatin1String("logqso")) {
         // KEY=VALUE | KEY=VALUE ...: MobileEngine::logQso with those fields
         // (call, rstSent, rstRcvd, timeOn HHMM, comment...), as the Log tab

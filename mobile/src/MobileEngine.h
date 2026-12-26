@@ -4433,6 +4433,15 @@ private:
     QString m_digiLastLoggedCall;
     QString m_digiLastLoggedBand;
     qint64 m_digiLastLoggedMs{0};
+    QString m_digiLastLoggedMode;  // FT8 / FT4, and its reports
+    QString m_digiLastLoggedSent;
+    QString m_digiLastLoggedRcvd;
+    // How long after a contact is logged the same station on the same band is
+    // that contact still (its 73, a repeated report), not a new one.
+    static constexpr qint64 kDigiRepeatWindowMs = 10 * 60 * 1000;
+    // How long after its start a contact in the log is "this one".
+    static constexpr qint64 kLoggedNowSecs = 60 * 60;
+    bool digiJustLogged(const QString& call, const QString& band) const;
 
     // ---- RADE (MobileEngineRade.cpp) ----
     void activateRade();
