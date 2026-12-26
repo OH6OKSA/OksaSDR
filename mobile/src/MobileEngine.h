@@ -4567,6 +4567,8 @@ private:
     void midiEndTransmit(const QString& why);
     // Digital max (MobileEngineDigitalMax.cpp).
     void checkDigitalMax();
+    void keepDigitalMaxBefore();   // roadmap 553: over a disconnect and a restart
+    bool takeDigitalMaxBefore();
     bool txSliceDigital() const;
     int m_digitalMaxRestore{-1};   // the power before the limit lowered it
     int m_digitalMaxSetPower{-1};  // the power the limit set (followed as it changes)

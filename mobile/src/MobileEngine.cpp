@@ -3669,6 +3669,8 @@ void MobileEngine::wireTransmit()
     connect(&rm.transmitModel(), &TransmitModel::rfPowerChanged, this, &MobileEngine::rfPowerChanged);
     // Digital max (roadmap 37) also holds a power raised in a digital mode.
     connect(&rm.transmitModel(), &TransmitModel::rfPowerChanged, this, &MobileEngine::checkDigitalMax);
+    // The radio's first report may be the value already held: no rfPowerChanged.
+    connect(&rm.transmitModel(), &TransmitModel::powerProvenanceChanged, this, &MobileEngine::checkDigitalMax);
     // Roadmap 425: a club station's drive limit follows every change that can
     // move it (nothing runs while it is off).
     connect(&rm.transmitModel(), &TransmitModel::maxPowerLevelChanged, this, [this] { driveLimitCheck(QStringLiteral("max power")); });

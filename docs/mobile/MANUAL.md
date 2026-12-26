@@ -2592,8 +2592,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   above it, the power comes down to it (*RF power 100 → 40 W for the
   digital mode.*), and goes back to what it was when the slice leaves those
   modes (*RF power back to 100 W.*), unless you changed it meanwhile. A
-  power raised above the limit in a digital mode comes back down. The limit
-  is this app's: another program transmitting on the radio does not see it.
+  power raised above the limit in a digital mode comes back down. The
+  power also comes back after the app was closed or the connection was lost
+  in a digital mode (since build 274; found by Ed K5YZW): the app remembers
+  the earlier power for that radio, and the next time the slice leaves the
+  digital modes it is set again, unless the power was changed meanwhile.
+  The limit is this app's: another program transmitting on the radio does
+  not see it.
 - **ATU pre-tune** (on the TX tab under the tune power, with a radio that
   has an ATU; since build 236, upstream's *Pre-tune ATU Bands*; the user's
   idea): fills the tuner's memories for whole bands, so later it has the
