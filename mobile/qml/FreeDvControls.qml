@@ -10,6 +10,8 @@ import AetherMobile
 ColumnLayout {
     id: fdv
     spacing: Theme.spacing / 2
+    // Read once for all the rows at each update.
+    readonly property var stations: Engine.freedvStations
 
     // The list is fetched only while a FreeDV tab shows; the drawer's and
     // the pinned panel's report apart, each once.
@@ -150,41 +152,59 @@ ColumnLayout {
         Layout.topMargin: Theme.spacing
         spacing: 4
         Label {
-            text: qsTr("Stations (%1)").arg(Engine.freedvStations.length)
+            text: qsTr("Stations (%1)").arg(fdv.stations.length)
             Accessible.role: Accessible.Heading
             color: Theme.textDim
             font.pixelSize: Theme.px(14)
             Layout.fillWidth: true
         }
-        AppButton {
-            Accessible.name: qsTr("%1: %2").arg(qsTr("Stations")).arg(text)
-            text: qsTr("This band")
-            checked: !Engine.freedvAllBands
-            focusPolicy: Qt.NoFocus
-            onClicked: Engine.freedvAllBands = false
+        // Which stations, and in the callsigns' order (roadmap 543).
+        Repeater {
+            model: [["freq", qsTr("My freq")], ["band", qsTr("This band")], ["all", qsTr("All bands")]]
+            AppButton {
+                required property var modelData
+                objectName: "freedvShow_" + modelData[0]
+                Accessible.name: qsTr("%1: %2").arg(qsTr("Stations")).arg(text)
+                text: modelData[1]
+                checked: Engine.freedvShow === modelData[0]
+                fitText: true
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.freedvShow = modelData[0]
+            }
         }
         AppButton {
-            Accessible.name: qsTr("%1: %2").arg(qsTr("Stations")).arg(text)
-            text: qsTr("All bands")
-            checked: Engine.freedvAllBands
+            objectName: "freedvByCall"
+            Accessible.name: qsTr("In the order of the callsigns")
+            text: qsTr("A–Z")
+            checked: Engine.freedvByCall
+            fitText: true
             focusPolicy: Qt.NoFocus
-            onClicked: Engine.freedvAllBands = true
+            onClicked: Engine.freedvByCall = !Engine.freedvByCall
         }
     }
     Label {
-        visible: Engine.freedvStations.length === 0
+        visible: fdv.stations.length === 0
         Layout.fillWidth: true
-        text: Engine.freedvAllBands ? qsTr("No stations on FreeDV Reporter right now.")
-                                    : qsTr("No stations on this band right now; All bands shows the rest.")
+        text: Engine.freedvShow === "all" ? qsTr("No stations on FreeDV Reporter right now.")
+              : Engine.freedvShow === "freq" ? qsTr("No stations on your frequency right now; This band shows more.")
+                                             : qsTr("No stations on this band right now; All bands shows the rest.")
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
     }
     Repeater {
-        model: Engine.freedvStations
+        // By number, not by the list itself: that made every row anew at each
+        // update (twice a second on a busy server), and a press and hold never
+        // lasted long enough to open the card.
+        model: fdv.stations.length
         delegate: Rectangle {
             id: station
-            required property var modelData
+            required property int index
+            readonly property var modelData: fdv.stations[index] || ({ callsign: "", mhz: 0 })
+            // The station under the finger when it went down: the rows can
+            // change places before it is lifted.
+            property var held: modelData
+            objectName: "freedvRow" + index
             Layout.fillWidth: true
             implicitHeight: rows.implicitHeight + 12
             radius: Theme.radius
@@ -257,6 +277,7 @@ ColumnLayout {
                                : (station.modelData.rxOnly ? qsTr("receive only") : ""),
                            station.modelData.mode || "",
                            station.modelData.heard ? qsTr("hears %1 (%2 dB)").arg(station.modelData.heard).arg(station.modelData.snr) : "",
+                           station.modelData.asked || "",
                            station.modelData.message || ""]
                           .filter(s => s.length > 0).join(" · ")
                     color: station.modelData.tx ? Theme.transmit : Theme.textDim
@@ -267,7 +288,107 @@ ColumnLayout {
             // A tap tunes there (RADE on for a RADE station).
             TapHandler {
                 enabled: Engine.connectionState === "connected"
-                onTapped: Engine.freedvTune(station.modelData.mhz, station.modelData.mode || "")
+                onPressedChanged: if (pressed) station.held = station.modelData
+                onTapped: Engine.freedvTune(station.held.mhz, station.held.mode || "")
+                onLongPressed: askCard.openFor(station)
+            }
+            // The mouse's right button as a press and hold (as 533).
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onPressedChanged: if (pressed) station.held = station.modelData
+                onTapped: askCard.openFor(station)
+            }
+        }
+    }
+
+    // A press and hold on a station (roadmap 543): who it is, as the FTx
+    // tab's card says it, and Request QSY, as FreeDV's own program has it:
+    // the station is asked over the net to this frequency.
+    Popup {
+        id: askCard
+        objectName: "freedvCard"
+        parent: Overlay.overlay
+        modal: true
+        dim: false
+        padding: Theme.spacing
+        property var row: ({})
+        property string call: ""
+        property string blocked: ""
+        readonly property var info: Engine.stationInfo.call === call ? Engine.stationInfo : ({})
+        readonly property real roomWidth: parent ? parent.width : 0
+        onRoomWidthChanged: close()
+        onClosed: call = ""
+        function openFor(r) {
+            row = r.held; call = row.callsign
+            if (call.length === 0) return
+            blocked = row.you ? qsTr("This station.") : Engine.freedvAskBlocked(row.sid)
+            Engine.haptic("step")
+            Engine.lookupStation(call)
+            const p = r.mapToItem(Overlay.overlay, 0, 0)
+            width = Math.min(360, r.width)
+            x = p.x + (r.width - width) / 2
+            y = Qt.binding(() => p.y + r.height + 4 + height <= Overlay.overlay.height - 8 ? p.y + r.height + 4
+                                                                                           : Math.max(8, p.y - height - 4))
+            open()
+        }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 1 }
+        contentItem: ColumnLayout {
+            spacing: 2
+            RowLayout {
+                Layout.fillWidth: true
+                Label { text: askCard.call; color: Theme.text; font.pixelSize: Theme.px(20); font.bold: true; Layout.fillWidth: true }
+                Label {
+                    text: askCard.row.mhz ? askCard.row.mhz.toFixed(3) + (askCard.row.mode ? " · " + askCard.row.mode : "") : ""
+                    color: Theme.textDim
+                    font.pixelSize: Theme.px(13)
+                }
+            }
+            Label {
+                Layout.fillWidth: true
+                text: [askCard.info.name || "", askCard.info.qth || askCard.info.country || ""].filter(s => s.length > 0).join(" · ")
+                visible: text.length > 0
+                color: Theme.text
+                font.pixelSize: Theme.px(14)
+                wrapMode: Text.WordWrap
+            }
+            Label {
+                Layout.fillWidth: true
+                text: [askCard.row.grid || "", askCard.row.km !== undefined ? Theme.distance(askCard.row.km) : "", askCard.row.asked || ""]
+                      .filter(s => s.length > 0).join(" · ")
+                visible: text.length > 0
+                color: Theme.textDim
+                font.pixelSize: Theme.px(13)
+                wrapMode: Text.WordWrap
+            }
+            Label {
+                objectName: "freedvAskBlocked"
+                Layout.fillWidth: true
+                visible: text.length > 0 && !askCard.row.you
+                text: askCard.blocked
+                color: Theme.textDim
+                font.pixelSize: Theme.px(12)
+                wrapMode: Text.WordWrap
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 4
+                AppButton {
+                    objectName: "freedvCardTune"
+                    Layout.fillWidth: true
+                    text: qsTr("Tune there")
+                    focusPolicy: Qt.NoFocus
+                    onClicked: { const r = askCard.row; askCard.close(); Engine.freedvTune(r.mhz, r.mode || "") }
+                }
+                AppButton {
+                    objectName: "freedvCardAsk"
+                    Layout.fillWidth: true
+                    visible: !askCard.row.you
+                    enabled: askCard.blocked.length === 0
+                    text: qsTr("Request QSY to %1").arg(Engine.frequencyMhz.toFixed(3))
+                    fitText: true
+                    focusPolicy: Qt.NoFocus
+                    onClicked: { Engine.freedvAsk(askCard.row.sid); askCard.close() }
+                }
             }
         }
     }

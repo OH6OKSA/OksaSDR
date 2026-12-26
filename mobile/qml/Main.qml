@@ -721,6 +721,11 @@ ApplicationWindow {
         onClosed: if (pages.item) pages.item.forceActiveFocus()
     }
 
+    // A station on FreeDV Reporter asks this one to its frequency (543).
+    QsyNotice {
+        onClosed: if (pages.item) pages.item.forceActiveFocus()
+    }
+
     Component { id: connectPage; ConnectPage {} }
     Component { id: operatePage; OperatePage {} }
     Component { id: phoneOperatePage; PhoneOperatePage {} }

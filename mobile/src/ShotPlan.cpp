@@ -1004,10 +1004,29 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // The TX tab's Tune power (put it back after a test).
         m_engine.setTunePower(arg.toInt());
         *delayMs = 800;
+    } else if (command == QLatin1String("freedvqsy")) {
+        // Another station's request, as FreeDV Reporter passes it on:
+        // `freedvqsy CALL MHZ USB|LSB [message]`. Nothing is sent.
+        m_engine.freedvQsyReceived(arg, args.value(1).toDouble(), args.value(2), args.mid(3).join(QLatin1Char(' ')));
+        *delayMs = 800;
+    } else if (command == QLatin1String("freedvask")) {
+        // `freedvask CALL MHZ`: ask that station to this frequency, as the
+        // card's Request QSY (for a second copy of this app, never a
+        // stranger). The blocked reason is logged too.
+        for (const QVariant& v : m_engine.freedvStations()) {
+            const QVariantMap s = v.toMap();
+            if (s.value(QStringLiteral("callsign")).toString() == arg
+                && std::abs(s.value(QStringLiteral("mhz")).toDouble() - args.value(1).toDouble()) < 0.0005) {
+                const QString sid = s.value(QStringLiteral("sid")).toString();
+                qInfo().noquote() << "shot-plan: freedvask" << arg << "blocked:" << m_engine.freedvAskBlocked(sid);
+                m_engine.freedvAsk(sid);
+            }
+        }
+        *delayMs = 500;
     } else if (command == QLatin1String("freedvlist")) {
         // FreeDV Reporter's stations on all bands, one line each, for a plan
         // that goes where someone is on the air (the list is public).
-        m_engine.setFreedvAllBands(true);
+        m_engine.setFreedvShow(QStringLiteral("all"));
         for (const QVariant& v : m_engine.freedvStations()) {
             const QVariantMap s = v.toMap();
             qInfo().noquote() << "shot-plan: freedv" << s.value(QStringLiteral("callsign")).toString()

@@ -32,8 +32,11 @@ void MobileEngine::loadFreeDvSettings()
     const AppSettings& settings = AppSettings::instance();
     m_freedvReporterOn = settings.value(QStringLiteral("MobileFreeDvReporter"), QStringLiteral("False")).toString()
                          == QLatin1String("True");
-    m_freedvAllBands = settings.value(QStringLiteral("MobileFreeDvAllBands"), QStringLiteral("False")).toString()
-                       == QLatin1String("True");
+    const bool all = settings.value(QStringLiteral("MobileFreeDvAllBands"), QStringLiteral("False")).toString()
+                     == QLatin1String("True");  // as kept before roadmap 543
+    m_freedvShow = settings.value(QStringLiteral("MobileFreeDvShow"), all ? QStringLiteral("all") : QStringLiteral("band")).toString();
+    m_freedvByCall = settings.value(QStringLiteral("MobileFreeDvByCall"), QStringLiteral("False")).toString()
+                     == QLatin1String("True");
     m_freedvMessage = settings.value(QStringLiteral("MobileFreeDvMessage")).toString();
 }
 
@@ -65,6 +68,7 @@ void MobileEngine::setupFreeDv()
     connect(m_freedv, &FreeDvClient::stationUpdated, this, scheduleRebuild);
     connect(m_freedv, &FreeDvClient::stationRemoved, this, scheduleRebuild);
     connect(m_freedv, &FreeDvClient::stationsCleared, this, scheduleRebuild);
+    connect(m_freedv, &FreeDvClient::qsyRequested, this, &MobileEngine::freedvQsyReceived);
     connect(m_freedv, &FreeDvClient::rawLineReceived, this, [this](const QString& line) {
         if (line.startsWith(QLatin1String("Connected to"))) {
             m_freedvError.clear();
@@ -85,7 +89,7 @@ void MobileEngine::setupFreeDv()
 #endif
     // This band's stations follow the slice; RADE's state drives reporting.
     connect(this, &MobileEngine::frequencyChanged, this, [this] {
-        if (!m_freedvAllBands && m_freedvStarted && !m_freedvRebuildTimer.isActive()) {
+        if (m_freedvShow != QLatin1String("all") && m_freedvStarted && !m_freedvRebuildTimer.isActive()) {
             m_freedvRebuildTimer.start();
         }
     });
@@ -130,16 +134,91 @@ void MobileEngine::setFreedvMessage(const QString& message)
     emit freedvChanged();
 }
 
-void MobileEngine::setFreedvAllBands(bool all)
+void MobileEngine::setFreedvShow(const QString& show)
 {
-    if (all == m_freedvAllBands) {
+    if (show == m_freedvShow) {
         return;
     }
-    m_freedvAllBands = all;
-    AppSettings::instance().setValue(QStringLiteral("MobileFreeDvAllBands"), all ? QStringLiteral("True") : QStringLiteral("False"));
+    m_freedvShow = show;
+    AppSettings::instance().setValue(QStringLiteral("MobileFreeDvShow"), show);
     AppSettings::instance().save();
     rebuildFreedvStations();
     emit freedvStationsChanged();
+}
+
+void MobileEngine::setFreedvByCall(bool on)
+{
+    if (on == m_freedvByCall) {
+        return;
+    }
+    m_freedvByCall = on;
+    AppSettings::instance().setValue(QStringLiteral("MobileFreeDvByCall"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    rebuildFreedvStations();
+    emit freedvStationsChanged();
+}
+
+QString MobileEngine::freedvAskBlocked(const QString& sid) const
+{
+#ifdef HAVE_WEBSOCKETS
+    if (!m_freedv || !m_slice) {
+        return tr("Not connected.");
+    }
+    if (!freedvLive()) {
+        return tr("To ask, turn on RADE and Report to FreeDV Reporter.");
+    }
+    const QHash<QString, FreeDvClient::StationInfo> stations = m_freedv->stations();
+    const auto it = stations.constFind(sid);
+    if (it == stations.cend()) {
+        return tr("Left FreeDV Reporter.");
+    }
+    if (std::abs(it->freqMhz - m_slice->frequency()) < 0.0005) {
+        return tr("Already on your frequency.");
+    }
+    return {};
+#else
+    Q_UNUSED(sid)
+    return tr("Not in this build.");
+#endif
+}
+
+void MobileEngine::freedvAsk(const QString& sid)
+{
+#ifdef HAVE_WEBSOCKETS
+    if (!freedvAskBlocked(sid).isEmpty()) {
+        return;
+    }
+    const double mhz = m_slice->frequency();
+    m_freedv->requestQsy(sid, mhz, m_slice->mode() == QLatin1String("DIGL") ? QStringLiteral("LSB") : QStringLiteral("USB"), QString());
+    m_freedvAsked.insert(sid, tr("asked to %1 at %2").arg(QString::number(mhz, 'f', 3),
+                                                          QDateTime::currentDateTime().toString(QStringLiteral("HH:mm"))));
+    qCInfo(lcMobile) << "FreeDV Reporter: asked a station to" << mhz;
+    rebuildFreedvStations();
+#else
+    Q_UNUSED(sid)
+#endif
+}
+
+void MobileEngine::freedvQsyReceived(const QString& call, double mhz, const QString& sideband, const QString& message)
+{
+    qCInfo(lcMobile).noquote() << "FreeDV Reporter:" << call << "asks to" << mhz << sideband;
+    m_freedvQsy = {{QStringLiteral("call"), call}, {QStringLiteral("mhz"), mhz},
+                   {QStringLiteral("sideband"), sideband}, {QStringLiteral("message"), message}};
+    emit freedvQsyChanged();
+}
+
+void MobileEngine::freedvQsyDone(bool tune)
+{
+    if (m_freedvQsy.isEmpty()) {
+        return;
+    }
+    const double mhz = m_freedvQsy.value(QStringLiteral("mhz")).toDouble();
+    m_freedvQsy.clear();
+    emit freedvQsyChanged();
+    if (tune && m_slice && m_connected) {
+        tuneTo(mhz);  // RADE stays on as it is
+        centreWhenSettled();
+    }
 }
 
 void MobileEngine::freedvViewer(bool shown)
@@ -224,6 +303,9 @@ void MobileEngine::updateFreeDv()
         } else {
             m_freedvFreqTimer.stop();
             m_freedv->disableReporting();
+            // The server names the stations anew at the next sign-in.
+            m_freedvAsked.clear();
+            freedvQsyDone(false);
             qCInfo(lcMobile) << "FreeDV Reporter: not reporting";
         }
     }
@@ -285,7 +367,9 @@ void MobileEngine::rebuildFreedvStations()
             if (st.callsign.isEmpty() || st.freqMhz <= 0.0) {
                 continue;
             }
-            if (!m_freedvAllBands && !band.isEmpty() && BandSettings::bandForFrequency(st.freqMhz) != band) {
+            if (m_freedvShow == QLatin1String("freq")
+                    ? m_slice && std::abs(st.freqMhz - m_slice->frequency()) >= 0.0005
+                    : m_freedvShow != QLatin1String("all") && !band.isEmpty() && BandSettings::bandForFrequency(st.freqMhz) != band) {
                 continue;
             }
             double km = -1.0;
@@ -300,6 +384,8 @@ void MobileEngine::rebuildFreedvStations()
             rows.push_back({tx, ago, st.freqMhz,
                             {
                                 {QStringLiteral("txAgoMin"), !tx && ago >= 0 ? QVariant(int(ago / 60)) : QVariant()},
+                                {QStringLiteral("sid"), it.key()},
+                                {QStringLiteral("asked"), m_freedvAsked.value(it.key())},
                                 {QStringLiteral("callsign"), st.callsign},
                                 {QStringLiteral("grid"), st.gridSquare},
                                 {QStringLiteral("km"), km >= 0.0 ? QVariant(int(std::lround(km))) : QVariant()},
@@ -313,7 +399,14 @@ void MobileEngine::rebuildFreedvStations()
                                 {QStringLiteral("you"), !me.isEmpty() && st.callsign.compare(me, Qt::CaseInsensitive) == 0},
                             }});
         }
-        std::sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) {
+        std::sort(rows.begin(), rows.end(), [byCall = m_freedvByCall](const Row& a, const Row& b) {
+            if (byCall) {
+                const int c = a.map.value(QStringLiteral("callsign")).toString().compare(b.map.value(QStringLiteral("callsign")).toString(),
+                                                                                          Qt::CaseInsensitive);
+                if (c != 0) {
+                    return c < 0;
+                }
+            }
             if (a.tx != b.tx) {
                 return a.tx;
             }

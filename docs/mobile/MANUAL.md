@@ -3622,15 +3622,32 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   SNR. The line under it says whether it reports (green: *Reporting as …*)
   or what it needs; the text field sets the short message shown there.
 
-  **Stations** lists who is on FreeDV Reporter now, on this band or on all
-  bands, the stations on the air first: those transmitting now (*TX now*
-  in red), then the most recently heard (*TX 3 min ago*), then the others
-  by frequency. Each shows its callsign, grid and distance, frequency,
+  **Stations** lists who is on FreeDV Reporter now: **My freq** (only the
+  stations on your frequency), **This band** or **All bands**. The stations
+  on the air come first: those transmitting now (*TX now* in red), then the
+  most recently heard (*TX 3 min ago*), then the others by frequency. With
+  **A–Z** on, the list keeps the order of the callsigns instead, so a
+  station stays in its place. Each shows its callsign, grid and distance, frequency,
   mode, whom it hears and the message it shows. Your own station is
   outlined. A tap tunes there; for a RADE station (mode RADEV1) RADE comes
   on too, and for an SSB station (LSB / USB) RADE goes off and the slice
   takes the station's sideband, so you hear it. The list is fetched only while the tab
   is open.
+
+  **Ask a station to your frequency:** press and hold it on the list (or
+  click it with the right mouse button). A card shows who it is, with
+  **Tune there** and **Request QSY to** *your frequency*. The request goes
+  over the internet through FreeDV Reporter to that station alone; nothing
+  is transmitted, and no answer comes back: you see it accepted when the
+  station moves. The card then says when you asked. It needs RADE and
+  *Report to FreeDV Reporter* on at your end, and the other station's
+  program has to show requests (FreeDV's own does).
+
+  **When a station asks you**, a notice says so on any page, for example
+  *DL2GRF asks you to 14.240 USB*, with the station's message if it wrote
+  one. **Tune there** goes to the frequency, **Stay here** closes the
+  notice. Nothing tunes by itself, PTT works while the notice is open, and
+  during your own transmission it waits until you stop.
 
 - **Digi** — the keyboard digital modes: RTTY, PSK31, PSK63 and Olivia,
   received and sent, as in [Operating by mode › RTTY](#rtty),

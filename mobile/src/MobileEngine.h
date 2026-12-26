@@ -624,7 +624,13 @@ class MobileEngine : public QObject {
     // frequency: {callsign, grid, km, mhz, mode, tx, rxOnly, heard, snr,
     // message, you}. Fetched while the FreeDV tab shows or RADE reports.
     Q_PROPERTY(QVariantList freedvStations READ freedvStations NOTIFY freedvStationsChanged)
-    Q_PROPERTY(bool freedvAllBands READ freedvAllBands WRITE setFreedvAllBands NOTIFY freedvStationsChanged)
+    // Which of them (roadmap 543): "freq" (the transmit slice's own
+    // frequency), "band" or "all"; and in the callsigns' order.
+    Q_PROPERTY(QString freedvShow READ freedvShow WRITE setFreedvShow NOTIFY freedvStationsChanged)
+    Q_PROPERTY(bool freedvByCall READ freedvByCall WRITE setFreedvByCall NOTIFY freedvStationsChanged)
+    // Another station asks this one to its frequency: call, mhz, sideband,
+    // message; empty when none waits.
+    Q_PROPERTY(QVariantMap freedvQsy READ freedvQsy NOTIFY freedvQsyChanged)
     // Dial frequencies of the protocol on each band: band, mhz.
     Q_PROPERTY(QVariantList digiFrequencies READ digiFrequencies NOTIFY digiChanged)
     Q_PROPERTY(int qsoCount READ qsoCount NOTIFY qsoLogChanged)
@@ -2317,8 +2323,18 @@ public:
     void setFreedvMessage(const QString& message);
     QString freedvStatus() const;
     QVariantList freedvStations() const { return m_freedvStations; }
-    bool freedvAllBands() const { return m_freedvAllBands; }
-    void setFreedvAllBands(bool all);
+    QString freedvShow() const { return m_freedvShow; }
+    bool freedvByCall() const { return m_freedvByCall; }
+    QVariantMap freedvQsy() const { return m_freedvQsy; }
+    void setFreedvShow(const QString& show);
+    void setFreedvByCall(bool on);
+    // Why the station SID cannot be asked to this frequency now ("" when it
+    // can), and the asking.
+    Q_INVOKABLE QString freedvAskBlocked(const QString& sid) const;
+    Q_INVOKABLE void freedvAsk(const QString& sid);
+    // The waiting request: tuned to, or put away.
+    Q_INVOKABLE void freedvQsyDone(bool tune);
+    void freedvQsyReceived(const QString& call, double mhz, const QString& sideband, const QString& message);
     // A FreeDV tab shown or hidden (the drawer's and the pinned panel's
     // counted apart): the station list is fetched only while one shows.
     Q_INVOKABLE void freedvViewer(bool shown);
@@ -3512,6 +3528,7 @@ signals:
     void radeStatusChanged();
     void freedvChanged();
     void freedvStationsChanged();
+    void freedvQsyChanged();
     void digiDecodesChanged();
     void cwAutotuneRequested();
     // To the display: the RTTY signal's mark near nearMhz (within halfHz),
@@ -4897,7 +4914,10 @@ private:
     bool m_freedvStarted{false};     // the client's connection wanted (it reconnects by itself)
     QString m_freedvLastRxCall;      // RADE's end-of-over call last passed on
     QString m_freedvLastStatus;      // freedvChanged only when the words change
-    bool m_freedvAllBands{false};
+    QString m_freedvShow{QStringLiteral("band")};
+    bool m_freedvByCall{false};
+    QVariantMap m_freedvQsy;
+    QHash<QString, QString> m_freedvAsked;  // sid -> "14.236 at 10:32"
     QString m_freedvMessage;
     QString m_freedvError;
     QVariantList m_freedvStations;

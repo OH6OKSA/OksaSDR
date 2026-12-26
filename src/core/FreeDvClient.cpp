@@ -283,6 +283,15 @@ void FreeDvClient::handleEvent(const QString& eventName, const QJsonObject& data
     else if (eventName == "tx_report")         onTxReport(data);
     else if (eventName == "remove_connection") onRemoveConnection(data);
     else if (eventName == "message_update")    onMessageUpdate(data);
+    else if (eventName == "qsy_request") {
+        // Data from another station: the numbers and the length checked here.
+        const double freqMhz = data["frequency"].toDouble() / 1.0e6;
+        const QString call = data["callsign"].toString().trimmed().left(16);
+        if (freqMhz > 0.0 && !call.isEmpty()) {
+            emit qsyRequested(call, freqMhz, data["sideband"].toString().trimmed().toUpper().left(3),
+                              data["message"].toString().simplified().left(80));
+        }
+    }
     // Silently ignore: connection_successful, chat_*, etc.
 }
 
@@ -594,6 +603,17 @@ void FreeDvClient::disableReporting()
         m_ws->close();
     }
     m_myMessage.clear();
+}
+
+void FreeDvClient::requestQsy(const QString& sid, double freqMhz, const QString& sideband, const QString& message)
+{
+    if (!m_reportingEnabled || !m_connected.load() || sid.isEmpty() || freqMhz <= 0.0) return;
+    sendEvent("qsy_request", QJsonObject{
+        {"dest_sid",  sid},
+        {"message",   message},
+        {"frequency", static_cast<qint64>(std::llround(freqMhz * 1.0e6))},
+        {"sideband",  sideband}
+    });
 }
 
 void FreeDvClient::updateMessage(const QString& message)
