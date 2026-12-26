@@ -2039,8 +2039,10 @@ side), so the row never grows when a slice opens.
   *Answer* (the default) an FT8 or FT4 spot's tap also calls the station,
   and a CW, RTTY or PSK spot's tap answers it; on *Tune* the tap only
   tunes (below, under *Spot alerts*). A spot shows in the text
-  and background colours its program gave it (a park you have not hunted
-  is filled in the spot's colour instead). Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
+  and background colours its program gave it, so a logging program's
+  colours for a new country, a new band or a worked station show here too
+  (since build 274; by TnxQSO; a park you have not hunted is filled in the
+  spot's colour instead). Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
   *DX cluster* connects the app to a cluster of your choice and *Park
   spots* brings in the POTA and WWFF activators.
 - **Notches (TNF)** — **press and hold** on the display where a notch
