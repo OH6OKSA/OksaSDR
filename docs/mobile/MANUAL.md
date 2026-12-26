@@ -2619,8 +2619,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   1 W TUNE carrier over 15 points of the band plan's part of the band,
   first the antenna alone (the ATU bypassed and its memories off for this
   pass, as the radio would otherwise bring its match back at once; the
-  yellow curve), then, with MEM on, the ATU's cycle at each point (the
-  green curve, the SWR each match ends on; where the antenna needs no
+  yellow curve), then, with MEM on, the ATU's cycle at each point, at the
+  **Tune power** set above, not at 1 W (the green curve, the SWR each
+  match ends on; where the antenna needs no
   match the ATU stays bypassed, and the point shows the antenna's own
   SWR). The antenna's best point is
   marked; the scale reaches up to SWR 5 (in the strip only the lines
