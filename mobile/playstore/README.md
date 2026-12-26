@@ -46,6 +46,7 @@ Google does not count as sharing).
 | Data type | What it is | Optional | Purpose |
 |---|---|---|---|
 | Approximate location | the locator, to PSK Reporter and FreeDV Reporter when turned on | yes | app functionality |
+| E-mail address | the SmartLink sign-in, to FlexRadio; not kept by the developer | yes | app functionality |
 | User IDs | the callsign, to the reporters, the DX cluster, POTA, a KiwiSDR; the sign-in to SmartLink, QRZ.com | yes | app functionality |
 | Voice or sound recordings | the microphone, to the user's own radio while transmitting; not kept | yes | app functionality |
 | Other user-generated content | the logged contacts, to the user's own logbook; spots; the message in FreeDV Reporter | yes | app functionality |
