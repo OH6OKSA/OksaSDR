@@ -6,8 +6,9 @@
 // downloaded or installed by the app itself.
 //
 // iOS, iPadOS and the Mac update through TestFlight (later the App Store),
-// and a Google Play build through Play, so those are built without it
-// (AETHER_MOBILE_UPDATE_CHECK, on for Android only). A Linux build gets it
+// so those are built without it (AETHER_MOBILE_UPDATE_CHECK). The Android
+// program is the same from GitHub and from Google Play: installed by Play it
+// has no check, as Play updates it and its rules allow no other way (548). A Linux build gets it
 // once Linux builds are release assets with their own tag.
 //
 // Development: OKSASDR_UPDATE_CHECK=1 turns it on in any build,
@@ -31,6 +32,10 @@
 #include <QRegularExpression>
 #include <QSysInfo>
 #include <QUrl>
+#if defined(Q_OS_ANDROID)
+#include <QCoreApplication>
+#include <QJniObject>
+#endif
 
 Q_DECLARE_LOGGING_CATEGORY(lcMobile)
 
@@ -47,6 +52,24 @@ constexpr qint64 kCheckIntervalSec = 24 * 3600;
 // Back in front after a night: read again if the last read is this old.
 constexpr qint64 kRecheckOnResumeSec = 12 * 3600;
 
+#if defined(AETHER_MOBILE_UPDATE_CHECK)
+// OKSASDR_FROM_PLAY=1 stands in for Play's copy on a desktop.
+bool installedFromPlay()
+{
+#if defined(Q_OS_ANDROID)
+    const bool play = QJniObject::callStaticMethod<jboolean>("fi/oh6oksa/oksasdr/Platform", "installedFromPlay",
+                                                             "(Landroid/content/Context;)Z",
+                                                             QNativeInterface::QAndroidApplication::context().object());
+#else
+    const bool play = qEnvironmentVariableIntValue("OKSASDR_FROM_PLAY") == 1;
+#endif
+    if (play) {
+        qCInfo(lcMobile) << "updates: installed from Google Play, which updates the app";
+    }
+    return play;
+}
+#endif
+
 QUrl latestReleaseUrl()
 {
     const QString dev = qEnvironmentVariable("OKSASDR_UPDATE_URL");
@@ -62,7 +85,8 @@ QObject* MobileEngine::workspace() const
 bool MobileEngine::updateCheckBuilt() const
 {
 #if defined(AETHER_MOBILE_UPDATE_CHECK)
-    return true;
+    static const bool fromPlay = installedFromPlay();
+    return !fromPlay;
 #else
     return qEnvironmentVariableIntValue("OKSASDR_UPDATE_CHECK") == 1;
 #endif

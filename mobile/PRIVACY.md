@@ -198,7 +198,7 @@ these services:
   (Check now there, or pulling the radio list down; since build 255). GitHub sees your device's address and the name "OksaSDR",
   nothing else. Download opens the release in your browser. The iPhone,
   iPad and Mac app does not do this (TestFlight and the App Store update
-  it), nor would a Google Play build.
+  it), nor does the app installed from Google Play (Play updates it).
 - **Developer link** (hidden on the Log page, under a press and hold on its
   title), off unless turned on: for the developer's
   own devices; it sends the app's log, and screenshots when asked, to the

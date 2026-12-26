@@ -478,14 +478,15 @@ target_compile_definitions(aether-mobile PRIVATE AETHER_MOBILE_BUILD_NUMBER="${A
 # The newer-version check (roadmap 111, MobileEngineUpdate.cpp): the GitHub
 # APK, and the Linux AppImage the CI builds (roadmap 280: it passes
 # -DAETHER_MOBILE_UPDATE_CHECK=ON; a local build stays off, its build number
-# 1 would be offered every beta). TestFlight, the App Store and Google Play
-# update their builds, so a Play build turns it off.
+# 1 would be offered every beta). TestFlight and the App Store update
+# theirs; Google Play too: its copy of the same program finds it out itself
+# (roadmap 548).
 if(ANDROID)
     set(_aether_update_check_default ON)
 else()
     set(_aether_update_check_default OFF)
 endif()
-option(AETHER_MOBILE_UPDATE_CHECK "Check GitHub for a newer beta (the GitHub APK and the CI's AppImage; off for a Play build)" ${_aether_update_check_default})
+option(AETHER_MOBILE_UPDATE_CHECK "Check GitHub for a newer beta (Android and the CI's AppImage; none in Play's copy)" ${_aether_update_check_default})
 if(AETHER_MOBILE_UPDATE_CHECK)
     target_compile_definitions(aether-mobile PRIVATE AETHER_MOBILE_UPDATE_CHECK)
 endif()

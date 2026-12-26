@@ -4949,7 +4949,8 @@ by Ian Gilchrist VK1HF) **Check now** beside it asks at once, also with the
 daily check off, and on a touch screen a **pull down on the radio list**
 (the full list and My radios) does the same before connecting: a line at
 the list's top says *Let go to check for a new version*, then the result.
-On the iPhone, iPad and Mac TestFlight updates the app.
+On the iPhone, iPad and Mac TestFlight updates the app, and an app installed
+from Google Play is updated by Play: neither has *New versions*.
 The Linux AppImage asks the same since build 236 (*Linux build N is out*):
 **Download** gets the new AppImage, which you make executable and start
 in place of the old one (your settings stay).
