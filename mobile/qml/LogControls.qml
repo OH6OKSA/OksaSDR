@@ -54,6 +54,9 @@ ColumnLayout {
     Timer {
         interval: 1000
         repeat: true
+        // At once when the tab opens: what it read before the radio was
+        // connected (0.000 MHz) is not shown for the first second.
+        triggeredOnStart: true
         running: logTab.visible
         onTriggered: logTab.refreshDefaults()
     }
