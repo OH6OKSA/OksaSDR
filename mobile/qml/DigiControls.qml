@@ -256,6 +256,7 @@ ColumnLayout {
             Layout.preferredWidth: digi.wantList ? implicitContentWidth + 12 : -1
             text: qsTr("Keep CQ")
             font.pixelSize: digi.cqRowFont
+            fitText: true  // a pixel smaller where it would be cut (544)
             checked: Engine.digiAutoCq
             enabled: !Engine.digiHound
             // The visible word first (WCAG 2.5.3, roadmap 233), what it does after.
@@ -274,6 +275,7 @@ ColumnLayout {
             Layout.preferredWidth: digi.wantList ? implicitContentWidth + 12 : -1
             text: qsTr("Answer CQ")
             font.pixelSize: digi.cqRowFont
+            fitText: true  // a pixel smaller where it would be cut (544)
             checked: Engine.digiAutoAnswer
             enabled: (Engine.transmitAvailable || Engine.digiAutoAnswer) && !Engine.digiHound
             Accessible.name: text
@@ -289,6 +291,7 @@ ColumnLayout {
             Layout.preferredWidth: digi.wantList ? implicitContentWidth + 12 : -1
             text: qsTr("Halt TX")
             font.pixelSize: digi.cqRowFont
+            fitText: true  // a pixel smaller where it would be cut (544)
             // Also while a spotted station is waited for (roadmap 224).
             enabled: digi.qso.state !== "idle" || digi.qso.transmitting || Engine.digiAutoAnswer || !!digi.qso.waitFor
             Layout.fillWidth: true

@@ -13,6 +13,7 @@ NEW IN 272
 - FTx: press and hold a decode for a card of the station: name, QTH, country, distance, worked before.
 - On a Mac a right click on the speaker mutes and unmutes.
 - The DX cluster stays connected through a short drop.
+- iPad: the Digi tab pinned at the side fits its column again.
 
 RECENT: 271 RADE without the screen standing still, FreeDV Reporter shows your mode at once; 270 the own version number; 268 the SWR sweep's curves at the waterfall's foot, and a Disconnect during a sweep restores the tune power; one local K in the band buttons and the space-weather line; FlexControl on Windows and Linux; 267 some fixes before Christmas (FTx stops when the radio refuses, receive recordings on the device, SWR sweep with the ATU, KC2G's MUF); 263 the Christmas build: JS8, RADE V2, SWR sweep, space weather and band estimates, Even / Odd, PSK Reporter's rig and antenna, eSSB Saved recordings, Temp, the radio's warnings, Mercury LUX; 262 Band conditions > Stations.
 

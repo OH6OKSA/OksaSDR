@@ -285,6 +285,9 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    beside the card closes it and nothing is sent. The name and QTH come from
    QRZ.com (Radio Setup › Logging); without an account the card shows the
    country from the prefix. The Log tab's own fields are left as they are.
+
+   ![A station's card under its decode: name, QTH, country, grid, distance and bearing, and Answer](manual/ft8-card.jpg)
+
 3. **Answer**: tap a decode. The app calls, runs the QSO (report, R-report,
    RR73, 73) and logs it. Answering a CQ, the first message carries your
    grid, as WSJT-X's Tx1; with **Answer a CQ with** › *Report* in Setup ›

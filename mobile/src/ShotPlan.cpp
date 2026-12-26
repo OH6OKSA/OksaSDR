@@ -2758,7 +2758,8 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // numbers (roadmap 164: a radio's name cut to "★ OT…" at a large
         // text size on a narrow phone, passed in pictures before). cut: the
         // text is elided or lost lines; wide: it paints past its own box
-        // (over its neighbour or under a clip); out: its box ends outside
+        // (over its neighbour or under a clip); clip: its box ends past the
+        // side of the frame that holds it; out: its box ends outside
         // the window at a side; off: above or below it. TAG names the view
         // in the log.
         int texts = 0;
@@ -2795,6 +2796,17 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                     // dialog taller than the screen (its last rows and
                     // buttons out of reach).
                     kind = QStringLiteral("off");
+                }
+                // Cut at a side by a frame that does not scroll sideways (a
+                // tab whose row is wider than the pinned column: roadmap 544).
+                for (const QQuickItem* p = item->parentItem(); p && kind.isEmpty(); p = p->parentItem()) {
+                    if (!p->clip() || p->width() <= 0 || p->property("contentWidth").toReal() > p->width() + 1.0) {
+                        continue;
+                    }
+                    const QRectF in = item->mapRectToItem(p, QRectF(0, 0, item->width(), item->height()));
+                    if ((in.left() < -1.0 || in.right() > p->width() + 1.0) && in.bottom() > 0 && in.top() < p->height()) {
+                        kind = QStringLiteral("clip");
+                    }
                 }
                 if (kind.isEmpty()) {
                     continue;
