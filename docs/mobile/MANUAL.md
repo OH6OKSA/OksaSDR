@@ -4951,7 +4951,10 @@ and there Android answers *App not installed*.
   OksaSDR's App info page: there Battery › *Unrestricted* (on OnePlus,
   Xiaomi and Huawei: *Allow background activity*). OksaSDR no longer asks
   this with a dialog of its own, as Google Play does not allow that dialog
-  for an app like it.
+  for an app like it. When the radio was lost in the background with the
+  setting on *Optimized*, the app says so once it is in front again, at most
+  once a week, with **Settings** to the same page and **Not now** (since
+  build 272).
 
 **Bluetooth headsets.** With a headset connected, receive audio and the
 microphone go through it (the hands-free link, as on the iPhone). Since

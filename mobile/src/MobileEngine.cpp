@@ -180,6 +180,8 @@ bool isAddressOrHostName(const QString& entered)
         "^(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\\.?$"));
     return !QHostAddress(entered).isNull() || kHostName.match(entered).hasMatch();
 }
+// Roadmap 536: the day the battery notice was last shown (once a week at most).
+const QString kBatteryNoticeKey = QStringLiteral("MobileBatteryNoticeDay");
 const QString kControlsVisibleKey = QStringLiteral("MobileControlsVisible");
 const QString kTuneRowsShownKey = QStringLiteral("MobileTuneRowsShown");
 const QString kRadioStepButtonsKey = QStringLiteral("MobileRadioStepButtons");
@@ -1627,6 +1629,7 @@ MobileEngine::MobileEngine(QObject* parent)
         m_lastLinkErrorAge.start();
 #ifdef Q_OS_ANDROID
         callLinkLossCheck();
+        batteryLinkLost();
 #endif
     });
     connect(&rm, &RadioModel::connectionError, this, [this](const QString& msg) {
@@ -1718,6 +1721,10 @@ MobileEngine::MobileEngine(QObject* parent)
     connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
         if (state != Qt::ApplicationActive) return;
         readBatteryUnrestricted();
+        if (!m_displayActive) {  // from the background: that comes next
+            m_frontSince.start();
+        }
+        batteryNoticeInFront();
         const double v = systemTextScale();
         if (std::abs(v - m_systemTextScale) > 0.001) {
             m_systemTextScale = v;
@@ -17921,6 +17928,58 @@ void MobileEngine::readBatteryUnrestricted()
         emit batteryUnrestrictedChanged();
     }
 #endif
+}
+
+// Roadmap 536: a fresh install has the optimization on, and on some phones it
+// ends receive in the background; nothing told that (Google Play allows no
+// dialog asking the exemption). Not always the cause (538), so the notice says
+// "on some phones".
+void MobileEngine::batteryLinkLost()
+{
+    if (m_batteryUnrestricted) {
+        return;
+    }
+    // A process Android held still finds the link dead only once it runs
+    // again, so just back in front counts too.
+    const bool justBack = m_displayActive && m_frontSince.isValid() && m_frontSince.elapsed() < 20000;
+    if (!m_displayActive || justBack) {
+        m_lostWhileAway = true;
+    }
+    if (justBack) {
+        batteryNoticeInFront();
+    }
+}
+
+void MobileEngine::batteryNoticeInFront()
+{
+    if (m_batteryUnrestricted) {
+        m_lostWhileAway = false;
+        if (m_batteryNotice) {
+            m_batteryNotice = false;
+            emit batteryNoticeChanged();
+        }
+        return;
+    }
+    if (!std::exchange(m_lostWhileAway, false) || m_batteryNotice) {
+        return;
+    }
+    const QDate last = QDate::fromString(AppSettings::instance().value(kBatteryNoticeKey, QString()).toString(), Qt::ISODate);
+    if (last.isValid() && std::abs(last.daysTo(QDate::currentDate())) < 7) {
+        return;
+    }
+    AppSettings::instance().setValue(kBatteryNoticeKey, QDate::currentDate().toString(Qt::ISODate));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "battery optimization on and the radio was lost in the background: saying so";
+    m_batteryNotice = true;
+    emit batteryNoticeChanged();
+}
+
+void MobileEngine::dismissBatteryNotice()
+{
+    if (m_batteryNotice) {
+        m_batteryNotice = false;
+        emit batteryNoticeChanged();
+    }
 }
 
 void MobileEngine::openBatterySettings()

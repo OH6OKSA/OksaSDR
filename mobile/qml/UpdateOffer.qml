@@ -29,7 +29,7 @@ Dialog {
 
     Timer {
         interval: 4000
-        running: Engine.updateOffered && !Engine.radioTransmitting && !offer.opened
+        running: Engine.updateOffered && !Engine.radioTransmitting && !Engine.batteryNotice && !offer.opened
         onTriggered: offer.open()
     }
 

@@ -283,6 +283,10 @@ class MobileEngine : public QObject {
     // is set in the system's App info page (openBatterySettings, Setup › App
     // › Battery). Always false elsewhere.
     Q_PROPERTY(bool batteryUnrestricted READ batteryUnrestricted NOTIFY batteryUnrestrictedChanged)
+    // Android (roadmap 536): the radio was lost in the background with the
+    // optimization on, and the app is in front again: BatteryNotice says so,
+    // at most once a week.
+    Q_PROPERTY(bool batteryNotice READ batteryNotice NOTIFY batteryNoticeChanged)
     // The operator's own layouts of the tablet page (roadmap 113;
     // MobileWorkspace, the desktop's Workspace Canvas model).
     Q_PROPERTY(QObject* workspace READ workspace CONSTANT)
@@ -1681,6 +1685,10 @@ public:
     // Later on the offer: not offered again until a newer beta.
     Q_INVOKABLE void dismissUpdate();
     bool batteryUnrestricted() const { return m_batteryUnrestricted; }
+    bool batteryNotice() const { return m_batteryNotice; }
+    Q_INVOKABLE void dismissBatteryNotice();
+    // The link went without the operator asking (Android; a test elsewhere).
+    void batteryLinkLost();
     // Android: OksaSDR's App info page, where Battery › Unrestricted is
     // (Google Play allows a ham radio app no dialog asking the exemption).
     Q_INVOKABLE void openBatterySettings();
@@ -3552,6 +3560,7 @@ signals:
     void swrSweepChanged();
     void updateChanged();
     void batteryUnrestrictedChanged();
+    void batteryNoticeChanged();
     void profilesChanged();
     void appSetupsChanged();
     void agcAutoChanged();
@@ -5014,6 +5023,10 @@ private:
     QString m_updateStatus;
     bool m_updateChecking = false;
     bool m_batteryUnrestricted = false;
+    bool m_batteryNotice = false;
+    bool m_lostWhileAway = false;
+    QElapsedTimer m_frontSince;
+    void batteryNoticeInFront();
     void readBatteryUnrestricted();
     void requestLatestRelease(bool asked);
     void setupUpdateCheck();

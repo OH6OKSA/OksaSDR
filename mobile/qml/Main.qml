@@ -715,6 +715,12 @@ ApplicationWindow {
         onClosed: if (pages.item) pages.item.forceActiveFocus()
     }
 
+    // Android: the radio lost in the background with battery optimization on
+    // (roadmap 536), over whichever page is shown.
+    BatteryNotice {
+        onClosed: if (pages.item) pages.item.forceActiveFocus()
+    }
+
     Component { id: connectPage; ConnectPage {} }
     Component { id: operatePage; OperatePage {} }
     Component { id: phoneOperatePage; PhoneOperatePage {} }

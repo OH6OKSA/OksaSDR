@@ -968,6 +968,11 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         QWindowSystemInterface::handleApplicationStateChanged<QWindowSystemInterface::SynchronousDelivery>(state, true);
         qInfo().noquote() << "shot-plan: app state" << arg << QGuiApplication::applicationState();
         *delayMs = 500;
+    } else if (command == QLatin1String("batterylost")) {
+        // The radio lost now, as Android's linkLost says it: with the app in
+        // the background, BatteryNotice opens when it is in front again.
+        m_engine.batteryLinkLost();
+        *delayMs = 100;
     } else if (command == QLatin1String("ampstate")) {
         // What the Amp tab shows: the link and every reading.
         const QVariantMap a = m_engine.amp();

@@ -262,6 +262,7 @@ qt_add_qml_module(aether-mobile
         qml/BigButtonsView.qml
         qml/SetupSuggestion.qml
         qml/UpdateOffer.qml
+        qml/BatteryNotice.qml
         qml/SimpleStart.qml
         qml/PullToCheck.qml
         qml/MacroButton.qml
