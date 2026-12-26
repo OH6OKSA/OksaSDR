@@ -587,7 +587,7 @@ Test your first transmissions at low power or into a dummy load.
   scripts/setup/setup-qt.sh
   cmake -B build-mobile -DAETHER_MOBILE=ON
   cmake --build build-mobile --target aether-mobile --parallel
-  build-mobile/mobile/aether-mobile --demo
+  build-mobile/mobile/OksaSDR --demo
   ```
 
 ## How it is built

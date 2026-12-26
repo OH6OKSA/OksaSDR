@@ -15,6 +15,8 @@ have yet) and the docs as they are at HEAD:
     the notes are in English and the description uses the app's name;
   * every relative link, image and #anchor in the docs resolves;
   * the docs carry no old repository names, phone numbers or radio serials.
+  * a device list names every platform: iPhone, iPad, Mac, Android, Windows
+    and Linux (mobile/tools/platforms-check.py).
 
 A rule that does not apply to a change is waived with a commit trailer,
 which also records why; every commit in the range that calls for the rule
@@ -209,6 +211,11 @@ def main():
     base = args.base or default_base()
     if base and set(base) == {"0"}:
         base = default_base()
+
+    whole = subprocess.run([sys.executable, str(Path(__file__).with_name("platforms-check.py"))],
+                           cwd=ROOT, capture_output=True, text=True)
+    if whole.returncode:
+        errors += [x for x in (whole.stdout + whole.stderr).splitlines() if x.strip()]
 
     if base:
         changed = [p for p in git("diff", "--name-only", f"{base}..{args.head}").splitlines() if p]

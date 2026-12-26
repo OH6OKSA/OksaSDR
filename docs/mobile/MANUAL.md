@@ -893,7 +893,9 @@ radio is changed: the check reads and closes without connecting a station.
 Each step also goes into the log.
 
 The top row shows the app version, **Manual** and **Log** (see
-[Reporting a problem](#12-reporting-a-problem)).
+[Reporting a problem](#12-reporting-a-problem)). **Privacy policy** is at the
+end of the list, and in **⋯** on the simple start page: what the app stores
+and what it sends.
 
 When you connect, the radio's microphone input is switched to *PC* so the
 device's microphone can be used for transmit.
@@ -1108,8 +1110,8 @@ A **press and hold** on a layout's button opens its menu (since build
 251, asked by Larry Averbeck W9FLA): **Rename…**, **Duplicate** (a copy
 named *Layout 1 (2)*), **Export…** (the layout, upright and on its side,
 as a file to keep or share: the share sheet on an iPhone, iPad or
-Android; on a desktop it is saved in the app's folder and its path is
-copied) and **Delete…** (asked first; it cannot be undone). **Import…**
+Android; on Windows and Linux it is saved in your Downloads folder and the
+app says its name) and **Delete…** (asked first; it cannot be undone). **Import…**
 beside **Edit** and **New** takes such a file back in, from this device
 or another, under a name of its own (*Contest (2)* when *Contest* is
 there); a line under the buttons says what was done.
@@ -2036,7 +2038,11 @@ side), so the row never grows when a slice opens.
   centres on the filter); with Setup › Spots › *A tap on a spot* on
   *Answer* (the default) an FT8 or FT4 spot's tap also calls the station,
   and a CW, RTTY or PSK spot's tap answers it; on *Tune* the tap only
-  tunes (below, under *Spot alerts*). Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
+  tunes (below, under *Spot alerts*). A spot shows in the text
+  and background colours its program gave it, so a logging program's
+  colours for a new country, a new band or a worked station show here too
+  (since build 274; by TnxQSO; a park you have not hunted is filled in the
+  spot's colour instead). Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
   *DX cluster* connects the app to a cluster of your choice and *Park
   spots* brings in the POTA and WWFF activators.
 - **Notches (TNF)** — **press and hold** on the display where a notch
@@ -2590,8 +2596,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   above it, the power comes down to it (*RF power 100 → 40 W for the
   digital mode.*), and goes back to what it was when the slice leaves those
   modes (*RF power back to 100 W.*), unless you changed it meanwhile. A
-  power raised above the limit in a digital mode comes back down. The limit
-  is this app's: another program transmitting on the radio does not see it.
+  power raised above the limit in a digital mode comes back down. The
+  power also comes back after the app was closed or the connection was lost
+  in a digital mode (since build 274; found by Ed K5YZW): the app remembers
+  the earlier power for that radio, and the next time the slice leaves the
+  digital modes it is set again, unless the power was changed meanwhile.
+  The limit is this app's: another program transmitting on the radio does
+  not see it.
 - **ATU pre-tune** (on the TX tab under the tune power, with a radio that
   has an ATU; since build 236, upstream's *Pre-tune ATU Bands*; the user's
   idea): fills the tuner's memories for whole bands, so later it has the
@@ -3051,7 +3062,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   (ADIF)**, in Setup › Logging since build 202 (**Logbooks…** below opens
   it), opens the share sheet with the whole log as an `.adi` file: mail
   it, save it to Files or Drive, AirDrop it, or open it in your logbook
-  program or TQSL for LoTW; the log file's place is under it. Beside
+  program or TQSL for LoTW (on Windows and Linux the file is saved in
+  Downloads); the log file's place is under it. Beside
   *Log: N contacts* a green line shows the run you are working (since
   build 206, asked by Christoph Steinert DM5HF after a POTA activation of
   126 QSOs in an hour and a half): *34 this session · 84 / h*, the
@@ -3622,12 +3634,23 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   SNR. The line under it says whether it reports (green: *Reporting as …*)
   or what it needs; the text field sets the short message shown there.
 
+  **Heard by**, in green beside the RADE button, is how well others hear
+  *you*: for example *Heard by DF6VI 7 dB*. It comes from the other
+  station's own report to FreeDV Reporter, also while you are still
+  transmitting, so you see whether it makes sense to go on. A second station
+  of the last minute is beside it, and an older report tells its age (*3 min
+  ago*). The line is there only when someone on your frequency has reported
+  you in the last 10 minutes; another frequency or RADE off clears it. The
+  other station must have its reporting to FreeDV Reporter on.
+
   **Stations** lists who is on FreeDV Reporter now: **My freq** (only the
-  stations on your frequency), **This band** or **All bands**. The stations
-  on the air come first: those transmitting now (*TX now* in red), then the
-  most recently heard (*TX 3 min ago*), then the others by frequency. With
-  **A–Z** on, the list keeps the order of the callsigns instead, so a
-  station stays in its place. Each shows its callsign, grid and distance, frequency,
+  stations on your frequency), **This band** or **All bands**. The last
+  button is their order, and a tap changes it: **On air** has those
+  transmitting now first (*TX now* in red), then the most recently heard
+  (*TX 3 min ago*), then the others by frequency; **A–Z** keeps the order of
+  the callsigns, so a station stays in its place; **Nearest** has the
+  shortest distance from your grid first, and the stations without a grid
+  last. Each shows its callsign, grid and distance, frequency,
   mode, whom it hears and the message it shows. Your own station is
   outlined. A tap tunes there; for a RADE station (mode RADEV1) RADE comes
   on too, and for an SSB station (LSB / USB) RADE goes off and the slice
@@ -4545,7 +4568,8 @@ tab holds.
     approval first.
     **Parks you have not hunted** (since build 236; asked by Tyler
     K0OTC): an activator's spot in a park you have not hunted shows its
-    tag filled in the spot's colour (the others stay outlined), and
+    tag filled in the spot's colour (the others keep the dark tag, or the
+    background their program gave them), and
     *Spot alerts › New park* can call it out (below). The parks you have
     hunted come from your log and logbooks (*Their park*; Wavelog's and
     QRZ.com's POTA_REF, WWFF_REF and SIG_INFO too, so build 236 reads
@@ -4949,7 +4973,8 @@ by Ian Gilchrist VK1HF) **Check now** beside it asks at once, also with the
 daily check off, and on a touch screen a **pull down on the radio list**
 (the full list and My radios) does the same before connecting: a line at
 the list's top says *Let go to check for a new version*, then the result.
-On the iPhone, iPad and Mac TestFlight updates the app.
+On the iPhone, iPad and Mac TestFlight updates the app, and an app installed
+from Google Play is updated by Play: neither has *New versions*.
 The Linux AppImage asks the same since build 236 (*Linux build N is out*):
 **Download** gets the new AppImage, which you make executable and start
 in place of the old one (your settings stay).
@@ -5056,6 +5081,13 @@ networks, or the radio is not found on your network.
 info › Run anyway** starts it. With Smart App Control on (some new Windows
 11 installations) Windows does not start it, and that setting has no way to
 allow one app.
+
+**Files out of the app** (since build 274; found by Larry Averbeck W9FLA).
+What opens the share sheet on a phone or a tablet, *Share*, *Export* or
+*Send* on a log, a setup, a layout, a picture or a recording, saves the
+file in your **Downloads** folder on Windows and Linux, and the app says
+so: *Saved in Downloads: OksaSDR-setup-Home.json*. A name already there
+gets (2), (3) and so on: nothing is written over.
 
 **New versions.** As on Android and Linux the app asks GitHub about once a
 day whether a newer version is out (*Windows build N is out*): **Download**

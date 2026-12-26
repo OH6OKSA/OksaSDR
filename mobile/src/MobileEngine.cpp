@@ -3670,6 +3670,8 @@ void MobileEngine::wireTransmit()
     connect(&rm.transmitModel(), &TransmitModel::rfPowerChanged, this, &MobileEngine::rfPowerChanged);
     // Digital max (roadmap 37) also holds a power raised in a digital mode.
     connect(&rm.transmitModel(), &TransmitModel::rfPowerChanged, this, &MobileEngine::checkDigitalMax);
+    // The radio's first report may be the value already held: no rfPowerChanged.
+    connect(&rm.transmitModel(), &TransmitModel::powerProvenanceChanged, this, &MobileEngine::checkDigitalMax);
     // Roadmap 425: a club station's drive limit follows every change that can
     // move it (nothing runs while it is off).
     connect(&rm.transmitModel(), &TransmitModel::maxPowerLevelChanged, this, [this] { driveLimitCheck(QStringLiteral("max power")); });
@@ -10285,7 +10287,7 @@ bool MobileEngine::shareCabrillo(const QString& file)
     out.write(text.toUtf8());
     out.close();
     qCInfo(lcMobile).noquote() << "share Cabrillo:" << name << text.count(QStringLiteral("\nQSO:")) << "contacts";
-    return shareFile(tr("%1 (Cabrillo)").arg(name), path, QStringLiteral("text/plain"));
+    return shareOut(tr("%1 (Cabrillo)").arg(name), path, QStringLiteral("text/plain"));
 }
 
 QString MobileEngine::cwSerialText() const
@@ -11401,6 +11403,18 @@ bool MobileEngine::openLogFile(const QString& file)
     return true;
 }
 
+// A file out of the app: the share sheet, or on a computer a copy in Downloads
+// and a notice of where it is (roadmap 552).
+bool MobileEngine::shareOut(const QString& subject, const QString& path, const QString& mimeType)
+{
+    const bool shown = shareFile(subject, path, mimeType);
+    const QString note = savedCopyNote();
+    if (!note.isEmpty()) {
+        setLastError(note);
+    }
+    return shown;
+}
+
 bool MobileEngine::shareLogFile(const QString& file)
 {
     const QFileInfo f(file);
@@ -11418,7 +11432,7 @@ bool MobileEngine::shareLogFile(const QString& file)
         return false;
     }
     qCInfo(lcMobile).noquote() << "share filed log:" << f.completeBaseName();
-    return shareFile(tr("OksaSDR log %1 (ADIF)").arg(f.completeBaseName()), path, QStringLiteral("text/plain"));
+    return shareOut(tr("OksaSDR log %1 (ADIF)").arg(f.completeBaseName()), path, QStringLiteral("text/plain"));
 }
 
 bool MobileEngine::shareQsoLog()
@@ -11438,7 +11452,7 @@ bool MobileEngine::shareQsoLog()
         return false;
     }
     qCInfo(lcMobile) << "share QSO log:" << m_qsoLog->count() << "contacts";
-    return shareFile(tr("OksaSDR log (ADIF)"), path, QStringLiteral("text/plain"));
+    return shareOut(tr("OksaSDR log (ADIF)"), path, QStringLiteral("text/plain"));
 }
 
 QVariantMap MobileEngine::qsoDefaults() const
@@ -12596,10 +12610,18 @@ QVariantList MobileEngine::spots() const
         // not hunted it yet (the display fills such a spot's tag).
         const QString parkRef = activatorPark(s.callsign);
         const bool newPark = !parkRef.isEmpty() && !parkHunted(parkRef);
+        // The tag's own background, when the program that made the spot gave
+        // one: "#AARRGGBB" with its own opacity, as the desktop draws it with
+        // its background override off. A missing, malformed or fully
+        // transparent one is none.
+        const QColor background = s.backgroundColor.startsWith(QLatin1Char('#')) ? QColor(s.backgroundColor) : QColor();
+        const bool hasBackground = background.isValid() && background.alpha() > 0;
         out << QVariantMap{{QStringLiteral("index"), s.index}, {QStringLiteral("call"), s.callsign},
                            {QStringLiteral("freq"), s.rxFreqMhz}, {QStringLiteral("mode"), s.mode},
                            {QStringLiteral("comment"), s.comment}, {QStringLiteral("spotter"), s.spotterCallsign},
-                           {QStringLiteral("color"), s.color}, {QStringLiteral("source"), s.source},
+                           {QStringLiteral("color"), s.color},
+                           {QStringLiteral("background"), hasBackground ? background.name(QColor::HexArgb) : QString()},
+                           {QStringLiteral("source"), s.source},
                            {QStringLiteral("park"), parkRef}, {QStringLiteral("newPark"), newPark}};
     }
     return out;
@@ -16172,6 +16194,11 @@ QString MobileEngine::appVersion() const
 QString MobileEngine::manualUrl() const
 {
     return QStringLiteral("https://github.com/OH6OKSA/OksaSDR/blob/HEAD/docs/mobile/MANUAL.md");
+}
+
+QString MobileEngine::privacyUrl() const
+{
+    return QStringLiteral("https://github.com/OH6OKSA/OksaSDR/blob/HEAD/mobile/PRIVACY.md");
 }
 
 int MobileEngine::cpuCores() const

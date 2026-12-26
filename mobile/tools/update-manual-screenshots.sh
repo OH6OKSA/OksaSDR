@@ -75,7 +75,7 @@ want() {
 DELAY="${SCREENSHOT_DELAY_MS:-40000}"
 # How long a plan lets the display fill before its first picture.
 FILL="${SCREENSHOT_FILL_MS:-30000}"
-APP="$BUILD/mobile/aether-mobile"
+APP="$BUILD/mobile/OksaSDR"
 if [ -n "$ONLY" ] && ! want "${all_shots[@]}"; then
     echo "No manual pictures among: $ONLY"
     exit 0

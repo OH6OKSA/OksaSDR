@@ -326,7 +326,7 @@ void MobileEngine::rxRecShare(const QString& id)
         return;
     }
     qCInfo(lcMobile).noquote() << "receive recordings: sharing" << id << "as WAV";
-    shareFile(tr("OksaSDR recording %1").arg(name), path, QStringLiteral("audio/wav"));
+    shareOut(tr("OksaSDR recording %1").arg(name), path, QStringLiteral("audio/wav"));
 }
 
 void MobileEngine::rxRecDelete(const QString& id)

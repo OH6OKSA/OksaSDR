@@ -501,7 +501,7 @@ void MobileEngine::swrSweepShare()
         f.write(QStringLiteral("%1,%2,%3,%4\n").arg(p.x(), 0, 'f', 4).arg(p.y(), 0, 'f', 2).arg(atu, how).toUtf8());
     }
     f.close();
-    shareFile(tr("OksaSDR SWR sweep %1").arg(m_swpBand), path, QStringLiteral("text/csv"));
+    shareOut(tr("OksaSDR SWR sweep %1").arg(m_swpBand), path, QStringLiteral("text/csv"));
 }
 
 } // namespace AetherSDR::mobile

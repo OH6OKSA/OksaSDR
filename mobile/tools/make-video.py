@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the demo video from ShotPlan record runs of the dev build.
 
-    QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR=1.40625 build-mobile/mobile/aether-mobile \
+    QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR=1.40625 build-mobile/mobile/OksaSDR \
         --size 1366x1024 --connect RADIO_IP --controls visible --font-px 17 \
         --shot-plan mobile/tools/video/ipad.plan --shot-dir RUN_DIR > RUN.log 2>&1
     (the phone part: --size 440x956 and mobile/tools/video/phone.plan)

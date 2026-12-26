@@ -6,23 +6,20 @@ GETTING STARTED
 - [TX] = transmits. Test at low power or into a dummy load first. The app sets the radio's mic input to PC (this device's microphone) when it connects, and puts the radio's own back at Disconnect.
 - The Manual button (top row) opens the user manual.
 
-NEW IN 272
-- Version 1.1. OksaSDR has its own version number now: 1.1 looks smaller than 26.10.2, but it is the newer one. If TestFlight offers 26.10.2, open Previous Builds and install 1.1.
-- In the background the radio sends next to no spectrum: less data and battery, and a steadier link. Your own speeds return in front.
-- The Log tab offers a digital contact in its own mode (FT8, JS8, SSTV, RADE...) with its reports, and says when it is already in the log.
-- FTx: press and hold a decode for a card of the station: name, QTH, country, distance, worked before.
-- FreeDV tab: press and hold a station to ask it to your frequency (Request QSY); a request to you shows with Tune there. The list also shows only your frequency (My freq) or goes by callsign (A-Z).
-- On a Mac a right click on the speaker mutes and unmutes.
-- The DX cluster stays connected through a short drop.
-- iPad: the Digi tab pinned at the side fits its column again.
+NEW IN 274
+- FreeDV tab: Heard by, beside the RADE button, says how well the station on your frequency hears you (needs FreeDV Reporter on at both ends). The list also goes nearest first: tap A-Z for the next order.
+- Digital max puts your power back after FT8 also when the app was closed or the connection dropped in between. A power you changed by hand stays.
+- Spots in the spectrum show the background colour your logging program gave them (needed, worked...).
+- The start page's menu scrolls on a phone on its side. Privacy policy at the end of the radio list.
+- On a Mac the program is OksaSDR in Activity Monitor too.
 
-RECENT: 271 RADE without the screen standing still, FreeDV Reporter shows your mode at once; 270 the own version number; 268 the SWR sweep's curves at the waterfall's foot, and a Disconnect during a sweep restores the tune power; one local K in the band buttons and the space-weather line; FlexControl on Windows and Linux; 267 some fixes before Christmas (FTx stops when the radio refuses, receive recordings on the device, SWR sweep with the ATU, KC2G's MUF); 263 the Christmas build: JS8, RADE V2, SWR sweep, space weather and band estimates, Even / Odd, PSK Reporter's rig and antenna, eSSB Saved recordings, Temp, the radio's warnings, Mercury LUX; 262 Band conditions > Stations.
+RECENT: 272 next to no spectrum data in the background, the Log tab offers a digital contact in its own mode, FTx: press and hold a decode for a card of the station, FreeDV: Request QSY and My freq, a right click on the speaker mutes on a Mac, the DX cluster stays through a short drop; 271 RADE without the screen standing still; 270 the own version number: 1.1 is newer than 26.10.2 (if TestFlight offers 26.10.2, open Previous Builds and install 1.1); 268 the SWR sweep's curves at the waterfall's foot; 263 JS8, RADE V2, SWR sweep, space weather, Even / Odd, eSSB Saved recordings, Mercury LUX.
 
 PLEASE TRY
 - Your connection type: home network, SmartLink or VPN. Disconnect and reconnect; the spectrum and audio should come back.
 - Voice transmit with the device mic or a Bluetooth headset, and tell me how it sounds at the other end. [TX]
 - FT8 / FT4 on the FTx tab: decode, drag the red TX band to a free frequency, answer a CQ at low power and check the log. [TX]
-- The FreeDV tab: pick a RADE V2 station (14.236 MHz is busy), listen, and Report to FreeDV Reporter. [TX]
+- The FreeDV tab: pick a RADE V2 station (14.236 MHz is busy), Report to FreeDV Reporter, make a contact and see if Heard by comes. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
 - New: the TX tab's SWR sweep on your bands, its curves now at the waterfall's foot. [TX]

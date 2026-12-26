@@ -370,10 +370,10 @@ QVariantMap MobileWorkspace::exportLayout(const QString& id)
     out.close();
     qCInfo(lcMobile).noquote() << "layouts: exported" << w->label << "as" << QFileInfo(path).fileName();
     if (!shareFile(tr("OksaSDR layout %1").arg(w->label), path, QStringLiteral("application/json"))) {
-        // A desktop without a share sheet: the file's path is copied.
-        return fail(tr("Saved as %1 (the path is copied).").arg(path));
+        const QString note = savedCopyNote();
+        return fail(note.isEmpty() ? tr("The share sheet could not be opened.") : note);
     }
-    return {{QStringLiteral("ok"), true}};
+    return {{QStringLiteral("ok"), true}, {QStringLiteral("note"), savedCopyNote()}};
 }
 
 namespace {

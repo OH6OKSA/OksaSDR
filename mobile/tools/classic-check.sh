@@ -88,7 +88,13 @@ if [ ! -f "$basedir/done" ] || [ -n "$sizes" ]; then
     build
     [ -n "$sizes" ] && basedir="$work/base"
     rm -rf "$basedir"
-    python3 mobile/tools/render-sweep.py "$basedir" "${sweep_args[@]}" | tail -1
+    # The base's page on this tree's engine may warn of a property that the
+    # engine has since renamed (roadmap 545's order choice): that is not this
+    # tree's fault, so only a sweep without all its pictures stops here.
+    basesum="$(python3 mobile/tools/render-sweep.py "$basedir" "${sweep_args[@]}" | tail -1 || true)"
+    echo "classic-check: the base: $basesum"
+    grep -qE '^exit 0, [1-9][0-9]* sizes laid out' <<<"$basesum" \
+        || { echo "classic-check: the base's sweep failed" >&2; exit 1; }
     [ -z "$sizes" ] && touch "$basedir/done"
     restore
     trap 'rm -rf "$work"' EXIT

@@ -1,6 +1,7 @@
 #include "ShareText.h"
 
 #include <QClipboard>
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
@@ -28,14 +29,37 @@ bool shareText(const QString&, const QString& text)
     return false;
 }
 
-bool shareFile(const QString&, const QString& path, const QString&)
-{
-    copyText(path);
-    return false;
-}
-
 namespace {
 QString s_savedReport;
+QString s_savedCopy;
+}
+
+bool shareFile(const QString&, const QString& path, const QString&)
+{
+    QString folder = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+    if (folder.isEmpty() || !QDir().mkpath(folder)) {
+        folder = QDir::homePath();
+    }
+    const QDir dir(folder);
+    const QFileInfo from(path);
+    // A name already there is left as it is: the new one gets (2), (3) ...
+    QString name = from.fileName();
+    for (int n = 2; QFileInfo::exists(dir.filePath(name)); ++n) {
+        name = QStringLiteral("%1 (%2).%3").arg(from.completeBaseName(), QString::number(n), from.suffix());
+    }
+    if (!QFile::copy(path, dir.filePath(name))) {
+        qCWarning(lcMobile).noquote() << "export:" << from.fileName() << "could not be saved in" << folder;
+        s_savedCopy = QCoreApplication::translate("ShareText", "The file could not be saved in %1.").arg(dir.dirName());
+        return false;
+    }
+    qCInfo(lcMobile).noquote() << "export: saved as" << dir.filePath(name);
+    s_savedCopy = QCoreApplication::translate("ShareText", "Saved in %1: %2").arg(dir.dirName(), name);
+    return true;
+}
+
+QString savedCopyNote()
+{
+    return s_savedCopy;
 }
 
 QString savedReportPath()

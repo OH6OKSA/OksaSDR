@@ -43,7 +43,7 @@ if [ "$any" = 0 ]; then
     exit 0
 fi
 DELAY="${SCREENSHOT_DELAY_MS:-40000}"
-APP="$BUILD/mobile/aether-mobile"
+APP="$BUILD/mobile/OksaSDR"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 

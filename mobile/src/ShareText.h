@@ -14,8 +14,19 @@ bool shareText(const QString& subject, const QString& text);
 
 // iOS and Android: opens the share sheet with a file (Mail attachment,
 // Files, AirDrop, Drive, …). On Android the file must be in the app's files
-// folder (the FileProvider's path). Elsewhere it copies the path instead.
+// folder (the FileProvider's path). A computer (Windows, Linux) has no share
+// sheet: the file is saved in Downloads (roadmap 552, Larry Averbeck W9FLA:
+// the path copied to the clipboard looked like a failed export).
 bool shareFile(const QString& subject, const QString& path, const QString& mimeType);
+
+// What the last shareFile() did on a computer, for the operator: "Saved in
+// Downloads: NAME", or that it could not be saved. Empty where the share
+// sheet itself shows what happens.
+#if defined(Q_OS_IOS) || defined(Q_OS_ANDROID)
+inline QString savedCopyNote() { return {}; }
+#else
+QString savedCopyNote();
+#endif
 
 // A mail to the developer with a file attached (Dennis Daniel KM6DF: Share
 // left the address to fill in). iOS: Mail's compose sheet with the address,

@@ -139,6 +139,20 @@ public final class Platform {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
+    // Whether Google Play installed (or last updated) this app: then Play
+    // brings its new versions, not GitHub (roadmap 548).
+    public static boolean installedFromPlay(Context context) {
+        try {
+            final PackageManager pm = context.getPackageManager();
+            final String by = Build.VERSION.SDK_INT >= 30
+                ? pm.getInstallSourceInfo(context.getPackageName()).getInstallingPackageName()
+                : pm.getInstallerPackageName(context.getPackageName());
+            return "com.android.vending".equals(by);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     // ---- Share sheet
 
     // A spot alert while the app is away from the front (roadmap 132): a

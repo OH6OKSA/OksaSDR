@@ -17,6 +17,7 @@ Drawer {
     signal editRadios()
     signal checkConnection()
     signal openLog()
+    onAboutToShow: rows.contentY = 0
 
     component Heading: Label {
         color: Theme.textDim
@@ -42,12 +43,23 @@ Drawer {
         }
     }
 
+    // Roadmap 551: on a phone on its side the sheet is lower than its rows, and
+    // HELP was out of reach below the edge: the rows scroll.
+    Flickable {
+        id: rows
+        objectName: "startMenuRows"
+        anchors.fill: parent
+        contentWidth: width
+        contentHeight: column.implicitHeight + 2 * Theme.spacing
+        boundsBehavior: Flickable.StopAtBounds
+        interactive: contentHeight > height
+        clip: true
+        ScrollBar.vertical: ScrollBar { policy: rows.interactive ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
     ColumnLayout {
         id: column
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: Theme.spacing
+        x: Theme.spacing
+        y: Theme.spacing
+        width: rows.width - 2 * Theme.spacing
         spacing: 0
         Rectangle { Layout.alignment: Qt.AlignHCenter; implicitWidth: 40; implicitHeight: 4; radius: 2; color: Theme.textDim; opacity: 0.6; Layout.bottomMargin: Theme.spacing }
 
@@ -83,5 +95,8 @@ Drawer {
             note: "v" + Engine.appVersion
             onClicked: { sheet.close(); Qt.openUrlExternally(Engine.manualUrl) }
         }
+        // Roadmap 549: Google Play and the App Store ask for it in the app.
+        Item_ { objectName: "menuPrivacy"; label: qsTr("Privacy policy"); onClicked: { sheet.close(); Qt.openUrlExternally(Engine.privacyUrl) } }
+    }
     }
 }

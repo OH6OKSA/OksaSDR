@@ -122,6 +122,20 @@ qt_add_executable(aether-mobile
     src/CallsignSpeech.cpp
     ${AETHER_MOBILE_RESOURCES}
 )
+# Roadmap 483: the program file is OksaSDR on every platform (OksaSDR.app
+# and its executable on iOS / Mac, libOksaSDR on Android, OksaSDR in the
+# AppImage, OksaSDR.exe on Windows); the CMake target stays aether-mobile
+# and the bundle id, so updates and settings carry over.
+set_target_properties(aether-mobile PROPERTIES OUTPUT_NAME OksaSDR)
+# A desktop Linux build keeps aether-mobile beside it as a link, so scripts
+# that start build-mobile/mobile/aether-mobile run this build and never a
+# stale binary of the old name (the AppImage copies only OksaSDR).
+if(UNIX AND NOT APPLE AND NOT ANDROID)
+    add_custom_command(TARGET aether-mobile POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E create_symlink OksaSDR aether-mobile
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+        VERBATIM)
+endif()
 if(IOS)
     target_sources(aether-mobile PRIVATE ios/ScreenAwake.mm ios/SecureStore.mm ios/AudioSession.mm ios/ShareText.mm
                                          ios/SideKeys.mm ios/Haptics.mm ios/TextScale.mm ios/KeyboardGuard.mm ios/RightClick.mm
@@ -464,8 +478,9 @@ target_compile_definitions(aether-mobile PRIVATE AETHER_MOBILE_BUILD_NUMBER="${A
 # The newer-version check (roadmap 111, MobileEngineUpdate.cpp): the GitHub
 # APK, and the Linux AppImage the CI builds (roadmap 280: it passes
 # -DAETHER_MOBILE_UPDATE_CHECK=ON; a local build stays off, its build number
-# 1 would be offered every beta). TestFlight, the App Store and Google Play
-# update their builds, so a Play build turns it off.
+# 1 would be offered every beta). TestFlight and the App Store update
+# theirs; Google Play too: its copy of the same program finds it out itself
+# (roadmap 548).
 # The HL2 side build (side/hl2): no check. The main beta it would offer
 # has no Hermes-Lite 2 discovery; the side build's users read the main
 # release's notes and fetch the side release by hand.
@@ -474,7 +489,7 @@ if(FALSE)
 else()
     set(_aether_update_check_default OFF)
 endif()
-option(AETHER_MOBILE_UPDATE_CHECK "Check GitHub for a newer beta (the GitHub APK and the CI's AppImage; off for a Play build)" ${_aether_update_check_default})
+option(AETHER_MOBILE_UPDATE_CHECK "Check GitHub for a newer beta (Android and the CI's AppImage; none in Play's copy)" ${_aether_update_check_default})
 if(AETHER_MOBILE_UPDATE_CHECK)
     target_compile_definitions(aether-mobile PRIVATE AETHER_MOBILE_UPDATE_CHECK)
 endif()
@@ -486,7 +501,6 @@ if(WIN32)
     # the UTF-8 code page. The manifest goes in as a source, so CMake's own
     # mt.exe step embeds it (upstream's #3237).
     set_target_properties(aether-mobile PROPERTIES
-        OUTPUT_NAME OksaSDR
         WIN32_EXECUTABLE TRUE)
     string(REGEX REPLACE "[^0-9]" "" OKSA_WIN_BUILD "${AETHER_MOBILE_BUILD_NUMBER}")
     if(OKSA_WIN_BUILD STREQUAL "" OR OKSA_WIN_BUILD GREATER 65535)

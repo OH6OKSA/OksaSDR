@@ -392,9 +392,10 @@ QVariantMap MobileEngine::exportAppSetup(const QString& name)
     }
     qCInfo(lcMobile).noquote() << QStringLiteral("app setup \"%1\" exported, %2 secret(s) in the file").arg(name).arg(secrets.size());
     if (!shareFile(tr("OksaSDR setup %1").arg(name), path, QStringLiteral("application/json"))) {
-        return failed(tr("The share sheet could not be opened."));
+        const QString note = savedCopyNote();
+        return failed(note.isEmpty() ? tr("The share sheet could not be opened.") : note);
     }
-    return {{QStringLiteral("ok"), true}};
+    return {{QStringLiteral("ok"), true}, {QStringLiteral("note"), savedCopyNote()}};
 }
 
 QVariantMap MobileEngine::importAppSetup(const QUrl& url)

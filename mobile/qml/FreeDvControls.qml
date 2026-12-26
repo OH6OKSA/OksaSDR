@@ -64,7 +64,10 @@ ColumnLayout {
             focusPolicy: Qt.NoFocus
             onClicked: Engine.radeVersion = Engine.radeVersion === "V2" ? "V1" : "V2"
         }
-        Label {
+        ColumnLayout {
+          Layout.fillWidth: true
+          spacing: 2
+          Label {
             Layout.fillWidth: true
             text: {
                 const r = Engine.radeStatus
@@ -85,6 +88,19 @@ ColumnLayout {
             color: Engine.radeStatus.synced ? Theme.good : Theme.textDim
             font.pixelSize: Theme.px(12)
             wrapMode: Text.WordWrap
+          }
+          // How well the others hear this station (roadmap 547).
+          Label {
+            objectName: "freedvHeardBy"
+            Layout.fillWidth: true
+            visible: text.length > 0
+            text: Engine.freedvHeardBy.length === 0 ? "" : qsTr("Heard by %1").arg(Engine.freedvHeardBy.map(
+                      h => qsTr("%1 %2 dB").arg(h.call).arg(h.snr) + (h.agoMin > 0 ? ", " + qsTr("%1 min ago").arg(h.agoMin) : "")).join(" · "))
+            color: Theme.good
+            font.pixelSize: Theme.px(14)
+            font.bold: true
+            wrapMode: Text.WordWrap
+          }
         }
     }
 
@@ -172,14 +188,15 @@ ColumnLayout {
                 onClicked: Engine.freedvShow = modelData[0]
             }
         }
+        // Their order, a tap for the next (roadmap 545, Stefan DF6VI).
         AppButton {
-            objectName: "freedvByCall"
-            Accessible.name: qsTr("In the order of the callsigns")
-            text: qsTr("A–Z")
-            checked: Engine.freedvByCall
+            objectName: "freedvOrder"
+            readonly property var orders: ({ air: qsTr("On air"), call: qsTr("A–Z"), near: qsTr("Nearest") })
+            Accessible.name: qsTr("Order: %1").arg(text)
+            text: orders[Engine.freedvOrder] || orders.air
             fitText: true
             focusPolicy: Qt.NoFocus
-            onClicked: Engine.freedvByCall = !Engine.freedvByCall
+            onClicked: Engine.freedvOrder = Engine.freedvOrder === "air" ? "call" : Engine.freedvOrder === "call" ? "near" : "air"
         }
     }
     Label {

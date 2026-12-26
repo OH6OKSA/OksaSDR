@@ -304,6 +304,8 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool updateChecking READ updateChecking NOTIFY updateChanged)
     // The online manual (docs/mobile/MANUAL.md on the fork's GitHub).
     Q_PROPERTY(QString manualUrl READ manualUrl CONSTANT)
+    // Roadmap 549: both stores ask for the privacy policy inside the app.
+    Q_PROPERTY(QString privacyUrl READ privacyUrl CONSTANT)
     // The operator's callsign (the radio's; {CALL} in CW memories).
     Q_PROPERTY(QString callsign READ callsign NOTIFY callsignChanged)
     Q_PROPERTY(QString radioName READ radioName NOTIFY connectionStateChanged)
@@ -625,9 +627,13 @@ class MobileEngine : public QObject {
     // message, you}. Fetched while the FreeDV tab shows or RADE reports.
     Q_PROPERTY(QVariantList freedvStations READ freedvStations NOTIFY freedvStationsChanged)
     // Which of them (roadmap 543): "freq" (the transmit slice's own
-    // frequency), "band" or "all"; and in the callsigns' order.
+    // frequency), "band" or "all"; and their order (545): "air" (on the
+    // air first), "call" or "near" (the shortest distance first).
     Q_PROPERTY(QString freedvShow READ freedvShow WRITE setFreedvShow NOTIFY freedvStationsChanged)
-    Q_PROPERTY(bool freedvByCall READ freedvByCall WRITE setFreedvByCall NOTIFY freedvStationsChanged)
+    Q_PROPERTY(QString freedvOrder READ freedvOrder WRITE setFreedvOrder NOTIFY freedvStationsChanged)
+    // Who hears this station's RADE and how well (roadmap 547), the newest
+    // first, at most two: {call, snr, agoMin}. From their own reports.
+    Q_PROPERTY(QVariantList freedvHeardBy READ freedvHeardBy NOTIFY freedvHeardByChanged)
     // Another station asks this one to its frequency: call, mhz, sideband,
     // message; empty when none waits.
     Q_PROPERTY(QVariantMap freedvQsy READ freedvQsy NOTIFY freedvQsyChanged)
@@ -769,7 +775,8 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool tnfHasDepth READ tnfHasDepth NOTIFY tnfsChanged)
     // Spots the radio holds (from every client, and from this app's DX
     // cluster connection): {index, call, freq (MHz), mode, comment, spotter,
-    // color, source}; empty while showSpots is off.
+    // color, background (#AARRGGBB, empty when it has none), source}; empty
+    // while showSpots is off.
     Q_PROPERTY(QVariantList spots READ spots NOTIFY spotsChanged)
     Q_PROPERTY(bool showSpots READ showSpots WRITE setShowSpots NOTIFY spotsChanged)
     // Spot filters (remembered): modes "all", "cw", "phone" or "digital"
@@ -1699,6 +1706,7 @@ public:
     // (Google Play allows a ham radio app no dialog asking the exemption).
     Q_INVOKABLE void openBatterySettings();
     QString manualUrl() const;
+    QString privacyUrl() const;
     // Writes the callsign to the radio (`radio callsign`, as SmartSDR's Radio
     // Setup) and keeps the client-side copy in step.
     Q_INVOKABLE void setCallsign(const QString& callsign);
@@ -2324,10 +2332,12 @@ public:
     QString freedvStatus() const;
     QVariantList freedvStations() const { return m_freedvStations; }
     QString freedvShow() const { return m_freedvShow; }
-    bool freedvByCall() const { return m_freedvByCall; }
+    QString freedvOrder() const { return m_freedvOrder; }
+    QVariantList freedvHeardBy() const { return m_freedvHeardBy; }
     QVariantMap freedvQsy() const { return m_freedvQsy; }
     void setFreedvShow(const QString& show);
-    void setFreedvByCall(bool on);
+    void setFreedvOrder(const QString& order);
+    void freedvHeard(const QString& call, int snr, const QDateTime& at);
     // Why the station SID cannot be asked to this frequency now ("" when it
     // can), and the asking.
     Q_INVOKABLE QString freedvAskBlocked(const QString& sid) const;
@@ -3528,6 +3538,7 @@ signals:
     void radeStatusChanged();
     void freedvChanged();
     void freedvStationsChanged();
+    void freedvHeardByChanged();
     void freedvQsyChanged();
     void digiDecodesChanged();
     void cwAutotuneRequested();
@@ -4557,6 +4568,9 @@ private:
     void midiEndTransmit(const QString& why);
     // Digital max (MobileEngineDigitalMax.cpp).
     void checkDigitalMax();
+    void keepDigitalMaxBefore();   // roadmap 553: over a disconnect and a restart
+    bool takeDigitalMaxBefore();
+    bool shareOut(const QString& subject, const QString& path, const QString& mimeType);  // roadmap 552
     bool txSliceDigital() const;
     int m_digitalMaxRestore{-1};   // the power before the limit lowered it
     int m_digitalMaxSetPower{-1};  // the power the limit set (followed as it changes)
@@ -4915,7 +4929,13 @@ private:
     QString m_freedvLastRxCall;      // RADE's end-of-over call last passed on
     QString m_freedvLastStatus;      // freedvChanged only when the words change
     QString m_freedvShow{QStringLiteral("band")};
-    bool m_freedvByCall{false};
+    QString m_freedvOrder{QStringLiteral("air")};
+    void rebuildFreedvHeardBy();
+    QHash<QString, QPair<int, QDateTime>> m_freedvHeard;  // call -> SNR there, when
+    QVariantList m_freedvHeardBy;
+    double m_freedvHeardMhz{0.0};    // the frequency those reports are for
+    QDateTime m_freedvTxFrom;        // this station's over: began, ended
+    QDateTime m_freedvTxTo;
     QVariantMap m_freedvQsy;
     QHash<QString, QString> m_freedvAsked;  // sid -> "14.236 at 10:32"
     QString m_freedvMessage;

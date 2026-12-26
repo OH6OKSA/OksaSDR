@@ -28,6 +28,9 @@ namespace AetherSDR::mobile {
 
 namespace {
 const QString kDigitalMaxKey = QStringLiteral("MobileDigitalMax");
+// Roadmap 553: "serial|before|set" while the limit holds the power, so a lost
+// connection or the app closed in FT8 does not leave the low power on.
+const QString kDigitalMaxBeforeKey = QStringLiteral("MobileDigitalMaxBefore");
 }
 
 int MobileEngine::digitalMax() const
@@ -49,6 +52,7 @@ void MobileEngine::setDigitalMax(int power)
         m_digitalMaxRestore = -1;
         m_digitalMaxSetPower = -1;
         m_digitalMaxNote.clear();
+        keepDigitalMaxBefore();
     } else if (m_connected && m_digitalMaxRestore >= 0 && txSliceDigital() && rfPower() == m_digitalMaxSetPower) {
         // The limit holds the power: it follows the limit, never above the
         // power it had before.
@@ -57,6 +61,7 @@ void MobileEngine::setDigitalMax(int power)
             const QString unit = rfPowerIsPercent() ? QStringLiteral("%") : QStringLiteral("W");
             m_digitalMaxNote = tr("RF power %1 → %2 %3 for the digital mode.").arg(m_digitalMaxRestore).arg(target).arg(unit);
             m_digitalMaxSetPower = target;
+            keepDigitalMaxBefore();
             setRfPower(target);
         }
     }
@@ -80,6 +85,46 @@ bool MobileEngine::txSliceDigital() const
     return false;
 }
 
+// The power to go back to, kept in the settings while the limit holds it.
+void MobileEngine::keepDigitalMaxBefore()
+{
+    QString kept;
+    if (m_digitalMaxRestore >= 0) {
+        // serial() is the discovered radio's: empty after a connection by address.
+        const RadioModel& radio = m_session.radioModel();
+        const QString serial = radio.chassisSerial().isEmpty() ? radio.serial() : radio.chassisSerial();
+        kept = QStringLiteral("%1|%2|%3").arg(serial).arg(m_digitalMaxRestore).arg(m_digitalMaxSetPower);
+    }
+    AppSettings& settings = AppSettings::instance();
+    if (settings.value(kDigitalMaxBeforeKey).toString() != kept) {
+        settings.setValue(kDigitalMaxBeforeKey, kept);
+        settings.save();
+    }
+}
+
+// Connected again: the power the limit lowered in the earlier session is
+// taken up, if this radio still has exactly that power. One changed since is
+// the operator's, and what was kept is forgotten. True when taken up.
+bool MobileEngine::takeDigitalMaxBefore()
+{
+    const QStringList kept = AppSettings::instance().value(kDigitalMaxBeforeKey).toString().split(QLatin1Char('|'));
+    const RadioModel& radio = m_session.radioModel();
+    if (kept.size() != 3 || kept.at(0).isEmpty()
+        || (kept.at(0) != radio.chassisSerial() && kept.at(0) != radio.serial())) {
+        return false;
+    }
+    if (kept.at(2).toInt() != rfPower() || kept.at(1).toInt() <= kept.at(2).toInt()) {
+        qCInfo(lcMobile).noquote() << "Digital max: the power was changed since the last connection, now" << rfPower();
+        keepDigitalMaxBefore();
+        return false;
+    }
+    m_digitalMaxRestore = std::clamp(kept.at(1).toInt(), 0, 100);
+    m_digitalMaxSetPower = kept.at(2).toInt();
+    qCInfo(lcMobile).noquote() << "Digital max: taken up from the last connection, before" << m_digitalMaxRestore
+                               << "set" << m_digitalMaxSetPower;
+    return true;
+}
+
 void MobileEngine::checkDigitalMax()
 {
     if (!m_connected || !m_caps.canTransmit) {
@@ -91,6 +136,19 @@ void MobileEngine::checkDigitalMax()
     if (max <= 0) {
         return;
     }
+    // Until the radio has told its power and the TX slice its mode there is
+    // nothing to compare with (a default would be taken for the operator's).
+    if (!m_session.radioModel().transmitModel().haveTransmitStatus()) {
+        return;
+    }
+    if (m_digitalMaxRestore < 0) {
+        for (const SliceModel* s : m_session.radioModel().slices()) {
+            if (s && s->isTxSlice() && !s->mode().isEmpty()) {
+                takeDigitalMaxBefore();
+                break;
+            }
+        }
+    }
     const QString unit = rfPowerIsPercent() ? QStringLiteral("%") : QStringLiteral("W");
     const int now = rfPower();
     if (txSliceDigital()) {
@@ -101,6 +159,7 @@ void MobileEngine::checkDigitalMax()
             m_digitalMaxNote = tr("RF power %1 → %2 %3 for the digital mode.").arg(m_digitalMaxRestore).arg(max).arg(unit);
             qCInfo(lcMobile).noquote() << "Digital max: RF power" << now << "->" << max << unit;
             m_digitalMaxSetPower = max;
+            keepDigitalMaxBefore();
             setRfPower(max);
             emit digitalMaxChanged();
         }
@@ -109,6 +168,7 @@ void MobileEngine::checkDigitalMax()
     if (m_digitalMaxRestore >= 0) {
         const int before = std::exchange(m_digitalMaxRestore, -1);
         const int set = std::exchange(m_digitalMaxSetPower, -1);
+        keepDigitalMaxBefore();
         // Only the power the limit set: one changed meanwhile is the operator's.
         if (now == set) {
             m_digitalMaxNote = tr("RF power back to %1 %2.").arg(before).arg(unit);
