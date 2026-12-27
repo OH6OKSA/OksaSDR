@@ -1510,8 +1510,8 @@ is a touch target with its choices behind it:
 |---|---|---|
 | **A** (blue) | Slice letter | — |
 | **TX** (red) | This slice transmits | — |
-| **ANT1** (blue) | Receive antenna (**KIWI:** and a name while a [KiwiSDR](#listening-through-a-kiwisdr) is the slice's antenna) | Choose the RX antenna |
-| **ANT1** (red) | Transmit antenna | Choose the TX antenna |
+| **ANT1** (blue) | Receive antenna (**KIWI:** and a name while a [KiwiSDR](#listening-through-a-kiwisdr) is the slice's antenna); your own name for the port, if you gave it one (Radio Setup › RX › **Antenna names**) | Choose the RX antenna |
+| **ANT1** (red) | Transmit antenna, or your own name for it | Choose the TX antenna |
 | **2.7K** | Receive filter width | Filters and DSP |
 | **AGC-M** | AGC mode: F, M, S (fast, medium, slow) or OFF; **AGC-A** while AGC-T is set automatically, by the radio's own Auto AGC-T or by Follow (in the AGC panel, below) as it follows the noise (thanks Tommy W6TPR) | AGC mode, AGC threshold and RF gain |
 | Speaker | Audio on (blue) / muted (red), with this slice's volume beside it (0–100; a new slice starts at 50) | Every slice's volume (AF gain), Mute and pan (left–right, read as C, L n or R n; it snaps to centre near the middle, and double-tap centres), and the [sleep timer](#sleep-timer). **Press and hold** mutes and unmutes at once (since build 255, asked by Ian Gilchrist VK1HF); so does a click of the mouse's right button (from build 272, asked by Pentti Pärnänen OH6PP) |
@@ -4248,6 +4248,14 @@ tab holds.
     *Voice*, *CW* and *Digital*: 0 the least delay, 3 the sharpest skirts,
     or *Auto* (the radio chooses). **Low-latency digital filters** (for
     PACTOR and the like) shows as the radio reports it.
+  - **Antenna names** (since build 275) — your own name for each antenna
+    port, for example *Yagi* for ANT1 (thanks Stephen K7CB). The main screen
+    shows the name (a name of more than six characters is shortened), and the
+    lists of the RX and TX antenna show the name with its port: *Yagi (ANT1)*.
+    A name can have 16 characters; an empty field gives the port its own name
+    back. The names are kept on this device, for this radio: write them on
+    each device you use. The radio itself still works with ANT1, ANT2 and the
+    rest.
   - **KiwiSDR receivers** — the KiwiSDR receivers this device can use as a
     slice's receive antenna: **Name**, **Address:port**, **Add**, **Remove**
     and **Find receivers…** (see [Listening through a

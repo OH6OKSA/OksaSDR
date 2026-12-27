@@ -874,6 +874,11 @@ class MobileEngine : public QObject {
     Q_PROPERTY(int sleepLeft READ sleepLeft NOTIFY sleepChanged)
     Q_PROPERTY(QString txAntenna READ txAntenna WRITE setTxAntenna NOTIFY antennaChanged)
     Q_PROPERTY(QStringList txAntennas READ txAntennas NOTIFY antennaChanged)
+    // Roadmap 564 (Stephen Mitchell K7CB): the user's own names for this
+    // radio's antenna ports, {port: name}, and every port that can have one.
+    // The radio is told nothing: its commands carry ANT1 and the rest.
+    Q_PROPERTY(QVariantMap antennaNames READ antennaNames NOTIFY antennaNamesChanged)
+    Q_PROPERTY(QStringList antennaPorts READ antennaPorts NOTIFY antennaPortsChanged)
     Q_PROPERTY(QVariantList slices READ slices NOTIFY slicesChanged)
     // The slices' ids in slices' order, changed only when a slice comes,
     // goes or is re-lettered: a Repeater keyed on it keeps its delegates
@@ -1952,6 +1957,9 @@ public:
     QString txAntenna() const;
     void setTxAntenna(const QString& antenna);
     QStringList txAntennas() const;
+    QVariantMap antennaNames() const;
+    QStringList antennaPorts() const;
+    Q_INVOKABLE void setAntennaName(const QString& port, const QString& name);
     // All slices: {id, letter, frequency, mode, active, tx, panId}.
     QVariantList slices() const;
     QVariantList sliceIds() const { return m_sliceIds; }
@@ -3553,6 +3561,8 @@ signals:
     void ritXitChanged();
     void squelchChanged();
     void antennaChanged();
+    void antennaNamesChanged();
+    void antennaPortsChanged();
     void slicesChanged();
     void sliceIdsChanged();
     void stationsChanged();

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import AetherMobile
+import "AntennaNames.js" as Names
 
 // The active slice at a glance and in reach, after the slice flag of
 // SmartSDR-style clients: slice letter, TX tag, SPLIT, RX antenna (blue), TX
@@ -182,8 +183,8 @@ Item {
                 spacing: 0
                 Hit {
                     visible: (info.showCore) && (Engine.rxAntenna.length > 0)
-                    text: Engine.rxAntenna
-                    accessibleName: qsTr("Receive antenna %1").arg(text)
+                    text: Names.antennaShort(Engine.rxAntenna, Engine.antennaNames)
+                    accessibleName: qsTr("Receive antenna %1").arg(Names.antennaFull(Engine.rxAntenna, Engine.antennaNames))
                     color: info.rxColor
                     fontPx: info.fontPx
                     rowH: info.rowH
@@ -192,8 +193,8 @@ Item {
                 }
                 Hit {
                     visible: (info.showCore) && (Engine.txAntenna.length > 0 && Engine.txAntennas.length > 0)
-                    text: Engine.txAntenna
-                    accessibleName: qsTr("Transmit antenna %1").arg(text)
+                    text: Names.antennaShort(Engine.txAntenna, Engine.antennaNames)
+                    accessibleName: qsTr("Transmit antenna %1").arg(Names.antennaFull(Engine.txAntenna, Engine.antennaNames))
                     color: Theme.transmit
                     fontPx: info.fontPx
                     rowH: info.rowH
@@ -589,6 +590,7 @@ Item {
         objectName: "rxAntennaChooser"
         title: qsTr("RX antenna")
         options: Engine.rxAntennas
+        label: (port) => Names.antennaFull(port, Engine.antennaNames)
         current: Engine.rxAntenna
         y: info.height + 4
         onPicked: (name) => Engine.rxAntenna = name
@@ -598,6 +600,7 @@ Item {
         objectName: "txAntennaChooser"
         title: qsTr("TX antenna")
         options: Engine.txAntennas
+        label: (port) => Names.antennaFull(port, Engine.antennaNames)
         current: Engine.txAntenna
         y: info.height + 4
         onPicked: (name) => Engine.txAntenna = name

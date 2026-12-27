@@ -252,6 +252,7 @@ qt_add_qml_module(aether-mobile
         qml/PasswordField.qml
         qml/OperateKeys.qml
         qml/MeterMarks.js
+        qml/AntennaNames.js
         qml/CallsModes.js
         qml/TxControls.qml
         qml/EssbControls.qml

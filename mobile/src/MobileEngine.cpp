@@ -1854,6 +1854,14 @@ MobileEngine::MobileEngine(QObject* parent)
         }
     };
     connect(&rm, &RadioModel::infoChanged, this, refreshBands);
+    // Roadmap 564: the names are kept by the radio's serial number, known a
+    // moment after the connection.
+    connect(&rm, &RadioModel::infoChanged, this, &MobileEngine::antennaNamesChanged);
+    connect(&rm, &RadioModel::antennaAliasesChanged, this, &MobileEngine::antennaNamesChanged);
+    connect(&rm, &RadioModel::antListChanged, this, &MobileEngine::antennaPortsChanged);
+    connect(this, &MobileEngine::antennaChanged, this, &MobileEngine::antennaPortsChanged);
+    connect(this, &MobileEngine::connectionStateChanged, this, &MobileEngine::antennaNamesChanged);
+    connect(this, &MobileEngine::connectionStateChanged, this, &MobileEngine::antennaPortsChanged);
     // The Power meter's scale follows the radio's model and power limit.
     connect(&rm, &RadioModel::infoChanged, this, &MobileEngine::ratedPowerChanged);
     // The RF power's unit (W, or % on an Aurora) follows the model name, which
@@ -7813,6 +7821,33 @@ void MobileEngine::setTxAntenna(const QString& antenna)
     if (m_slice && txAntennas().contains(antenna) && antenna != m_slice->txAntenna()) {
         m_slice->setTxAntenna(antenna);
     }
+}
+
+QVariantMap MobileEngine::antennaNames() const
+{
+    QVariantMap names;
+    if (!m_connected) {
+        return names;
+    }
+    const QMap<QString, QString> own = m_session.radioModel().antennaAliases();
+    for (auto it = own.cbegin(); it != own.cend(); ++it) {
+        names.insert(it.key(), it.value());
+    }
+    return names;
+}
+
+QStringList MobileEngine::antennaPorts() const
+{
+    return m_connected ? m_session.radioModel().knownAntennaTokens() : QStringList();
+}
+
+void MobileEngine::setAntennaName(const QString& port, const QString& name)
+{
+    if (!m_connected || !antennaPorts().contains(port)) {
+        return;
+    }
+    // As long as the desktop's field takes.
+    m_session.radioModel().setAntennaAlias(port, name.simplified().left(16));
 }
 
 // A slice on another band than its panadapter's middle (roadmap 92): the

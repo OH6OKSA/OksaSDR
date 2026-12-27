@@ -1183,6 +1183,67 @@ Popup {
                         label: qsTr("Low-latency digital filters")
                         value: setup.d.lowLatencyDigital ? qsTr("On") : qsTr("Off")
                     }
+                    // Roadmap 564 (Stephen Mitchell K7CB): the user's own names
+                    // for the antenna ports, kept on this device for this
+                    // radio; the radio has no place for them.
+                    Heading { text: qsTr("Antenna names") }
+                    Label {
+                        Layout.fillWidth: true
+                        text: Engine.antennaPorts.length > 0
+                              ? qsTr("Shown on the main screen and in the RX and TX antenna lists. Kept on this device. Empty: the port's own name.")
+                              : qsTr("Connect to a radio to see its antenna ports.")
+                        color: Theme.textDim
+                        font.pixelSize: Theme.px(13)
+                        wrapMode: Text.WordWrap
+                    }
+                    Flow {
+                        id: antennaFlow
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing
+                        Repeater {
+                            model: Engine.antennaPorts
+                            delegate: RowLayout {
+                                id: antennaRow
+                                required property string modelData
+                                readonly property string saved: Engine.antennaNames[modelData] || ""
+                                spacing: 6
+                                // No binding: a save in the middle of the typing
+                                // would take the space after a word away.
+                                onSavedChanged: if (!antennaField.activeFocus) antennaField.text = saved
+                                Component.onCompleted: antennaField.text = saved
+                                function save() {
+                                    antennaTimer.stop()
+                                    if (antennaField.text.trim() !== saved) Engine.setAntennaName(modelData, antennaField.text)
+                                }
+                                Label {
+                                    text: antennaRow.modelData
+                                    color: Theme.text
+                                    font.pixelSize: Theme.px(15)
+                                    Layout.preferredWidth: Math.ceil(Theme.px(15) * 3.1)
+                                }
+                                TextField {
+                                    id: antennaField
+                                    objectName: "antennaName" + antennaRow.modelData
+                                    Accessible.name: qsTr("Name for %1").arg(antennaRow.modelData)
+                                    text: ""
+                                    placeholderText: qsTr("Name")
+                                    maximumLength: 16
+                                    font.pixelSize: Theme.px(15)
+                                    // Two ports beside each other on a phone.
+                                    Layout.preferredWidth: Math.round(Math.min(Theme.px(15) * 9,
+                                        (antennaFlow.width - antennaFlow.spacing) / 2 - Theme.px(15) * 3.1 - 8))
+                                    inputMethodHints: Qt.ImhNoPredictiveText
+                                    EnterKey.type: Qt.platform.os === "android" ? Qt.EnterKeyReturn : Qt.EnterKeyDone
+                                    onTextEdited: antennaTimer.restart()
+                                    onEditingFinished: antennaRow.save()
+                                    onAccepted: focus = false
+                                }
+                                // A name written and the page closed at once.
+                                Timer { id: antennaTimer; interval: 700; onTriggered: antennaRow.save() }
+                                Component.onDestruction: if (antennaTimer.running) save()
+                            }
+                        }
+                    }
                     // Roadmap 50 (model C): a KiwiSDR on the internet as a
                     // slice's receive antenna, upstream's virtual RX antenna.
                     // Receive only; the radio is told nothing.

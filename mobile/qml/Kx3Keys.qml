@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import AetherMobile
+import "AntennaNames.js" as Names
 
 // Roadmap 558 (Ian Gilchrist VK1HF): a group of the Elecraft KX3's front
 // panel keys, `group` naming which: "band" (BAND +, BAND −, FREQ ENT), "tx"
@@ -91,7 +92,7 @@ Item {
                 readonly property string key: modelData[0]
                 objectName: "kx3:" + key
                 text: kk.shown(key, modelData[1])
-                sub: key === "atu" && kk.st.ant ? kk.st.ant : modelData[2]
+                sub: key === "atu" && kk.st.ant ? Names.antennaShort(kk.st.ant, Engine.antennaNames) : modelData[2]
                 subColor: Theme.light ? "#7a5600" : "#f0c94a"
                 subLit: kk.holdOn(key)
                 faceOn: key === "xmit" ? Theme.transmit : key === "atu" ? Theme.good : Theme.buttonFaceOn
