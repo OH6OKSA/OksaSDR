@@ -747,6 +747,19 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             }
         }
         *delayMs = 2000;
+    } else if (command == QLatin1String("txfilter")) {
+        // txfilter [LOW HIGH]: the TX tab's two sliders set (Hz), then what
+        // the radio says it has (roadmap 560).
+        if (args.size() > 1) {
+            m_engine.setProperty("txFilterLow", args.value(0).toInt());
+            m_engine.setProperty("txFilterHigh", args.value(1).toInt());
+            m_engine.setProperty("txFilterLow", args.value(0).toInt());
+        }
+        QTimer::singleShot(1200, this, [this] {
+            qInfo().noquote() << "shot-plan: TX filter" << m_engine.property("txFilterLow").toInt()
+                              << m_engine.property("txFilterHigh").toInt();
+        });
+        *delayMs = 1500;
     } else if (command == QLatin1String("txslice")) {
         // That slice (by letter) active and the TX slice, as the operator
         // had it before a test moved TX.
