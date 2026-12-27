@@ -4754,7 +4754,9 @@ tab holds.
     you have not hunted and before the background another program gave the
     spot; a screen reader says both the needed DXCC and the new park. On a
     full band, where not every spot has room, the needed ones get theirs
-    first.
+    first, and after them the parks you have not hunted (since build 276,
+    asked by TnxQSO; only when the app knows some of the parks you have
+    hunted, from your log or pota.app).
     When the app cannot tell, the spot looks as by source: while the log is
     being read, before a logbook you have set up has been read,
     with no contact in the log (*Not confirmed*: no confirmed one), and

@@ -559,7 +559,11 @@ Rectangle {
             if (x >= 0 && x <= panArea.width)
                 items.push({ spot: list[i], x: x, w: list[i].call.length * 7.5 + 12 })
         }
-        items.sort((a, b) => (b.spot.need || 0) - (a.spot.need || 0) || a.x - b.x)
+        // A full band leaves some out: needed DXCC first, then parks not
+        // hunted yet (roadmap 569; parkFirst only while the app knows some
+        // of the hunted ones), then the rest by frequency.
+        items.sort((a, b) => (b.spot.need || 0) - (a.spot.need || 0)
+                             || (b.spot.parkFirst ? 1 : 0) - (a.spot.parkFirst ? 1 : 0) || a.x - b.x)
         // The RF GAIN badge at the top right: rows it covers end before it.
         const badgeLeft = rfLabel.visible ? rfLabel.x - 3 : 1e9
         const badgeBottom = rfLabel.y + rfLabel.height

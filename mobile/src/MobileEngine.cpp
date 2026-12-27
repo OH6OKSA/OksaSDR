@@ -12832,6 +12832,10 @@ QVariantList MobileEngine::spots() const
                            {QStringLiteral("background"), hasBackground ? background.name(QColor::HexArgb) : QString()},
                            {QStringLiteral("source"), s.source},
                            {QStringLiteral("park"), parkRef}, {QStringLiteral("newPark"), newPark},
+                           // Room on a full band before the ordinary spots
+                           // (569), only while some hunted parks are known:
+                           // without them every park looks new.
+                           {QStringLiteral("parkFirst"), newPark && !m_wkParks.isEmpty()},
                            {QStringLiteral("need"), need}, {QStringLiteral("needBand"), band},
                            {QStringLiteral("needColor"), needColor}, {QStringLiteral("plainColor"), plainColor},
                            {QStringLiteral("parkOutline"), need > 0 && sourceColour && parkKind}};
