@@ -9,6 +9,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
+#include <QSet>
 #include <cmath>
 
 namespace AetherSDR {
@@ -447,11 +448,23 @@ void FreeDvClient::onMessageUpdate(const QJsonObject& data)
 
 void FreeDvClient::onBulkUpdate(const QJsonArray& pairs)
 {
-    m_inBulkUpdate = true;
+    // The server sends the roster as one bulk_update at the start, and every
+    // live event after it in small ones too (some fifty reports a second).
+    // What a bundle tells of a station that joins the roster in the same
+    // bundle is its state so far; the rest happens now.
+    QSet<QString> joining;
+    for (const auto& item : pairs) {
+        const QJsonArray pair = item.toArray();
+        if (pair.size() >= 2 && pair[0].toString() == QLatin1String("new_connection")) {
+            joining.insert(pair[1].toObject()["sid"].toString());
+        }
+    }
     for (const auto& item : pairs) {
         QJsonArray pair = item.toArray();
         if (pair.size() < 2) continue;
-        handleEvent(pair[0].toString(), pair[1].toObject());
+        const QJsonObject data = pair[1].toObject();
+        m_inBulkUpdate = joining.contains(data["sid"].toString());
+        handleEvent(pair[0].toString(), data);
     }
     m_inBulkUpdate = false;
 }
@@ -475,7 +488,9 @@ void FreeDvClient::onRxReport(const QJsonObject& data)
         rxInfo.rxCallsign = txCall;
         rxInfo.lastUpdate = QDateTime::currentDateTimeUtc();
         if (!m_inBulkUpdate) {
-            rxInfo.rxReportTime = rxInfo.lastUpdate;
+            // No callsign and no mode: the station changed frequency, it
+            // hears nobody there yet.
+            rxInfo.rxReportTime = txCall.isEmpty() && mode.isEmpty() ? QDateTime() : rxInfo.lastUpdate;
         }
         emit stationUpdated(sid, rxInfo);
     }

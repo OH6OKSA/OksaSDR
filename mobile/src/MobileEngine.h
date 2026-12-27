@@ -627,6 +627,9 @@ class MobileEngine : public QObject {
     // 2026-12-22): "V1" / "V2", V2 at first. They do not hear each other; V2
     // runs in USB (DIGU) on every band, V1 in the band's voice sideband.
     Q_PROPERTY(QString radeVersion READ radeVersion WRITE setRadeVersion NOTIFY radeChanged)
+    // Colours with a meaning the operator can change, by key ("" or missing:
+    // the page's own default).
+    Q_PROPERTY(QVariantMap uiColours READ uiColours NOTIFY uiColoursChanged)
     // FreeDV Reporter (qso.freedv.org, the FreeDV tab): report this station
     // while RADE runs (off by default; callsign, grid, frequency, transmit
     // and what RADE hears go to the public map), the message shown there,
@@ -2385,6 +2388,8 @@ public:
     void setRadeActive(bool on);
     QVariantMap radeStatus() const;
     QString radeVersion() const;
+    QVariantMap uiColours() const { return m_uiColours; }
+    Q_INVOKABLE void setUiColour(const QString& key, const QString& colour);
     void setRadeVersion(const QString& version);
     bool freedvReporter() const { return m_freedvReporterOn; }
     void setFreedvReporter(bool on);
@@ -3642,6 +3647,7 @@ signals:
     void adifImported(const QVariantMap& result);
     void digiChanged();
     void radeChanged();
+    void uiColoursChanged();
     // radeStatus alone: with every radeChanged, and for the SNR in between.
     void radeStatusChanged();
     void freedvChanged();
@@ -4602,6 +4608,7 @@ private:
     // ---- RADE (MobileEngineRade.cpp) ----
     void activateRade();
     void deactivateRade();
+    void loadUiColours();
     void stopRadeBeforeLeaving(const char* why);
     // The middle of the passband for a carrier, with the slice's filter.
     double passbandCentreMhz(double carrierMhz) const;
@@ -5084,6 +5091,7 @@ private:
     QString m_freedvLastStatus;      // freedvChanged only when the words change
     QString m_freedvShow{QStringLiteral("band")};
     QString m_freedvOrder{QStringLiteral("air")};
+    QVariantMap m_uiColours;
     void rebuildFreedvHeardBy();
     QHash<QString, QPair<int, QDateTime>> m_freedvHeard;  // call -> SNR there, when
     QVariantList m_freedvHeardBy;
@@ -5097,6 +5105,7 @@ private:
     QVariantList m_freedvStations;
     QTimer m_freedvRebuildTimer;     // at most two list updates a second
     QTimer m_freedvAgeTimer;         // "TX n min ago" moves on
+    QTimer m_freedvHearsTimer;       // a heard report turns old
     QTimer m_freedvFreqTimer;        // a frequency is reported once tuning settles
     QMetaObject::Connection m_freedvMoxConnection;
     QMetaObject::Connection m_freedvFreqConnection;

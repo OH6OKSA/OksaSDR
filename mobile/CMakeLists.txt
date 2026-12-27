@@ -305,6 +305,8 @@ qt_add_qml_module(aether-mobile
         qml/StartMenu.qml
         qml/EditRadios.qml
         qml/CallChip.qml
+        qml/ColourLegend.qml
+        qml/ColourPalette.qml
         qml/LayoutCanvas.qml
         qml/LinkWaiting.qml
         qml/CanvasBlock.qml

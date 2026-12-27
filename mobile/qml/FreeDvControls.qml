@@ -12,6 +12,10 @@ ColumnLayout {
     spacing: Theme.spacing / 2
     // Read once for all the rows at each update.
     readonly property var stations: Engine.freedvStations
+    // The list's two colours, the operator's own (roadmap 570).
+    readonly property color txColour: Engine.uiColours.freedvTx || Theme.transmit
+    readonly property color hearsColour: Engine.uiColours.freedvHears || Theme.good
+    property bool voiceOpen: false
 
     // The list is fetched only while a FreeDV tab shows; the drawer's and
     // the pinned panel's report apart, each once.
@@ -199,6 +203,12 @@ ColumnLayout {
             onClicked: Engine.freedvOrder = Engine.freedvOrder === "air" ? "call" : Engine.freedvOrder === "call" ? "near" : "air"
         }
     }
+    // What the rows' colours mean; a tap changes one (roadmap 570).
+    ColourLegend {
+        visible: fdv.stations.length > 0
+        entries: [{ k: "freedvTx", n: qsTr("Transmits now"), c: fdv.txColour },
+                  { k: "freedvHears", n: qsTr("Hears someone now"), c: fdv.hearsColour }]
+    }
     Label {
         visible: fdv.stations.length === 0
         Layout.fillWidth: true
@@ -225,8 +235,10 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: rows.implicitHeight + 12
             radius: Theme.radius
-            // Transmitting now in red; this station outlined.
-            color: modelData.tx ? Qt.alpha(Theme.transmit, 0.25) : Qt.alpha(Theme.text, 0.06)
+            // Transmitting now in red, hearing someone now in green (or the
+            // operator's colours); this station outlined.
+            color: modelData.tx ? Qt.alpha(fdv.txColour, 0.25)
+                 : modelData.hears ? Qt.alpha(fdv.hearsColour, 0.25) : Qt.alpha(Theme.text, 0.06)
             border.color: modelData.you ? Theme.accent : "transparent"
             border.width: modelData.you ? 1 : 0
             // One button for VoiceOver and TalkBack (a TapHandler gives the
@@ -297,7 +309,7 @@ ColumnLayout {
                            station.modelData.asked || "",
                            station.modelData.message || ""]
                           .filter(s => s.length > 0).join(" · ")
-                    color: station.modelData.tx ? Theme.transmit : Theme.textDim
+                    color: station.modelData.tx ? fdv.txColour : station.modelData.hears ? fdv.hearsColour : Theme.textDim
                     font.pixelSize: Theme.px(12)
                     wrapMode: Text.WordWrap
                 }

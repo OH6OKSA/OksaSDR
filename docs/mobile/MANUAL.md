@@ -3783,8 +3783,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   the callsigns, so a station stays in its place; **Nearest** has the
   shortest distance from your grid first, and the stations without a grid
   last. Each shows its callsign, grid and distance, frequency,
-  mode, whom it hears and the message it shows. Your own station is
-  outlined. A tap tunes there; for a RADE station (mode RADEV1) RADE comes
+  mode, whom it hears and the message it shows. A row's colour tells what
+  the station does (since build 276, asked by Stefan DF6VI): **red**
+  *Transmits now*, **green** *Hears someone now* (it has reported a
+  callsign within the last 20 seconds, or a signal without one within the
+  last 5, as FreeDV's own list does). The two buttons above the
+  list show the colours; tap one to choose another colour, and **Default**
+  there takes it back. Your own station is outlined. A tap tunes there; for a RADE station (mode RADEV1) RADE comes
   on too, and for an SSB station (LSB / USB) RADE goes off and the slice
   takes the station's sideband, so you hear it. The list is fetched only while the tab
   is open.

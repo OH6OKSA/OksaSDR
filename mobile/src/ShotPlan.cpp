@@ -1268,6 +1268,26 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             m_engine.setRadioSetup(arg.left(eq), arg.mid(eq + 1));
         }
         *delayMs = 1000;
+    } else if (command == QLatin1String("freedvhears")) {
+        // freedvhears SECONDS: how many stations transmit and hear someone,
+        // once a second, and the call and frequency of those that hear (570).
+        const int ticks = std::max(1, arg.toInt());
+        for (int i = 0; i < ticks; ++i) {
+            QTimer::singleShot(i * 1000, this, [this] {
+                int tx = 0;
+                QStringList hears;
+                const QVariantList rows = m_engine.freedvStations();
+                for (const QVariant& r : rows) {
+                    const QVariantMap m = r.toMap();
+                    tx += m.value(QStringLiteral("tx")).toBool() ? 1 : 0;
+                    if (m.value(QStringLiteral("hears")).toBool()) {
+                        hears << m.value(QStringLiteral("callsign")).toString() + QLatin1Char('@') + QString::number(m.value(QStringLiteral("mhz")).toDouble(), 'f', 4);
+                    }
+                }
+                qInfo().noquote() << "shot-plan: freedvhears" << rows.size() << "stations," << tx << "transmit, hear:" << hears.join(QLatin1Char(' '));
+            });
+        }
+        *delayMs = ticks * 1000 + 100;
     } else if (command == QLatin1String("clipboard")) {
         // clipboard TEXT: the clipboard's text, as if copied in another app
         // (roadmap 266's Paste in the logbook fields).
