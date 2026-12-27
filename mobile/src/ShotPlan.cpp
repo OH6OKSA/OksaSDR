@@ -1304,6 +1304,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // As the top row's Disconnect: back to the Connect page.
         m_engine.disconnectRadio(QStringLiteral("a shot plan's disconnect"));
         *delayMs = 2000;
+    } else if (command == QLatin1String("connect")) {
+        // connect ADDRESS: as a tap on a saved radio's card, after a disconnect.
+        m_engine.connectToAddress(arg);
+        *delayMs = 1000;
     } else if (command == QLatin1String("smartlink")) {
         // As a tap on the Connect page's SmartLink radio I.
         m_engine.connectSmartLinkRadio(arg.toInt());
@@ -2629,6 +2633,14 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // maestrokey KEY LETTER [hold] [INDEX]
         m_engine.maestroKey(args.value(0), args.value(1), args.value(2) == QLatin1String("hold"), args.value(3).toInt());
         *delayMs = 800;
+    } else if (command == QLatin1String("lock")) {
+        // lock on|off: the slice's lock, as the info panel's padlock.
+        m_engine.setLocked(arg == QLatin1String("on"));
+        *delayMs = 600;
+    } else if (command == QLatin1String("link")) {
+        // link URL: as another program's tune link (roadmap 559).
+        m_engine.openLink(QUrl(arg));
+        *delayMs = 300;
     } else if (command == QLatin1String("displaypicture")) {
         // displaypicture PATH | off [DIM] (roadmap 163)
         if (args.value(0) == QLatin1String("off")) {

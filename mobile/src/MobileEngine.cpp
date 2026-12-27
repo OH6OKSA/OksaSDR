@@ -9735,6 +9735,10 @@ void MobileEngine::setCwFarnsworthWpm(int wpm)
 
 bool MobileEngine::spotTapAnswers() const
 {
+    // A link never transmits (roadmap 559).
+    if (m_linkTuning) {
+        return false;
+    }
     // Answer by default, as since build 224 (the user, 2026-12-02: "252 answer").
     return AppSettings::instance().value(QStringLiteral("MobileSpotTapAnswers"), QStringLiteral("True")).toString()
            == QLatin1String("True");
@@ -13176,14 +13180,25 @@ void MobileEngine::tuneToSpot(int index)
     if (m_pan && index >= 0) {
         rm.sendCommand(QStringLiteral("spot trigger %1 pan=%2").arg(index).arg(m_pan->panId()));
     }
+    tuneToSpotData(spot);
+}
+
+// A spot of the radio's list, or the one a link names (roadmap 559).
+void MobileEngine::tuneToSpotData(const SpotData& spot)
+{
+    if (!m_connected || !m_slice) {
+        return;
+    }
     QString mode = m_slice->mode();
     const QString named = spotNamedMode(spot);
     // A PSK spot (its signal's own frequency, as RBN and the cluster give
     // it) to the Digi tab's PSK in DIGU, the slice so the signal sounds at
     // the carrier set (1000 Hz unless moved), the decoder then onto the
     // signal the display shows near it (a spot is often 50-100 Hz off).
-    const bool autoMode = AppSettings::instance().value(QStringLiteral("SpotAutoSwitchMode"), QStringLiteral("True")).toString()
-                          == QLatin1String("True");
+    // A link that names a mode means it, whatever a tapped spot does.
+    const bool autoMode = m_linkTuning
+        || AppSettings::instance().value(QStringLiteral("SpotAutoSwitchMode"), QStringLiteral("True")).toString()
+               == QLatin1String("True");
     const bool opensTab = m_spotTuneOpensTab;
     m_spotTuneOpensTab = false;
     // An FT8 / FT4 spot (roadmap 137) the FTx way: the slice on the band's
@@ -13246,8 +13261,7 @@ void MobileEngine::tuneToSpot(int index)
         return;
     }
     const bool pskSpot = named == QLatin1String("PSK31") || named == QLatin1String("PSK63");
-    if (pskSpot && (pskActive() || AppSettings::instance().value(QStringLiteral("SpotAutoSwitchMode"), QStringLiteral("True")).toString()
-                                       == QLatin1String("True"))) {
+    if (pskSpot && (pskActive() || autoMode)) {
         setTextMode(named == QLatin1String("PSK63") ? QStringLiteral("PSK63") : QStringLiteral("PSK31"));
         const double carrier = psk().value(QStringLiteral("carrierHz")).toDouble();
         setPsk(QStringLiteral("carrier"), carrier);
@@ -13269,9 +13283,7 @@ void MobileEngine::tuneToSpot(int index)
     // RTTY spot: the slice tunes so the spot's mark lands on the mark tone.
     const QString via = rttyVia();
     const bool rttyOnDigital = named == QLatin1String("RTTY") && (via == QLatin1String("DIGL") || via == QLatin1String("DIGU"));
-    if (!rttyOnDigital
-        && AppSettings::instance().value(QStringLiteral("SpotAutoSwitchMode"), QStringLiteral("True")).toString()
-               == QLatin1String("True")) {
+    if (!rttyOnDigital && autoMode) {
         QString spotMode = SpotModeResolver::resolveSpotRadioMode(spot.mode, spot.comment, spot.rxFreqMhz);
         // An RTTY spot to the radio's RTTY mode, which this app decodes (the
         // desktop's resolver gives DIGL, for an RTTY program beside it).
@@ -15260,7 +15272,13 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         // the app was ended (kept in the settings). The radio's own memory
         // gave another band (Ranjith Unnikrishnan: 40 m SSB before a call,
         // 15 m CW after it, and 21.0755 CW at each new session).
-        if (lostSliceWanted()) {
+        if (linkWaiting()) {
+            // Roadmap 559: a link was opened before the connection: its
+            // frequency, not the last session's.
+            m_restoreLostSlice = false;
+            m_radeResume = false;
+            qCInfo(lcMobile) << "slice recovery: not done, a link waits to be tuned";
+        } else if (lostSliceWanted()) {
             m_restoreLostSlice = true;
             qCInfo(lcMobile).noquote() << (m_lostSlice.radio != sliceRadioId()
                                                ? "slice recovery (Slice follows me): the last session, on another radio, ended"
@@ -15278,6 +15296,7 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         // RADE that the session's end turned off (roadmap 366), after the
         // heal above has put the slice back out of it.
         QTimer::singleShot(4500, this, [this] { resumeRadeAfterReconnect(); });
+        applyLinkSoon(2000);
         // The DX cluster, when it was on or is set to connect by itself
         // (after the radio's status has brought its callsign).
         QTimer::singleShot(3000, this, [this] {

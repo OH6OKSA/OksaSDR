@@ -208,6 +208,8 @@ Item {
             }
         }
 
+        LinkWaiting { Layout.fillWidth: true }
+
         Flickable {
             id: cardsFlick
             objectName: "simpleCards"

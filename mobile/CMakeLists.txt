@@ -45,6 +45,8 @@ qt_add_executable(aether-mobile
     src/MobileEngineEssbRec.cpp
     src/MobileEngineMaestro.cpp
     src/MobileEngineKx3.cpp
+    src/MobileEngineLink.cpp
+    src/LinkOpener.cpp
     src/MobileEngineDisplayPicture.cpp
     src/MobileEngineSstv.cpp
     src/MobileEngineRade.cpp
@@ -290,6 +292,7 @@ qt_add_qml_module(aether-mobile
         qml/EditRadios.qml
         qml/CallChip.qml
         qml/LayoutCanvas.qml
+        qml/LinkWaiting.qml
         qml/CanvasBlock.qml
         qml/FrequencyBlock.qml
         qml/StepSizeBlock.qml

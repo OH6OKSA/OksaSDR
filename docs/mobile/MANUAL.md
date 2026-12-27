@@ -1805,6 +1805,37 @@ and some allow only their own web page, not other programs: the app then
 says so and the slice goes back to the Flex. The receiver's operator sees
 your internet address and the callsign set in Radio Setup › Radio.
 
+### Links that tune
+
+Another app, a web page or a shortcut can send OksaSDR to a frequency with
+a link (since build 275; asked by Ian Gilchrist VK1HF and Tyler Akerman
+K0OTC). It works on iPhone, iPad, Mac (Apple silicon), Android, Windows
+and Linux:
+
+`oksasdr://tune?freq=14.044&mode=CW&call=VK3PF&ref=VKFF-6017`
+
+| Part | What it is |
+|---|---|
+| **freq** | the frequency in MHz with a decimal point. The only part that is needed |
+| **mode** | CW, SSB, USB, LSB, AM, FM, FT8, FT4, RTTY, PSK31, DIGU and so on. SSB takes the band's sideband. Without it the mode stays |
+| **call** | the station, for the *Log* tab's Call |
+| **ref** | its POTA or WWFF park, for the log |
+
+- **The link never transmits.** It does what a tap on a spot does with
+  Setup › Spots › *A tap on a spot* on **Tune**, whatever you have chosen
+  there: the slice in use moves, and nothing is called or answered.
+- **No radio connected:** the start page says *From a link: 14.044 MHz CW,
+  VK3PF. Choose the radio.* The slice goes there after the connection. The
+  link waits 15 minutes; **✕** forgets it.
+- **While you transmit** the link waits until the transmission has ended.
+- **A locked slice** stays where it is, and the app says so.
+- An FT8 or FT4 link opens the band's FT8 or FT4 frequency and the *FTx*
+  tab, as such a spot does.
+
+In Apple's Shortcuts app the action is *Open URLs*. On Windows and on Linux
+(the AppImage) OksaSDR takes these links to itself when it starts, and a
+link goes to the copy that already runs.
+
 ## 4. Meters and slices
 
 ![Slice row](manual/slicerow.jpg)
@@ -5151,6 +5182,8 @@ other devices, from the same code, for 64-bit Windows 10 and 11 (x64).
 [the latest release](https://github.com/OH6OKSA/OksaSDR/releases/latest),
 unpack it (right-click › *Extract All*) and start **OksaSDR.exe** in the
 unpacked folder. Nothing is installed: to remove it, delete the folder.
+(For *Links that tune*, chapter 3, the program writes one key into your own
+part of the registry, `HKEY_CURRENT_USER\Software\Classes\oksasdr`.)
 If Windows' firewall asks at the first start, allow OksaSDR on private
 networks, or the radio is not found on your network.
 

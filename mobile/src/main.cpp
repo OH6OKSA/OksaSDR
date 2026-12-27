@@ -1,6 +1,7 @@
 #include "core/KiwiSdrClient.h"
 #include "AudioSession.h"
 #include "DevLink.h"
+#include "LinkOpener.h"
 #include "ShotPlan.h"
 #include "StallWatch.h"
 #include "EchoAudit.h"
@@ -341,7 +342,18 @@ int main(int argc, char* argv[])
     if (narrowScale < 1.0 && qEnvironmentVariableIsEmpty("QT_SCALE_FACTOR")) {
         qputenv("QT_SCALE_FACTOR", QByteArray::number(narrowScale, 'f', 4));
     }
+    // Roadmap 559: started by a link (Windows, Linux): every other argument
+    // is dropped before Qt or this program reads one.
+    const QString startLink = AetherSDR::mobile::LinkOpener::takeArgument(argc, argv);
     QGuiApplication app(argc, argv);
+    // Before the first event: a phone's own link comes with it.
+    AetherSDR::mobile::LinkOpener links;
+    if (!startLink.isEmpty()) {
+        if (links.handOver(startLink)) {
+            return 0;
+        }
+        links.open(QUrl(startLink));
+    }
 #if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
     installQuitSignals(&app);
 #endif
@@ -762,7 +774,7 @@ int main(int argc, char* argv[])
         QStringLiteral("Development: read the logging-by-voice cases as calls (roadmap 79) and print each; "
                        "exits with the number that failed."));
     parser.addOption(voiceSelftestOption);
-    parser.process(app);
+    parser.process(startLink.isEmpty() ? QCoreApplication::arguments() : QStringList{QCoreApplication::applicationFilePath()});
     if (parser.isSet(voiceSelftestOption)) {
         struct Case {
             const char* heard;
@@ -892,6 +904,10 @@ int main(int argc, char* argv[])
         }
     }
     AetherSDR::mobile::DevLink::instance()->attach(&engine, &qml);
+    QObject::connect(&links, &AetherSDR::mobile::LinkOpener::linkOpened, &engine, &AetherSDR::mobile::MobileEngine::openLink);
+    links.listen();
+    links.registerScheme();
+    links.start();
 
     // Frames drawn, for the performance read-out.
     if (!qml.rootObjects().isEmpty()) {

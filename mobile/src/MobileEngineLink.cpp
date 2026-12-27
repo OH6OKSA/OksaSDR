@@ -1,0 +1,247 @@
+// Roadmap 559 (Ian Gilchrist VK1HF, mail 2026-12-27: from a HamAlert alert
+// straight to the station) and 273 (Tyler Akerman K0OTC): a link that tunes.
+//
+//   oksasdr://tune?freq=14.044&mode=CW&call=VK3PF&ref=VKFF-6017
+//
+// freq   MHz with a decimal point (needed); khz= in kHz instead is read too
+// mode   CW, SSB, USB, LSB, AM, FM, FT8, FT4, RTTY, PSK31, DIGU ... (SSB
+//        takes the band's sideband); none: the slice keeps its mode
+// call   the station, for the Log tab, as a tapped spot gives it
+// ref    its park, when it is one (US-0001, VKFF-6017)
+//
+// Any web page or program can open a link, so it only does what a tapped
+// spot does when a tap only tunes: the slice in use moves. It NEVER
+// transmits, and nothing else can be asked for. With no radio connected the
+// wish waits kLinkKeepMs for one to be chosen.
+// How a link reaches the app: LinkOpener.h.
+
+#include "MobileEngine.h"
+
+#include "core/SpotModeResolver.h"
+#include "models/RadioModel.h"
+#include "models/SliceModel.h"
+
+#include <QLoggingCategory>
+#include <QRegularExpression>
+#include <QScopedValueRollback>
+#include <QTimer>
+#include <QUrlQuery>
+
+#include <cmath>
+
+Q_DECLARE_LOGGING_CATEGORY(lcMobile)
+
+namespace AetherSDR::mobile {
+
+namespace {
+constexpr qint64 kLinkKeepMs = 15 * 60 * 1000;
+// Android gives an app started from its recent apps the link it was first
+// opened with again: LinkActivity.java adds when it was opened.
+constexpr qint64 kLinkStaleMs = 2 * 60 * 1000;
+
+bool isRadioMode(const QString& m)
+{
+    return m == QLatin1String("DIGU") || m == QLatin1String("DIGL");
+}
+} // namespace
+
+bool MobileEngine::readLink(const QUrl& url, LinkTune* link, QString* why)
+{
+    if (url.scheme().compare(QLatin1String("oksasdr"), Qt::CaseInsensitive) != 0
+        || url.host().compare(QLatin1String("tune"), Qt::CaseInsensitive) != 0) {
+        *why = QStringLiteral("not a tune link");
+        return false;
+    }
+    const QUrlQuery q(url);
+    const auto value = [&q](const char* key) {
+        return q.queryItemValue(QLatin1String(key), QUrl::FullyDecoded).trimmed();
+    };
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (const QStringList at = q.allQueryItemValues(QStringLiteral("at")); !at.isEmpty()) {
+        const qint64 opened = at.constLast().toLongLong();
+        if (opened > 0 && now - opened > kLinkStaleMs) {
+            *why = QStringLiteral("opened %1 s ago, Android gave it again").arg((now - opened) / 1000);
+            return false;
+        }
+    }
+    bool ok = false;
+    double mhz = value("freq").replace(QLatin1Char(','), QLatin1Char('.')).toDouble(&ok);
+    if (!ok) {
+        mhz = value("khz").replace(QLatin1Char(','), QLatin1Char('.')).toDouble(&ok) / 1000.0;
+    }
+    if (!ok || !std::isfinite(mhz) || mhz < 0.03 || mhz > 30000.0) {
+        *why = QStringLiteral("no frequency in it");
+        return false;
+    }
+    static const QRegularExpression modeRe(QStringLiteral("^[A-Z0-9-]{1,12}$"));
+    static const QRegularExpression callRe(QStringLiteral("^(?=.*[0-9])(?=.*[A-Z])[A-Z0-9/]{3,15}$"));
+    static const QRegularExpression refRe(QStringLiteral("^[A-Z0-9]{1,6}-[0-9]{4,5}$"));
+    QString mode = value("mode").toUpper();
+    if (!modeRe.match(mode).hasMatch()) {
+        mode.clear();
+    }
+    if (mode == QLatin1String("PHONE") || mode == QLatin1String("VOICE")) {
+        mode = QStringLiteral("SSB");
+    } else if (mode == QLatin1String("DATA") || mode == QLatin1String("DIGI") || mode == QLatin1String("DIGITAL")) {
+        mode = QStringLiteral("DIGU");
+    }
+    // 60 m is worked on USB.
+    if (mode == QLatin1String("SSB") && mhz > 5.2 && mhz < 5.5) {
+        mode = QStringLiteral("USB");
+    }
+    const QString call = value("call").toUpper();
+    const QString ref = value("ref").toUpper();
+    *link = {std::round(mhz * 1e6) / 1e6, mode, callRe.match(call).hasMatch() ? call : QString(),
+             refRe.match(ref).hasMatch() ? ref : QString(), now};
+    return true;
+}
+
+// "14.044 MHz CW, VK3PF".
+QString MobileEngine::linkText(const LinkTune& link)
+{
+    QString f = QString::number(link.mhz, 'f', 6);
+    while (f.endsWith(QLatin1Char('0')) && f.size() - f.indexOf(QLatin1Char('.')) > 4) {
+        f.chop(1);
+    }
+    QString text = QStringLiteral("%1 MHz").arg(f);
+    if (!link.mode.isEmpty()) {
+        text += QLatin1Char(' ') + link.mode;
+    }
+    if (!link.call.isEmpty()) {
+        text += QStringLiteral(", ") + link.call;
+    }
+    return text;
+}
+
+bool MobileEngine::linkWaiting() const
+{
+    const qint64 age = QDateTime::currentMSecsSinceEpoch() - m_link.atMs;
+    return m_link.mhz > 0.0 && age >= 0 && age < kLinkKeepMs;
+}
+
+QString MobileEngine::linkWaitingText() const
+{
+    return linkWaiting() && !m_connected ? linkText(m_link) : QString();
+}
+
+void MobileEngine::openLink(const QUrl& url)
+{
+    LinkTune link;
+    QString why;
+    if (!readLink(url, &link, &why)) {
+        // Its own text stays out: any page can write it.
+        qCInfo(lcMobile).noquote() << "link: not used," << why;
+        // On the start page a notice stands for a connection that failed.
+        if (m_connected && why.startsWith(QLatin1String("no frequency"))) {
+            setLastError(tr("The link has no frequency to tune to."));
+        }
+        return;
+    }
+    m_link = link;
+    qCInfo(lcMobile).noquote() << "link:" << linkText(link) << (link.ref.isEmpty() ? QString() : link.ref)
+                               << (m_connected ? "(connected)" : "(waits for a connection)");
+    emit linkWaitingChanged();
+    applyLinkSoon(m_connected && m_slice ? 0 : 1000);
+}
+
+void MobileEngine::cancelLink()
+{
+    if (m_link.mhz > 0.0) {
+        m_link = {};
+        m_linkTimer.stop();
+        emit linkWaitingChanged();
+    }
+}
+
+// Called at a link and at each connection made; nothing to do without a link.
+void MobileEngine::applyLinkSoon(int ms)
+{
+    if (m_link.mhz <= 0.0) {
+        return;
+    }
+    if (!m_linkTimer.isSingleShot()) {
+        m_linkTimer.setSingleShot(true);
+        connect(&m_linkTimer, &QTimer::timeout, this, &MobileEngine::applyLink);
+    }
+    // A connect sets it later than a link opened just before it.
+    m_linkTimer.start(ms);
+}
+
+void MobileEngine::applyLink()
+{
+    if (m_link.mhz <= 0.0) {
+        return;
+    }
+    if (!linkWaiting()) {
+        qCInfo(lcMobile) << "link: no radio in 15 minutes, forgotten";
+        cancelLink();
+        return;
+    }
+    // Not connected: looked at again for its end; the connect applies it.
+    // Never under a transmission (an SWR sweep's too): after it.
+    if (!m_connected || !m_slice || radioTransmitting() || transmitting()) {
+        m_linkTimer.start(m_connected ? 300 : 30000);
+        return;
+    }
+    const LinkTune link = m_link;
+    cancelLink();
+    if (m_slice->isLocked()) {
+        qCInfo(lcMobile) << "link: the slice is locked, not tuned";
+        setLastError(tr("The slice is locked: not tuned to the link's %1.").arg(linkText(link)));
+        return;
+    }
+    tuneLink(link, false);
+    setLastError(tr("From a link: %1").arg(linkText(link)));
+}
+
+void MobileEngine::tuneLink(const LinkTune& link, bool again)
+{
+    {
+        // As a tapped spot that only tunes: nothing is answered or called.
+        const QScopedValueRollback<bool> guard(m_linkTuning, true);
+        if (link.mode.isEmpty() || isRadioMode(link.mode)) {
+            if (!link.mode.isEmpty() && m_slice->mode() != link.mode && m_slice->modeList().contains(link.mode)) {
+                setMode(link.mode);
+            }
+            if (!link.call.isEmpty()) {
+                setWorkedCall(link.call);
+            }
+            tuneTo(link.mhz);
+            centreWhenSettled();
+        } else {
+            SpotData spot;
+            spot.callsign = link.call;
+            spot.rxFreqMhz = link.mhz;
+            spot.mode = link.mode;
+            if (!link.ref.isEmpty()) {
+                spot.comment = link.ref;
+                spot.source = link.ref.section(QLatin1Char('-'), 0, 0).endsWith(QLatin1String("FF")) ? QStringLiteral("WWFF")
+                                                                                                   : QStringLiteral("POTA");
+            }
+            tuneToSpotData(spot);
+        }
+    }
+    // The radio's own status right after a connect can write over a tune
+    // (roadmap 235), and a radio without the band refuses it: looked at
+    // once, tuned once more, then said. A digital spot's dial lies up to
+    // 3 kHz below its signal.
+    const QString had = m_slice->mode();
+    QTimer::singleShot(2500, this, [this, link, again, had] {
+        if (!m_connected || !m_slice || m_link.mhz > 0.0) {
+            return;
+        }
+        const bool there = std::abs(m_slice->frequency() - link.mhz) < 0.0035 && m_slice->mode() == had;
+        qCInfo(lcMobile).noquote() << "link: the slice is on" << QString::number(m_slice->frequency(), 'f', 6) << m_slice->mode()
+                                   << (there ? "" : again ? "(not where the link asked)" : "(not there: once more)");
+        if (there || radioTransmitting() || m_slice->isLocked()) {
+            return;
+        }
+        if (!again) {
+            tuneLink(link, true);
+        } else {
+            setLastError(tr("The radio did not tune to %1.").arg(linkText(link)));
+        }
+    });
+}
+
+} // namespace AetherSDR::mobile

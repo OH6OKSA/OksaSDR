@@ -302,6 +302,7 @@ Page {
                     }
                 }
             }
+            LinkWaiting { Layout.fillWidth: true }
             Loader {
                 Layout.fillWidth: true
                 active: page.connectFrom === "" && page.statusShown

@@ -92,6 +92,24 @@
                 android:value="true" />
         </activity>
 
+        <!-- Roadmap 559: oksasdr://tune?freq=14.044&mode=CW from another app
+             (LinkActivity.java hands it to the one running OksaActivity). -->
+        <activity
+            android:name="fi.oh6oksa.oksasdr.LinkActivity"
+            android:label="OksaSDR"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="oksasdr" android:host="tune" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name="fi.oh6oksa.oksasdr.RadioService"
             android:exported="false"

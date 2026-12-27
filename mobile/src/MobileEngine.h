@@ -113,6 +113,9 @@ class MobileEngine : public QObject {
     // False while the app is in the background, where nobody sees it (roadmap 541).
     Q_PROPERTY(bool displayActive READ displayActive NOTIFY displayActiveChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
+    // Roadmap 559: what a link opened before the connection asks for
+    // ("14.044 MHz CW"), tuned after the connect; empty when nothing waits.
+    Q_PROPERTY(QString linkWaitingText READ linkWaitingText NOTIFY linkWaitingChanged)
     // Why the last session with the radio ended, when it was not the
     // operator's Disconnect (roadmap 138); empty after a connect.
     Q_PROPERTY(QString disconnectCause READ disconnectCause NOTIFY disconnectCauseChanged)
@@ -2738,6 +2741,12 @@ public:
     // Tunes the active slice to a spot (and its mode, as the desktop), and
     // tells the radio it was chosen (for loggers).
     Q_INVOKABLE void tuneToSpot(int index);
+    // Roadmap 559: oksasdr://tune?freq=14.044&mode=CW&call=VK3PF, from another
+    // program: the slice in use to that frequency and mode, now or after the
+    // next connect. Never transmits (MobileEngineLink.cpp).
+    Q_INVOKABLE void openLink(const QUrl& url);
+    Q_INVOKABLE void cancelLink();
+    QString linkWaitingText() const;
     // Development (--spot-test): "add" three test spots near the slice on
     // the radio (source OksaSDR-test, 5 min), "clear" removes them.
     void spotTest(const QString& action);
@@ -3438,6 +3447,7 @@ signals:
     void connectionStateChanged();
     void displayActiveChanged();
     void lastErrorChanged();
+    void linkWaitingChanged();
     void disconnectCauseChanged();
     void callsignChanged();
     void bandPlanChanged();
@@ -5147,6 +5157,24 @@ private:
     // kHz below it, as a DXpedition's own), and its protocol; 0 if not FTx.
     double ftxDialForSpot(double mhz, const QString& named, QString* protocol) const;
     bool m_spotTuneOpensTab{false};
+    void tuneToSpotData(const SpotData& spot);
+    // A link's wish (roadmap 559), kept kLinkKeepMs from when it was opened.
+    struct LinkTune {
+        double mhz{0.0};
+        QString mode;
+        QString call;
+        QString ref;
+        qint64 atMs{0};
+    };
+    static bool readLink(const QUrl& url, LinkTune* link, QString* why);
+    static QString linkText(const LinkTune& link);
+    bool linkWaiting() const;
+    void applyLinkSoon(int ms);
+    void applyLink();
+    void tuneLink(const LinkTune& link, bool again);
+    LinkTune m_link;
+    QTimer m_linkTimer;
+    bool m_linkTuning{false};
     QString m_speechState{QStringLiteral("idle")};
     QString m_speechStatus;
     bool m_speechRecording{false};
