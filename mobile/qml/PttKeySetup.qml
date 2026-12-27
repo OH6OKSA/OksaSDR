@@ -15,7 +15,7 @@ ColumnLayout {
     // unless switched off (the page's next row, roadmap 209).
     RowLayout {
         Layout.fillWidth: true
-        Label { text: qsTr("PTT key"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.preferredWidth: 64 }
+        Label { text: qsTr("PTT key"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.preferredWidth: Theme.px(64) }
         Label {
             objectName: "pttKeyName"
             Layout.fillWidth: true
@@ -44,6 +44,55 @@ ColumnLayout {
     Label {
         Layout.fillWidth: true
         text: qsTr("For a button that sends a key (a handset's side PTT key, a Bluetooth button or foot switch): tap Learn, then press it. A combination works too: hold the modifiers, such as Option, then press a key, or let go of the modifiers alone. Held, it keys as PTT; it no longer does what the key did before. Space is PTT beside it (below).")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
+
+    // A Bluetooth push-to-talk button that is not a keyboard (roadmap 567,
+    // Sloan Davis N3UPS's PTT-Z).
+    RowLayout {
+        id: buttonRow
+        readonly property var b: Engine.pttButton
+        readonly property bool looking: b.state === "searching" || b.state === "asking"
+        visible: Engine.pttButtonAvailable
+        Layout.fillWidth: true
+        Label { text: qsTr("PTT button"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.preferredWidth: Theme.px(64); wrapMode: Text.WordWrap }
+        Label {
+            objectName: "pttButtonState"
+            Layout.fillWidth: true
+            text: {
+                const b = buttonRow.b
+                switch (b.state) {
+                case "asking": return qsTr("Waiting for the Bluetooth permission…")
+                case "searching": return qsTr("Press the button now…")
+                case "notFound": return qsTr("None found")
+                case "denied": return b.found ? qsTr("%1: Bluetooth is not allowed for OksaSDR").arg(b.name) : qsTr("Bluetooth is not allowed for OksaSDR")
+                case "off": return b.found ? qsTr("%1: Bluetooth is off").arg(b.name) : qsTr("Bluetooth is off")
+                case "connecting": return qsTr("%1, connecting…").arg(b.name)
+                case "waiting": return qsTr("%1, not connected").arg(b.name)
+                case "connected":
+                    return (b.pressed ? qsTr("%1, pressed") : qsTr("%1, connected")).arg(b.name)
+                           + (b.battery >= 0 ? qsTr(", battery %1 %").arg(b.battery) : "")
+                }
+                return qsTr("None")
+            }
+            color: buttonRow.looking ? Theme.warning : buttonRow.b.state === "connected" ? Theme.good : Theme.text
+            font.pixelSize: Theme.px(15)
+            wrapMode: Text.WordWrap
+        }
+        AppButton {
+            objectName: "pttButtonFind"
+            text: buttonRow.looking ? qsTr("Cancel") : buttonRow.b.found ? qsTr("Forget") : qsTr("Find")
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: buttonRow.looking ? Engine.cancelPttButton() : buttonRow.b.found ? Engine.forgetPttButton() : Engine.findPttButton()
+        }
+    }
+    Label {
+        visible: Engine.pttButtonAvailable
+        Layout.fillWidth: true
+        text: qsTr("For a Bluetooth push-to-talk button that is not a keyboard: PTT-Z, Focket PTT-Z01, PRYME BT-PTT-Z. Hold it to transmit. If its link is lost, the transmission ends at once.")
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap

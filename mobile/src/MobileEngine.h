@@ -95,6 +95,7 @@ class QKeyEvent;
 namespace AetherSDR::mobile {
 
 class AlertPush;
+class BlePttButton;
 class NtpClock;
 class Kpa1500Reader;
 class MiniMqtt;
@@ -176,6 +177,9 @@ class MobileEngine : public QObject {
     Q_PROPERTY(int pttKey READ pttKey NOTIFY pttKeyChanged)
     Q_PROPERTY(QString pttKeyName READ pttKeyName NOTIFY pttKeyChanged)
     Q_PROPERTY(bool pttKeyLearning READ pttKeyLearning NOTIFY pttKeyChanged)
+    // A Bluetooth push-to-talk button that is not a keyboard (roadmap 567).
+    Q_PROPERTY(bool pttButtonAvailable READ pttButtonAvailable CONSTANT)
+    Q_PROPERTY(QVariantMap pttButton READ pttButton NOTIFY pttButtonChanged)
     // Space as PTT on a hardware keyboard (roadmap 209): on unless switched
     // off in Setup › Transmit, for a screen reader that presses with Space.
     Q_PROPERTY(bool spaceIsPtt READ spaceIsPtt WRITE setSpaceIsPtt NOTIFY spaceIsPttChanged)
@@ -1459,6 +1463,13 @@ public:
     Q_INVOKABLE void learnPttKey();
     Q_INVOKABLE void cancelPttKeyLearn();
     Q_INVOKABLE void clearPttKey();
+    // The Bluetooth button (MobileEnginePttButton.cpp): {state, name,
+    // battery (-1 not told), found, pressed}.
+    bool pttButtonAvailable() const;
+    QVariantMap pttButton() const;
+    Q_INVOKABLE void findPttButton();
+    Q_INVOKABLE void cancelPttButton();
+    Q_INVOKABLE void forgetPttButton();
     bool layoutEditing() const { return m_layoutEditing; }
     void setLayoutEditing(bool editing);
     // The learned key's press or release (PttKeyFilter, every window): true = taken.
@@ -3536,6 +3547,7 @@ signals:
     void spaceIsPttChanged();
     void letterKeysTxChanged();
     void pttKeyChanged();
+    void pttButtonChanged();
     void documentPicked(const QString& purpose, const QUrl& url);
     void qsoLogBusyChanged();
     void spotAlertSettingsChanged();
@@ -4995,6 +5007,10 @@ private:
     void playSpotAlertSound();
     QSet<QString> m_spotTestCalls;
     void releasePttKey(const QString& why);
+    void setupPttButton();
+    BlePttButton* pttButtonObject();
+    void pttButtonPressed(bool pressed);
+    void releasePttButton(const QString& why);
     bool ulanziOn() const;
     void ulanziEvent(const AetherSDR::UlanziChordDecoder::Event& event);
     bool ulanziLearn(const QString& signature);
@@ -5597,6 +5613,8 @@ private:
     bool m_pttKeyHeld{false};
     // The combination's own key went down with PTT: its release is taken.
     bool m_pttKeyMainDown{false};
+    BlePttButton* m_pttButton{nullptr}; // made when one is looked for or kept
+    bool m_pttButtonHeld{false};
     bool m_layoutEditing{false};
     int m_testSystemScheme{0};
     // Receive playback silent while the microphone is keyed (duckReceive).

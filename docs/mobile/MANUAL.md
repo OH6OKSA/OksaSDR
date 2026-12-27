@@ -4225,7 +4225,9 @@ tab holds.
   after asking: every station loses the radio for about a minute; over
   SmartLink, connect again by hand.
 - **Transmit** — first this device's **PTT key** (*Learn* / *Clear*, see
-  [the PTT key](#11-keyboard-and-apple-pencil); not used in CW), then the
+  [the PTT key](#11-keyboard-and-apple-pencil); not used in CW) and
+  **PTT button** (*Find* / *Forget*, a Bluetooth push-to-talk button, the
+  same place), then the
   radio's: maximum power, TX delay, transmit timeout (0 = off) and the
   TUNE signal (single or two tone). On a FLEX-8000 or Aurora, **APD**: the
   sampler port for each TX antenna that has a choice (*INTERNAL*, sampled
@@ -5148,6 +5150,31 @@ did before (a rugged phone's PTT key that sends F2 no longer plays voice
 macro 2), and Space stays PTT beside it (unless switched off, next). **Clear** forgets it. PTT is let go
 when the app leaves the front, and the key keys nothing while an own
 layout is edited. The transmit lock holds it as it holds PTT.
+
+**PTT button** (Setup › Transmit, under *PTT key*; since build 276, asked
+by Sloan Davis N3UPS): a small Bluetooth button made for push-to-talk
+programs, which is not a keyboard and does not show in the phone's own
+Bluetooth list: **PTT-Z**, **Focket PTT-Z01** and **PRYME BT-PTT-Z**. Tap
+**Find** and press the button: the app connects to it and keeps it
+(allow Bluetooth, or *Nearby devices* on Android, when the system asks).
+The line shows its name, whether it is connected and its battery, when the
+button tells it.
+
+![Setup › Transmit with a Bluetooth PTT button](manual/setup-ptt-button.jpg)
+
+- Hold it to transmit, let go to receive; with PTT *Tap on / off* a press
+  keys and the next unkeys. The transmit lock holds it as it holds PTT.
+- **If the link to the button is lost** while you transmit (its battery is
+  empty, or it is too far away), the transmission ends as soon as the
+  device notices it, and the app says so. A device can take a few seconds
+  to notice, so keep an eye on the red PTT.
+- After Find, presses do nothing for the first three seconds, so finding
+  the button never transmits.
+- The app connects to a kept button by itself after a start, or when it
+  comes near or wakes up again. **Forget** lets it go.
+- On a phone or tablet the app has to be in front. On a computer the
+  button works also while another program, such as a log, is in front.
+- It needs Bluetooth LE (Bluetooth 4.0 or newer) on the device.
 
 **Space is PTT** (Setup › Transmit, *This device: the keyboard*; since
 build 221, on Android and Linux since beta 123; thanks Justin Mann

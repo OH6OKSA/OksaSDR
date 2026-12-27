@@ -498,7 +498,9 @@ radio interface, with no computer running alongside.
   frequency entry, scroll tunes and ⌘-scroll zooms; a slider, switch or
   list used on the page never keeps the keyboard from them. Any key a
   button sends, or a key combination such as Option + Space, can be learned as PTT (Setup › Transmit › PTT key: a handset's side key, a
-  Bluetooth button or a foot switch, thanks Rob VA3MET).
+  Bluetooth button or a foot switch, thanks Rob VA3MET), and a Bluetooth
+  push-to-talk button that is not a keyboard (PTT-Z and its kind) is found
+  in the same place (thanks Sloan N3UPS).
 - Safe-area aware: notch, Dynamic Island and the home indicator.
 - VoiceOver and TalkBack: every control has a spoken name; a double tap
   acts and a swipe moves a slider one step.

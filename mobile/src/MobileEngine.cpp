@@ -1029,6 +1029,7 @@ MobileEngine::MobileEngine(QObject* parent)
     setupUlanzi();
     setupFlexControl();
     setupPttKey();
+    setupPttButton();
     setupKeyMap();
     setupDocumentPicker();
     setupSpotAlerts();

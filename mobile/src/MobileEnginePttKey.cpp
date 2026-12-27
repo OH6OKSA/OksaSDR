@@ -315,6 +315,7 @@ void MobileEngine::setLayoutEditing(bool editing)
     m_layoutEditing = editing;
     if (editing) {
         releasePttKey(QStringLiteral("layout editing"));
+        releasePttButton(QStringLiteral("layout editing"));
     }
     emit layoutEditingChanged();
 }

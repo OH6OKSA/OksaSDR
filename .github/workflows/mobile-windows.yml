@@ -142,7 +142,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.workspace }}\Qt
-          key: qt-${{ env.QT_VERSION }}-${{ env.QT_PACKAGE_REVISION }}-windows-${{ env.QT_ARCH }}-aqt${{ env.AQTINSTALL_GIT_REF }}-mm.ws
+          key: qt-${{ env.QT_VERSION }}-${{ env.QT_PACKAGE_REVISION }}-windows-${{ env.QT_ARCH }}-aqt${{ env.AQTINSTALL_GIT_REF }}-mm.ws.bt
 
       - name: Install Qt via aqtinstall
         if: steps.cache-qt.outputs.cache-hit != 'true'
@@ -159,7 +159,7 @@ jobs:
           # WebSockets (FreeDV Reporter). Quick, its Controls and Dialogs are
           # in the base set.
           & "$env:RUNNER_TEMP\aqtvenv\Scripts\aqt.exe" install-qt windows desktop $env:QT_VERSION $env:QT_ARCH `
-            -m qtmultimedia qtwebsockets `
+            -m qtmultimedia qtwebsockets qtconnectivity `
             --external $sevenZip `
             --outputdir "$env:RUNNER_WORKSPACE\Qt"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -300,6 +300,7 @@ jobs:
           # in the pipeline can turn a CMake warning into a failed step).
           cmake -S . -B build -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
+            -DOKSASDR_BLUETOOTH=ON `
             -DCMAKE_C_COMPILER_LAUNCHER=sccache `
             -DCMAKE_CXX_COMPILER_LAUNCHER=sccache `
             -DAETHER_USE_PINNED_QT=OFF `

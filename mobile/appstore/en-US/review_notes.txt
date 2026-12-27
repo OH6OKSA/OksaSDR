@@ -11,7 +11,7 @@ PERMISSIONS AND BACKGROUND MODE
 - Background audio: the app goes on playing the radio's receive audio while the screen is locked or another app is in front, as a radio does.
 - Microphone: only to send the operator's voice to their own radio (PTT). It is open while the app is connected and in front, so that the microphone level can be set before transmitting.
 - Local network: to find and connect to the operator's radio on the local network.
-- Bluetooth: only to pair a Bluetooth MIDI controller the operator chooses.
+- Bluetooth: only for a device the operator chooses: a Bluetooth MIDI controller (Setup › MIDI/Keys) or a push-to-talk button (Setup › Transmit).
 - Speech recognition: the voice button on the Log tab recognises a spelled callsign on the device.
 - Camera: used only when the user takes a picture for an SSTV Send slot (Digi tab, Mode SSTV, a slot's press and hold, Camera…); the picture is sent as an amateur radio SSTV signal and otherwise stays on the device. Pictures can also be chosen with Apple's photo picker (PHPicker), which needs no photo library permission; the app never reads or writes the library.
 

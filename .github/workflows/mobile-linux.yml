@@ -117,7 +117,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/Qt
-          key: qt-${{ env.QT_VERSION }}-${{ env.QT_PACKAGE_REVISION }}-linux_gcc_64-aqt${{ env.AQTINSTALL_VERSION }}-mm.ws
+          key: qt-${{ env.QT_VERSION }}-${{ env.QT_PACKAGE_REVISION }}-linux_gcc_64-aqt${{ env.AQTINSTALL_VERSION }}-mm.ws.bt
 
       - name: Install Qt via aqtinstall
         if: steps.cache-qt.outputs.cache-hit != 'true'
@@ -126,7 +126,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/aqtvenv"
           "$RUNNER_TEMP/aqtvenv/bin/pip" install -q "aqtinstall==${AQTINSTALL_VERSION}" "py7zr==${PY7ZR_VERSION}"
           "$RUNNER_TEMP/aqtvenv/bin/aqt" install-qt linux desktop "$QT_VERSION" linux_gcc_64 \
-            -m qtmultimedia qtwebsockets \
+            -m qtmultimedia qtwebsockets qtconnectivity \
             --outputdir "${{ github.workspace }}/Qt"
 
       - name: Export Qt environment
@@ -202,6 +202,7 @@ jobs:
           echo "OKSA_APPIMAGE=$image" >> "$GITHUB_ENV"
           cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
+            -DOKSASDR_BLUETOOTH=ON \
             -DCMAKE_INSTALL_PREFIX=/usr \
             -DAETHER_USE_PINNED_QT=OFF \
             -DAETHER_MOBILE=ON \

@@ -82,6 +82,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineUlanzi.cpp
     src/MobileEngineFlexControl.cpp
     src/MobileEnginePttKey.cpp
+    src/MobileEnginePttButton.cpp src/BlePttButton.cpp src/BlePttButton.h
     src/MobileEngineKeyMap.cpp
     src/MobileEngineScreenReader.cpp
     src/MobileEnginePicker.cpp
@@ -435,6 +436,22 @@ if(NOT IOS AND NOT ANDROID AND NOT APPLE)
         find_package(Qt6 REQUIRED COMPONENTS DBus)
         target_link_libraries(aether-mobile PRIVATE Qt6::DBus)
     endif()
+endif()
+
+# Roadmap 567: a Bluetooth push-to-talk button over Qt Bluetooth. A build
+# without the module has no such row in Setup; the released ones ask for it.
+option(OKSASDR_BLUETOOTH "Fail the configuration when Qt Bluetooth is missing" OFF)
+if(OKSASDR_BLUETOOTH)
+    find_package(Qt6 REQUIRED COMPONENTS Bluetooth)
+else()
+    find_package(Qt6 QUIET OPTIONAL_COMPONENTS Bluetooth)
+endif()
+if(TARGET Qt6::Bluetooth)
+    target_link_libraries(aether-mobile PRIVATE Qt6::Bluetooth)
+    target_compile_definitions(aether-mobile PRIVATE HAVE_BLE_PTT)
+    message(STATUS "OksaSDR: Bluetooth PTT button: yes")
+else()
+    message(STATUS "OksaSDR: Bluetooth PTT button: no (Qt Bluetooth not found)")
 endif()
 
 target_link_libraries(aether-mobile PRIVATE

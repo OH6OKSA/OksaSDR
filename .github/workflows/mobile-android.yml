@@ -144,7 +144,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/Qt
-          key: qt-${{ env.QT_VERSION }}-${{ env.QT_PACKAGE_REVISION }}-android-${{ env.ANDROID_ABI }}+linux-aqt${{ env.AQTINSTALL_VERSION }}-mm.ws
+          key: qt-${{ env.QT_VERSION }}-${{ env.QT_PACKAGE_REVISION }}-android-${{ env.ANDROID_ABI }}+linux-aqt${{ env.AQTINSTALL_VERSION }}-mm.ws.bt
 
       - name: Install Qt (Android + Linux host) via aqtinstall
         if: steps.cache-qt.outputs.cache-hit != 'true'
@@ -153,7 +153,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/aqtvenv"
           "$RUNNER_TEMP/aqtvenv/bin/pip" install -q "aqtinstall==${AQTINSTALL_VERSION}" "py7zr==${PY7ZR_VERSION}"
           "$RUNNER_TEMP/aqtvenv/bin/aqt" install-qt linux android "$QT_VERSION" android_arm64_v8a --autodesktop \
-            -m qtmultimedia qtwebsockets \
+            -m qtmultimedia qtwebsockets qtconnectivity \
             --outputdir "${{ github.workspace }}/Qt"
 
       - name: Export Qt environment
@@ -301,6 +301,7 @@ jobs:
             -DCMAKE_C_COMPILER_LAUNCHER="${CCACHE_LAUNCHER:-}" \
             -DCMAKE_CXX_COMPILER_LAUNCHER="${CCACHE_LAUNCHER:-}" \
             -DCMAKE_BUILD_TYPE=Release \
+            -DOKSASDR_BLUETOOTH=ON \
             -DQT_HOST_PATH="$QT_HOST" \
             -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" \
             -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" \
