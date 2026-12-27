@@ -167,7 +167,8 @@ ColumnLayout {
         visible: Theme.phoneLayout
         Label { text: qsTr("PTT"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
         Repeater {
-            model: [{ v: "left", t: qsTr("Left") }, { v: "wide", t: qsTr("Wide") }, { v: "right", t: qsTr("Right") }]
+            model: [{ v: "left", t: qsTr("Left") }, { v: "wide", t: qsTr("Wide") }, { v: "right", t: qsTr("Right") },
+                    { v: "hidden", t: qsTr("Hidden") }]
             delegate: AppButton {
                 required property var modelData
                 objectName: "pttPlace_" + modelData.v

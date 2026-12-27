@@ -61,6 +61,22 @@ Page {
     // drawer's own row the same, so PTT stays under the thumb); wide gives
     // PTT the page's width upright, Controls and Macros in a row above it
     // (on its side the page has one row for all: see pttWideSide).
+    // Hidden (roadmap 565): the waterfall gets PTT's room, whatever else
+    // keys goes on doing so, and TX ■ stands in the Controls button's row
+    // while the radio transmits: no height changes, so nothing jumps.
+    component TxStop: AppButton {
+        readonly property bool offered: ptt.putAway && !ptt.digiHidden && (Engine.transmitting || Engine.tuning)
+        objectName: "txStop"
+        text: qsTr("TX ■")
+        Accessible.name: qsTr("Transmitting, tap to stop")
+        checked: true
+        faceOn: Theme.transmit
+        textOn: "white"
+        font.bold: true
+        focusPolicy: Qt.NoFocus
+        Layout.preferredHeight: Theme.touchTarget
+        onClicked: Engine.stopTransmit("TX stop on the phone page")
+    }
     // Split CW paddles keep their sides whatever is chosen: dit left, dah
     // right.
     readonly property bool pttLeft: Engine.pttPlace === "left" && !splitPaddles
@@ -431,7 +447,7 @@ Page {
                 PttButton {
                     objectName: "pagePttLeft"
                     touchBelow: page.pttTouchBelow
-                    visible: page.landscape && page.pttLeft && !controlsDrawer.visible && !digiHidden
+                    visible: page.landscape && page.pttLeft && !controlsDrawer.visible && !away
                     Layout.preferredWidth: Math.max(150, page.width * 0.2)
                     Layout.preferredHeight: Theme.touchTarget
                     fontPx: 22
@@ -506,7 +522,7 @@ Page {
                     id: middlePtt
                     objectName: "pagePttMiddle"
                     touchBelow: page.pttTouchBelow
-                    visible: page.pttWideSide && Engine.tuneRowsShown && !controlsDrawer.visible && !digiHidden
+                    visible: page.pttWideSide && Engine.tuneRowsShown && !controlsDrawer.visible && !away
                     Layout.fillWidth: true
                     Layout.minimumWidth: Math.max(150, Math.round(stepRow.width * 0.3))
                     Layout.preferredWidth: Math.max(150, Math.round(stepRow.width * 0.3))
@@ -589,7 +605,7 @@ Page {
                         id: middlePttBelow
                         objectName: "pagePttMiddle"
                         touchBelow: page.pttTouchBelow
-                        visible: page.pttWideSide && !controlsDrawer.visible && !digiHidden
+                        visible: page.pttWideSide && !controlsDrawer.visible && !away
                         Layout.fillWidth: true
                         Layout.leftMargin: 2
                         Layout.rightMargin: 2
@@ -648,12 +664,16 @@ Page {
                 PttButton {
                     objectName: "pagePttSide"
                     touchBelow: page.pttTouchBelow
-                    visible: page.landscape && !page.pttLeft && !page.pttWideSide && !controlsDrawer.visible && !digiHidden
+                    visible: page.landscape && !page.pttLeft && !page.pttWideSide && !controlsDrawer.visible && !away
                     paddleSide: page.splitPaddles ? "right" : "both"
                     paddleState: page.splitPaddles ? paddleState : null
                     Layout.preferredWidth: page.splitPaddles ? Math.max(110, page.width * 0.15) : Math.max(150, page.width * 0.2)
                     Layout.preferredHeight: Theme.touchTarget
                     fontPx: 22
+                }
+                TxStop {
+                    visible: page.landscape && offered && !controlsDrawer.visible
+                    Layout.preferredWidth: Theme.touchTarget * 1.4
                 }
             }
         }
@@ -728,7 +748,7 @@ Page {
                 // Wide with PTT hidden by FT8 / FT4: nothing is left in the
                 // row (Controls and Macros are in the row above), and its
                 // spacing goes to the waterfall too.
-                visible: !(page.pttWide && ptt.digiHidden)
+                visible: !(page.pttWide && ptt.away)
                 Layout.fillWidth: true
                 spacing: Theme.spacing / 2
                 layoutDirection: page.pttLeft ? Qt.RightToLeft : Qt.LeftToRight
@@ -747,8 +767,8 @@ Page {
                     // Without PTT (FT8 / FT4) a plain full-width row, so the
                     // waterfall gets the height.
                     Layout.preferredWidth: Math.max(110, page.width * 0.22)
-                    Layout.fillWidth: ptt.digiHidden
-                    Layout.preferredHeight: ptt.digiHidden ? Theme.touchTarget : page.pttHeight
+                    Layout.fillWidth: ptt.away
+                    Layout.preferredHeight: ptt.away ? Theme.touchTarget : page.pttHeight
                     onClicked: controlsDrawer.open()
                     contentItem: Item {
                         Row {
@@ -778,14 +798,14 @@ Page {
                     leftPadding: 6
                     rightPadding: 6
                     Layout.preferredWidth: Math.max(76, implicitWidth)
-                    Layout.preferredHeight: page.pttHeight
+                    Layout.preferredHeight: ptt.away ? Theme.touchTarget : page.pttHeight
                     onClicked: macrosPanel.opened ? macrosPanel.close() : macrosPanel.open()
                 }
                 PttButton {
                     id: ptt
                     objectName: "pagePtt"
                     touchBelow: page.pttTouchBelow
-                    visible: !controlsDrawer.visible && !digiHidden
+                    visible: !controlsDrawer.visible && !away
                     paddleSide: page.splitPaddles ? "right" : "both"
                     paddleState: page.splitPaddles ? paddleState : null
                     Layout.fillWidth: true
@@ -793,12 +813,16 @@ Page {
                     Layout.preferredHeight: page.pttHeight
                     fontPx: 26
                 }
+                TxStop {
+                    visible: offered && !controlsDrawer.visible
+                    Layout.preferredWidth: Math.max(110, page.width * 0.22)
+                }
                 // Wide: PTT is the row's only button, and it hides behind
                 // the open drawer (which has its own). Its room is kept: an
                 // empty row would stretch and push the page up under the
                 // drawer.
                 Item {
-                    visible: page.pttWide && controlsDrawer.visible && !ptt.digiHidden
+                    visible: page.pttWide && controlsDrawer.visible && !ptt.away
                     Layout.fillWidth: true
                     Layout.preferredHeight: page.pttHeight
                 }
@@ -965,10 +989,10 @@ Page {
                 AppButton {
                     objectName: "closeControls"
                     visible: !page.pttWide
-                    Layout.fillWidth: ptt.digiHidden
+                    Layout.fillWidth: ptt.away
                     Accessible.name: qsTr("Close controls")
                     Layout.preferredWidth: Math.max(110, page.width * 0.22)
-                    Layout.preferredHeight: ptt.digiHidden ? Theme.touchTarget : page.pttHeight
+                    Layout.preferredHeight: ptt.away ? Theme.touchTarget : page.pttHeight
                     onClicked: controlsDrawer.close()
                     contentItem: Label {
                         text: qsTr("Close")
@@ -985,7 +1009,7 @@ Page {
                     visible: !page.landscape && !page.pttWide
                     Accessible.name: page.controlsFull ? qsTr("Smaller controls") : qsTr("Full-screen controls")
                     Layout.preferredWidth: Theme.touchTarget
-                    Layout.preferredHeight: ptt.digiHidden ? Theme.touchTarget : page.pttHeight
+                    Layout.preferredHeight: ptt.away ? Theme.touchTarget : page.pttHeight
                     onClicked: page.controlsFull = !page.controlsFull
                     contentItem: Item {
                         Caret {
@@ -998,13 +1022,17 @@ Page {
                 PttButton {
                     objectName: "drawerPtt"
                     touchBelow: page.pttTouchBelow
-                    visible: !digiHidden
+                    visible: !away
                     paddleSide: page.splitPaddles ? "right" : "both"
                     paddleState: page.splitPaddles ? paddleState : null
                     Layout.fillWidth: true
                     Layout.preferredWidth: page.splitPaddles ? 1 : -1
                     Layout.preferredHeight: page.pttHeight
                     fontPx: 26
+                }
+                TxStop {
+                    visible: offered
+                    Layout.preferredWidth: Math.max(110, page.width * 0.22)
                 }
             }
         }

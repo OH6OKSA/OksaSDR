@@ -344,13 +344,14 @@ if want phone-landscape-bs; then
     printf 'wait %s\ntapname tuneRowsButton\nwait 2500\nshot phone-landscape-bs\ntapname tuneRowsButtonBelow\nwait 1000\n' "$FILL" \
         | plan phone-landscape-bs 852x393 "${src[@]}"
 fi
-# PTT's place on a phone (roadmap 191): Setup › App › PTT set to Left, Wide
-# and Right in turn and the page taken after each; its foot is cut out of
+# PTT's place on a phone (roadmap 191): Setup › App › PTT set to Left, Wide,
+# Hidden (565) and Right in turn and the page taken after each; its foot is cut out of
 # each below. Right, the default, comes last and stays.
 if want ptt-place; then
     {
-        echo "wait $FILL"
-        for p in left wide right; do
+        # A voice mode: in DIGU / DIGL the button is away whatever is chosen.
+        printf 'ready\nfreq 14.200\nmode USB\nwait %s\n' "$FILL"
+        for p in left wide hidden right; do
             printf 'popup radioSetup\nwait 800\nclick setupTab11\nwait 1500\nshowname pttPlace_%s\ntapname pttPlace_%s\nwait 600\nclose\nwait 1500\nshot ptt-place-%s\n' "$p" "$p" "$p"
             # Wide with the phone on its side (roadmap 204): PTT in the
             # middle of the one row; its row is added under the three.
@@ -358,6 +359,7 @@ if want ptt-place; then
                 printf 'size 956x440\nwait 4000\nshot ptt-place-wide-side\nsize 440x956\nwait 3000\n'
             fi
         done
+        printf 'freq 14.071\nmode DIGU\nwait 1500\n'
     } | plan ptt-place 440x956 "${src[@]}"
 fi
 if want bandchooser; then
@@ -678,16 +680,17 @@ if want ft8-list-only ft8-tablet && [ "$DRY" = 0 ]; then
     command grep -h "shot-plan: slice" "$TMP"/ft8-list-only.log "$TMP"/ft8-tablet.log 2>/dev/null | tail -n 2 | sed 's/^/  left: /'
 fi
 
-# PTT's three places side by side: Left, Wide, Right (the page's foot).
+# PTT's places side by side: Left, Wide, Right, Hidden (the page's foot).
 if want ptt-place && [ "$DRY" = 0 ] && [ -f "$TMP/ptt-place-left.png" ] && [ -f "$TMP/ptt-place-wide.png" ] \
-    && [ -f "$TMP/ptt-place-right.png" ]; then
+    && [ -f "$TMP/ptt-place-right.png" ] && [ -f "$TMP/ptt-place-hidden.png" ]; then
     magick \( "$TMP/ptt-place-left.png" -crop 440x300+0+656 +repage \) \( -size 8x300 xc:'#0b0f14' \) \
         \( "$TMP/ptt-place-wide.png" -crop 440x300+0+656 +repage \) \( -size 8x300 xc:'#0b0f14' \) \
-        \( "$TMP/ptt-place-right.png" -crop 440x300+0+656 +repage \) +append "$TMP/ptt-place.png"
+        \( "$TMP/ptt-place-right.png" -crop 440x300+0+656 +repage \) \( -size 8x300 xc:'#0b0f14' \) \
+        \( "$TMP/ptt-place-hidden.png" -crop 440x300+0+656 +repage \) +append "$TMP/ptt-place.png"
     # Under them, Wide on its side: the page's one row, PTT in its middle.
     if [ -f "$TMP/ptt-place-wide-side.png" ]; then
-        magick "$TMP/ptt-place.png" \( -size 1336x8 xc:'#0b0f14' \) \
-            \( "$TMP/ptt-place-wide-side.png" -crop 956x70+0+370 +repage -background '#0b0f14' -gravity center -extent 1336x70 \) \
+        magick "$TMP/ptt-place.png" \( -size 1784x8 xc:'#0b0f14' \) \
+            \( "$TMP/ptt-place-wide-side.png" -crop 956x70+0+370 +repage -background '#0b0f14' -gravity center -extent 1784x70 \) \
             -append "$TMP/ptt-place.png"
     fi
 fi

@@ -2947,11 +2947,18 @@ public:
     QString pttPlace() const
     {
         const int v = displayInt("MobilePttPlace", 0);
-        return v == 1 ? QStringLiteral("left") : v == 2 ? QStringLiteral("wide") : QStringLiteral("right");
+        return v == 1   ? QStringLiteral("left")
+               : v == 2 ? QStringLiteral("wide")
+               : v == 3 ? QStringLiteral("hidden")
+                        : QStringLiteral("right");
     }
     void setPttPlace(const QString& place)
     {
-        setDisplayInt("MobilePttPlace", place == QLatin1String("left") ? 1 : place == QLatin1String("wide") ? 2 : 0);
+        setDisplayInt("MobilePttPlace",
+                      place == QLatin1String("left")     ? 1
+                      : place == QLatin1String("wide")   ? 2
+                      : place == QLatin1String("hidden") ? 3
+                                                         : 0);
     }
     int wfBlackLevel() const { return displayInt("MobileWfBlack", 50); }
     int spectrumSplit() const { return displayInt("MobileSpectrumSplit", 0); }

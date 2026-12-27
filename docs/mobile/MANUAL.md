@@ -2354,7 +2354,7 @@ the value types it); SPLIT again (or XIT off there) ends it.
   took badly.
 - **PTT's place on a phone** (since build 215 / Android beta 120; asked by
   Antonio Ferrulli IZ7LDG, for a big phone held in the left hand) — Setup ›
-  App › **PTT**: *Left*, *Wide* or *Right*. *Right* is where PTT has always
+  App › **PTT**: *Left*, *Wide*, *Right* or *Hidden*. *Right* is where PTT has always
   been. *Left* mirrors the bottom row: PTT at the left, then Macros and
   Controls, and the Controls drawer's own row the same way, so PTT stays
   under the same thumb while the drawer is open; with the phone on its
@@ -2370,7 +2370,17 @@ the value types it); SPLIT again (or XIT off there) ends it.
   right. The choice shows on a phone's page only; a tablet's page places
   PTT in its layouts.
 
-  ![PTT at the left, wide and at the right; under them the row of Wide with the phone on its side](manual/ptt-place.jpg)
+  *Hidden* (since build 275, asked by Torsten Ernst) puts the button
+  away, for listening and for those who key another way; the waterfall
+  takes its room. A foot switch, a CW key, VOX, Space on a keyboard, a
+  *PTT key* you have taught the app, MIDI, TUNE and the macros key the
+  radio as before.
+  While the radio transmits, a red **TX ■** stands at the end of the
+  Controls button's row (on its side at the end of the page's row): a tap
+  on it ends the transmission. The CW paddles, a choice of their own,
+  stay on the page.
+
+  ![PTT at the left, wide, at the right and hidden; under them the row of Wide with the phone on its side](manual/ptt-place.jpg)
 - **Transmit lock** — Controls → TX → Lock *Transmit lock* (off by
   default), for a finger that touches PTT or the paddles by mistake. With
   it on, nothing transmits in standby: PTT says **SB** (*hold to arm*),
@@ -4621,7 +4631,7 @@ tab holds.
   FreeDV Reporter's stations, the Log tab's call card and who heard you on
   the Spots tab; until you choose, your device's region decides, miles in
   the US; since build 250 / Android and Linux beta 142, Sloan Davis's request), on a phone
-  **PTT** (*Left*, *Wide* or *Right*: see
+  **PTT** (*Left*, *Wide*, *Right* or *Hidden*: see
   [Transmitting](#7-transmitting-ptt-key-and-tune)), **At start** (*Radio
   list* or *Last radio*: see [Connecting](#1-connecting)), **Band buttons** (the bands lit show on the band row and in an own layout's Bands block, the others give them their room; the **Band** button's chooser keeps every band; since build 254, thanks Ian Gilchrist VK1HF), **Band plan**
   (the strip at the foot of the spectrum: *Off*, *ARRL (US)*, *IARU Region

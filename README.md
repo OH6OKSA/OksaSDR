@@ -385,7 +385,8 @@ radio interface, with no computer running alongside.
   while transmitting. The microphone is open only while PTT is held, and
   the speaker goes quiet at the press, so receive never reaches the air.
 - **PTT's place on a phone** (Setup › App › PTT): *Left* for a phone held in
-  the left hand, *Wide* across the page, or *Right* as always.
+  the left hand, *Wide* across the page, *Right* as always, or *Hidden* for
+  listening and for a foot switch, VOX or a key.
 - **Transmit lock** (TX tab, off by default): nothing transmits in
   standby until PTT, KEY, Space, TUNE or CQ is held for a second; then it
   stays armed for five minutes after the last transmission, counting down
