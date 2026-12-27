@@ -544,11 +544,11 @@ if(ANDROID)
     else()
         message(WARNING "AETHER_ANDROID_OPENSSL_DIR not set: the APK has no OpenSSL, so SmartLink cannot sign in")
     endif()
-    # Vosk for logging by voice (roadmap 81): libvosk from the release's
-    # vosk-android zip (<dir>/<abi>/libvosk.so), opened at run time; its
+    # Vosk for logging by voice (roadmap 81): libvosk from Alphacephei's
+    # vosk-android package (<dir>/<abi>/libvosk.so), opened at run time; its
     # English model goes in as assets (android/assets/vosk/en-us, put there
     # by CI, not in git). Without them the voice button is not offered.
-    set(AETHER_ANDROID_VOSK_DIR "" CACHE PATH "Unpacked vosk-android release zip (libvosk.so per ABI)")
+    set(AETHER_ANDROID_VOSK_DIR "" CACHE PATH "Unpacked vosk-android package (libvosk.so per ABI)")
     if(AETHER_ANDROID_VOSK_DIR)
         set_property(TARGET aether-mobile APPEND PROPERTY QT_ANDROID_EXTRA_LIBS
             "${AETHER_ANDROID_VOSK_DIR}/${CMAKE_ANDROID_ARCH_ABI}/libvosk.so")
