@@ -136,7 +136,7 @@ ColumnLayout {
             font: cwxText.font
             text: qsTr("Type: each letter goes now")
         }
-        TextField {
+        LongField {
             id: cwxText
             objectName: "cwxText"
             Accessible.name: qsTr("CW text to send")

@@ -108,7 +108,7 @@ Dialog {
                 EditLabel { text: qsTr("Name") }
                 EditField { id: editName; objectName: "logEditName"; Accessible.name: qsTr("Name") }
                 EditLabel { text: qsTr("Comment") }
-                EditField { id: editComment; objectName: "logEditComment"; Accessible.name: qsTr("Comment") }
+                LongField { id: editComment; Layout.fillWidth: true; font.pixelSize: Theme.px(15); inputMethodHints: Qt.ImhNoPredictiveText; objectName: "logEditComment"; Accessible.name: qsTr("Comment") }
                 EditLabel { text: qsTr("Their park") }
                 EditField { id: editTheir; objectName: "logEditTheirPark"; Accessible.name: qsTr("Their park reference"); inputMethodHints: Qt.ImhUppercaseOnly | Qt.ImhNoPredictiveText }
                 EditLabel { text: qsTr("My park") }

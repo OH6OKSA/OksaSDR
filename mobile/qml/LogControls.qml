@@ -404,7 +404,7 @@ ColumnLayout {
     // ADIF NAME over the lookup's full name.
     RowLayout {
         Layout.fillWidth: true
-        TextField {
+        LongField {
             id: comment
             Keys.onPressed: (event) => { if (Engine.operateKey(event.key, event.modifiers, event.isAutoRepeat)) event.accepted = true }
             Accessible.name: qsTr("Comment")
@@ -751,7 +751,7 @@ ColumnLayout {
                 font.bold: true
                 wrapMode: Text.Wrap
             }
-            TextField {
+            LongField {
                 id: remark
                 Keys.onPressed: (event) => { if (Engine.operateKey(event.key, event.modifiers, event.isAutoRepeat)) event.accepted = true }
                 objectName: "logSpotRemark"
@@ -856,7 +856,7 @@ ColumnLayout {
                     }
                 }
             }
-            TextField {
+            LongField {
                 id: potaComment
                 Keys.onPressed: (event) => { if (Engine.operateKey(event.key, event.modifiers, event.isAutoRepeat)) event.accepted = true }
                 objectName: "logSelfSpotComment"

@@ -5035,6 +5035,13 @@ beside the field on its row: fields are as wide as what they hold (a call
 about 16 characters, a grid 8, an IP address 15), so there is room. With a hardware
 keyboard on an iPad there is no on-screen keyboard and no Done.
 
+**A text longer than its field** (since build 276, asked by Stefan DF6VI):
+draw a finger along the field and the cursor follows it; at the field's
+end the text goes on moving under the finger, to its first or last letter.
+**×** at the right end of the field empties it at once. The fields for a
+long text have both: messages, CW and RTTY text, remarks, notes and web
+addresses.
+
 While the on-screen keyboard is up the page makes room for it instead of
 lying under it (on Android since beta 117: before it the keyboard's size
 came in screen pixels and no room was made, so an opened OnePlus Open had

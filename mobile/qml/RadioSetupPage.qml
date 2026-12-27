@@ -356,7 +356,7 @@ Popup {
         Label { text: textSetting.label; color: Theme.text; font.pixelSize: Theme.px(15); Layout.fillWidth: true; wrapMode: Text.Wrap }
         RowLayout {
             Layout.fillWidth: true
-            TextField {
+            LongField {
                 id: field
                 objectName: textSetting.objectName.length > 0 ? textSetting.objectName + "Field" : ""
                 Accessible.name: textSetting.label
@@ -1298,7 +1298,7 @@ Popup {
                             Layout.preferredWidth: Math.round(Theme.px(15) * 6)
                             inputMethodHints: Qt.ImhNoPredictiveText
                         }
-                        TextField {
+                        LongField {
                             id: kiwiAddress
                             objectName: "kiwiAddress"
                             Accessible.name: qsTr("Receiver address")

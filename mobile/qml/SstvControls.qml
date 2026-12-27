@@ -296,7 +296,7 @@ ColumnLayout {
             Layout.preferredHeight: Theme.touchTarget
             onClicked: txModeChooser.open()
         }
-        TextField {
+        LongField {
             id: txTextField
             objectName: "sstvTxText"
             Accessible.name: qsTr("Text on the picture")

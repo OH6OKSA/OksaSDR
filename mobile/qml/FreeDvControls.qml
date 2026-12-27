@@ -222,7 +222,7 @@ ColumnLayout {
         font.pixelSize: Theme.px(13)
         wrapMode: Text.WordWrap
     }
-    TextField {
+    LongField {
         Accessible.name: qsTr("FreeDV Reporter message")
         objectName: "freedvMessage"
         visible: Engine.freedvReporter

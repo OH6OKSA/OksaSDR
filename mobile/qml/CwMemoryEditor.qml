@@ -29,7 +29,7 @@ Dialog {
             Layout.preferredWidth: memoryEditor.width - 2 * memoryEditor.padding
             wrapMode: Text.WordWrap
         }
-        TextField {
+        LongField {
             id: memoryField
             Accessible.name: qsTr("Memory M%1 text").arg(memoryEditor.index + 1)
             Layout.fillWidth: true

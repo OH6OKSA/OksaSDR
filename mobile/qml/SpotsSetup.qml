@@ -65,7 +65,7 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true
-        TextField {
+        LongField {
             id: dxHost
             Accessible.name: qsTr("DX cluster server")
             Layout.fillWidth: true

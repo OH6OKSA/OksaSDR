@@ -168,7 +168,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Label { text: qsTr("Antenna"); color: Theme.textDim; font.pixelSize: Theme.px(14) }
-        TextField {
+        LongField {
             objectName: "pskAntenna"
             Accessible.name: qsTr("Antenna for PSK Reporter")
             Layout.fillWidth: true

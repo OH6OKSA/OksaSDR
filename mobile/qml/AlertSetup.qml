@@ -109,7 +109,7 @@ ColumnLayout {
                             }
                         }
                     }
-                    TextField {
+                    LongField {
                         id: textField
                         objectName: "alertText" + ruleBox.index
                         readonly property string what: ruleBox.rule.what || ""

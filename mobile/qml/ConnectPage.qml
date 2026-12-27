@@ -502,7 +502,7 @@ Page {
                             font.pixelSize: Theme.px(14)
                             wrapMode: Text.Wrap
                         }
-                        TextField {
+                        LongField {
                             id: emailField
                             objectName: "smartLinkEmail"
                             Accessible.name: qsTr("SmartLink e-mail")

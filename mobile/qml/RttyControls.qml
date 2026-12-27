@@ -526,7 +526,7 @@ ColumnLayout {
         visible: !rtty.inPanel
         Layout.fillWidth: true
         spacing: 4
-        TextField {
+        LongField {
             id: textToSend
             objectName: "textToSend"
             Accessible.name: qsTr("%1 text to send").arg(Engine.textMode)

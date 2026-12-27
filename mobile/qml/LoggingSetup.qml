@@ -420,7 +420,7 @@ ColumnLayout {
 
     // ---- Wavelog / Cloudlog: each logged QSO to the online logbook ----
     Label { text: qsTr("Wavelog / Cloudlog"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(14); Layout.topMargin: Theme.spacing }
-    TextField {
+    LongField {
         id: onlineUrlField
         Accessible.name: qsTr("Logbook address")
         objectName: "onlineLogUrl"
@@ -430,7 +430,7 @@ ColumnLayout {
         text: Engine.onlineLog.url || ""
         inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
         // "Paste" inside it (266).
-        rightPadding: urlPaste.width
+        rightRoom: urlPaste.width
         PasteHit {
             id: urlPaste
             objectName: "onlineLogUrlPaste"

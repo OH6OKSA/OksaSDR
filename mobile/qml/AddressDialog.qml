@@ -107,7 +107,7 @@ Dialog {
             font.pixelSize: Theme.px(34)
             font.family: "monospace"
         }
-        TextField {
+        LongField {
             id: nameField
             Accessible.name: qsTr("Radio address or host name")
             objectName: "addressNameField"
