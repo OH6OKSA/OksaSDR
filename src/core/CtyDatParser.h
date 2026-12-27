@@ -42,6 +42,9 @@ public:
     // match), or nullptr when nothing matches.
     const DxccEntity* entityForCallsign(const QString& callsign) const;
 
+    // Whether cty.dat lists this very call ("=SV2RSG/A"), slash and all.
+    bool hasExactCall(const QString& callsign) const { return m_exactMatch.contains(callsign.toUpper()); }
+
     int entityCount() const { return m_entityByPrefix.size(); }
     bool isLoaded()   const { return !m_entityByPrefix.isEmpty(); }
 

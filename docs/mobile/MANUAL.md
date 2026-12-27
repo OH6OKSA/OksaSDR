@@ -2042,7 +2042,10 @@ side), so the row never grows when a slice opens.
   and background colours its program gave it, so a logging program's
   colours for a new country, a new band or a worked station show here too
   (since build 274; by TnxQSO; a park you have not hunted is filled in the
-  spot's colour instead). Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
+  spot's colour instead). With Setup › Spots › *Spot colours* on *By my
+  log*, a DXCC you need is filled in a colour of its own, before both of
+  these, and the others from the cluster, RBN and PSK Reporter are light
+  grey. Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
   *DX cluster* connects the app to a cluster of your choice and *Park
   spots* brings in the POTA and WWFF activators.
 - **Notches (TNF)** — **press and hold** on the display where a notch
@@ -4585,6 +4588,46 @@ tab holds.
     the same look and is refused: those parks were not hunted.)
 
     ![Setup › Spots › Park spots](manual/park-spots.jpg)
+
+  - **Spot colours** (GitHub #33; by TnxQSO): what the colours of the
+    spots on the display tell. **By source** (the default): where a spot
+    came from, the cluster's tan, RBN's light blue, PSK Reporter's green,
+    POTA's yellow and WWFF's green. **By my log**: what you need, so one
+    look at the band tells where to tune first:
+    - a **new DXCC** fills the tag dark blue, one **new on this band**
+      bright blue, with a light border; the call's text turns light or
+      dark by itself. A POTA or WWFF spot keeps its yellow or green as the
+      border.
+    - **other spots** from the cluster, RBN and PSK Reporter are light
+      grey: their DXCC is not needed.
+    - POTA and WWFF spots not needed keep their yellow and green, and a
+      colour another program gave a spot stays.
+
+    A tap on one of the three colours opens the same kind of chooser as
+    under FTx, with a few blues more; **Default** there puts the colour
+    back. Only this display changes, not the spots on the radio.
+    *Needed* follows **New DXCC** in Setup › Logging, *Not worked* or *Not
+    confirmed*, and the spots change when that or your log does. The
+    colours are as fresh as the log the app has read: contacts it does
+    not know of make a DXCC look needed. A needed DXCC goes before a park
+    you have not hunted and before the background another program gave the
+    spot; a screen reader says both the needed DXCC and the new park. On a
+    full band, where not every spot has room, the needed ones get theirs
+    first.
+    When the app cannot tell, the spot looks as by source: while the log is
+    being read, before a logbook you have set up has been read,
+    with no contact in the log (*Not confirmed*: no confirmed one), and
+    for a call whose DXCC is not certain.
+    **Calls with a /**: the DXCC is the one the station is in.
+    *LA/SM6ABC* and *LA/SM6ABC/P* are Norway (a spot written *SM6ABC/LA*
+    is understood too); */P*, */M*,
+    */QRP*, a beacon's */B* and the like change nothing; *SM6ABC/7* is
+    still Sweden. Not certain, and so coloured by source: */MM* and */AM* (no
+    DXCC), a digit that could mean another DXCC (*EA1ABC/8*, *KH6ABC/4*)
+    and endings that may not be a country (*/YL*, */SOTA*).
+    When the app cannot tell for any spot, a line under the choice says why.
+    Your own call is always coloured by source. The FT8 / FT4 list and its colours are not
+    affected.
 
   - **RBN and PSK Reporter** (since build 204; the user's idea) — three
     switches:

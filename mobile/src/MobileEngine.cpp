@@ -11206,6 +11206,7 @@ void MobileEngine::readPastLogs()
 {
     const QString dir = logsDir();
     const int generation = ++m_pastGeneration;
+    m_logReads.insert(QStringLiteral("past"));
     QThread* reader = QThread::create([this, dir, generation] {
         QList<QsoEntry> entries;
         QVariantList rows;
@@ -11228,6 +11229,7 @@ void MobileEngine::readPastLogs()
                 qCInfo(lcMobile) << "QSO logs filed away:" << m_pastLogs.size() << "with" << m_pastKnown.size() << "contacts";
             }
             m_wkDirty = true;
+            logReadDone(QStringLiteral("past"));
             emit qsoLogFilesChanged();
             emit qsoLogChanged();
         }, Qt::QueuedConnection);
@@ -11311,6 +11313,9 @@ bool MobileEngine::startNewLog(const QString& name, const QUrl& importFrom)
                                        {QStringLiteral("count"), int(count)},
                                        {QStringLiteral("modified"), QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd"))}});
         ++m_pastGeneration;  // a list read under way is older than this
+        if (m_logReads.contains(QStringLiteral("past"))) {
+            readPastLogs();  // and its other logs are still to come: read anew
+        }
         emit qsoLogFilesChanged();
     }
     m_wkDirty = true;
@@ -12583,6 +12588,9 @@ QVariantList MobileEngine::spots() const
     const QStringList sources = spotSources();
     const qint64 maxAgeMs = qint64(spotMaxAgeMin()) * 60 * 1000;
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    // Roadmap 555: asked once, not for each spot.
+    const QVariantMap dxcc = spotDxcc();
+    const bool showNeed = dxcc.value(QStringLiteral("on")).toBool() && dxcc.value(QStringLiteral("wait")).toString().isEmpty();
     for (const SpotData& s : m_session.radioModel().spotModel().spots()) {
         if (maxAgeMs > 0 && s.addedMs > 0 && now - s.addedMs > maxAgeMs) {
             continue;
@@ -12615,13 +12623,28 @@ QVariantList MobileEngine::spots() const
         // transparent one is none.
         const QColor background = s.backgroundColor.startsWith(QLatin1Char('#')) ? QColor(s.backgroundColor) : QColor();
         const bool hasBackground = background.isValid() && background.alpha() > 0;
+        const QString band = showNeed ? QsoLog::bandOf(s.rxFreqMhz) : QString();
+        const int status = showNeed ? spotDxccNeed(s.callsign, band) : -1;
+        const int need = std::max(0, status);
+        const QString needColor = need == 0 ? QString() : dxcc.value(need == 2 ? QStringLiteral("dxcc") : QStringLiteral("dxccBand")).toString();
+        // By my log: a spot not needed from the cluster, RBN or PSK Reporter
+        // takes a neutral colour, a park's keeps its own, which also is the
+        // outline of a needed one. A colour another program gave stays.
+        const QString kind = spotSourceKind(s.source);
+        const bool parkKind = kind == QLatin1String("pota") || kind == QLatin1String("wwff");
+        const bool sourceColour = status >= 0 && spotColourIsSources(kind, s.color);
+        const QString plainColor = status == 0 && sourceColour && !parkKind && !hasBackground
+            ? dxcc.value(QStringLiteral("other")).toString() : QString();
         out << QVariantMap{{QStringLiteral("index"), s.index}, {QStringLiteral("call"), s.callsign},
                            {QStringLiteral("freq"), s.rxFreqMhz}, {QStringLiteral("mode"), s.mode},
                            {QStringLiteral("comment"), s.comment}, {QStringLiteral("spotter"), s.spotterCallsign},
                            {QStringLiteral("color"), s.color},
                            {QStringLiteral("background"), hasBackground ? background.name(QColor::HexArgb) : QString()},
                            {QStringLiteral("source"), s.source},
-                           {QStringLiteral("park"), parkRef}, {QStringLiteral("newPark"), newPark}};
+                           {QStringLiteral("park"), parkRef}, {QStringLiteral("newPark"), newPark},
+                           {QStringLiteral("need"), need}, {QStringLiteral("needBand"), band},
+                           {QStringLiteral("needColor"), needColor}, {QStringLiteral("plainColor"), plainColor},
+                           {QStringLiteral("parkOutline"), need > 0 && sourceColour && parkKind}};
     }
     return out;
 }

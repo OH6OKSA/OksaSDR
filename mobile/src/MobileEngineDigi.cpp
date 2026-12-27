@@ -617,6 +617,7 @@ void MobileEngine::rebuildWorked()
     m_cfmDxcc.clear();
     m_cfmDxccBand.clear();
     m_cfmCallBandMode.clear();
+    m_cfmCall.clear();
     m_wkCont.clear();
     m_wkContBand.clear();
     m_wkZone.clear();
@@ -631,6 +632,8 @@ void MobileEngine::rebuildWorked()
         m_wkCallBandMode.insert(call + QLatin1Char('|') + band + QLatin1Char('|') + mode);
         if (q.confirmed) {
             m_cfmCallBandMode.insert(call + QLatin1Char('|') + band + QLatin1Char('|') + mode);
+            m_cfmCall.insert(call);
+            m_cfmCall.insert(call + QLatin1Char('|') + band);
         }
         m_wkCall.insert(call);
         // Roadmap 274: the parks hunted, from any band and mode.

@@ -542,22 +542,24 @@ Rectangle {
     // Spots the radio holds (the DX cluster's and other programs'):
     // callsigns along the top of the spectrum at their frequency, in up to
     // four rows so they do not overlap (the rest wait for a zoom), clear of
-    // the RF GAIN badge; a tap tunes to the spot.
+    // the RF GAIN badge; a tap tunes to the spot. A needed DXCC (roadmap 555)
+    // gets its place first: from left to right alone, a new spot on its left
+    // took its place on a full band, and it came and went.
     readonly property var spotLayout: {
         const out = []
         const bw = Engine.panBandwidthMhz
         const list = Engine.spots
         if (!(bw > 0) || list.length === 0) return out
         const rows = Math.max(1, Math.min(4, Math.floor((panArea.height * spectrum.spectrumFraction - 30) / 24)))
-        const rowEnd = []
-        for (let r = 0; r < rows; ++r) rowEnd.push(-1e9)
+        const taken = []
+        for (let r = 0; r < rows; ++r) taken.push([])
         const items = []
         for (let i = 0; i < list.length; ++i) {
             const x = (list[i].freq - Engine.panCenterMhz) / bw * panArea.width + panArea.width / 2
             if (x >= 0 && x <= panArea.width)
                 items.push({ spot: list[i], x: x, w: list[i].call.length * 7.5 + 12 })
         }
-        items.sort((a, b) => a.x - b.x)
+        items.sort((a, b) => (b.spot.need || 0) - (a.spot.need || 0) || a.x - b.x)
         // The RF GAIN badge at the top right: rows it covers end before it.
         const badgeLeft = rfLabel.visible ? rfLabel.x - 3 : 1e9
         const badgeBottom = rfLabel.y + rfLabel.height
@@ -565,14 +567,22 @@ Rectangle {
             const it = items[i]
             for (let r = 0; r < rows; ++r) {
                 if (it.x + it.w / 2 > badgeLeft && 4 + r * 24 < badgeBottom) continue
-                if (it.x - it.w / 2 > rowEnd[r] + 3) {
-                    rowEnd[r] = it.x + it.w / 2
+                const left = it.x - it.w / 2
+                const right = it.x + it.w / 2
+                if (taken[r].every(t => left > t.right + 3 || right + 3 < t.left)) {
+                    taken[r].push({ left: left, right: right })
                     out.push({ spot: it.spot, x: it.x, w: it.w, row: r })
                     break
                 }
             }
         }
         return out
+    }
+    // Dark or light text, whichever reads better on a fill of any colour
+    // (WCAG's contrast; the two meet at a luminance of about 0.19).
+    function textOn(fill) {
+        const lin = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+        return 0.2126 * lin(fill.r) + 0.7152 * lin(fill.g) + 0.0722 * lin(fill.b) > 0.19 ? "#10161c" : "#ffffff"
     }
     // A spot's own colour, or the cluster tan when it has none (a spot from
     // another program can come with a transparent one).
@@ -594,23 +604,34 @@ Rectangle {
             // Roadmap 274 (the user chose the filled tag): an activator in a
             // park not hunted yet, the tag filled in the spot's colour.
             readonly property bool newPark: !!modelData.spot.newPark
-            readonly property color tagColor: panArea.spotColor(modelData.spot.color)
+            // By my log, one not needed has a neutral colour, not its source's.
+            readonly property bool plain: !!modelData.spot.plainColor
+            readonly property color tagColor: plain ? modelData.spot.plainColor : panArea.spotColor(modelData.spot.color)
+            // Roadmap 555 (issue 33): a DXCC needed, 2 a new one, 1 new on the
+            // band; 0 not needed, not known, or coloured by source (Setup › Spots).
+            readonly property int need: modelData.spot.need || 0
             // A spot's own background (a logging program's status colour) over
-            // the dark tag, by its own opacity; a new park's fill goes first.
-            readonly property color tagFill: newPark ? tagColor
+            // the dark tag, by its own opacity; a new park's fill goes first,
+            // and a needed DXCC's before both.
+            readonly property color tagFill: need > 0 ? modelData.spot.needColor
+                                             : newPark ? tagColor
                                              : modelData.spot.background ? Qt.tint("#d90f1419", modelData.spot.background)
                                              : "#d90f1419"
+            // A dark blue is hardly seen on the dark display without a light
+            // border; a park program's spot keeps its yellow or green.
+            readonly property color outline: need > 0 && !modelData.spot.parkOutline ? "#ffffff" : tagColor
             Rectangle {
                 anchors.fill: parent
                 radius: 4
                 color: spotTag.tagFill
-                border.color: spotTag.tagColor
+                border.color: spotTag.outline
                 border.width: 1
             }
             Text {
                 anchors.centerIn: parent
                 text: spotTag.modelData.spot.call
-                color: spotTag.newPark ? "#10161c" : spotTag.tagColor
+                color: spotTag.need > 0 ? panArea.textOn(spotTag.tagFill)
+                     : spotTag.newPark ? (spotTag.plain ? panArea.textOn(spotTag.tagFill) : "#10161c") : spotTag.tagColor
                 font.pixelSize: 11
                 font.bold: true
             }
@@ -620,13 +641,19 @@ Rectangle {
                 y: parent.height
                 width: 1
                 height: 5
-                color: spotTag.tagColor
+                color: spotTag.outline
             }
             TapHandler { onTapped: Engine.tuneToSpot(spotTag.modelData.spot.index) }
             // A screen reader's double tap does the tap (roadmap 233, Justin
             // Mann's issue 17: a spot could be tuned only by a touch on it).
             Accessible.role: Accessible.Button
-            Accessible.name: spotTag.newPark
+            readonly property string needText: need === 2 ? qsTr("a new DXCC")
+                                               : need === 1 ? qsTr("a new DXCC on %1").arg(modelData.spot.needBand) : ""
+            Accessible.name: spotTag.need > 0 && spotTag.newPark
+                             ? qsTr("Spot %1, %2 MHz, %3, a new park, %4").arg(spotTag.modelData.spot.call).arg(Number(spotTag.modelData.spot.freq).toFixed(4)).arg(spotTag.needText).arg(spotTag.modelData.spot.park)
+                             : spotTag.need > 0
+                             ? qsTr("Spot %1, %2 MHz, %3").arg(spotTag.modelData.spot.call).arg(Number(spotTag.modelData.spot.freq).toFixed(4)).arg(spotTag.needText)
+                             : spotTag.newPark
                              ? qsTr("Spot %1, %2 MHz, a new park, %3").arg(spotTag.modelData.spot.call).arg(Number(spotTag.modelData.spot.freq).toFixed(4)).arg(spotTag.modelData.spot.park)
                              : qsTr("Spot %1, %2 MHz").arg(spotTag.modelData.spot.call).arg(Number(spotTag.modelData.spot.freq).toFixed(4))
             Accessible.onPressAction: Engine.tuneToSpot(spotTag.modelData.spot.index)

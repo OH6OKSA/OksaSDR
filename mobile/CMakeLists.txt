@@ -78,6 +78,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineScreenReader.cpp
     src/MobileEnginePicker.cpp
     src/MobileEngineSpotAlerts.cpp
+    src/MobileEngineSpotDxcc.cpp
     src/MobileEngineSpotFeeds.cpp
     src/MobileEngineBandConditions.cpp
     src/MobileEngineSpaceWeather.cpp

@@ -69,6 +69,16 @@ void MobileEngine::setupSpotAlerts()
 {
     SpotModel& spots = m_session.radioModel().spotModel();
     connect(&spots, &SpotModel::spotAdded, this, [this](const SpotData& s) { checkSpotAlert(s); });
+    // Roadmap 555: the needed DXCC on the tags follow the log, New DXCC and
+    // a logbook set up, read or forgotten.
+    connect(this, &MobileEngine::qsoLogChanged, this, [this] {
+        m_wkDirty = true;  // setupDigi's own connection comes after this one
+        spotDxccLogMoved();
+    });
+    connect(this, &MobileEngine::onlineLogChanged, this, &MobileEngine::spotDxccLogMoved);
+    connect(this, &MobileEngine::qrzLogChanged, this, &MobileEngine::spotDxccLogMoved);
+    connect(this, &MobileEngine::sharedAdifChanged, this, &MobileEngine::spotDxccLogMoved);
+    connect(this, &MobileEngine::lotwChanged, this, &MobileEngine::spotDxccLogMoved);
 }
 
 QString MobileEngine::spotFrom() const

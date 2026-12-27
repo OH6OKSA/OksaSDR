@@ -255,6 +255,7 @@ void MobileEngine::setupSharedAdif()
     }
     // What the file held last time, then the file itself (it may be away:
     // a cloud file not yet on the device).
+    m_logReads.insert(QStringLiteral("file"));
     QThread* reader = QThread::create([this] {
         QList<QsoEntry> known = KnownLog::read(KnownLog::sharedPath());
         QMetaObject::invokeMethod(this, [this, known = std::move(known)]() mutable {
@@ -263,6 +264,7 @@ void MobileEngine::setupSharedAdif()
                 m_wkDirty = true;
                 emit qsoLogChanged();
             }
+            logReadDone(QStringLiteral("file"));
             sharedAdifRead();
         }, Qt::QueuedConnection);
     });
@@ -373,6 +375,7 @@ void MobileEngine::sharedAdifRead()
             m_sharedReading = false;
             if (generation != m_sharedGeneration) {
                 emit sharedAdifChanged();
+                sharedAdifRead();  // another file chosen meanwhile, if any
                 return;
             }
             if (!readOk) {
