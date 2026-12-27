@@ -1113,6 +1113,8 @@ name in white is what a tap does, the one in yellow what a press and hold
 does, as on the radio; a key lights when its tap's function is on, and its
 yellow name when the hold's is. The keys work on the slice in use.
 
+![The KX3 layout on an iPad](manual/layout-kx3.jpg)
+
 | Key | Tap | Press and hold |
 |---|---|---|
 | **BAND +** / **BAND −** | the next band up or down | **RCL** / **STORE**: the *Mem* tab |
@@ -2200,6 +2202,8 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
   picture needs little, a bright photo more. The app keeps a copy of its own,
   so the original may be moved or deleted; an exported App setup does not
   carry it. Hidden in 3D, where the 3D view covers that part.
+
+  ![A picture of your own behind the spectrum](manual/background-picture.jpg)
 - **FFT smooth** and **De-comb** (the desktop's, for the 2D trace only, so
   hidden in 3D; both *Off* by default) — **FFT smooth** evens the trace
   across frequency: each point becomes the average of its neighbours up
@@ -2527,6 +2531,8 @@ size are kept too, and the keyboard (Space for PTT, the arrows, the F-keys)
 works in it as in the main window. **Dock** in that window puts them back.
 On a Mac (Apple silicon) OksaSDR is the iPad app, which has one window: the
 panel floats over the display there.
+
+![The controls detached: a panel over the display](manual/controls-detached.jpg)
 
 With an amplifier set up ([Radio Setup › Amp](#9-radio-setup)),
 or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an

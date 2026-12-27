@@ -56,8 +56,9 @@ logging_shots=(setup-logging setup-contest)
 kpa_shots=(tab-kpa kpa-controls)
 elecraft_shots=(tab-kpa500 kpa500-controls kat500-controls setup-elecraft)
 layout_shots=(layout-edit layout-own)
+new_layout_shots=(layout-kx3 controls-detached background-picture)
 theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit spot-alert)
-all_shots=(connect "${ipad_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser
+all_shots=(connect "${ipad_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser
            "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet ft8-card)
 if [ "$LIST" = 1 ]; then
     printf '%s\n' "${all_shots[@]}" | sort -u
@@ -251,6 +252,36 @@ if want "${layout_shots[@]}"; then
         printf 'tapname layoutDone\nwait 1500\nshot layout-own\n'
         printf 'showname layoutEdit\ntapname layoutEdit\nwait 1500\ntapname layoutDelete\nwait 800\ntapname layoutDeleteYes\nwait 1500\nlayoutitems land\n'
     } | plan layouts 1366x1024 "${src[@]}" --controls visible
+fi
+
+# The KX3 layout (roadmap 558), the Controls detached over the display (557)
+# and a background picture (163), each put away again after.
+if want layout-kx3; then
+    # The first choice adds it as an own layout, so it is deleted at the end
+    # (Classic again), or the next run would find no KX3 to add.
+    {
+        printf 'ready\nwait 4000\nspan 60\nwait 1500\ndrawer View\nwait 1500\ntaptext KX3\nwait 2000\nclose\nwait %s\nshot layout-kx3\n' "$FILL"
+        printf 'drawer View\nwait 1500\nshowname layoutEdit\ntapname layoutEdit\nwait 1500\ntapname layoutDelete\nwait 800\ntapname layoutDeleteYes\nwait 1500\nclose\nwait 500\n'
+    } | plan layout-kx3 1366x1024 "${src[@]}" --controls hidden
+fi
+if want controls-detached; then
+    printf 'ready\nspan 60\nwait %s\ntapname topControls\nwait 1200\ntapname detachControls\nwait 1200\ntapname controlsTabs@TX\nwait 1500\nshot controls-detached\ntapname dockControls\nwait 1500\n' "$FILL" \
+        | plan controls-detached 1366x1024 "${src[@]}" --controls hidden
+fi
+if want background-picture; then
+    # A drawing of our own: a mast with a beam against the evening sky.
+    cat > "$TMP/background.svg" <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="420" viewBox="0 0 2400 420">
+<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1b3f"/><stop offset=".5" stop-color="#5b3d75"/><stop offset=".85" stop-color="#e0803c"/><stop offset="1" stop-color="#f3c063"/></linearGradient></defs>
+<rect width="2400" height="420" fill="url(#s)"/>
+<path d="M0 370 Q300 290 640 350 T1300 330 T1900 355 T2400 310 V420 H0Z" fill="#16202e"/>
+<path d="M0 395 Q450 350 1050 385 T2400 370 V420 H0Z" fill="#0c131d"/>
+<g stroke="#0a1018" stroke-width="6" fill="none"><path d="M1740 385 L1758 95 L1776 385 M1743 340 L1772 290 M1773 340 L1746 290 M1747 260 L1768 215 M1767 260 L1749 215 M1751 180 L1764 140"/><path d="M1540 92 H1980" stroke-width="8"/><path d="M1552 42 V142 M1640 48 V136 M1758 36 V148 M1856 52 V132 M1968 56 V128" stroke-width="5"/><path d="M1758 140 L1240 360 M1758 140 L2140 345" stroke-width="2"/></g>
+</svg>
+SVG
+    rsvg-convert "$TMP/background.svg" -o "$TMP/background.png"
+    printf 'ready\nspan 60\nwait %s\ndisplaypicture %s 40\nwait 1500\nshot background-picture\ndisplaypicture off\nwait 1000\n' "$FILL" "$TMP/background.png" \
+        | plan background-picture 1180x820 "${src[@]}" --controls hidden
 fi
 
 # The light theme (roadmap 118): the iPad's page with the View tab pinned;
@@ -699,6 +730,9 @@ jpg connect "" 900x
 jpg overview "" 1100x
 jpg layout-edit "" 1100x
 jpg layout-own "" 1100x
+jpg layout-kx3 "" 1100x
+jpg controls-detached "" 1100x
+jpg background-picture "" 1100x
 jpg theme-light "" 1100x
 jpg phone-portrait
 jpg big-buttons "" 330x
