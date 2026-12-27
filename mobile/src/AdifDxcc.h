@@ -70,10 +70,12 @@ inline constexpr AdifDxcc kAdifDxcc[] = {
 };
 
 // 0 when the prefix is not a known entity.
+// The table writes some areas with a small letter (3Y/b, FT/x), as cty.dat
+// does; the country lookup gives every prefix in capitals (roadmap 568).
 inline int adifDxccForPrefix(const QString& prefix)
 {
     for (const AdifDxcc& e : kAdifDxcc) {
-        if (prefix == QLatin1String(e.prefix)) {
+        if (prefix.compare(QLatin1String(e.prefix), Qt::CaseInsensitive) == 0) {
             return e.code;
         }
     }
