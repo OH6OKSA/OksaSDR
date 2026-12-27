@@ -34,4 +34,6 @@ Right after it happens, open Log in the top row and tap Send to the developer: a
 
 Questions, tips and news of new builds: the OksaSDR Users group on Facebook, https://www.facebook.com/groups/1468327561855382 (for licensed radio amateurs; give your callsign when you join).
 
+The OksaSDR shop, mugs, shirts and caps with your own callsign: https://oksa.fi/oksasdr-merch.html
+
 73, Niko OH6OKSA

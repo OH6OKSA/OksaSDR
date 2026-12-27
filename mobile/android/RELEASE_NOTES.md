@@ -2,6 +2,8 @@
 
 📺 **A video tour of the whole app** (26 minutes, English subtitles): [youtu.be/RqsEaMzjZ30](https://youtu.be/RqsEaMzjZ30)
 
+👕 **The OksaSDR shop is open**: mugs, T-shirts, hoodies, caps and more with your own callsign: [oksa.fi/oksasdr-merch.html](https://oksa.fi/oksasdr-merch.html)
+
 ## Download
 
 | For | File | To start |
