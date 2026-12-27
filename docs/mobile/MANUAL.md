@@ -3738,7 +3738,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   audio and plays the decoded speech instead; the line beside it shows
   *Synced* and the SNR when a RADE signal is heard (a meter can show it
   too: SNR in the meter chooser), and the callsign each
-  station sends at the end of its over. Talk with PTT as usual: this
+  station sends at the end of its over. Talk with PTT as usual, with
+  **Mic level** on the TX tab for how loud (the *Mic* meter shows it; the
+  radio's EQ and the eSSB tab do not act on RADE): this
   device's microphone goes through the RADE encoder to the radio's DAX
   transmit (turned on for RADE, off again after), and the end-of-over frame
   with your callsign plays out before the carrier drops. While RADE is on,

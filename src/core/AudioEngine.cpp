@@ -10254,9 +10254,11 @@ void AudioEngine::onTxAudioReady()
 
     // RADE mode: apply client-side gain + meter, then convert int16 → float32
     if (radeMode) {
-        // Apply client-side mic gain (same int16 gain path as SSB below)
+        // Apply client-side mic gain, as the voice processor does for SSB. It
+        // boosts too: setPcMicGainDb() reaches +30 dB, and with only the
+        // attenuation applied Mic level above 0 dB did nothing in RADE.
         const float gain = m_pcMicGain.load();
-        if (gain < 0.999f) {
+        if (std::abs(gain - 1.0f) > 0.001f) {
             auto* pcm = reinterpret_cast<int16_t*>(data.data());
             int sampleCount = data.size() / static_cast<int>(sizeof(int16_t));
             for (int i = 0; i < sampleCount; ++i) {

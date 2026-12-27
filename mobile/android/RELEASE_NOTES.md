@@ -26,6 +26,7 @@ The same three files are under *Assets* at the foot of this page. The app says s
 - **TX stays with your slice over a band change** (roadmap 562): the radio's band memory could leave no slice with TX.
 - **The Spots tab says when *From* leaves cluster spots out** (roadmap 561), and how many.
 - **No old error on the start page** after your own Disconnect (roadmap 556).
+- **FreeDV RADE: Mic level works upwards too** (roadmap 571; found while answering **Stefan DF6VI**): above 0 dB it did nothing in RADE, so a quiet microphone stayed quiet.
 - **29 DXCC areas known by their code** (roadmap 568; found by **TnxQSO**): Bouvet, Kerguelen, Mount Athos and others could show as new in the FT8 / FT4 list although LoTW had confirmed them.
 - **Android: the speech library for phones with 16 KB memory pages** (roadmap 333), as Google Play asks.
 

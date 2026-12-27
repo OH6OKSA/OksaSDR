@@ -14,6 +14,7 @@ NEW IN 275
 - Your own picture behind the spectrum: Controls > View > Background picture.
 - Your own names for the antenna ports: Setup > RX.
 - A link tunes the radio: oksasdr://tune?freq=14.255&mode=USB
+- FreeDV RADE: Mic level (TX tab) above 0 dB now works.
 - The TX filter's sliders reach a narrow band anywhere from 0 to 5000 Hz. TX stays with your slice over a band change. The Spots tab says when From leaves cluster spots out.
 - On a Mac, Save CSV asks where to save.
 
