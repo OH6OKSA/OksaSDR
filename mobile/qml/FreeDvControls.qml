@@ -323,7 +323,7 @@ ColumnLayout {
             // tuning as a tap does.
             Accessible.role: Accessible.Button
             Accessible.name: [modelData.callsign + (modelData.you ? qsTr(", you") : ""),
-                              qsTr("%1 MHz").arg(modelData.mhz.toFixed(3)),
+                              qsTr("%1 MHz").arg(Theme.shortMhz(modelData.mhz)),
                               modelData.tx ? qsTr("transmitting")
                                   : modelData.txAgoMin !== undefined
                                     ? (modelData.txAgoMin < 1 ? qsTr("TX just now") : qsTr("TX %1 min ago").arg(modelData.txAgoMin))
@@ -366,7 +366,7 @@ ColumnLayout {
                     }
                     Label {
                         Accessible.ignored: true
-                        text: station.modelData.mhz.toFixed(3)
+                        text: Theme.shortMhz(station.modelData.mhz)
                         color: Theme.text
                         font.pixelSize: Theme.px(15)
                         font.family: "monospace"
@@ -443,7 +443,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Label { text: askCard.call; color: Theme.text; font.pixelSize: Theme.px(20); font.bold: true; Layout.fillWidth: true }
                 Label {
-                    text: askCard.row.mhz ? askCard.row.mhz.toFixed(3) + (askCard.row.mode ? " · " + askCard.row.mode : "") : ""
+                    text: askCard.row.mhz ? Theme.shortMhz(askCard.row.mhz) + (askCard.row.mode ? " · " + askCard.row.mode : "") : ""
                     color: Theme.textDim
                     font.pixelSize: Theme.px(13)
                 }
@@ -489,7 +489,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     visible: !askCard.row.you
                     enabled: askCard.blocked.length === 0
-                    text: qsTr("Request QSY to %1").arg(Engine.frequencyMhz.toFixed(3))
+                    text: qsTr("Request QSY to %1").arg(Theme.shortMhz(Engine.frequencyMhz))
                     fitText: true
                     focusPolicy: Qt.NoFocus
                     onClicked: { Engine.freedvAsk(askCard.row.sid); askCard.close() }

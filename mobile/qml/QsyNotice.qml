@@ -39,7 +39,7 @@ Dialog {
             id: title
             Layout.fillWidth: true
             text: notice.asked.call ? qsTr("%1 asks you to %2").arg(notice.asked.call)
-                                          .arg(notice.asked.mhz.toFixed(3) + (notice.asked.sideband ? " " + notice.asked.sideband : "")) : ""
+                                          .arg(Theme.shortMhz(notice.asked.mhz) + (notice.asked.sideband ? " " + notice.asked.sideband : "")) : ""
             textFormat: Text.PlainText
             Accessible.role: Accessible.Heading
             color: Theme.text

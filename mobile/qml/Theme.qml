@@ -19,6 +19,13 @@ QtObject {
         if (km === undefined || km === null || isNaN(km) || km < 0) return ""
         return Engine.distanceMiles ? Math.round(km * 0.621371) + " mi" : Math.round(km) + " km"
     }
+    // A short frequency, "7.179": with its 100 Hz only when it is not a
+    // whole kilohertz, "7.1795" (roadmap 572, Stefan DF6VI: 7.015.5 read
+    // 7.016).
+    function shortMhz(mhz) {
+        const t = Number(mhz || 0).toFixed(4)
+        return t.endsWith("0") ? t.slice(0, -1) : t
+    }
     // The display (spectrum, waterfall, 3D and what is drawn on them) stays
     // dark in both, as a radio's screen: the waterfall's palette is made on
     // black, and its overlays keep one set of colours. Items on the display

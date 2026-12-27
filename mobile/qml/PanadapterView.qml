@@ -847,7 +847,7 @@ Rectangle {
                passbandLeft ? sliceMarker.lineX + 4 : sliceMarker.lineX - width - 4))
         y: Engine.spectrum3DShown ? sliceMarker.y + 20
                              : panArea.height * spectrum.spectrumFraction - spectrum.bandPlanHeight - height - 4
-        text: Engine.frequencyMhz.toFixed(3)
+        text: Theme.shortMhz(Engine.frequencyMhz)
         color: "#ffffff"
         font.pixelSize: 12
         font.bold: true

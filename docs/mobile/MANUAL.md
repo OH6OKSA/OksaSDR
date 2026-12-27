@@ -2004,7 +2004,10 @@ default) or *Slow* (1 s, then 5 dB/s); other scales fall in the same time
 for their span.
 
 **Slices.** Each slice is a button between the meters ("A 14.100 USB"; on a
-phone without the mode, which is beside the frequency); the
+phone without the mode, which is beside the frequency). Its frequency is in
+whole kilohertz, with the hundreds of hertz after it when there are any:
+*7.179*, *7.1795* (since build 276, asked by Stefan DF6VI; before it 7.0155
+read 7.016). The
 transmit slice carries a red **TX** tag with the set power in it (thanks
 Evgeny R0ACS): *TX 100 W* on a 100 W radio, and on an Aurora, whose power
 is set as a share of its 500 W PA, the watts that share gives (*TX 465 W*

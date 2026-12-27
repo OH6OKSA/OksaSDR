@@ -304,7 +304,7 @@ void MobileEngine::freedvAsk(const QString& sid)
     }
     const double mhz = m_slice->frequency();
     m_freedv->requestQsy(sid, mhz, m_slice->mode() == QLatin1String("DIGL") ? QStringLiteral("LSB") : QStringLiteral("USB"), QString());
-    m_freedvAsked.insert(sid, tr("asked to %1 at %2").arg(QString::number(mhz, 'f', 3),
+    m_freedvAsked.insert(sid, tr("asked to %1 at %2").arg(shortMhz(mhz),
                                                           QDateTime::currentDateTime().toString(QStringLiteral("HH:mm"))));
     qCInfo(lcMobile) << "FreeDV Reporter: asked a station to" << mhz;
     rebuildFreedvStations();
@@ -375,7 +375,7 @@ QString MobileEngine::freedvStatus() const
     }
     const SliceModel* s = m_session.radioModel().slice(m_radeSliceId);
     return tr("Reporting as %1 (%2) on %3 MHz.")
-        .arg(digiMyCall(), myGrid(), s ? QString::number(s->frequency(), 'f', 3) : QStringLiteral("?"));
+        .arg(digiMyCall(), myGrid(), s ? shortMhz(s->frequency()) : QStringLiteral("?"));
 #endif
 }
 
