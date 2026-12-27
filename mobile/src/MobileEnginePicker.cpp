@@ -30,7 +30,7 @@ namespace {
 // The purposes, by the number Java carries back.
 const QStringList kPurposes = {QStringLiteral("adifImport"), QStringLiteral("sharedAdif"), QStringLiteral("appSetup"),
                                QStringLiteral("midiImport"), QStringLiteral("huntedParks"), QStringLiteral("sstvPicture"),
-                               QStringLiteral("layoutImport")};
+                               QStringLiteral("layoutImport"), QStringLiteral("displayPicture")};
 
 #ifdef Q_OS_ANDROID
 QPointer<MobileEngine> s_pickerEngine;
@@ -110,6 +110,10 @@ void MobileEngine::documentPickedNative(int purpose, const QString& uri)
         if (m_sstvPickSlot >= 0) {
             setSstvSlotPicture(std::exchange(m_sstvPickSlot, -1), QUrl(uri));
         }
+        return;
+    }
+    if (name == QLatin1String("displayPicture")) {  // roadmap 163
+        setDisplayPicture(QUrl(uri));
         return;
     }
     emit documentPicked(name, QUrl(uri));

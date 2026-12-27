@@ -209,6 +209,7 @@ private:
     QVector<int> m_wfDirtyRows;
     bool m_wfFullUpload{true};
     bool m_traceDirty{true};
+    bool m_pictureNew{true};  // roadmap 163: the background picture's texture
     // The scale strip (frequency axis and band plan) as last painted, and
     // whether the view or the plan changed since.
     QImage m_strip;

@@ -44,6 +44,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineTextModes.cpp
     src/MobileEngineEssbRec.cpp
     src/MobileEngineMaestro.cpp
+    src/MobileEngineDisplayPicture.cpp
     src/MobileEngineSstv.cpp
     src/MobileEngineRade.cpp
     src/MobileEngineOnlineLog.cpp

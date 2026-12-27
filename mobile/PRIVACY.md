@@ -271,6 +271,10 @@ the SSTV signal you send over the radio. **Picture…** opens the system's
 photo picker (on an iPhone or iPad Apple's, which gives the app only the
 picture you choose, without access to your library) or file picker. The
 app does not read your photo library and does not save into it.
+**Background picture** (Controls › View, since build 275) opens the same
+picker; the app keeps a copy of the picture you choose in its own storage,
+shows it behind the spectrum and sends it nowhere. **Remove** deletes the
+copy.
 
 ## Data stored on your device
 
@@ -314,6 +318,9 @@ your device, except as part of the normal connection to your radio.
   the app's folder in Files on an iPhone or iPad), and the Send slots'
   pictures. They leave the device only when you share one or send it over
   the radio.
+- **Background picture** (Controls › View): a copy of the picture you
+  chose, in the app's own storage; it never leaves the device, and Remove
+  deletes it.
 - **Sign-ins**: the SmartLink sign-in (one per account signed in), the
   QRZ.com password and the Wavelog / Cloudlog API key are kept in
   the device's secure store (Keychain on Apple devices, the desktop's
@@ -396,4 +403,4 @@ children.
 
 Questions about this policy: oh6oksa@gmail.com
 
-Last updated: 2026-12-26 (build 274: the app from Google Play gets its versions from Play, not GitHub; this policy opens in the app; build 258: eSSB Recordings A–D kept on the device; the PSK Reporter spot feed and Heard me listed; the amplifier's Standby at Disconnect and from the drive limit; build 256: Delete all keeps the last emptied log on the device; the drive limit's PIN as a salted hash; 2026-12-15: a check for a new version when you ask for one; 2026-12-07: SSTV: the camera and the photo picker for its Send slots, its pictures kept on the device; a KiwiSDR receiver as a slice's receive antenna; 2026-12-05: the open microphone's audio no longer sent to the radio in receive, only while the radio transmits or with VOX on; 2026-11-26: the microphone open the whole time the app is connected and in front, on every device; Android: the microphone held open for a Bluetooth headset while the app is in front; earlier: Forgot password? on the SmartLink sign-in; the radio used last, kept for At start › Last radio; Android: GitHub for new versions; the microphone with VOX and for the TX tab's meter, speech recognition on the device everywhere, SmartLink accounts and favourites, Bluetooth MIDI search on Android; the Elecraft KPA1500, Bluetooth MIDI controllers, App setups)
+Last updated: 2026-12-27 (build 275: the background picture kept on the device; build 274: the app from Google Play gets its versions from Play, not GitHub; this policy opens in the app; build 258: eSSB Recordings A–D kept on the device; the PSK Reporter spot feed and Heard me listed; the amplifier's Standby at Disconnect and from the drive limit; build 256: Delete all keeps the last emptied log on the device; the drive limit's PIN as a salted hash; 2026-12-15: a check for a new version when you ask for one; 2026-12-07: SSTV: the camera and the photo picker for its Send slots, its pictures kept on the device; a KiwiSDR receiver as a slice's receive antenna; 2026-12-05: the open microphone's audio no longer sent to the radio in receive, only while the radio transmits or with VOX on; 2026-11-26: the microphone open the whole time the app is connected and in front, on every device; Android: the microphone held open for a Bluetooth headset while the app is in front; earlier: Forgot password? on the SmartLink sign-in; the radio used last, kept for At start › Last radio; Android: GitHub for new versions; the microphone with VOX and for the TX tab's meter, speech recognition on the device everywhere, SmartLink accounts and favourites, Bluetooth MIDI search on Android; the Elecraft KPA1500, Bluetooth MIDI controllers, App setups)

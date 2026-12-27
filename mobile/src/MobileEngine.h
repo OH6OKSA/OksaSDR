@@ -1123,6 +1123,10 @@ class MobileEngine : public QObject {
     // index into traceColors(), 0 the desktop's blue.
     Q_PROPERTY(int traceColorIndex READ traceColorIndex WRITE setTraceColorIndex NOTIFY displayLevelsChanged)
     Q_PROPERTY(QColor traceColor READ traceColor NOTIFY displayLevelsChanged)
+    // Roadmap 163: the picture behind the spectrum (a file URL, "" none) and
+    // how much it is dimmed (0-90 %).
+    Q_PROPERTY(QString displayPicture READ displayPicture NOTIFY displayPictureChanged)
+    Q_PROPERTY(int displayPictureDim READ displayPictureDim WRITE setDisplayPictureDim NOTIFY displayLevelsChanged)
     // The noise floor the line shows: the averaged FFT frame's noise
     // estimate (the one Auto AGC-T reads), not the display's auto-level
     // anchor, which sits a few dB under the noise.
@@ -2927,6 +2931,18 @@ public:
     }
     void setTraceColorIndex(int i) { setDisplayInt("MobileTraceColor", std::clamp(i, 0, int(std::size(kTraceColors)) - 1)); }
     QColor traceColor() const { return QColor(QLatin1String(kTraceColors[traceColorIndex()].second)); }
+    // Roadmap 163 (Larry Averbeck W9FLA, Leon Singh 9Z4BM): a picture of the
+    // user's own behind the 2D spectrum, dimmed; a copy of it in the app's data.
+    QString displayPicture() const;
+    int displayPictureDim() const { return std::clamp(displayInt("MobileDisplayPictureDim", 60), 0, 90); }
+    void setDisplayPictureDim(int v) { setDisplayInt("MobileDisplayPictureDim", std::clamp(v, 0, 90)); }
+    // The picture, read once and kept while a display shows it; null when none.
+    QImage displayPictureImage();
+    // The device's photo picker or its documents; false where QML's own
+    // file dialog serves (setDisplayPicture follows).
+    Q_INVOKABLE bool pickDisplayPicture();
+    Q_INVOKABLE bool setDisplayPicture(const QUrl& url);
+    Q_INVOKABLE void removeDisplayPicture();
     double noiseFloorEstimateDbm() const { return m_floorEstimateDbm; }
     void setNoiseFloorLine(bool on) { setDisplayInt("MobileNoiseFloorLine", on ? 1 : 0); }
     // The 3D floor (its zero) this many dB under the noise, as the desktop's
@@ -3612,6 +3628,7 @@ signals:
     void decodeColoursChanged();
     // Frequency entry from an own key or a MIDI button (roadmap 210).
     void frequencyEntryRequested();
+    void displayPictureChanged();
     void digitalMaxChanged();
     void bigButtonsChanged();
     void showDemoRadioChanged();
@@ -5134,6 +5151,7 @@ private:
     // The eSSB recorder (roadmap 450, MobileEngineEssbRec.cpp).
     // Roadmap 455: the Maestro blocks.
     SliceModel* sliceByLetter(const QString& letter) const;
+    QImage m_displayPicture;
     int m_maestroBank{0};
     QString m_maestroSoloOther;  // the slice a solo muted, to unmute it again
         QObject m_essbHolder;

@@ -168,6 +168,7 @@ public:
         delete wfTexture;
         delete stripTexture;
         delete traceTexture;
+        delete pictureTexture;
         delete placeholder;
     }
 
@@ -176,6 +177,11 @@ public:
     QSGTexture* placeholder{nullptr};
 
     QSGRectangleNode* background{nullptr};
+    // Roadmap 163: the user's picture behind the 2D spectrum, and the dark
+    // layer that dims it.
+    QSGImageNode* picture{nullptr};
+    QSGTexture* pictureTexture{nullptr};
+    QSGRectangleNode* pictureShade{nullptr};
     QSGImageNode* wfTop{nullptr};
     QSGImageNode* wfBottom{nullptr};
     QSGTexture* wfTexture{nullptr};
@@ -298,6 +304,10 @@ void SpectrumItem::connectEngine()
     connect(m_engine, &MobileEngine::bandPlanChanged, this, [this] {
         emit bandPlanHeightChanged();
         stripChanged();
+    });
+    connect(m_engine, &MobileEngine::displayPictureChanged, this, [this] {
+        m_pictureNew = true;
+        update();
     });
 }
 
@@ -1307,6 +1317,16 @@ QSGNode* SpectrumItem::updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData*)
         QImage pixel(1, 1, QImage::Format_ARGB32_Premultiplied);
         pixel.fill(Qt::transparent);
         node->placeholder = win->createTextureFromImage(pixel);
+        node->picture = win->createImageNode();
+        node->picture->setFiltering(QSGTexture::Linear);
+        node->picture->setMipmapFiltering(QSGTexture::Linear);
+        node->picture->setOwnsTexture(false);
+        node->picture->setTexture(node->placeholder);
+        node->appendChildNode(node->picture);
+        node->pictureShade = win->createRectangleNode();
+        node->pictureShade->setColor(Qt::transparent);
+        node->appendChildNode(node->pictureShade);
+        m_pictureNew = true;
         node->wfTop = win->createImageNode();
         node->wfBottom = win->createImageNode();
         for (QSGImageNode* part : {node->wfTop, node->wfBottom}) {
@@ -1364,6 +1384,32 @@ QSGNode* SpectrumItem::updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData*)
     const qreal w = width();
     const qreal specH = specHeight();
     node->background->setRect(boundingRect());
+
+    // The user's picture (roadmap 163): filling the spectrum's part, its
+    // middle where the shapes differ; its texture made once for a picture.
+    if (m_pictureNew) {
+        m_pictureNew = false;
+        const QImage image = m_engine ? m_engine->displayPictureImage() : QImage();
+        QSGTexture* texture = image.isNull() ? nullptr
+                                             : win->createTextureFromImage(image, QQuickWindow::TextureHasMipmaps);
+        node->picture->setTexture(texture ? texture : node->placeholder);
+        delete node->pictureTexture;
+        node->pictureTexture = texture;
+    }
+    if (node->pictureTexture && !show3D() && w > 0 && specH > 0) {
+        const QSizeF size = node->pictureTexture->textureSize();
+        const qreal scale = std::max(w / size.width(), specH / size.height());
+        const QSizeF part(w / scale, specH / scale);
+        node->picture->setSourceRect(QRectF(QPointF((size.width() - part.width()) / 2, (size.height() - part.height()) / 2), part));
+        node->picture->setRect(QRectF(0, 0, w, specH));
+        QColor shade = kBackground;
+        shade.setAlphaF(static_cast<float>(m_engine->displayPictureDim() / 100.0));
+        node->pictureShade->setColor(shade);
+        node->pictureShade->setRect(QRectF(0, 0, w, specH));
+    } else {
+        node->picture->setRect(QRectF());
+        node->pictureShade->setRect(QRectF());
+    }
 
     // Waterfall: the ring's rows from the newest (m_wfHead) down to its
     // end, then its top part, as many as the waterfall area shows.

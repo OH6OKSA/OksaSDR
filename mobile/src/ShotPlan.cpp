@@ -2588,6 +2588,17 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // maestrokey KEY LETTER [hold] [INDEX]
         m_engine.maestroKey(args.value(0), args.value(1), args.value(2) == QLatin1String("hold"), args.value(3).toInt());
         *delayMs = 800;
+    } else if (command == QLatin1String("displaypicture")) {
+        // displaypicture PATH | off [DIM] (roadmap 163)
+        if (args.value(0) == QLatin1String("off")) {
+            m_engine.removeDisplayPicture();
+        } else {
+            qInfo().noquote() << "shot-plan: display picture" << m_engine.setDisplayPicture(QUrl::fromLocalFile(args.value(0)));
+        }
+        if (args.size() > 1) {
+            m_engine.setDisplayPictureDim(args.value(1).toInt());
+        }
+        *delayMs = 600;
     } else if (command == QLatin1String("maestrofn")) {
         // maestrofn KEY ID: an F key's function (0-5).
         m_engine.setMaestroFunction(args.value(0).toInt(), args.value(1));

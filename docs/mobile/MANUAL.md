@@ -2120,6 +2120,16 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
   default), cyan, green, yellow, orange, white or magenta, a tap on a
   round swatch (the chosen one ringed). Hidden in 3D, where no trace is
   drawn; Big buttons' spectrum with the knob takes it too.
+- **Background picture** (since build 275; Larry Averbeck W9FLA and Leon
+  Singh 9Z4BM) — a picture of your own behind the 2D spectrum, on every
+  panadapter: a world map, your station. **Choose…** opens the photo picker
+  (iPhone, iPad, Android) or a file dialog (Windows, Linux); **Change…**
+  takes another and **Remove** none. The picture fills the spectrum's part,
+  cut at its edges where the shapes differ. **Picture dimmed** (0-90 %, 60 %
+  at first) darkens it so that the trace and the texts stay readable: a dark
+  picture needs little, a bright photo more. The app keeps a copy of its own,
+  so the original may be moved or deleted; an exported App setup does not
+  carry it. Hidden in 3D, where the 3D view covers that part.
 - **FFT smooth** and **De-comb** (the desktop's, for the 2D trace only, so
   hidden in 3D; both *Off* by default) — **FFT smooth** evens the trace
   across frequency: each point becomes the average of its neighbours up
