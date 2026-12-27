@@ -4755,6 +4755,7 @@ private:
     void saveAlertRules();
     bool spotFromOk(const QString& spotter) const;
     // Roadmap 555: the needed DXCC on the spots' tags.
+    bool logReading() const;
     QString spotDxccWait() const;
     int spotDxccNeed(const QString& rawCall, const QString& band) const;
     static bool spotColourIsSources(const QString& kind, const QString& colour);

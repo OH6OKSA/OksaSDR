@@ -98,6 +98,14 @@ void MobileEngine::setupAlertPush()
 void MobileEngine::updateAlertPush()
 {
     const bool wanted = spotAlertsActive() && alertClosed();
+    // The countries worked only once the log is in memory: at the start it is
+    // still being read, and every country would look needed until it is.
+    if (wanted && logReading()
+        && std::any_of(m_alertRules.begin(), m_alertRules.end(),
+                       [](const SpotRule& r) { return r.on && r.what == SpotRule::What::Needed; })) {
+        m_alertPushTimer.start(kSettleMs);
+        return;
+    }
     if (alertClosedHere()) {
         QJsonObject wishes;
         if (wanted) {
@@ -191,7 +199,8 @@ QJsonObject MobileEngine::workedByPrefix() const
             }
             QStringList list = bands.value(key);
             list.sort();
-            out.insert(prefix, QJsonArray::fromStringList(list));
+            // As the sender's cty.dat reader spells it (3Y/B; the table has 3Y/b).
+            out.insert(e->primaryPrefix, QJsonArray::fromStringList(list));
         }
     }
     return out;

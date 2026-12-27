@@ -601,7 +601,9 @@ QString MobileEngine::spotAlertReason(const WatchedSpot& spot)
     f.ownContinent = mine ? mine->continent : QString();
     f.spotterCountry = theirs ? theirs->primaryPrefix : QString();
     f.spotterContinent = theirs ? theirs->continent : QString();
-    f.needed = digiNewDxcc(call, true, f.band);
+    // As the tags of By my log (roadmap 555): not while the log is still being
+    // read, nor for a call whose country is not certain.
+    f.needed = logReading() ? 0 : std::max(0, spotDxccNeed(call, f.band));
     // Roadmap 274: an activator (POTA / WWFF lists) in a park not hunted.
     const QString park = spot.park.isEmpty() ? activatorPark(call) : spot.park;
     f.newPark = !park.isEmpty() && !parkHunted(park);

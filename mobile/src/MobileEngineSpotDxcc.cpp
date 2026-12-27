@@ -274,12 +274,19 @@ void MobileEngine::setSpotDxccColour(const QString& key, const QString& colour)
     emit spotsChanged();
 }
 
+// The log or a logbook's copy is still being read from this device's files
+// (the alerts ask this too, roadmap 563).
+bool MobileEngine::logReading() const
+{
+    return !m_qsoLog || !m_cty || !m_qsoLog->isLoaded() || !m_logReads.isEmpty();
+}
+
 // Why the app cannot tell a needed DXCC now, in words for Setup › Spots;
 // empty when it can. A logbook set up here but never read holds contacts the
 // app knows nothing of.
 QString MobileEngine::spotDxccWait() const
 {
-    if (!m_qsoLog || !m_cty || !m_qsoLog->isLoaded() || !m_logReads.isEmpty()) {
+    if (logReading()) {
         return tr("Reading the log…");
     }
     const AppSettings& settings = AppSettings::instance();
@@ -345,7 +352,7 @@ bool MobileEngine::spotColourIsSources(const QString& kind, const QString& colou
 
 // 2 a DXCC not in the log, 1 not on this band, 0 not needed, -1 not known
 // or this station's own call.
-// Only while spotDxccWait() is empty.
+// Only while logReading() is false.
 int MobileEngine::spotDxccNeed(const QString& rawCall, const QString& band) const
 {
     const QString call = plainCall(rawCall);
