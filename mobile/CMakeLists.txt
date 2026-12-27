@@ -236,6 +236,7 @@ qt_add_qml_module(aether-mobile
         qml/CwKeyboardPaddles.qml
         qml/ControlsPanel.qml
         qml/FloatingControls.qml
+        qml/ControlsWindow.qml
         qml/MeterView.qml
         qml/AnalogGauge.qml
         qml/BarGauge.qml

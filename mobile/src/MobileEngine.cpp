@@ -97,6 +97,7 @@
 #include "models/BandDefs.h"
 
 #include <QGuiApplication>
+#include <QScreen>
 #include <QWindow>
 #include <QInputMethodQueryEvent>
 #include <QQuickItem>
@@ -185,6 +186,8 @@ const QString kBatteryNoticeKey = QStringLiteral("MobileBatteryNoticeDay");
 const QString kControlsVisibleKey = QStringLiteral("MobileControlsVisible");
 const QString kControlsDetachedKey = QStringLiteral("MobileControlsDetached");
 const QString kControlsFloatOpenKey = QStringLiteral("MobileControlsFloatOpen");
+const QString kControlsOwnWindowKey = QStringLiteral("MobileControlsOwnWindow");
+const QString kControlsWindowRectKey = QStringLiteral("MobileControlsWindowRect");
 const QString kControlsFloatRectKey = QStringLiteral("MobileControlsFloatRect_%1");
 const QString kTuneRowsShownKey = QStringLiteral("MobileTuneRowsShown");
 const QString kRadioStepButtonsKey = QStringLiteral("MobileRadioStepButtons");
@@ -3573,6 +3576,56 @@ void MobileEngine::setControlsDetached(bool detached)
     AppSettings::instance().setValue(kControlsDetachedKey, detached ? QStringLiteral("True") : QStringLiteral("False"));
     AppSettings::instance().save();
     emit controlsDetachedChanged();
+}
+
+bool MobileEngine::controlsWindowOffered()
+{
+#if defined(Q_OS_WIN) || (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))
+    return true;
+#else
+    return false;
+#endif
+}
+
+bool MobileEngine::controlsOwnWindow() const
+{
+    return controlsWindowOffered()
+        && AppSettings::instance().value(kControlsOwnWindowKey, QStringLiteral("False")).toString() == QLatin1String("True");
+}
+
+void MobileEngine::setControlsOwnWindow(bool own)
+{
+    if (own == controlsOwnWindow() || !controlsWindowOffered()) {
+        return;
+    }
+    AppSettings::instance().setValue(kControlsOwnWindowKey, own ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    emit controlsDetachedChanged();
+}
+
+QVariantMap MobileEngine::controlsWindowRect() const
+{
+    QRect r(0, 0, 480, 680);
+    bool placed = false;
+    const QStringList parts = AppSettings::instance().value(kControlsWindowRectKey).toString().split(QLatin1Char(','));
+    if (parts.size() == 4) {
+        r = QRect(parts.at(0).toInt(), parts.at(1).toInt(), std::clamp(parts.at(2).toInt(), 200, 8000),
+                  std::clamp(parts.at(3).toInt(), 200, 8000));
+        // Its title bar must be on a screen that is there now: a second
+        // monitor may be gone.
+        const QRect bar(r.x() + 40, r.y(), std::max(1, r.width() - 80), 30);
+        for (const QScreen* screen : QGuiApplication::screens()) {
+            placed = placed || screen->availableGeometry().intersects(bar);
+        }
+    }
+    return {{QStringLiteral("x"), r.x()}, {QStringLiteral("y"), r.y()}, {QStringLiteral("w"), r.width()},
+            {QStringLiteral("h"), r.height()}, {QStringLiteral("placed"), placed}};
+}
+
+void MobileEngine::setControlsWindowRect(int x, int y, int w, int h)
+{
+    AppSettings::instance().setValue(kControlsWindowRectKey, QStringLiteral("%1,%2,%3,%4").arg(x).arg(y).arg(w).arg(h));
+    AppSettings::instance().save();
 }
 
 bool MobileEngine::controlsFloatOpen() const

@@ -428,6 +428,10 @@ class MobileEngine : public QObject {
     // side drawer (Detach / Dock), and whether it shows; both kept.
     Q_PROPERTY(bool controlsDetached READ controlsDetached WRITE setControlsDetached NOTIFY controlsDetachedChanged)
     Q_PROPERTY(bool controlsFloatOpen READ controlsFloatOpen WRITE setControlsFloatOpen NOTIFY controlsFloatOpenChanged)
+    // The detached panel in a window of its own: Windows and Linux only (an
+    // iPad's, a Mac's and an Android tablet's app has one window).
+    Q_PROPERTY(bool controlsWindowOffered READ controlsWindowOffered CONSTANT)
+    Q_PROPERTY(bool controlsOwnWindow READ controlsOwnWindow WRITE setControlsOwnWindow NOTIFY controlsDetachedChanged)
     Q_PROPERTY(QString controlsSection READ controlsSection WRITE setControlsSection NOTIFY controlsSectionChanged)
     Q_PROPERTY(bool controlsDrawerOpen READ controlsDrawerOpen WRITE setControlsDrawerOpen NOTIFY controlsDrawerOpenChanged)
     Q_PROPERTY(bool tuneRowsShown READ tuneRowsShown WRITE setTuneRowsShown NOTIFY tuneRowsChanged)
@@ -1800,6 +1804,12 @@ public:
     void setControlsVisible(bool visible);
     bool controlsDetached() const;
     void setControlsDetached(bool detached);
+    static bool controlsWindowOffered();
+    bool controlsOwnWindow() const;
+    void setControlsOwnWindow(bool own);
+    // Its place on the screens and its size; placed false until it was moved.
+    Q_INVOKABLE QVariantMap controlsWindowRect() const;
+    Q_INVOKABLE void setControlsWindowRect(int x, int y, int w, int h);
     bool controlsFloatOpen() const;
     void setControlsFloatOpen(bool open);
     // The floating panel's place (fx, fy: 0-1 of the room left over) and size

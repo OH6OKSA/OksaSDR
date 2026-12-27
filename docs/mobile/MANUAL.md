@@ -2480,6 +2480,13 @@ is: on an iPad, a Mac (Apple silicon), an Android tablet, Windows and
 Linux; a phone, a foldable's inner screen and a narrow window have no room
 for it and keep the drawer.
 
+On Windows and Linux the panel's **Window** button puts the controls into a
+window of their own, beside the main one or on another screen; its place and
+size are kept too, and the keyboard (Space for PTT, the arrows, the F-keys)
+works in it as in the main window. **Dock** in that window puts them back.
+On a Mac (Apple silicon) OksaSDR is the iPad app, which has one window: the
+panel floats over the display there.
+
 With an amplifier set up ([Radio Setup › Amp](#9-radio-setup)),
 or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
 **Amp** tab joins them.

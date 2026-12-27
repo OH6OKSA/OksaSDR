@@ -288,11 +288,18 @@ Page {
     property var kx3KnobState: ({})
     readonly property bool pinnedNow: canvasOn ? canvasControls : panelPinned
     readonly property bool floatFits: (canvasOn || pinFits) && width >= 640 && Theme.classHeight >= 560
-    readonly property bool floatMode: Engine.controlsDetached && floatFits
+    // Windows and Linux: the detached panel in a window of its own, which
+    // needs no room here.
+    readonly property bool windowMode: Engine.controlsDetached && Engine.controlsOwnWindow
+    readonly property bool windowShown: windowMode && Engine.controlsFloatOpen && !pinnedNow
+                                        && !layoutEditing && !measuringClassic && !controlsDrawer.visible
+    readonly property bool floatMode: Engine.controlsDetached && floatFits && !windowMode
     readonly property bool floatShown: floatMode && Engine.controlsFloatOpen && !pinnedNow
                                        && !layoutEditing && !measuringClassic && !controlsDrawer.visible
+    // The panel is out of the drawer, over the display or in its window.
+    readonly property bool panelOut: floatShown || windowShown
     function openControls() {
-        if (floatMode) Engine.controlsFloatOpen = true
+        if (floatMode || windowMode) Engine.controlsFloatOpen = true
         else controlsDrawer.open()
     }
 
@@ -361,10 +368,10 @@ Page {
                 id: controlsTopButton
                 objectName: "topControls"
                 readonly property bool pinnedShown: page.pinnedNow
-                text: pinnedShown || page.floatShown ? qsTr("Hide controls") : qsTr("Controls")
+                text: pinnedShown || page.panelOut ? qsTr("Hide controls") : qsTr("Controls")
                 focusPolicy: Qt.NoFocus
                 onClicked: {
-                    if (page.floatShown) {
+                    if (page.panelOut) {
                         Engine.controlsFloatOpen = false
                     } else if (!pinnedShown) {
                         page.openControls()
@@ -2078,7 +2085,7 @@ Page {
                 pinnedControls.showSection(name)
             } else {
                 drawerPanel.showSection(name)
-                if (open && !controlsDrawer.opened && !page.floatShown)
+                if (open && !controlsDrawer.opened && !page.panelOut)
                     page.openControls()
             }
         }
@@ -2232,14 +2239,15 @@ Page {
             // moves between them with its tab as it was.
             ControlsPanel {
                 id: drawerPanel
-                parent: page.floatShown && floatPanel.item ? floatPanel.item.slot : drawerSlot
+                parent: page.windowShown && ownWindow.item ? ownWindow.item.slot
+                        : page.floatShown && floatPanel.item ? floatPanel.item.slot : drawerSlot
                 anchors.fill: parent
                 // Pinning would not show where the panel does not fit, nor in
                 // an own layout (its Controls block is the pinned panel).
                 // Pinning would not show where Classic's panel does not fit;
                 // in an own layout it brings the Controls block back.
-                showPinButton: !page.floatShown && (page.canvasOn ? !page.canvasControls : page.pinFits)
-                showDetachButton: !page.floatShown && page.floatFits && !page.pinnedNow
+                showPinButton: !page.panelOut && (page.canvasOn ? !page.canvasControls : page.pinFits)
+                showDetachButton: !page.panelOut && page.floatFits && !page.pinnedNow
                 onDetachRequested: {
                     controlsDrawer.close()
                     Engine.controlsDetached = true
@@ -2254,7 +2262,7 @@ Page {
                     }
                 }
                 // Landscape has no Close at the bottom: a × at the top.
-                showCloseButton: !page.stacked && !page.floatShown
+                showCloseButton: !page.stacked && !page.panelOut
                 onCloseRequested: controlsDrawer.close()
             }
             // Upright: Close, full height and the PTT copy, as on the phone.
@@ -2323,6 +2331,23 @@ Page {
             onDockRequested: {
                 Engine.controlsDetached = false
                 Engine.controlsFloatOpen = false
+                controlsDrawer.open()
+            }
+            onCloseRequested: Engine.controlsFloatOpen = false
+            onWindowRequested: Engine.controlsOwnWindow = true
+        }
+    }
+    // ... and in a window of its own (Windows and Linux).
+    Loader {
+        id: ownWindow
+        active: page.windowShown
+        sourceComponent: ControlsWindow {
+            transientParent: page.Window.window
+            freqDialog: operateKeys.freqDialog
+            onDockRequested: {
+                Engine.controlsFloatOpen = false
+                Engine.controlsDetached = false
+                Engine.controlsOwnWindow = false
                 controlsDrawer.open()
             }
             onCloseRequested: Engine.controlsFloatOpen = false

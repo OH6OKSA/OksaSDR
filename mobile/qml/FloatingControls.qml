@@ -22,6 +22,7 @@ Item {
     readonly property alias slot: slotItem
     signal dockRequested()
     signal closeRequested()
+    signal windowRequested()
 
     // Place as the share of the room left over (0 at the left or the top, 1
     // at the right or the bottom), so a panel at an edge stays there when the
@@ -138,6 +139,16 @@ Item {
                     Layout.fillWidth: true
                     Accessible.role: Accessible.Heading
                     Accessible.name: text
+                }
+                AppButton {
+                    objectName: "windowControls"
+                    visible: Engine.controlsWindowOffered
+                    text: qsTr("Window")
+                    focusPolicy: Qt.NoFocus
+                    Accessible.name: qsTr("Controls in a window of their own")
+                    Layout.preferredHeight: 40
+                    Layout.preferredWidth: Math.max(70, implicitWidth)
+                    onClicked: fc.windowRequested()
                 }
                 AppButton {
                     objectName: "dockControls"
