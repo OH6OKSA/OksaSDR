@@ -1668,6 +1668,7 @@ MobileEngine::MobileEngine(QObject* parent)
                             "Radio Setup, then Connect again.");
         }
         setLastError(text);
+        m_linkNotice = text;
         if (m_connectionState == QLatin1String("connecting")) {
             setConnectionState(QStringLiteral("idle"));
         }
@@ -2495,6 +2496,11 @@ void MobileEngine::disconnectRadio(const QString& why)
     // "crashes" were orderly disconnects with nothing in the log saying who).
     m_disconnectWhy = why.isEmpty() ? QStringLiteral("the operator's Disconnect") : why;
     qCInfo(lcMobile).noquote() << "disconnect asked:" << m_disconnectWhy;
+    // Roadmap 556: a notice from earlier in the session would stand on the
+    // Connect page as the reason of this Disconnect.
+    if (!m_lastError.isEmpty()) {
+        setLastError({});
+    }
     endServiceHold("disconnect asked");  // asked while the app was trying again
     // Roadmap 522: a sweep still running puts the tune power and the ATU
     // memories back first; its commands go out before the connection closes
@@ -15100,6 +15106,12 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         }
         m_dxKeptSince.invalidate();
         watchHeadsetLink();
+        // Roadmap 556: the link is back, so the notice of why it went is old
+        // news; any other notice stays.
+        if (!m_lastError.isEmpty() && m_lastError == m_linkNotice) {
+            setLastError({});
+        }
+        m_linkNotice.clear();
         setConnectionState(QStringLiteral("connected"));
         // PSK Reporter's feed (roadmap 136) once the radio's status has
         // brought its callsign.

@@ -3678,6 +3678,7 @@ private:
     void setConnectionState(const QString& state);
     void setLastError(const QString& error);
     QString m_lastErrorLogged;
+    QString m_linkNotice;   // the notice the radio link's last error gave (roadmap 556)
     qint64 m_lastErrorLoggedMs{0};
     void connectToHostAddress(const QString& entered, const QHostAddress& address);
     void connectWithInfo(const RadioInfo& info, const QString& displayName, const QString& address = {});
