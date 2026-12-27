@@ -84,6 +84,7 @@ void MobileEngine::setupFreeDv()
 {
     loadFreeDvSettings();
     loadUiColours();
+    applyRadeVoice();
     m_freedvRebuildTimer.setSingleShot(true);
     m_freedvRebuildTimer.setInterval(500);
     connect(&m_freedvRebuildTimer, &QTimer::timeout, this, &MobileEngine::rebuildFreedvStations);

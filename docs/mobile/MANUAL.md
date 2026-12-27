@@ -3758,6 +3758,18 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
 
   ![RADE on 14.236 MHz: DIGU with RADE's filter, 750–2250 Hz above the slice line](manual/rade-on.jpg)
 
+  **Microphone** (since build 276, asked by Stefan DF6VI) shapes your voice
+  on its way to RADE, which no EQ of the radio or the eSSB tab reaches.
+  **Change** opens three sliders: **Low cut** (up to 300 Hz) takes away hum
+  and rumble below it, **Bass** makes the low part of a voice weaker or
+  stronger (−12 to +12 dB, below about 250 Hz) and **Treble** the high part
+  (above about 2.5 kHz). The line shows what is set, *as it comes* when
+  nothing is. Start with *Low cut* at 100–150 Hz and *Bass* a few dB down
+  if others say you sound boomy or RADE breaks your voice up. The *Mic*
+  meter shows the level after them.
+
+  ![The microphone's sliders for RADE](manual/rade-microphone.jpg)
+
   **Report to FreeDV Reporter** (off by default) puts this station on
   [qso.freedv.org](https://qso.freedv.org), as FreeDV does, while RADE is
   on: your callsign and grid (*My grid* in Radio Setup › Logging › Station

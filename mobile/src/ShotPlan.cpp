@@ -1288,6 +1288,23 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             });
         }
         *delayMs = ticks * 1000 + 100;
+    } else if (command == QLatin1String("radevoice")) {
+        // radevoice LOWCUT BASS TREBLE: RADE's microphone shaping (571);
+        // miclevel after it reads the level that reaches the encoder.
+        m_engine.setRadeVoice(QStringLiteral("lowCut"), args.value(0).toInt());
+        m_engine.setRadeVoice(QStringLiteral("bass"), args.value(1).toInt());
+        m_engine.setRadeVoice(QStringLiteral("treble"), args.value(2).toInt());
+        *delayMs = 1500;
+    } else if (command == QLatin1String("miclevel")) {
+        qInfo().noquote() << "shot-plan: miclevel" << QString::number(m_engine.micLevelDbfs(), 'f', 1) << "dBFS, peak"
+                          << QString::number(m_engine.micPeakDbfs(), 'f', 1) << "dBFS";
+    } else if (command == QLatin1String("callspad")) {
+        // callspad on|off [JSON]: the calls pad and what it holds.
+        m_engine.setCallsPad(args.value(0) != QLatin1String("off"));
+        if (args.size() > 1) {
+            m_engine.setScratchCalls(args.mid(1).join(QLatin1Char(' ')));
+        }
+        *delayMs = 300;
     } else if (command == QLatin1String("clipboard")) {
         // clipboard TEXT: the clipboard's text, as if copied in another app
         // (roadmap 266's Paste in the logbook fields).

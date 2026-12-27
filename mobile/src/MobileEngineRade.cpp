@@ -107,6 +107,39 @@ void MobileEngine::setRadeVersion(const QString& version)
     emit radeChanged();
 }
 
+QVariantMap MobileEngine::radeVoice() const
+{
+    const AppSettings& s = AppSettings::instance();
+    return {{QStringLiteral("lowCut"), std::clamp(s.value(QStringLiteral("MobileRadeLowCut"), 0).toInt(), 0, 300)},
+            {QStringLiteral("bass"), std::clamp(s.value(QStringLiteral("MobileRadeBass"), 0).toInt(), -12, 12)},
+            {QStringLiteral("treble"), std::clamp(s.value(QStringLiteral("MobileRadeTreble"), 0).toInt(), -12, 12)}};
+}
+
+void MobileEngine::setRadeVoice(const QString& key, int value)
+{
+    static const QHash<QString, QString> stored{{QStringLiteral("lowCut"), QStringLiteral("MobileRadeLowCut")},
+                                                {QStringLiteral("bass"), QStringLiteral("MobileRadeBass")},
+                                                {QStringLiteral("treble"), QStringLiteral("MobileRadeTreble")}};
+    if (!stored.contains(key)) {
+        return;
+    }
+    value = key == QLatin1String("lowCut") ? std::clamp(value, 0, 300) : std::clamp(value, -12, 12);
+    if (radeVoice().value(key).toInt() == value) {
+        return;
+    }
+    AppSettings::instance().setValue(stored.value(key), value);
+    AppSettings::instance().save();
+    applyRadeVoice();
+    emit radeVoiceChanged();
+}
+
+void MobileEngine::applyRadeVoice()
+{
+    const QVariantMap v = radeVoice();
+    m_audio->setRadeVoice(v.value(QStringLiteral("lowCut")).toInt(), v.value(QStringLiteral("bass")).toFloat(),
+                          v.value(QStringLiteral("treble")).toFloat());
+}
+
 void MobileEngine::setRadeActive(bool on)
 {
     if (on == radeActive()) {

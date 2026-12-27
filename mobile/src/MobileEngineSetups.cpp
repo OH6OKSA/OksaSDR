@@ -306,6 +306,8 @@ QVariantMap MobileEngine::applyAppSetup(const QString& name)
     }
     loadDigiSettings();
     loadFreeDvSettings();
+    applyRadeVoice();
+    emit radeVoiceChanged();
     loadUiColours();
     m_onlineLogKey = loadSecret(QStringLiteral("onlinelog_key"));
     const QString qrzKey = loadSecret(QStringLiteral("qrzlog_key"));

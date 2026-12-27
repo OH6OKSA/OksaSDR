@@ -627,6 +627,9 @@ class MobileEngine : public QObject {
     // 2026-12-22): "V1" / "V2", V2 at first. They do not hear each other; V2
     // runs in USB (DIGU) on every band, V1 in the band's voice sideband.
     Q_PROPERTY(QString radeVersion READ radeVersion WRITE setRadeVersion NOTIFY radeChanged)
+    // The microphone's shaping before RADE's encoder (roadmap 571): lowCut
+    // (Hz, 0 = off), bass and treble (dB).
+    Q_PROPERTY(QVariantMap radeVoice READ radeVoice NOTIFY radeVoiceChanged)
     // Colours with a meaning the operator can change, by key ("" or missing:
     // the page's own default).
     Q_PROPERTY(QVariantMap uiColours READ uiColours NOTIFY uiColoursChanged)
@@ -2388,6 +2391,8 @@ public:
     void setRadeActive(bool on);
     QVariantMap radeStatus() const;
     QString radeVersion() const;
+    QVariantMap radeVoice() const;
+    Q_INVOKABLE void setRadeVoice(const QString& key, int value);
     QVariantMap uiColours() const { return m_uiColours; }
     Q_INVOKABLE void setUiColour(const QString& key, const QString& colour);
     void setRadeVersion(const QString& version);
@@ -3647,6 +3652,7 @@ signals:
     void adifImported(const QVariantMap& result);
     void digiChanged();
     void radeChanged();
+    void radeVoiceChanged();
     void uiColoursChanged();
     // radeStatus alone: with every radeChanged, and for the SNR in between.
     void radeStatusChanged();
@@ -4608,6 +4614,7 @@ private:
     // ---- RADE (MobileEngineRade.cpp) ----
     void activateRade();
     void deactivateRade();
+    void applyRadeVoice();
     void loadUiColours();
     void stopRadeBeforeLeaving(const char* why);
     // The middle of the passband for a carrier, with the slice's filter.

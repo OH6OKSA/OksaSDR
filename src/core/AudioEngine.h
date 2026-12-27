@@ -427,6 +427,11 @@ public:
     // the mobile app's device microphone needs it).
     void setPcMicGainDb(float db) { m_pcMicGain.store(std::pow(10.0f, std::clamp(db, -40.0f, 30.0f) / 20.0f)); }
 
+    // RADE's own voice shaping, before its encoder (the voice chain is not in
+    // RADE's path): a low cut in Hz (0 = off), bass and treble in dB. All at
+    // zero the audio passes untouched. Any thread.
+    void setRadeVoice(int lowCutHz, float bassDb, float trebleDb);
+
     // Opus TX encoding for SmartLink compressed audio
     void setOpusTxEnabled(bool on) { m_opusTxEnabled.store(on); }
     bool isOpusTxEnabled() const { return m_opusTxEnabled.load(); }
@@ -1597,6 +1602,8 @@ private:
     // Client-side parametric EQ, independent instances for RX and TX.
     std::unique_ptr<ClientEq> m_clientEqRx;
     std::unique_ptr<ClientEq> m_clientEqTx;
+    // RADE's voice shaping (setRadeVoice), at its fixed 24 kHz.
+    std::unique_ptr<ClientEq> m_radeEq;
     // Client-side TX compressor (Pro-XL-style).
     std::unique_ptr<ClientComp> m_clientCompTx;
     std::unique_ptr<ClientComp> m_clientCompRx;

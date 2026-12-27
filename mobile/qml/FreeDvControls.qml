@@ -108,6 +108,82 @@ ColumnLayout {
         }
     }
 
+    // The microphone on its way to RADE's encoder (roadmap 571, Stefan
+    // DF6VI): RADE takes it past the radio's EQ and the app's own voice
+    // chain, so a voice with too much bass is mended here.
+    RowLayout {
+        visible: Engine.radeAvailable
+        Layout.fillWidth: true
+        Label { text: qsTr("Microphone"); color: Theme.text; font.pixelSize: Theme.px(15) }
+        Label {
+            objectName: "radeVoiceNow"
+            function db(v) { return v > 0 ? "+" + v : v < 0 ? "−" + -v : "0" }
+            readonly property var v: Engine.radeVoice
+            Layout.fillWidth: true
+            text: v.lowCut === 0 && v.bass === 0 && v.treble === 0
+                  ? qsTr("as it comes, for RADE")
+                  : (v.lowCut > 0 ? qsTr("Low cut %1 Hz").arg(v.lowCut) : qsTr("Low cut off"))
+                    + " · " + qsTr("Bass %1 dB").arg(db(v.bass)) + " · " + qsTr("Treble %1 dB").arg(db(v.treble))
+            color: Theme.textDim
+            font.pixelSize: Theme.px(12)
+            wrapMode: Text.WordWrap
+        }
+        AppButton {
+            objectName: "radeVoiceChange"
+            text: fdv.voiceOpen ? qsTr("Done") : qsTr("Change")
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Microphone for RADE")).arg(text)
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: fdv.voiceOpen = !fdv.voiceOpen
+        }
+    }
+    Repeater {
+        model: Engine.radeAvailable && fdv.voiceOpen
+               ? [{ k: "lowCut", n: qsTr("Low cut"), from: 0, to: 300, step: 10, unit: " Hz" },
+                  { k: "bass", n: qsTr("Bass"), from: -12, to: 12, step: 1, unit: " dB" },
+                  { k: "treble", n: qsTr("Treble"), from: -12, to: 12, step: 1, unit: " dB" }] : []
+        RowLayout {
+            id: voiceRow
+            required property var modelData
+            readonly property int now: Engine.radeVoice[modelData.k] || 0
+            function said(v) {
+                const n = Math.round(v)
+                return modelData.k === "lowCut" ? (n > 0 ? n + " Hz" : qsTr("Off"))
+                                                : (n > 0 ? "+" + n : n < 0 ? "−" + -n : "0") + " dB"
+            }
+            Layout.fillWidth: true
+            Label { text: voiceRow.modelData.n; color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.preferredWidth: Theme.px(64) }
+            FineSlider {
+                id: voiceSlider
+                objectName: "radeVoice_" + voiceRow.modelData.k
+                Layout.fillWidth: true
+                accessibleName: voiceRow.modelData.n
+                from: voiceRow.modelData.from
+                to: voiceRow.modelData.to
+                stepSize: voiceRow.modelData.step
+                value: voiceRow.now
+                valueText: voiceRow.said(shown)
+                onMoved: (v) => Engine.setRadeVoice(voiceRow.modelData.k, Math.round(v))
+            }
+            Label {
+                text: voiceRow.said(voiceSlider.shown)
+                color: Theme.text
+                font.pixelSize: Theme.px(14)
+                horizontalAlignment: Text.AlignRight
+                Layout.preferredWidth: Theme.px(56)
+                Accessible.ignored: true
+            }
+        }
+    }
+    Label {
+        visible: Engine.radeAvailable && fdv.voiceOpen
+        Layout.fillWidth: true
+        text: qsTr("Only for RADE: its audio does not pass the radio's EQ or eSSB. Mic level is on the TX tab.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
+
     // ---- FreeDV Reporter: this station on qso.freedv.org (off by default) ----
     RowLayout {
         Layout.fillWidth: true
