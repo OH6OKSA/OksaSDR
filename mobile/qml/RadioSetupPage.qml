@@ -612,7 +612,7 @@ Popup {
                     }
                     Label {
                         Layout.fillWidth: true
-                        text: qsTr("With a keyboard, T keys TUNE (Shift+T two tones) and A starts an ATU tune. Off: these letters key nothing, so a stray key or a dictation cannot key the radio.")
+                        text: qsTr("With a keyboard, T keys TUNE (Shift+T two tones) and A starts an ATU tune. Off: these letters key nothing, so an accidental key or a dictation cannot key the radio.")
                         color: Theme.textDim
                         font.pixelSize: Theme.px(12)
                         wrapMode: Text.WordWrap
@@ -2742,7 +2742,7 @@ Popup {
                         }
                         Label {
                             Layout.fillWidth: true
-                            text: qsTr("Off: the controller's (and the dial's) PTT, MOX, TUNE, ATU, Tuner Genius XL Tune, CW paddles and F1–F12 macros do nothing, so a stray press does not key the radio. On: they key as the app's own; a transmission the controller started ends when the controller goes. F1–F12 do what the keyboard's F-keys do: the voice keyer in a voice mode, the CW memories in CW, the Digi macros in RTTY and PSK.")
+                            text: qsTr("Off: the controller's (and the dial's) PTT, MOX, TUNE, ATU, Tuner Genius XL Tune, CW paddles and F1–F12 macros do nothing, so an accidental press does not key the radio. On: they key as the app's own; a transmission the controller started ends when the controller goes. F1–F12 do what the keyboard's F-keys do: the voice keyer in a voice mode, the CW memories in CW, the Digi macros in RTTY and PSK.")
                             color: Theme.textDim
                             font.pixelSize: Theme.px(12)
                             wrapMode: Text.WordWrap

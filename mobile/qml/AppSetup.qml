@@ -300,7 +300,7 @@ ColumnLayout {
     }
     Label {
         Layout.fillWidth: true
-        text: qsTr("The bands lit show as buttons; a band not lit gives its room to the others. Every band stays in the Band button's chooser.")
+        text: qsTr("The bands lit show as buttons; a band not lit gives its room to the others. Every band stays in the Band button's list.")
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap

@@ -580,7 +580,7 @@ void MobileEngine::kpaTune()
     } else if (watts < kKpaTuneMinWatts || watts > kKpaTuneMaxWatts) {
         why = tr("Tune power is %1 W: the KPA1500 tunes with 10 to 50 W (over 20 W tunes more exactly). Set Tune power on the TX tab.").arg(watts);
     } else if (txLocked()) {
-        why = tr("Transmit is locked (SB): hold PTT, KEY, TUNE or CQ for a second to arm it.");
+        why = tr("Transmit is locked (SB): hold PTT, KEY, TUNE or CQ for a second to unlock it.");
     }
     if (!why.isEmpty()) {
         qCInfo(lcMobile).noquote() << "amp: no KPA1500 tune -" << why;

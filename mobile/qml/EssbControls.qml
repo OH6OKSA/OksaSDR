@@ -187,14 +187,14 @@ ColumnLayout {
     })
     readonly property var helps: ({
         "stage:gate": [qsTr("Gate"), qsTr("Mutes the background between your words: below the threshold the microphone is turned down, so fans, traffic and room noise stay off the air. For a voice: start at −40 dB and raise it until the noise between words goes while the ends of words still come through.")],
-        "stage:eq": [qsTr("EQ"), qsTr("Shapes your voice. Low cut takes away rumble and breath below the chosen frequency, Bass adds body, Presence adds clarity. For a voice: low cut 100 or 150 Hz, Bass 0 dB, Presence +2 to +4 dB.")],
+        "stage:eq": [qsTr("EQ"), qsTr("Shapes your voice. Low cut takes away low noise and breath below the chosen frequency, Bass adds body, Presence adds clarity. For a voice: low cut 100 or 150 Hz, Bass 0 dB, Presence +2 to +4 dB.")],
         "stage:comp": [qsTr("Comp (compressor)"), qsTr("Evens out the loud and quiet parts of your voice, so it stays at one level and carries further. Threshold is where it starts: lower squeezes more. Ratio is how hard. Makeup brings the level back up. For a voice: start at −18 dB and 3:1, then add Makeup until the level matches with Comp off.")],
-        "stage:deess": [qsTr("De-ess"), qsTr("Tames the sharp S and SH sounds that the EQ and the compressor bring forward. Band is where it listens for them. For a voice: −30 dB at 6k; lower the threshold if the S sounds still hiss.")],
+        "stage:deess": [qsTr("De-ess"), qsTr("Softens the sharp S and SH sounds that the EQ and the compressor bring forward. Band is where it listens for them. For a voice: −30 dB at 6k; lower the threshold if the S sounds still hiss.")],
         "stage:tube": [qsTr("Tube"), qsTr("Warm saturation, as a valve stage gives: a little edge and density. Drive is how hard, Model one of three characters, Mix how much of it is heard. For a voice: a few dB of Drive at most; more distorts.")],
         "stage:exc": [qsTr("EVO (exciter)"), qsTr("Adds harmonics. Air adds high ones for brightness, Bass low ones for weight; Even sounds smoother, Odd brighter. For a voice: 3 to 6 dB of Air, and Bass low on HF, where it takes power from the speech.")],
         "stage:reverb": [qsTr("Reverb"), qsTr("Room sound behind your voice: Mix is how much, Decay how long it rings. On the air keep it small or off: it makes a weak signal harder to copy.")],
-        lowCut: [qsTr("Low cut (EQ)"), qsTr("Takes away everything below the chosen frequency: rumble, handling noise and breath pops. 100 or 150 Hz suits most voices; Off keeps it all.")],
-        bass: [qsTr("Bass (EQ)"), qsTr("More or less of the low end. A little adds body; too much makes a voice boomy and spends power on sound that carries little.")],
+        lowCut: [qsTr("Low cut (EQ)"), qsTr("Takes away everything below the chosen frequency: low noise, handling noise and breath pops. 100 or 150 Hz suits most voices; Off keeps it all.")],
+        bass: [qsTr("Bass (EQ)"), qsTr("More or less of the low end. A little adds body; too much bass makes a voice unclear and spends power on sound that carries little.")],
         presence: [qsTr("Presence (EQ)"), qsTr("Lifts the band around 2 to 5 kHz, where the consonants are, for a clearer voice on a busy band. Too much sounds harsh. For a voice: +2 to +4 dB.")],
         compRatio: [qsTr("Ratio (compressor)"), qsTr("How hard the compressor turns the loud parts down above the threshold: 2:1 is gentle, 3:1 natural for speech, 8:1 close to a limiter.")],
         compMakeup: [qsTr("Makeup (compressor)"), qsTr("Brings the level back up after the compressor has turned it down. Set it so the level is about the same with Comp on and off.")],

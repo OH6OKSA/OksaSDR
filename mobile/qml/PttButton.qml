@@ -73,7 +73,7 @@ AppButton {
                      : keyMode ? qsTr("CW key")
                      : Engine.pttLatched ? qsTr("Transmitting, tap to stop") : Engine.transmitting ? qsTr("Transmitting")
                      : qsTr("Push to talk")
-    Accessible.description: txStandby ? qsTr("Hold for a second to arm transmitting")
+    Accessible.description: txStandby ? qsTr("Hold for a second to unlock transmitting")
                             : toggleMode ? qsTr("Tap to transmit, tap again to stop")
                             : qsTr("Double tap and hold to transmit")
     // A screen reader's double tap is Qt's click(): press and release at
@@ -112,7 +112,7 @@ AppButton {
                 id: lockLine
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: (Engine.txLock || ptt.txStandby) && !Engine.tuning && ptt.enabled
-                text: ptt.txStandby ? qsTr("hold to arm") : qsTr("OA %1").arg(ptt.armedLeft())
+                text: ptt.txStandby ? qsTr("hold to unlock") : qsTr("OA %1").arg(ptt.armedLeft())
                 font.pixelSize: Math.max(11, ptt.fontPx * 0.4)
                 color: ptt.txStandby ? Theme.textDim : "white"
                 // While transmitting the face is the transmit red, on which this

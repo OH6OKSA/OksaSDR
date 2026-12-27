@@ -418,7 +418,7 @@ ColumnLayout {
         Layout.fillWidth: true
         text: Engine.voxHoldsMicrophone
               ? qsTr("VOX keeps this device's microphone open and sends it to the radio, whose VOX keys on speech: use a headset, as sound from the speaker would key it too.")
-              : qsTr("In standby (SB) VOX cannot key: the microphone opens once the transmit lock is armed (OA).")
+              : qsTr("In standby (SB) VOX cannot key: the microphone opens once transmit is unlocked (OA).")
         color: Theme.textDim
         font.pixelSize: Theme.px(13)
         wrapMode: Text.Wrap
@@ -685,7 +685,7 @@ ColumnLayout {
         AppButton {
             objectName: "txArmAtStartOn"
             Accessible.name: qsTr("%1: %2").arg(qsTr("At start")).arg(text)
-            text: qsTr("Hold to arm")
+            text: qsTr("Hold to unlock")
             checked: Engine.txArmAtStart
             Layout.fillWidth: true
             onClicked: Engine.txArmAtStart = true
@@ -697,10 +697,10 @@ ColumnLayout {
         Label {
             Layout.fillWidth: true
             text: !Engine.txLock
-                  ? qsTr("SB since the app started: hold PTT, KEY, TUNE or CQ for a second to arm until it closes.")
+                  ? qsTr("SB since the app started: hold PTT, KEY, TUNE or CQ for a second to unlock until the app closes.")
                   : Engine.txLocked
-                  ? qsTr("SB, standby: hold PTT, KEY, TUNE or CQ for a second to arm.")
-                  : qsTr("OA, armed: %1 min left, five minutes after each transmission.")
+                  ? qsTr("SB, standby: hold PTT, KEY, TUNE or CQ for a second to unlock.")
+                  : qsTr("OA, unlocked: %1 min left, five minutes after each transmission.")
                         .arg(Math.ceil(Engine.txArmedSeconds / 60))
             color: Engine.txLocked ? Theme.textDim : Theme.transmit
             font.pixelSize: Theme.px(12)

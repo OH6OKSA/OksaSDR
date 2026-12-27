@@ -144,7 +144,7 @@ void MobileEngine::setupAgcAuto()
             const QString band = m_slice ? BandSettings::bandForFrequency(m_slice->frequency()) : QString();
             m_agcNote = m_agcKnee
                 ? tr("AGC-T %1 measured for %2 %3; set again there.").arg(value).arg(band, groupName(agcModeClass(m_slice ? m_slice->mode() : QString())))
-                : tr("AGC-T %1 set for %2 %3 (no clear knee: a best guess; try a quieter spot).").arg(value).arg(band, groupName(agcModeClass(m_slice ? m_slice->mode() : QString())));
+                : tr("AGC-T %1 set for %2 %3 (no clear point: a best guess; try a quieter spot).").arg(value).arg(band, groupName(agcModeClass(m_slice ? m_slice->mode() : QString())));
             qCInfo(lcMobile).noquote() << "Auto AGC-T:" << m_agcNote;
             emit agcAutoChanged();
             return;
@@ -179,7 +179,7 @@ void MobileEngine::setupAgcAuto()
             m_agcCal->stop();
         }
         m_agcMeasuring = false;
-        m_agcNote = m_agcFlat ? tr("No knee heard: the noise did not change with AGC-T (no receive audio, or the AGC is not acting here). AGC-T put back.")
+        m_agcNote = m_agcFlat ? tr("No right point heard: the noise did not change with AGC-T (no receive audio, or the AGC is not acting here). AGC-T put back.")
                   : m_agcStopping ? tr("Measurement stopped: AGC-T put back.")
                                   : tr("No result: AGC-T put back.");
         m_agcStopping = false;
@@ -325,7 +325,7 @@ QVariantMap MobileEngine::agcAuto() const
     } else if (note.isEmpty()) {
         note = remembered >= 0
             ? tr("Auto measured %1 for this band and mode; set again whenever you come back.").arg(remembered)
-            : tr("Auto finds the knee on a clear spot (about 13 s) and keeps it for this band and mode.");
+            : tr("Auto finds the right point on a clear spot (about 13 s) and keeps it for this band and mode.");
     }
     return {{QStringLiteral("radioAvailable"), radioAvailable},
             {QStringLiteral("radioOn"), radioOn},

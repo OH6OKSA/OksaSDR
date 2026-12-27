@@ -668,7 +668,7 @@ QString MobileEngine::essbRadioRefusal() const
                               : tr("The amplifier is in Operate: set it to Standby first (Rec keys the radio at the RF power set).");
     }
     if (txLocked()) {
-        return tr("Transmit is locked (SB): hold PTT for a second to arm it.");
+        return tr("Transmit is locked (SB): hold PTT for a second to unlock it.");
     }
     if (m_session.radioModel().transmitModel().voxEnable()) {
         return tr("VOX is on: turn it off to record.");

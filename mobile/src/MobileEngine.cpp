@@ -13769,7 +13769,7 @@ void MobileEngine::armHold(bool down)
     m_txArmHold.setInterval(kTxArmHoldMs);
     connect(&m_txArmHold, &QTimer::timeout, this, &MobileEngine::armTransmit, Qt::UniqueConnection);
     m_txArmHold.start();
-    setLastError(tr("Transmit is locked (SB): keep holding for a second to arm it."));
+    setLastError(tr("Transmit is locked (SB): keep holding for a second to unlock it."));
 }
 
 void MobileEngine::standbyTransmit()
@@ -13808,7 +13808,7 @@ bool MobileEngine::txLockRefuses(const char* what)
         return false;
     }
     qCInfo(lcMobile) << "transmit lock: refused" << what << "in standby";
-    setLastError(tr("Transmit is locked (SB): hold PTT, KEY, TUNE or CQ for a second to arm it."));
+    setLastError(tr("Transmit is locked (SB): hold PTT, KEY, TUNE or CQ for a second to unlock it."));
     return true;
 }
 
@@ -13908,7 +13908,7 @@ void MobileEngine::toggleTxPlayback()
         return refuse(transmitUnavailableReason());
     }
     if (txLocked()) {
-        return refuse(tr("Transmit is locked (SB): hold PTT for a second to arm it."));
+        return refuse(tr("Transmit is locked (SB): hold PTT for a second to unlock it."));
     }
     if (m_pttHeld || m_textTransmitting || m_digiTransmitting || m_voiceState != QLatin1String("idle")) {
         return refuse(tr("TX Playback waits until the transmission going on ends."));

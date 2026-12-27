@@ -388,7 +388,7 @@ void MobileEngine::ampTune()
     } else if (watts < kTuneMinWatts || watts > kTuneMaxWatts) {
         why = tr("Tune power is %1 W: the RF2K-S tunes with 4 to 39 W (10 W or more is best). Set Tune power on the TX tab.").arg(watts);
     } else if (txLocked()) {
-        why = tr("Transmit is locked (SB): hold PTT, KEY, TUNE or CQ for a second to arm it.");
+        why = tr("Transmit is locked (SB): hold PTT, KEY, TUNE or CQ for a second to unlock it.");
     }
     if (!why.isEmpty()) {
         qCInfo(lcMobile).noquote() << "amp: no tune carrier -" << why;

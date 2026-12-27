@@ -186,7 +186,7 @@ QString MobileEngine::swrSweepStart()
         return tr("This connection cannot transmit.");
     }
     if (txLocked()) {
-        return tr("The transmit lock is on (SB): arm it first.");
+        return tr("The transmit lock is on (SB): unlock it first.");
     }
     if (linkedAmpOperating()) {
         return tr("The amplifier is in Operate: set it to Standby first.");

@@ -284,14 +284,14 @@ radio interface, with no computer running alongside.
   passthrough) that give an amplifier or antenna switch the frequency or
   band.
 - **Notch filters (TNF)**: press and hold on the display (or *+ TNF*) for
-  a new notch, set its width, depth and permanent and *Add* it, so a stray
+  a new notch, set its width, depth and permanent and *Add* it, so an accidental
   hold adds none; tap one for its settings or remove; drawn through
   spectrum and waterfall as on the desktop.
 - The radio's global, TX and mic profiles: load, save and delete, as in
   SmartSDR and AetherSDR. **Save** with no name typed saves over the
   profile chosen in the list, after asking.
 - **Auto AGC-T**: the radio's own on Early Access radios; on every other
-  radio the app finds the AGC knee on a clear spot and keeps it per band
+  radio the app finds the right AGC-T on a clear spot and keeps it per band
   and mode group, and **Follow** keeps AGC-T on the noise as it rises and
   falls (as Thetis's Auto AGC). The info line reads **AGC-A** while AGC-T
   is set automatically.
@@ -308,7 +308,7 @@ radio interface, with no computer running alongside.
   tag, RX and TX antenna, filter width, AGC, speaker, tuning lock), then
   split and the DSP flags (lit when on). Each is a
   touch target with its choices behind it: the antennas open their
-  chooser; the width and the flags the mode's eight filter widths and the
+  list; the width and the flags the mode's eight filter widths and the
   radio's DSP (NR, NB, ANF, APF in CW, NRL/ANFL/ANFT and NRS/RNN/NRF where
   the radio has them, and WNB; every one the radio offers is listed, lit
   when on), with a level slider for each DSP that is on; AGC its modes, AGC
@@ -389,8 +389,8 @@ radio interface, with no computer running alongside.
   listening and for a foot switch, VOX or a key.
 - **Transmit lock** (TX tab, off by default): nothing transmits in
   standby until PTT, KEY, Space, TUNE or CQ is held for a second; then it
-  stays armed for five minutes after the last transmission, counting down
-  on PTT. With the lock off, **At start: Hold to arm** keeps PTT in
+  stays unlocked for five minutes after the last transmission, counting down
+  on PTT. With the lock off, **At start: Hold to unlock** keeps PTT in
   standby at each start until held once.
 - CW: in CW modes the PTT button is the straight key or two paddles (dit,
   dah) with the app's iambic keyer (A/B, squeeze; also [ ] or left/right

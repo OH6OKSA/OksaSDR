@@ -74,7 +74,7 @@ ColumnLayout {
         Layout.fillWidth: true
         text: {
             switch (Engine.cwKeyboardPaddles) {
-            case "off": return qsTr("The keyboard does not key CW; use the dit and dah pads on the screen.")
+            case "off": return qsTr("The keyboard does not key CW; use the dit and dah buttons on the screen.")
             case "ctrl": return qsTr("Left Ctrl = dit, right Ctrl = dah. USB paddle adapters (Vail, VBand) send these.")
             case "alt": return qsTr("Left Alt / Option = dit, right Alt / Option = dah. For keyboards with no right Ctrl, such as Apple's Magic Keyboard.")
             default: return qsTr("[ = dit, ] = dah. Where [ and ] need AltGr or Option (Finnish, German…), pick Ctrl or Alt.")

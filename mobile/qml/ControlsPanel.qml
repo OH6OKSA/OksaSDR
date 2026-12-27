@@ -417,7 +417,7 @@ ColumnLayout {
             }
             Label {
                 Layout.fillWidth: true
-                text: qsTr("If the audio stutters, try Smooth: a longer buffer evens out a jittery Wi-Fi or mobile link for a little more delay.")
+                text: qsTr("If the audio stutters, try Smooth: a longer buffer evens out an unsteady Wi-Fi or mobile link for a little more delay.")
                 color: Theme.textDim
                 font.pixelSize: 12
                 wrapMode: Text.Wrap

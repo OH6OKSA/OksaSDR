@@ -72,7 +72,7 @@ echo "  slice A was $A_FREQ $A_MODE"
 # The iPhone's Log shot types W1AW (ARRL's station: a public lookup) into the
 # call field. On the page A runs the ATU and T tunes, so the transmit lock is
 # on while it types (the lock holds them as it holds PTT) and off again
-# before the picture (locked, PTT reads "SB hold to arm").
+# before the picture (locked, PTT reads "SB hold to unlock").
 LOG_SHOT='drawer TX\nwait 800\ntapname txLockOn\nwait 800\ndrawer Log\nwait 1500\ntapname logCall\nwait 600\nkeys W1AW\nwait 3500\ndrawer TX\nwait 800\ntapname txLockOff\nwait 800\ndrawer Log\nwait 1500\nshot %s\ntapname logCallClear\nwait 800\n'
 # Radio Setup on its Transmit section (the Radio section names the radio and
 # this computer).
