@@ -7424,8 +7424,24 @@ void MobileEngine::selectBand(const QString& band)
     }
     stopRadeBeforeLeaving("band change");
     armModeAgc();
+    const bool hadTx = m_slice && m_slice->isTxSlice();
     rm.requestPanBand(m_pan->panId(), result.key);
     centreWhenSettled();
+    // The radio's band memory holds the slice's TX as well (roadmap 562): a
+    // band last left while another slice transmitted comes back without it,
+    // and then no slice had TX and PTT was refused.
+    if (hadTx) {
+        QTimer::singleShot(2500, this, [this] {
+            if (!m_slice || !m_connected || transmitting() || radioTransmitting() || !m_caps.canTransmit) {
+                return;
+            }
+            const auto slices = m_session.radioModel().slices();
+            if (std::none_of(slices.cbegin(), slices.cend(), [](const SliceModel* s) { return s && s->isTxSlice(); })) {
+                m_slice->setTxSlice(true);
+                qCInfo(lcMobile).noquote() << "band change: no slice had TX after it, TX back to slice" << m_slice->letter();
+            }
+        });
+    }
     // A band the radio remembers muted (RADE's mute kept by earlier builds
     // when the band changed under it: a tester heard nothing on 40 m until
     // the app was reinstalled): say where the sound went.
