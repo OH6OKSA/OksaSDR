@@ -29,6 +29,19 @@ and a secret of 32 to 128 characters, sent as `Authorization: Bearer SECRET`.
 Limits: 512 KB a request, 120 requests a minute and 20 new devices an hour from one address, 50 rules a device, one
 alert per call and band in 30 minutes, 40 pushes an hour (the rest go to the list).
 
+## The fence
+
+The container's entry point puts up a firewall of its own before the program starts, and the program runs as an ordinary
+user without any rights to change it: private networks are out of reach, only the internet and answers to callers are
+left. It needs `--cap-add NET_ADMIN`. `ALERT_FENCE=0` leaves it out.
+
+A name server on a private address is behind the fence too: give the container public ones, on a network of its own.
+
+    docker network create oksasdr-alert
+    docker run -d --name oksasdr-alert --network oksasdr-alert --dns 1.1.1.1 --dns 9.9.9.9 --restart unless-stopped --read-only --tmpfs /tmp \
+        --cap-drop ALL --cap-add NET_ADMIN --cap-add SETUID --cap-add SETGID --cap-add SETPCAP \
+        --memory 256m --pids-limit 64 -v DATA:/data -v SECRETS:/run/secrets:ro --env-file SETTINGS oksasdr-alertd
+
 ## Settings, from the environment
 
 `ALERT_LOGIN` (the callsign and SSID for the cluster), `ALERT_CLUSTERS` (`host:port,host:port`, tried in turn),
