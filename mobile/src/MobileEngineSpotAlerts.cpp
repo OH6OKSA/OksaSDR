@@ -509,10 +509,16 @@ QString MobileEngine::alertStatus() const
         line << tr("No alert is on.");
     } else {
         QStringList hearing = m_alertWatch ? m_alertWatch->hearing() : QStringList();
+        // "No radio needed" only while a source of the app's own is heard
+        // (575: it stood after "the radio's spots" alone).
+        const bool own = !hearing.isEmpty();
         if (m_connected) {
             hearing << tr("the radio's spots");
         }
-        line << (hearing.isEmpty() ? tr("The watch is starting…") : tr("Watching: %1. No radio needed.").arg(hearing.join(QStringLiteral(", "))));
+        const QString heard = hearing.join(QStringLiteral(", "));
+        line << (hearing.isEmpty() ? tr("The watch is starting…")
+                 : own             ? tr("Watching: %1. No radio needed.").arg(heard)
+                                   : tr("Watching: %1.").arg(heard));
     }
     if (const QString closed = alertPushStatus(); active > 0 && !closed.isEmpty()) {
         line << closed;
