@@ -237,7 +237,7 @@ one.spot("SM5ABC-#", 14012.0, "ZL2EF", "CW 22 dB 28 WPM CQ")
 one.spot("SM5ABC", 14013.0, "VP8AA", "CW")
 check(wait(lambda: len(to(B)) == 2), "needed countries: the two that fit")
 time.sleep(0.3)
-texts = [p[3]["message"]["notification"]["body"] for p in to(B)]
+texts = [p[3]["message"]["data"]["body"] for p in to(B)]
 check(texts == ["14.012 MHz. New on 20m: New Zealand. Spotted by SM5ABC.", texts[-1]] and "A new DXCC: " in texts[1], " | ".join(texts))
 check(len(token_asked) == 1 and to(B)[0][2]["authorization"] == "Bearer played", "Google's access is asked for once")
 

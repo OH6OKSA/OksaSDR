@@ -22,6 +22,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- An alert through Google's push service while the app is closed
+         (roadmap 563); no dialog, Google's own permission. -->
+    <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" />
     <!-- The QSO log's copy in the shared Documents/OksaSDR (Android 9 and 10;
          from 11 on an app writes its own files there without it). -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
@@ -47,6 +50,9 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <!-- OksaSDR Alert (roadmap 563): whether the phone has Google Play
+             services, whose push service wakes the app for an alert. -->
+        <package android:name="com.google.android.gms" />
     </queries>
     <supports-screens
         android:anyDensity="true"
@@ -109,6 +115,18 @@
                 <data android:scheme="oksasdr" android:host="tune" />
             </intent-filter>
         </activity>
+
+        <!-- OksaSDR Alert (roadmap 563): only Google Play services hold the
+             permission to send here. -->
+        <receiver
+            android:name="fi.oh6oksa.oksasdr.AlertReceiver"
+            android:exported="true"
+            android:permission="com.google.android.c2dm.permission.SEND">
+            <intent-filter>
+                <action android:name="com.google.android.c2dm.intent.RECEIVE" />
+                <action android:name="com.google.android.c2dm.intent.REGISTRATION" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name="fi.oh6oksa.oksasdr.RadioService"

@@ -1824,7 +1824,7 @@ and Linux:
 - **The link never transmits.** It does what a tap on a spot does with
   Setup › Spots › *A tap on a spot* on **Tune**, whatever you have chosen
   there: the slice in use moves, and nothing is called or answered.
-- **No radio connected:** the start page says *From a link: 14.044 MHz CW,
+- **No radio connected:** the start page says *Will tune to 14.044 MHz CW,
   VK3PF. Choose the radio.* The slice goes there after the connection. The
   link waits 15 minutes; **✕** forgets it.
 - **While you transmit** the link waits until the transmission has ended.
@@ -2113,7 +2113,7 @@ side), so the row never grows when a slice opens.
   centres on the filter); with Setup › Spots › *A tap on a spot* on
   *Answer* (the default) an FT8 or FT4 spot's tap also calls the station,
   and a CW, RTTY or PSK spot's tap answers it; on *Tune* the tap only
-  tunes (below, under *Spot alerts*). A spot shows in the text
+  tunes (*Setup › Spots* below). A spot shows in the text
   and background colours its program gave it, so a logging program's
   colours for a new country, a new band or a worked station show here too
   (since build 274; by TnxQSO; a park you have not hunted is filled in the
@@ -4689,7 +4689,7 @@ tab holds.
     K0OTC): an activator's spot in a park you have not hunted shows its
     tag filled in the spot's colour (the others keep the dark tag, or the
     background their program gave them), and
-    *Spot alerts › New park* can call it out (below). The parks you have
+    an alert of *New park* can call it out (*Alert* below). The parks you have
     hunted come from your log and logbooks (*Their park*; Wavelog's and
     QRZ.com's POTA_REF, WWFF_REF and SIG_INFO too, so build 236 reads
     them whole once) and from pota.app: on pota.app open *My Stats*,
@@ -4727,30 +4727,16 @@ tab holds.
 
     The busy feeds are kept in check: a station goes onto the radio once a
     band in 10 minutes (RBN) or 15 minutes (PSK Reporter), at most 40 new
-    ones a band in that time, only on the radio's bands; a station on your
-    watch list or a needed DXCC (Spot alerts below) always does. The line
+    ones a band in that time, only on the radio's bands; a station
+    that one of your alerts hunts (*Alert* below) always does. The line
     under the switches tells what each is doing (*RBN: through the DX
     cluster, 233 skimmer spots so far. PSK Reporter: live, 1339 reports
     so far.*).
 
     ![Setup › Spots › RBN and PSK Reporter](manual/setup-spot-feeds.jpg)
 
-  - **Spot alerts** (since build 202; the user's idea) — **Watch list**:
-    calls you hunt, separated by commas, `*` for any characters
-    (*VK9XY, 3Y0\**; a pattern is the whole call: *3Y0\** is 3Y0J, not
-    K3Y0X). **Needed DXCC**: *Off*, *On the band* (a DXCC not yet in the
-    log on the spot's band) or *New* (not in the log at all), by the same
-    log and country list as the FTx tab's *New DXCC*; worked counts, not
-    confirmed (the line under the buttons says so). **New park** (since
-    build 236): *On* alerts on an activator (the POTA and WWFF lists) in
-    a park you have not hunted (*a new park, US-1234*). A spot of any of
-    these,
-    from where the Spots tab's *From* allows, shows in the middle of the
-    screen, above everything else (since build 222 / Android beta 123 also
-    above the open Controls, Radio Setup and a dialog, which covered it
-    before): the call, frequency, mode and country, why, the spotter and
-    the time; **Tune** goes to it and sets the radio for the spot's mode
-    (since build 204; the user's idea): CW, USB, LSB, AM or FM by the
+  - **A tap on a spot, and Tune in an alert**, go to the station and set the
+    radio for the spot's mode (since build 204; the user's idea): CW, USB, LSB, AM or FM by the
     spot; RTTY into RTTY with the mark on the signal; PSK31 / PSK63 into
     the Digi tab's PSK (PSK125 and other PSKs it does not decode: DIGU
     with the signal at 1000 Hz, to see and hear); an FT8 or FT4 spot onto
@@ -4794,15 +4780,9 @@ tab holds.
     mode is the spot's own, else a digital mode named anywhere in its
     comment (*CQ RTTY test*, *TNX FT8*, *BPSK31*), else its comment's
     first or last word, else the band plan. A tap on
-    a spot label does the same, switching the tab only when the controls
-    show. **×** shows the next (*N more*; held, clears them all). **Sound** plays two short
-    tones with it; **Notify while the app is in the background** gives a
-    notification while the app is away from the front (the first time,
-    iOS asks for permission). Each call alerts once per band in 30
-    minutes.
-
-    ![A spot alert in the middle of the screen](manual/spot-alert.jpg)
-    ![Setup › Spots › Spot alerts](manual/setup-spot-alerts.jpg)
+    a spot label switches the tab only when the controls show.
+  - **Spot alerts: Setup › Alert** opens the alerts, which have a tab of
+    their own since build 275 (*Alert* below).
 
   ![Radio Setup › Spots](manual/setup-spots.jpg)
 - **FTx** — **Decode colours** at its end (since build 254; thanks Eddie K3CU): **Colours** *Off* draws every decode plain; *On* (the default) colours them by kind, in WSJT-X's order of priority: My call, New continent, New CQ zone, New DXCC, New call (each also *on this band*), New mode (worked on this band in another mode), Worked before and confirmed (LoTW or a card), Worked before (this band and mode), CQ and My TX. As in WSJT-X a decode takes the colour of the first kind it is that has one, and a kind with none gives way to the next, so every CQ is at least green. The defaults are WSJT-X's own: New call, New call on this band and the three kinds WSJT-X has not start with none. A tap on a kind's colour opens sixteen colours, **None** and **Default**; **Default** below the list puts them all back. Not a setting of the radio: FT8 / FT4 in this app (from the
@@ -4815,6 +4795,70 @@ tab holds.
   ![Radio Setup › FTx](manual/setup-ftx.jpg)
 
   ![Radio Setup › FTx › Decode colours: WSJT-X's defaults](manual/setup-ftx-colours.jpg)
+- **Alert** (since build 275; before, the *Spot alerts* part of the Spots
+  tab, since build 202; the user's idea) — **OksaSDR Alert**: the stations
+  you hunt call you when they are spotted. Each alert is a rule of its own,
+  with an **On / Off**; a tap on it opens it, **New alert** adds one and
+  **Delete** in the open one takes it away. A rule says:
+  - **what** it hunts: **Calls** (separated by commas, `*` for any
+    characters: *VK9XY, 3Y0\**; a pattern is the whole call, *3Y0\** is 3Y0J,
+    not K3Y0X), **Needed DXCC** (*On the band*: a DXCC not yet in the log on
+    the spot's band; *New*: not in the log at all, by the same log and
+    country list as the FTx tab's *New DXCC*, worked or confirmed by the
+    choice in Setup › Logging),
+    **Countries** (their prefixes: *JA, ZL*; the line under the field names
+    them), **New park** (an activator, by the POTA and WWFF lists, in a park
+    you have not hunted) or **Parks and summits** (thanks Ian Gilchrist
+    VK1HF): one alone (*FI-0001*, *OHFF-0001*, *VK1/AC-040*), a country's
+    (*FI*, *OHFF*, *VK1*) or an area's (*OH/JS*). A summit is read from the
+    spot's comment (*SOTA VK1/AC-040*).
+  - on which **Bands** and **Modes**: *All*, or any of them together; of the
+    digital modes all (*Digital*) or FT8, FT4, RTTY and PSK by name.
+  - **Heard in**: a spot given anywhere, on your continent or in your
+    country, by the spotter's call. Each alert has its own; the Spots tab's
+    *From* decides only what the display shows.
+
+  A spot that fits a rule shows in the middle of the
+  screen, above everything else (also above the open Controls, Radio Setup
+  and a dialog): the call, frequency, mode and country, why, the spotter and
+  the time. **Tune** goes to it as a tap on the spot does (*Spots* above),
+  **×** shows the next (*N more*; held, clears them all). Each call alerts
+  once per band in 30 minutes.
+
+  **Quiet hours** (such as 22:00 to 7:00, by this device's clock): an alert
+  only shows on the screen then, without the sound or a notification.
+  **Sound** plays two short tones with an alert.
+
+  **No radio is needed**: while an alert is on, the app reads the cluster of
+  the Spots tab with its skimmer spots, and the POTA and WWFF lists, by
+  itself, whether a radio is connected or not and whatever the display
+  shows. **Alerts** on the start page (in its **⋯** on the simple start
+  page) opens the same settings without a radio. **Tune** without a radio waits up to 15 minutes for you to choose
+  one. The green line tells what is watched now and what the last alert was.
+
+  **Notifications**: *In the background* gives one while the app runs but is
+  away from the front (the first time, the system asks for permission). A
+  phone or a tablet stops an app in the background after a while unless it
+  plays the radio. ***Also when closed*** (iPhone, iPad, Mac and Android) is
+  for that: OksaSDR's own server watches the same public spots for you and
+  calls the device through Apple or Google, also when the app is closed and
+  the screen is dark. A tap on the notification opens OksaSDR on the
+  station; an Apple Watch or a Wear OS watch shows it as it shows the
+  phone's others. The server gets your alerts and what they need, never
+  your callsign or name, and turning it off removes them
+  ([privacy](../../mobile/PRIVACY.md)). An Android device without Google
+  Play services cannot be called; its alerts come while the app runs. On
+  Windows and Linux the app has to be open.
+
+  **Send a test alert** shows and sounds as a real one, also in the quiet
+  hours, and with *Also when closed* on, a notification comes the whole way
+  through the server a few seconds later.
+
+  The watch list, *Needed DXCC* and *New park* of an earlier build become
+  alerts by themselves the first time.
+
+  ![A spot alert in the middle of the screen](manual/spot-alert.jpg)
+  ![Setup › Alert](manual/setup-alert.jpg)
 
 **A new radio.** When the app connects to a radio that has no callsign yet —
 a new or reset radio — it offers *Set up* once, a few seconds after

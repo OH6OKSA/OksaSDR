@@ -391,22 +391,22 @@ Popup {
             Label { text: qsTr("Radio Setup"); Accessible.role: Accessible.Heading; color: Theme.text; font.pixelSize: Theme.px(22); font.bold: true; Layout.fillWidth: true }
             AppButton { text: qsTr("Close"); focusPolicy: Qt.NoFocus; onClicked: setup.close() }
         }
-        // Fourteen in a row where each gets 88 px with the spacing ("Phone/CW"
-        // whole; 7 in a row elided it on an iPad's 620 px), else 7 + 7,
-        // 5 + 5 + 4, 4 + 4 + 4 + 2 on a phone, 3 + 3 + 3 + 3 + 2 on the
-        // narrowest. App, Spots and FTx last (roadmap 131), so the others
+        // Fifteen in a row where each gets 88 px with the spacing ("Phone/CW"
+        // whole; 7 in a row elided it on an iPad's 620 px), else 8 + 7,
+        // 5 + 5 + 5, 4 + 4 + 4 + 3 on a phone, 3 x 5 on the narrowest. App,
+        // Spots and FTx (roadmap 131) and Alert (563) last, so the others
         // keep their numbers (openSetup, the tests' setupTabN).
         GridLayout {
             id: setupTabs
             Layout.fillWidth: true
-            columns: width >= 14 * 92 ? 14 : width >= 7 * 92 ? 7 : width >= 5 * 88 ? 5 : width >= 4 * 68 ? 4 : 3
+            columns: width >= 15 * 92 ? 15 : width >= 8 * 92 ? 8 : width >= 5 * 88 ? 5 : width >= 4 * 68 ? 4 : 3
             columnSpacing: 4
             rowSpacing: 4
             Accessible.role: Accessible.PageTabList
             Accessible.name: Qt.platform.os === "ios" ? "" : qsTr("Radio Setup sections")
             Repeater {
                 id: setupTabButtons
-                model: [qsTr("Radio"), qsTr("Transmit"), qsTr("Phone/CW"), qsTr("Audio"), qsTr("RX"), qsTr("Network"), qsTr("XVTR"), qsTr("Amp"), qsTr("USB"), qsTr("MIDI/Keys"), qsTr("Logging"), qsTr("App"), qsTr("Spots"), qsTr("FTx")]
+                model: [qsTr("Radio"), qsTr("Transmit"), qsTr("Phone/CW"), qsTr("Audio"), qsTr("RX"), qsTr("Network"), qsTr("XVTR"), qsTr("Amp"), qsTr("USB"), qsTr("MIDI/Keys"), qsTr("Logging"), qsTr("App"), qsTr("Spots"), qsTr("FTx"), qsTr("Alert")]
                 delegate: SectionTab {
                     required property int index
                     required property string modelData
@@ -454,6 +454,8 @@ Popup {
                           ? qsTr("Where this device reads spots from: it puts them on the radio, so every program on the radio shows them. What the display shows is chosen in Controls › Spots.")
                           : setup.section === 13
                           ? qsTr("Not a setting of the radio: FT8 / FT4 in this app on this device.")
+                          : setup.section === 14
+                          ? qsTr("OksaSDR Alert, on this device: the stations you hunt call you when they are spotted.")
                           : setup.section === 7
                           ? qsTr("The amplifier is not a setting of the radio: this device reaches it directly, and the address stays on this device.")
                           : setup.section === 9
@@ -3008,6 +3010,7 @@ Popup {
                 AppSetup {}
                 SpotsSetup {}
                 FtxSetup {}
+                AlertSetup {}
             }
         }
     }

@@ -15,8 +15,8 @@ RowLayout {
     Label {
         objectName: "linkWaitingText"
         Layout.fillWidth: true
-        text: (Engine.connectionState === "connecting" ? qsTr("From a link: %1. Tuned after the connection.")
-                                                       : qsTr("From a link: %1. Choose the radio.")).arg(lw.wish)
+        text: (Engine.connectionState === "connecting" ? qsTr("Will tune to %1 after the connection.")
+                                                       : qsTr("Will tune to %1. Choose the radio.")).arg(lw.wish)
         textFormat: Text.PlainText
         color: Theme.accent
         font.pixelSize: Theme.px(17)

@@ -9,7 +9,7 @@ namespace AetherSDR::mobile {
 
 // A spot from a public source, before any radio has seen it.
 struct WatchedSpot {
-    QString call;
+    QString call{};
     double mhz{0.0};
     QString mode;      // CW, SSB, FT8 ...; "" not known
     QString spotter;   // as given, a skimmer's "-#" too

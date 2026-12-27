@@ -55,12 +55,6 @@ int Device::needed(const QString& country, const QString& band) const
     return it->contains(band) ? 0 : 1;
 }
 
-quint32 parkMark(const QString& reference)
-{
-    const QByteArray hash = QCryptographicHash::hash(reference.trimmed().toUpper().toUtf8(), QCryptographicHash::Sha256);
-    return quint32(quint8(hash[0])) << 24 | quint32(quint8(hash[1])) << 16 | quint32(quint8(hash[2])) << 8 | quint8(hash[3]);
-}
-
 std::optional<Device> readDevice(const QString& id, const QJsonObject& json, QString* why)
 {
     const auto fail = [why](const char* what) -> std::optional<Device> {

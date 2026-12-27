@@ -28,15 +28,11 @@ struct Device {
     QString ownCountry;          // cty.dat's primary prefix, "" not told
     QString ownContinent;
     QHash<QString, QSet<QString>> worked;   // primary prefix -> bands
-    QSet<quint32> parks;         // parkMark() of the parks hunted
+    QSet<quint32> parks;         // mobile::parkMark() of the parks hunted
     qint64 contactMs{0};         // the device last wrote
 
     int needed(const QString& country, const QString& band) const;
 };
-
-// A park's reference as a short mark: the device does not have to tell which
-// parks its owner has hunted, and the list stays small.
-quint32 parkMark(const QString& reference);
 
 // What a device sends, read strictly: an unknown shape is refused whole.
 std::optional<Device> readDevice(const QString& id, const QJsonObject& json, QString* why);

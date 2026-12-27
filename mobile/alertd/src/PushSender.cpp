@@ -172,16 +172,16 @@ void PushSender::sendGoogle(const Waiting& w)
         askGoogleToken();
         return;
     }
-    const QJsonObject message{
-        {QStringLiteral("token"), w.token},
-        {QStringLiteral("notification"), QJsonObject{{QStringLiteral("title"), w.note.title}, {QStringLiteral("body"), w.note.body}}},
-        {QStringLiteral("data"), tapped(w.note)},
-        {QStringLiteral("android"),
-         QJsonObject{{QStringLiteral("priority"), QStringLiteral("HIGH")},
-                     {QStringLiteral("ttl"), QStringLiteral("%1s").arg(kLateMs / 1000)},
-                     {QStringLiteral("notification"),
-                      QJsonObject{{QStringLiteral("channel_id"), QStringLiteral("spotalert")},
-                                  {QStringLiteral("tag"), QString(w.note.call + QLatin1Char(' ') + w.note.band)}}}}}};
+    // Data only: the app has none of Google's own libraries, which would show
+    // a "notification" part by themselves. Its AlertReceiver.java does.
+    QJsonObject data = tapped(w.note);
+    data.insert(QStringLiteral("title"), w.note.title);
+    data.insert(QStringLiteral("body"), w.note.body);
+    const QJsonObject message{{QStringLiteral("token"), w.token},
+                              {QStringLiteral("data"), data},
+                              {QStringLiteral("android"),
+                               QJsonObject{{QStringLiteral("priority"), QStringLiteral("HIGH")},
+                                           {QStringLiteral("ttl"), QStringLiteral("%1s").arg(kLateMs / 1000)}}}};
     const QString url = m_keys.googleHost + QStringLiteral("/v1/projects/")
         + m_account.value(QStringLiteral("project_id")).toString() + QStringLiteral("/messages:send");
     ++m_underWay;

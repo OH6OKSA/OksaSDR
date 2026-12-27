@@ -257,91 +257,14 @@ ColumnLayout {
     }
     // 2D waterfall or the 3D stacked trace.
 
-    // ---- Alerts (roadmap 132): a call you hunt, or a DXCC you need ----
-    Label { text: qsTr("Spot alerts"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16); Layout.topMargin: Theme.spacing }
-    readonly property var al: Engine.spotAlertSettings
-    Label { text: qsTr("Watch list"); color: Theme.textDim; font.pixelSize: Theme.px(14) }
-    TextField {
-        objectName: "spotWatch"
-        Accessible.name: qsTr("Watch list")
-        Layout.fillWidth: true
-        placeholderText: qsTr("Calls: VK9XY, 3Y0* (* for any)")
-        text: al.watch || ""
-        font.pixelSize: Theme.px(14)
-        inputMethodHints: Qt.ImhUppercaseOnly | Qt.ImhNoPredictiveText
-        onEditingFinished: if (text !== (al.watch || "")) Engine.setSpotAlertSetting("watch", text)
-    }
-    RowLayout {
-        Layout.fillWidth: true
-        Label { text: qsTr("Needed DXCC"); color: Theme.textDim; font.pixelSize: Theme.px(14); Layout.fillWidth: true; wrapMode: Text.WordWrap }
-        Repeater {
-            model: [{ key: "off", label: qsTr("Off") }, { key: "band", label: qsTr("On the band") }, { key: "any", label: qsTr("New") }]
-            delegate: AppButton {
-                required property var modelData
-                objectName: "spotDxcc_" + modelData.key
-                Accessible.name: qsTr("%1: %2").arg(qsTr("Needed DXCC")).arg(text)
-                text: modelData.label
-                checked: (al.dxcc || "off") === modelData.key
-                focusPolicy: Qt.NoFocus
-                onClicked: Engine.setSpotAlertSetting("dxcc", modelData.key)
-            }
-        }
-    }
-    Label {
-        objectName: "spotDxccHint"
-        Layout.fillWidth: true
-        text: qsTr("On the band: a country not yet in your log on the spot's band (all-time new ones too). New: only a country not in your log on any band. By this device's log: worked, not confirmed.")
-        color: Theme.textDim
-        font.pixelSize: Theme.px(12)
-        wrapMode: Text.WordWrap
-    }
-    // Roadmap 274: an activator in a park not hunted yet.
-    RowLayout {
-        Layout.fillWidth: true
-        Label { text: qsTr("New park"); color: Theme.textDim; font.pixelSize: Theme.px(14); Layout.fillWidth: true; wrapMode: Text.WordWrap }
-        AppButton {
-            objectName: "spotAlertNewPark"
-            Accessible.name: qsTr("%1: %2").arg(qsTr("New park")).arg(text)
-            text: al.newPark ? qsTr("On") : qsTr("Off")
-            checked: !!al.newPark
-            Layout.preferredWidth: Theme.buttonWidth
-            focusPolicy: Qt.NoFocus
-            onClicked: Engine.setSpotAlertSetting("newPark", !al.newPark)
-        }
-    }
-    RowLayout {
-        Layout.fillWidth: true
-        Label { text: qsTr("Sound"); color: Theme.textDim; font.pixelSize: Theme.px(14); Layout.fillWidth: true }
-        AppButton {
-            objectName: "spotAlertSound"
-            Accessible.name: qsTr("%1: %2").arg(qsTr("Sound")).arg(text)
-            text: al.sound ? qsTr("On") : qsTr("Off")
-            checked: !!al.sound
-            Layout.preferredWidth: Theme.buttonWidth
-            focusPolicy: Qt.NoFocus
-            onClicked: Engine.setSpotAlertSetting("sound", !al.sound)
-        }
-    }
-    RowLayout {
-        Layout.fillWidth: true
-        Label { text: qsTr("Notify while the app is in the background"); color: Theme.textDim; font.pixelSize: Theme.px(14); Layout.fillWidth: true; wrapMode: Text.WordWrap }
-        AppButton {
-            objectName: "spotAlertNotify"
-            Accessible.name: qsTr("%1: %2").arg(qsTr("Notify while the app is in the background")).arg(text)
-            text: al.notify ? qsTr("On") : qsTr("Off")
-            checked: !!al.notify
-            Layout.preferredWidth: Theme.buttonWidth
-            focusPolicy: Qt.NoFocus
-            onClicked: Engine.setSpotAlertSetting("notify", !al.notify)
-        }
-    }
-    Label {
-        Layout.fillWidth: true
-        text: qsTr("A spot of a call on the watch list, of a DXCC not in your log (on its band, or not at all), or with New park on of an activator in a park you have not hunted, pops up in the middle of the screen with Tune, plays the sound, and with the app in the background comes as a notification. Each call alerts once per band in 30 minutes. Only spots from where the Spots tab's From allows (anywhere, %1, %2) alert.")
-              .arg(al.ownContinent || qsTr("your continent")).arg(al.ownPrefix || qsTr("your country"))
-        color: Theme.textDim
-        font.pixelSize: Theme.px(12)
-        wrapMode: Text.WordWrap
+    // The alerts are in Setup › Alert since build 275 (roadmap 563).
+    AppButton {
+        objectName: "openAlertSetup"
+        text: qsTr("Spot alerts: Setup › Alert")
+        focusPolicy: Qt.NoFocus
+        Layout.topMargin: Theme.spacing
+        Layout.preferredWidth: implicitContentWidth + 24
+        onClicked: Engine.openSetup(14)
     }
 
     // Roadmap 252 (Sebastian Schumann DG5CST): a tap on a CW, RTTY or PSK

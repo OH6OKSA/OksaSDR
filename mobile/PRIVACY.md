@@ -13,7 +13,9 @@ betas from
 The app collects no personal data. Nothing you do in the app is sent to the
 developer by the app itself: the log and the optional usage summary (off by
 default) reach the developer only when you send them from your own mail
-app. It connects to a third-party service only when you use a feature
+app. The one exception is a choice of yours, off by default: spot alerts
+*Also when closed* (**OksaSDR Alert** below) keep your alerts, without your
+name or callsign, on a server the developer runs. The app connects to a third-party service only when you use a feature
 that needs it (SmartLink, QRZ.com, a DX cluster, POTA, WWFF, PSK Reporter, your
 own Wavelog or Cloudlog logbook, Logger32 on your PC, your amplifier, a time
 server for FT8 / FT4, a KiwiSDR, FreeDV Reporter, LoTW, the QRZ Logbook, KC2G's
@@ -69,9 +71,32 @@ these services:
   30 minutes: your callsign goes in that query.
 - **A DX cluster**, if you turn it on: the app connects to the cluster
   server you choose, signs in with your callsign and receives its spots.
+  While a spot alert is on (Setup › Alert, since build 275) the app reads
+  the same cluster under your callsign with a number after it (such as
+  -7), and the public lists of POTA (api.pota.app) and WWFF
+  (spots.wwff.co), also with no radio connected.
   When you tap **Spot** on the Log tab and confirm, the spot (the call,
   the frequency and the remark shown to you) goes to that cluster under
   your callsign, and the cluster publishes it to its users.
+- **OksaSDR Alert's server** (alert.oksa.fi), only while you have chosen
+  *Also when closed* in Setup › Alert (since build 275; off by default; for
+  the iPhone, iPad, Mac and Android; Windows and Linux have no such
+  choice). A closed app cannot watch
+  anything, so this server, run by the developer, reads the public spots
+  for you and calls your device through Apple's push service or Google's.
+  For that it keeps: the push address Apple or Google gives the app on this
+  device, your alerts (the calls, countries, parks, bands and modes they
+  hunt), the quiet hours with your time zone, your country and continent,
+  and only if an alert needs them the countries you have worked on each
+  band and short marks (parts of a hash) of the parks you have hunted. It
+  gets no name, callsign, e-mail address or log. The device is known by a
+  random number made in the app. The network address a request comes from
+  is used only to slow down a caller in a hurry and is not stored.
+  Cloudflare carries the encrypted connection to the server. Turning it off
+  removes all of this from the server; so does 180 days without a word
+  from the app, and Apple's or Google's word that the app is gone from the
+  device. The alert itself (the station, its frequency and mode, why, and
+  who spotted it) goes through Apple's or Google's push service.
 - **A KiwiSDR receiver**, only while you choose one as a slice's receive
   antenna (**KIWI:** and its name, saved in Radio Setup › RX): the app
   connects to that receiver over the internet, names itself OksaSDR,

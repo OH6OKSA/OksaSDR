@@ -45,7 +45,7 @@ void AlertDesk::judge(const mobile::WatchedSpot& spot, const QDateTime& nowUtc, 
             facts.places << place;
         }
     }
-    const quint32 park = spot.park.isEmpty() ? 0 : parkMark(spot.park);
+    const quint32 park = spot.park.isEmpty() ? 0 : mobile::parkMark(spot.park);
     const qint64 now = nowUtc.toMSecsSinceEpoch();
     const QString key = spot.call + QLatin1Char('|') + facts.band;
 

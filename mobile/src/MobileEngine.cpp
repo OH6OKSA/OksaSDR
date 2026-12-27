@@ -12538,6 +12538,9 @@ void MobileEngine::setupDxCluster()
         // at all, not only off this display; this station's own spot does.
         if (!spotFromOk(spot.spotterCall)
             && stripCallSsid(spot.spotterCall) != stripCallSsid(dxCallsign())) {
+            // An alert has its own Heard in (roadmap 563).
+            considerAlert({.call = spot.dxCall, .mhz = spot.freqMhz, .spotter = spot.spotterCall,
+                           .summit = summitInComment(spot.comment)}, -1);
             ++m_dxSpotsFarAway;
             if (!m_spotsNotifyTimer.isActive()) {
                 m_spotsNotifyTimer.start();   // the Spots tab says so (561)

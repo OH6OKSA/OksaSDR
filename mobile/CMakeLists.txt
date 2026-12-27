@@ -99,8 +99,11 @@ qt_add_executable(aether-mobile
     src/MiniMqtt.cpp
     src/MiniMqtt.h
     src/AdifDxcc.h
-    src/LocalNotify.h
-    src/LocalNotify.cpp
+    src/AlertPush.h
+    src/AlertPush.cpp
+    src/PushNotes.h
+    src/PushNotes.cpp
+    src/MobileEngineAlertPush.cpp
     src/MobileEngineDigitalMax.cpp
     src/MobileEngineAmp.cpp
     src/MobileEngineDriveLimit.cpp
@@ -149,7 +152,7 @@ endif()
 if(IOS)
     target_sources(aether-mobile PRIVATE ios/ScreenAwake.mm ios/SecureStore.mm ios/AudioSession.mm ios/ShareText.mm
                                          ios/SideKeys.mm ios/Haptics.mm ios/TextScale.mm ios/KeyboardGuard.mm ios/RightClick.mm
-                                         ios/DeviceId.mm ios/MidiPairing.mm ios/VoiceInput.mm ios/LocalNotify.mm ios/PhotoPicker.mm
+                                         ios/DeviceId.mm ios/MidiPairing.mm ios/VoiceInput.mm ios/PushNotes.mm ios/PhotoPicker.mm
                                          src/VoskSpeech.h src/VoskSpeech.cpp
                                          src/SignedEntitlements.h src/SignedEntitlements.cpp)
     target_link_libraries(aether-mobile PRIVATE "-framework Security" "-framework AVFAudio" "-framework GameController" "-framework MediaPlayer"
@@ -339,6 +342,8 @@ qt_add_qml_module(aether-mobile
         qml/DeleteAllDialog.qml
         qml/AppSetup.qml
         qml/SpotsSetup.qml
+        qml/AlertSetup.qml
+        qml/AlertPage.qml
         qml/FtxSetup.qml
         qml/CwKeyingSetup.qml
         qml/PttKeySetup.qml

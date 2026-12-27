@@ -174,6 +174,7 @@ Page {
         onEditRadios: editRadios.open()
         onCheckConnection: { Engine.checkConnection(); connectionCheck.open() }
         onOpenLog: logPage.open()
+        onOpenAlerts: alertPage.open()
     }
     EditRadios { id: editRadios }
 
@@ -257,6 +258,7 @@ Page {
                     Layout.alignment: Qt.AlignBaseline
                 }
                 AppButton { text: qsTr("Manual"); onClicked: Qt.openUrlExternally(Engine.manualUrl) }
+                AppButton { objectName: "startAlerts"; text: qsTr("Alerts"); onClicked: alertPage.open() }
                 AppButton { text: qsTr("Log"); onClicked: logPage.open() }
             }
 
@@ -793,6 +795,7 @@ Page {
     }
 
     LogPage { id: logPage }
+    AlertPage { id: alertPage }
     ContactsDialog { id: logbookDialog; heading: qsTr("Logbook") }
     AddressDialog {
         id: addressDialog

@@ -7,6 +7,8 @@
 #include <QJsonObject>
 #include "QsoLog.h"
 #include "RadioListModel.h"
+#include "SpotRules.h"
+#include "SpotWatch.h"
 
 #include "core/RfkitProtocol.h"
 #include "core/TxCoordinator.h"
@@ -91,6 +93,7 @@ class QKeyEvent;
 
 namespace AetherSDR::mobile {
 
+class AlertPush;
 class NtpClock;
 class Kpa1500Reader;
 class MiniMqtt;
@@ -812,6 +815,10 @@ class MobileEngine : public QObject {
     // now: {call, mhz, mode, band, country, why, spotter, index, time,
     // more} (empty: none).
     Q_PROPERTY(QVariantMap spotAlertSettings READ spotAlertSettings NOTIFY spotAlertSettingsChanged)
+    // OksaSDR Alert's rules (roadmap 563), as Setup › Alert shows them.
+    Q_PROPERTY(QVariantList alertRules READ alertRules NOTIFY alertRulesChanged)
+    Q_PROPERTY(QString alertStatus READ alertStatus NOTIFY alertStatusChanged)
+    Q_PROPERTY(bool alertClosedPossible READ alertClosedPossible CONSTANT)
     Q_PROPERTY(QVariantMap spotAlert READ spotAlert NOTIFY spotAlertChanged)
     // The alerts waiting behind the one shown, newest first (roadmap 172: a list to pick from).
     Q_PROPERTY(QVariantList spotAlertQueue READ spotAlertQueue NOTIFY spotAlertChanged)
@@ -2638,6 +2645,15 @@ public:
     void setSpotFrom(const QString& from);
     QVariantMap spotAlertSettings() const;
     Q_INVOKABLE void setSpotAlertSetting(const QString& key, const QVariant& value);
+    QVariantList alertRules() const;
+    QString alertStatus() const;
+    bool alertClosedPossible() const;
+    // The new rule's id. A rule with nothing to hunt yet alerts on nothing
+    // and is not kept over a restart.
+    Q_INVOKABLE QString addAlertRule();
+    Q_INVOKABLE void setAlertRule(const QString& id, const QString& key, const QVariant& value);
+    Q_INVOKABLE void removeAlertRule(const QString& id);
+    Q_INVOKABLE void testAlert();
     QVariantMap spotAlert() const;
     QVariantList spotAlertQueue() const;
     // Roadmap 172: the waiting alert I becomes the one shown (the shown one waits
@@ -3484,6 +3500,8 @@ signals:
     void documentPicked(const QString& purpose, const QUrl& url);
     void qsoLogBusyChanged();
     void spotAlertSettingsChanged();
+    void alertRulesChanged();
+    void alertStatusChanged();
     void spotAlertChanged();
     void spotFeedsChanged();
     void testKeyboardChanged();
@@ -4684,10 +4702,29 @@ private:
     // Spot alerts and the spotter's place (MobileEngineSpotAlerts.cpp).
     void setupSpotAlerts();
     void checkSpotAlert(const SpotData& spot);
+    // One spot against the rules; index: the radio's, -1 for a spot that is
+    // not on the radio.
+    void considerAlert(const WatchedSpot& spot, int index);
+    void raiseAlert(const WatchedSpot& spot, const QString& why, int index);
+    // The public sources read by the app itself while an alert is on (563).
+    void updateAlertWatch();
+    bool spotAlertNews(const QString& call, double mhz);
+    // With the app closed: this device's rules at the sender
+    // (MobileEngineAlertPush.cpp).
+    void setupAlertPush();
+    void updateAlertPush();
+    bool alertClosed() const;
+    void setAlertClosed(bool on);
+    QJsonObject alertPushBody();
+    QJsonObject workedByPrefix() const;
+    void pushArrived(const QString& title, const QString& body, const QUrl& link);
+    void notifyAlert(const QString& title, const QString& body, const QUrl& link);
+    QString alertPushStatus() const;
+    void loadAlertRules();
+    void saveAlertRules();
     bool spotFromOk(const QString& spotter) const;
     bool spotAlertsActive() const;
-    bool watchMatch(const QString& call) const;
-    QString spotAlertReason(const QString& call, double mhz, const QString& spotter);
+    QString spotAlertReason(const WatchedSpot& spot);
     // Roadmap 136: a busy feed's spot onto the radio or not (once a call and
     // band in the window, a band's cap; an alert's always).
     bool feedSpotAllowed(QHash<QString, qint64>& seen, QHash<QString, QList<qint64>>& bandAdds,
@@ -4697,6 +4734,8 @@ private:
     static QString stripCallSsid(const QString& call);
     QHash<QString, QList<qint64>> m_rbnBandAdds;
     QVariantMap ownPlace() const;
+    QString ownCall() const;
+    static QString alertDeviceId();
     QVariantMap m_spotAlert;
     // Roadmap 136 (MobileEngineSpotFeeds.cpp).
     struct HeardReport {
@@ -4880,6 +4919,13 @@ private:
     quint64 m_pskSpotsIn{0};
     QList<QVariantMap> m_spotAlertQueue;
     QHash<QString, qint64> m_spotAlertSeen;
+    QList<SpotRule> m_alertRules;
+    QuietHours m_alertQuiet;
+    QVariantMap m_lastAlert;
+    SpotWatch* m_alertWatch{nullptr};
+    QTimer m_alertWatchTimer;
+    AlertPush* m_alertPush{nullptr};
+    QTimer m_alertPushTimer;
     // The spot alert's sound (roadmap 237): a player of its own for each
     // sound, let go once it has played (null between sounds).
     QPointer<QSoundEffect> m_alertSound;

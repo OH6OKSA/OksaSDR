@@ -7,30 +7,38 @@
 // keeps the display to spots whose spotter is anywhere, on this station's
 // continent or in its country, by the cty lookup of the spotter's call (a
 // skimmer's -# and an SSID dropped); a spotter the lookup does not know
-// passes. Alerts (Setup › Spots) take each new spot through the same place
-// filter: a call on the watch list (whole calls, * for any characters:
-// VK9XY, 3Y0*) or a DXCC not yet in the log (on the spot's band, or at all;
-// the FTx tab's New DXCC, digiNewDxcc) pops up in the middle of the
-// screen (Tune goes there), a sound, and, while the app is away from the
-// front, a notification. A call alerts once per band in 30 minutes.
+// passes. Alerts go by OksaSDR Alert's rules (SpotRules, roadmap 563; Setup ›
+// Alert), each with its own bands, modes and Heard in: a spot that fits one
+// pops up in the middle of the screen (Tune goes there), with a sound and,
+// while the app is away from the front, a notification. A call alerts once
+// per band in 30 minutes. Until build 274 there was one watch list, one
+// choice of needed DXCC and New park, all through the display's Spotted from:
+// they become rules the first time.
 
 #include "MobileEngine.h"
 
-#include "LocalNotify.h"
+#include "AlertPush.h"
+#include "PushNotes.h"
 #include "QsoLog.h"
+#include "WatchedSpot.h"
 
 #include "core/AppSettings.h"
 #include "core/CtyDatParser.h"
+#include "core/SpotModeResolver.h"
 #include "models/RadioModel.h"
 #include "models/SpotModel.h"
 
 #include <QDateTime>
 #include <QElapsedTimer>
 #include <QGuiApplication>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QLoggingCategory>
 #include <QRegularExpression>
 #include <QSoundEffect>
 #include <QTimer>
+#include <QUrlQuery>
+#include <QUuid>
 
 Q_DECLARE_LOGGING_CATEGORY(lcMobile)
 
@@ -43,6 +51,13 @@ const QString kDxccKey = QStringLiteral("MobileSpotAlertDxcc");
 const QString kNewParkKey = QStringLiteral("MobileSpotAlertNewPark");
 const QString kSoundKey = QStringLiteral("MobileSpotAlertSound");
 const QString kNotifyKey = QStringLiteral("MobileSpotAlertNotify");
+const QString kRulesKey = QStringLiteral("MobileAlertRules");
+const QString kDeviceKey = QStringLiteral("MobileAlertDevice");
+const QString kOwnCallKey = QStringLiteral("MobileAlertOwnCall");
+const QString kQuietKey = QStringLiteral("MobileAlertQuiet");        // "True"
+const QString kQuietFromKey = QStringLiteral("MobileAlertQuietFrom");  // minutes
+const QString kQuietToKey = QStringLiteral("MobileAlertQuietTo");
+constexpr int kWatchStartMs = 15 * 1000;
 constexpr qint64 kAlertAgainMs = 30LL * 60 * 1000;
 constexpr int kQueueMax = 20;
 
@@ -63,12 +78,115 @@ bool on(const QString& key, bool fallback)
     }
     return v.toString() == QLatin1String("True");
 }
+
+struct WhatKey { SpotRule::What what; const char* key; };
+constexpr WhatKey kWhats[] = {{SpotRule::What::Calls, "calls"},
+                              {SpotRule::What::Needed, "needed"},
+                              {SpotRule::What::Countries, "countries"},
+                              {SpotRule::What::NewPark, "newPark"},
+                              {SpotRule::What::Places, "places"}};
+
+QString newRuleId()
+{
+    return QUuid::createUuid().toString(QUuid::WithoutBraces).left(8);
+}
+
+// Something to hunt: a rule without it waits for its calls.
+// A letter and a digit in it: the demo radio's DEMO is nobody's callsign.
+bool isCallsign(const QString& call)
+{
+    return std::any_of(call.begin(), call.end(), [](QChar c) { return c.isDigit(); })
+        && std::any_of(call.begin(), call.end(), [](QChar c) { return c.isLetter(); });
+}
+
+QString clock(int minute)
+{
+    return QStringLiteral("%1:%2").arg(minute / 60).arg(minute % 60, 2, 10, QLatin1Char('0'));
+}
 } // namespace
 
 void MobileEngine::setupSpotAlerts()
 {
+    loadAlertRules();
     SpotModel& spots = m_session.radioModel().spotModel();
     connect(&spots, &SpotModel::spotAdded, this, [this](const SpotData& s) { checkSpotAlert(s); });
+    // The own country and continent on the buttons come with the callsign.
+    connect(this, &MobileEngine::callsignChanged, this, &MobileEngine::spotAlertSettingsChanged);
+    connect(this, &MobileEngine::callsignChanged, this, &MobileEngine::alertRulesChanged);
+    connect(this, &MobileEngine::connectionStateChanged, this, &MobileEngine::alertStatusChanged);
+    connect(this, &MobileEngine::callsignChanged, this, [this] {
+        const QString call = dxCallsign();
+        AppSettings& settings = AppSettings::instance();
+        if (isCallsign(call) && call != settings.value(kOwnCallKey).toString()) {
+            settings.setValue(kOwnCallKey, call);
+            settings.save();
+        }
+    });
+    setupAlertPush();
+    // The watch follows the rules, the front and the connection, a while
+    // later: a start or a change of radio does not log in to the cluster and
+    // straight out again.
+    m_alertWatchTimer.setSingleShot(true);
+    connect(&m_alertWatchTimer, &QTimer::timeout, this, &MobileEngine::updateAlertWatch);
+    const auto later = [this] { m_alertWatchTimer.start(m_alertWatch && m_alertWatch->running() ? 2000 : kWatchStartMs); };
+    for (const auto change : {&MobileEngine::alertRulesChanged, &MobileEngine::connectionStateChanged, &MobileEngine::callsignChanged,
+                              &MobileEngine::dxClusterChanged}) {
+        connect(this, change, this, later);
+    }
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, later);
+    later();
+}
+
+// The public sources (the cluster chosen in Setup › Spots with its skimmers,
+// the park programs) read by the app itself while an alert is on, whether a
+// radio is connected or not and whatever goes onto the radio: an alert must
+// not depend on the display's own choices. On a phone or a tablet only while
+// the app runs: in front, or in the background with the radio.
+void MobileEngine::updateAlertWatch()
+{
+    SpotWatch::Feeds feeds;
+    const bool hunting = std::any_of(m_alertRules.begin(), m_alertRules.end(), [](const SpotRule& r) { return r.on && spotRuleComplete(r); });
+#if defined(Q_OS_IOS) || defined(Q_OS_ANDROID)
+    const bool runs = m_connected || QGuiApplication::applicationState() == Qt::ApplicationActive;
+#else
+    const bool runs = true;
+#endif
+    if (hunting && runs) {
+        const QVariantMap cluster = dxCluster();
+        // An SSID of its own: a cluster lets a call on once, and the app's
+        // own login, another device of the operator or a logger may be there.
+        QString call = baseCall(ownCall());
+        const QStringList parts = call.split(QLatin1Char('/'));
+        call = *std::max_element(parts.begin(), parts.end(), [](const QString& a, const QString& b) { return a.size() < b.size(); });
+        if (!call.isEmpty()) {
+            int n = 0;
+            for (const QChar c : alertDeviceId()) {
+                n = (n * 31 + c.unicode()) % 1009;
+            }
+            static constexpr int kSsids[] = {2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15};
+            feeds.login = QStringLiteral("%1-%2").arg(call).arg(kSsids[n % int(std::size(kSsids))]);
+            feeds.host = cluster.value(QStringLiteral("host")).toString().trimmed();
+            feeds.port = quint16(cluster.value(QStringLiteral("port")).toInt());
+            feeds.afterLogin = {QStringLiteral("set/skimmer"), QStringLiteral("set/ft8"), QStringLiteral("set/ft4")};
+        }
+        feeds.pota = true;
+        feeds.wwff = true;
+    }
+    if (!m_alertWatch) {
+        if (!feeds.any()) {
+            return;
+        }
+        m_alertWatch = new SpotWatch(this);
+        m_alertWatch->setAgent("OksaSDR/" + QCoreApplication::applicationVersion().toLatin1());
+        connect(m_alertWatch, &SpotWatch::spot, this, [this](const WatchedSpot& s) {
+            // The list as it was when the watch began is no news.
+            if (!s.old) {
+                considerAlert(s, -1);
+            }
+        });
+        connect(m_alertWatch, &SpotWatch::stateChanged, this, &MobileEngine::alertStatusChanged);
+    }
+    m_alertWatch->setFeeds(feeds);
 }
 
 QString MobileEngine::spotFrom() const
@@ -92,10 +210,30 @@ void MobileEngine::setSpotFrom(const QString& from)
     emit spotAlertSettingsChanged();
 }
 
+// A random name of this device, for its own SSID at a cluster.
+QString MobileEngine::alertDeviceId()
+{
+    AppSettings& settings = AppSettings::instance();
+    QString id = settings.value(kDeviceKey).toString();
+    if (QUuid::fromString(id).isNull()) {
+        id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        settings.setValue(kDeviceKey, id);
+        settings.save();
+    }
+    return id;
+}
+
+// The station's callsign, also before a radio is connected: the last one's.
+QString MobileEngine::ownCall() const
+{
+    const QString call = dxCallsign();
+    return isCallsign(call) ? call : AppSettings::instance().value(kOwnCallKey).toString();
+}
+
 // This station's own place: the radio's callsign (or the cluster login).
 QVariantMap MobileEngine::ownPlace() const
 {
-    const DxccEntity* e = m_cty ? m_cty->entityForCallsign(baseCall(dxCallsign())) : nullptr;
+    const DxccEntity* e = m_cty ? m_cty->entityForCallsign(baseCall(ownCall())) : nullptr;
     if (!e) {
         return {};
     }
@@ -121,11 +259,13 @@ bool MobileEngine::spotFromOk(const QString& spotter) const
 QVariantMap MobileEngine::spotAlertSettings() const
 {
     const QVariantMap own = ownPlace();
-    return {{QStringLiteral("watch"), AppSettings::instance().value(kWatchKey).toString()},
-            {QStringLiteral("dxcc"), AppSettings::instance().value(kDxccKey, QStringLiteral("off")).toString()},
-            {QStringLiteral("sound"), on(kSoundKey, true)},
-            {QStringLiteral("notify"), on(kNotifyKey, false)},
-            {QStringLiteral("newPark"), on(kNewParkKey, false)},
+    return {{QStringLiteral("sound"), on(kSoundKey, true)},
+            {QStringLiteral("notify"), !on(kNotifyKey, false) ? QStringLiteral("off")
+                                           : alertClosed()    ? QStringLiteral("closed")
+                                                              : QStringLiteral("background")},
+            {QStringLiteral("quiet"), m_alertQuiet.on},
+            {QStringLiteral("quietFrom"), clock(m_alertQuiet.fromMinute)},
+            {QStringLiteral("quietTo"), clock(m_alertQuiet.toMinute)},
             {QStringLiteral("from"), spotFrom()},
             {QStringLiteral("ownPrefix"), own.value(QStringLiteral("prefix"))},
             {QStringLiteral("ownContinent"), own.value(QStringLiteral("continent"))},
@@ -133,120 +273,395 @@ QVariantMap MobileEngine::spotAlertSettings() const
             {QStringLiteral("active"), spotAlertsActive()}};
 }
 
+void MobileEngine::loadAlertRules()
+{
+    AppSettings& settings = AppSettings::instance();
+    m_alertQuiet.on = on(kQuietKey, false);
+    m_alertQuiet.fromMinute = std::clamp(settings.value(kQuietFromKey, 22 * 60).toInt(), 0, 1439);
+    m_alertQuiet.toMinute = std::clamp(settings.value(kQuietToKey, 7 * 60).toInt(), 0, 1439);
+    const QString kept = settings.value(kRulesKey).toString();
+    if (!kept.isEmpty()) {
+        m_alertRules = spotRulesFromJson(QJsonDocument::fromJson(kept.toUtf8()).array());
+        qCInfo(lcMobile) << "alerts:" << m_alertRules.size() << "rules";
+        return;
+    }
+    // The settings up to build 274, each its own rule, heard from where the
+    // display's Spotted from allowed.
+    const QString from = spotFrom() == QLatin1String("anywhere") ? QString() : spotFrom();
+    SpotRule r;
+    r.from = from;
+    r.calls = spotRuleCalls(settings.value(kWatchKey).toString());
+    if (!r.calls.isEmpty()) {
+        r.id = newRuleId();
+        m_alertRules << r;
+    }
+    const QString dxcc = settings.value(kDxccKey, QStringLiteral("off")).toString();
+    if (dxcc == QLatin1String("band") || dxcc == QLatin1String("any")) {
+        SpotRule n;
+        n.id = newRuleId();
+        n.from = from;
+        n.what = SpotRule::What::Needed;
+        n.neededOnBand = dxcc == QLatin1String("band");
+        m_alertRules << n;
+    }
+    if (on(kNewParkKey, false)) {
+        SpotRule n;
+        n.id = newRuleId();
+        n.from = from;
+        n.what = SpotRule::What::NewPark;
+        m_alertRules << n;
+    }
+    if (!m_alertRules.isEmpty()) {
+        qCInfo(lcMobile) << "alerts: the old settings are now" << m_alertRules.size() << "rules";
+        saveAlertRules();
+    }
+}
+
+void MobileEngine::saveAlertRules()
+{
+    AppSettings::instance().setValue(
+        kRulesKey, QString::fromUtf8(QJsonDocument(spotRulesToJson(m_alertRules)).toJson(QJsonDocument::Compact)));
+    AppSettings::instance().save();
+    emit alertRulesChanged();
+    emit alertStatusChanged();
+    emit spotAlertSettingsChanged();
+}
+
+QVariantList MobileEngine::alertRules() const
+{
+    const QVariantMap own = ownPlace();
+    const auto upper = [](const QStringList& l) { return l.join(QStringLiteral(", ")); };
+    QVariantList list;
+    for (const SpotRule& r : m_alertRules) {
+        QVariantMap m{{QStringLiteral("id"), r.id}, {QStringLiteral("on"), r.on},
+                      {QStringLiteral("neededOnBand"), r.neededOnBand}, {QStringLiteral("bands"), r.bands},
+                      {QStringLiteral("modes"), r.modes}, {QStringLiteral("from"), r.from}, {QStringLiteral("complete"), spotRuleComplete(r)}};
+        QString name;
+        QString text;
+        QString hint;
+        switch (r.what) {
+        case SpotRule::What::Calls:
+            text = upper(r.calls);
+            name = text.isEmpty() ? tr("No calls yet") : text;
+            break;
+        case SpotRule::What::Needed:
+            name = r.neededOnBand ? tr("Needed DXCC, on the band") : tr("Needed DXCC, new");
+            break;
+        case SpotRule::What::Countries: {
+            text = upper(r.countries);
+            name = text.isEmpty() ? tr("No countries yet") : text;
+            QStringList names;
+            for (const QString& c : r.countries) {
+                const DxccEntity* e = m_cty ? m_cty->entityByPrefix(c) : nullptr;
+                names << (e ? e->name : tr("%1 is not known").arg(c));
+            }
+            hint = names.join(QStringLiteral(", "));
+            break;
+        }
+        case SpotRule::What::NewPark:
+            name = tr("New park");
+            break;
+        case SpotRule::What::Places:
+            text = upper(r.places);
+            name = text.isEmpty() ? tr("No parks or summits yet") : text;
+            break;
+        }
+        for (const WhatKey& w : kWhats) {
+            if (w.what == r.what) {
+                m.insert(QStringLiteral("what"), QString::fromLatin1(w.key));
+            }
+        }
+        // "40m 20m · CW, Digital · heard in EU"
+        QStringList modes;
+        for (const QString& mode : r.modes) {
+            modes << (mode == QLatin1String("PHONE") ? tr("Phone") : mode == QLatin1String("DIGITAL") ? tr("Digital") : mode);
+        }
+        QStringList sub;
+        if (r.bands.isEmpty() && r.modes.isEmpty()) {
+            sub << tr("All bands and modes");
+        } else {
+            sub << (r.bands.isEmpty() ? tr("All bands") : r.bands.join(QLatin1Char(' ')))
+                << (r.modes.isEmpty() ? tr("All modes") : modes.join(QStringLiteral(", ")));
+        }
+        if (!r.from.isEmpty()) {
+            const QString place = r.from == QLatin1String("country") ? own.value(QStringLiteral("prefix")).toString()
+                                                                     : own.value(QStringLiteral("continent")).toString();
+            sub << (!place.isEmpty() ? tr("heard in %1").arg(place)
+                    : r.from == QLatin1String("country") ? tr("heard in your country") : tr("heard on your continent"));
+        }
+        m.insert(QStringLiteral("text"), text);
+        m.insert(QStringLiteral("name"), name);
+        m.insert(QStringLiteral("hint"), hint);
+        m.insert(QStringLiteral("sub"), sub.join(QStringLiteral(" · ")));
+        list << m;
+    }
+    return list;
+}
+
+QString MobileEngine::addAlertRule()
+{
+    SpotRule r;
+    r.id = newRuleId();
+    m_alertRules << r;
+    qCInfo(lcMobile) << "alerts: a new rule, now" << m_alertRules.size();
+    saveAlertRules();
+    return r.id;
+}
+
+void MobileEngine::removeAlertRule(const QString& id)
+{
+    if (m_alertRules.removeIf([&id](const SpotRule& r) { return r.id == id; }) > 0) {
+        qCInfo(lcMobile) << "alerts: a rule removed, now" << m_alertRules.size();
+        saveAlertRules();
+    }
+}
+
+void MobileEngine::setAlertRule(const QString& id, const QString& key, const QVariant& value)
+{
+    const auto it = std::find_if(m_alertRules.begin(), m_alertRules.end(), [&id](const SpotRule& r) { return r.id == id; });
+    if (it == m_alertRules.end()) {
+        return;
+    }
+    const SpotRule before = *it;
+    const QString v = value.toString();
+    // One of a list on or off; "" clears it: all of them.
+    const auto toggle = [&v](QStringList& list) {
+        if (v.isEmpty()) {
+            list.clear();
+        } else if (!list.removeAll(v)) {
+            list << v;
+        }
+    };
+    if (key == QLatin1String("on")) {
+        it->on = value.toBool();
+    } else if (key == QLatin1String("what")) {
+        for (const WhatKey& w : kWhats) {
+            if (v == QLatin1String(w.key)) {
+                it->what = w.what;
+            }
+        }
+    } else if (key == QLatin1String("text")) {
+        if (it->what == SpotRule::What::Calls) {
+            it->calls = spotRuleCalls(v);
+        } else if (it->what == SpotRule::What::Places) {
+            it->places = spotRulePlaces(v);
+        } else if (it->what == SpotRule::What::Countries) {
+            // Any prefix or call of the country: VK9X, ZL1, JA1ABC.
+            it->countries.clear();
+            for (const QString& c : spotRuleCalls(v)) {
+                const DxccEntity* e = m_cty ? m_cty->entityByPrefix(c) : nullptr;
+                if (!e && m_cty) {
+                    e = m_cty->entityForCallsign(c);
+                }
+                const QString prefix = e ? e->primaryPrefix : c;
+                if (!it->countries.contains(prefix)) {
+                    it->countries << prefix;
+                }
+            }
+        }
+    } else if (key == QLatin1String("neededOnBand")) {
+        it->neededOnBand = value.toBool();
+    } else if (key == QLatin1String("band")) {
+        toggle(it->bands);
+        // In the order of the bands, not of the taps.
+        std::sort(it->bands.begin(), it->bands.end(), [](const QString& a, const QString& b) {
+            return a.chopped(1).toInt() > b.chopped(1).toInt();
+        });
+    } else if (key == QLatin1String("mode")) {
+        toggle(it->modes);
+    } else if (key == QLatin1String("from")) {
+        it->from = v == QLatin1String("continent") || v == QLatin1String("country") ? v : QString();
+    }
+    if (*it == before) {
+        return;
+    }
+    qCInfo(lcMobile).noquote() << "alerts: rule" << id << key << "changed";
+    saveAlertRules();
+}
+
+QString MobileEngine::alertStatus() const
+{
+    QStringList line;
+    int active = 0;
+    for (const SpotRule& r : m_alertRules) {
+        active += r.on && spotRuleComplete(r) ? 1 : 0;
+    }
+    if (active == 0) {
+        line << tr("No alert is on.");
+    } else {
+        QStringList hearing = m_alertWatch ? m_alertWatch->hearing() : QStringList();
+        if (m_connected) {
+            hearing << tr("the radio's spots");
+        }
+        line << (hearing.isEmpty() ? tr("The watch is starting…") : tr("Watching: %1. No radio needed.").arg(hearing.join(QStringLiteral(", "))));
+    }
+    if (const QString closed = alertPushStatus(); active > 0 && !closed.isEmpty()) {
+        line << closed;
+    }
+    if (!m_lastAlert.isEmpty()) {
+        line << tr("Last alert: %1, %2, %3 UTC.")
+                    .arg(m_lastAlert.value(QStringLiteral("call")).toString(),
+                         (m_lastAlert.value(QStringLiteral("band")).toString() + QLatin1Char(' ')
+                          + m_lastAlert.value(QStringLiteral("mode")).toString()).trimmed(),
+                         m_lastAlert.value(QStringLiteral("time")).toString());
+    }
+    return line.join(QLatin1Char(' '));
+}
+
 bool MobileEngine::spotAlertsActive() const
 {
-    return !AppSettings::instance().value(kWatchKey).toString().trimmed().isEmpty()
-        || AppSettings::instance().value(kDxccKey, QStringLiteral("off")).toString() != QLatin1String("off")
-        || on(kNewParkKey, false);
+    return std::any_of(m_alertRules.begin(), m_alertRules.end(), [](const SpotRule& r) { return r.on; });
 }
 
 void MobileEngine::setSpotAlertSetting(const QString& key, const QVariant& value)
 {
-    if (key == QLatin1String("watch")) {
-        // Calls and patterns, upper case, one space after each comma.
-        const QStringList parts = value.toString().toUpper().split(QRegularExpression(QStringLiteral("[,;\\s]+")),
-                                                                   Qt::SkipEmptyParts);
-        AppSettings::instance().setValue(kWatchKey, parts.join(QStringLiteral(", ")));
-        qCInfo(lcMobile).noquote() << "spot alerts: watch list" << (parts.isEmpty() ? QStringLiteral("(none)") : parts.join(QLatin1Char(' ')));
-    } else if (key == QLatin1String("dxcc")) {
-        const QString v = value.toString();
-        AppSettings::instance().setValue(kDxccKey, v == QLatin1String("band") || v == QLatin1String("any") ? v : QStringLiteral("off"));
-        qCInfo(lcMobile).noquote() << "spot alerts: needed DXCC" << AppSettings::instance().value(kDxccKey).toString();
-    } else if (key == QLatin1String("newPark")) {
-        // Roadmap 274: an activator in a park this station has not hunted.
-        AppSettings::instance().setValue(kNewParkKey, value.toBool() ? QStringLiteral("True") : QStringLiteral("False"));
-        qCInfo(lcMobile) << "spot alerts: new park" << value.toBool();
-    } else if (key == QLatin1String("sound")) {
-        AppSettings::instance().setValue(kSoundKey, value.toBool() ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings& settings = AppSettings::instance();
+    const auto keepOn = [&settings](const QString& k, bool v) {
+        settings.setValue(k, v ? QStringLiteral("True") : QStringLiteral("False"));
+    };
+    if (key == QLatin1String("sound")) {
+        keepOn(kSoundKey, value.toBool());
     } else if (key == QLatin1String("notify")) {
-        AppSettings::instance().setValue(kNotifyKey, value.toBool() ? QStringLiteral("True") : QStringLiteral("False"));
-        if (value.toBool()) {
-            requestLocalNotifications();
+        const QString how = value.toString();
+        const bool any = how == QLatin1String("background") || how == QLatin1String("closed");
+        keepOn(kNotifyKey, any);
+        setAlertClosed(how == QLatin1String("closed"));
+        if (any) {
+            requestNotifications();
+        }
+    } else if (key == QLatin1String("quiet")) {
+        m_alertQuiet.on = value.toBool();
+        keepOn(kQuietKey, m_alertQuiet.on);
+    } else if (key == QLatin1String("quietFrom") || key == QLatin1String("quietTo")) {
+        // "22", "22:30" or "2230".
+        static const QRegularExpression re(QStringLiteral("^\\s*(\\d{1,2})(?:[:.\\s]?(\\d{2}))?\\s*$"));
+        const QRegularExpressionMatch m = re.match(value.toString());
+        const int hour = m.captured(1).toInt();
+        const int minute = m.captured(2).toInt();
+        if (m.hasMatch() && hour < 24 && minute < 60) {
+            const bool from = key == QLatin1String("quietFrom");
+            (from ? m_alertQuiet.fromMinute : m_alertQuiet.toMinute) = hour * 60 + minute;
+            settings.setValue(from ? kQuietFromKey : kQuietToKey, hour * 60 + minute);
         }
     } else {
         return;
     }
-    AppSettings::instance().save();
+    settings.save();
     emit spotAlertSettingsChanged();
 }
 
-bool MobileEngine::watchMatch(const QString& call) const
-{
-    const QStringList list = AppSettings::instance().value(kWatchKey).toString().split(QStringLiteral(", "), Qt::SkipEmptyParts);
-    for (const QString& entry : list) {
-        if (entry.contains(QLatin1Char('*')) || entry.contains(QLatin1Char('?'))) {
-            // The whole call: 3Y0* is 3Y0J, not K3Y0X.
-            const QRegularExpression re(QRegularExpression::wildcardToRegularExpression(entry),
-                                        QRegularExpression::CaseInsensitiveOption);
-            if (re.match(call).hasMatch()) {
-                return true;
-            }
-        } else if (entry.compare(call, Qt::CaseInsensitive) == 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
-// Why a spot would alert (the watch list, a needed DXCC), empty if not;
+// Why a spot would alert (the first rule that fits), empty if none does;
 // also asked before a busy feed's spot is dropped (roadmap 136).
-QString MobileEngine::spotAlertReason(const QString& rawCall, double mhz, const QString& spotter)
+QString MobileEngine::spotAlertReason(const WatchedSpot& spot)
 {
-    if (!m_connected || !spotAlertsActive() || rawCall.isEmpty() || mhz <= 0.0) {
+    if (!spotAlertsActive() || spot.call.isEmpty() || spot.mhz <= 0.0) {
         return {};
     }
-    const QString call = rawCall.trimmed().toUpper();
-    if (call == baseCall(dxCallsign()) || !spotFromOk(spotter)) {
+    const QString call = spot.call.trimmed().toUpper();
+    const QString own = baseCall(ownCall());
+    if (call == own) {
         return {};
     }
-    const QString band = QsoLog::bandOf(mhz);
-    if (watchMatch(call)) {
-        return tr("on your watch list");
+    SpotFacts f;
+    f.call = call;
+    f.band = QsoLog::bandOf(spot.mhz);
+    // A bare spot's mode, as the alert sender tells it (SpotWatch): an FT8 /
+    // FT4 frequency, else the band's part.
+    f.mode = spot.mode.trimmed().toUpper();
+    if (f.mode.isEmpty()) {
+        f.mode = modeByDigitalFrequency(spot.mhz);
     }
-    const QString dxcc = AppSettings::instance().value(kDxccKey, QStringLiteral("off")).toString();
-    if (dxcc != QLatin1String("off")) {
-        const int level = digiNewDxcc(call, true, band);
-        if (level == 2) {
-            return tr("a new DXCC");
-        }
-        if (level == 1 && dxcc == QLatin1String("band")) {
-            return tr("a new DXCC on %1").arg(band);
-        }
+    if (f.mode.isEmpty()) {
+        f.mode = SpotModeResolver::inferSpotModeFromBand(spot.mhz).toUpper();
     }
+    const DxccEntity* dx = m_cty ? m_cty->entityForCallsign(call) : nullptr;
+    const DxccEntity* mine = m_cty ? m_cty->entityForCallsign(own) : nullptr;
+    const DxccEntity* theirs = m_cty ? m_cty->entityForCallsign(baseCall(spot.spotter)) : nullptr;
+    f.country = dx ? dx->primaryPrefix : QString();
+    f.ownCountry = mine ? mine->primaryPrefix : QString();
+    f.ownContinent = mine ? mine->continent : QString();
+    f.spotterCountry = theirs ? theirs->primaryPrefix : QString();
+    f.spotterContinent = theirs ? theirs->continent : QString();
+    f.needed = digiNewDxcc(call, true, f.band);
     // Roadmap 274: an activator (POTA / WWFF lists) in a park not hunted.
-    if (on(kNewParkKey, false)) {
-        const QString ref = activatorPark(call);
-        if (!ref.isEmpty() && !parkHunted(ref)) {
-            return tr("a new park, %1").arg(ref);
+    const QString park = spot.park.isEmpty() ? activatorPark(call) : spot.park;
+    f.newPark = !park.isEmpty() && !parkHunted(park);
+    for (const QString& place : {park, spot.summit}) {
+        if (!place.isEmpty()) {
+            f.places << place;
         }
+    }
+    const int hit = firstSpotRule(m_alertRules, f);
+    if (hit < 0) {
+        return {};
+    }
+    switch (m_alertRules.at(hit).what) {
+    case SpotRule::What::Calls:
+        return tr("a call you hunt");
+    case SpotRule::What::Needed:
+        return f.needed == 2 ? tr("a new DXCC") : tr("a new DXCC on %1").arg(f.band);
+    case SpotRule::What::Countries:
+        return tr("a country you hunt");
+    case SpotRule::What::NewPark:
+        return tr("a new park, %1").arg(park);
+    case SpotRule::What::Places:
+        return park.isEmpty() ? tr("on the summit %1").arg(spot.summit) : tr("in the park %1").arg(park);
     }
     return {};
 }
 
 void MobileEngine::checkSpotAlert(const SpotData& s)
 {
-    const QString why = spotAlertReason(s.callsign, s.rxFreqMhz, s.spotterCallsign);
+    if (m_connected) {
+        QString mode = s.mode;
+        if (mode.trimmed().isEmpty()) {
+            mode = SpotModeResolver::extractSpotModeFromComment(s.comment);
+        }
+        considerAlert({.call = s.callsign, .mhz = s.rxFreqMhz, .mode = mode, .spotter = s.spotterCallsign,
+                       .summit = summitInComment(s.comment)}, s.index);
+    }
+}
+
+void MobileEngine::considerAlert(const WatchedSpot& spot, int index)
+{
+    const QString why = spotAlertReason(spot);
     if (why.isEmpty()) {
         return;
     }
-    const QString call = s.callsign.trimmed().toUpper();
-    const QString band = QsoLog::bandOf(s.rxFreqMhz);
+    if (spotAlertNews(spot.call, spot.mhz)) {
+        raiseAlert(spot, why, index);
+    }
+}
+
+// Each call once per band in half an hour, whichever source had it first.
+bool MobileEngine::spotAlertNews(const QString& call, double mhz)
+{
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    const QString key = call + QLatin1Char('|') + band;
+    const QString key = call.trimmed().toUpper() + QLatin1Char('|') + QsoLog::bandOf(mhz);
     const auto seen = m_spotAlertSeen.constFind(key);
     if (seen != m_spotAlertSeen.constEnd() && now - *seen < kAlertAgainMs) {
-        return;
+        return false;
     }
     m_spotAlertSeen.insert(key, now);
+    return true;
+}
+
+void MobileEngine::raiseAlert(const WatchedSpot& spot, const QString& why, int index)
+{
+    const QString call = spot.call.trimmed().toUpper();
+    const double mhz = spot.mhz;
+    const QString mode = spot.mode.trimmed().toUpper();
+    const QString spotter = spot.spotter;
+    const QString band = QsoLog::bandOf(mhz);
     const DxccEntity* e = m_cty ? m_cty->entityForCallsign(call) : nullptr;
     const QVariantMap alert{{QStringLiteral("call"), call},
-                            {QStringLiteral("mhz"), s.rxFreqMhz},
-                            {QStringLiteral("mode"), s.mode},
+                            {QStringLiteral("mhz"), mhz},
+                            {QStringLiteral("mode"), mode},
                             {QStringLiteral("band"), band},
                             {QStringLiteral("country"), e ? e->name : QString()},
                             {QStringLiteral("why"), why},
-                            {QStringLiteral("spotter"), s.spotterCallsign},
-                            {QStringLiteral("index"), s.index},
+                            {QStringLiteral("spotter"), spotter},
+                            {QStringLiteral("index"), index},
                             {QStringLiteral("time"), QDateTime::currentDateTimeUtc().toString(QStringLiteral("HH:mm"))}};
     if (!m_spotAlert.isEmpty()) {
         m_spotAlertQueue.prepend(m_spotAlert);
@@ -255,18 +670,46 @@ void MobileEngine::checkSpotAlert(const SpotData& s)
         }
     }
     m_spotAlert = alert;
-    const QString line = QStringLiteral("%1 %2 MHz %3%4: %5").arg(call, QString::number(s.rxFreqMhz, 'f', 3), s.mode,
+    m_lastAlert = alert;
+    const bool quiet = m_alertQuiet.covers(QTime::currentTime());
+    const QString line = QStringLiteral("%1 %2 MHz %3%4: %5").arg(call, QString::number(mhz, 'f', 3), mode,
                                                                  e ? QStringLiteral(" (%1)").arg(e->name) : QString(), why);
-    qCInfo(lcMobile).noquote() << "spot alert:" << line << "spotted by" << s.spotterCallsign;
+    qCInfo(lcMobile).noquote() << "spot alert:" << line << "spotted by" << spotter << (quiet ? "(quiet hours)" : "");
     emit spotAlertChanged();
+    emit alertStatusChanged();
+    if (quiet) {
+        return;
+    }
     if (on(kSoundKey, true)) {
         playSpotAlertSound();
     }
     if (on(kNotifyKey, false) && QGuiApplication::applicationState() != Qt::ApplicationActive) {
-        postLocalNotification(tr("Spot: %1").arg(call),
-                              tr("%1 MHz %2%3, %4. Spotted by %5.")
-                                  .arg(QString::number(s.rxFreqMhz, 'f', 3), s.mode,
-                                       e ? QStringLiteral(", ") + e->name : QString(), why, s.spotterCallsign));
+        QUrlQuery q;
+        q.addQueryItem(QStringLiteral("freq"), QString::number(mhz, 'f', 6));
+        q.addQueryItem(QStringLiteral("mode"), mode);
+        q.addQueryItem(QStringLiteral("call"), call);
+        QUrl link(QStringLiteral("oksasdr://tune"));
+        link.setQuery(q);
+        notifyAlert(tr("Spot: %1").arg(call),
+                    tr("%1 MHz %2%3, %4. Spotted by %5.")
+                        .arg(QString::number(mhz, 'f', 3), mode,
+                             e ? QStringLiteral(", ") + e->name : QString(), why, spotter), link);
+    }
+}
+
+// Setup › Alert › Send a test alert: the pop-up, the sound and, away from the
+// front, the notification, also in the quiet hours.
+void MobileEngine::testAlert()
+{
+    const bool quiet = m_alertQuiet.on;
+    m_alertQuiet.on = false;
+    raiseAlert({.call = QStringLiteral("OH6OKSA"), .mhz = 14.195, .mode = QStringLiteral("USB"), .spotter = QStringLiteral("OksaSDR")},
+               tr("a test alert"), -1);
+    m_alertQuiet.on = quiet;
+    // The whole way through the sender and Apple's or Google's push service:
+    // comes as a notification.
+    if (m_alertPush && m_alertPush->wanted()) {
+        m_alertPush->test([](bool) {});
     }
 }
 
@@ -374,8 +817,23 @@ void MobileEngine::tuneSpotAlert()
         // The alert's Tune opens the mode's Controls tab too (roadmap 137).
         m_spotTuneOpensTab = true;
         tuneToSpot(index);
+    } else if (mhz > 0.0 && m_connected) {
+        SpotData spot;
+        spot.callsign = m_spotAlert.value(QStringLiteral("call")).toString();
+        spot.rxFreqMhz = mhz;
+        spot.mode = m_spotAlert.value(QStringLiteral("mode")).toString();
+        m_spotTuneOpensTab = true;
+        tuneToSpotData(spot);
     } else if (mhz > 0.0) {
-        tuneTo(mhz);
+        // No radio yet: as a link that tunes (roadmap 559), it waits for one
+        // to be chosen.
+        QUrlQuery q;
+        q.addQueryItem(QStringLiteral("freq"), QString::number(mhz, 'f', 6));
+        q.addQueryItem(QStringLiteral("mode"), m_spotAlert.value(QStringLiteral("mode")).toString());
+        q.addQueryItem(QStringLiteral("call"), m_spotAlert.value(QStringLiteral("call")).toString());
+        QUrl link(QStringLiteral("oksasdr://tune"));
+        link.setQuery(q);
+        openLink(link);
     }
     qCInfo(lcMobile).noquote() << "spot alert: tuned to" << m_spotAlert.value(QStringLiteral("call")).toString();
     dismissSpotAlert();

@@ -498,6 +498,11 @@ public class OksaActivity extends QtActivity {
     // stop still reads as on screen.
     private static int started = 0;
     private static int resumed = 0;
+
+    // AlertReceiver: an alert then shows in the app itself.
+    static boolean inFront() {
+        return resumed > 0;
+    }
     private static volatile int lifecycle = 0;
 
     public static int lifecycleState() {

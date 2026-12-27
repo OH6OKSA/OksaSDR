@@ -65,6 +65,8 @@ QString spotModeKind(const QString& mode);
 // "" for one that only says digital (DIGU), and for CW and phone.
 QString spotDigitalMode(const QString& mode);
 
+// Whether the rule says what it hunts: an empty list of calls hunts nothing.
+bool spotRuleComplete(const SpotRule& rule);
 bool spotRuleMatches(const SpotRule& rule, const SpotFacts& spot);
 // The first rule that is on and holds; -1 for none.
 int firstSpotRule(const QList<SpotRule>& rules, const SpotFacts& spot);
@@ -81,5 +83,9 @@ QJsonArray spotRulesToJson(const QList<SpotRule>& rules);
 // A rule that would alert on nothing sensible (no calls, no countries) or is
 // not understood is left out.
 QList<SpotRule> spotRulesFromJson(const QJsonArray& json);
+
+// A hunted park as the alert sender keeps it: four bytes of its reference's
+// SHA-256, enough to know it again and nothing to read a log from.
+quint32 parkMark(const QString& reference);
 
 } // namespace AetherSDR::mobile

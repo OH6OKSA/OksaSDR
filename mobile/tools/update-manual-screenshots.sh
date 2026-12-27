@@ -56,7 +56,7 @@ logging_shots=(setup-logging setup-contest)
 kpa_shots=(tab-kpa kpa-controls)
 elecraft_shots=(tab-kpa500 kpa500-controls kat500-controls setup-elecraft)
 layout_shots=(layout-edit layout-own)
-theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-spot-alerts setup-ftx setup-ftx-colours setup-phonecw setup-transmit spot-alert)
+theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit spot-alert)
 all_shots=(connect "${ipad_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser
            "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet ft8-card)
 if [ "$LIST" = 1 ]; then
@@ -262,27 +262,31 @@ if want "${theme_shots[@]}"; then
     {
         echo "wait $FILL"
         if want theme-light; then printf 'pin View\ntheme light\nwait 1500\nshot theme-light\ntheme dark\nwait 800\n'; fi
-        if want setup-app setup-spots setup-spot-feeds setup-spot-alerts setup-ftx setup-ftx-colours setup-phonecw setup-transmit; then printf 'popup radioSetup\nwait 800\n'; fi
+        if want setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit; then printf 'popup radioSetup\nwait 800\n'; fi
         if want setup-app; then printf 'click setupTab11\nwait 1500\nshot setup-app\n'; fi
-        if want setup-spots setup-spot-feeds setup-spot-alerts; then printf 'click setupTab12\nwait 1500\n'; fi
+        if want setup-spots setup-spot-feeds; then printf 'click setupTab12\nwait 1500\n'; fi
         if want setup-spots; then printf 'shot setup-spots\n'; fi
         # RBN, PSK Reporter and Heard me (roadmap 136), their switches off.
         if want setup-spot-feeds; then printf 'scroll 395\nwait 800\nshot setup-spot-feeds\nscroll 0\nwait 500\n'; fi
-        if want setup-spot-alerts; then printf 'scroll -10\nwait 800\nshot setup-spot-alerts\nscroll 0\nwait 500\n'; fi
         if want setup-ftx setup-ftx-colours; then printf 'click setupTab13\nwait 1500\n'; fi
         if want setup-ftx; then printf 'shot setup-ftx\n'; fi
         # Decode colours (roadmap 389) at the tab's end, WSJT-X's defaults.
         if want setup-ftx-colours; then printf 'scroll -1\nwait 800\nshot setup-ftx-colours\nscroll 0\nwait 500\n'; fi
+        # Setup › Alert (roadmap 563): two alerts of its own made and one
+        # open, both deleted after.
+        if want setup-alert; then
+            printf 'click setupTab14\nwait 1200\ntapname alertNew\nwait 700\ntapname alertWhat_needed\nwait 300\ntapname alertNeededBand\nwait 300\ntapname alertFrom_continent\nwait 300\ntapname alertNew\nwait 700\ntapname alertText1\nkeys 3Y0*,VK9XY\nkeys <Enter>\nwait 700\nshot setup-alert\ntapname alertDelete\nwait 500\ntapname alertRule0\nwait 500\ntapname alertDelete\nwait 500\n'
+        fi
         if want setup-phonecw; then printf 'click setupTab2\nwait 1500\nshot setup-phonecw\n'; fi
         if want setup-transmit; then printf 'click setupTab1\nwait 1500\nshot setup-transmit\n'; fi
-        if want setup-app setup-spots setup-spot-feeds setup-spot-alerts setup-ftx setup-ftx-colours setup-phonecw setup-transmit; then printf 'close\nwait 600\n'; fi
-        # A spot alert (roadmap 132): VK9XY on the watch list, a test spot
-        # given by OH2BH, the banner; the watch list emptied and the spot
-        # taken off after.
+        if want setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit; then printf 'close\nwait 600\n'; fi
+        # A spot alert (roadmap 132): an alert on VK9XY, a test spot given
+        # by OH2BH, the banner; the alert deleted and the spot taken off
+        # after.
         if want spot-alert; then
-            printf 'popup radioSetup\nwait 800\nclick setupTab12\nwait 1200\nshowname spotWatch\ntapname spotWatch\nkeys VK9XY\nkeys <Enter>\nwait 500\nclose\nwait 600\n'
+            printf 'popup radioSetup\nwait 800\nclick setupTab14\nwait 1200\ntapname alertNew\nwait 700\ntapname alertText0\nkeys VK9XY\nkeys <Enter>\nwait 500\nclose\nwait 600\n'
             printf 'spottest spot=VK9XY,14.0235,OH2BH,DXCluster,CW\nwait 3000\nshot spot-alert\ntapname spotAlertDismiss\nwait 500\nspottest clear\nwait 1000\n'
-            printf 'popup radioSetup\nwait 800\nclick setupTab12\nwait 1200\nshowname spotWatch\ntapname spotWatch\nkeys \\b\\b\\b\\b\\b\\b\nkeys <Enter>\nwait 500\nclose\nwait 600\n'
+            printf 'popup radioSetup\nwait 800\nclick setupTab14\nwait 1200\ntapname alertRule0\nwait 500\ntapname alertDelete\nwait 500\nclose\nwait 600\n'
         fi
     } | plan theme 1366x1024 "${src[@]}" --controls visible
 fi
@@ -735,9 +739,9 @@ jpg setup 640x600+363+50
 jpg setup-app 640x600+363+50
 jpg setup-spots 640x600+363+50
 jpg setup-spot-feeds 640x700+363+50
-jpg setup-spot-alerts 640x940+363+50 520x
 jpg setup-ftx 640x600+363+50
 jpg setup-ftx-colours 640x600+363+50
+jpg setup-alert 640x940+363+50 520x
 jpg setup-phonecw 640x600+363+50
 jpg setup-transmit 640x600+363+50
 jpg spot-alert "" 1000x

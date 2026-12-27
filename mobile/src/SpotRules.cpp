@@ -1,5 +1,6 @@
 #include "SpotRules.h"
 
+#include <QCryptographicHash>
 #include <QJsonObject>
 #include <QRegularExpression>
 
@@ -143,6 +144,13 @@ bool modeMatches(const QStringList& modes, const QString& mode)
     return false;
 }
 } // namespace
+
+bool spotRuleComplete(const SpotRule& r)
+{
+    return !(r.what == SpotRule::What::Calls && r.calls.isEmpty())
+        && !(r.what == SpotRule::What::Countries && r.countries.isEmpty())
+        && !(r.what == SpotRule::What::Places && r.places.isEmpty());
+}
 
 bool spotRuleMatches(const SpotRule& rule, const SpotFacts& spot)
 {
@@ -295,6 +303,12 @@ QList<SpotRule> spotRulesFromJson(const QJsonArray& json)
         rules << r;
     }
     return rules;
+}
+
+quint32 parkMark(const QString& reference)
+{
+    const QByteArray hash = QCryptographicHash::hash(reference.trimmed().toUpper().toUtf8(), QCryptographicHash::Sha256);
+    return quint32(quint8(hash[0])) << 24 | quint32(quint8(hash[1])) << 16 | quint32(quint8(hash[2])) << 8 | quint8(hash[3]);
 }
 
 } // namespace AetherSDR::mobile

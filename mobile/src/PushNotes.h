@@ -1,0 +1,37 @@
+#pragma once
+
+#include <QString>
+#include <QUrl>
+
+#include <functional>
+
+namespace AetherSDR::mobile {
+
+// A spot alert outside the app's own window (roadmaps 132 and 563): the
+// notification the app itself posts while it runs in the background, and the
+// one the sender of OksaSDR Alert (mobile/alertd) brings through Apple's or
+// Google's push service when the app is closed. iPhone, iPad and Mac:
+// ios/PushNotes.mm. Android: AlertReceiver.java. Nothing on Windows and
+// Linux.
+//
+// `link` is a link that tunes (roadmap 559), empty for a test: a tap on the
+// notification opens the app with it, and nothing in it can transmit.
+struct PushHandlers {
+    // The push service's address of this app on this device ("apple" or
+    // "google"), or an empty token with why there is none.
+    std::function<void(const QString& platform, const QString& token, const QString& why)> address;
+    // A push while the app is in front: nothing is shown by the system.
+    std::function<void(const QString& title, const QString& body, const QUrl& link)> arrived;
+    std::function<void(const QUrl& link)> tapped;
+};
+// Once, on the app's own thread; every handler is called there. What was
+// tapped before this (the tap that started the app) comes right after it.
+void setPushHandlers(PushHandlers handlers);
+
+// The system's permission for notifications, asked once by the system.
+void requestNotifications();
+// The answer comes to `address`.
+void askPushAddress();
+void postNotification(const QString& title, const QString& body, const QUrl& link);
+
+} // namespace AetherSDR::mobile
