@@ -1693,6 +1693,11 @@ work from on the display: a dashed yellow line with its dBm at the right
 edge, in 2D and 3D. It is the same switch as **View › Noise floor line**
 ([5](#5-panadapter-and-waterfall)), off until you turn it on.
 
+**TX filter** (TX tab): **Low** goes from 0 to 3000 Hz and **High** from 300
+to 5000 Hz (since build 275, Wolfgang DJ3CW; before, Low ended at 1000 Hz and
+High began at 1000 Hz), so a narrow band in the middle of the audio, such as
+1250-1750 Hz, can be sent too. High stays above Low by itself.
+
 **Sliders with − and +.** AGC-T, RF gain, each slice's volume and pan, the
 squelch level, the DSP levels, RF and tune power, the microphone and
 monitor levels, the TX filter, the eSSB levels, CW

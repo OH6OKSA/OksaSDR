@@ -752,7 +752,9 @@ ColumnLayout {
         wrapMode: Text.WordWrap
     }
 
-    // TX audio passband (low and high cut of the transmitted audio).
+    // TX audio passband (low and high cut of the transmitted audio). Either
+    // edge far enough for a narrow band in the middle, 1250-1750 Hz, against
+    // noise and QRM (roadmap 560, Wolfgang DJ3CW); Low pushes High on.
     Label {
         text: qsTr("TX filter  %1 – %2 Hz").arg(Engine.txFilterLow).arg(Engine.txFilterHigh)
         color: Theme.textDim
@@ -768,7 +770,7 @@ ColumnLayout {
             valueText: qsTr("%1 Hz").arg(Engine.txFilterLow)
             Layout.fillWidth: true
             enabled: Engine.connectionState === "connected"
-            from: 0; to: 1000; stepSize: 10
+            from: 0; to: 3000; stepSize: 10
             value: Engine.txFilterLow
             onMoved: (v) => Engine.txFilterLow = Math.round(v)
         }
@@ -782,7 +784,7 @@ ColumnLayout {
             valueText: qsTr("%1 Hz").arg(Engine.txFilterHigh)
             Layout.fillWidth: true
             enabled: Engine.connectionState === "connected"
-            from: 1000; to: 5000; stepSize: 50
+            from: 300; to: 5000; stepSize: 50
             value: Engine.txFilterHigh
             onMoved: (v) => Engine.txFilterHigh = Math.round(v)
         }
