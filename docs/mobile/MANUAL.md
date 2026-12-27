@@ -4738,6 +4738,10 @@ tab holds.
     - POTA and WWFF spots not needed keep their yellow and green, and a
       colour another program gave a spot stays.
 
+    ![Spots coloured by my log](manual/spots-by-log.jpg)
+
+    ![Setup › Spots › Spot colours](manual/setup-spot-colours.jpg)
+
     A tap on one of the three colours opens the same kind of chooser as
     under FTx, with a few blues more; **Default** there puts the colour
     back. Only this display changes, not the spots on the radio.

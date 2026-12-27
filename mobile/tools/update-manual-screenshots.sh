@@ -58,7 +58,8 @@ elecraft_shots=(tab-kpa500 kpa500-controls kat500-controls setup-elecraft)
 layout_shots=(layout-edit layout-own)
 new_layout_shots=(layout-kx3 controls-detached background-picture)
 theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit spot-alert)
-all_shots=(connect "${ipad_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser
+spot_colour_shots=(spots-by-log setup-spot-colours)
+all_shots=(connect "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser
            "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet ft8-card)
 if [ "$LIST" = 1 ]; then
     printf '%s\n' "${all_shots[@]}" | sort -u
@@ -435,6 +436,47 @@ if want "${modes_shots[@]}"; then
     } | plan modes 440x956 "${src[@]}"
 fi
 
+# Spot colours By my log (roadmap 555) with settings and a log of its own: a
+# few made-up contacts on 20 m, some more on 40 m only, and test spots, which
+# are taken off the radio at the end. Receive only.
+if want "${spot_colour_shots[@]}"; then
+    CS="$TMP/spots-home"
+    mkdir -p "$CS/.config/OksaSDR" "$CS/.local/share" "$CS/Documents/OksaSDR"
+    if [ "$DRY" = 0 ]; then
+        if [ -f "$HOME/.config/OksaSDR/AetherSDR.db" ]; then
+            cp "$HOME/.config/OksaSDR/AetherSDR.db" "$CS/.config/OksaSDR/"
+            # The spots and the alerts as the app starts, so every test spot
+            # shows and none of them raises an alert.
+            python3 -c "import sqlite3, sys; db = sqlite3.connect(sys.argv[1]); db.execute(\"delete from app_settings where key like 'MobileSpot%' or key like 'MobileAlert%'\"); db.commit()" \
+                "$CS/.config/OksaSDR/AetherSDR.db"
+        fi
+        {
+            echo 'Made up for a picture<ADIF_VER:5>3.1.4<EOH>'
+            for c in K1ABC,20m DL1ABC,20m G3ABC,20m SM5ABC,20m F5ABC,20m JA1ABC,40m PY2ABC,40m ZS6ABC,40m; do
+                call="${c%,*}"
+                echo "<CALL:${#call}>$call<QSO_DATE:8>20261101<TIME_ON:6>120000<BAND:3>${c#*,}<MODE:3>SSB<EOR>"
+            done
+        } > "$CS/Documents/OksaSDR/oksasdr-log.adi"
+    fi
+    {
+        printf 'ready\nwait 1000\nmode USB\nfreq 14.225\nwait 1500\nspan 120\nwait 1000\n'
+        printf 'popup radioSetup\nwait 800\nclick setupTab12\nwait 1200\nshowname spotColours_log\ntapname spotColours_log\nwait 500\n'
+        printf 'showname spotDxccColour_other\nwait 500\n'
+        if want setup-spot-colours; then echo 'shot setup-spot-colours'; fi
+        printf 'close\nwait 500\nspottest clear\n'
+        # The colour as each source gives it.
+        t='#D2B48C'
+        for s in VK9XY,14.181,DXCluster,$t DL1ABC,14.190,DXCluster,$t JA1ABC,14.200,DXCluster,$t K1ABC,14.210,POTA,#FFFF00 \
+                 PY2ABC,14.220,DXCluster,$t G3ABC,14.232,DXCluster,$t SM5ABC,14.241,WWFF,#66FF66 \
+                 ZL2ABC,14.250,POTA,#FFFF00 F5ABC,14.260,DXCluster,$t ZS6ABC,14.269,DXCluster,$t; do
+            IFS=, read -r call mhz source colour <<<"$s"
+            echo "spottest spot=$call,$mhz,OH2BH,$source,SSB,test,$colour"
+        done
+        printf 'wait 1500\nshot spots-by-log\nspottest clear\nwait 800\nfreq 14.074\nmode DIGU\nwait 2000\n'
+    } | HOME="$CS" XDG_CONFIG_HOME="$CS/.config" XDG_DATA_HOME="$CS/.local/share" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus" plan spot-colours 1366x1024 "${src[@]}"
+fi
+
 # SSTV (roadmap 327) in settings and a folder of its own, so the run keeps
 # nothing in this machine's SSTV folder and its Send slots: a Robot 36 test
 # card coming in on 14.230 USB (fed to the decoder, nothing on the air), and
@@ -776,6 +818,8 @@ jpg setup 640x600+363+50
 jpg setup-app 640x600+363+50
 jpg setup-spots 640x600+363+50
 jpg setup-spot-feeds 640x700+363+50
+jpg setup-spot-colours 640x620+363+50
+jpg spots-by-log 1366x225+0+290 1100x
 jpg setup-ftx 640x600+363+50
 jpg setup-ftx-colours 640x600+363+50
 jpg setup-alert 640x940+363+50 520x

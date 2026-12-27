@@ -12655,7 +12655,7 @@ void MobileEngine::spotTest(const QString& action)
                                       "trigger_action=none lifetime_seconds=120 color=#FF3FB6FF")
                            .arg(QString::number(action.mid(4).toDouble(), 'f', 6)));
     } else if (action.startsWith(QLatin1String("spot="))) {
-        // spot=CALL,MHZ,SPOTTER,SOURCE[,MODE[,COMMENT]]: a spot as a cluster
+        // spot=CALL,MHZ,SPOTTER,SOURCE[,MODE[,COMMENT[,#RRGGBB]]]: a spot as a cluster
         // or a program gives one (roadmap 132's alerts and spotter's place);
         // COMMENT's _ are its spaces (a mode named inside it, roadmap 137);
         // an empty MODE gives none. clear takes these off too.
@@ -12665,10 +12665,12 @@ void MobileEngine::spotTest(const QString& action)
             m_spotTestCalls.insert(call);
             const QString mode = f.value(4).trimmed();
             const QString comment = f.size() >= 6 ? f.at(5).trimmed().replace(QLatin1Char('_'), QChar(0x7f)) : QStringLiteral("test");
+            QString colour = f.value(6).trimmed().remove(QLatin1Char('#'));
+            colour = colour.isEmpty() ? QStringLiteral("3FB6FF") : colour;
             rm.sendCommand(QStringLiteral("spot add callsign=%1 rx_freq=%2 tx_freq=%2 source=%3 spotter_callsign=%4 %5"
-                                          "trigger_action=none lifetime_seconds=300 color=#FF3FB6FF comment=%6")
+                                          "trigger_action=none lifetime_seconds=300 color=#FF%7 comment=%6")
                                .arg(call, QString::number(f.at(1).toDouble(), 'f', 6), f.at(3).trimmed(), f.at(2).trimmed(),
-                                    mode.isEmpty() ? QString() : QStringLiteral("mode=%1 ").arg(mode), comment));
+                                    mode.isEmpty() ? QString() : QStringLiteral("mode=%1 ").arg(mode), comment, colour));
             qCInfo(lcMobile).noquote() << "spot test: added" << call << f.at(1) << "spotted by" << f.at(2) << "source" << f.at(3);
         }
     } else if (action == QLatin1String("clear")) {
