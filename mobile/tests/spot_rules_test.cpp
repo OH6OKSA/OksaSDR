@@ -175,6 +175,23 @@ int main()
               && modeByDigitalFrequency(14.195).isEmpty() && modeByDigitalFrequency(14.0705).isEmpty(),
           "no digital mode elsewhere");
 
+    // Wildcards, one call against one entry.
+    const auto hit = [](const char* entry, const char* call) {
+        SpotRule r;
+        r.on = true;
+        r.what = SpotRule::What::Calls;
+        r.calls = QStringList{QString::fromLatin1(entry)};
+        SpotFacts f;
+        f.call = QString::fromLatin1(call);
+        return spotRuleMatches(r, f);
+    };
+    check(hit("*", "K1A") && hit("K?A", "K1A") && hit("*/P", "OH6ABC/P") && hit("3y0*", "3Y0J") && hit("K1A", "k1a"),
+          "wildcards that match");
+    check(hit("*A*B", "XAABAB") && hit("K1**", "K1") && hit("V*9*Y", "VK9XY") && hit("3Y0*", "3Y0"), "more stars than one");
+    check(!hit("K?A", "KA") && !hit("*/P", "OH6ABC/M") && !hit("K1", "K1A") && !hit("?", "K1") && !hit("V*9*Y", "VK9XYZ")
+              && !hit("3Y0*", "K3Y0X") && !hit("", "K1A"),
+          "wildcards that do not");
+
     std::printf("%d checks, %d failed\n", run, failed);
     return failed ? 1 : 0;
 }

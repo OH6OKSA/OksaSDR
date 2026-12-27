@@ -12,22 +12,35 @@ constexpr WhatName kWhat[] = {{SpotRule::What::Calls, "calls"},
                               {SpotRule::What::Countries, "countries"},
                               {SpotRule::What::NewPark, "newPark"}};
 
-// The whole call: 3Y0* is 3Y0J, not K3Y0X.
-bool callMatches(const QString& entry, const QString& call)
+// The whole call: 3Y0* is 3Y0J and 3Y0J/P, not K3Y0X. By hand and not a
+// regular expression: the sender judges every spot by every device's rules,
+// and building an expression for each took most of the time (0.23 s a spot
+// with a thousand devices).
+bool callMatches(QStringView entry, QStringView call)
 {
-    if (!entry.contains(QLatin1Char('*')) && !entry.contains(QLatin1Char('?'))) {
-        return entry.compare(call, Qt::CaseInsensitive) == 0;
+    qsizetype e = 0;
+    qsizetype c = 0;
+    qsizetype star = -1;    // the last * met, and where the call was then
+    qsizetype starCall = 0;
+    while (c < call.size()) {
+        if (e < entry.size() && entry[e] == QLatin1Char('*')) {
+            star = e++;
+            starCall = c;
+        } else if (e < entry.size()
+                   && (entry[e] == QLatin1Char('?') || entry[e] == call[c] || entry[e].toUpper() == call[c].toUpper())) {
+            ++e;
+            ++c;
+        } else if (star >= 0) {
+            e = star + 1;
+            c = ++starCall;
+        } else {
+            return false;
+        }
     }
-    // Not wildcardToRegularExpression: its * stops at a /, and 3Y0* has to
-    // be 3Y0J/P too.
-    QString pattern;
-    for (const QChar c : entry) {
-        pattern += c == QLatin1Char('*') ? QStringLiteral(".*")
-                 : c == QLatin1Char('?') ? QStringLiteral(".")
-                                         : QRegularExpression::escape(QString(c));
+    while (e < entry.size() && entry[e] == QLatin1Char('*')) {
+        ++e;
     }
-    const QRegularExpression re(QRegularExpression::anchoredPattern(pattern), QRegularExpression::CaseInsensitiveOption);
-    return re.match(call).hasMatch();
+    return e == entry.size();
 }
 
 QStringList strings(const QJsonValue& value)
