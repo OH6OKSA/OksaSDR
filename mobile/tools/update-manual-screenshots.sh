@@ -59,7 +59,7 @@ layout_shots=(layout-edit layout-own)
 new_layout_shots=(layout-kx3 controls-detached background-picture)
 theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit spot-alert)
 spot_colour_shots=(spots-by-log setup-spot-colours)
-all_shots=(connect "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser
+all_shots=(connect "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
            "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet ft8-card)
 if [ "$LIST" = 1 ]; then
     printf '%s\n' "${all_shots[@]}" | sort -u
@@ -743,6 +743,33 @@ if want ft8-tablet; then
     printf 'ready\nwait 8000\nfreq 7.074\nwait 1500\ndrawer Digi\nwait 1200\ntapname digiDecode\nwait 36000\nshot ft8-tablet\ntapname digiDecode\nwait 1000\nclose\nwait 600\nfreq 14.074\nwait 1500\nslices\n' \
         | plan ft8-tablet 1366x1024 "${src[@]}"
 fi
+# The calls pad with names and notes (roadmap 257): calls nobody has.
+if want calls-pad; then
+    printf 'ready\ntxblock on\nfreq 14.200\nmode USB\ncallspad on {"calls":[{"c":"OH1ABC","nc":true,"lg":true,"n":"Matti, new antenna"},{"c":"OH2XYZ","n":"Liisa, ask about 6 m"},{"c":"SM0AAA","n":""},{"c":"LA1AAA","n":"Kari, leaves at 21"}],"cur":1}\nwait %s\ntaptext OH2XYZ\nwait 1500\nshot calls-pad\nclose\ncallspad off\nfreq 14.071\nmode DIGU\nwait 1500\n' "$FILL" \
+        | plan calls-pad 440x956 "${src[@]}"
+fi
+# The microphone's sliders for RADE (roadmap 571), with something set.
+if want rade-microphone; then
+    printf 'ready\ntxblock on\nradevoice 120 -3 2\ndrawer FreeDV\nwait 1500\ntapname radeVoiceChange\nwait 1500\nshot rade-microphone\nradevoice 0 0 0\nwait 500\n' \
+        | plan rade-microphone 440x956 "${src[@]}"
+fi
+# The CW tuning indicator (roadmap 238) on a steady signal (the time station
+# CHU's carrier unless CWFREQ gives another, in MHz): on it, and 27 Hz above
+# it, one over the other; receive only.
+if want cw-tuning; then
+    f="${CWFREQ:-7.335}"
+    printf 'ready\ntxblock on\ncwtune on\nmode CW\nfreq %s\nwait %s\nshot cw-tuning-on\nfreq %s\nwait 4000\nshot cw-tuning-off\ncwtune off\nfreq 14.071\nmode DIGU\nwait 1500\n' \
+        "$f" "$FILL" "$(LC_ALL=C awk -v f="$f" 'BEGIN { printf "%.6f", f + 0.000027 }')" \
+        | plan cw-tuning 1366x1024 "${src[@]}"
+    if [ "$DRY" = 0 ] && [ -f "$TMP/cw-tuning-on.png" ] && [ -f "$TMP/cw-tuning-off.png" ]; then
+        magick \( "$TMP/cw-tuning-on.png" -crop 1366x104+0+40 +repage \) \( -size 1366x10 xc:'#3a4654' \) \
+            \( "$TMP/cw-tuning-off.png" -crop 1366x104+0+40 +repage \) -append "$TMP/cw-tuning.png"
+    fi
+fi
+if want setup-ptt-button; then
+    printf 'ready\npopup radioSetup:1\nwait 1500\nshot setup-ptt-button\nclose\nwait 500\n' \
+        | plan setup-ptt-button 440x956 "${src[@]}"
+fi
 # The station's card (roadmap 534): a CQ put on the list by the plan (W1AW, the
 # ARRL's own station), pressed and held. Nothing is sent: transmit is blocked.
 if want ft8-card; then
@@ -768,6 +795,10 @@ if want ptt-place && [ "$DRY" = 0 ] && [ -f "$TMP/ptt-place-left.png" ] && [ -f 
     fi
 fi
 jpg ptt-place
+jpg calls-pad 440x470+0+0
+jpg rade-microphone 440x490+0+466
+jpg cw-tuning "" 1000x
+jpg setup-ptt-button 440x560+0+60
 jpg connect "" 900x
 jpg overview "" 1100x
 jpg layout-edit "" 1100x
