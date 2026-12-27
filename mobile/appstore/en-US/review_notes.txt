@@ -1,8 +1,8 @@
 OksaSDR is a control app for FlexRadio software-defined amateur radio transceivers (FLEX-6000, FLEX-8000 and Aurora series). It needs such a radio, which we do not expect the review team to have.
 
 HOW TO REVIEW WITHOUT A RADIO
-1. Open the app. The Connect page lists "AetherSDR Demo" under "On this network" (a built-in demo radio, shown by default; the "Demo" switch on that heading line hides or shows it).
-2. Tap "AetherSDR Demo" (or its "Connect ›"). The app connects to the built-in receive-only demo radio.
+1. Open the app. The Connect page lists "OksaSDR Demo" under "On this network" (a built-in demo radio, shown by default; the "Demo" switch on that heading line hides or shows it).
+2. Tap "OksaSDR Demo" (or its "Connect ›"). The app connects to the built-in receive-only demo radio.
 3. The panadapter and waterfall, tuning by touch, the band and mode buttons, the filters and the Controls drawer (DSP, Audio, View, Log and the other tabs) work with it. Transmitting is not possible with the demo radio.
 
 A video of the app operating a real FLEX-6600M (receive, SSB, CW and digital modes) is attached to this review.
