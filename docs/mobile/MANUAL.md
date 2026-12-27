@@ -176,11 +176,16 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    **›** for the next, one marked net control (★). A tap opens the pad:
    add a call, tap the one on air now, **≡** to reorder, hold one
    to make it net control, change or remove it; **Clear** empties the pad,
-   which otherwise stays on the device. A call goes into the log only
+   which otherwise stays on the device. Hold a call › **Name and note…**
+   (since build 276, asked by Ian Gilchrist VK1HF) writes a name and a
+   short note under it, *Liisa, ask about 6 m*; it stays on the pad and
+   does not go into the log. A call goes into the log only
    when you ask: hold it in the pad › *Log this contact*, or swipe the call
    box sideways for the one on air. It is logged at once with 59 / 59 (change
    it later in the Log tab), after a few seconds in which **Undo** takes it
    back; a logged call keeps a ✓ on the pad.
+
+   ![The calls pad with names and notes](manual/calls-pad.jpg)
 
 ### CW
 
