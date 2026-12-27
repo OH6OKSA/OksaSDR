@@ -31,6 +31,8 @@ Page {
         display2: qsTr("Display 2"), display3: qsTr("Display 3"), display4: qsTr("Display 4"),
         maestroRx: qsTr("Slice knobs"), maestroTx: qsTr("Transmit keys"), maestroKeys: qsTr("A / B keys"),
         maestroStep: qsTr("Step / Lock keys"),
+        kx3Band: qsTr("KX3 band keys"), kx3Tx: qsTr("KX3 transmit keys"), kx3Mode: qsTr("KX3 mode keys"),
+        kx3Knobs: qsTr("KX3 knobs"), kx3B: qsTr("KX3 B knob"),
         knobB: qsTr("VFO knob B")
     })
     readonly property var closedBlocks: {
@@ -281,6 +283,9 @@ Page {
     // its Pin Controls row, so no row is added for it, and the page has the
     // room; elsewhere (a foldable's inner screen, a narrow window) the
     // drawer opens, and the panel is back when there is room again.
+    // Roadmap 558: the KX3 blocks' state, read by one timer for all of them.
+    property var kx3Keys: ({})
+    property var kx3KnobState: ({})
     readonly property bool pinnedNow: canvasOn ? canvasControls : panelPinned
     readonly property bool floatFits: (canvasOn || pinFits) && width >= 640 && Theme.classHeight >= 560
     readonly property bool floatMode: Engine.controlsDetached && floatFits
@@ -730,6 +735,8 @@ Page {
         add("maestroTx", null)
         add("maestroKeys", null)
         add("maestroStep", null)
+        // Roadmap 558: the KX3's front panel, likewise.
+        for (const b of ["kx3Band", "kx3Tx", "kx3Mode", "kx3Knobs", "kx3B"]) add(b, null)
         add("knobB", null)
         return list
     }
@@ -1275,6 +1282,100 @@ Page {
             minH: 60
             MaestroStepLock { anchors.fill: parent }
         }
+        // Roadmap 558 (Ian Gilchrist VK1HF): the Elecraft KX3's front panel in
+        // five blocks; one reading of the radio's state for all of them, and
+        // none while no such block shows.
+        Timer {
+            interval: 250
+            repeat: true
+            triggeredOnStart: true
+            running: page.canvasOn && (blockKx3Band.visible || blockKx3Tx.visible || blockKx3Mode.visible
+                                       || blockKx3Knobs.visible || blockKx3B.visible)
+            onTriggered: {
+                const keys = Engine.kx3State()
+                if (JSON.stringify(keys) !== JSON.stringify(page.kx3Keys)) page.kx3Keys = keys
+                if (!blockKx3Knobs.visible) return
+                const knobs = Engine.maestroState()
+                if (JSON.stringify(knobs) !== JSON.stringify(page.kx3KnobState)) page.kx3KnobState = knobs
+            }
+        }
+        CanvasBlock {
+            id: blockKx3Band
+            block: "kx3Band"
+            canvas: canvasArea
+            title: page.blockTitles.kx3Band
+            minW: 64
+            minH: 60
+            Kx3Keys { anchors.fill: parent; group: "band"; st: page.kx3Keys }
+        }
+        CanvasBlock {
+            id: blockKx3Tx
+            block: "kx3Tx"
+            canvas: canvasArea
+            title: page.blockTitles.kx3Tx
+            minW: 64
+            minH: 60
+            Kx3Keys {
+                anchors.fill: parent
+                group: "tx"
+                st: page.kx3Keys
+                onMessages: {
+                    if (!macrosPanel.available) Engine.kx3Key("rec", false)
+                    else if (macrosPanel.opened) macrosPanel.close()
+                    else macrosPanel.open()
+                }
+            }
+        }
+        CanvasBlock {
+            id: blockKx3Mode
+            block: "kx3Mode"
+            canvas: canvasArea
+            title: page.blockTitles.kx3Mode
+            minW: 120
+            minH: 60
+            Kx3Keys { anchors.fill: parent; group: "mode"; st: page.kx3Keys }
+        }
+        CanvasBlock {
+            id: blockKx3Knobs
+            block: "kx3Knobs"
+            canvas: canvasArea
+            title: page.blockTitles.kx3Knobs
+            minW: 240
+            minH: 110
+            Kx3Knobs { anchors.fill: parent; st: page.kx3KnobState; keysSt: page.kx3Keys }
+        }
+        CanvasBlock {
+            id: blockKx3B
+            block: "kx3B"
+            canvas: canvasArea
+            title: page.blockTitles.kx3B
+            minW: 80
+            minH: 80
+            Item {
+                id: kxB
+                anchors.fill: parent
+                anchors.margins: 3
+                // The knob left and RATE / DISP right of it; under it in a
+                // block taller than wide.
+                readonly property bool side: width > height * 1.15
+                VfoKnob {
+                    x: 0
+                    y: 0
+                    width: kxB.side ? kxB.width * 0.54 : kxB.width
+                    height: kxB.side ? kxB.height : kxB.height - 64
+                    label: "B"
+                    sliceLetter: "B"
+                }
+                Kx3Keys {
+                    group: "disp"
+                    st: page.kx3Keys
+                    x: kxB.side ? kxB.width * 0.54 + 5 : 0
+                    y: kxB.side ? 0 : kxB.height - 60
+                    width: kxB.width - x
+                    height: kxB.side ? kxB.height : 60
+                }
+            }
+        }
         CanvasBlock {
             id: blockKnobB
             block: "knobB"
@@ -1697,7 +1798,8 @@ Page {
     // Roadmap 455: the Maestro blocks in every arrangement, closed (+ Add).
     function migrateMaestro() {
         if (!canvasOn) return
-        for (const b of ["maestroRx", "maestroTx", "maestroKeys", "maestroStep", "knobB"]) {
+        for (const b of ["maestroRx", "maestroTx", "maestroKeys", "maestroStep", "knobB",
+                         "kx3Band", "kx3Tx", "kx3Mode", "kx3Knobs", "kx3B"]) {
             if (!canvasArea.itemFor(b)) page.ws.addClosedBlock(page.orientation, b)
         }
     }

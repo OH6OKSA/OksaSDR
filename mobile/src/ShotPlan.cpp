@@ -2599,6 +2599,18 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             m_engine.setDisplayPictureDim(args.value(1).toInt());
         }
         *delayMs = 600;
+    } else if (command == QLatin1String("kx3key")) {
+        // kx3key KEY [hold] (roadmap 558); prints what is on after it.
+        m_engine.kx3Key(args.value(0), args.value(1) == QLatin1String("hold"));
+        *delayMs = 900;
+    } else if (command == QLatin1String("kx3state")) {
+        const QVariantMap st = m_engine.kx3State();
+        QStringList kv;
+        for (auto it = st.cbegin(); it != st.cend(); ++it) {
+            kv << it.key() + QLatin1Char('=') + it.value().toString();
+        }
+        qInfo().noquote() << "shot-plan: kx3" << kv.join(QLatin1Char(' ')) << "error" << m_engine.lastError();
+        *delayMs = 200;
     } else if (command == QLatin1String("maestrofn")) {
         // maestrofn KEY ID: an F key's function (0-5).
         m_engine.setMaestroFunction(args.value(0).toInt(), args.value(1));

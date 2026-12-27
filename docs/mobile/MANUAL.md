@@ -1106,6 +1106,45 @@ has. Every Maestro control is also a block of its own under **+ Add**
 in any layout (*Slice knobs*, *Transmit keys*, *A / B keys*, *Step /
 Lock keys*, *VFO knob B*).
 
+**KX3** (since build 275, Ian Gilchrist VK1HF's idea) is a ready-made layout with the
+front panel of an Elecraft KX3: its knobs and keys in their places, and the
+waterfall over the whole width where the radio has its small display. The
+name in white is what a tap does, the one in yellow what a press and hold
+does, as on the radio; a key lights when its tap's function is on, and its
+yellow name when the hold's is. The keys work on the slice in use.
+
+| Key | Tap | Press and hold |
+|---|---|---|
+| **BAND +** / **BAND −** | the next band up or down | **RCL** / **STORE**: the *Mem* tab |
+| **FREQ ENT** | enter a frequency | |
+| **MSG** | the macros (in a data mode the *Digi* tab) | **REC**: where they are written or recorded (*CW*, *Digi* or *TX* tab) |
+| **ATU TUNE** | an ATU tune (green when tuned) | the next antenna, ANT1 / ANT2; the one in use is shown |
+| **XMIT** | transmit until tapped again; ends TUNE | **TUNE** |
+| **MODE** | CW, SSB, data, AM, FM in turn | **ALT**: USB / LSB, DIGU / DIGL, AM / SAM, FM / NFM |
+| **A/B** | A and B swapped | **REV**: only slice B heard while held |
+| **DATA** | DIGU, then RTTY | **TEXT**: decoded text on or off (CW, RTTY), else the *Digi* tab |
+| **A▸B** | A copied to B (made when there is none) | **SPLIT**: B transmits, or A again |
+| **RIT** / **XIT** | on or off | **PF1** / **PF2**: a function of your own |
+| **PRE** / **ATTN** | RF gain a step up in turn / a step down | **NR** / **NB** |
+| **APF** | the audio peak filter (CW) | **NTCH**: the automatic notch |
+| **SPOT** | tunes onto the signal (CW, RTTY) | **CWT**: the display close in on the filter, again back |
+| **CMP** | the speech processor | **PITCH**: the *CW* tab |
+| **DLY** | the delay's settings (*CW* or *TX* tab) | **VOX**, in CW break-in |
+| **RATE** | the next tuning step | **KHZ**: 1 kHz, again back |
+| **DISP** | the *View* tab | **MENU**: Radio Setup |
+
+The knobs are two in one, as the Maestro's below: **AF** with **RF · SQL**
+(AGC-T, the squelch in FM; a tap **MON**, the monitor or the CW sidetone),
+**PBT I** and **PBT II** (the filter's low and high edge; a press and hold
+turns them to shift and width; a tap **NORM**, the mode's normal width) and
+**KEYER · MIC** with **PWR**. The large knob tunes the slice in use, the
+small **B** knob slice B, or the RIT / XIT offset while either is on. What
+**PF1** and **PF2** do is chosen in **Radio Setup › MIDI/Keys › KX3 keys**.
+The KX3's *SCAN* is not there, as the app has no scan. Its blocks are under
+**+ Add** in any layout (*KX3 band keys*, *KX3 transmit keys*, *KX3 mode
+keys*, *KX3 knobs*, *KX3 B knob*). As every own layout it is for an iPad, a
+Mac (Apple silicon), an Android tablet, Windows and Linux.
+
 A **press and hold** on a layout's button opens its menu (since build
 251, asked by Larry Averbeck W9FLA): **Rename…**, **Duplicate** (a copy
 named *Layout 1 (2)*), **Export…** (the layout, upright and on its side,

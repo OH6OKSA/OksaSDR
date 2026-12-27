@@ -1378,7 +1378,13 @@ public:
     // The functions an F key can take (the MIDI map's buttons and switches):
     // {id, name, category}.
     Q_INVOKABLE QVariantList maestroFunctions() const;
+    // Key 0-5 the Maestro's F1-F6, 6 and 7 the KX3's PF1 and PF2.
     Q_INVOKABLE void setMaestroFunction(int key, const QString& id);
+    Q_INVOKABLE QString functionKeyId(int key) const;
+    // Roadmap 558: the KX3 layout's keys (MobileEngineKx3.cpp): KEY tapped or
+    // held; and what of theirs is on.
+    Q_INVOKABLE void kx3Key(const QString& key, bool hold);
+    Q_INVOKABLE QVariantMap kx3State() const;
     int pttKey() const;
     QString pttKeyName() const;
     bool pttKeyLearning() const;
@@ -5153,6 +5159,14 @@ private:
     SliceModel* sliceByLetter(const QString& letter) const;
     QImage m_displayPicture;
     int m_maestroBank{0};
+    static constexpr int kFnKx3First = 6;  // PF1 after F1-F6
+    void runFunctionKey(int key);
+    // The KX3 layout: REV held (and the mutes it found), CWT's and KHZ's way back.
+    bool m_kx3Rev{false};
+    bool m_kx3RevMuteA{false};
+    bool m_kx3RevMuteB{false};
+    double m_kx3SpanBefore{0.0};
+    int m_kx3StepBefore{0};
     QString m_maestroSoloOther;  // the slice a solo muted, to unmute it again
         QObject m_essbHolder;
     bool m_txPlaybackOn{false};

@@ -7,6 +7,9 @@ import AetherMobile
 AppButton {
     id: key
     property string sub: ""
+    // Roadmap 558 (KX3): the hold's own colour, and lit while it is on.
+    property color subColor: Theme.textDim
+    property bool subLit: false
     Layout.fillWidth: true
     Layout.fillHeight: true
     Layout.preferredWidth: 1
@@ -33,7 +36,16 @@ AppButton {
             text: key.sub
             font.pixelSize: Math.round(key.font.pixelSize * 0.7)
             elide: Text.ElideRight
-            color: key.checked ? key.textOn : Theme.textDim
+            color: key.checked ? key.textOn : key.subColor
+            Rectangle {
+                visible: key.subLit
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.bottom
+                width: Math.min(parent.width, parent.contentWidth + 6)
+                height: 2
+                radius: 1
+                color: parent.color
+            }
         }
       }
     }

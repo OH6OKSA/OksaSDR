@@ -112,6 +112,17 @@ ColumnLayout {
                 if (r.ok !== true && r.error) layoutNote.show(r.error)
             }
         }
+        // Roadmap 558 (Ian Gilchrist VK1HF): the Elecraft KX3's front panel.
+        AppButton {
+            objectName: "layoutKx3"
+            visible: { ws.revision; return !ws.hasPreset("kx3") }
+            text: "KX3"
+            focusPolicy: Qt.NoFocus
+            onClicked: {
+                const r = ws.usePreset("kx3")
+                if (r.ok !== true && r.error) layoutNote.show(r.error)
+            }
+        }
         Repeater {
             model: ws.layouts
             delegate: AppButton {

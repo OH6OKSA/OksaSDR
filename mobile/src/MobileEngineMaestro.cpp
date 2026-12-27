@@ -36,7 +36,11 @@ Q_DECLARE_LOGGING_CATEGORY(lcMobile)
 namespace AetherSDR::mobile {
 
 namespace {
-QString fKeyKey(int key) { return QStringLiteral("MobileMaestroF%1").arg(key + 1); }
+// F1-F6, then the KX3 layout's PF1 and PF2 (roadmap 558).
+QString fKeyKey(int key)
+{
+    return key < 6 ? QStringLiteral("MobileMaestroF%1").arg(key + 1) : QStringLiteral("MobileKx3PF%1").arg(key - 5);
+}
 QString filterModeKey(const QString& letter) { return QStringLiteral("MobileMaestroFilter%1").arg(letter); }
 bool isFm(const QString& mode)
 {
@@ -274,15 +278,7 @@ void MobileEngine::maestroKey(const QString& key, const QString& letter, bool ho
             m_maestroBank = 1 - m_maestroBank;
             return;
         }
-        const int k = m_maestroBank * 3 + std::clamp(index, 0, 2);
-        const QString id = AppSettings::instance().value(fKeyKey(k), QString()).toString();
-        const auto it = m_midiActions.constFind(id);
-        if (id.isEmpty() || it == m_midiActions.cend()) {
-            setLastError(tr("F%1 has no function yet: choose one in Radio Setup › MIDI/Keys › Maestro keys.").arg(k + 1));
-            return;
-        }
-        qCInfo(lcMobile).noquote() << QStringLiteral("Maestro F%1: %2").arg(k + 1).arg(id);
-        it.value()(1.0f);
+        runFunctionKey(m_maestroBank * 3 + std::clamp(index, 0, 2));
         return;
     }
     SliceModel* s = sliceByLetter(letter);
@@ -380,6 +376,25 @@ void MobileEngine::maestroKey(const QString& key, const QString& letter, bool ho
     }
 }
 
+void MobileEngine::runFunctionKey(int key)
+{
+    const QString id = AppSettings::instance().value(fKeyKey(key), QString()).toString();
+    const auto it = m_midiActions.constFind(id);
+    if (id.isEmpty() || it == m_midiActions.cend()) {
+        setLastError(key < kFnKx3First
+                         ? tr("F%1 has no function yet: choose one in Radio Setup › MIDI/Keys › Maestro keys.").arg(key + 1)
+                         : tr("PF%1 has no function yet: choose one in Radio Setup › MIDI/Keys › KX3 keys.").arg(key - kFnKx3First + 1));
+        return;
+    }
+    qCInfo(lcMobile).noquote() << "function key" << key + 1 << id;
+    it.value()(1.0f);
+}
+
+QString MobileEngine::functionKeyId(int key) const
+{
+    return AppSettings::instance().value(fKeyKey(key), QString()).toString();
+}
+
 QVariantList MobileEngine::maestroFunctions() const
 {
     QVariantList out;
@@ -398,7 +413,7 @@ QVariantList MobileEngine::maestroFunctions() const
 
 void MobileEngine::setMaestroFunction(int key, const QString& id)
 {
-    if (key < 0 || key >= 6) {
+    if (key < 0 || key >= kFnKx3First + 2) {
         return;
     }
     AppSettings::instance().setValue(fKeyKey(key), id);

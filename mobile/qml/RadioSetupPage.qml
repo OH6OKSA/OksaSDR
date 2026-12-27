@@ -2906,6 +2906,38 @@ Popup {
                             }
                         }
                     }
+                    // Roadmap 558: the KX3 layout's PF1 and PF2, likewise.
+                    Heading { text: qsTr("KX3 keys (PF1 and PF2 of the KX3 layout)") }
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("A press and hold on RIT is PF1 and on XIT PF2. Each does what is chosen here.")
+                        color: Theme.textDim
+                        font.pixelSize: Theme.px(13)
+                        wrapMode: Text.WordWrap
+                    }
+                    Repeater {
+                        model: 2
+                        RowLayout {
+                            id: pfRow
+                            required property int index
+                            readonly property var fns: Engine.maestroFunctions()
+                            Layout.fillWidth: true
+                            spacing: Theme.spacing / 2
+                            Label { text: "PF" + (pfRow.index + 1); color: Theme.text; font.pixelSize: Theme.px(15); Layout.preferredWidth: 36 }
+                            ComboBox {
+                                objectName: "kx3Function" + (pfRow.index + 1)
+                                Layout.fillWidth: true
+                                Accessible.name: qsTr("PF%1's function").arg(pfRow.index + 1)
+                                model: [qsTr("(nothing)")].concat(pfRow.fns.map(f => f.category + " · " + f.name))
+                                Component.onCompleted: {
+                                    const now = Engine.functionKeyId(6 + pfRow.index)
+                                    const at = pfRow.fns.findIndex(f => f.id === now)
+                                    currentIndex = at >= 0 ? at + 1 : 0
+                                }
+                                onActivated: (i) => Engine.setMaestroFunction(6 + pfRow.index, i > 0 ? pfRow.fns[i - 1].id : "")
+                            }
+                        }
+                    }
                 }
 
                 // ---- Logging: this device's logbooks and accounts (roadmap 95) ----
