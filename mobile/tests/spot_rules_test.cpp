@@ -102,6 +102,58 @@ int main()
     check(spotModeKind(QStringLiteral("usb")) == QLatin1String("PHONE"), "USB is phone");
     check(spotModeKind(QStringLiteral("RTTY")) == QLatin1String("DIGITAL"), "RTTY is digital");
 
+    // One digital mode.
+    SpotRule psk = calls("VK*");
+    psk.modes = {QStringLiteral("PSK")};
+    check(spotRuleMatches(psk, spot("VK3ABC", "20m", "PSK31")) && spotRuleMatches(psk, spot("VK3ABC", "20m", "bpsk63")), "PSK is every PSK");
+    check(!spotRuleMatches(psk, spot("VK3ABC", "20m", "FT8")) && !spotRuleMatches(psk, spot("VK3ABC", "20m", "RTTY"))
+              && !spotRuleMatches(psk, spot("VK3ABC", "20m", "CW")) && !spotRuleMatches(psk, spot("VK3ABC", "20m", "USB")),
+          "and nothing else");
+    check(spotRuleMatches(psk, spot("VK3ABC", "20m", "DIGU")) && spotRuleMatches(psk, spot("VK3ABC", "20m", "")), "only digital, or not known, passes");
+    psk.modes << QStringLiteral("CW");
+    check(spotRuleMatches(psk, spot("VK3ABC", "20m", "CW")) && !spotRuleMatches(psk, spot("VK3ABC", "20m", "FT4")), "PSK and CW");
+    psk.modes = {QStringLiteral("CW")};
+    check(!spotRuleMatches(psk, spot("VK3ABC", "20m", "DIGU")), "digital is not CW");
+    psk.modes = {QStringLiteral("DIGITAL")};
+    check(spotRuleMatches(psk, spot("VK3ABC", "20m", "PSK31")), "PSK is digital");
+    check(spotDigitalMode(QStringLiteral("MFSK16")) == QLatin1String("MFSK") && spotDigitalMode(QStringLiteral("SSB")).isEmpty(), "the family's name");
+
+    // Parks and summits by where they are.
+    SpotRule places;
+    places.what = SpotRule::What::Places;
+    places.places = spotRulePlaces(QStringLiteral("au, vkff VK1/"));
+    s = spot("VK3ABC/P");
+    check(!spotRuleMatches(places, s), "no park, no summit");
+    s.places = {QStringLiteral("AU-1234")};
+    check(spotRuleMatches(places, s), "AU is AU-1234");
+    s.places = {QStringLiteral("VKFF-0001")};
+    check(spotRuleMatches(places, s), "VKFF is VKFF-0001");
+    s.places = {QStringLiteral("AUFF-0001")};
+    check(!spotRuleMatches(places, s), "AU is not AUFF-0001");
+    s.places = {QStringLiteral("VK1/AC-040")};
+    check(spotRuleMatches(places, s), "VK1/ is VK1/AC-040");
+    s.places = {QStringLiteral("VK2/HU-093")};
+    check(!spotRuleMatches(places, s), "VK1/ is not VK2");
+    places.places = spotRulePlaces(QStringLiteral("VK2"));
+    check(spotRuleMatches(places, s), "VK2 is VK2/HU-093");
+    places.places = spotRulePlaces(QStringLiteral("VK2/HU"));
+    check(spotRuleMatches(places, s), "a region");
+    places.places = spotRulePlaces(QStringLiteral("VK2/HU-093"));
+    check(spotRuleMatches(places, s), "one summit");
+    places.places = spotRulePlaces(QStringLiteral("VK2/HU-09"));
+    check(!spotRuleMatches(places, s), "not half a number");
+    places.places = spotRulePlaces(QStringLiteral("VK?/*"));
+    check(spotRuleMatches(places, s), "with wildcards");
+    places.bands = {QStringLiteral("40m")};
+    check(!spotRuleMatches(places, s), "the band counts here too");
+    check(summitInComment(QStringLiteral("SOTA HA/EM-002")) == QLatin1String("HA/EM-002")
+              && summitInComment(QStringLiteral("SSB 59 from SOTAI/PM187")) == QLatin1String("I/PM-187")
+              && summitInComment(QStringLiteral("vk1/ac-040 cw tu")) == QLatin1String("VK1/AC-040"),
+          "a summit in a comment");
+    check(summitInComment(QStringLiteral("POTA US-1234")).isEmpty() && summitInComment(QStringLiteral("F/DL1ABC 599")).isEmpty()
+              && summitInComment(QStringLiteral("59/59 tnx")).isEmpty() && summitInComment(QStringLiteral("UARL-35")).isEmpty(),
+          "no summit in a comment");
+
     // Heard from.
     SpotRule near = calls("VK9XY");
     near.from = QStringLiteral("country");
@@ -139,9 +191,11 @@ int main()
     needed.neededOnBand = false;
     park.id = QStringLiteral("p");
     near.id = QStringLiteral("f");
-    const QList<SpotRule> all{both, needed, countries, park, near, rules[1]};
+    places.id = QStringLiteral("s");
+    psk.id = QStringLiteral("m");
+    const QList<SpotRule> all{both, needed, countries, park, near, rules[1], places, psk};
     check(spotRulesFromJson(spotRulesToJson(all)) == all, "kept and read back");
-    const QByteArray odd = R"([{"id":"1","what":"moon"},{"id":"2","what":"calls"},{"id":"3","what":"countries","countries":[]},
+    const QByteArray odd = R"([{"id":"1","what":"moon"},{"id":"2","what":"calls"},{"id":"3","what":"countries","countries":[]},{"id":"4","what":"places"},
         {"what":"needed"},{"id":"5","what":"calls","calls":["ok1abc"]},7,"x"])";
     const QList<SpotRule> read = spotRulesFromJson(QJsonDocument::fromJson(odd).array());
     check(read.size() == 1 && read.first().calls == QStringList{QStringLiteral("OK1ABC")} && read.first().on, "what is not understood");

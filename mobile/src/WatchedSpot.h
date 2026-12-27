@@ -15,6 +15,7 @@ struct WatchedSpot {
     QString spotter;   // as given, a skimmer's "-#" too
     QString source;    // "Cluster", "RBN", "POTA", "WWFF"
     QString park;      // POTA and WWFF: the reference
+    QString summit;    // SOTA: the reference, when the cluster spot names it
     bool old{false};   // was there already when the watch began
 };
 
@@ -25,6 +26,11 @@ struct ParkList {
     QList<QPair<QString, WatchedSpot>> spots;   // its id in the list, the spot
 };
 ParkList readParkList(const QString& program, const QByteArray& body, qint64 nowMs);
+
+// The SOTA summit a cluster spot's comment names, "VK1/AC-040"; "" for none.
+// SOTA's own spot service is for programs its team has approved, so the
+// cluster is the only source.
+QString summitInComment(const QString& comment);
 
 // "FT8" or "FT4" for a spot on their own frequencies, "" anywhere else: many
 // a cluster spot there names no mode (10.136 passed for CW).

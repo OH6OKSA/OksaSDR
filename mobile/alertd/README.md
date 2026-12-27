@@ -26,6 +26,11 @@ and a secret of 32 to 128 characters, sent as `Authorization: Bearer SECRET`.
 | `POST /v1/device/ID/test` | One test alert |
 | `GET /v1/health` | 200 while spots come in, 503 when none in 10 minutes |
 
+A rule: `id`, `on`, `what` (`calls`, `needed`, `countries`, `newPark`, `places`) with its own list (`calls`, `countries`,
+or `places`: a park or a summit, or the part before its dash or slash, such as `AU` or `VK1`), and if wanted `bands`,
+`modes` (`CW`, `PHONE`, `DIGITAL` or one digital mode, such as `PSK`) and `from`. A summit is known when a cluster spot
+names it: SOTA's own service takes only programs its team has approved.
+
 Limits: 512 KB a request, 120 requests a minute and 20 new devices an hour from one address, 50 rules a device, one
 alert per call and band in 30 minutes, 40 pushes an hour (the rest go to the list).
 

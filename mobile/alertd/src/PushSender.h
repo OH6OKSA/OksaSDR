@@ -34,6 +34,8 @@ public:
     bool googleReady() const { return !m_account.isEmpty(); }
 
     void send(const Device& device, const AlertNote& note);
+    // Pushes whose answer has not come yet.
+    int underWay() const { return m_underWay; }
 
 signals:
     // Accepted by the service, and how long after the spot was heard.
@@ -64,6 +66,7 @@ private:
     QByteArray m_googleToken;
     qint64 m_googleTokenEndsMs{0};
     bool m_askingGoogle{false};
+    int m_underWay{0};
     QList<Waiting> m_waitingForGoogle;
 };
 

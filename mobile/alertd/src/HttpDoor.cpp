@@ -11,6 +11,7 @@ constexpr qsizetype kHeadMax = 16 * 1024;
 constexpr qsizetype kBodyMax = 512 * 1024;
 constexpr int kVisitorsMax = 200;
 constexpr int kPatienceMs = 15000;
+constexpr int kLingerMs = 1000;
 
 QByteArray phrase(int status)
 {
@@ -19,6 +20,7 @@ QByteArray phrase(int status)
     case 204: return "No Content";
     case 400: return "Bad Request";
     case 401: return "Unauthorized";
+    case 403: return "Forbidden";
     case 404: return "Not Found";
     case 405: return "Method Not Allowed";
     case 411: return "Length Required";
@@ -118,7 +120,7 @@ void HttpDoor::onData(QTcpSocket* socket)
     it->buffer += socket->readAll();
     if (it->bodyAt < 0) {
         if (const int refused = readHead(*it); refused != 0) {
-            answer(socket, {refused, "{}"});
+            answer(socket, {refused, "{}"}, true);
             return;
         }
         if (it->bodyAt < 0) {
@@ -135,7 +137,7 @@ void HttpDoor::onData(QTcpSocket* socket)
     answer(socket, m_handler(request));
 }
 
-void HttpDoor::answer(QTcpSocket* socket, const HttpReply& reply)
+void HttpDoor::answer(QTcpSocket* socket, const HttpReply& reply, bool stillSending)
 {
     m_visitors.remove(socket);
     const QByteArray body = reply.status == 204 ? QByteArray() : reply.json;
@@ -145,7 +147,13 @@ void HttpDoor::answer(QTcpSocket* socket, const HttpReply& reply)
         out += "Content-Length: " + QByteArray::number(body.size()) + "\r\n";
     }
     socket->write(out + "\r\n" + body);
-    socket->disconnectFromHost();
+    if (stillSending) {
+        // Closed with data unread, the connection is reset and the answer is
+        // lost on the way: what still comes is thrown away for a moment.
+        QTimer::singleShot(kLingerMs, socket, [socket] { socket->disconnectFromHost(); });
+    } else {
+        socket->disconnectFromHost();
+    }
 }
 
 } // namespace AetherSDR::alertd

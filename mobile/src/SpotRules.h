@@ -18,7 +18,7 @@ namespace AetherSDR::mobile {
 // without a window and a sender for closed iPhones judge a spot by the same
 // code. What the log knows (needed, hunted) comes in with the spot.
 struct SpotRule {
-    enum class What { Calls, Needed, Countries, NewPark };
+    enum class What { Calls, Needed, Countries, NewPark, Places };
 
     QString id;                 // stays with the rule through edits
     bool on{true};
@@ -26,8 +26,9 @@ struct SpotRule {
     QStringList calls;          // Calls: whole calls, * and ? for any
     bool neededOnBand{true};    // Needed: false = only a country new on every band
     QStringList countries;      // Countries: cty.dat's primary prefixes
+    QStringList places;         // Places: parks and summits, see spotRulePlaces()
     QStringList bands;          // "20m" ...
-    QStringList modes;          // "CW", "PHONE", "DIGITAL"
+    QStringList modes;          // "CW", "PHONE", "DIGITAL", or one digital mode: "PSK", "FT8" ...
     QString from;               // heard from: "" anywhere, "continent", "country"
 
     bool operator==(const SpotRule&) const = default;
@@ -41,6 +42,7 @@ struct SpotFacts {
     QString country;            // primary prefix, "" not known
     int needed{0};              // 0 worked on the band, 1 new on it, 2 new altogether
     bool newPark{false};
+    QStringList places;         // the park and the summit it is on: "AU-1234", "VK1/AC-040"
     QString spotterCountry;
     QString spotterContinent;
     QString ownCountry;
@@ -59,6 +61,9 @@ struct QuietHours {
 
 // A spot's mode as a rule's kind of mode, "" when it is not known.
 QString spotModeKind(const QString& mode);
+// One digital mode by the name a rule knows it by: PSK for PSK31 and BPSK63.
+// "" for one that only says digital (DIGU), and for CW and phone.
+QString spotDigitalMode(const QString& mode);
 
 bool spotRuleMatches(const SpotRule& rule, const SpotFacts& spot);
 // The first rule that is on and holds; -1 for none.
@@ -66,6 +71,11 @@ int firstSpotRule(const QList<SpotRule>& rules, const SpotFacts& spot);
 
 // Typed calls into a clean list: upper case, each once.
 QStringList spotRuleCalls(const QString& typed);
+// Typed parks and summits the same way. An entry is a whole reference
+// (AU-0001, VK1/AC-040), the part before its dash or slash (AU and VKFF for
+// the parks of a programme's country, VK1 for a SOTA association, VK1/AC for
+// its region), or has * and ? in it.
+QStringList spotRulePlaces(const QString& typed);
 
 QJsonArray spotRulesToJson(const QList<SpotRule>& rules);
 // A rule that would alert on nothing sensible (no calls, no countries) or is

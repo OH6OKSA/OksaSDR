@@ -243,6 +243,19 @@ check(len(token_asked) == 1 and to(B)[0][2]["authorization"] == "Bearer played",
 
 # --- quiet, snooze, test, gone ------------------------------------------------------
 day = {"on": True, "from": 0, "to": 1439}
+dan = str(uuid.uuid4())
+D = "%064x" % 0xd4
+places = {"id": "p", "on": True, "what": "places", "places": ["VK1", "AU"], "modes": ["CW", "PSK"]}
+check(ask("PUT", "/v1/device/" + dan, device(D, rules=[places]), S1) == (200, {"ok": True, "rules": 1}), "a rule for parks and summits")
+one.spot("SM5ABC", 14062.0, "VK1DA/P", "CW SOTA VK1/AC-040")
+one.spot("SM5ABC", 14062.0, "VK2IO/P", "CW SOTA VK2/HU-093")
+one.spot("SM5ABC", 14285.0, "VK1MCW/P", "SOTA VK1/AC-008 SSB")
+check(wait(lambda: to(D)), "a summit of the association is pushed")
+time.sleep(0.5)
+check([p[3]["aps"]["alert"]["body"] for p in to(D)] == ["14.062 MHz. Summit VK1/AC-040, Australia. Spotted by SM5ABC."],
+      "and only it: " + " | ".join(p[3]["aps"]["alert"]["body"] for p in to(D)))
+check(ask("DELETE", "/v1/device/" + dan, None, S1)[0] == 204, "off again")
+
 check(ask("PUT", "/v1/device/" + cat, device(C, rules=[calls], quiet=day, zone="Europe/Helsinki"), S1)[0] == 200, "quiet hours are taken")
 one.spot("SM5ABC", 7005.0, "VK9XY", "CW")
 wait(lambda: len(to(A)) == 3)
@@ -302,6 +315,8 @@ check(total("sent_apple") == len([p for p in pushes if p[0] == "apple"]) - 1
 codes = [ask("GET", "/v1/health", headers={"CF-Connecting-IP": "192.0.2.7"})[0] for _ in range(125)]
 check(codes[0] == 200 and codes[-1] == 429, "a caller in a hurry is slowed down")
 check(ask("GET", "/v1/health", headers={"CF-Connecting-IP": "192.0.2.8"})[0] == 200, "the others are not")
+check(ask("GET", "/v1/health", headers={"CF-Connecting-IP": "192.0.2.8", "X-Forwarded-Proto": "http"})[0] == 403, "plain http is turned away")
+check(ask("GET", "/v1/health", headers={"CF-Connecting-IP": "192.0.2.8", "X-Forwarded-Proto": "https"})[0] == 200, "https is not")
 
 daemon.terminate()
 log = open(work + "/log.txt").read()

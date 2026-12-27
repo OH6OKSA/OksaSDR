@@ -9,6 +9,7 @@
 #include <QHostAddress>
 #include <QLoggingCategory>
 #include <QSocketNotifier>
+#include <QTimer>
 
 #include <algorithm>
 #include <csignal>
@@ -99,10 +100,19 @@ int main(int argc, char** argv)
     }
     if (::pipe(stopPipe) == 0) {
         auto* stop = new QSocketNotifier(stopPipe[0], QSocketNotifier::Read, &app);
-        QObject::connect(stop, &QSocketNotifier::activated, &app, [&service] {
-            service.writeFigures();
-            qCInfo(lcAlertd) << "stopped";
-            QCoreApplication::quit();
+        QObject::connect(stop, &QSocketNotifier::activated, &app, [&service, stop] {
+            // Pushes on their way get their answers first, for 3 s at most.
+            stop->setEnabled(false);
+            auto* wait = new QTimer(&service);
+            QObject::connect(wait, &QTimer::timeout, &service, [&service, tries = 0]() mutable {
+                if (service.pushesUnderWay() > 0 && ++tries < 60) {
+                    return;
+                }
+                service.writeFigures();
+                qCInfo(lcAlertd) << "stopped";
+                QCoreApplication::quit();
+            });
+            wait->start(50);
         });
         std::signal(SIGTERM, onStop);
         std::signal(SIGINT, onStop);

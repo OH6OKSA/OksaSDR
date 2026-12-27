@@ -103,6 +103,7 @@ void PushSender::sendApple(const Waiting& w)
                                         {QStringLiteral("category"), QStringLiteral("spotalert")},
                                         {QStringLiteral("thread-id"), QStringLiteral("spotalert")}}},
                            {QStringLiteral("spot"), tapped(w.note)}};
+    ++m_underWay;
     QNetworkReply* reply = m_net.post(r, QJsonDocument(body).toJson(QJsonDocument::Compact));
     connect(reply, &QNetworkReply::finished, this, [this, reply, w] { finished(reply, QStringLiteral("apple"), w); });
 }
@@ -183,6 +184,7 @@ void PushSender::sendGoogle(const Waiting& w)
                                   {QStringLiteral("tag"), QString(w.note.call + QLatin1Char(' ') + w.note.band)}}}}}};
     const QString url = m_keys.googleHost + QStringLiteral("/v1/projects/")
         + m_account.value(QStringLiteral("project_id")).toString() + QStringLiteral("/messages:send");
+    ++m_underWay;
     QNetworkReply* reply = m_net.post(jsonRequest(url, m_googleToken),
                                       QJsonDocument(QJsonObject{{QStringLiteral("message"), message}}).toJson(QJsonDocument::Compact));
     connect(reply, &QNetworkReply::finished, this, [this, reply, w] { finished(reply, QStringLiteral("google"), w); });
@@ -191,6 +193,7 @@ void PushSender::sendGoogle(const Waiting& w)
 void PushSender::finished(QNetworkReply* reply, const QString& platform, Waiting w)
 {
     reply->deleteLater();
+    --m_underWay;
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     if (status == 200) {
         emit accepted(platform, nowMs() - w.note.atMs);

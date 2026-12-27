@@ -61,6 +61,16 @@ ParkList readParkList(const QString& program, const QByteArray& body, qint64 now
     return list;
 }
 
+QString summitInComment(const QString& comment)
+{
+    // An association, a region of two letters and three digits. "SOTAI/PM187"
+    // is typed too: no gap after SOTA and no dash.
+    static const QRegularExpression re(QStringLiteral("(?:\\bSOTA\\s*|\\b)([A-Z0-9]{1,3}/[A-Z]{2})-?([0-9]{3})\\b"),
+                                       QRegularExpression::CaseInsensitiveOption);
+    const QRegularExpressionMatch m = re.match(comment);
+    return m.hasMatch() ? (m.captured(1) + QLatin1Char('-') + m.captured(2)).toUpper() : QString();
+}
+
 QString modeByDigitalFrequency(double mhz)
 {
     const auto on = [mhz](double dial) { return mhz >= dial - kRoundingMhz && mhz <= dial + kWindowMhz; };

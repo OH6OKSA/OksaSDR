@@ -44,6 +44,7 @@ public:
     HttpReply handle(const HttpRequest& request);
     void onSpot(const mobile::WatchedSpot& spot);
     void writeFigures();
+    int pushesUnderWay() const { return m_push.underWay(); }
 
 private:
     struct Figures {

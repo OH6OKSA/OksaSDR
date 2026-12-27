@@ -40,6 +40,11 @@ void AlertDesk::judge(const mobile::WatchedSpot& spot, const QDateTime& nowUtc, 
     facts.country = e ? e->primaryPrefix : QString();
     facts.spotterCountry = by ? by->primaryPrefix : QString();
     facts.spotterContinent = by ? by->continent : QString();
+    for (const QString& place : {spot.park, spot.summit}) {
+        if (!place.isEmpty()) {
+            facts.places << place;
+        }
+    }
     const quint32 park = spot.park.isEmpty() ? 0 : parkMark(spot.park);
     const qint64 now = nowUtc.toMSecsSinceEpoch();
     const QString key = spot.call + QLatin1Char('|') + facts.band;
@@ -80,6 +85,12 @@ void AlertDesk::judge(const mobile::WatchedSpot& spot, const QDateTime& nowUtc, 
             break;
         case mobile::SpotRule::What::NewPark:
             note.why = QStringLiteral("A new park: %1").arg(spot.park);
+            break;
+        case mobile::SpotRule::What::Places:
+            note.why = spot.summit.isEmpty() ? QStringLiteral("Park %1").arg(spot.park) : QStringLiteral("Summit %1").arg(spot.summit);
+            if (!country.isEmpty()) {
+                note.why += QStringLiteral(", %1").arg(country);
+            }
             break;
         }
         note.title = QStringLiteral("%1 on %2").arg(spot.call, facts.band.isEmpty() ? QStringLiteral("%1 MHz").arg(spot.mhz) : facts.band);

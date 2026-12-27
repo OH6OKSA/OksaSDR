@@ -87,6 +87,7 @@ std::optional<Device> readDevice(const QString& id, const QJsonObject& json, QSt
     for (const QJsonValue& r : rules.toArray()) {
         const QJsonObject o = r.toObject();
         if (!r.isObject() || !shortStrings(o.value(QStringLiteral("calls"))) || !shortStrings(o.value(QStringLiteral("countries")))
+            || !shortStrings(o.value(QStringLiteral("places")))
             || !shortStrings(o.value(QStringLiteral("bands"))) || !shortStrings(o.value(QStringLiteral("modes")))
             || o.value(QStringLiteral("id")).toString().size() > 64) {
             return fail("rules");

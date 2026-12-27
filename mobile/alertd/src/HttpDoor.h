@@ -49,7 +49,7 @@ private:
     void onConnection();
     void onData(QTcpSocket* socket);
     int readHead(Visitor& v);   // 0, or the HTTP status that refuses it
-    void answer(QTcpSocket* socket, const HttpReply& reply);
+    void answer(QTcpSocket* socket, const HttpReply& reply, bool stillSending = false);
 
     Handler m_handler;
     QTcpServer m_server;

@@ -10,7 +10,8 @@ struct WhatName { SpotRule::What what; const char* name; };
 constexpr WhatName kWhat[] = {{SpotRule::What::Calls, "calls"},
                               {SpotRule::What::Needed, "needed"},
                               {SpotRule::What::Countries, "countries"},
-                              {SpotRule::What::NewPark, "newPark"}};
+                              {SpotRule::What::NewPark, "newPark"},
+                              {SpotRule::What::Places, "places"}};
 
 // The whole call: 3Y0* is 3Y0J and 3Y0J/P, not K3Y0X. By hand and not a
 // regular expression: the sender judges every spot by every device's rules,
@@ -41,6 +42,26 @@ bool callMatches(QStringView entry, QStringView call)
         ++e;
     }
     return e == entry.size();
+}
+
+// A park or a summit against one entry: AU is AU-1234 and not AUFF-0001,
+// VK1 is VK1/AC-040.
+bool placeMatches(QStringView entry, QStringView place)
+{
+    if (entry.isEmpty() || place.isEmpty()) {
+        return false;
+    }
+    if (entry.contains(QLatin1Char('*')) || entry.contains(QLatin1Char('?'))) {
+        return callMatches(entry, place);
+    }
+    if (!place.startsWith(entry, Qt::CaseInsensitive)) {
+        return false;
+    }
+    if (place.size() == entry.size() || entry.endsWith(QLatin1Char('-')) || entry.endsWith(QLatin1Char('/'))) {
+        return true;
+    }
+    const QChar next = place[entry.size()];
+    return next == QLatin1Char('-') || next == QLatin1Char('/');
 }
 
 QStringList strings(const QJsonValue& value)
@@ -82,6 +103,47 @@ QString spotModeKind(const QString& mode)
     return phone.contains(m) ? QStringLiteral("PHONE") : QStringLiteral("DIGITAL");
 }
 
+QString spotDigitalMode(const QString& mode)
+{
+    const QString m = mode.trimmed().toUpper();
+    if (spotModeKind(m) != QLatin1String("DIGITAL") || m.startsWith(QLatin1String("DIG")) || m == QLatin1String("DATA")) {
+        return {};
+    }
+    // The family's name for its speeds: PSK31, BPSK63, QPSK31, MFSK16.
+    static const QRegularExpression psk(QStringLiteral("^[BQ]?PSK"));
+    if (psk.match(m).hasMatch()) {
+        return QStringLiteral("PSK");
+    }
+    for (const QLatin1String family : {QLatin1String("RTTY"), QLatin1String("MFSK"), QLatin1String("OLIVIA"), QLatin1String("JT65"), QLatin1String("JT9")}) {
+        if (m.startsWith(family)) {
+            return family;
+        }
+    }
+    return m == QLatin1String("RY") ? QStringLiteral("RTTY") : m;
+}
+
+namespace {
+// A mode that is not known is let through, and so is one that says no more
+// than digital: a missed DX is worse than an alert too many.
+bool modeMatches(const QStringList& modes, const QString& mode)
+{
+    const QString kind = spotModeKind(mode);
+    if (modes.isEmpty() || kind.isEmpty() || modes.contains(kind)) {
+        return true;
+    }
+    if (kind != QLatin1String("DIGITAL")) {
+        return false;
+    }
+    const QString one = spotDigitalMode(mode);
+    for (const QString& m : modes) {
+        if (m != QLatin1String("CW") && m != QLatin1String("PHONE") && (one.isEmpty() || one == m)) {
+            return true;
+        }
+    }
+    return false;
+}
+} // namespace
+
 bool spotRuleMatches(const SpotRule& rule, const SpotFacts& spot)
 {
     if (spot.call.isEmpty()) {
@@ -116,17 +178,26 @@ bool spotRuleMatches(const SpotRule& rule, const SpotFacts& spot)
             return false;
         }
         break;
+    case SpotRule::What::Places: {
+        bool hit = false;
+        for (const QString& place : spot.places) {
+            for (const QString& entry : rule.places) {
+                hit = hit || placeMatches(entry, place);
+            }
+        }
+        if (!hit) {
+            return false;
+        }
+        break;
+    }
     }
     if (!rule.bands.isEmpty() && !rule.bands.contains(spot.band, Qt::CaseInsensitive)) {
         return false;
     }
-    // A mode that is not known is let through: a missed DX is worse than an
-    // alert too many.
-    const QString kind = spotModeKind(spot.mode);
-    if (!rule.modes.isEmpty() && !kind.isEmpty() && !rule.modes.contains(kind)) {
+    if (!modeMatches(rule.modes, spot.mode)) {
         return false;
     }
-    // So is a place that is not known, as on the Spots tab's From.
+    // A place that is not known is let through too, as on the Spots tab's From.
     if (rule.from == QLatin1String("country")) {
         return spot.ownCountry.isEmpty() || spot.spotterCountry.isEmpty() || spot.ownCountry == spot.spotterCountry;
     }
@@ -155,6 +226,11 @@ QStringList spotRuleCalls(const QString& typed)
     return calls;
 }
 
+QStringList spotRulePlaces(const QString& typed)
+{
+    return spotRuleCalls(typed);   // the same gaps, upper case, each once
+}
+
 QJsonArray spotRulesToJson(const QList<SpotRule>& rules)
 {
     QJsonArray json;
@@ -171,6 +247,8 @@ QJsonArray spotRulesToJson(const QList<SpotRule>& rules)
             o.insert(QStringLiteral("neededOnBand"), r.neededOnBand);
         } else if (r.what == SpotRule::What::Countries) {
             o.insert(QStringLiteral("countries"), QJsonArray::fromStringList(r.countries));
+        } else if (r.what == SpotRule::What::Places) {
+            o.insert(QStringLiteral("places"), QJsonArray::fromStringList(r.places));
         }
         if (!r.bands.isEmpty()) {
             o.insert(QStringLiteral("bands"), QJsonArray::fromStringList(r.bands));
@@ -205,11 +283,13 @@ QList<SpotRule> spotRulesFromJson(const QJsonArray& json)
         r.calls = spotRuleCalls(strings(o.value(QStringLiteral("calls"))).join(QLatin1Char(' ')));
         r.neededOnBand = o.value(QStringLiteral("neededOnBand")).toBool(true);
         r.countries = strings(o.value(QStringLiteral("countries")));
+        r.places = spotRulePlaces(strings(o.value(QStringLiteral("places"))).join(QLatin1Char(' ')));
         r.bands = strings(o.value(QStringLiteral("bands")));
         r.modes = strings(o.value(QStringLiteral("modes")));
         r.from = o.value(QStringLiteral("from")).toString();
         if (!known || r.id.isEmpty() || (r.what == SpotRule::What::Calls && r.calls.isEmpty())
-            || (r.what == SpotRule::What::Countries && r.countries.isEmpty())) {
+            || (r.what == SpotRule::What::Countries && r.countries.isEmpty())
+            || (r.what == SpotRule::What::Places && r.places.isEmpty())) {
             continue;
         }
         rules << r;

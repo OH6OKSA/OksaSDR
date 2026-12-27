@@ -223,6 +223,11 @@ HttpReply AlertService::handle(const HttpRequest& r)
     if (tooMany(r.from, false)) {
         return refusal(429, QStringLiteral("slow down"));
     }
+    // The secret goes with every request: plain http is turned away at once, so
+    // that nobody gets used to it.
+    if (r.headers.value("x-forwarded-proto") == "http") {
+        return refusal(403, QStringLiteral("https only"));
+    }
     if (r.path == "/v1/health") {
         const qint64 age = nowMs() - m_lastSpotMs;
         const bool well = age < kDeafMs;
