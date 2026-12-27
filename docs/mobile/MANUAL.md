@@ -2650,7 +2650,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   shares the points (MHz, the antenna's SWR, with the ATU, and how the
   ATU ended: *tuned*, *bypass* where the antenna needed no match, or
   *failed* where it found none and stayed bypassed (that point then has
-  the antenna's own SWR); since build 267). A point the ATU cannot match
+  the antenna's own SWR); since build 267; on a Mac, Save CSV opens the
+  save panel at once). A point the ATU cannot match
   shows no "tune failed" notice during the sweep. It refuses
   with an amplifier in Operate or the transmit lock on; check the band is
   clear. Each point goes to the log too, and each band's last sweep is

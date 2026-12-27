@@ -19,6 +19,18 @@ bool shareText(const QString& subject, const QString& text);
 // the path copied to the clipboard looked like a failed export).
 bool shareFile(const QString& subject, const QString& path, const QString& mimeType);
 
+// A file the operator asked to save (Save CSV). An iOS app on a Mac opens the
+// save panel at once: there the share sheet was a needless step before it
+// (roadmap 512, Vesa Laulumaa OH6HPS). Everywhere else the same as shareFile().
+#if defined(Q_OS_IOS)
+bool saveFile(const QString& subject, const QString& path, const QString& mimeType);
+#else
+inline bool saveFile(const QString& subject, const QString& path, const QString& mimeType)
+{
+    return shareFile(subject, path, mimeType);
+}
+#endif
+
 // What the last shareFile() did on a computer, for the operator: "Saved in
 // Downloads: NAME", or that it could not be saved. Empty where the share
 // sheet itself shows what happens.

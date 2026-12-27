@@ -11409,10 +11409,11 @@ bool MobileEngine::openLogFile(const QString& file)
 }
 
 // A file out of the app: the share sheet, or on a computer a copy in Downloads
-// and a notice of where it is (roadmap 552).
-bool MobileEngine::shareOut(const QString& subject, const QString& path, const QString& mimeType)
+// and a notice of where it is (roadmap 552). save: a Mac opens its save panel
+// instead of the share sheet (roadmap 512).
+bool MobileEngine::shareOut(const QString& subject, const QString& path, const QString& mimeType, bool save)
 {
-    const bool shown = shareFile(subject, path, mimeType);
+    const bool shown = save ? saveFile(subject, path, mimeType) : shareFile(subject, path, mimeType);
     const QString note = savedCopyNote();
     if (!note.isEmpty()) {
         setLastError(note);
