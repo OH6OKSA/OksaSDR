@@ -102,7 +102,7 @@ The same three files are under *Assets* at the foot of this page. The app says s
 
 ## New in beta 150 (out 2026-12-21; also in 1.1 (275))
 - **TX audio chain** (roadmap 473; made by **Ian Gilchrist VK1HF**): **Chain…** at the end of the TX tab's MON row or the eSSB tab's *Order* row shows the whole way from the microphone to the air in one view: this device's stages in their order and the radio's, each lit while on with its settings, where MON is taken (before the radio's TX EQ), and ×2 on both stages of a pair doing the same job (Comp and PROC, Gate and DEXP, EQ and the TX EQ, two low cuts). It only shows; nothing changes there.
-- **VOX beside TUNE and ATU** (roadmap 475; **Christoph Steinert DM5HF**): in the voice modes a **VOX** chip turns the radio's VOX on and off in one tap, lit while on; a hold opens its level and delay under it.
+- **VOX beside TUNE and ATU** (roadmap 475; **Christoph Steinert DM5HF**): in the voice modes a **VOX** button turns the radio's VOX on and off in one tap, lit while on; a hold opens its level and delay under it.
 - **TX slice: Stays or Follows selection** (roadmap 459; **Juan Carlos EA5WA**): on the TX tab, choose whether transmit moves to the slice you select (a tap on a slice, its button or a MIDI Select slice) or stays where it is.
 - **eSSB says how to turn it on** (roadmap 461; **Joe N9VX**): with the radio's own microphone the tab says the chain needs this device's microphone and offers **Use this device's microphone**; **Recordings** (roadmap 462) now also work with the radio's microphone, through its quick record at 0 W.
 - **Double EQ** (roadmap 469; **Ian**): the eSSB heading warns when its EQ and the radio's 8-band TX EQ both shape the audio, with **TX EQ off** and **EQ off**, as it does for PROC and DEXP.
@@ -116,7 +116,7 @@ The same three files are under *Assets* at the foot of this page. The app says s
 - **eSSB: Recordings A–D** (roadmap 450; **Joe Word**): at the top of the eSSB tab, record what your transmit chain sends (without transmitting) into four slots, and play them back as recorded or through the settings you have now, to compare microphones and EQ word for word.
 - **Audio output tells where the sound goes** (roadmap 444; **Ian**): a line under the choices names where receive plays and which microphone transmits (the speaker, a headset by its name, a Bluetooth music link, a USB sound card).
 - **MIDI** (roadmaps 443, 445 and 446; **Juan Carlos EA5WA**): **Select slice A–D** as functions (the Starlight map puts them on its headphone buttons), a **Crossfader A ↔ B** between the two slices' sound, and a slice tuned by its own knob keeps its view on it.
-- **CW** (roadmaps 447 and 448; **Ian**): the calls pad's chip shows in CW too, and the sent / queued colours stay on their letters while the field scrolls. On a phone upright the call box moves to the spectrum's corner when the top row is full (roadmap 449).
+- **CW** (roadmaps 447 and 448; **Ian**): the calls pad's call box shows in CW too, and the sent / queued colours stay on their letters while the field scrolls. On a phone upright the call box moves to the spectrum's corner when the top row is full (roadmap 449).
 
 ## New in beta 148 (out 2026-12-18; also in 1.1 (275))
 - **Windows, as a preview** (roadmap 401; asked by testers): the same app for 64-bit Windows 10 and 11, a zip to unpack and start, with its own settings apart from the desktop AetherSDR's and the SmartLink sign-in in the Windows Credential Manager. It tells when a newer beta is out, as on Android and Linux. With Smart App Control on (some new Windows 11 installations) Windows does not start it.
@@ -144,7 +144,7 @@ The same three files are under *Assets* at the foot of this page. The app says s
 - **Check for a new version now** (roadmap 403; **Ian Gilchrist VK1HF**): pull the radio list down, or Setup › App › **Check now**.
 - **Android: a Bluetooth headset's call link that stops the network** (roadmap 404; **Larry**): on 2.4 GHz Wi-Fi a headset's call link can starve the Wi-Fi so the link drops within seconds. When that happens twice in a row, the app turns Audio output to *Bluetooth media* itself and says so; 5 GHz Wi-Fi lets the call link work (the manual has it).
 - **SSTV: a CW ID after the picture** (roadmap 405; **Charles Reiche N3CRT**): **CW ID** at the end of the SSTV row: "DE" and your call in Morse after the picture, in the same transmission, at 15–30 WPM and 800–1500 Hz (20 WPM and 1000 Hz, as MMSSTV, unless chosen).
-- **RF power in watts** (roadmap 406; **Ian**): the slice's chip shows watts, its window the percentage and the watts; an Aurora no longer shows % after another radio.
+- **RF power in watts** (roadmap 406; **Ian**): the slice button shows watts, its window the percentage and the watts; an Aurora no longer shows % after another radio.
 - **Mute in one touch** (roadmap 407; **Ian**): press and hold the speaker, or Controls › View › **Mute in place of the smallest step**.
 - **Slice follows me** (roadmap 408; **Ian**, with two FLEX stations): Setup › App › **Slice follows me**: the frequency and mode go with you to your next radio.
 - **The WIA (Australia) band plan** (roadmap 409; **Ian**): Setup › App › Band plan › *WIA (Australia)*, from the WIA's Australian Amateur Radio Band Plan 2026.
@@ -182,7 +182,7 @@ The same three files are under *Assets* at the foot of this page. The app says s
 - **TUNE rests yellow-orange** (roadmap 377): the dark red of PTT made it look like PTT; pressed and tuning it is red as before.
 - **Own layouts** (Larry Averbeck W9FLA): the layout's name in the top row (*192.168.0.40 · Layout 1*, roadmap 371); a press and hold on a layout's button for **Rename… / Duplicate / Export… / Delete…** and **Import…** beside Edit and New (344); **Grid** in the editor, the blocks' edges snapping to it (347).
 - **An Exciter heading in the meter chooser** (roadmap 372; **Larry**): over the radio's own readings when an amplifier's or a tuner's group follows.
-- **The calls pad** (Ian Gilchrist VK1HF, pull request #27; Setup › App): the call being worked on a chip beside the frequency, the net in order on a tap, a swipe logs it (376 keeps Classic's frequency row its own height on a tablet).
+- **The calls pad** (Ian Gilchrist VK1HF, pull request #27; Setup › App): the call being worked in a box beside the frequency, the net in order on a tap, a swipe logs it (376 keeps Classic's frequency row its own height on a tablet).
 - **MIDI buttons for the DSP chooser's other kinds** (roadmap 358; **Peter W2JV**): NRL, NRS, RNN, NRF, ANFL, ANFT, APF, WNB and BC, and Slice centred.
 - **Linux: Send to the developer works without a mail app** (roadmap 379; **Joe N9VX**): the log is saved as *~/Documents/OksaSDR-log-….txt* and your desktop's mail opens with it attached; with no mail program the folder opens and the page says where the file is.
 

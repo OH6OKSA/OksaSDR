@@ -439,7 +439,7 @@ Item {
                 visible: calls.count > 0
                 Label {
                     Layout.fillWidth: true
-                    text: qsTr("Tap: put on the chip. Drag ≡: reorder.\nHold: log, net control, change or remove.\nSwipe the chip: log the call on air.")
+                    text: qsTr("Tap a call: it is on air now.\nDrag ≡: change the order.\nHold a call: log it and more.\nSwipe the call box above: log it.")
                     color: Theme.textDim
                     font.pixelSize: 12
                     wrapMode: Text.Wrap

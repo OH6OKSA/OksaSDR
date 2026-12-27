@@ -163,7 +163,7 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
 6. **The calls pad** (since build 251 / Android and Linux beta 143, by
    Ian Gilchrist VK1HF): for a net or a pile-up with no pen at hand.
    Turn it on in Setup › App › **Calls pad**. In a voice mode or CW (CW
-   since build 258, asked by Ian Gilchrist VK1HF) a chip by
+   since build 258, asked by Ian Gilchrist VK1HF) a call box by
    the frequency shows the call being worked (on a phone it moves to the
    flags line when the frequency row is full, and since build 258 where
    the top has no room for it, upright in CW or on its side, it shows at
@@ -174,11 +174,11 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    it is a block of its own,
    *Calls pad*, under + Add). Up to five calls stand in order, *1 of 3*,
    **›** for the next, one marked net control (★). A tap opens the pad:
-   add a call, tap one to put it on the chip, **≡** to reorder, hold one
+   add a call, tap the one on air now, **≡** to reorder, hold one
    to make it net control, change or remove it; **Clear** empties the pad,
    which otherwise stays on the device. A call goes into the log only
-   when you ask: hold it in the pad › *Log this contact*, or swipe the chip
-   sideways for the one on air. It is logged at once with 59 / 59 (change
+   when you ask: hold it in the pad › *Log this contact*, or swipe the call
+   box sideways for the one on air. It is logged at once with 59 / 59 (change
    it later in the Log tab), after a few seconds in which **Undo** takes it
    back; a logged call keeps a ✓ on the pad.
 
@@ -1264,7 +1264,7 @@ is light and Dark while it is dark (iOS and iPadOS Dark Mode, the Mac's,
 Android's dark theme), switching when the device switches, by hand or on
 its schedule (since build 200). It switches at once and is remembered, also in App
 setups. In Light the frequency, the info panel, the meters (a light face
-with a dark scale and needle), the slice chips, the buttons, the controls,
+with a dark scale and needle), the slice buttons, the buttons, the controls,
 the dialogs, Radio Setup, the Connect page and Big buttons are light, and
 their text reads at 4.5:1 or more; the display (spectrum, waterfall, 3D and
 what is drawn on them) stays dark, as a radio's screen, since the
@@ -1289,11 +1289,11 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   buttons leave it too: they read **Exit Big buttons** while it is on
   (since build 212 / Android beta 118; thanks Kent Winrich).
 - **The slices** beside it as on the main screen: the transmit slice's
-  chip shows its letter and the set power (*TX 100 W*; on an Aurora its
+  button shows its letter and the set power (*TX 100 W*; on an Aurora its
   watts, AMP with an amplifier in Operate), the others their letter. A tap makes a
   slice the active one, a tap on the red tag opens the power slider, a hold
   the menu (*Make TX slice*, *Close slice*). With three or more slices the
-  chips have a row of their own.
+  slice buttons have a row of their own.
 - **The mode** at the top right and **the frequency** large at the left,
   the **tuning lock** at its right (on its side in the top row beside the
   slices, since build 254, so PTT has the middle's width; since build 239; the user's idea): a
@@ -1322,7 +1322,7 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   screen's ATU does, green with ✓ while the frequency is tuned; a radio
   without an ATU has **Tune** there, which sends the tune carrier as the
   main screen's TUNE (*Tune ●* while it sends, a tap stops it). **Calls**
-  is the calls pad's chip (the call
+  is the calls pad's call box (the call
   being worked; a tap opens the pad; shown with Setup › App › Calls pad
   on and in a voice mode or CW), **Mute** mutes receive (*Muted*). PTT keeps its
   size.
@@ -1550,7 +1550,7 @@ tablet and a Mac): its first row has the antennas, filter width and AGC,
 then SPLIT and the DSP flags, and record and play while that row has room
 for them; its second row the slice letter and TX, the speaker and lock
 (record and play here when the first row is full: CW's APF and QSK, more
-DSP kinds on, or the calls pad's chip at a phone's row end), an
+DSP kinds on, or the calls pad's call box at a phone's row end), an
 amplifier's and tuner's **Pa** and **Tnr** marks, then VOX, TUNE, ATU and MEM
 (thanks Tommy Pierson W6TPR, who asked for the tuner on the main page for
 band hopping with a multiband antenna; record and play move by the room
@@ -2010,7 +2010,7 @@ Evgeny R0ACS): *TX 100 W* on a 100 W radio, and on an Aurora, whose power
 is set as a share of its 500 W PA, the watts that share gives (*TX 465 W*
 at 93 %; since build 255, asked by Ian Gilchrist VK1HF; the TX power
 popup shows both, *RF power 93 % (465 W)*), and *AMP* after it while an amplifier is in
-Operate, as the radio's power is then its drive. Where the chip is narrow
+Operate, as the radio's power is then its drive. Where the slice button is narrow
 (three or four slices on a phone) the tag shows *100 W* alone, and narrower
 still *TX* over the power in small type. A tap on the tag
 opens the RF power slider under it, the TX tab's; the power out is on the
@@ -2030,11 +2030,11 @@ side), so the row never grows when a slice opens.
   B and moves with it as B is tuned, so a transmit slice on the
   upconverter's frequency stays matched to the receive slice on the
   downconverter's. **Stop following slice B** ends it, as closing either
-  slice or disconnecting does. The chip then takes two lines on every
+  slice or disconnecting does. The slice button then takes two lines on every
   device: the letter and frequency on top, *←B* and the TX tag under them.
   With **Keep TX on the TX slice** (Setup › FTx) the TX tag carries a lock,
   on the same second line. A tap on the tag of the active slice opens the
-  power slider; on another slice's two-line chip the first tap selects it.
+  power slider; on another slice's two-line button the first tap selects it.
 - **+ Slice** and **+ Pan** (bottom right of the waterfall; in the PTT row
   on a tablet, a Mac and Linux) add a slice or a
   panadapter: **+ Slice** another receiver on the band this panadapter shows,
@@ -2046,7 +2046,7 @@ side), so the row never grows when a slice opens.
   panadapter of its own first, keeping its letter, mode and transmit; the
   other slices stay where they were. A slice left on another band than its
   panadapter anyway (tuned there by a drag or the knob, or no panadapter
-  free) has an orange outline on its chip; the FTx tab says so while it
+  free) has an orange outline on its slice button; the FTx tab says so while it
   decodes. Tune it back, or give that band a panadapter (**+ Pan**). Only
   the panadapter on the screen streams at full width; the others are sent
   narrow while hidden (their slices go on receiving and decoding), so
@@ -2258,7 +2258,7 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
 
 **Panadapters.** On a phone the display shows one panadapter at a time:
 the one of the active slice. Selecting a slice on another panadapter (its
-chip in the slice row) switches the display to it.
+button in the slice row) switches the display to it.
 
 ![Two panadapters' views on an iPad](manual/pans-several.jpg)
 
@@ -2652,7 +2652,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   [the PTT key](#11-keyboard-and-apple-pencil)), **Split** (*Second slice* or
   *XIT*, [6](#6-split)), **TX slice** (*Stays*, the default as in
   SmartSDR: the transmitter stays on its slice until you move it; or
-  *Follows selection*: selecting a slice by its chip, its marker on the
+  *Follows selection*: selecting a slice by its button, its marker on the
   waterfall or a MIDI *Select slice* moves the transmitter there too, and
   turning it on moves it to the slice selected now; it never moves while
   transmitting, away from a second-slice split or while one slice follows
@@ -4532,7 +4532,7 @@ tab holds.
     and **RIT, slice A**–**D** work one slice each whether it is active or
     not, and **PROC on / off**, **PROC level, next** and **MON on / off**
     the transmit processor and the monitor. Since build 258 **Select slice
-    A**–**D** makes that slice the active one, as a tap on its chip does,
+    A**–**D** makes that slice the active one, as a tap on its button does,
     and **Crossfader A ↔ B** moves the sound between slices A and B (asked
     by Juan Carlos EA5WA): in the middle both play at their own volume;
     toward the left slice B fades out and is muted at the end, toward the
@@ -4975,7 +4975,7 @@ VK1HF and Ed).
 | Receive stays silent after a call, an alarm, Siri, dictation or another app's sound, with the app in the background (iPhone, iPad) | iOS does not let the app take its microphone's audio session back in the background | The app takes a playing-only session there instead, one that mixes with other sound (since build 233; the one of build 221 did not mix and iOS refused it), trying again for a few seconds while nothing else plays, so receive should come back by itself when the other sound ends (the microphone's session returns when the app is in front). Since build 234 only when iOS says the other app is done: after dictation in another app iOS does not always say so, and taking the sound back anyway put the radio's audio into the middle of that app's recording. If it stays silent, open the app; if it still does, send the log |
 | At home the radio is missing from *On this network* after the app was in the background, and over SmartLink the display shows spots but no signals (iPhone, iPad) | iOS takes the app's network listener away in the background; over SmartLink from inside the radio's own network many home routers do not pass the radio's data back in | Since build 234 the app listens for the radio again when it comes back to the front, and the radio returns to *On this network* within a few seconds: at home, connect there, not through SmartLink. With an older build, close the app fully and open it again |
 | *Host unreachable* or *timed out* to a home-network address (iPhone, iPad, Mac) | iOS keeps the app off the home network until it may use it (Local Network permission); the error then names where | Settings › Privacy & Security › Local Network › OksaSDR on; also check the address and that this device is on the radio's network or VPN |
-| *No free slice for the transmit side of a split* | All the radio's slices are in use | Close a slice (press and hold its chip, or Stations…) |
+| *No free slice for the transmit side of a split* | All the radio's slices are in use | Close a slice (press and hold its slice button, or Stations…) |
 | *Set the radio's callsign first* / *The DX cluster needs a callsign* | FT8 / FT4, or the DX cluster, needs a callsign | Setup → Radio → Callsign (the DX cluster can also take one under Spots) |
 | *The radio takes transmit audio from its … input* | FT8 / FT4, RADE or a text mode needs this device's microphone | Controls → Audio or TX → **Microphone** → *This device* |
 | *The 3D view was too slow …* / *The app stopped while the 3D view was on …* | The app went back to the 2D waterfall | View → 3D to try again |
