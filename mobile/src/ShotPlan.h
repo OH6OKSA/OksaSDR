@@ -176,6 +176,9 @@ private:
     void logLayout();
 
     QQmlApplicationEngine& m_qml;
+    // The window the plan acts on: the main one, or a named other.
+    QObjectList roots() const;
+    QString m_onWindow;
     MobileEngine& m_engine;
     QStringList m_lines;
     QString m_outDir;

@@ -133,8 +133,9 @@ public class OksaActivity extends QtActivity {
         activity.runOnUiThread(() -> {
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
-            // Purpose 5 is an SSTV slot's picture (MobileEnginePicker.cpp's kPurposes).
-            intent.setType(purpose == 5 ? "image/*" : "*/*");
+            // Purpose 5 is an SSTV slot's picture, 7 the display's background
+            // (roadmap 163): MobileEnginePicker.cpp's kPurposes.
+            intent.setType(purpose == 5 || purpose == 7 ? "image/*" : "*/*");
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                             | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
             pickPurpose = purpose;
@@ -497,6 +498,11 @@ public class OksaActivity extends QtActivity {
     // stop still reads as on screen.
     private static int started = 0;
     private static int resumed = 0;
+
+    // AlertReceiver: an alert then shows in the app itself.
+    static boolean inFront() {
+        return resumed > 0;
+    }
     private static volatile int lifecycle = 0;
 
     public static int lifecycleState() {

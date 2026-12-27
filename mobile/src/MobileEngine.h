@@ -7,6 +7,8 @@
 #include <QJsonObject>
 #include "QsoLog.h"
 #include "RadioListModel.h"
+#include "SpotRules.h"
+#include "SpotWatch.h"
 
 #include "core/RfkitProtocol.h"
 #include "core/TxCoordinator.h"
@@ -91,6 +93,7 @@ class QKeyEvent;
 
 namespace AetherSDR::mobile {
 
+class AlertPush;
 class NtpClock;
 class Kpa1500Reader;
 class MiniMqtt;
@@ -113,6 +116,9 @@ class MobileEngine : public QObject {
     // False while the app is in the background, where nobody sees it (roadmap 541).
     Q_PROPERTY(bool displayActive READ displayActive NOTIFY displayActiveChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
+    // Roadmap 559: what a link opened before the connection asks for
+    // ("14.044 MHz CW"), tuned after the connect; empty when nothing waits.
+    Q_PROPERTY(QString linkWaitingText READ linkWaitingText NOTIFY linkWaitingChanged)
     // Why the last session with the radio ended, when it was not the
     // operator's Disconnect (roadmap 138); empty after a connect.
     Q_PROPERTY(QString disconnectCause READ disconnectCause NOTIFY disconnectCauseChanged)
@@ -424,6 +430,14 @@ class MobileEngine : public QObject {
     // anew, which put the drawer back to DSP and closed it (the user,
     // 2026-11-24, the OnePlus Open with FT8 running: "controls hyppää aina
     // dsp painikkeeseen kun näyttöä vaihdetaan").
+    // Roadmap 557: Controls opens as a panel over the display instead of the
+    // side drawer (Detach / Dock), and whether it shows; both kept.
+    Q_PROPERTY(bool controlsDetached READ controlsDetached WRITE setControlsDetached NOTIFY controlsDetachedChanged)
+    Q_PROPERTY(bool controlsFloatOpen READ controlsFloatOpen WRITE setControlsFloatOpen NOTIFY controlsFloatOpenChanged)
+    // The detached panel in a window of its own: Windows and Linux only (an
+    // iPad's, a Mac's and an Android tablet's app has one window).
+    Q_PROPERTY(bool controlsWindowOffered READ controlsWindowOffered CONSTANT)
+    Q_PROPERTY(bool controlsOwnWindow READ controlsOwnWindow WRITE setControlsOwnWindow NOTIFY controlsDetachedChanged)
     Q_PROPERTY(QString controlsSection READ controlsSection WRITE setControlsSection NOTIFY controlsSectionChanged)
     Q_PROPERTY(bool controlsDrawerOpen READ controlsDrawerOpen WRITE setControlsDrawerOpen NOTIFY controlsDrawerOpenChanged)
     Q_PROPERTY(bool tuneRowsShown READ tuneRowsShown WRITE setTuneRowsShown NOTIFY tuneRowsChanged)
@@ -775,8 +789,11 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool tnfHasDepth READ tnfHasDepth NOTIFY tnfsChanged)
     // Spots the radio holds (from every client, and from this app's DX
     // cluster connection): {index, call, freq (MHz), mode, comment, spotter,
-    // color, background (#AARRGGBB, empty when it has none), source}; empty
-    // while showSpots is off.
+    // color, background (#AARRGGBB, empty when it has none), source, park,
+    // newPark, need (a needed DXCC with spotDxcc on: 2 a new one, 1 new on
+    // needBand, 0 not needed or not known), needColor, plainColor (By my log,
+    // in place of a source's colour; else empty), parkOutline (a needed one
+    // keeps the park's colour around it)}; empty while showSpots is off.
     Q_PROPERTY(QVariantList spots READ spots NOTIFY spotsChanged)
     Q_PROPERTY(bool showSpots READ showSpots WRITE setShowSpots NOTIFY spotsChanged)
     // Spot filters (remembered): modes "all", "cw", "phone" or "digital"
@@ -787,10 +804,17 @@ class MobileEngine : public QObject {
     // "cluster" (a DX cluster's, source DXCluster), "pota", "wwff" and
     // "other" (SmartSDR's, another program's). showSpots is any of them.
     Q_PROPERTY(QStringList spotSources READ spotSources NOTIFY spotsChanged)
+    // Roadmap 555 (issue 33): what the spots' colours tell: {on (By my log;
+    // else By source), dxcc, dxccBand and other (their colours, #rrggbb),
+    // wait (why the app cannot tell a
+    // needed DXCC now, empty when it can)}.
+    Q_PROPERTY(QVariantMap spotDxcc READ spotDxcc NOTIFY spotDxccChanged)
     // How many of the radio's spots each source has now (cluster, pota,
     // wwff, other), whatever is shown: a 0 tells a chosen source brings
     // nothing (the user, build 201's preview).
     Q_PROPERTY(QVariantMap spotCounts READ spotCounts NOTIFY spotsChanged)
+    // Roadmap 561: the cluster's spots From leaves out while none passes.
+    Q_PROPERTY(int spotsLeftOutByFrom READ spotsLeftOutByFrom NOTIFY spotsChanged)
     // Spots by the spotter's place (roadmap 132): anywhere, continent,
     // country (this station's, by the cty lookup of the spotter's call).
     Q_PROPERTY(QString spotFrom READ spotFrom WRITE setSpotFrom NOTIFY spotsChanged)
@@ -799,6 +823,11 @@ class MobileEngine : public QObject {
     // now: {call, mhz, mode, band, country, why, spotter, index, time,
     // more} (empty: none).
     Q_PROPERTY(QVariantMap spotAlertSettings READ spotAlertSettings NOTIFY spotAlertSettingsChanged)
+    // OksaSDR Alert's rules (roadmap 563), as Setup › Alert shows them.
+    Q_PROPERTY(QVariantList alertRules READ alertRules NOTIFY alertRulesChanged)
+    Q_PROPERTY(QString alertStatus READ alertStatus NOTIFY alertStatusChanged)
+    Q_PROPERTY(bool alertClosedPossible READ alertClosedPossible CONSTANT)
+    Q_PROPERTY(bool alertClosedHere READ alertClosedHere CONSTANT)
     Q_PROPERTY(QVariantMap spotAlert READ spotAlert NOTIFY spotAlertChanged)
     // The alerts waiting behind the one shown, newest first (roadmap 172: a list to pick from).
     Q_PROPERTY(QVariantList spotAlertQueue READ spotAlertQueue NOTIFY spotAlertChanged)
@@ -861,6 +890,11 @@ class MobileEngine : public QObject {
     Q_PROPERTY(int sleepLeft READ sleepLeft NOTIFY sleepChanged)
     Q_PROPERTY(QString txAntenna READ txAntenna WRITE setTxAntenna NOTIFY antennaChanged)
     Q_PROPERTY(QStringList txAntennas READ txAntennas NOTIFY antennaChanged)
+    // Roadmap 564 (Stephen Mitchell K7CB): the user's own names for this
+    // radio's antenna ports, {port: name}, and every port that can have one.
+    // The radio is told nothing: its commands carry ANT1 and the rest.
+    Q_PROPERTY(QVariantMap antennaNames READ antennaNames NOTIFY antennaNamesChanged)
+    Q_PROPERTY(QStringList antennaPorts READ antennaPorts NOTIFY antennaPortsChanged)
     Q_PROPERTY(QVariantList slices READ slices NOTIFY slicesChanged)
     // The slices' ids in slices' order, changed only when a slice comes,
     // goes or is re-lettered: a Repeater keyed on it keeps its delegates
@@ -1119,6 +1153,10 @@ class MobileEngine : public QObject {
     // index into traceColors(), 0 the desktop's blue.
     Q_PROPERTY(int traceColorIndex READ traceColorIndex WRITE setTraceColorIndex NOTIFY displayLevelsChanged)
     Q_PROPERTY(QColor traceColor READ traceColor NOTIFY displayLevelsChanged)
+    // Roadmap 163: the picture behind the spectrum (a file URL, "" none) and
+    // how much it is dimmed (0-90 %).
+    Q_PROPERTY(QString displayPicture READ displayPicture NOTIFY displayPictureChanged)
+    Q_PROPERTY(int displayPictureDim READ displayPictureDim WRITE setDisplayPictureDim NOTIFY displayLevelsChanged)
     // The noise floor the line shows: the averaged FFT frame's noise
     // estimate (the one Auto AGC-T reads), not the display's auto-level
     // anchor, which sits a few dB under the noise.
@@ -1370,7 +1408,13 @@ public:
     // The functions an F key can take (the MIDI map's buttons and switches):
     // {id, name, category}.
     Q_INVOKABLE QVariantList maestroFunctions() const;
+    // Key 0-5 the Maestro's F1-F6, 6 and 7 the KX3's PF1 and PF2.
     Q_INVOKABLE void setMaestroFunction(int key, const QString& id);
+    Q_INVOKABLE QString functionKeyId(int key) const;
+    // Roadmap 558: the KX3 layout's keys (MobileEngineKx3.cpp): KEY tapped or
+    // held; and what of theirs is on.
+    Q_INVOKABLE void kx3Key(const QString& key, bool hold);
+    Q_INVOKABLE QVariantMap kx3State() const;
     int pttKey() const;
     QString pttKeyName() const;
     bool pttKeyLearning() const;
@@ -1784,6 +1828,20 @@ public:
     // the room (PTT always stays). Remembered on the device.
     bool controlsVisible() const;
     void setControlsVisible(bool visible);
+    bool controlsDetached() const;
+    void setControlsDetached(bool detached);
+    static bool controlsWindowOffered();
+    bool controlsOwnWindow() const;
+    void setControlsOwnWindow(bool own);
+    // Its place on the screens and its size; placed false until it was moved.
+    Q_INVOKABLE QVariantMap controlsWindowRect() const;
+    Q_INVOKABLE void setControlsWindowRect(int x, int y, int w, int h);
+    bool controlsFloatOpen() const;
+    void setControlsFloatOpen(bool open);
+    // The floating panel's place (fx, fy: 0-1 of the room left over) and size
+    // (w, h, points) for an orientation ("land" / "port").
+    Q_INVOKABLE QVariantMap controlsFloatRect(const QString& orientation) const;
+    Q_INVOKABLE void setControlsFloatRect(const QString& orientation, double fx, double fy, double w, double h);
     QString controlsSection() const { return m_controlsSection; }
     void setControlsSection(const QString& name)
     {
@@ -1915,6 +1973,9 @@ public:
     QString txAntenna() const;
     void setTxAntenna(const QString& antenna);
     QStringList txAntennas() const;
+    QVariantMap antennaNames() const;
+    QStringList antennaPorts() const;
+    Q_INVOKABLE void setAntennaName(const QString& port, const QString& name);
     // All slices: {id, letter, frequency, mode, active, tx, panId}.
     QVariantList slices() const;
     QVariantList sliceIds() const { return m_sliceIds; }
@@ -2588,10 +2649,25 @@ public:
     QStringList spotSources() const;
     static QString spotSourceKind(const QString& source);
     QVariantMap spotCounts() const;
+    int spotsLeftOutByFrom() const;
     QString spotFrom() const;
     void setSpotFrom(const QString& from);
+    QVariantMap spotDxcc() const;
+    Q_INVOKABLE void setSpotDxccOn(bool on);
+    // key dxcc, dxccBand or other; an empty colour puts the default back.
+    Q_INVOKABLE void setSpotDxccColour(const QString& key, const QString& colour);
     QVariantMap spotAlertSettings() const;
     Q_INVOKABLE void setSpotAlertSetting(const QString& key, const QVariant& value);
+    QVariantList alertRules() const;
+    QString alertStatus() const;
+    bool alertClosedPossible() const;
+    bool alertClosedHere() const;
+    // The new rule's id. A rule with nothing to hunt yet alerts on nothing
+    // and is not kept over a restart.
+    Q_INVOKABLE QString addAlertRule();
+    Q_INVOKABLE void setAlertRule(const QString& id, const QString& key, const QVariant& value);
+    Q_INVOKABLE void removeAlertRule(const QString& id);
+    Q_INVOKABLE void testAlert();
     QVariantMap spotAlert() const;
     QVariantList spotAlertQueue() const;
     // Roadmap 172: the waiting alert I becomes the one shown (the shown one waits
@@ -2706,6 +2782,12 @@ public:
     // Tunes the active slice to a spot (and its mode, as the desktop), and
     // tells the radio it was chosen (for loggers).
     Q_INVOKABLE void tuneToSpot(int index);
+    // Roadmap 559: oksasdr://tune?freq=14.044&mode=CW&call=VK3PF, from another
+    // program: the slice in use to that frequency and mode, now or after the
+    // next connect. Never transmits (MobileEngineLink.cpp).
+    Q_INVOKABLE void openLink(const QUrl& url);
+    Q_INVOKABLE void cancelLink();
+    QString linkWaitingText() const;
     // Development (--spot-test): "add" three test spots near the slice on
     // the radio (source OksaSDR-test, 5 min), "clear" removes them.
     void spotTest(const QString& action);
@@ -2877,11 +2959,18 @@ public:
     QString pttPlace() const
     {
         const int v = displayInt("MobilePttPlace", 0);
-        return v == 1 ? QStringLiteral("left") : v == 2 ? QStringLiteral("wide") : QStringLiteral("right");
+        return v == 1   ? QStringLiteral("left")
+               : v == 2 ? QStringLiteral("wide")
+               : v == 3 ? QStringLiteral("hidden")
+                        : QStringLiteral("right");
     }
     void setPttPlace(const QString& place)
     {
-        setDisplayInt("MobilePttPlace", place == QLatin1String("left") ? 1 : place == QLatin1String("wide") ? 2 : 0);
+        setDisplayInt("MobilePttPlace",
+                      place == QLatin1String("left")     ? 1
+                      : place == QLatin1String("wide")   ? 2
+                      : place == QLatin1String("hidden") ? 3
+                                                         : 0);
     }
     int wfBlackLevel() const { return displayInt("MobileWfBlack", 50); }
     int spectrumSplit() const { return displayInt("MobileSpectrumSplit", 0); }
@@ -2915,6 +3004,18 @@ public:
     }
     void setTraceColorIndex(int i) { setDisplayInt("MobileTraceColor", std::clamp(i, 0, int(std::size(kTraceColors)) - 1)); }
     QColor traceColor() const { return QColor(QLatin1String(kTraceColors[traceColorIndex()].second)); }
+    // Roadmap 163 (Larry Averbeck W9FLA, Leon Singh 9Z4BM): a picture of the
+    // user's own behind the 2D spectrum, dimmed; a copy of it in the app's data.
+    QString displayPicture() const;
+    int displayPictureDim() const { return std::clamp(displayInt("MobileDisplayPictureDim", 60), 0, 90); }
+    void setDisplayPictureDim(int v) { setDisplayInt("MobileDisplayPictureDim", std::clamp(v, 0, 90)); }
+    // The picture, read once and kept while a display shows it; null when none.
+    QImage displayPictureImage();
+    // The device's photo picker or its documents; false where QML's own
+    // file dialog serves (setDisplayPicture follows).
+    Q_INVOKABLE bool pickDisplayPicture();
+    Q_INVOKABLE bool setDisplayPicture(const QUrl& url);
+    Q_INVOKABLE void removeDisplayPicture();
     double noiseFloorEstimateDbm() const { return m_floorEstimateDbm; }
     void setNoiseFloorLine(bool on) { setDisplayInt("MobileNoiseFloorLine", on ? 1 : 0); }
     // The 3D floor (its zero) this many dB under the noise, as the desktop's
@@ -3394,6 +3495,7 @@ signals:
     void connectionStateChanged();
     void displayActiveChanged();
     void lastErrorChanged();
+    void linkWaitingChanged();
     void disconnectCauseChanged();
     void callsignChanged();
     void bandPlanChanged();
@@ -3419,6 +3521,8 @@ signals:
     void documentPicked(const QString& purpose, const QUrl& url);
     void qsoLogBusyChanged();
     void spotAlertSettingsChanged();
+    void alertRulesChanged();
+    void alertStatusChanged();
     void spotAlertChanged();
     void spotFeedsChanged();
     void testKeyboardChanged();
@@ -3462,6 +3566,8 @@ signals:
     void smartLinkResetChanged();
     void connectionCheckChanged();
     void controlsVisibleChanged();
+    void controlsDetachedChanged();
+    void controlsFloatOpenChanged();
     void controlsSectionChanged();
     void controlsDrawerOpenChanged();
     void tuneRowsChanged();
@@ -3494,6 +3600,8 @@ signals:
     void ritXitChanged();
     void squelchChanged();
     void antennaChanged();
+    void antennaNamesChanged();
+    void antennaPortsChanged();
     void slicesChanged();
     void sliceIdsChanged();
     void stationsChanged();
@@ -3574,6 +3682,7 @@ signals:
     void tnfCreateRequested(double freqMhz);
     void txChainChanged();
     void spotsChanged();
+    void spotDxccChanged();
     void dxClusterChanged();
     void dxClusterStatusChanged();
     void dxSpotStatusChanged();
@@ -3598,6 +3707,7 @@ signals:
     void decodeColoursChanged();
     // Frequency entry from an own key or a MIDI button (roadmap 210).
     void frequencyEntryRequested();
+    void displayPictureChanged();
     void digitalMaxChanged();
     void bigButtonsChanged();
     void showDemoRadioChanged();
@@ -3678,6 +3788,7 @@ private:
     void setConnectionState(const QString& state);
     void setLastError(const QString& error);
     QString m_lastErrorLogged;
+    QString m_linkNotice;   // the notice the radio link's last error gave (roadmap 556)
     qint64 m_lastErrorLoggedMs{0};
     void connectToHostAddress(const QString& entered, const QHostAddress& address);
     void connectWithInfo(const RadioInfo& info, const QString& displayName, const QString& address = {});
@@ -4028,6 +4139,10 @@ private:
     QString logsDir() const;
     void readQsoLog();
     void readPastLogs();
+    // The logs being read from their files (at the start, or a log opened):
+    // until all are in, a DXCC missing from the log may only be unread.
+    QSet<QString> m_logReads;
+    void logReadDone(const QString& log);
     bool qsoLogSwitchable();
     QString archivePathFor(const QString& name) const;
 
@@ -4059,6 +4174,7 @@ private:
     void onlineLogFetchDone(const std::shared_ptr<KnownFetch>& fetch, const QString& error);
     void onlineLogForget();
     QList<QsoEntry> m_knownQsos;
+    bool m_knownHeld{false};  // it is in m_knownQsos: its copy or a whole read
     bool m_knownReading{false};
     bool m_knownReadThisSession{false};
     bool m_knownFullRead{false};  // this session: the file's list is replaced
@@ -4081,6 +4197,7 @@ private:
     QString m_qrzLogStatus;
     QString m_qrzLogStatusKind;
     QList<QsoEntry> m_qrzKnown;
+    bool m_qrzHeld{false};  // it is in m_qrzKnown, as m_knownHeld
     // Roadmap 5: LoTW's confirmed QSOs, and the confirmed DXCC sets.
     QList<QsoEntry> m_lotwKnown;
     QSet<QString> m_cfmDxcc, m_cfmDxccBand;
@@ -4414,6 +4531,8 @@ private:
     // Calls worked at all, and on a band ("CALL|20m"): WSJT-X's New Call
     // and New Call on Band.
     QSet<QString> m_wkCall, m_wkCallBand;
+    // Calls confirmed, and on a band, in the one set (roadmap 555).
+    QSet<QString> m_cfmCall;
     bool m_wkDirty{true};
     void rebuildWorked();
     QString digiHighlight(const QString& call, bool cq, bool toMe, const QString& band, const QString& modeKey);
@@ -4570,7 +4689,7 @@ private:
     void checkDigitalMax();
     void keepDigitalMaxBefore();   // roadmap 553: over a disconnect and a restart
     bool takeDigitalMaxBefore();
-    bool shareOut(const QString& subject, const QString& path, const QString& mimeType);  // roadmap 552
+    bool shareOut(const QString& subject, const QString& path, const QString& mimeType, bool save = false);  // roadmap 552, 512
     bool txSliceDigital() const;
     int m_digitalMaxRestore{-1};   // the power before the limit lowered it
     int m_digitalMaxSetPower{-1};  // the power the limit set (followed as it changes)
@@ -4613,10 +4732,36 @@ private:
     // Spot alerts and the spotter's place (MobileEngineSpotAlerts.cpp).
     void setupSpotAlerts();
     void checkSpotAlert(const SpotData& spot);
+    // One spot against the rules; index: the radio's, -1 for a spot that is
+    // not on the radio.
+    void considerAlert(const WatchedSpot& spot, int index);
+    void raiseAlert(const WatchedSpot& spot, const QString& why, int index);
+    // The public sources read by the app itself while an alert is on (563).
+    void updateAlertWatch();
+    SpotWatch::Feeds alertFeeds() const;
+    bool spotAlertNews(const QString& call, double mhz);
+    // With the app closed: this device's rules at the sender
+    // (MobileEngineAlertPush.cpp).
+    void setupAlertPush();
+    void updateAlertPush();
+    bool alertClosed() const;
+    void setAlertClosed(bool on);
+    QJsonObject alertPushBody();
+    QJsonObject workedByPrefix() const;
+    void pushArrived(const QString& title, const QString& body, const QUrl& link);
+    void notifyAlert(const QString& title, const QString& body, const QUrl& link);
+    QString alertPushStatus() const;
+    void loadAlertRules();
+    void saveAlertRules();
     bool spotFromOk(const QString& spotter) const;
+    // Roadmap 555: the needed DXCC on the spots' tags.
+    bool logReading() const;
+    QString spotDxccWait() const;
+    int spotDxccNeed(const QString& rawCall, const QString& band) const;
+    static bool spotColourIsSources(const QString& kind, const QString& colour);
+    void spotDxccLogMoved();
     bool spotAlertsActive() const;
-    bool watchMatch(const QString& call) const;
-    QString spotAlertReason(const QString& call, double mhz, const QString& spotter);
+    QString spotAlertReason(const WatchedSpot& spot);
     // Roadmap 136: a busy feed's spot onto the radio or not (once a call and
     // band in the window, a band's cap; an alert's always).
     bool feedSpotAllowed(QHash<QString, qint64>& seen, QHash<QString, QList<qint64>>& bandAdds,
@@ -4626,6 +4771,8 @@ private:
     static QString stripCallSsid(const QString& call);
     QHash<QString, QList<qint64>> m_rbnBandAdds;
     QVariantMap ownPlace() const;
+    QString ownCall() const;
+    static QString alertDeviceId();
     QVariantMap m_spotAlert;
     // Roadmap 136 (MobileEngineSpotFeeds.cpp).
     struct HeardReport {
@@ -4809,6 +4956,13 @@ private:
     quint64 m_pskSpotsIn{0};
     QList<QVariantMap> m_spotAlertQueue;
     QHash<QString, qint64> m_spotAlertSeen;
+    QList<SpotRule> m_alertRules;
+    QuietHours m_alertQuiet;
+    QVariantMap m_lastAlert;
+    SpotWatch* m_alertWatch{nullptr};
+    QTimer m_alertWatchTimer;
+    AlertPush* m_alertPush{nullptr};
+    QTimer m_alertPushTimer;
     // The spot alert's sound (roadmap 237): a player of its own for each
     // sound, let go once it has played (null between sounds).
     QPointer<QSoundEffect> m_alertSound;
@@ -5099,6 +5253,24 @@ private:
     // kHz below it, as a DXpedition's own), and its protocol; 0 if not FTx.
     double ftxDialForSpot(double mhz, const QString& named, QString* protocol) const;
     bool m_spotTuneOpensTab{false};
+    void tuneToSpotData(const SpotData& spot);
+    // A link's wish (roadmap 559), kept kLinkKeepMs from when it was opened.
+    struct LinkTune {
+        double mhz{0.0};
+        QString mode;
+        QString call;
+        QString ref;
+        qint64 atMs{0};
+    };
+    static bool readLink(const QUrl& url, LinkTune* link, QString* why);
+    static QString linkText(const LinkTune& link);
+    bool linkWaiting() const;
+    void applyLinkSoon(int ms);
+    void applyLink();
+    void tuneLink(const LinkTune& link, bool again);
+    LinkTune m_link;
+    QTimer m_linkTimer;
+    bool m_linkTuning{false};
     QString m_speechState{QStringLiteral("idle")};
     QString m_speechStatus;
     bool m_speechRecording{false};
@@ -5119,7 +5291,16 @@ private:
     // The eSSB recorder (roadmap 450, MobileEngineEssbRec.cpp).
     // Roadmap 455: the Maestro blocks.
     SliceModel* sliceByLetter(const QString& letter) const;
+    QImage m_displayPicture;
     int m_maestroBank{0};
+    static constexpr int kFnKx3First = 6;  // PF1 after F1-F6
+    void runFunctionKey(int key);
+    // The KX3 layout: REV held (and the mutes it found), CWT's and KHZ's way back.
+    bool m_kx3Rev{false};
+    bool m_kx3RevMuteA{false};
+    bool m_kx3RevMuteB{false};
+    double m_kx3SpanBefore{0.0};
+    int m_kx3StepBefore{0};
     QString m_maestroSoloOther;  // the slice a solo muted, to unmute it again
         QObject m_essbHolder;
     bool m_txPlaybackOn{false};

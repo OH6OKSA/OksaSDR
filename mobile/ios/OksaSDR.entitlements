@@ -7,9 +7,15 @@
   it iOS drops every broadcast before the app sees it (Apple's TN3179).
   Apple granted it to the account on 2026-12-03 and it is on the App ID.
   The app only listens: it sends no broadcast or multicast (roadmap 167).
+
+  Push Notifications (roadmap 563): the alerts of OksaSDR Alert's sender
+  while the app is closed. "production" is Apple's name for TestFlight and
+  the App Store alike.
 -->
 <plist version="1.0">
 <dict>
+	<key>aps-environment</key>
+	<string>production</string>
 	<key>com.apple.developer.networking.multicast</key>
 	<true/>
 </dict>

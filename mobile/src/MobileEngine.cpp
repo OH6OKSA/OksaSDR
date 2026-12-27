@@ -97,6 +97,7 @@
 #include "models/BandDefs.h"
 
 #include <QGuiApplication>
+#include <QScreen>
 #include <QWindow>
 #include <QInputMethodQueryEvent>
 #include <QQuickItem>
@@ -183,6 +184,11 @@ bool isAddressOrHostName(const QString& entered)
 // Roadmap 536: the day the battery notice was last shown (once a week at most).
 const QString kBatteryNoticeKey = QStringLiteral("MobileBatteryNoticeDay");
 const QString kControlsVisibleKey = QStringLiteral("MobileControlsVisible");
+const QString kControlsDetachedKey = QStringLiteral("MobileControlsDetached");
+const QString kControlsFloatOpenKey = QStringLiteral("MobileControlsFloatOpen");
+const QString kControlsOwnWindowKey = QStringLiteral("MobileControlsOwnWindow");
+const QString kControlsWindowRectKey = QStringLiteral("MobileControlsWindowRect");
+const QString kControlsFloatRectKey = QStringLiteral("MobileControlsFloatRect_%1");
 const QString kTuneRowsShownKey = QStringLiteral("MobileTuneRowsShown");
 const QString kRadioStepButtonsKey = QStringLiteral("MobileRadioStepButtons");
 const QString kDeviceMicSelection = QStringLiteral("PC");
@@ -1668,6 +1674,7 @@ MobileEngine::MobileEngine(QObject* parent)
                             "Radio Setup, then Connect again.");
         }
         setLastError(text);
+        m_linkNotice = text;
         if (m_connectionState == QLatin1String("connecting")) {
             setConnectionState(QStringLiteral("idle"));
         }
@@ -1847,6 +1854,14 @@ MobileEngine::MobileEngine(QObject* parent)
         }
     };
     connect(&rm, &RadioModel::infoChanged, this, refreshBands);
+    // Roadmap 564: the names are kept by the radio's serial number, known a
+    // moment after the connection.
+    connect(&rm, &RadioModel::infoChanged, this, &MobileEngine::antennaNamesChanged);
+    connect(&rm, &RadioModel::antennaAliasesChanged, this, &MobileEngine::antennaNamesChanged);
+    connect(&rm, &RadioModel::antListChanged, this, &MobileEngine::antennaPortsChanged);
+    connect(this, &MobileEngine::antennaChanged, this, &MobileEngine::antennaPortsChanged);
+    connect(this, &MobileEngine::connectionStateChanged, this, &MobileEngine::antennaNamesChanged);
+    connect(this, &MobileEngine::connectionStateChanged, this, &MobileEngine::antennaPortsChanged);
     // The Power meter's scale follows the radio's model and power limit.
     connect(&rm, &RadioModel::infoChanged, this, &MobileEngine::ratedPowerChanged);
     // The RF power's unit (W, or % on an Aurora) follows the model name, which
@@ -2496,6 +2511,11 @@ void MobileEngine::disconnectRadio(const QString& why)
     // "crashes" were orderly disconnects with nothing in the log saying who).
     m_disconnectWhy = why.isEmpty() ? QStringLiteral("the operator's Disconnect") : why;
     qCInfo(lcMobile).noquote() << "disconnect asked:" << m_disconnectWhy;
+    // Roadmap 556: a notice from earlier in the session would stand on the
+    // Connect page as the reason of this Disconnect.
+    if (!m_lastError.isEmpty()) {
+        setLastError({});
+    }
     endServiceHold("disconnect asked");  // asked while the app was trying again
     // Roadmap 522: a sweep still running puts the tune power and the ATU
     // memories back first; its commands go out before the connection closes
@@ -3549,6 +3569,120 @@ void MobileEngine::setControlsVisible(bool visible)
     AppSettings::instance().setValue(kControlsVisibleKey, visible ? QStringLiteral("True") : QStringLiteral("False"));
     AppSettings::instance().save();
     emit controlsVisibleChanged();
+}
+
+bool MobileEngine::controlsDetached() const
+{
+    return AppSettings::instance().value(kControlsDetachedKey, QStringLiteral("False")).toString()
+        == QLatin1String("True");
+}
+
+void MobileEngine::setControlsDetached(bool detached)
+{
+    if (detached == controlsDetached()) {
+        return;
+    }
+    AppSettings::instance().setValue(kControlsDetachedKey, detached ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    emit controlsDetachedChanged();
+}
+
+bool MobileEngine::controlsWindowOffered()
+{
+#if defined(Q_OS_WIN) || (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))
+    return true;
+#else
+    return false;
+#endif
+}
+
+bool MobileEngine::controlsOwnWindow() const
+{
+    return controlsWindowOffered()
+        && AppSettings::instance().value(kControlsOwnWindowKey, QStringLiteral("False")).toString() == QLatin1String("True");
+}
+
+void MobileEngine::setControlsOwnWindow(bool own)
+{
+    if (own == controlsOwnWindow() || !controlsWindowOffered()) {
+        return;
+    }
+    AppSettings::instance().setValue(kControlsOwnWindowKey, own ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    emit controlsDetachedChanged();
+}
+
+QVariantMap MobileEngine::controlsWindowRect() const
+{
+    QRect r(0, 0, 480, 680);
+    bool placed = false;
+    const QStringList parts = AppSettings::instance().value(kControlsWindowRectKey).toString().split(QLatin1Char(','));
+    if (parts.size() == 4) {
+        r = QRect(parts.at(0).toInt(), parts.at(1).toInt(), std::clamp(parts.at(2).toInt(), 200, 8000),
+                  std::clamp(parts.at(3).toInt(), 200, 8000));
+        // Its title bar must be on a screen that is there now: a second
+        // monitor may be gone.
+        const QRect bar(r.x() + 40, r.y(), std::max(1, r.width() - 80), 30);
+        for (const QScreen* screen : QGuiApplication::screens()) {
+            placed = placed || screen->availableGeometry().intersects(bar);
+        }
+    }
+    return {{QStringLiteral("x"), r.x()}, {QStringLiteral("y"), r.y()}, {QStringLiteral("w"), r.width()},
+            {QStringLiteral("h"), r.height()}, {QStringLiteral("placed"), placed}};
+}
+
+void MobileEngine::setControlsWindowRect(int x, int y, int w, int h)
+{
+    AppSettings::instance().setValue(kControlsWindowRectKey, QStringLiteral("%1,%2,%3,%4").arg(x).arg(y).arg(w).arg(h));
+    AppSettings::instance().save();
+}
+
+bool MobileEngine::controlsFloatOpen() const
+{
+    return AppSettings::instance().value(kControlsFloatOpenKey, QStringLiteral("False")).toString()
+        == QLatin1String("True");
+}
+
+void MobileEngine::setControlsFloatOpen(bool open)
+{
+    if (open == controlsFloatOpen()) {
+        return;
+    }
+    AppSettings::instance().setValue(kControlsFloatOpenKey, open ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    emit controlsFloatOpenChanged();
+}
+
+QVariantMap MobileEngine::controlsFloatRect(const QString& orientation) const
+{
+    // At first at the right edge under the meters and the RF GAIN button
+    // (Larry's picture), upright in the lower half.
+    double v[4] = {1.0, orientation == QLatin1String("port") ? 0.9 : 0.75, 440.0, 400.0};
+    const QStringList parts = AppSettings::instance().value(kControlsFloatRectKey.arg(orientation)).toString()
+                                  .split(QLatin1Char(','));
+    if (parts.size() == 4) {
+        double read[4];
+        bool good = true;
+        for (int i = 0; i < 4 && good; ++i) {
+            read[i] = parts.at(i).toDouble(&good);
+            good = good && std::isfinite(read[i]);
+        }
+        if (good) {
+            std::copy(read, read + 4, v);
+        }
+    }
+    return {{QStringLiteral("fx"), std::clamp(v[0], 0.0, 1.0)},
+            {QStringLiteral("fy"), std::clamp(v[1], 0.0, 1.0)},
+            {QStringLiteral("w"), std::clamp(v[2], 200.0, 8000.0)},
+            {QStringLiteral("h"), std::clamp(v[3], 150.0, 8000.0)}};
+}
+
+void MobileEngine::setControlsFloatRect(const QString& orientation, double fx, double fy, double w, double h)
+{
+    AppSettings::instance().setValue(kControlsFloatRectKey.arg(orientation),
+                                     QStringLiteral("%1,%2,%3,%4").arg(fx, 0, 'f', 4).arg(fy, 0, 'f', 4)
+                                         .arg(w, 0, 'f', 0).arg(h, 0, 'f', 0));
+    AppSettings::instance().save();
 }
 
 bool MobileEngine::tuneRowsShown() const
@@ -7352,8 +7486,24 @@ void MobileEngine::selectBand(const QString& band)
     }
     stopRadeBeforeLeaving("band change");
     armModeAgc();
+    const bool hadTx = m_slice && m_slice->isTxSlice();
     rm.requestPanBand(m_pan->panId(), result.key);
     centreWhenSettled();
+    // The radio's band memory holds the slice's TX as well (roadmap 562): a
+    // band last left while another slice transmitted comes back without it,
+    // and then no slice had TX and PTT was refused.
+    if (hadTx) {
+        QTimer::singleShot(2500, this, [this] {
+            if (!m_slice || !m_connected || transmitting() || radioTransmitting() || !m_caps.canTransmit) {
+                return;
+            }
+            const auto slices = m_session.radioModel().slices();
+            if (std::none_of(slices.cbegin(), slices.cend(), [](const SliceModel* s) { return s && s->isTxSlice(); })) {
+                m_slice->setTxSlice(true);
+                qCInfo(lcMobile).noquote() << "band change: no slice had TX after it, TX back to slice" << m_slice->letter();
+            }
+        });
+    }
     // A band the radio remembers muted (RADE's mute kept by earlier builds
     // when the band changed under it: a tester heard nothing on 40 m until
     // the app was reinstalled): say where the sound went.
@@ -7672,6 +7822,33 @@ void MobileEngine::setTxAntenna(const QString& antenna)
     if (m_slice && txAntennas().contains(antenna) && antenna != m_slice->txAntenna()) {
         m_slice->setTxAntenna(antenna);
     }
+}
+
+QVariantMap MobileEngine::antennaNames() const
+{
+    QVariantMap names;
+    if (!m_connected) {
+        return names;
+    }
+    const QMap<QString, QString> own = m_session.radioModel().antennaAliases();
+    for (auto it = own.cbegin(); it != own.cend(); ++it) {
+        names.insert(it.key(), it.value());
+    }
+    return names;
+}
+
+QStringList MobileEngine::antennaPorts() const
+{
+    return m_connected ? m_session.radioModel().knownAntennaTokens() : QStringList();
+}
+
+void MobileEngine::setAntennaName(const QString& port, const QString& name)
+{
+    if (!m_connected || !antennaPorts().contains(port)) {
+        return;
+    }
+    // As long as the desktop's field takes.
+    m_session.radioModel().setAntennaAlias(port, name.simplified().left(16));
 }
 
 // A slice on another band than its panadapter's middle (roadmap 92): the
@@ -9594,6 +9771,10 @@ void MobileEngine::setCwFarnsworthWpm(int wpm)
 
 bool MobileEngine::spotTapAnswers() const
 {
+    // A link never transmits (roadmap 559).
+    if (m_linkTuning) {
+        return false;
+    }
     // Answer by default, as since build 224 (the user, 2026-12-02: "252 answer").
     return AppSettings::instance().value(QStringLiteral("MobileSpotTapAnswers"), QStringLiteral("True")).toString()
            == QLatin1String("True");
@@ -11207,6 +11388,7 @@ void MobileEngine::readPastLogs()
 {
     const QString dir = logsDir();
     const int generation = ++m_pastGeneration;
+    m_logReads.insert(QStringLiteral("past"));
     QThread* reader = QThread::create([this, dir, generation] {
         QList<QsoEntry> entries;
         QVariantList rows;
@@ -11229,6 +11411,7 @@ void MobileEngine::readPastLogs()
                 qCInfo(lcMobile) << "QSO logs filed away:" << m_pastLogs.size() << "with" << m_pastKnown.size() << "contacts";
             }
             m_wkDirty = true;
+            logReadDone(QStringLiteral("past"));
             emit qsoLogFilesChanged();
             emit qsoLogChanged();
         }, Qt::QueuedConnection);
@@ -11312,6 +11495,9 @@ bool MobileEngine::startNewLog(const QString& name, const QUrl& importFrom)
                                        {QStringLiteral("count"), int(count)},
                                        {QStringLiteral("modified"), QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd"))}});
         ++m_pastGeneration;  // a list read under way is older than this
+        if (m_logReads.contains(QStringLiteral("past"))) {
+            readPastLogs();  // and its other logs are still to come: read anew
+        }
         emit qsoLogFilesChanged();
     }
     m_wkDirty = true;
@@ -11404,10 +11590,11 @@ bool MobileEngine::openLogFile(const QString& file)
 }
 
 // A file out of the app: the share sheet, or on a computer a copy in Downloads
-// and a notice of where it is (roadmap 552).
-bool MobileEngine::shareOut(const QString& subject, const QString& path, const QString& mimeType)
+// and a notice of where it is (roadmap 552). save: a Mac opens its save panel
+// instead of the share sheet (roadmap 512).
+bool MobileEngine::shareOut(const QString& subject, const QString& path, const QString& mimeType, bool save)
 {
-    const bool shown = shareFile(subject, path, mimeType);
+    const bool shown = save ? saveFile(subject, path, mimeType) : shareFile(subject, path, mimeType);
     const QString note = savedCopyNote();
     if (!note.isEmpty()) {
         setLastError(note);
@@ -12357,7 +12544,13 @@ void MobileEngine::setupDxCluster()
         // at all, not only off this display; this station's own spot does.
         if (!spotFromOk(spot.spotterCall)
             && stripCallSsid(spot.spotterCall) != stripCallSsid(dxCallsign())) {
+            // An alert has its own Heard in (roadmap 563).
+            considerAlert({.call = spot.dxCall, .mhz = spot.freqMhz, .spotter = spot.spotterCall,
+                           .summit = summitInComment(spot.comment)}, -1);
             ++m_dxSpotsFarAway;
+            if (!m_spotsNotifyTimer.isActive()) {
+                m_spotsNotifyTimer.start();   // the Spots tab says so (561)
+            }
             return;
         }
         const QString color = spot.color.isEmpty()
@@ -12463,7 +12656,7 @@ void MobileEngine::spotTest(const QString& action)
                                       "trigger_action=none lifetime_seconds=120 color=#FF3FB6FF")
                            .arg(QString::number(action.mid(4).toDouble(), 'f', 6)));
     } else if (action.startsWith(QLatin1String("spot="))) {
-        // spot=CALL,MHZ,SPOTTER,SOURCE[,MODE[,COMMENT]]: a spot as a cluster
+        // spot=CALL,MHZ,SPOTTER,SOURCE[,MODE[,COMMENT[,#RRGGBB]]]: a spot as a cluster
         // or a program gives one (roadmap 132's alerts and spotter's place);
         // COMMENT's _ are its spaces (a mode named inside it, roadmap 137);
         // an empty MODE gives none. clear takes these off too.
@@ -12473,10 +12666,12 @@ void MobileEngine::spotTest(const QString& action)
             m_spotTestCalls.insert(call);
             const QString mode = f.value(4).trimmed();
             const QString comment = f.size() >= 6 ? f.at(5).trimmed().replace(QLatin1Char('_'), QChar(0x7f)) : QStringLiteral("test");
+            QString colour = f.value(6).trimmed().remove(QLatin1Char('#'));
+            colour = colour.isEmpty() ? QStringLiteral("3FB6FF") : colour;
             rm.sendCommand(QStringLiteral("spot add callsign=%1 rx_freq=%2 tx_freq=%2 source=%3 spotter_callsign=%4 %5"
-                                          "trigger_action=none lifetime_seconds=300 color=#FF3FB6FF comment=%6")
+                                          "trigger_action=none lifetime_seconds=300 color=#FF%7 comment=%6")
                                .arg(call, QString::number(f.at(1).toDouble(), 'f', 6), f.at(3).trimmed(), f.at(2).trimmed(),
-                                    mode.isEmpty() ? QString() : QStringLiteral("mode=%1 ").arg(mode), comment));
+                                    mode.isEmpty() ? QString() : QStringLiteral("mode=%1 ").arg(mode), comment, colour));
             qCInfo(lcMobile).noquote() << "spot test: added" << call << f.at(1) << "spotted by" << f.at(2) << "source" << f.at(3);
         }
     } else if (action == QLatin1String("clear")) {
@@ -12584,6 +12779,9 @@ QVariantList MobileEngine::spots() const
     const QStringList sources = spotSources();
     const qint64 maxAgeMs = qint64(spotMaxAgeMin()) * 60 * 1000;
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    // Roadmap 555: asked once, not for each spot.
+    const QVariantMap dxcc = spotDxcc();
+    const bool showNeed = dxcc.value(QStringLiteral("on")).toBool() && dxcc.value(QStringLiteral("wait")).toString().isEmpty();
     for (const SpotData& s : m_session.radioModel().spotModel().spots()) {
         if (maxAgeMs > 0 && s.addedMs > 0 && now - s.addedMs > maxAgeMs) {
             continue;
@@ -12616,13 +12814,28 @@ QVariantList MobileEngine::spots() const
         // transparent one is none.
         const QColor background = s.backgroundColor.startsWith(QLatin1Char('#')) ? QColor(s.backgroundColor) : QColor();
         const bool hasBackground = background.isValid() && background.alpha() > 0;
+        const QString band = showNeed ? QsoLog::bandOf(s.rxFreqMhz) : QString();
+        const int status = showNeed ? spotDxccNeed(s.callsign, band) : -1;
+        const int need = std::max(0, status);
+        const QString needColor = need == 0 ? QString() : dxcc.value(need == 2 ? QStringLiteral("dxcc") : QStringLiteral("dxccBand")).toString();
+        // By my log: a spot not needed from the cluster, RBN or PSK Reporter
+        // takes a neutral colour, a park's keeps its own, which also is the
+        // outline of a needed one. A colour another program gave stays.
+        const QString kind = spotSourceKind(s.source);
+        const bool parkKind = kind == QLatin1String("pota") || kind == QLatin1String("wwff");
+        const bool sourceColour = status >= 0 && spotColourIsSources(kind, s.color);
+        const QString plainColor = status == 0 && sourceColour && !parkKind && !hasBackground
+            ? dxcc.value(QStringLiteral("other")).toString() : QString();
         out << QVariantMap{{QStringLiteral("index"), s.index}, {QStringLiteral("call"), s.callsign},
                            {QStringLiteral("freq"), s.rxFreqMhz}, {QStringLiteral("mode"), s.mode},
                            {QStringLiteral("comment"), s.comment}, {QStringLiteral("spotter"), s.spotterCallsign},
                            {QStringLiteral("color"), s.color},
                            {QStringLiteral("background"), hasBackground ? background.name(QColor::HexArgb) : QString()},
                            {QStringLiteral("source"), s.source},
-                           {QStringLiteral("park"), parkRef}, {QStringLiteral("newPark"), newPark}};
+                           {QStringLiteral("park"), parkRef}, {QStringLiteral("newPark"), newPark},
+                           {QStringLiteral("need"), need}, {QStringLiteral("needBand"), band},
+                           {QStringLiteral("needColor"), needColor}, {QStringLiteral("plainColor"), plainColor},
+                           {QStringLiteral("parkOutline"), need > 0 && sourceColour && parkKind}};
     }
     return out;
 }
@@ -12713,6 +12926,28 @@ QVariantMap MobileEngine::spotCounts() const
         counts[kind] = counts.value(kind).toInt() + 1;
     }
     return counts;
+}
+
+// Roadmap 561 (the user: "Miksi ios ei näy spotteja bandilla"): how many of
+// the cluster's spots From leaves out while none of them passes; 0 when From
+// is Anywhere, Cluster is not chosen or some do pass.
+int MobileEngine::spotsLeftOutByFrom() const
+{
+    if (!m_connected || spotFrom() == QLatin1String("anywhere")
+        || !spotSources().contains(QStringLiteral("cluster"))) {
+        return 0;
+    }
+    int out = int(std::min<quint64>(m_dxSpotsFarAway, 99999));
+    for (const SpotData& s : m_session.radioModel().spotModel().spots()) {
+        if (spotSourceKind(s.source) != QLatin1String("cluster")) {
+            continue;
+        }
+        if (spotFromOk(s.spotterCallsign)) {
+            return 0;
+        }
+        ++out;   // another device's, given far away
+    }
+    return out;
 }
 
 bool MobileEngine::showSpots() const
@@ -12838,6 +13073,7 @@ void MobileEngine::connectDxCluster()
     m_dxShortSessions = 0;
     m_dxClosedSinceMove = false;
     m_dxSpotCount = 0;
+    m_dxSpotsFarAway = 0;
     qCInfo(lcMobile) << "DX cluster connect" << cfg.value(QStringLiteral("host")).toString()
                      << cfg.value(QStringLiteral("port")).toInt();
     m_dx->connectToCluster(cfg.value(QStringLiteral("host")).toString(),
@@ -13034,14 +13270,25 @@ void MobileEngine::tuneToSpot(int index)
     if (m_pan && index >= 0) {
         rm.sendCommand(QStringLiteral("spot trigger %1 pan=%2").arg(index).arg(m_pan->panId()));
     }
+    tuneToSpotData(spot);
+}
+
+// A spot of the radio's list, or the one a link names (roadmap 559).
+void MobileEngine::tuneToSpotData(const SpotData& spot)
+{
+    if (!m_connected || !m_slice) {
+        return;
+    }
     QString mode = m_slice->mode();
     const QString named = spotNamedMode(spot);
     // A PSK spot (its signal's own frequency, as RBN and the cluster give
     // it) to the Digi tab's PSK in DIGU, the slice so the signal sounds at
     // the carrier set (1000 Hz unless moved), the decoder then onto the
     // signal the display shows near it (a spot is often 50-100 Hz off).
-    const bool autoMode = AppSettings::instance().value(QStringLiteral("SpotAutoSwitchMode"), QStringLiteral("True")).toString()
-                          == QLatin1String("True");
+    // A link that names a mode means it, whatever a tapped spot does.
+    const bool autoMode = m_linkTuning
+        || AppSettings::instance().value(QStringLiteral("SpotAutoSwitchMode"), QStringLiteral("True")).toString()
+               == QLatin1String("True");
     const bool opensTab = m_spotTuneOpensTab;
     m_spotTuneOpensTab = false;
     // An FT8 / FT4 spot (roadmap 137) the FTx way: the slice on the band's
@@ -13104,8 +13351,7 @@ void MobileEngine::tuneToSpot(int index)
         return;
     }
     const bool pskSpot = named == QLatin1String("PSK31") || named == QLatin1String("PSK63");
-    if (pskSpot && (pskActive() || AppSettings::instance().value(QStringLiteral("SpotAutoSwitchMode"), QStringLiteral("True")).toString()
-                                       == QLatin1String("True"))) {
+    if (pskSpot && (pskActive() || autoMode)) {
         setTextMode(named == QLatin1String("PSK63") ? QStringLiteral("PSK63") : QStringLiteral("PSK31"));
         const double carrier = psk().value(QStringLiteral("carrierHz")).toDouble();
         setPsk(QStringLiteral("carrier"), carrier);
@@ -13127,9 +13373,7 @@ void MobileEngine::tuneToSpot(int index)
     // RTTY spot: the slice tunes so the spot's mark lands on the mark tone.
     const QString via = rttyVia();
     const bool rttyOnDigital = named == QLatin1String("RTTY") && (via == QLatin1String("DIGL") || via == QLatin1String("DIGU"));
-    if (!rttyOnDigital
-        && AppSettings::instance().value(QStringLiteral("SpotAutoSwitchMode"), QStringLiteral("True")).toString()
-               == QLatin1String("True")) {
+    if (!rttyOnDigital && autoMode) {
         QString spotMode = SpotModeResolver::resolveSpotRadioMode(spot.mode, spot.comment, spot.rxFreqMhz);
         // An RTTY spot to the radio's RTTY mode, which this app decodes (the
         // desktop's resolver gives DIGL, for an RTTY program beside it).
@@ -15101,6 +15345,12 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         }
         m_dxKeptSince.invalidate();
         watchHeadsetLink();
+        // Roadmap 556: the link is back, so the notice of why it went is old
+        // news; any other notice stays.
+        if (!m_lastError.isEmpty() && m_lastError == m_linkNotice) {
+            setLastError({});
+        }
+        m_linkNotice.clear();
         setConnectionState(QStringLiteral("connected"));
         // PSK Reporter's feed (roadmap 136) once the radio's status has
         // brought its callsign.
@@ -15112,7 +15362,13 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         // the app was ended (kept in the settings). The radio's own memory
         // gave another band (Ranjith Unnikrishnan: 40 m SSB before a call,
         // 15 m CW after it, and 21.0755 CW at each new session).
-        if (lostSliceWanted()) {
+        if (linkWaiting()) {
+            // Roadmap 559: a link was opened before the connection: its
+            // frequency, not the last session's.
+            m_restoreLostSlice = false;
+            m_radeResume = false;
+            qCInfo(lcMobile) << "slice recovery: not done, a link waits to be tuned";
+        } else if (lostSliceWanted()) {
             m_restoreLostSlice = true;
             qCInfo(lcMobile).noquote() << (m_lostSlice.radio != sliceRadioId()
                                                ? "slice recovery (Slice follows me): the last session, on another radio, ended"
@@ -15130,6 +15386,7 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         // RADE that the session's end turned off (roadmap 366), after the
         // heal above has put the slice back out of it.
         QTimer::singleShot(4500, this, [this] { resumeRadeAfterReconnect(); });
+        applyLinkSoon(2000);
         // The DX cluster, when it was on or is set to connect by itself
         // (after the radio's status has brought its callsign).
         QTimer::singleShot(3000, this, [this] {

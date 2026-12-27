@@ -391,22 +391,22 @@ Popup {
             Label { text: qsTr("Radio Setup"); Accessible.role: Accessible.Heading; color: Theme.text; font.pixelSize: Theme.px(22); font.bold: true; Layout.fillWidth: true }
             AppButton { text: qsTr("Close"); focusPolicy: Qt.NoFocus; onClicked: setup.close() }
         }
-        // Fourteen in a row where each gets 88 px with the spacing ("Phone/CW"
-        // whole; 7 in a row elided it on an iPad's 620 px), else 7 + 7,
-        // 5 + 5 + 4, 4 + 4 + 4 + 2 on a phone, 3 + 3 + 3 + 3 + 2 on the
-        // narrowest. App, Spots and FTx last (roadmap 131), so the others
+        // Fifteen in a row where each gets 88 px with the spacing ("Phone/CW"
+        // whole; 7 in a row elided it on an iPad's 620 px), else 8 + 7,
+        // 5 + 5 + 5, 4 + 4 + 4 + 3 on a phone, 3 x 5 on the narrowest. App,
+        // Spots and FTx (roadmap 131) and Alert (563) last, so the others
         // keep their numbers (openSetup, the tests' setupTabN).
         GridLayout {
             id: setupTabs
             Layout.fillWidth: true
-            columns: width >= 14 * 92 ? 14 : width >= 7 * 92 ? 7 : width >= 5 * 88 ? 5 : width >= 4 * 68 ? 4 : 3
+            columns: width >= 15 * 92 ? 15 : width >= 8 * 92 ? 8 : width >= 5 * 88 ? 5 : width >= 4 * 68 ? 4 : 3
             columnSpacing: 4
             rowSpacing: 4
             Accessible.role: Accessible.PageTabList
             Accessible.name: Qt.platform.os === "ios" ? "" : qsTr("Radio Setup sections")
             Repeater {
                 id: setupTabButtons
-                model: [qsTr("Radio"), qsTr("Transmit"), qsTr("Phone/CW"), qsTr("Audio"), qsTr("RX"), qsTr("Network"), qsTr("XVTR"), qsTr("Amp"), qsTr("USB"), qsTr("MIDI/Keys"), qsTr("Logging"), qsTr("App"), qsTr("Spots"), qsTr("FTx")]
+                model: [qsTr("Radio"), qsTr("Transmit"), qsTr("Phone/CW"), qsTr("Audio"), qsTr("RX"), qsTr("Network"), qsTr("XVTR"), qsTr("Amp"), qsTr("USB"), qsTr("MIDI/Keys"), qsTr("Logging"), qsTr("App"), qsTr("Spots"), qsTr("FTx"), qsTr("Alert")]
                 delegate: SectionTab {
                     required property int index
                     required property string modelData
@@ -454,6 +454,8 @@ Popup {
                           ? qsTr("Where this device reads spots from: it puts them on the radio, so every program on the radio shows them. What the display shows is chosen in Controls › Spots.")
                           : setup.section === 13
                           ? qsTr("Not a setting of the radio: FT8 / FT4 in this app on this device.")
+                          : setup.section === 14
+                          ? qsTr("OksaSDR Alert, on this device: the stations you hunt call you when they are spotted.")
                           : setup.section === 7
                           ? qsTr("The amplifier is not a setting of the radio: this device reaches it directly, and the address stays on this device.")
                           : setup.section === 9
@@ -1182,6 +1184,67 @@ Popup {
                         visible: !!setup.d.filtersKnown
                         label: qsTr("Low-latency digital filters")
                         value: setup.d.lowLatencyDigital ? qsTr("On") : qsTr("Off")
+                    }
+                    // Roadmap 564 (Stephen Mitchell K7CB): the user's own names
+                    // for the antenna ports, kept on this device for this
+                    // radio; the radio has no place for them.
+                    Heading { text: qsTr("Antenna names") }
+                    Label {
+                        Layout.fillWidth: true
+                        text: Engine.antennaPorts.length > 0
+                              ? qsTr("Shown on the main screen and in the RX and TX antenna lists. Kept on this device. Empty: the port's own name.")
+                              : qsTr("Connect to a radio to see its antenna ports.")
+                        color: Theme.textDim
+                        font.pixelSize: Theme.px(13)
+                        wrapMode: Text.WordWrap
+                    }
+                    Flow {
+                        id: antennaFlow
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing
+                        Repeater {
+                            model: Engine.antennaPorts
+                            delegate: RowLayout {
+                                id: antennaRow
+                                required property string modelData
+                                readonly property string saved: Engine.antennaNames[modelData] || ""
+                                spacing: 6
+                                // No binding: a save in the middle of the typing
+                                // would take the space after a word away.
+                                onSavedChanged: if (!antennaField.activeFocus) antennaField.text = saved
+                                Component.onCompleted: antennaField.text = saved
+                                function save() {
+                                    antennaTimer.stop()
+                                    if (antennaField.text.trim() !== saved) Engine.setAntennaName(modelData, antennaField.text)
+                                }
+                                Label {
+                                    text: antennaRow.modelData
+                                    color: Theme.text
+                                    font.pixelSize: Theme.px(15)
+                                    Layout.preferredWidth: Math.ceil(Theme.px(15) * 3.1)
+                                }
+                                TextField {
+                                    id: antennaField
+                                    objectName: "antennaName" + antennaRow.modelData
+                                    Accessible.name: qsTr("Name for %1").arg(antennaRow.modelData)
+                                    text: ""
+                                    placeholderText: qsTr("Name")
+                                    maximumLength: 16
+                                    font.pixelSize: Theme.px(15)
+                                    // Two ports beside each other on a phone.
+                                    Layout.preferredWidth: Math.round(Math.min(Theme.px(15) * 9,
+                                        (antennaFlow.width - antennaFlow.spacing) / 2 - Theme.px(15) * 3.1 - 8))
+                                    inputMethodHints: Qt.ImhNoPredictiveText
+                                    EnterKey.type: Qt.platform.os === "android" ? Qt.EnterKeyReturn : Qt.EnterKeyDone
+                                    onTextEdited: antennaTimer.restart()
+                                    onEditingFinished: antennaRow.save()
+                                    onAccepted: focus = false
+                                }
+                                // A name written and the page closed at once.
+                                Timer { id: antennaTimer; interval: 700; onTriggered: antennaRow.save() }
+                                Component.onDestruction: if (antennaTimer.running) save()
+                            }
+                        }
                     }
                     // Roadmap 50 (model C): a KiwiSDR on the internet as a
                     // slice's receive antenna, upstream's virtual RX antenna.
@@ -2906,6 +2969,38 @@ Popup {
                             }
                         }
                     }
+                    // Roadmap 558: the KX3 layout's PF1 and PF2, likewise.
+                    Heading { text: qsTr("KX3 keys (PF1 and PF2 of the KX3 layout)") }
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("A press and hold on RIT is PF1 and on XIT PF2. Each does what is chosen here.")
+                        color: Theme.textDim
+                        font.pixelSize: Theme.px(13)
+                        wrapMode: Text.WordWrap
+                    }
+                    Repeater {
+                        model: 2
+                        RowLayout {
+                            id: pfRow
+                            required property int index
+                            readonly property var fns: Engine.maestroFunctions()
+                            Layout.fillWidth: true
+                            spacing: Theme.spacing / 2
+                            Label { text: "PF" + (pfRow.index + 1); color: Theme.text; font.pixelSize: Theme.px(15); Layout.preferredWidth: 36 }
+                            ComboBox {
+                                objectName: "kx3Function" + (pfRow.index + 1)
+                                Layout.fillWidth: true
+                                Accessible.name: qsTr("PF%1's function").arg(pfRow.index + 1)
+                                model: [qsTr("(nothing)")].concat(pfRow.fns.map(f => f.category + " · " + f.name))
+                                Component.onCompleted: {
+                                    const now = Engine.functionKeyId(6 + pfRow.index)
+                                    const at = pfRow.fns.findIndex(f => f.id === now)
+                                    currentIndex = at >= 0 ? at + 1 : 0
+                                }
+                                onActivated: (i) => Engine.setMaestroFunction(6 + pfRow.index, i > 0 ? pfRow.fns[i - 1].id : "")
+                            }
+                        }
+                    }
                 }
 
                 // ---- Logging: this device's logbooks and accounts (roadmap 95) ----
@@ -2915,6 +3010,7 @@ Popup {
                 AppSetup {}
                 SpotsSetup {}
                 FtxSetup {}
+                AlertSetup {}
             }
         }
     }

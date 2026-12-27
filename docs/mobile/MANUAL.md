@@ -1106,6 +1106,47 @@ has. Every Maestro control is also a block of its own under **+ Add**
 in any layout (*Slice knobs*, *Transmit keys*, *A / B keys*, *Step /
 Lock keys*, *VFO knob B*).
 
+**KX3** (since build 275, Ian Gilchrist VK1HF's idea) is a ready-made layout with the
+front panel of an Elecraft KX3: its knobs and keys in their places, and the
+waterfall over the whole width where the radio has its small display. The
+name in white is what a tap does, the one in yellow what a press and hold
+does, as on the radio; a key lights when its tap's function is on, and its
+yellow name when the hold's is. The keys work on the slice in use.
+
+![The KX3 layout on an iPad](manual/layout-kx3.jpg)
+
+| Key | Tap | Press and hold |
+|---|---|---|
+| **BAND +** / **BAND −** | the next band up or down | **RCL** / **STORE**: the *Mem* tab |
+| **FREQ ENT** | enter a frequency | |
+| **MSG** | the macros (in a data mode the *Digi* tab) | **REC**: where they are written or recorded (*CW*, *Digi* or *TX* tab) |
+| **ATU TUNE** | an ATU tune (green when tuned) | the next antenna, ANT1 / ANT2; the one in use is shown |
+| **XMIT** | transmit until tapped again; ends TUNE | **TUNE** |
+| **MODE** | CW, SSB, data, AM, FM in turn | **ALT**: USB / LSB, DIGU / DIGL, AM / SAM, FM / NFM |
+| **A/B** | A and B swapped | **REV**: only slice B heard while held |
+| **DATA** | DIGU, then RTTY | **TEXT**: decoded text on or off (CW, RTTY), else the *Digi* tab |
+| **A▸B** | A copied to B (made when there is none) | **SPLIT**: B transmits, or A again |
+| **RIT** / **XIT** | on or off | **PF1** / **PF2**: a function of your own |
+| **PRE** / **ATTN** | RF gain a step up in turn / a step down | **NR** / **NB** |
+| **APF** | the audio peak filter (CW) | **NTCH**: the automatic notch |
+| **SPOT** | tunes onto the signal (CW, RTTY) | **CWT**: the display close in on the filter, again back |
+| **CMP** | the speech processor | **PITCH**: the *CW* tab |
+| **DLY** | the delay's settings (*CW* or *TX* tab) | **VOX**, in CW break-in |
+| **RATE** | the next tuning step | **KHZ**: 1 kHz, again back |
+| **DISP** | the *View* tab | **MENU**: Radio Setup |
+
+The knobs are two in one, as the Maestro's below: **AF** with **RF · SQL**
+(AGC-T, the squelch in FM; a tap **MON**, the monitor or the CW sidetone),
+**PBT I** and **PBT II** (the filter's low and high edge; a press and hold
+turns them to shift and width; a tap **NORM**, the mode's normal width) and
+**KEYER · MIC** with **PWR**. The large knob tunes the slice in use, the
+small **B** knob slice B, or the RIT / XIT offset while either is on. What
+**PF1** and **PF2** do is chosen in **Radio Setup › MIDI/Keys › KX3 keys**.
+The KX3's *SCAN* is not there, as the app has no scan. Its blocks are under
+**+ Add** in any layout (*KX3 band keys*, *KX3 transmit keys*, *KX3 mode
+keys*, *KX3 knobs*, *KX3 B knob*). As every own layout it is for an iPad, a
+Mac (Apple silicon), an Android tablet, Windows and Linux.
+
 A **press and hold** on a layout's button opens its menu (since build
 251, asked by Larry Averbeck W9FLA): **Rename…**, **Duplicate** (a copy
 named *Layout 1 (2)*), **Export…** (the layout, upright and on its side,
@@ -1471,8 +1512,8 @@ is a touch target with its choices behind it:
 |---|---|---|
 | **A** (blue) | Slice letter | — |
 | **TX** (red) | This slice transmits | — |
-| **ANT1** (blue) | Receive antenna (**KIWI:** and a name while a [KiwiSDR](#listening-through-a-kiwisdr) is the slice's antenna) | Choose the RX antenna |
-| **ANT1** (red) | Transmit antenna | Choose the TX antenna |
+| **ANT1** (blue) | Receive antenna (**KIWI:** and a name while a [KiwiSDR](#listening-through-a-kiwisdr) is the slice's antenna); your own name for the port, if you gave it one (Radio Setup › RX › **Antenna names**) | Choose the RX antenna |
+| **ANT1** (red) | Transmit antenna, or your own name for it | Choose the TX antenna |
 | **2.7K** | Receive filter width | Filters and DSP |
 | **AGC-M** | AGC mode: F, M, S (fast, medium, slow) or OFF; **AGC-A** while AGC-T is set automatically, by the radio's own Auto AGC-T or by Follow (in the AGC panel, below) as it follows the noise (thanks Tommy W6TPR) | AGC mode, AGC threshold and RF gain |
 | Speaker | Audio on (blue) / muted (red), with this slice's volume beside it (0–100; a new slice starts at 50) | Every slice's volume (AF gain), Mute and pan (left–right, read as C, L n or R n; it snaps to centre near the middle, and double-tap centres), and the [sleep timer](#sleep-timer). **Press and hold** mutes and unmutes at once (since build 255, asked by Ian Gilchrist VK1HF); so does a click of the mouse's right button (from build 272, asked by Pentti Pärnänen OH6PP) |
@@ -1693,6 +1734,11 @@ work from on the display: a dashed yellow line with its dBm at the right
 edge, in 2D and 3D. It is the same switch as **View › Noise floor line**
 ([5](#5-panadapter-and-waterfall)), off until you turn it on.
 
+**TX filter** (TX tab): **Low** goes from 0 to 3000 Hz and **High** from 300
+to 5000 Hz (since build 275, Wolfgang DJ3CW; before, Low ended at 1000 Hz and
+High began at 1000 Hz), so a narrow band in the middle of the audio, such as
+1250-1750 Hz, can be sent too. High stays above Low by itself.
+
 **Sliders with − and +.** AGC-T, RF gain, each slice's volume and pan, the
 squelch level, the DSP levels, RF and tune power, the microphone and
 monitor levels, the TX filter, the eSSB levels, CW
@@ -1760,6 +1806,37 @@ Many KiwiSDRs have a few listener slots and a time limit per listener,
 and some allow only their own web page, not other programs: the app then
 says so and the slice goes back to the Flex. The receiver's operator sees
 your internet address and the callsign set in Radio Setup › Radio.
+
+### Links that tune
+
+Another app, a web page or a shortcut can send OksaSDR to a frequency with
+a link (since build 275; asked by Ian Gilchrist VK1HF and Tyler Akerman
+K0OTC). It works on iPhone, iPad, Mac (Apple silicon), Android, Windows
+and Linux:
+
+`oksasdr://tune?freq=14.044&mode=CW&call=VK3PF&ref=VKFF-6017`
+
+| Part | What it is |
+|---|---|
+| **freq** | the frequency in MHz with a decimal point. The only part that is needed |
+| **mode** | CW, SSB, USB, LSB, AM, FM, FT8, FT4, RTTY, PSK31, DIGU and so on. SSB takes the band's sideband. Without it the mode stays |
+| **call** | the station, for the *Log* tab's Call |
+| **ref** | its POTA or WWFF park, for the log |
+
+- **The link never transmits.** It does what a tap on a spot does with
+  Setup › Spots › *A tap on a spot* on **Tune**, whatever you have chosen
+  there: the slice in use moves, and nothing is called or answered.
+- **No radio connected:** the start page says *Will tune to 14.044 MHz CW,
+  VK3PF. Choose the radio.* The slice goes there after the connection. The
+  link waits 15 minutes; **✕** forgets it.
+- **While you transmit** the link waits until the transmission has ended.
+- **A locked slice** stays where it is, and the app says so.
+- An FT8 or FT4 link opens the band's FT8 or FT4 frequency and the *FTx*
+  tab, as such a spot does.
+
+In Apple's Shortcuts app the action is *Open URLs*. On Windows and on Linux
+(the AppImage) OksaSDR takes these links to itself when it starts, and a
+link goes to the copy that already runs.
 
 ## 4. Meters and slices
 
@@ -2038,11 +2115,14 @@ side), so the row never grows when a slice opens.
   centres on the filter); with Setup › Spots › *A tap on a spot* on
   *Answer* (the default) an FT8 or FT4 spot's tap also calls the station,
   and a CW, RTTY or PSK spot's tap answers it; on *Tune* the tap only
-  tunes (below, under *Spot alerts*). A spot shows in the text
+  tunes (*Setup › Spots* below). A spot shows in the text
   and background colours its program gave it, so a logging program's
   colours for a new country, a new band or a worked station show here too
   (since build 274; by TnxQSO; a park you have not hunted is filled in the
-  spot's colour instead). Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
+  spot's colour instead). With Setup › Spots › *Spot colours* on *By my
+  log*, a DXCC you need is filled in a colour of its own, before both of
+  these, and the others from the cluster, RBN and PSK Reporter are light
+  grey. Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
   *DX cluster* connects the app to a cluster of your choice and *Park
   spots* brings in the POTA and WWFF activators.
 - **Notches (TNF)** — **press and hold** on the display where a notch
@@ -2115,6 +2195,18 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
   default), cyan, green, yellow, orange, white or magenta, a tap on a
   round swatch (the chosen one ringed). Hidden in 3D, where no trace is
   drawn; Big buttons' spectrum with the knob takes it too.
+- **Background picture** (since build 275; Larry Averbeck W9FLA and Leon
+  Singh 9Z4BM) — a picture of your own behind the 2D spectrum, on every
+  panadapter: a world map, your station. **Choose…** opens the photo picker
+  (iPhone, iPad, Android) or a file dialog (Windows, Linux); **Change…**
+  takes another and **Remove** none. The picture fills the spectrum's part,
+  cut at its edges where the shapes differ. **Picture dimmed** (0-90 %, 60 %
+  at first) darkens it so that the trace and the texts stay readable: a dark
+  picture needs little, a bright photo more. The app keeps a copy of its own,
+  so the original may be moved or deleted; an exported App setup does not
+  carry it. Hidden in 3D, where the 3D view covers that part.
+
+  ![A picture of your own behind the spectrum](manual/background-picture.jpg)
 - **FFT smooth** and **De-comb** (the desktop's, for the 2D trace only, so
   hidden in 3D; both *Off* by default) — **FFT smooth** evens the trace
   across frequency: each point becomes the average of its neighbours up
@@ -2269,7 +2361,7 @@ the value types it); SPLIT again (or XIT off there) ends it.
   took badly.
 - **PTT's place on a phone** (since build 215 / Android beta 120; asked by
   Antonio Ferrulli IZ7LDG, for a big phone held in the left hand) — Setup ›
-  App › **PTT**: *Left*, *Wide* or *Right*. *Right* is where PTT has always
+  App › **PTT**: *Left*, *Wide*, *Right* or *Hidden*. *Right* is where PTT has always
   been. *Left* mirrors the bottom row: PTT at the left, then Macros and
   Controls, and the Controls drawer's own row the same way, so PTT stays
   under the same thumb while the drawer is open; with the phone on its
@@ -2285,7 +2377,17 @@ the value types it); SPLIT again (or XIT off there) ends it.
   right. The choice shows on a phone's page only; a tablet's page places
   PTT in its layouts.
 
-  ![PTT at the left, wide and at the right; under them the row of Wide with the phone on its side](manual/ptt-place.jpg)
+  *Hidden* (since build 275, asked by Torsten Ernst) puts the button
+  away, for listening and for those who key another way; the waterfall
+  takes its room. A foot switch, a CW key, VOX, Space on a keyboard, a
+  *PTT key* you have taught the app, MIDI, TUNE and the macros key the
+  radio as before.
+  While the radio transmits, a red **TX ■** stands at the end of the
+  Controls button's row (on its side at the end of the page's row): a tap
+  on it ends the transmission. The CW paddles, a choice of their own,
+  stay on the page.
+
+  ![PTT at the left, wide, at the right and hidden; under them the row of Wide with the phone on its side](manual/ptt-place.jpg)
 - **Transmit lock** — Controls → TX → Lock *Transmit lock* (off by
   default), for a finger that touches PTT or the paddles by mistake. With
   it on, nothing transmits in standby: PTT says **SB** (*hold to arm*),
@@ -2411,7 +2513,31 @@ column): **DSP**, **Audio**, **TX**, **eSSB** (this device's microphone
 processing), **CW**, **View**, **Spots** (since build 204), **Prof**
 (profiles), **Mem** (memory), **Log**, **FTx** (FT8 / FT4), **FreeDV**
 (RADE digital voice and FreeDV Reporter) and **Digi** (RTTY, PSK31,
-PSK63, Olivia and SSTV). With an amplifier set up ([Radio Setup › Amp](#9-radio-setup)),
+PSK63, Olivia and SSTV).
+
+**Detach**, beside *Pin Controls* (since build 275, Larry Averbeck W9FLA's
+idea), lifts the controls off the edge: they become a panel over the
+display. Drag it by its top bar to any place and size it from its lower
+right corner. The display, the band buttons and PTT around it keep working
+while it is open, which they do not beside the drawer. Its place and size
+are kept, one for each orientation, and it is there again the next time
+the app starts. **×** or *Hide controls* closes it and *Controls* opens it
+again where it was; **Dock** puts the controls back into the drawer. In
+Classic it never covers the PTT row. It is there wherever *Pin Controls*
+is: on an iPad, a Mac (Apple silicon), an Android tablet, Windows and
+Linux; a phone, a foldable's inner screen and a narrow window have no room
+for it and keep the drawer.
+
+On Windows and Linux the panel's **Window** button puts the controls into a
+window of their own, beside the main one or on another screen; its place and
+size are kept too, and the keyboard (Space for PTT, the arrows, the F-keys)
+works in it as in the main window. **Dock** in that window puts them back.
+On a Mac (Apple silicon) OksaSDR is the iPad app, which has one window: the
+panel floats over the display there.
+
+![The controls detached: a panel over the display](manual/controls-detached.jpg)
+
+With an amplifier set up ([Radio Setup › Amp](#9-radio-setup)),
 or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
 **Amp** tab joins them.
 
@@ -2650,7 +2776,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   shares the points (MHz, the antenna's SWR, with the ATU, and how the
   ATU ended: *tuned*, *bypass* where the antenna needed no match, or
   *failed* where it found none and stayed bypassed (that point then has
-  the antenna's own SWR); since build 267). A point the ATU cannot match
+  the antenna's own SWR); since build 267; on a Mac, Save CSV opens the
+  save panel at once). A point the ATU cannot match
   shows no "tune failed" notice during the sweep. It refuses
   with an amplifier in Operate or the transmit lock on; check the band is
   clear. Each point goes to the log too, and each band's last sweep is
@@ -2876,6 +3003,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
     place is not known passes. It holds for the alerts too, and since build
     204 a cluster spot given from farther away does not go onto the radio
     at all, and RBN's skimmers are chosen by it (see Setup › Spots).
+    When it lets none of the cluster's spots through, a line in amber says
+    so under *Spots shown* (since build 275): *Cluster: 37 spots left out
+    by From: OH.*
   - **Spot sources…** — opens Setup › Spots; it shows ✓ for each source
     this device reads now (Cluster while connected, RBN, PSKR, POTA,
     WWFF).
@@ -3608,7 +3738,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   audio and plays the decoded speech instead; the line beside it shows
   *Synced* and the SNR when a RADE signal is heard (a meter can show it
   too: SNR in the meter chooser), and the callsign each
-  station sends at the end of its over. Talk with PTT as usual: this
+  station sends at the end of its over. Talk with PTT as usual, with
+  **Mic level** on the TX tab for how loud (the *Mic* meter shows it; the
+  radio's EQ and the eSSB tab do not act on RADE): this
   device's microphone goes through the RADE encoder to the radio's DAX
   transmit (turned on for RADE, off again after), and the end-of-over frame
   with your callsign plays out before the carrier drops. While RADE is on,
@@ -4137,6 +4269,14 @@ tab holds.
     *Voice*, *CW* and *Digital*: 0 the least delay, 3 the sharpest skirts,
     or *Auto* (the radio chooses). **Low-latency digital filters** (for
     PACTOR and the like) shows as the radio reports it.
+  - **Antenna names** (since build 275) — your own name for each antenna
+    port, for example *Yagi* for ANT1 (thanks Stephen K7CB). The main screen
+    shows the name (a name of more than six characters is shortened), and the
+    lists of the RX and TX antenna show the name with its port: *Yagi (ANT1)*.
+    A name can have 16 characters; an empty field gives the port its own name
+    back. The names are kept on this device, for this radio: write them on
+    each device you use. The radio itself still works with ANT1, ANT2 and the
+    rest.
   - **KiwiSDR receivers** — the KiwiSDR receivers this device can use as a
     slice's receive antenna: **Name**, **Address:port**, **Add**, **Remove**
     and **Find receivers…** (see [Listening through a
@@ -4502,7 +4642,7 @@ tab holds.
   FreeDV Reporter's stations, the Log tab's call card and who heard you on
   the Spots tab; until you choose, your device's region decides, miles in
   the US; since build 250 / Android and Linux beta 142, Sloan Davis's request), on a phone
-  **PTT** (*Left*, *Wide* or *Right*: see
+  **PTT** (*Left*, *Wide*, *Right* or *Hidden*: see
   [Transmitting](#7-transmitting-ptt-key-and-tune)), **At start** (*Radio
   list* or *Last radio*: see [Connecting](#1-connecting)), **Band buttons** (the bands lit show on the band row and in an own layout's Bands block, the others give them their room; the **Band** button's chooser keeps every band; since build 254, thanks Ian Gilchrist VK1HF), **Band plan**
   (the strip at the foot of the spectrum: *Off*, *ARRL (US)*, *IARU Region
@@ -4570,7 +4710,7 @@ tab holds.
     K0OTC): an activator's spot in a park you have not hunted shows its
     tag filled in the spot's colour (the others keep the dark tag, or the
     background their program gave them), and
-    *Spot alerts › New park* can call it out (below). The parks you have
+    an alert of *New park* can call it out (*Alert* below). The parks you have
     hunted come from your log and logbooks (*Their park*; Wavelog's and
     QRZ.com's POTA_REF, WWFF_REF and SIG_INFO too, so build 236 reads
     them whole once) and from pota.app: on pota.app open *My Stats*,
@@ -4585,6 +4725,50 @@ tab holds.
     the same look and is refused: those parks were not hunted.)
 
     ![Setup › Spots › Park spots](manual/park-spots.jpg)
+
+  - **Spot colours** (GitHub #33; by TnxQSO): what the colours of the
+    spots on the display tell. **By source** (the default): where a spot
+    came from, the cluster's tan, RBN's light blue, PSK Reporter's green,
+    POTA's yellow and WWFF's green. **By my log**: what you need, so one
+    look at the band tells where to tune first:
+    - a **new DXCC** fills the tag dark blue, one **new on this band**
+      bright blue, with a light border; the call's text turns light or
+      dark by itself. A POTA or WWFF spot keeps its yellow or green as the
+      border.
+    - **other spots** from the cluster, RBN and PSK Reporter are light
+      grey: their DXCC is not needed.
+    - POTA and WWFF spots not needed keep their yellow and green, and a
+      colour another program gave a spot stays.
+
+    ![Spots coloured by my log](manual/spots-by-log.jpg)
+
+    ![Setup › Spots › Spot colours](manual/setup-spot-colours.jpg)
+
+    A tap on one of the three colours opens the same kind of chooser as
+    under FTx, with a few blues more; **Default** there puts the colour
+    back. Only this display changes, not the spots on the radio.
+    *Needed* follows **New DXCC** in Setup › Logging, *Not worked* or *Not
+    confirmed*, and the spots change when that or your log does. The
+    colours are as fresh as the log the app has read: contacts it does
+    not know of make a DXCC look needed. A needed DXCC goes before a park
+    you have not hunted and before the background another program gave the
+    spot; a screen reader says both the needed DXCC and the new park. On a
+    full band, where not every spot has room, the needed ones get theirs
+    first.
+    When the app cannot tell, the spot looks as by source: while the log is
+    being read, before a logbook you have set up has been read,
+    with no contact in the log (*Not confirmed*: no confirmed one), and
+    for a call whose DXCC is not certain.
+    **Calls with a /**: the DXCC is the one the station is in.
+    *LA/SM6ABC* and *LA/SM6ABC/P* are Norway (a spot written *SM6ABC/LA*
+    is understood too); */P*, */M*,
+    */QRP*, a beacon's */B* and the like change nothing; *SM6ABC/7* is
+    still Sweden. Not certain, and so coloured by source: */MM* and */AM* (no
+    DXCC), a digit that could mean another DXCC (*EA1ABC/8*, *KH6ABC/4*)
+    and endings that may not be a country (*/YL*, */SOTA*).
+    When the app cannot tell for any spot, a line under the choice says why.
+    Your own call is always coloured by source. The FT8 / FT4 list and its colours are not
+    affected.
 
   - **RBN and PSK Reporter** (since build 204; the user's idea) — three
     switches:
@@ -4608,30 +4792,16 @@ tab holds.
 
     The busy feeds are kept in check: a station goes onto the radio once a
     band in 10 minutes (RBN) or 15 minutes (PSK Reporter), at most 40 new
-    ones a band in that time, only on the radio's bands; a station on your
-    watch list or a needed DXCC (Spot alerts below) always does. The line
+    ones a band in that time, only on the radio's bands; a station
+    that one of your alerts hunts (*Alert* below) always does. The line
     under the switches tells what each is doing (*RBN: through the DX
     cluster, 233 skimmer spots so far. PSK Reporter: live, 1339 reports
     so far.*).
 
     ![Setup › Spots › RBN and PSK Reporter](manual/setup-spot-feeds.jpg)
 
-  - **Spot alerts** (since build 202; the user's idea) — **Watch list**:
-    calls you hunt, separated by commas, `*` for any characters
-    (*VK9XY, 3Y0\**; a pattern is the whole call: *3Y0\** is 3Y0J, not
-    K3Y0X). **Needed DXCC**: *Off*, *On the band* (a DXCC not yet in the
-    log on the spot's band) or *New* (not in the log at all), by the same
-    log and country list as the FTx tab's *New DXCC*; worked counts, not
-    confirmed (the line under the buttons says so). **New park** (since
-    build 236): *On* alerts on an activator (the POTA and WWFF lists) in
-    a park you have not hunted (*a new park, US-1234*). A spot of any of
-    these,
-    from where the Spots tab's *From* allows, shows in the middle of the
-    screen, above everything else (since build 222 / Android beta 123 also
-    above the open Controls, Radio Setup and a dialog, which covered it
-    before): the call, frequency, mode and country, why, the spotter and
-    the time; **Tune** goes to it and sets the radio for the spot's mode
-    (since build 204; the user's idea): CW, USB, LSB, AM or FM by the
+  - **A tap on a spot, and Tune in an alert**, go to the station and set the
+    radio for the spot's mode (since build 204; the user's idea): CW, USB, LSB, AM or FM by the
     spot; RTTY into RTTY with the mark on the signal; PSK31 / PSK63 into
     the Digi tab's PSK (PSK125 and other PSKs it does not decode: DIGU
     with the signal at 1000 Hz, to see and hear); an FT8 or FT4 spot onto
@@ -4675,15 +4845,9 @@ tab holds.
     mode is the spot's own, else a digital mode named anywhere in its
     comment (*CQ RTTY test*, *TNX FT8*, *BPSK31*), else its comment's
     first or last word, else the band plan. A tap on
-    a spot label does the same, switching the tab only when the controls
-    show. **×** shows the next (*N more*; held, clears them all). **Sound** plays two short
-    tones with it; **Notify while the app is in the background** gives a
-    notification while the app is away from the front (the first time,
-    iOS asks for permission). Each call alerts once per band in 30
-    minutes.
-
-    ![A spot alert in the middle of the screen](manual/spot-alert.jpg)
-    ![Setup › Spots › Spot alerts](manual/setup-spot-alerts.jpg)
+    a spot label switches the tab only when the controls show.
+  - **Spot alerts: Setup › Alert** opens the alerts, which have a tab of
+    their own since build 275 (*Alert* below).
 
   ![Radio Setup › Spots](manual/setup-spots.jpg)
 - **FTx** — **Decode colours** at its end (since build 254; thanks Eddie K3CU): **Colours** *Off* draws every decode plain; *On* (the default) colours them by kind, in WSJT-X's order of priority: My call, New continent, New CQ zone, New DXCC, New call (each also *on this band*), New mode (worked on this band in another mode), Worked before and confirmed (LoTW or a card), Worked before (this band and mode), CQ and My TX. As in WSJT-X a decode takes the colour of the first kind it is that has one, and a kind with none gives way to the next, so every CQ is at least green. The defaults are WSJT-X's own: New call, New call on this band and the three kinds WSJT-X has not start with none. A tap on a kind's colour opens sixteen colours, **None** and **Default**; **Default** below the list puts them all back. Not a setting of the radio: FT8 / FT4 in this app (from the
@@ -4696,6 +4860,79 @@ tab holds.
   ![Radio Setup › FTx](manual/setup-ftx.jpg)
 
   ![Radio Setup › FTx › Decode colours: WSJT-X's defaults](manual/setup-ftx-colours.jpg)
+- **Alert** (since build 275; before, the *Spot alerts* part of the Spots
+  tab, since build 202; the user's idea) — **OksaSDR Alert**: the stations
+  you hunt call you when they are spotted. Each alert is a rule of its own,
+  with an **On / Off**; a tap on it opens it, **New alert** adds one and
+  **Delete** in the open one takes it away. A rule says:
+  - **what** it hunts: **Calls** (separated by commas, `*` for any
+    characters: *VK9XY, 3Y0\**; a pattern is the whole call, *3Y0\** is 3Y0J,
+    not K3Y0X), **Needed DXCC** (*On the band*: a DXCC not yet in the log on
+    the spot's band; *New*: not in the log at all, by the same log and
+    country list as the FTx tab's *New DXCC*, worked or confirmed by the
+    choice in Setup › Logging),
+    **Countries** (their prefixes: *JA, ZL*; the line under the field names
+    them), **New park** (an activator, by the POTA and WWFF lists, in a park
+    you have not hunted) or **Parks and summits** (thanks Ian Gilchrist
+    VK1HF): one alone (*FI-0001*, *OHFF-0001*, *VK1/AC-040*), a country's
+    (*FI*, *OHFF*, *VK1*) or an area's (*OH/JS*). A summit is read from the
+    spot's comment (*SOTA VK1/AC-040*).
+  - on which **Bands** and **Modes**: *All*, or any of them together; of the
+    digital modes all (*Digital*) or FT8, FT4, RTTY and PSK by name.
+  - **Heard in**: a spot given anywhere, on your continent or in your
+    country, by the spotter's call. Each alert has its own; the Spots tab's
+    *From* decides only what the display shows.
+
+  A spot that fits a rule shows in the middle of the
+  screen, above everything else (also above the open Controls, Radio Setup
+  and a dialog): the call, frequency, mode and country, why, the spotter and
+  the time. **Tune** goes to it as a tap on the spot does (*Spots* above),
+  **×** shows the next (*N more*; held, clears them all). Each call alerts
+  once per band in 30 minutes.
+
+  **Quiet hours** (such as 22:00 to 7:00, by this device's clock): an alert
+  only shows on the screen then, without the sound or a notification.
+  **Sound** plays two short tones with an alert.
+
+  **No radio is needed**: while an alert is on, the app reads the cluster of
+  the Spots tab with its skimmer spots, and the POTA and WWFF lists, by
+  itself, whether a radio is connected or not and whatever the display
+  shows. **Alerts** on the start page (in its **⋯** on the simple start
+  page) opens the same settings without a radio. **Tune** without a radio waits up to 15 minutes for you to choose
+  one. The green line tells what is watched now and what the last alert was.
+
+  **Notifications**: *In the background* gives one while the app runs but is
+  away from the front (the first time, the system asks for permission). A
+  phone or a tablet stops an app in the background after a while unless it
+  plays the radio. ***Also when closed*** is for that. On an iPhone, an
+  iPad, a Mac (Apple silicon) and Android OksaSDR's own server watches the same public spots for you and
+  calls the device through Apple or Google, also when the app is closed and
+  the screen is dark. A tap on the notification opens OksaSDR on the
+  station; an Apple Watch or a Wear OS watch shows it as it shows the
+  phone's others. The server gets your alerts and what they need, never
+  your callsign or name, and turning it off removes them
+  ([privacy](../../mobile/PRIVACY.md)). An Android device without Google
+  Play services cannot be called; its alerts come while the app runs.
+
+  On **Windows and Linux** *Also when closed* needs no server: a small part of OksaSDR
+  without a window goes on watching when you close the app, and starts when
+  you sign in to the computer. It reads the same cluster and park lists and
+  shows the desktop's own notifications; a click on one opens OksaSDR on the
+  station. On Windows its icon is beside the clock, with *Open OksaSDR* and
+  *Stop watching until OksaSDR is opened* in its menu: choose the latter
+  before you put a new version in the old one's folder. The app itself ends
+  it when it opens. *Off* or *In the background* takes it away from the
+  sign-in too.
+
+  **Send a test alert** shows and sounds as a real one, also in the quiet
+  hours, and with *Also when closed* on, a notification comes the whole way
+  through the server a few seconds later (not on Windows and Linux).
+
+  The watch list, *Needed DXCC* and *New park* of an earlier build become
+  alerts by themselves the first time.
+
+  ![A spot alert in the middle of the screen](manual/spot-alert.jpg)
+  ![Setup › Alert](manual/setup-alert.jpg)
 
 **A new radio.** When the app connects to a radio that has no callsign yet —
 a new or reset radio — it offers *Set up* once, a few seconds after
@@ -5074,6 +5311,8 @@ other devices, from the same code, for 64-bit Windows 10 and 11 (x64).
 [the latest release](https://github.com/OH6OKSA/OksaSDR/releases/latest),
 unpack it (right-click › *Extract All*) and start **OksaSDR.exe** in the
 unpacked folder. Nothing is installed: to remove it, delete the folder.
+(For *Links that tune*, chapter 3, the program writes one key into your own
+part of the registry, `HKEY_CURRENT_USER\Software\Classes\oksasdr`.)
 If Windows' firewall asks at the first start, allow OksaSDR on private
 networks, or the radio is not found on your network.
 

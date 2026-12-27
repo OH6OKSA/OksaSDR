@@ -18,6 +18,7 @@
 
 #include "MobileEngine.h"
 #include "MobileWorkspace.h"
+#include "QsoLog.h"
 
 #include "SecureStore.h"
 #include "ShareText.h"
@@ -306,10 +307,17 @@ QVariantMap MobileEngine::applyAppSetup(const QString& name)
     loadDigiSettings();
     loadFreeDvSettings();
     m_onlineLogKey = loadSecret(QStringLiteral("onlinelog_key"));
-    m_qrzLogKey = loadSecret(QStringLiteral("qrzlog_key"));
+    const QString qrzKey = loadSecret(QStringLiteral("qrzlog_key"));
+    if (qrzKey != m_qrzLogKey) {
+        // Another logbook's key: the old one's QSOs go, as in setQrzLogKey.
+        qrzLogForget();
+        m_qrzLogKey = qrzKey;
+    }
     const QString sharedUrl = settings.value(QStringLiteral("MobileSharedAdifUrl")).toString();
     if (sharedUrl != m_sharedAdifUrl) {
         m_sharedAdifUrl = sharedUrl;
+        ++m_sharedGeneration;  // a read under way is the other file's
+        KnownLog::remove(KnownLog::sharedPath());  // and so is the copy
         m_sharedWritable = settings.value(QStringLiteral("MobileSharedAdifWritable"), QStringLiteral("True")).toString()
                            == QLatin1String("True");
         m_fileKnown.clear();

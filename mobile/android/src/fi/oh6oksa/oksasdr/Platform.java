@@ -158,18 +158,33 @@ public final class Platform {
     // A spot alert while the app is away from the front (roadmap 132): a
     // notification of its own channel; a tap opens the app. The app asks for
     // notifications (Android 13+) with its background receive.
-    private static final String ALERT_CHANNEL = "spot_alerts";
-    private static int alertId = 2000;
+    // The alerts' own switch asks where the system has not been asked yet
+    // (Android 13 on; else the first connection to a radio does).
+    public static void askNotifications(Context context) {
+        if (Build.VERSION.SDK_INT >= 33 && context instanceof Activity
+                && context.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            ((Activity) context).requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 4803);
+        }
+    }
 
-    public static void postNotification(Context context, String title, String text) {
+    private static final String ALERT_CHANNEL = "spot_alerts";
+
+    // Roadmaps 132 and 563. link: tunes when the notification is tapped
+    // (LinkActivity), "" only opens the app.
+    public static void postNotification(Context context, String title, String text, String link) {
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) {
             return;
         }
         nm.createNotificationChannel(new NotificationChannel(ALERT_CHANNEL, "Spot alerts",
                 NotificationManager.IMPORTANCE_HIGH));
-        Intent open = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
-        PendingIntent tap = PendingIntent.getActivity(context, 1, open,
+        Intent open = link != null && !link.isEmpty()
+                ? new Intent(Intent.ACTION_VIEW, Uri.parse(link), context, LinkActivity.class)
+                : context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+        // Each alert its own intent: an equal one would take the newest
+        // alert's station under every older notification.
+        int id = 2000 + (int) (System.currentTimeMillis() / 100 % 1000000);
+        PendingIntent tap = PendingIntent.getActivity(context, id, open,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification notification = new Notification.Builder(context, ALERT_CHANNEL)
                 .setContentTitle(title)
@@ -180,7 +195,7 @@ public final class Platform {
                 .setAutoCancel(true)
                 .build();
         try {
-            nm.notify(alertId++, notification);
+            nm.notify(id, notification);
         } catch (SecurityException e) {
             android.util.Log.w("OksaSDR", "spot alert: no permission to notify: " + e);
         }

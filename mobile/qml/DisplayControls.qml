@@ -112,6 +112,17 @@ ColumnLayout {
                 if (r.ok !== true && r.error) layoutNote.show(r.error)
             }
         }
+        // Roadmap 558 (Ian Gilchrist VK1HF): the Elecraft KX3's front panel.
+        AppButton {
+            objectName: "layoutKx3"
+            visible: { ws.revision; return !ws.hasPreset("kx3") }
+            text: "KX3"
+            focusPolicy: Qt.NoFocus
+            onClicked: {
+                const r = ws.usePreset("kx3")
+                if (r.ok !== true && r.error) layoutNote.show(r.error)
+            }
+        }
         Repeater {
             model: ws.layouts
             delegate: AppButton {
@@ -686,6 +697,66 @@ ColumnLayout {
                 TapHandler { onTapped: Engine.traceColorIndex = swatch.index }
             }
         }
+    }
+    // Roadmap 163 (Larry Averbeck W9FLA, Leon Singh 9Z4BM): a picture of
+    // one's own behind the 2D spectrum, and how much it is dimmed.
+    RowLayout {
+        visible: !Engine.spectrum3D
+        Layout.fillWidth: true
+        spacing: Theme.spacing
+        Label {
+            text: qsTr("Background picture")
+            color: Theme.textDim
+            font.pixelSize: Theme.px(15)
+        }
+        Image {
+            objectName: "backgroundThumb"
+            visible: Engine.displayPicture.length > 0
+            source: Engine.displayPicture
+            sourceSize.width: 200
+            fillMode: Image.PreserveAspectCrop
+            Layout.preferredWidth: Theme.touchTarget * 1.6
+            Layout.preferredHeight: Theme.touchTarget
+            Accessible.ignored: true
+        }
+        AppButton {
+            objectName: "backgroundChoose"
+            text: Engine.displayPicture.length > 0 ? qsTr("Change…") : qsTr("Choose…")
+            Accessible.name: qsTr("Choose a background picture")
+            focusPolicy: Qt.NoFocus
+            onClicked: if (!Engine.pickDisplayPicture()) backgroundDialog.open()
+        }
+        AppButton {
+            objectName: "backgroundRemove"
+            visible: Engine.displayPicture.length > 0
+            text: qsTr("Remove")
+            Accessible.name: qsTr("Remove the background picture")
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.removeDisplayPicture()
+        }
+        Item { Layout.fillWidth: true }
+    }
+    FileDialog {
+        id: backgroundDialog
+        title: qsTr("A background picture")
+        fileMode: FileDialog.OpenFile
+        nameFilters: [qsTr("Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"), qsTr("All files (*)")]
+        onAccepted: Engine.setDisplayPicture(selectedFile)
+    }
+    Label {
+        visible: !Engine.spectrum3D && Engine.displayPicture.length > 0
+        text: qsTr("Picture dimmed  %1 %").arg(Engine.displayPictureDim)
+        color: Theme.textDim
+        font.pixelSize: Theme.px(15)
+    }
+    FineSlider {
+        objectName: "backgroundDim"
+        accessibleName: qsTr("Picture dimmed")
+        visible: !Engine.spectrum3D && Engine.displayPicture.length > 0
+        Layout.fillWidth: true
+        from: 0; to: 90; stepSize: 5
+        value: Engine.displayPictureDim
+        onMoved: (v) => Engine.displayPictureDim = Math.round(v)
     }
     // The desktop's FFT Smooth and De-comb (roadmap 22): the 2D trace only,
     // so hidden with 3D on. Smooth evens the noise across frequency (linear

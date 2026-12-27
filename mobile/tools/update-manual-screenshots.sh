@@ -56,8 +56,10 @@ logging_shots=(setup-logging setup-contest)
 kpa_shots=(tab-kpa kpa-controls)
 elecraft_shots=(tab-kpa500 kpa500-controls kat500-controls setup-elecraft)
 layout_shots=(layout-edit layout-own)
-theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-spot-alerts setup-ftx setup-ftx-colours setup-phonecw setup-transmit spot-alert)
-all_shots=(connect "${ipad_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser
+new_layout_shots=(layout-kx3 controls-detached background-picture)
+theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit spot-alert)
+spot_colour_shots=(spots-by-log setup-spot-colours)
+all_shots=(connect "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser
            "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet ft8-card)
 if [ "$LIST" = 1 ]; then
     printf '%s\n' "${all_shots[@]}" | sort -u
@@ -253,6 +255,36 @@ if want "${layout_shots[@]}"; then
     } | plan layouts 1366x1024 "${src[@]}" --controls visible
 fi
 
+# The KX3 layout (roadmap 558), the Controls detached over the display (557)
+# and a background picture (163), each put away again after.
+if want layout-kx3; then
+    # The first choice adds it as an own layout, so it is deleted at the end
+    # (Classic again), or the next run would find no KX3 to add.
+    {
+        printf 'ready\nwait 4000\nspan 60\nwait 1500\ndrawer View\nwait 1500\ntaptext KX3\nwait 2000\nclose\nwait %s\nshot layout-kx3\n' "$FILL"
+        printf 'drawer View\nwait 1500\nshowname layoutEdit\ntapname layoutEdit\nwait 1500\ntapname layoutDelete\nwait 800\ntapname layoutDeleteYes\nwait 1500\nclose\nwait 500\n'
+    } | plan layout-kx3 1366x1024 "${src[@]}" --controls hidden
+fi
+if want controls-detached; then
+    printf 'ready\nspan 60\nwait %s\ntapname topControls\nwait 1200\ntapname detachControls\nwait 1200\ntapname controlsTabs@TX\nwait 1500\nshot controls-detached\ntapname dockControls\nwait 1500\n' "$FILL" \
+        | plan controls-detached 1366x1024 "${src[@]}" --controls hidden
+fi
+if want background-picture; then
+    # A drawing of our own: a mast with a beam against the evening sky.
+    cat > "$TMP/background.svg" <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="420" viewBox="0 0 2400 420">
+<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1b3f"/><stop offset=".5" stop-color="#5b3d75"/><stop offset=".85" stop-color="#e0803c"/><stop offset="1" stop-color="#f3c063"/></linearGradient></defs>
+<rect width="2400" height="420" fill="url(#s)"/>
+<path d="M0 370 Q300 290 640 350 T1300 330 T1900 355 T2400 310 V420 H0Z" fill="#16202e"/>
+<path d="M0 395 Q450 350 1050 385 T2400 370 V420 H0Z" fill="#0c131d"/>
+<g stroke="#0a1018" stroke-width="6" fill="none"><path d="M1740 385 L1758 95 L1776 385 M1743 340 L1772 290 M1773 340 L1746 290 M1747 260 L1768 215 M1767 260 L1749 215 M1751 180 L1764 140"/><path d="M1540 92 H1980" stroke-width="8"/><path d="M1552 42 V142 M1640 48 V136 M1758 36 V148 M1856 52 V132 M1968 56 V128" stroke-width="5"/><path d="M1758 140 L1240 360 M1758 140 L2140 345" stroke-width="2"/></g>
+</svg>
+SVG
+    rsvg-convert "$TMP/background.svg" -o "$TMP/background.png"
+    printf 'ready\nspan 60\nwait %s\ndisplaypicture %s 40\nwait 1500\nshot background-picture\ndisplaypicture off\nwait 1000\n' "$FILL" "$TMP/background.png" \
+        | plan background-picture 1180x820 "${src[@]}" --controls hidden
+fi
+
 # The light theme (roadmap 118): the iPad's page with the View tab pinned;
 # dark put back (the theme is remembered). Then Setup's tabs of this
 # device's own settings, moved there from the Controls tabs (roadmap 131):
@@ -262,27 +294,31 @@ if want "${theme_shots[@]}"; then
     {
         echo "wait $FILL"
         if want theme-light; then printf 'pin View\ntheme light\nwait 1500\nshot theme-light\ntheme dark\nwait 800\n'; fi
-        if want setup-app setup-spots setup-spot-feeds setup-spot-alerts setup-ftx setup-ftx-colours setup-phonecw setup-transmit; then printf 'popup radioSetup\nwait 800\n'; fi
+        if want setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit; then printf 'popup radioSetup\nwait 800\n'; fi
         if want setup-app; then printf 'click setupTab11\nwait 1500\nshot setup-app\n'; fi
-        if want setup-spots setup-spot-feeds setup-spot-alerts; then printf 'click setupTab12\nwait 1500\n'; fi
+        if want setup-spots setup-spot-feeds; then printf 'click setupTab12\nwait 1500\n'; fi
         if want setup-spots; then printf 'shot setup-spots\n'; fi
         # RBN, PSK Reporter and Heard me (roadmap 136), their switches off.
         if want setup-spot-feeds; then printf 'scroll 395\nwait 800\nshot setup-spot-feeds\nscroll 0\nwait 500\n'; fi
-        if want setup-spot-alerts; then printf 'scroll -10\nwait 800\nshot setup-spot-alerts\nscroll 0\nwait 500\n'; fi
         if want setup-ftx setup-ftx-colours; then printf 'click setupTab13\nwait 1500\n'; fi
         if want setup-ftx; then printf 'shot setup-ftx\n'; fi
         # Decode colours (roadmap 389) at the tab's end, WSJT-X's defaults.
         if want setup-ftx-colours; then printf 'scroll -1\nwait 800\nshot setup-ftx-colours\nscroll 0\nwait 500\n'; fi
+        # Setup › Alert (roadmap 563): two alerts of its own made and one
+        # open, both deleted after.
+        if want setup-alert; then
+            printf 'click setupTab14\nwait 1200\ntapname alertNew\nwait 700\ntapname alertWhat_needed\nwait 300\ntapname alertNeededBand\nwait 300\ntapname alertFrom_continent\nwait 300\ntapname alertNew\nwait 700\ntapname alertText1\nkeys 3Y0*,VK9XY\nkeys <Enter>\nwait 700\nshot setup-alert\ntapname alertDelete\nwait 500\ntapname alertRule0\nwait 500\ntapname alertDelete\nwait 500\n'
+        fi
         if want setup-phonecw; then printf 'click setupTab2\nwait 1500\nshot setup-phonecw\n'; fi
         if want setup-transmit; then printf 'click setupTab1\nwait 1500\nshot setup-transmit\n'; fi
-        if want setup-app setup-spots setup-spot-feeds setup-spot-alerts setup-ftx setup-ftx-colours setup-phonecw setup-transmit; then printf 'close\nwait 600\n'; fi
-        # A spot alert (roadmap 132): VK9XY on the watch list, a test spot
-        # given by OH2BH, the banner; the watch list emptied and the spot
-        # taken off after.
+        if want setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit; then printf 'close\nwait 600\n'; fi
+        # A spot alert (roadmap 132): an alert on VK9XY, a test spot given
+        # by OH2BH, the banner; the alert deleted and the spot taken off
+        # after.
         if want spot-alert; then
-            printf 'popup radioSetup\nwait 800\nclick setupTab12\nwait 1200\nshowname spotWatch\ntapname spotWatch\nkeys VK9XY\nkeys <Enter>\nwait 500\nclose\nwait 600\n'
+            printf 'popup radioSetup\nwait 800\nclick setupTab14\nwait 1200\ntapname alertNew\nwait 700\ntapname alertText0\nkeys VK9XY\nkeys <Enter>\nwait 500\nclose\nwait 600\n'
             printf 'spottest spot=VK9XY,14.0235,OH2BH,DXCluster,CW\nwait 3000\nshot spot-alert\ntapname spotAlertDismiss\nwait 500\nspottest clear\nwait 1000\n'
-            printf 'popup radioSetup\nwait 800\nclick setupTab12\nwait 1200\nshowname spotWatch\ntapname spotWatch\nkeys \\b\\b\\b\\b\\b\\b\nkeys <Enter>\nwait 500\nclose\nwait 600\n'
+            printf 'popup radioSetup\nwait 800\nclick setupTab14\nwait 1200\ntapname alertRule0\nwait 500\ntapname alertDelete\nwait 500\nclose\nwait 600\n'
         fi
     } | plan theme 1366x1024 "${src[@]}" --controls visible
 fi
@@ -340,13 +376,14 @@ if want phone-landscape-bs; then
     printf 'wait %s\ntapname tuneRowsButton\nwait 2500\nshot phone-landscape-bs\ntapname tuneRowsButtonBelow\nwait 1000\n' "$FILL" \
         | plan phone-landscape-bs 852x393 "${src[@]}"
 fi
-# PTT's place on a phone (roadmap 191): Setup › App › PTT set to Left, Wide
-# and Right in turn and the page taken after each; its foot is cut out of
+# PTT's place on a phone (roadmap 191): Setup › App › PTT set to Left, Wide,
+# Hidden (565) and Right in turn and the page taken after each; its foot is cut out of
 # each below. Right, the default, comes last and stays.
 if want ptt-place; then
     {
-        echo "wait $FILL"
-        for p in left wide right; do
+        # A voice mode: in DIGU / DIGL the button is away whatever is chosen.
+        printf 'ready\nfreq 14.200\nmode USB\nwait %s\n' "$FILL"
+        for p in left wide hidden right; do
             printf 'popup radioSetup\nwait 800\nclick setupTab11\nwait 1500\nshowname pttPlace_%s\ntapname pttPlace_%s\nwait 600\nclose\nwait 1500\nshot ptt-place-%s\n' "$p" "$p" "$p"
             # Wide with the phone on its side (roadmap 204): PTT in the
             # middle of the one row; its row is added under the three.
@@ -354,6 +391,7 @@ if want ptt-place; then
                 printf 'size 956x440\nwait 4000\nshot ptt-place-wide-side\nsize 440x956\nwait 3000\n'
             fi
         done
+        printf 'freq 14.071\nmode DIGU\nwait 1500\n'
     } | plan ptt-place 440x956 "${src[@]}"
 fi
 if want bandchooser; then
@@ -396,6 +434,47 @@ if want "${modes_shots[@]}"; then
         fi
         printf 'freq 14.074\nmode DIGU\nwait 3000\n'
     } | plan modes 440x956 "${src[@]}"
+fi
+
+# Spot colours By my log (roadmap 555) with settings and a log of its own: a
+# few made-up contacts on 20 m, some more on 40 m only, and test spots, which
+# are taken off the radio at the end. Receive only.
+if want "${spot_colour_shots[@]}"; then
+    CS="$TMP/spots-home"
+    mkdir -p "$CS/.config/OksaSDR" "$CS/.local/share" "$CS/Documents/OksaSDR"
+    if [ "$DRY" = 0 ]; then
+        if [ -f "$HOME/.config/OksaSDR/AetherSDR.db" ]; then
+            cp "$HOME/.config/OksaSDR/AetherSDR.db" "$CS/.config/OksaSDR/"
+            # The spots and the alerts as the app starts, so every test spot
+            # shows and none of them raises an alert.
+            python3 -c "import sqlite3, sys; db = sqlite3.connect(sys.argv[1]); db.execute(\"delete from app_settings where key like 'MobileSpot%' or key like 'MobileAlert%'\"); db.commit()" \
+                "$CS/.config/OksaSDR/AetherSDR.db"
+        fi
+        {
+            echo 'Made up for a picture<ADIF_VER:5>3.1.4<EOH>'
+            for c in K1ABC,20m DL1ABC,20m G3ABC,20m SM5ABC,20m F5ABC,20m JA1ABC,40m PY2ABC,40m ZS6ABC,40m; do
+                call="${c%,*}"
+                echo "<CALL:${#call}>$call<QSO_DATE:8>20261101<TIME_ON:6>120000<BAND:3>${c#*,}<MODE:3>SSB<EOR>"
+            done
+        } > "$CS/Documents/OksaSDR/oksasdr-log.adi"
+    fi
+    {
+        printf 'ready\nwait 1000\nmode USB\nfreq 14.225\nwait 1500\nspan 120\nwait 1000\n'
+        printf 'popup radioSetup\nwait 800\nclick setupTab12\nwait 1200\nshowname spotColours_log\ntapname spotColours_log\nwait 500\n'
+        printf 'showname spotDxccColour_other\nwait 500\n'
+        if want setup-spot-colours; then echo 'shot setup-spot-colours'; fi
+        printf 'close\nwait 500\nspottest clear\n'
+        # The colour as each source gives it.
+        t='#D2B48C'
+        for s in VK9XY,14.181,DXCluster,$t DL1ABC,14.190,DXCluster,$t JA1ABC,14.200,DXCluster,$t K1ABC,14.210,POTA,#FFFF00 \
+                 PY2ABC,14.220,DXCluster,$t G3ABC,14.232,DXCluster,$t SM5ABC,14.241,WWFF,#66FF66 \
+                 ZL2ABC,14.250,POTA,#FFFF00 F5ABC,14.260,DXCluster,$t ZS6ABC,14.269,DXCluster,$t; do
+            IFS=, read -r call mhz source colour <<<"$s"
+            echo "spottest spot=$call,$mhz,OH2BH,$source,SSB,test,$colour"
+        done
+        printf 'wait 1500\nshot spots-by-log\nspottest clear\nwait 800\nfreq 14.074\nmode DIGU\nwait 2000\n'
+    } | HOME="$CS" XDG_CONFIG_HOME="$CS/.config" XDG_DATA_HOME="$CS/.local/share" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus" plan spot-colours 1366x1024 "${src[@]}"
 fi
 
 # SSTV (roadmap 327) in settings and a folder of its own, so the run keeps
@@ -674,16 +753,17 @@ if want ft8-list-only ft8-tablet && [ "$DRY" = 0 ]; then
     command grep -h "shot-plan: slice" "$TMP"/ft8-list-only.log "$TMP"/ft8-tablet.log 2>/dev/null | tail -n 2 | sed 's/^/  left: /'
 fi
 
-# PTT's three places side by side: Left, Wide, Right (the page's foot).
+# PTT's places side by side: Left, Wide, Right, Hidden (the page's foot).
 if want ptt-place && [ "$DRY" = 0 ] && [ -f "$TMP/ptt-place-left.png" ] && [ -f "$TMP/ptt-place-wide.png" ] \
-    && [ -f "$TMP/ptt-place-right.png" ]; then
+    && [ -f "$TMP/ptt-place-right.png" ] && [ -f "$TMP/ptt-place-hidden.png" ]; then
     magick \( "$TMP/ptt-place-left.png" -crop 440x300+0+656 +repage \) \( -size 8x300 xc:'#0b0f14' \) \
         \( "$TMP/ptt-place-wide.png" -crop 440x300+0+656 +repage \) \( -size 8x300 xc:'#0b0f14' \) \
-        \( "$TMP/ptt-place-right.png" -crop 440x300+0+656 +repage \) +append "$TMP/ptt-place.png"
+        \( "$TMP/ptt-place-right.png" -crop 440x300+0+656 +repage \) \( -size 8x300 xc:'#0b0f14' \) \
+        \( "$TMP/ptt-place-hidden.png" -crop 440x300+0+656 +repage \) +append "$TMP/ptt-place.png"
     # Under them, Wide on its side: the page's one row, PTT in its middle.
     if [ -f "$TMP/ptt-place-wide-side.png" ]; then
-        magick "$TMP/ptt-place.png" \( -size 1336x8 xc:'#0b0f14' \) \
-            \( "$TMP/ptt-place-wide-side.png" -crop 956x70+0+370 +repage -background '#0b0f14' -gravity center -extent 1336x70 \) \
+        magick "$TMP/ptt-place.png" \( -size 1784x8 xc:'#0b0f14' \) \
+            \( "$TMP/ptt-place-wide-side.png" -crop 956x70+0+370 +repage -background '#0b0f14' -gravity center -extent 1784x70 \) \
             -append "$TMP/ptt-place.png"
     fi
 fi
@@ -692,6 +772,9 @@ jpg connect "" 900x
 jpg overview "" 1100x
 jpg layout-edit "" 1100x
 jpg layout-own "" 1100x
+jpg layout-kx3 "" 1100x
+jpg controls-detached "" 1100x
+jpg background-picture "" 1100x
 jpg theme-light "" 1100x
 jpg phone-portrait
 jpg big-buttons "" 330x
@@ -735,9 +818,11 @@ jpg setup 640x600+363+50
 jpg setup-app 640x600+363+50
 jpg setup-spots 640x600+363+50
 jpg setup-spot-feeds 640x700+363+50
-jpg setup-spot-alerts 640x940+363+50 520x
+jpg setup-spot-colours 640x620+363+50
+jpg spots-by-log 1366x225+0+290 1100x
 jpg setup-ftx 640x600+363+50
 jpg setup-ftx-colours 640x600+363+50
+jpg setup-alert 640x940+363+50 520x
 jpg setup-phonecw 640x600+363+50
 jpg setup-transmit 640x600+363+50
 jpg spot-alert "" 1000x

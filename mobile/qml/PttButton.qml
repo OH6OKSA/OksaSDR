@@ -34,6 +34,13 @@ AppButton {
     // refused there); RTTY and PSK in DIGU keep the row for their Macros.
     readonly property bool digiHidden: !Engine.rade
                                        && (Engine.digiOwnsTx || (Engine.txSliceInDigu && !Engine.textModeActive))
+    // Put away on a phone by the operator's choice (roadmap 565, Torsten
+    // Ernst; Setup > App > PTT > Hidden): for listening, and for those who
+    // key by a foot switch, VOX or a key. All of those key as before. The CW
+    // paddles are a choice of their own and stay.
+    readonly property bool putAway: Theme.phoneLayout && Engine.pttPlace === "hidden" && !paddleMode
+    // The phone page's rows go by this: its button's room is the waterfall's.
+    readonly property bool away: digiHidden || putAway
     // A finger is on it: the button itself or one of its paddles (the side
     // drawer's copy stays while held, OperatePage).
     readonly property bool held: pressed || paddles.dit || paddles.dah || skirt.pressed

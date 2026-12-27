@@ -15,6 +15,7 @@
 
 #include "core/AppSettings.h"
 
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -41,6 +42,7 @@ constexpr int kReadLimit = 5000;
 
 struct MobileEngine::KnownFetch {
     int generation{0};      // m_knownGeneration when it began
+    QString base;           // the logbook read from: another address since drops it
     bool full{false};
     QStringList stations;   // station location ids
     int index{0};           // the one being read
@@ -70,16 +72,22 @@ void MobileEngine::setupOnlineLog()
     // Those of another address are not used: that logbook is read anew.
     if (onlineLogReadOn() && !onlineLogBase().isEmpty()
         && AppSettings::instance().value(QStringLiteral("MobileOnlineLogReadFrom")).toString() == onlineLogBase()) {
+        m_logReads.insert(QStringLiteral("online"));
         QThread* reader = QThread::create([this] {
+            const bool held = QFile::exists(KnownLog::defaultPath());
             QList<QsoEntry> known = KnownLog::read(KnownLog::defaultPath());
-            QMetaObject::invokeMethod(this, [this, known = std::move(known)]() mutable {
+            QMetaObject::invokeMethod(this, [this, held, known = std::move(known)]() mutable {
                 // A full read that finished first already holds them all;
                 // what a quicker read of the new ones brought comes after.
                 if (m_knownFullRead || !onlineLogReadOn()) {
+                    logReadDone(QStringLiteral("online"));
                     return;
                 }
                 known.append(m_knownQsos);
                 m_knownQsos = std::move(known);
+                m_knownHeld = held;
+                m_wkDirty = true;
+                logReadDone(QStringLiteral("online"));
                 if (m_knownStatus.isEmpty()) {
                     m_knownStatusKind = QStringLiteral("ok");
                     m_knownStatus = tr("%1 QSOs from the logbook count as worked before.").arg(QLocale().toString(qlonglong(m_knownQsos.size())));
@@ -130,7 +138,7 @@ void MobileEngine::onlineLogCheck()
             }
             // Reading needs no write right. A cache from another address is
             // read again from the start.
-            if (onlineLogReadOn() && !m_knownReadThisSession) {
+            if (onlineLogReadOn() && (!m_knownReadThisSession || !m_knownHeld)) {
                 onlineLogFetch(AppSettings::instance().value(QStringLiteral("MobileOnlineLogReadFrom")).toString()
                                != onlineLogBase());
             }
@@ -433,6 +441,7 @@ void MobileEngine::onlineLogForget()
     // A read under way finishes into nothing (its generation is old).
     ++m_knownGeneration;
     m_knownQsos.clear();
+    m_knownHeld = false;
     m_knownStatus.clear();
     m_knownStatusKind.clear();
     m_knownReadThisSession = false;
@@ -448,6 +457,11 @@ void MobileEngine::onlineLogFetch(bool full)
 {
     if (m_knownReading) {
         return;
+    }
+    // Its copy is not in memory (a setup turned the reading on, the file is
+    // gone): the new QSOs alone would leave the older ones out.
+    if (!full && !m_knownHeld && !m_logReads.contains(QStringLiteral("online"))) {
+        full = true;
     }
     // Roadmap 5: with New DXCC meaning not confirmed, the whole logbook read
     // once a day, so a confirmation LoTW gave an older QSO since (Wavelog
@@ -473,6 +487,7 @@ void MobileEngine::onlineLogFetch(bool full)
     }
     auto fetch = std::make_shared<KnownFetch>();
     fetch->generation = m_knownGeneration;
+    fetch->base = onlineLogBase();
     fetch->full = full;
     if (!full) {
         fetch->lastIds = QJsonDocument::fromJson(
@@ -596,7 +611,7 @@ void MobileEngine::onlineLogFetchNext(const std::shared_ptr<KnownFetch>& fetch)
 void MobileEngine::onlineLogFetchDone(const std::shared_ptr<KnownFetch>& fetch, const QString& error)
 {
     m_knownReading = false;
-    if (fetch->generation != m_knownGeneration) {
+    if (fetch->generation != m_knownGeneration || fetch->base != onlineLogBase()) {
         // Forgotten meanwhile (off, or another address): nothing kept; on
         // again, read it all.
         if (onlineLogReadOn()) {
@@ -615,6 +630,7 @@ void MobileEngine::onlineLogFetchDone(const std::shared_ptr<KnownFetch>& fetch, 
     const int added = int(fetch->got.size());
     if (fetch->full) {
         m_knownQsos = fetch->got;
+        m_knownHeld = true;
         m_knownFullRead = true;
     } else {
         m_knownQsos.append(fetch->got);

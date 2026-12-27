@@ -15,7 +15,7 @@ Rectangle {
     objectName: "spotAlertBanner"
     readonly property var a: Engine.spotAlert
     // An alert to show; the host opens and closes by it.
-    readonly property bool wanted: Engine.connectionState === "connected" && !!a.call
+    readonly property bool wanted: !!a.call
     implicitWidth: 640
     implicitHeight: content.implicitHeight + 2 * 8
     // The list of the other alerts (roadmap 172, the user: a small list of

@@ -406,6 +406,11 @@ jobs:
             else
               echo "::warning::The uploaded build lacks Multicast Networking: iOS LAN discovery will not work (roadmap 165)."
             fi
+            if grep -q "aps-environment" distribution-summary.txt; then
+              echo "Signed with Push Notifications (OksaSDR Alert)." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::The uploaded build lacks Push Notifications: no alerts with the app closed (roadmap 563)."
+            fi
           else
             echo "::warning::No DistributionSummary.plist: the build's entitlements are unchecked."
           fi

@@ -10,6 +10,15 @@ Popup {
     property string title: ""
     property var options: []
     property string current: ""
+    // What an option is shown as, where not as itself (564: an antenna port
+    // with the user's own name). picked() gives the option.
+    property var label: (option) => option
+    readonly property int longest: {
+        let n = 0
+        for (const o of options) n = Math.max(n, String(label(o)).length)
+        return n
+    }
+    readonly property bool named: options.some((o) => label(o) !== o)
     signal picked(string name)
     // Named on its item: Accessible on a Popup itself is refused ("must be
     // attached to an object deriving from Item").
@@ -44,19 +53,23 @@ Popup {
             font.pixelSize: Math.round(Theme.buttonFont * 0.85)
         }
         GridLayout {
-            columns: Math.min(4, Math.max(1, chooser.options.length))
+            // Four of a port's short name in a row, two of a long one.
+            columns: Math.min(chooser.longest > 9 ? 2 : 4, Math.max(1, chooser.options.length))
             columnSpacing: 4
             rowSpacing: 4
             Repeater {
                 model: chooser.options
                 delegate: AppButton {
                     required property string modelData
-                    text: modelData
+                    text: chooser.label(modelData)
                     checked: chooser.current === modelData
                     focusPolicy: Qt.NoFocus
                     // Wider only for a longer name (KIWI:<receiver>, roadmap
                     // 50), up to most of the window.
                     Layout.preferredWidth: Math.max(Theme.buttonWidth * 0.9, 64, Math.min(implicitWidth, Theme.windowWidth * 0.6))
+                                           + (chooser.named ? Theme.spacing : 0)
+                    // A column of names is one width, the short ones too.
+                    Layout.fillWidth: chooser.named
                     Layout.preferredHeight: Theme.touchTarget
                     onClicked: {
                         chooser.picked(modelData)

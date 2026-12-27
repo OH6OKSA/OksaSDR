@@ -521,7 +521,7 @@ bool MobileEngine::feedSpotAllowed(QHash<QString, qint64>& seen, QHash<QString, 
     QList<qint64>& adds = bandAdds[band];
     adds.erase(std::remove_if(adds.begin(), adds.end(), [now, windowMs](qint64 t) { return now - t > windowMs; }), adds.end());
     // Full: only a station the operator hunts still goes on.
-    if (adds.size() >= perBand && spotAlertReason(call, mhz, spotter).isEmpty()) {
+    if (adds.size() >= perBand && spotAlertReason({.call = call, .mhz = mhz, .spotter = spotter}).isEmpty()) {
         return false;
     }
     seen.insert(key, now);

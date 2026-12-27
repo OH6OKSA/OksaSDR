@@ -1,5 +1,7 @@
 #include "ShareText.h"
 
+#include "MidiPairing.h"
+
 #import <MessageUI/MessageUI.h>
 #import <UIKit/UIKit.h>
 
@@ -134,6 +136,21 @@ bool shareFile(const QString& subject, const QString& path, const QString&)
         sheet.popoverPresentationController.permittedArrowDirections = 0;
     }
     [top presentViewController:sheet animated:YES completion:nil];
+    return true;
+}
+
+bool saveFile(const QString& subject, const QString& path, const QString& mimeType)
+{
+    UIViewController* top = runningOnMac() ? topViewController() : nil;
+    if (!top) {
+        return shareFile(subject, path, mimeType);
+    }
+    // On a Mac the export picker is the system's own save panel. Not ARC: the
+    // presenting controller keeps it.
+    UIDocumentPickerViewController* panel = [[[UIDocumentPickerViewController alloc]
+        initForExportingURLs:@[[NSURL fileURLWithPath:path.toNSString()]]
+                      asCopy:YES] autorelease];
+    [top presentViewController:panel animated:YES completion:nil];
     return true;
 }
 

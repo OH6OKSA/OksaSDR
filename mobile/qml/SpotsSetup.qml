@@ -204,6 +204,103 @@ ColumnLayout {
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
     }
+    // ---- What the spots' colours tell (roadmap 555, issue 33): their
+    // source, or what this station's log needs ----
+    Label { text: qsTr("Colours on the display"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16); Layout.topMargin: Theme.spacing; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+    RowLayout {
+        Layout.fillWidth: true
+        Label { text: qsTr("Spot colours"); color: Theme.text; font.pixelSize: Theme.px(15); Layout.fillWidth: true; wrapMode: Text.WordWrap }
+        Repeater {
+            model: [{ log: false, label: qsTr("By source") }, { log: true, label: qsTr("By my log") }]
+            delegate: AppButton {
+                required property var modelData
+                objectName: "spotColours_" + (modelData.log ? "log" : "source")
+                Accessible.name: qsTr("%1: %2").arg(qsTr("Spot colours")).arg(text)
+                text: modelData.label
+                checked: !!Engine.spotDxcc.on === modelData.log
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.setSpotDxccOn(modelData.log)
+            }
+        }
+    }
+    Label {
+        objectName: "spotDxccWait"
+        Layout.fillWidth: true
+        visible: text.length > 0
+        text: Engine.spotDxcc.wait || ""
+        color: Theme.text
+        font.pixelSize: Theme.px(13)
+        wrapMode: Text.WordWrap
+    }
+    Repeater {
+        model: [{ k: "dxcc", n: qsTr("New DXCC") }, { k: "dxccBand", n: qsTr("New DXCC on this band") },
+                { k: "other", n: qsTr("Other spots") }]
+        delegate: RowLayout {
+            id: needRow
+            required property var modelData
+            readonly property string shown: Engine.spotDxcc[modelData.k] || ""
+            visible: !!Engine.spotDxcc.on
+            Layout.fillWidth: true
+            Label { text: needRow.modelData.n; color: Theme.text; font.pixelSize: Theme.px(15); Layout.fillWidth: true; wrapMode: Text.Wrap }
+            AppButton {
+                objectName: "spotDxccColour_" + needRow.modelData.k
+                Layout.preferredWidth: 72
+                Layout.preferredHeight: 34
+                text: ""
+                Accessible.name: qsTr("%1 colour: %2").arg(needRow.modelData.n).arg(needRow.shown)
+                background: Rectangle { radius: 4; color: needRow.shown; border.color: Theme.textDim; border.width: 1 }
+                focusPolicy: Qt.NoFocus
+                onClicked: needPalette.openFor(needRow.modelData.k, needRow.modelData.n)
+            }
+        }
+    }
+    Label {
+        Layout.fillWidth: true
+        text: qsTr("By source: the colour tells where a spot came from.") + "\n"
+              + qsTr("By my log: a DXCC you need is filled in a colour of its own. New DXCC in Setup › Logging decides what you need: not worked, or not confirmed. POTA and WWFF spots keep their yellow and green. A spot keeps its source's colour when the app cannot tell its DXCC.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
+    // The chooser of Setup › FTx's decode colours, with four blues more for
+    // the fills (Other spots is text on the dark tag, where they are not read).
+    Popup {
+        id: needPalette
+        property string key: ""
+        property string name: ""
+        function openFor(k, n) { key = k; name = n; open() }
+        function choose(c) { Engine.setSpotDxccColour(key, c); close() }
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        padding: Theme.spacing
+        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius }
+        contentItem: ColumnLayout {
+            spacing: Theme.spacing / 2
+            Label { text: needPalette.name; color: Theme.text; font.pixelSize: Theme.px(15); font.bold: true; Layout.maximumWidth: 4 * 52 + 3 * 6; wrapMode: Text.Wrap }
+            GridLayout {
+                columns: 4
+                columnSpacing: 6
+                rowSpacing: 6
+                Repeater {
+                    model: (needPalette.key === "other" ? [] : ["#030f6d", "#0000fe", "#1e5bd6", "#005f9e"]).concat([
+                            "#ff6666", "#ff0063", "#ff99c2", "#ff9933", "#ffbf00", "#ffe499", "#ffff00", "#66ff66",
+                            "#2e9d6a", "#00ffff", "#99ffff", "#4d9fff", "#b9a6ff", "#ff00ff", "#ffaaff", "#c0c4ca"])
+                    delegate: AppButton {
+                        required property string modelData
+                        objectName: "spotDxccSwatch_" + modelData.slice(1)
+                        Accessible.name: modelData
+                        Layout.preferredWidth: 52
+                        Layout.preferredHeight: 40
+                        background: Rectangle { radius: 4; color: modelData; border.color: Theme.textDim; border.width: 1 }
+                        focusPolicy: Qt.NoFocus
+                        onClicked: needPalette.choose(modelData)
+                    }
+                }
+            }
+            AppButton { objectName: "spotDxccColourDefault"; text: qsTr("Default"); Layout.fillWidth: true; focusPolicy: Qt.NoFocus; onClicked: needPalette.choose("") }
+        }
+    }
     // ---- RBN and PSK Reporter, Heard me (roadmap 136) ----
     Label { text: qsTr("RBN and PSK Reporter"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16); Layout.topMargin: Theme.spacing }
     Repeater {
@@ -257,91 +354,14 @@ ColumnLayout {
     }
     // 2D waterfall or the 3D stacked trace.
 
-    // ---- Alerts (roadmap 132): a call you hunt, or a DXCC you need ----
-    Label { text: qsTr("Spot alerts"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16); Layout.topMargin: Theme.spacing }
-    readonly property var al: Engine.spotAlertSettings
-    Label { text: qsTr("Watch list"); color: Theme.textDim; font.pixelSize: Theme.px(14) }
-    TextField {
-        objectName: "spotWatch"
-        Accessible.name: qsTr("Watch list")
-        Layout.fillWidth: true
-        placeholderText: qsTr("Calls: VK9XY, 3Y0* (* for any)")
-        text: al.watch || ""
-        font.pixelSize: Theme.px(14)
-        inputMethodHints: Qt.ImhUppercaseOnly | Qt.ImhNoPredictiveText
-        onEditingFinished: if (text !== (al.watch || "")) Engine.setSpotAlertSetting("watch", text)
-    }
-    RowLayout {
-        Layout.fillWidth: true
-        Label { text: qsTr("Needed DXCC"); color: Theme.textDim; font.pixelSize: Theme.px(14); Layout.fillWidth: true; wrapMode: Text.WordWrap }
-        Repeater {
-            model: [{ key: "off", label: qsTr("Off") }, { key: "band", label: qsTr("On the band") }, { key: "any", label: qsTr("New") }]
-            delegate: AppButton {
-                required property var modelData
-                objectName: "spotDxcc_" + modelData.key
-                Accessible.name: qsTr("%1: %2").arg(qsTr("Needed DXCC")).arg(text)
-                text: modelData.label
-                checked: (al.dxcc || "off") === modelData.key
-                focusPolicy: Qt.NoFocus
-                onClicked: Engine.setSpotAlertSetting("dxcc", modelData.key)
-            }
-        }
-    }
-    Label {
-        objectName: "spotDxccHint"
-        Layout.fillWidth: true
-        text: qsTr("On the band: a country not yet in your log on the spot's band (all-time new ones too). New: only a country not in your log on any band. By this device's log: worked, not confirmed.")
-        color: Theme.textDim
-        font.pixelSize: Theme.px(12)
-        wrapMode: Text.WordWrap
-    }
-    // Roadmap 274: an activator in a park not hunted yet.
-    RowLayout {
-        Layout.fillWidth: true
-        Label { text: qsTr("New park"); color: Theme.textDim; font.pixelSize: Theme.px(14); Layout.fillWidth: true; wrapMode: Text.WordWrap }
-        AppButton {
-            objectName: "spotAlertNewPark"
-            Accessible.name: qsTr("%1: %2").arg(qsTr("New park")).arg(text)
-            text: al.newPark ? qsTr("On") : qsTr("Off")
-            checked: !!al.newPark
-            Layout.preferredWidth: Theme.buttonWidth
-            focusPolicy: Qt.NoFocus
-            onClicked: Engine.setSpotAlertSetting("newPark", !al.newPark)
-        }
-    }
-    RowLayout {
-        Layout.fillWidth: true
-        Label { text: qsTr("Sound"); color: Theme.textDim; font.pixelSize: Theme.px(14); Layout.fillWidth: true }
-        AppButton {
-            objectName: "spotAlertSound"
-            Accessible.name: qsTr("%1: %2").arg(qsTr("Sound")).arg(text)
-            text: al.sound ? qsTr("On") : qsTr("Off")
-            checked: !!al.sound
-            Layout.preferredWidth: Theme.buttonWidth
-            focusPolicy: Qt.NoFocus
-            onClicked: Engine.setSpotAlertSetting("sound", !al.sound)
-        }
-    }
-    RowLayout {
-        Layout.fillWidth: true
-        Label { text: qsTr("Notify while the app is in the background"); color: Theme.textDim; font.pixelSize: Theme.px(14); Layout.fillWidth: true; wrapMode: Text.WordWrap }
-        AppButton {
-            objectName: "spotAlertNotify"
-            Accessible.name: qsTr("%1: %2").arg(qsTr("Notify while the app is in the background")).arg(text)
-            text: al.notify ? qsTr("On") : qsTr("Off")
-            checked: !!al.notify
-            Layout.preferredWidth: Theme.buttonWidth
-            focusPolicy: Qt.NoFocus
-            onClicked: Engine.setSpotAlertSetting("notify", !al.notify)
-        }
-    }
-    Label {
-        Layout.fillWidth: true
-        text: qsTr("A spot of a call on the watch list, of a DXCC not in your log (on its band, or not at all), or with New park on of an activator in a park you have not hunted, pops up in the middle of the screen with Tune, plays the sound, and with the app in the background comes as a notification. Each call alerts once per band in 30 minutes. Only spots from where the Spots tab's From allows (anywhere, %1, %2) alert.")
-              .arg(al.ownContinent || qsTr("your continent")).arg(al.ownPrefix || qsTr("your country"))
-        color: Theme.textDim
-        font.pixelSize: Theme.px(12)
-        wrapMode: Text.WordWrap
+    // The alerts are in Setup › Alert since build 275 (roadmap 563).
+    AppButton {
+        objectName: "openAlertSetup"
+        text: qsTr("Spot alerts: Setup › Alert")
+        focusPolicy: Qt.NoFocus
+        Layout.topMargin: Theme.spacing
+        Layout.preferredWidth: implicitContentWidth + 24
+        onClicked: Engine.openSetup(14)
     }
 
     // Roadmap 252 (Sebastian Schumann DG5CST): a tap on a CW, RTTY or PSK

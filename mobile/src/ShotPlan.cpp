@@ -312,7 +312,7 @@ void ShotPlan::writeSpeech(const QByteArray& pcm)
 
 void ShotPlan::closePopups()
 {
-    for (QObject* root : m_qml.rootObjects()) {
+    for (QObject* root : roots()) {
         // Guarded: a close can destroy others in the list (the TNF popup's
         // sample notch takes its spectrum handle with it).
         QList<QPointer<QObject>> objects;
@@ -343,7 +343,7 @@ void ShotPlan::closePopups()
 void ShotPlan::logLayout()
 {
     QStringList parts;
-    for (QObject* root : m_qml.rootObjects()) {
+    for (QObject* root : roots()) {
         if (auto* window = qobject_cast<QQuickWindow*>(root)) {
             parts << QStringLiteral("window=%1x%2").arg(window->width()).arg(window->height());
         }
@@ -389,7 +389,7 @@ void ShotPlan::logLayout()
     // the line above): the spectrum and the waterfall in window pixels and
     // their share of the window, to review "waterfall first" by numbers at
     // every size (roadmap 160).
-    for (QObject* root : m_qml.rootObjects()) {
+    for (QObject* root : roots()) {
         const auto* window = qobject_cast<QQuickWindow*>(root);
         if (!window || window->width() <= 0 || window->height() <= 0) {
             continue;
@@ -411,13 +411,41 @@ void ShotPlan::logLayout()
     }
 }
 
+QObjectList ShotPlan::roots() const
+{
+    if (!m_onWindow.isEmpty()) {
+        for (QWindow* w : QGuiApplication::topLevelWindows()) {
+            if (w->objectName() == m_onWindow && w->isVisible()) {
+                return {w};
+            }
+        }
+    }
+    return m_qml.rootObjects();
+}
+
 void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs)
 {
     const QString arg = args.value(0);
-    auto* window = m_qml.rootObjects().isEmpty() ? nullptr : qobject_cast<QQuickWindow*>(m_qml.rootObjects().constFirst());
+    auto* window = roots().isEmpty() ? nullptr : qobject_cast<QQuickWindow*>(roots().constFirst());
     bool handled = true;
     if (command == QLatin1String("wait")) {
         *delayMs = std::max(0, arg.toInt());
+    } else if (command == QLatin1String("closewindow")) {
+        // The window's own close button (onwindow's, else the main one): the
+        // app must end with its main window.
+        const auto rootsNow = roots();
+        auto* w = rootsNow.isEmpty() ? nullptr : qobject_cast<QWindow*>(rootsNow.constFirst());
+        qInfo().noquote() << "shot-plan: closewindow" << (w ? w->objectName() : QStringLiteral("none"))
+                          << (w && w->close() ? "closed" : "REFUSED");
+        *delayMs = 800;
+    } else if (command == QLatin1String("onwindow")) {
+        // onwindow NAME | main: what follows acts on that window (the
+        // Controls window of their own, roadmap 557); not there: a failure.
+        m_onWindow = arg == QLatin1String("main") ? QString() : arg;
+        const auto* w = roots().isEmpty() ? nullptr : qobject_cast<QWindow*>(roots().constFirst());
+        const bool there = w && (m_onWindow.isEmpty() || w->objectName() == m_onWindow);
+        qInfo().noquote() << "shot-plan: window" << arg << (there ? "shown" : "NOT shown")
+                          << (w ? QStringLiteral("%1x%2").arg(w->width()).arg(w->height()) : QString());
     } else if (command == QLatin1String("until")) {
         // until MS: on until MS after the recording started, so a take
         // keeps time with its voice-over however long each command took
@@ -460,7 +488,7 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         const int section = parts.value(1, QStringLiteral("-1")).toInt();
         bool opened = false;
         int visibleIndex = 0;
-        for (QObject* root : m_qml.rootObjects()) {
+        for (QObject* root : roots()) {
             // Every visible match: a page can hold a hidden twin.
             for (QObject* chooser : findNamed(root, name)) {
                 const auto* host = qvariant_cast<QQuickItem*>(chooser->property("parent"));
@@ -485,7 +513,7 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         closePopups();
         *delayMs = 600;
     } else if (command == QLatin1String("drawer")) {
-        for (QObject* root : m_qml.rootObjects()) {
+        for (QObject* root : roots()) {
             if (QObject* drawer = root->findChild<QObject*>(QStringLiteral("controlsDrawer"))) {
                 QMetaObject::invokeMethod(drawer, "open");
             }
@@ -496,7 +524,7 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         *delayMs = 1200;
     } else if (command == QLatin1String("scroll")) {
         const qreal px = arg.toDouble();
-        for (QObject* root : m_qml.rootObjects()) {
+        for (QObject* root : roots()) {
             for (QObject* scroll : findNamed(root, QStringLiteral("controlsTabScroll"))
                                        + findNamed(root, QStringLiteral("pinnedScroll"))
                                        + findNamed(root, QStringLiteral("setupScroll"))) {
@@ -534,20 +562,20 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // The connection doctor for an address, a host name or
         // smartlink:<serial>, its dialog opened, as the Connect page's button.
         m_engine.checkConnection(arg);
-        for (QObject* root : m_qml.rootObjects()) {
+        for (QObject* root : roots()) {
             if (QObject* dialog = root->findChild<QObject*>(QStringLiteral("connectionCheck"))) {
                 QMetaObject::invokeMethod(dialog, "open");
             }
         }
         *delayMs = 1000;
     } else if (command == QLatin1String("frequency-dialog")) {
-        for (QObject* root : m_qml.rootObjects()) {
+        for (QObject* root : roots()) {
             if (QObject* dialog = root->findChild<QObject*>(QStringLiteral("frequencyDialog"))) {
                 QMetaObject::invokeMethod(dialog, "open");
             }
         }
     } else if (command == QLatin1String("no-slice")) {
-        for (QObject* root : m_qml.rootObjects()) {
+        for (QObject* root : roots()) {
             for (QObject* notice : findNamed(root, QStringLiteral("noSliceNotice"))) {
                 notice->setProperty("preview", arg == QLatin1String("on"));
             }
@@ -599,7 +627,7 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         const int holdMs = command == QLatin1String("holdmhz") && parts.size() == 2 ? parts.at(1).toInt() : 0;
         const double low = m_engine.panCenterMhz() - m_engine.panBandwidthMhz() / 2.0;
         QQuickItem* spectrum = nullptr;
-        for (QObject* root : m_qml.rootObjects()) {
+        for (QObject* root : roots()) {
             for (QObject* o : allObjects(root)) {
                 auto* item = qobject_cast<QQuickItem*>(o);
                 if (item && seen(item) && QString::fromLatin1(o->metaObject()->className()).startsWith(QLatin1String("AetherSDR::mobile::SpectrumItem"))) {
@@ -638,7 +666,7 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // N-th (from 1) between its two traces, as a user would; spotpair N
         // puts an RTTY test spot there (a spot giving the signal's centre).
         QQuickItem* spectrum = nullptr;
-        for (QObject* root : m_qml.rootObjects()) {
+        for (QObject* root : roots()) {
             for (QObject* o : allObjects(root)) {
                 auto* item = qobject_cast<QQuickItem*>(o);
                 if (item && seen(item) && QString::fromLatin1(o->metaObject()->className()).startsWith(QLatin1String("AetherSDR::mobile::SpectrumItem"))) {
@@ -747,6 +775,19 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             }
         }
         *delayMs = 2000;
+    } else if (command == QLatin1String("txfilter")) {
+        // txfilter [LOW HIGH]: the TX tab's two sliders set (Hz), then what
+        // the radio says it has (roadmap 560).
+        if (args.size() > 1) {
+            m_engine.setProperty("txFilterLow", args.value(0).toInt());
+            m_engine.setProperty("txFilterHigh", args.value(1).toInt());
+            m_engine.setProperty("txFilterLow", args.value(0).toInt());
+        }
+        QTimer::singleShot(1200, this, [this] {
+            qInfo().noquote() << "shot-plan: TX filter" << m_engine.property("txFilterLow").toInt()
+                              << m_engine.property("txFilterHigh").toInt();
+        });
+        *delayMs = 1500;
     } else if (command == QLatin1String("txslice")) {
         // That slice (by letter) active and the TX slice, as the operator
         // had it before a test moved TX.
@@ -1263,6 +1304,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // As the top row's Disconnect: back to the Connect page.
         m_engine.disconnectRadio(QStringLiteral("a shot plan's disconnect"));
         *delayMs = 2000;
+    } else if (command == QLatin1String("connect")) {
+        // connect ADDRESS: as a tap on a saved radio's card, after a disconnect.
+        m_engine.connectToAddress(arg);
+        *delayMs = 1000;
     } else if (command == QLatin1String("smartlink")) {
         // As a tap on the Connect page's SmartLink radio I.
         m_engine.connectSmartLinkRadio(arg.toInt());
@@ -1304,7 +1349,7 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // (471: does a slider's value follow its model after a drag?).
         const QString name = args.value(0);
         const QByteArray property = args.value(1).toUtf8();
-        for (QObject* root : m_qml.rootObjects()) {
+        for (QObject* root : roots()) {
             for (QObject* o : findNamed(root, name)) {
                 auto* item = qobject_cast<QQuickItem*>(o);
                 if (item && seen(item)) {
@@ -1450,7 +1495,7 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             return minX < 0 || item->mapToScene(QPointF(item->width() / 2.0, 0)).x() >= minX;
         };
         QQuickItem* target = nullptr;
-        for (QObject* root : m_qml.rootObjects()) {
+        for (QObject* root : roots()) {
             QList<QObject*> candidates = byText ? allObjects(root) : findNamed(root, name);
             if (!byText && !text.isEmpty()) {
                 // Inside the named one too: controlsTabs@TX is the TX tab.
@@ -1602,7 +1647,7 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         }
     } else if (command == QLatin1String("click")) {
         bool clicked = false;
-        for (QObject* root : m_qml.rootObjects()) {
+        for (QObject* root : roots()) {
             for (QObject* button : findNamed(root, arg)) {
                 const auto* item = qobject_cast<QQuickItem*>(button);
                 if (item && item->isVisible()) {
@@ -1706,7 +1751,7 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // and the arrows on an iPad). No press, so nothing changes. One line
         // per control that kept it, then the count.
         QList<QPointer<QQuickItem>> controls;
-        for (QObject* root : m_qml.rootObjects()) {
+        for (QObject* root : roots()) {
             for (QObject* o : allObjects(root)) {
                 auto* item = qobject_cast<QQuickItem*>(o);
                 if (!item || !o->inherits("QQuickControl") || o->inherits("QQuickTextField")
@@ -1775,7 +1820,7 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         }
         const QPointF neutral(xy.at(0).toDouble() * window->width(), xy.at(1).toDouble() * window->height());
         QList<QPointer<QQuickItem>> fields;
-        for (QObject* root : m_qml.rootObjects()) {
+        for (QObject* root : roots()) {
             for (QObject* o : allObjects(root)) {
                 auto* item = qobject_cast<QQuickItem*>(o);
                 if (item && (o->inherits("QQuickTextInput") || o->inherits("QQuickTextEdit")) && seen(item)
@@ -2588,6 +2633,37 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // maestrokey KEY LETTER [hold] [INDEX]
         m_engine.maestroKey(args.value(0), args.value(1), args.value(2) == QLatin1String("hold"), args.value(3).toInt());
         *delayMs = 800;
+    } else if (command == QLatin1String("lock")) {
+        // lock on|off: the slice's lock, as the info panel's padlock.
+        m_engine.setLocked(arg == QLatin1String("on"));
+        *delayMs = 600;
+    } else if (command == QLatin1String("link")) {
+        // link URL: as another program's tune link (roadmap 559).
+        m_engine.openLink(QUrl(arg));
+        *delayMs = 300;
+    } else if (command == QLatin1String("displaypicture")) {
+        // displaypicture PATH | off [DIM] (roadmap 163)
+        if (args.value(0) == QLatin1String("off")) {
+            m_engine.removeDisplayPicture();
+        } else {
+            qInfo().noquote() << "shot-plan: display picture" << m_engine.setDisplayPicture(QUrl::fromLocalFile(args.value(0)));
+        }
+        if (args.size() > 1) {
+            m_engine.setDisplayPictureDim(args.value(1).toInt());
+        }
+        *delayMs = 600;
+    } else if (command == QLatin1String("kx3key")) {
+        // kx3key KEY [hold] (roadmap 558); prints what is on after it.
+        m_engine.kx3Key(args.value(0), args.value(1) == QLatin1String("hold"));
+        *delayMs = 900;
+    } else if (command == QLatin1String("kx3state")) {
+        const QVariantMap st = m_engine.kx3State();
+        QStringList kv;
+        for (auto it = st.cbegin(); it != st.cend(); ++it) {
+            kv << it.key() + QLatin1Char('=') + it.value().toString();
+        }
+        qInfo().noquote() << "shot-plan: kx3" << kv.join(QLatin1Char(' ')) << "error" << m_engine.lastError();
+        *delayMs = 200;
     } else if (command == QLatin1String("maestrofn")) {
         // maestrofn KEY ID: an F key's function (0-5).
         m_engine.setMaestroFunction(args.value(0).toInt(), args.value(1));
@@ -2664,8 +2740,8 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             if (!m_recordTimer) {
                 m_recordTimer = new QTimer(this);
                 connect(m_recordTimer, &QTimer::timeout, this, [this, dir] {
-                    auto* w = m_qml.rootObjects().isEmpty() ? nullptr
-                                                            : qobject_cast<QQuickWindow*>(m_qml.rootObjects().constFirst());
+                    auto* w = roots().isEmpty() ? nullptr
+                                                            : qobject_cast<QQuickWindow*>(roots().constFirst());
                     if (w) {
                         // Grabbed here, written on a pool thread: the window's own
                         // thread is kept to rendering.
@@ -2721,7 +2797,7 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // (roadmap 113), to check a gesture's result by numbers.
         const QString orientation = arg.isEmpty() ? QStringLiteral("land") : arg;
         QSizeF canvas;
-        for (QObject* root : m_qml.rootObjects()) {
+        for (QObject* root : roots()) {
             for (QObject* o : findNamed(root, QStringLiteral("layoutCanvas"))) {
                 if (auto* item = qobject_cast<QQuickItem*>(o)) {
                     canvas = item->size();
@@ -2750,7 +2826,7 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // showing TEXT (or named NAME with @NAME), | between them.
         for (const QString& want : args.join(QLatin1Char(' ')).split(QLatin1Char('|'), Qt::SkipEmptyParts)) {
             const bool byName = want.startsWith(QLatin1Char('@'));
-            for (QObject* root : m_qml.rootObjects()) {
+            for (QObject* root : roots()) {
                 for (QObject* o : byName ? findNamed(root, want.mid(1)) : allObjects(root)) {
                     auto* item = qobject_cast<QQuickItem*>(o);
                     if (!item || !seen(item)) {
@@ -2788,7 +2864,7 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // in the log.
         int texts = 0;
         int found = 0;
-        for (QObject* root : m_qml.rootObjects()) {
+        for (QObject* root : roots()) {
             const auto* rootWindow = qobject_cast<QQuickWindow*>(root);
             const qreal windowWidth = rootWindow ? rootWindow->width() : 0;
             const qreal windowHeight = rootWindow ? rootWindow->height() : 0;

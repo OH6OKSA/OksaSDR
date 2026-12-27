@@ -19,6 +19,9 @@ ColumnLayout {
     // Pinned side panel: several sections at once, chosen by toggles.
     property bool multiSelect: false
     signal pinRequested()
+    // Roadmap 557: beside Pin Controls, the panel over the display instead.
+    property bool showDetachButton: false
+    signal detachRequested()
     // A tablet's drawer in landscape (roadmap 108, Larry Averbeck W9FLA):
     // a × beside Pin Controls closes it (upright its Close is at the bottom).
     property bool showCloseButton: false
@@ -28,7 +31,7 @@ ColumnLayout {
     // landscape, the user 2026-11-21: "rivi jää muuten kokonaan tyhjäksi").
     // The drawer is that much wider then (closeColumn), so the buttons keep
     // their width and rows and every label still fits.
-    readonly property bool closeInGrid: showCloseButton && !showPinButton && !multiSelect
+    readonly property bool closeInGrid: showCloseButton && !showPinButton && !showDetachButton && !multiSelect
     readonly property real closeColumn: Theme.touchTarget + 4
     readonly property real gridWidth: panel.width - (closeInGrid ? closeColumn : 0)
 
@@ -132,7 +135,7 @@ ColumnLayout {
     RowLayout {
         // Pin Controls, with the × beside it; without Pin Controls the ×
         // is at the end of the section buttons (closeInGrid).
-        visible: panel.showPinButton
+        visible: panel.showPinButton || panel.showDetachButton
         Layout.fillWidth: true
         spacing: 4
         AppButton {
@@ -141,6 +144,14 @@ ColumnLayout {
             text: qsTr("Pin Controls")
             Layout.fillWidth: true
             onClicked: panel.pinRequested()
+        }
+        AppButton {
+            objectName: "detachControls"
+            visible: panel.showDetachButton
+            text: qsTr("Detach")
+            Accessible.name: qsTr("Detach controls")
+            Layout.fillWidth: true
+            onClicked: panel.detachRequested()
         }
         AppButton {
             objectName: "closeControlsTop"

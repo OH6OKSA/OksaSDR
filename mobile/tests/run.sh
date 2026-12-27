@@ -1,0 +1,9 @@
+#!/bin/bash
+# The mobile app's own small tests: Qt Core only, a few seconds.
+set -e
+cd "$(dirname "$0")"
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+${CXX:-g++} -std=c++20 -O1 -Wall -Wextra -Wno-sfinae-incomplete -fPIC $(pkg-config --cflags Qt6Core) \
+    spot_rules_test.cpp ../src/SpotRules.cpp ../src/WatchedSpot.cpp -o "$out/spot_rules_test" $(pkg-config --libs Qt6Core)
+"$out/spot_rules_test"

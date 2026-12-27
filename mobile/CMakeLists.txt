@@ -44,6 +44,13 @@ qt_add_executable(aether-mobile
     src/MobileEngineTextModes.cpp
     src/MobileEngineEssbRec.cpp
     src/MobileEngineMaestro.cpp
+    src/MobileEngineKx3.cpp
+    src/MobileEngineLink.cpp
+    src/LinkOpener.cpp
+    src/DeskNotes.cpp
+    src/DeskNotes.h
+    src/DeskWatch.cpp
+    src/MobileEngineDisplayPicture.cpp
     src/MobileEngineSstv.cpp
     src/MobileEngineRade.cpp
     src/MobileEngineOnlineLog.cpp
@@ -78,6 +85,13 @@ qt_add_executable(aether-mobile
     src/MobileEngineScreenReader.cpp
     src/MobileEnginePicker.cpp
     src/MobileEngineSpotAlerts.cpp
+    src/SpotRules.h
+    src/SpotRules.cpp
+    src/WatchedSpot.h
+    src/WatchedSpot.cpp
+    src/SpotWatch.h
+    src/SpotWatch.cpp
+    src/MobileEngineSpotDxcc.cpp
     src/MobileEngineSpotFeeds.cpp
     src/MobileEngineBandConditions.cpp
     src/MobileEngineSpaceWeather.cpp
@@ -89,8 +103,11 @@ qt_add_executable(aether-mobile
     src/MiniMqtt.cpp
     src/MiniMqtt.h
     src/AdifDxcc.h
-    src/LocalNotify.h
-    src/LocalNotify.cpp
+    src/AlertPush.h
+    src/AlertPush.cpp
+    src/PushNotes.h
+    src/PushNotes.cpp
+    src/MobileEngineAlertPush.cpp
     src/MobileEngineDigitalMax.cpp
     src/MobileEngineAmp.cpp
     src/MobileEngineDriveLimit.cpp
@@ -139,7 +156,7 @@ endif()
 if(IOS)
     target_sources(aether-mobile PRIVATE ios/ScreenAwake.mm ios/SecureStore.mm ios/AudioSession.mm ios/ShareText.mm
                                          ios/SideKeys.mm ios/Haptics.mm ios/TextScale.mm ios/KeyboardGuard.mm ios/RightClick.mm
-                                         ios/DeviceId.mm ios/MidiPairing.mm ios/VoiceInput.mm ios/LocalNotify.mm ios/PhotoPicker.mm
+                                         ios/DeviceId.mm ios/MidiPairing.mm ios/VoiceInput.mm ios/PushNotes.mm ios/PhotoPicker.mm
                                          src/VoskSpeech.h src/VoskSpeech.cpp
                                          src/SignedEntitlements.h src/SignedEntitlements.cpp)
     target_link_libraries(aether-mobile PRIVATE "-framework Security" "-framework AVFAudio" "-framework GameController" "-framework MediaPlayer"
@@ -233,6 +250,8 @@ qt_add_qml_module(aether-mobile
         qml/TopButton.qml
         qml/CwKeyboardPaddles.qml
         qml/ControlsPanel.qml
+        qml/FloatingControls.qml
+        qml/ControlsWindow.qml
         qml/MeterView.qml
         qml/AnalogGauge.qml
         qml/BarGauge.qml
@@ -240,6 +259,7 @@ qt_add_qml_module(aether-mobile
         qml/PasswordField.qml
         qml/OperateKeys.qml
         qml/MeterMarks.js
+        qml/AntennaNames.js
         qml/CallsModes.js
         qml/TxControls.qml
         qml/EssbControls.qml
@@ -286,6 +306,7 @@ qt_add_qml_module(aether-mobile
         qml/EditRadios.qml
         qml/CallChip.qml
         qml/LayoutCanvas.qml
+        qml/LinkWaiting.qml
         qml/CanvasBlock.qml
         qml/FrequencyBlock.qml
         qml/StepSizeBlock.qml
@@ -303,6 +324,8 @@ qt_add_qml_module(aether-mobile
         qml/MaestroAbKeys.qml
         qml/MaestroKey.qml
         qml/MaestroStepLock.qml
+        qml/Kx3Keys.qml
+        qml/Kx3Knobs.qml
         qml/PasteHit.qml
         qml/ButtonGridBlock.qml
         qml/SliceChip.qml
@@ -323,6 +346,8 @@ qt_add_qml_module(aether-mobile
         qml/DeleteAllDialog.qml
         qml/AppSetup.qml
         qml/SpotsSetup.qml
+        qml/AlertSetup.qml
+        qml/AlertPage.qml
         qml/FtxSetup.qml
         qml/CwKeyingSetup.qml
         qml/PttKeySetup.qml
@@ -397,6 +422,16 @@ target_sources(aether-mobile PRIVATE
 target_include_directories(aether-mobile PRIVATE ${JS8_DIR})
 qt_add_resources(aether-mobile "js8_jsc" PREFIX "/js8" BASE ${JS8_DIR} FILES ${JS8_DIR}/jsc.qz)
 
+# Roadmap 563: the alerts of a closed app on Windows and Linux are judged by
+# the sender's own code (DeskWatch); Linux shows them over D-Bus (DeskNotes).
+if(NOT IOS AND NOT ANDROID AND NOT APPLE)
+    target_sources(aether-mobile PRIVATE alertd/src/AlertDesk.cpp alertd/src/DeviceBook.cpp)
+    if(NOT WIN32)
+        find_package(Qt6 REQUIRED COMPONENTS DBus)
+        target_link_libraries(aether-mobile PRIVATE Qt6::DBus)
+    endif()
+endif()
+
 target_link_libraries(aether-mobile PRIVATE
     aethercore
     Qt6::Quick
@@ -413,7 +448,7 @@ target_link_libraries(aether-mobile PRIVATE
 # The spot alert's sound (roadmap 132): two short tones made for the app.
 qt_add_resources(aether-mobile "alert_sound" PREFIX "/" BASE . FILES sounds/spot-alert.wav)
 # Roadmap 423: the ready-made layouts offered beside Classic (Controls › View).
-qt_add_resources(aether-mobile "layout_presets" PREFIX "/" BASE . FILES layouts/radioface.json layouts/maestro.json)
+qt_add_resources(aether-mobile "layout_presets" PREFIX "/" BASE . FILES layouts/radioface.json layouts/maestro.json layouts/kx3.json)
 # Roadmap 433: MIDI maps the app carries for controllers it knows by name.
 qt_add_resources(aether-mobile "midi_maps" PREFIX "/" BASE . FILES "midi/Hercules DJControl Starlight.xml")
 # The DFNR model (roadmap 381), when ENABLE_DFNR found the library: in the
@@ -547,11 +582,11 @@ if(ANDROID)
     else()
         message(WARNING "AETHER_ANDROID_OPENSSL_DIR not set: the APK has no OpenSSL, so SmartLink cannot sign in")
     endif()
-    # Vosk for logging by voice (roadmap 81): libvosk from the release's
-    # vosk-android zip (<dir>/<abi>/libvosk.so), opened at run time; its
+    # Vosk for logging by voice (roadmap 81): libvosk from Alphacephei's
+    # vosk-android package (<dir>/<abi>/libvosk.so), opened at run time; its
     # English model goes in as assets (android/assets/vosk/en-us, put there
     # by CI, not in git). Without them the voice button is not offered.
-    set(AETHER_ANDROID_VOSK_DIR "" CACHE PATH "Unpacked vosk-android release zip (libvosk.so per ABI)")
+    set(AETHER_ANDROID_VOSK_DIR "" CACHE PATH "Unpacked vosk-android package (libvosk.so per ABI)")
     if(AETHER_ANDROID_VOSK_DIR)
         set_property(TARGET aether-mobile APPEND PROPERTY QT_ANDROID_EXTRA_LIBS
             "${AETHER_ANDROID_VOSK_DIR}/${CMAKE_ANDROID_ARCH_ABI}/libvosk.so")

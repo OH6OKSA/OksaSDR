@@ -31,6 +31,8 @@ Page {
         display2: qsTr("Display 2"), display3: qsTr("Display 3"), display4: qsTr("Display 4"),
         maestroRx: qsTr("Slice knobs"), maestroTx: qsTr("Transmit keys"), maestroKeys: qsTr("A / B keys"),
         maestroStep: qsTr("Step / Lock keys"),
+        kx3Band: qsTr("KX3 band keys"), kx3Tx: qsTr("KX3 transmit keys"), kx3Mode: qsTr("KX3 mode keys"),
+        kx3Knobs: qsTr("KX3 knobs"), kx3B: qsTr("KX3 B knob"),
         knobB: qsTr("VFO knob B")
     })
     readonly property var closedBlocks: {
@@ -276,6 +278,31 @@ Page {
     readonly property bool pinFits: stacked ? bottomFits : sideFits
     readonly property bool panelPinned: Engine.controlsVisible && pinFits
 
+    // Roadmap 557: Controls as a panel over the display, moved and sized
+    // (Detach in the drawer, Dock back to it). Offered where the drawer has
+    // its Pin Controls row, so no row is added for it, and the page has the
+    // room; elsewhere (a foldable's inner screen, a narrow window) the
+    // drawer opens, and the panel is back when there is room again.
+    // Roadmap 558: the KX3 blocks' state, read by one timer for all of them.
+    property var kx3Keys: ({})
+    property var kx3KnobState: ({})
+    readonly property bool pinnedNow: canvasOn ? canvasControls : panelPinned
+    readonly property bool floatFits: (canvasOn || pinFits) && width >= 640 && Theme.classHeight >= 560
+    // Windows and Linux: the detached panel in a window of its own, which
+    // needs no room here.
+    readonly property bool windowMode: Engine.controlsDetached && Engine.controlsOwnWindow
+    readonly property bool windowShown: windowMode && Engine.controlsFloatOpen && !pinnedNow
+                                        && !layoutEditing && !measuringClassic && !controlsDrawer.visible
+    readonly property bool floatMode: Engine.controlsDetached && floatFits && !windowMode
+    readonly property bool floatShown: floatMode && Engine.controlsFloatOpen && !pinnedNow
+                                       && !layoutEditing && !measuringClassic && !controlsDrawer.visible
+    // The panel is out of the drawer, over the display or in its window.
+    readonly property bool panelOut: floatShown || windowShown
+    function openControls() {
+        if (floatMode || windowMode) Engine.controlsFloatOpen = true
+        else controlsDrawer.open()
+    }
+
     function formatMhz(mhz) {
         // 14.074.500 style: MHz . kHz . Hz
         const hz = Math.round(mhz * 1e6)
@@ -340,12 +367,14 @@ Page {
                 // (roadmap 114: an own layout works as Classic does).
                 id: controlsTopButton
                 objectName: "topControls"
-                readonly property bool pinnedShown: page.canvasOn ? page.canvasControls : page.panelPinned
-                text: pinnedShown ? qsTr("Hide controls") : qsTr("Controls")
+                readonly property bool pinnedShown: page.pinnedNow
+                text: pinnedShown || page.panelOut ? qsTr("Hide controls") : qsTr("Controls")
                 focusPolicy: Qt.NoFocus
                 onClicked: {
-                    if (!pinnedShown) {
-                        controlsDrawer.open()
+                    if (page.panelOut) {
+                        Engine.controlsFloatOpen = false
+                    } else if (!pinnedShown) {
+                        page.openControls()
                     } else if (page.canvasOn) {
                         page.hideControlsBlock()
                     } else {
@@ -713,6 +742,8 @@ Page {
         add("maestroTx", null)
         add("maestroKeys", null)
         add("maestroStep", null)
+        // Roadmap 558: the KX3's front panel, likewise.
+        for (const b of ["kx3Band", "kx3Tx", "kx3Mode", "kx3Knobs", "kx3B"]) add(b, null)
         add("knobB", null)
         return list
     }
@@ -1258,6 +1289,100 @@ Page {
             minH: 60
             MaestroStepLock { anchors.fill: parent }
         }
+        // Roadmap 558 (Ian Gilchrist VK1HF): the Elecraft KX3's front panel in
+        // five blocks; one reading of the radio's state for all of them, and
+        // none while no such block shows.
+        Timer {
+            interval: 250
+            repeat: true
+            triggeredOnStart: true
+            running: page.canvasOn && (blockKx3Band.visible || blockKx3Tx.visible || blockKx3Mode.visible
+                                       || blockKx3Knobs.visible || blockKx3B.visible)
+            onTriggered: {
+                const keys = Engine.kx3State()
+                if (JSON.stringify(keys) !== JSON.stringify(page.kx3Keys)) page.kx3Keys = keys
+                if (!blockKx3Knobs.visible) return
+                const knobs = Engine.maestroState()
+                if (JSON.stringify(knobs) !== JSON.stringify(page.kx3KnobState)) page.kx3KnobState = knobs
+            }
+        }
+        CanvasBlock {
+            id: blockKx3Band
+            block: "kx3Band"
+            canvas: canvasArea
+            title: page.blockTitles.kx3Band
+            minW: 64
+            minH: 60
+            Kx3Keys { anchors.fill: parent; group: "band"; st: page.kx3Keys }
+        }
+        CanvasBlock {
+            id: blockKx3Tx
+            block: "kx3Tx"
+            canvas: canvasArea
+            title: page.blockTitles.kx3Tx
+            minW: 64
+            minH: 60
+            Kx3Keys {
+                anchors.fill: parent
+                group: "tx"
+                st: page.kx3Keys
+                onMessages: {
+                    if (!macrosPanel.available) Engine.kx3Key("rec", false)
+                    else if (macrosPanel.opened) macrosPanel.close()
+                    else macrosPanel.open()
+                }
+            }
+        }
+        CanvasBlock {
+            id: blockKx3Mode
+            block: "kx3Mode"
+            canvas: canvasArea
+            title: page.blockTitles.kx3Mode
+            minW: 120
+            minH: 60
+            Kx3Keys { anchors.fill: parent; group: "mode"; st: page.kx3Keys }
+        }
+        CanvasBlock {
+            id: blockKx3Knobs
+            block: "kx3Knobs"
+            canvas: canvasArea
+            title: page.blockTitles.kx3Knobs
+            minW: 240
+            minH: 110
+            Kx3Knobs { anchors.fill: parent; st: page.kx3KnobState; keysSt: page.kx3Keys }
+        }
+        CanvasBlock {
+            id: blockKx3B
+            block: "kx3B"
+            canvas: canvasArea
+            title: page.blockTitles.kx3B
+            minW: 80
+            minH: 80
+            Item {
+                id: kxB
+                anchors.fill: parent
+                anchors.margins: 3
+                // The knob left and RATE / DISP right of it; under it in a
+                // block taller than wide.
+                readonly property bool side: width > height * 1.15
+                VfoKnob {
+                    x: 0
+                    y: 0
+                    width: kxB.side ? kxB.width * 0.54 : kxB.width
+                    height: kxB.side ? kxB.height : kxB.height - 64
+                    label: "B"
+                    sliceLetter: "B"
+                }
+                Kx3Keys {
+                    group: "disp"
+                    st: page.kx3Keys
+                    x: kxB.side ? kxB.width * 0.54 + 5 : 0
+                    y: kxB.side ? 0 : kxB.height - 60
+                    width: kxB.width - x
+                    height: kxB.side ? kxB.height : 60
+                }
+            }
+        }
         CanvasBlock {
             id: blockKnobB
             block: "knobB"
@@ -1680,7 +1805,8 @@ Page {
     // Roadmap 455: the Maestro blocks in every arrangement, closed (+ Add).
     function migrateMaestro() {
         if (!canvasOn) return
-        for (const b of ["maestroRx", "maestroTx", "maestroKeys", "maestroStep", "knobB"]) {
+        for (const b of ["maestroRx", "maestroTx", "maestroKeys", "maestroStep", "knobB",
+                         "kx3Band", "kx3Tx", "kx3Mode", "kx3Knobs", "kx3B"]) {
             if (!canvasArea.itemFor(b)) page.ws.addClosedBlock(page.orientation, b)
         }
     }
@@ -1934,7 +2060,7 @@ Page {
         // spectrum's top left corner. An own layout has it as a block.
         callsFallback: !page.canvasOn && !classicCalls.visible
         // A swipe in the open drawer must not tune.
-        covers: [controlsDrawer.background]
+        covers: [controlsDrawer.background, floatPanel.item]
         // B/S hides the band row and the step buttons: Band then picks the
         // bands. In an own layout B/S is not there (the layout decides
         // what shows) and Band picks when the Bands block is hidden.
@@ -1955,13 +2081,12 @@ Page {
     Connections {
         target: Engine
         function onControlsSectionRequested(name, open) {
-            const pinned = page.canvasOn ? page.canvasControls : page.panelPinned
-            if (pinned) {
+            if (page.pinnedNow) {
                 pinnedControls.showSection(name)
             } else {
                 drawerPanel.showSection(name)
-                if (open && !controlsDrawer.opened)
-                    controlsDrawer.open()
+                if (open && !controlsDrawer.opened && !page.panelOut)
+                    page.openControls()
             }
         }
     }
@@ -2105,15 +2230,29 @@ Page {
                                   ? page.bottomGap + Math.max(0, 12 - controlsDrawer.SafeArea.margins.bottom)
                                   : Theme.spacing / 2
             spacing: Theme.spacing
-            ControlsPanel {
-                id: drawerPanel
+            Item {
+                id: drawerSlot
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+            }
+            // One panel for the drawer and for the floating frame (557): it
+            // moves between them with its tab as it was.
+            ControlsPanel {
+                id: drawerPanel
+                parent: page.windowShown && ownWindow.item ? ownWindow.item.slot
+                        : page.floatShown && floatPanel.item ? floatPanel.item.slot : drawerSlot
+                anchors.fill: parent
                 // Pinning would not show where the panel does not fit, nor in
                 // an own layout (its Controls block is the pinned panel).
                 // Pinning would not show where Classic's panel does not fit;
                 // in an own layout it brings the Controls block back.
-                showPinButton: page.canvasOn ? !page.canvasControls : page.pinFits
+                showPinButton: !page.panelOut && (page.canvasOn ? !page.canvasControls : page.pinFits)
+                showDetachButton: !page.panelOut && page.floatFits && !page.pinnedNow
+                onDetachRequested: {
+                    controlsDrawer.close()
+                    Engine.controlsDetached = true
+                    Engine.controlsFloatOpen = true
+                }
                 onPinRequested: {
                     controlsDrawer.close()
                     if (page.canvasOn) {
@@ -2123,7 +2262,7 @@ Page {
                     }
                 }
                 // Landscape has no Close at the bottom: a × at the top.
-                showCloseButton: !page.stacked
+                showCloseButton: !page.stacked && !page.panelOut
                 onCloseRequested: controlsDrawer.close()
             }
             // Upright: Close, full height and the PTT copy, as on the phone.
@@ -2170,6 +2309,48 @@ Page {
                     fontPx: 32
                 }
             }
+        }
+    }
+
+    // The floating Controls panel (roadmap 557): made only while it shows.
+    Loader {
+        id: floatPanel
+        active: page.floatShown
+        z: 60
+        // The frame sizes itself; the loader only holds it.
+        sourceComponent: FloatingControls {
+            parent: floatPanel.parent
+            z: 60
+            orientation: page.orientation
+            bottomLimit: {
+                // Classic: above the PTT row (what moves it named here, as a
+                // mapped place is no dependency).
+                page.height; page.bottomRowHeight; pttRow.y; pttRow.height
+                return !page.canvasOn && pttRow.visible && parent ? pttRow.mapToItem(parent, 0, 0).y : parent ? parent.height : 0
+            }
+            onDockRequested: {
+                Engine.controlsDetached = false
+                Engine.controlsFloatOpen = false
+                controlsDrawer.open()
+            }
+            onCloseRequested: Engine.controlsFloatOpen = false
+            onWindowRequested: Engine.controlsOwnWindow = true
+        }
+    }
+    // ... and in a window of its own (Windows and Linux).
+    Loader {
+        id: ownWindow
+        active: page.windowShown
+        sourceComponent: ControlsWindow {
+            transientParent: page.Window.window
+            freqDialog: operateKeys.freqDialog
+            onDockRequested: {
+                Engine.controlsFloatOpen = false
+                Engine.controlsDetached = false
+                Engine.controlsOwnWindow = false
+                controlsDrawer.open()
+            }
+            onCloseRequested: Engine.controlsFloatOpen = false
         }
     }
 

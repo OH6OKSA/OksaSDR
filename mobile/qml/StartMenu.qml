@@ -17,6 +17,7 @@ Drawer {
     signal editRadios()
     signal checkConnection()
     signal openLog()
+    signal openAlerts()
     onAboutToShow: rows.contentY = 0
 
     component Heading: Label {
@@ -85,6 +86,8 @@ Drawer {
             note: Engine.smartLinkAccounts.map(a => (a.label || "").split(" ")[0]).join(", ")
             onClicked: { sheet.close(); sheet.allRadios() }
         }
+
+        Item_ { objectName: "menuAlerts"; label: qsTr("Alerts"); onClicked: { sheet.close(); sheet.openAlerts() } }
 
         Rectangle { Layout.fillWidth: true; Layout.margins: Theme.spacing; implicitHeight: 1; color: Theme.surfaceRaised }
         Heading { text: qsTr("HELP") }
