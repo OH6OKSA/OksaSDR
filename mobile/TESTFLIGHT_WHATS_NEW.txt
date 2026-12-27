@@ -9,6 +9,7 @@ GETTING STARTED
 NEW IN 275
 - OksaSDR Alert (Setup > Alert, and Alerts on the start page): rules for the calls, countries, parks, summits and needed DXCC you hunt, by band and mode, with quiet hours. No radio needed. Notifications > Also when closed brings the alert as a push with the app closed; a tap opens OksaSDR on the station.
 - PTT hidden on an iPhone: Setup > App > PTT > Hidden, for listening, a foot switch or VOX. TX with a square shows while transmitting: a tap ends it.
+- Spots show the DXCC you need, by TnxQSO: Setup > Spots > Spot colours > By my log fills them in a colour of your choice; the others turn light grey.
 - iPad and Mac: a KX3 layout (Controls > View), and Detach lifts the Controls into a panel you move and size.
 - Your own picture behind the spectrum: Controls > View > Background picture.
 - Your own names for the antenna ports: Setup > RX.

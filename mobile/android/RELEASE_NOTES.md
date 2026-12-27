@@ -16,6 +16,7 @@ The same three files are under *Assets* at the foot of this page. The app says s
 ## New in 1.1 (275)
 - **OksaSDR Alert: the DX you hunt calls you** (roadmap 563; with ideas from **Ian Gilchrist VK1HF**): **Setup › Alert**, and **Alerts** on the start page. Rules for calls, countries, parks, summits and needed DXCC, each with its own bands and modes, and quiet hours for the night. No radio needs to be connected. With **Also when closed** the alert comes as a notification while OksaSDR is closed, and a tap opens the app on the station. On Android OksaSDR's own server does the watching: it gets your rules and the phone's push address, no name, callsign or e-mail, and forgets them when you turn it off. On Windows and Linux a small part of OksaSDR watches on your own computer and nothing goes to the server.
 - **PTT hidden on a phone** (roadmap 565; **Torsten Ernst**): Setup › App › PTT › **Hidden**, for listening and for a foot switch, VOX or a key; the waterfall takes the room. While the radio transmits, a red **TX ■** ends it with a tap.
+- **The spots show which DXCC you need** (roadmap 555; made by **TnxQSO**, [pull request 35](https://github.com/OH6OKSA/OksaSDR/pull/35)): Setup › Spots › Spot colours › **By my log** fills the tag of a new DXCC dark blue and of one new on the band bright blue, and gives them their place first on a full band; the other spots turn light grey, and parks keep their colours. Every colour is yours to change.
 - **The Controls where you want them** (roadmap 557; **Larry Averbeck W9FLA**): **Detach** makes them a panel over the display that you move and size, on a tablet and on a computer; on Windows and Linux **Window** gives them a window of their own, on another screen too.
 - **A KX3 layout** (roadmap 558; **Ian Gilchrist VK1HF**): Controls › View › **KX3**, the knobs and keys as on the front panel of an Elecraft KX3, each key with its tap and its hold. For tablets and computers.
 - **Your own picture behind the spectrum** (roadmap 163; **Larry Averbeck W9FLA**, **Leon Singh 9Z4BM**): Controls › View › **Background picture**, a world map or your station, dimmed as much as you like.
@@ -25,6 +26,7 @@ The same three files are under *Assets* at the foot of this page. The app says s
 - **TX stays with your slice over a band change** (roadmap 562): the radio's band memory could leave no slice with TX.
 - **The Spots tab says when *From* leaves cluster spots out** (roadmap 561), and how many.
 - **No old error on the start page** after your own Disconnect (roadmap 556).
+- **29 DXCC areas known by their code** (roadmap 568; found by **TnxQSO**): Bouvet, Kerguelen, Mount Athos and others could show as new in the FT8 / FT4 list although LoTW had confirmed them.
 - **Android: the speech library for phones with 16 KB memory pages** (roadmap 333), as Google Play asks.
 
 ## New in 1.1 (274) (out 2026-12-26; also in 1.1 (275))
