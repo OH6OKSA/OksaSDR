@@ -1268,6 +1268,26 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             m_engine.setRadioSetup(arg.left(eq), arg.mid(eq + 1));
         }
         *delayMs = 1000;
+    } else if (command == QLatin1String("cwtune")) {
+        // cwtune on|off|read [SECONDS]: the CW tuning indicator (238); read
+        // logs its reading four times a second.
+        const QString what = args.value(0);
+        if (what == QLatin1String("read")) {
+            const int ticks = std::max(1, args.value(1, QStringLiteral("4")).toInt()) * 4;
+            for (int i = 0; i < ticks; ++i) {
+                QTimer::singleShot(i * 250, this, [this] {
+                    const QVariantMap now = m_engine.cwTuneNow();
+                    qInfo().noquote() << "shot-plan: cwtune" << QString::number(m_engine.frequencyMhz(), 'f', 6)
+                                      << (now.value(QStringLiteral("signal")).toBool()
+                                              ? now.value(QStringLiteral("hz")).toString() + QStringLiteral(" Hz")
+                                              : QStringLiteral("no signal"));
+                });
+            }
+            *delayMs = ticks * 250 + 100;
+        } else {
+            m_engine.setCwTune(what != QLatin1String("off"));
+            *delayMs = 300;
+        }
     } else if (command == QLatin1String("freedvhears")) {
         // freedvhears SECONDS: how many stations transmit and hear someone,
         // once a second, and the call and frequency of those that hear (570).

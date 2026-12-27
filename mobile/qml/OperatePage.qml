@@ -869,6 +869,15 @@ Page {
                         visible: Engine.callsPad && parent.width >= 64 && parent.height >= 36
                                  && CallsModes.shown(Engine.mode)
                     }
+                    CwTuneMark {
+                        id: classicTune
+                        place: !classicCalls.visible && parent.width >= implicitWidth
+                        unit: 14
+                        textPx: 14
+                        anchors.right: parent.right
+                        anchors.rightMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
                 }
             }
             // Clipped rather than widening the page if even one line runs
@@ -1125,6 +1134,13 @@ Page {
             CallChip {
                 anchors.fill: parent
                 visible: Engine.callsPad && CallsModes.shown(Engine.mode)
+            }
+            // On CW with the calls pad off, its place shows the indicator.
+            CwTuneMark {
+                place: !Engine.callsPad
+                anchors.centerIn: parent
+                unit: Math.max(7, Math.min(20, Math.floor((parent.width - 12) / 7), Math.floor(parent.height * 0.42)))
+                textPx: Math.max(10, Math.min(18, Math.round(unit * 1.05)))
             }
         }
         CanvasBlock {
@@ -2059,6 +2075,7 @@ Page {
         // pinned and a long info line), the view shows it at the
         // spectrum's top left corner. An own layout has it as a block.
         callsFallback: !page.canvasOn && !classicCalls.visible
+        tuneFallback: page.canvasOn ? !blockCalls.visible : !classicTune.visible
         // A swipe in the open drawer must not tune.
         covers: [controlsDrawer.background, floatPanel.item]
         // B/S hides the band row and the step buttons: Band then picks the

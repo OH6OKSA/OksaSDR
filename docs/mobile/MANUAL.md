@@ -198,6 +198,19 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    a weak signal further.
 2. Tap beside a CW signal: the slice lands on it to the hertz. **Autotune**
    on the CW tab does the same for the signal in the passband.
+   Tuning by hand, the **CW tuning indicator** shows how far you are
+   (since build 276, asked by Sergio Landoni LU7YS; Setup › App › *CW
+   tuning indicator*, off until you turn it on): seven boxes by the
+   frequency and the offset under them. The middle box is the right place;
+   lit to its right you are above the signal, to its left below it, each
+   box about 13 Hz. **Green** is within 20 Hz, **orange** further off, and
+   empty boxes mean no steady signal is heard. It looks up to 150 Hz each
+   way inside the filter, and it does not tune by itself. Its colours can
+   be changed under the setting. The calls pad uses the same place and goes
+   first. It listens to the slice's receive audio, so a muted slice may
+   show nothing.
+
+   ![The CW tuning indicator by the frequency](manual/cw-tuning.jpg)
 3. **Decoder** on (CW tab): the text runs along the top of the waterfall;
    the calls it hears are offered as *Heard in CW* on the Log tab.
 

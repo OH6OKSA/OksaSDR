@@ -72,6 +72,7 @@ class SstvDecoder;
 class CwxLocalKeyer;
 class IambicKeyer;
 class DecoderAudioModel;
+class TuningIndicatorModel;
 class RADEEngine;
 class PanadapterModel;
 class RadioDiscoverySource;
@@ -409,6 +410,10 @@ class MobileEngine : public QObject {
     // net control. Kept on the device until cleared, never logged.
     // scratchCalls is its JSON ({"calls":[{"c":"VK3ABC/P","nc":false}],"cur":0}).
     Q_PROPERTY(bool callsPad READ callsPad WRITE setCallsPad NOTIFY callsPadChanged)
+    // The CW tuning indicator (roadmap 238, MobileEngineCwTune.cpp): on or
+    // off, and its reading {shown, signal, hz (+ = tuned above the signal)}.
+    Q_PROPERTY(bool cwTune READ cwTune WRITE setCwTune NOTIFY cwTuneChanged)
+    Q_PROPERTY(QVariantMap cwTuneNow READ cwTuneNow NOTIFY cwTuneNowChanged)
     // Roadmap 408 (Ian Gilchrist VK1HF, two FLEX stations: "I would like the
     // frequency and mode to go over with me..ie make that persistent to the
     // device, more than the radio"): on, a connect to another radio within
@@ -3364,6 +3369,9 @@ public:
     void setSimpleStart(bool on);
     QString lastRadioKey() const;
     bool callsPad() const;
+    bool cwTune() const;
+    void setCwTune(bool on);
+    QVariantMap cwTuneNow() const { return m_cwTuneNow; }
     void setCallsPad(bool on);
     QString scratchCalls() const;
     void setScratchCalls(const QString& json);
@@ -3587,6 +3595,8 @@ signals:
     void simpleStartChanged();
     void lastRadioChanged();
     void callsPadChanged();
+    void cwTuneChanged();
+    void cwTuneNowChanged();
     void scratchCallsChanged();
     // The radio presented a different TLS certificate than the one pinned
     // for it; the connect waits for answerCertificate().
@@ -3825,6 +3835,8 @@ private:
     void wireSmartLink();
     void wireCw();
     void updateCwDecoder();
+    void updateCwTune();
+    void publishCwTune();
     void updateRttyDecoder();
     // Runs the PSK decoder (run) at the chosen speed and carrier, or stops it.
     void updatePskDecoder(bool run);
@@ -5099,6 +5111,8 @@ private:
     QString m_freedvShow{QStringLiteral("band")};
     QString m_freedvOrder{QStringLiteral("air")};
     QVariantMap m_uiColours;
+    std::unique_ptr<TuningIndicatorModel> m_cwTune;
+    QVariantMap m_cwTuneNow;
     void rebuildFreedvHeardBy();
     QHash<QString, QPair<int, QDateTime>> m_freedvHeard;  // call -> SNR there, when
     QVariantList m_freedvHeardBy;

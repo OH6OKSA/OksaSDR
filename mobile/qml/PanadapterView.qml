@@ -17,6 +17,9 @@ Rectangle {
     // (the page says when). One place for the tablet and the phone, so the
     // rule cannot drift apart between them again.
     property bool callsFallback: false
+    // The CW tuning indicator (roadmap 238) in the same corner, where the
+    // page has no place for it either.
+    property bool tuneFallback: false
     property real callsBoxWidth: 130
     property real callsBoxHeight: 40
     // Items over the display (from the page: the controls drawer). Qt passes
@@ -2100,5 +2103,12 @@ Rectangle {
         width: panArea.callsBoxWidth
         height: panArea.callsBoxHeight
         visible: panArea.callsFallback && Engine.callsPad && CallsModes.shown(Engine.mode) && !Engine.bigButtons
+    }
+    CwTuneMark {
+        x: Theme.spacing / 2 + 5
+        y: Theme.spacing / 2 + 5
+        z: 50
+        plate: true
+        place: panArea.tuneFallback && !Engine.callsPad && !Engine.bigButtons
     }
 }

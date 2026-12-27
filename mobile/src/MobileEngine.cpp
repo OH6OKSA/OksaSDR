@@ -92,6 +92,7 @@
 #include "models/SpotModel.h"
 #include "models/TnfModel.h"
 #include "models/TransmitModel.h"
+#include "models/TuningIndicatorModel.h"
 #include "models/XvtrPolicy.h"
 #include "models/BandSettings.h"
 #include "models/BandDefs.h"
@@ -9699,6 +9700,7 @@ void MobileEngine::appendCwDecoded(const QString& text)
 
 void MobileEngine::updateCwDecoder()
 {
+    updateCwTune();
     syncDigiAudio();
     if (!m_cwDecoder || !m_cwAudio) {
         return;

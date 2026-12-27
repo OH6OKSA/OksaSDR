@@ -277,6 +277,42 @@ ColumnLayout {
             onClicked: Engine.callsPad = true
         }
     }
+    // The CW tuning indicator (CwTuneMark.qml, roadmap 238).
+    RowLayout {
+        Layout.fillWidth: true
+        Label { text: qsTr("CW tuning indicator"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true; wrapMode: Text.Wrap }
+        AppButton {
+            objectName: "cwTuneOff"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("CW tuning indicator")).arg(text)
+            text: qsTr("Off")
+            checked: !Engine.cwTune
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.cwTune = false
+        }
+        AppButton {
+            objectName: "cwTuneOn"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("CW tuning indicator")).arg(text)
+            text: qsTr("On")
+            checked: Engine.cwTune
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.cwTune = true
+        }
+    }
+    Label {
+        visible: Engine.cwTune
+        Layout.fillWidth: true
+        text: qsTr("On CW, seven boxes beside the frequency show how far you are from the signal you hear: right of the middle you are above it, left below it. The calls pad takes the same place when it is on.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(13)
+        wrapMode: Text.Wrap
+    }
+    ColourLegend {
+        visible: Engine.cwTune
+        entries: [{ k: "cwTuned", n: qsTr("Within 20 Hz"), c: Engine.uiColours.cwTuned || Theme.good },
+                  { k: "cwOff", n: qsTr("Further off"), c: Engine.uiColours.cwOff || Theme.warning }]
+    }
     // The band rows' bands (roadmap 392, Ian Gilchrist VK1HF): a band not
     // lit leaves the band row, Bands blocks and the phone's row; the band
     // button's chooser keeps every band.

@@ -296,6 +296,7 @@ Page {
                         }
                         // At the row's end, as upright.
                         Item { Layout.fillWidth: true }
+                        CwTuneMark { id: sideTune; unit: 10; textPx: 11; Layout.rightMargin: 6 }
                         TuneGroup {}
                     }
                 }
@@ -328,6 +329,13 @@ Page {
                         z: 2
                         visible: Engine.callsPad && width >= 64 && height >= 24
                                  && CallsModes.shown(Engine.mode)
+                    }
+                    CwTuneMark {
+                        id: headerTune
+                        place: !headerCalls.visible && parent.width >= implicitWidth
+                        anchors.right: parent.right
+                        anchors.rightMargin: 4
+                        anchors.verticalCenter: parent.verticalCenter
                     }
                 }
             }
@@ -431,6 +439,7 @@ Page {
                 // side, where the top has no place for it), the view shows it
                 // at the spectrum's top left corner, as on a tablet (417).
                 callsFallback: !headerCalls.visible
+                tuneFallback: !headerTune.visible && !sideTune.visible
                 callsBoxWidth: 120
                 callsBoxHeight: 36
             }
