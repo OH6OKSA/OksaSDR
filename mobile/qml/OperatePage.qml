@@ -276,6 +276,21 @@ Page {
     readonly property bool pinFits: stacked ? bottomFits : sideFits
     readonly property bool panelPinned: Engine.controlsVisible && pinFits
 
+    // Roadmap 557: Controls as a panel over the display, moved and sized
+    // (Detach in the drawer, Dock back to it). Offered where the drawer has
+    // its Pin Controls row, so no row is added for it, and the page has the
+    // room; elsewhere (a foldable's inner screen, a narrow window) the
+    // drawer opens, and the panel is back when there is room again.
+    readonly property bool pinnedNow: canvasOn ? canvasControls : panelPinned
+    readonly property bool floatFits: (canvasOn || pinFits) && width >= 640 && Theme.classHeight >= 560
+    readonly property bool floatMode: Engine.controlsDetached && floatFits
+    readonly property bool floatShown: floatMode && Engine.controlsFloatOpen && !pinnedNow
+                                       && !layoutEditing && !measuringClassic && !controlsDrawer.visible
+    function openControls() {
+        if (floatMode) Engine.controlsFloatOpen = true
+        else controlsDrawer.open()
+    }
+
     function formatMhz(mhz) {
         // 14.074.500 style: MHz . kHz . Hz
         const hz = Math.round(mhz * 1e6)
@@ -340,12 +355,14 @@ Page {
                 // (roadmap 114: an own layout works as Classic does).
                 id: controlsTopButton
                 objectName: "topControls"
-                readonly property bool pinnedShown: page.canvasOn ? page.canvasControls : page.panelPinned
-                text: pinnedShown ? qsTr("Hide controls") : qsTr("Controls")
+                readonly property bool pinnedShown: page.pinnedNow
+                text: pinnedShown || page.floatShown ? qsTr("Hide controls") : qsTr("Controls")
                 focusPolicy: Qt.NoFocus
                 onClicked: {
-                    if (!pinnedShown) {
-                        controlsDrawer.open()
+                    if (page.floatShown) {
+                        Engine.controlsFloatOpen = false
+                    } else if (!pinnedShown) {
+                        page.openControls()
                     } else if (page.canvasOn) {
                         page.hideControlsBlock()
                     } else {
@@ -1934,7 +1951,7 @@ Page {
         // spectrum's top left corner. An own layout has it as a block.
         callsFallback: !page.canvasOn && !classicCalls.visible
         // A swipe in the open drawer must not tune.
-        covers: [controlsDrawer.background]
+        covers: [controlsDrawer.background, floatPanel.item]
         // B/S hides the band row and the step buttons: Band then picks the
         // bands. In an own layout B/S is not there (the layout decides
         // what shows) and Band picks when the Bands block is hidden.
@@ -1955,13 +1972,12 @@ Page {
     Connections {
         target: Engine
         function onControlsSectionRequested(name, open) {
-            const pinned = page.canvasOn ? page.canvasControls : page.panelPinned
-            if (pinned) {
+            if (page.pinnedNow) {
                 pinnedControls.showSection(name)
             } else {
                 drawerPanel.showSection(name)
-                if (open && !controlsDrawer.opened)
-                    controlsDrawer.open()
+                if (open && !controlsDrawer.opened && !page.floatShown)
+                    page.openControls()
             }
         }
     }
@@ -2105,15 +2121,28 @@ Page {
                                   ? page.bottomGap + Math.max(0, 12 - controlsDrawer.SafeArea.margins.bottom)
                                   : Theme.spacing / 2
             spacing: Theme.spacing
-            ControlsPanel {
-                id: drawerPanel
+            Item {
+                id: drawerSlot
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+            }
+            // One panel for the drawer and for the floating frame (557): it
+            // moves between them with its tab as it was.
+            ControlsPanel {
+                id: drawerPanel
+                parent: page.floatShown && floatPanel.item ? floatPanel.item.slot : drawerSlot
+                anchors.fill: parent
                 // Pinning would not show where the panel does not fit, nor in
                 // an own layout (its Controls block is the pinned panel).
                 // Pinning would not show where Classic's panel does not fit;
                 // in an own layout it brings the Controls block back.
-                showPinButton: page.canvasOn ? !page.canvasControls : page.pinFits
+                showPinButton: !page.floatShown && (page.canvasOn ? !page.canvasControls : page.pinFits)
+                showDetachButton: !page.floatShown && page.floatFits && !page.pinnedNow
+                onDetachRequested: {
+                    controlsDrawer.close()
+                    Engine.controlsDetached = true
+                    Engine.controlsFloatOpen = true
+                }
                 onPinRequested: {
                     controlsDrawer.close()
                     if (page.canvasOn) {
@@ -2123,7 +2152,7 @@ Page {
                     }
                 }
                 // Landscape has no Close at the bottom: a × at the top.
-                showCloseButton: !page.stacked
+                showCloseButton: !page.stacked && !page.floatShown
                 onCloseRequested: controlsDrawer.close()
             }
             // Upright: Close, full height and the PTT copy, as on the phone.
@@ -2170,6 +2199,31 @@ Page {
                     fontPx: 32
                 }
             }
+        }
+    }
+
+    // The floating Controls panel (roadmap 557): made only while it shows.
+    Loader {
+        id: floatPanel
+        active: page.floatShown
+        z: 60
+        // The frame sizes itself; the loader only holds it.
+        sourceComponent: FloatingControls {
+            parent: floatPanel.parent
+            z: 60
+            orientation: page.orientation
+            bottomLimit: {
+                // Classic: above the PTT row (what moves it named here, as a
+                // mapped place is no dependency).
+                page.height; page.bottomRowHeight; pttRow.y; pttRow.height
+                return !page.canvasOn && pttRow.visible && parent ? pttRow.mapToItem(parent, 0, 0).y : parent ? parent.height : 0
+            }
+            onDockRequested: {
+                Engine.controlsDetached = false
+                Engine.controlsFloatOpen = false
+                controlsDrawer.open()
+            }
+            onCloseRequested: Engine.controlsFloatOpen = false
         }
     }
 

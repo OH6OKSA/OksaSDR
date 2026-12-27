@@ -2411,7 +2411,22 @@ column): **DSP**, **Audio**, **TX**, **eSSB** (this device's microphone
 processing), **CW**, **View**, **Spots** (since build 204), **Prof**
 (profiles), **Mem** (memory), **Log**, **FTx** (FT8 / FT4), **FreeDV**
 (RADE digital voice and FreeDV Reporter) and **Digi** (RTTY, PSK31,
-PSK63, Olivia and SSTV). With an amplifier set up ([Radio Setup › Amp](#9-radio-setup)),
+PSK63, Olivia and SSTV).
+
+**Detach**, beside *Pin Controls* (since build 275, Larry Averbeck W9FLA's
+idea), lifts the controls off the edge: they become a panel over the
+display. Drag it by its top bar to any place and size it from its lower
+right corner. The display, the band buttons and PTT around it keep working
+while it is open, which they do not beside the drawer. Its place and size
+are kept, one for each orientation, and it is there again the next time
+the app starts. **×** or *Hide controls* closes it and *Controls* opens it
+again where it was; **Dock** puts the controls back into the drawer. In
+Classic it never covers the PTT row. It is there wherever *Pin Controls*
+is: on an iPad, a Mac (Apple silicon), an Android tablet, Windows and
+Linux; a phone, a foldable's inner screen and a narrow window have no room
+for it and keep the drawer.
+
+With an amplifier set up ([Radio Setup › Amp](#9-radio-setup)),
 or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
 **Amp** tab joins them.
 

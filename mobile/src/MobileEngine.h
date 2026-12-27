@@ -424,6 +424,10 @@ class MobileEngine : public QObject {
     // anew, which put the drawer back to DSP and closed it (the user,
     // 2026-11-24, the OnePlus Open with FT8 running: "controls hyppää aina
     // dsp painikkeeseen kun näyttöä vaihdetaan").
+    // Roadmap 557: Controls opens as a panel over the display instead of the
+    // side drawer (Detach / Dock), and whether it shows; both kept.
+    Q_PROPERTY(bool controlsDetached READ controlsDetached WRITE setControlsDetached NOTIFY controlsDetachedChanged)
+    Q_PROPERTY(bool controlsFloatOpen READ controlsFloatOpen WRITE setControlsFloatOpen NOTIFY controlsFloatOpenChanged)
     Q_PROPERTY(QString controlsSection READ controlsSection WRITE setControlsSection NOTIFY controlsSectionChanged)
     Q_PROPERTY(bool controlsDrawerOpen READ controlsDrawerOpen WRITE setControlsDrawerOpen NOTIFY controlsDrawerOpenChanged)
     Q_PROPERTY(bool tuneRowsShown READ tuneRowsShown WRITE setTuneRowsShown NOTIFY tuneRowsChanged)
@@ -1784,6 +1788,14 @@ public:
     // the room (PTT always stays). Remembered on the device.
     bool controlsVisible() const;
     void setControlsVisible(bool visible);
+    bool controlsDetached() const;
+    void setControlsDetached(bool detached);
+    bool controlsFloatOpen() const;
+    void setControlsFloatOpen(bool open);
+    // The floating panel's place (fx, fy: 0-1 of the room left over) and size
+    // (w, h, points) for an orientation ("land" / "port").
+    Q_INVOKABLE QVariantMap controlsFloatRect(const QString& orientation) const;
+    Q_INVOKABLE void setControlsFloatRect(const QString& orientation, double fx, double fy, double w, double h);
     QString controlsSection() const { return m_controlsSection; }
     void setControlsSection(const QString& name)
     {
@@ -3462,6 +3474,8 @@ signals:
     void smartLinkResetChanged();
     void connectionCheckChanged();
     void controlsVisibleChanged();
+    void controlsDetachedChanged();
+    void controlsFloatOpenChanged();
     void controlsSectionChanged();
     void controlsDrawerOpenChanged();
     void tuneRowsChanged();

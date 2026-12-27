@@ -183,6 +183,9 @@ bool isAddressOrHostName(const QString& entered)
 // Roadmap 536: the day the battery notice was last shown (once a week at most).
 const QString kBatteryNoticeKey = QStringLiteral("MobileBatteryNoticeDay");
 const QString kControlsVisibleKey = QStringLiteral("MobileControlsVisible");
+const QString kControlsDetachedKey = QStringLiteral("MobileControlsDetached");
+const QString kControlsFloatOpenKey = QStringLiteral("MobileControlsFloatOpen");
+const QString kControlsFloatRectKey = QStringLiteral("MobileControlsFloatRect_%1");
 const QString kTuneRowsShownKey = QStringLiteral("MobileTuneRowsShown");
 const QString kRadioStepButtonsKey = QStringLiteral("MobileRadioStepButtons");
 const QString kDeviceMicSelection = QStringLiteral("PC");
@@ -3554,6 +3557,70 @@ void MobileEngine::setControlsVisible(bool visible)
     AppSettings::instance().setValue(kControlsVisibleKey, visible ? QStringLiteral("True") : QStringLiteral("False"));
     AppSettings::instance().save();
     emit controlsVisibleChanged();
+}
+
+bool MobileEngine::controlsDetached() const
+{
+    return AppSettings::instance().value(kControlsDetachedKey, QStringLiteral("False")).toString()
+        == QLatin1String("True");
+}
+
+void MobileEngine::setControlsDetached(bool detached)
+{
+    if (detached == controlsDetached()) {
+        return;
+    }
+    AppSettings::instance().setValue(kControlsDetachedKey, detached ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    emit controlsDetachedChanged();
+}
+
+bool MobileEngine::controlsFloatOpen() const
+{
+    return AppSettings::instance().value(kControlsFloatOpenKey, QStringLiteral("False")).toString()
+        == QLatin1String("True");
+}
+
+void MobileEngine::setControlsFloatOpen(bool open)
+{
+    if (open == controlsFloatOpen()) {
+        return;
+    }
+    AppSettings::instance().setValue(kControlsFloatOpenKey, open ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    emit controlsFloatOpenChanged();
+}
+
+QVariantMap MobileEngine::controlsFloatRect(const QString& orientation) const
+{
+    // At first at the right edge under the meters and the RF GAIN button
+    // (Larry's picture), upright in the lower half.
+    double v[4] = {1.0, orientation == QLatin1String("port") ? 0.9 : 0.75, 440.0, 400.0};
+    const QStringList parts = AppSettings::instance().value(kControlsFloatRectKey.arg(orientation)).toString()
+                                  .split(QLatin1Char(','));
+    if (parts.size() == 4) {
+        double read[4];
+        bool good = true;
+        for (int i = 0; i < 4 && good; ++i) {
+            read[i] = parts.at(i).toDouble(&good);
+            good = good && std::isfinite(read[i]);
+        }
+        if (good) {
+            std::copy(read, read + 4, v);
+        }
+    }
+    return {{QStringLiteral("fx"), std::clamp(v[0], 0.0, 1.0)},
+            {QStringLiteral("fy"), std::clamp(v[1], 0.0, 1.0)},
+            {QStringLiteral("w"), std::clamp(v[2], 200.0, 8000.0)},
+            {QStringLiteral("h"), std::clamp(v[3], 150.0, 8000.0)}};
+}
+
+void MobileEngine::setControlsFloatRect(const QString& orientation, double fx, double fy, double w, double h)
+{
+    AppSettings::instance().setValue(kControlsFloatRectKey.arg(orientation),
+                                     QStringLiteral("%1,%2,%3,%4").arg(fx, 0, 'f', 4).arg(fy, 0, 'f', 4)
+                                         .arg(w, 0, 'f', 0).arg(h, 0, 'f', 0));
+    AppSettings::instance().save();
 }
 
 bool MobileEngine::tuneRowsShown() const
