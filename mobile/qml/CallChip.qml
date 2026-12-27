@@ -274,6 +274,11 @@ Item {
             x = Math.max(8, Math.min(p.x - width, parent.width - width - 8))
             y = p.y + 6
         }
+        // Kept whole on the screen (roadmap 578): on a phone on its side the
+        // room under the call box holds two calls, so the pad moves up, and
+        // where even the whole height is too low its calls scroll.
+        margins: 8
+        bottomMargin: 8 + (parent && parent.Window.contentItem ? parent.Window.contentItem.SafeArea.margins.bottom : 0)
         background: Rectangle { color: Theme.surface; radius: 14; border.color: Theme.surfaceRaised; border.width: 1 }
         // The row being changed (Change the call), -1 for a new one.
         property int editing: -1
@@ -329,10 +334,20 @@ Item {
                 }
             }
 
-            Item {
+            Flickable {
+                id: callList
+                objectName: "callsPadList"
                 Layout.fillWidth: true
+                Layout.fillHeight: true
                 Layout.preferredHeight: calls.count * pad.rowStep
+                Layout.minimumHeight: pad.rowStep
+                Layout.maximumHeight: calls.count * pad.rowStep
                 visible: calls.count > 0
+                contentHeight: calls.count * pad.rowStep
+                clip: contentHeight > height
+                boundsBehavior: Flickable.StopAtBounds
+                interactive: contentHeight > height + 1 && pad.dragFrom < 0
+                ScrollBar.vertical: ScrollBar { policy: callList.interactive ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded }
                 Repeater {
                     model: calls
                     delegate: Rectangle {
@@ -346,7 +361,7 @@ Item {
                                                     : (index > pad.dragFrom && index <= pad.dragTo) ? index - 1
                                                     : (index < pad.dragFrom && index >= pad.dragTo) ? index + 1 : index
                         property real dragY: 0
-                        width: parent.width
+                        width: callList.width
                         height: 46
                         y: dragging ? dragY : shown * pad.rowStep
                         z: dragging ? 2 : 1
@@ -408,6 +423,9 @@ Item {
                                 DragHandler {
                                     target: null
                                     xAxis.enabled: false
+                                    // Before the list's own scrolling takes it.
+                                    dragThreshold: 4
+                                    grabPermissions: PointerHandler.CanTakeOverFromAnything
                                     onActiveChanged: {
                                         if (active) {
                                             row.dragY = row.index * pad.rowStep
