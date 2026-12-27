@@ -51,11 +51,13 @@ void MobileEngine::setupLotw()
     m_lotwNet = new QNetworkAccessManager(this);
     // The confirmations read before, from the file (in a worker: a long log
     // has thousands).
+    m_logReads.insert(QStringLiteral("lotw"));
     QThread* reader = QThread::create([this] {
         QList<QsoEntry> known = KnownLog::read(KnownLog::lotwPath());
         QMetaObject::invokeMethod(this, [this, known = std::move(known)]() mutable {
             m_lotwKnown = std::move(known);
             m_wkDirty = true;
+            logReadDone(QStringLiteral("lotw"));
             if (!m_lotwKnown.isEmpty()) {
                 qCInfo(lcMobile) << "LoTW:" << m_lotwKnown.size() << "confirmed QSOs read before";
             }

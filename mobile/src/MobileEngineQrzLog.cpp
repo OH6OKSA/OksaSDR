@@ -15,6 +15,7 @@
 #include "core/AppSettings.h"
 
 #include <QDateTime>
+#include <QFile>
 #include <QLocale>
 #include <QLoggingCategory>
 #include <QNetworkAccessManager>
@@ -111,14 +112,20 @@ void MobileEngine::setupQrzLog()
     }
     QTimer::singleShot(3500, this, &MobileEngine::qrzLogCheck);
     if (qrzLogReadOn()) {
+        m_logReads.insert(QStringLiteral("qrz"));
         QThread* reader = QThread::create([this] {
+            const bool held = QFile::exists(KnownLog::qrzPath());
             QList<QsoEntry> known = KnownLog::read(KnownLog::qrzPath());
-            QMetaObject::invokeMethod(this, [this, known = std::move(known)]() mutable {
+            QMetaObject::invokeMethod(this, [this, held, known = std::move(known)]() mutable {
                 if (m_qrzFullRead || !qrzLogReadOn()) {
+                    logReadDone(QStringLiteral("qrz"));
                     return;
                 }
                 known.append(m_qrzKnown);
                 m_qrzKnown = std::move(known);
+                m_qrzHeld = held;
+                m_wkDirty = true;
+                logReadDone(QStringLiteral("qrz"));
                 if (m_qrzReadStatus.isEmpty()) {
                     m_qrzReadStatusKind = QStringLiteral("ok");
                     m_qrzReadStatus = tr("%1 QSOs from QRZ.com count as worked before.").arg(QLocale().toString(qlonglong(m_qrzKnown.size())));
@@ -208,7 +215,7 @@ void MobileEngine::qrzLogCheck()
             m_qrzLogStatusKind = QStringLiteral("ok");
             m_qrzLogStatus = tr("Key accepted: each QSO goes to the QRZ.com logbook too.");
             qrzLogFlush();
-            if (qrzLogReadOn() && !m_qrzReadThisSession) {
+            if (qrzLogReadOn() && (!m_qrzReadThisSession || !m_qrzHeld)) {
                 qrzLogFetch(AppSettings::instance().value(QStringLiteral("MobileQrzLogReadId")).toString().isEmpty());
             }
         }
@@ -323,6 +330,7 @@ void MobileEngine::qrzLogForget()
 {
     ++m_qrzGeneration;
     m_qrzKnown.clear();
+    m_qrzHeld = false;
     m_qrzReadStatus.clear();
     m_qrzReadStatusKind.clear();
     m_qrzReadThisSession = false;
@@ -337,6 +345,10 @@ void MobileEngine::qrzLogFetch(bool full)
 {
     if (m_qrzReading) {
         return;
+    }
+    // Its copy is not in memory: the whole logbook, as onlineLogFetch.
+    if (!full && !m_qrzHeld && !m_logReads.contains(QStringLiteral("qrz"))) {
+        full = true;
     }
     // Roadmap 5: as the Wavelog read, the whole logbook once a day when New
     // DXCC means not confirmed (its LOTW_QSL_RCVD marks change later).
@@ -460,6 +472,7 @@ void MobileEngine::qrzLogFetchDone(const std::shared_ptr<QrzFetch>& fetch, const
     const int added = int(fetch->got.size());
     if (fetch->full) {
         m_qrzKnown = fetch->got;
+        m_qrzHeld = true;
         m_qrzFullRead = true;
     } else {
         m_qrzKnown.append(fetch->got);

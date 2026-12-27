@@ -789,8 +789,11 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool tnfHasDepth READ tnfHasDepth NOTIFY tnfsChanged)
     // Spots the radio holds (from every client, and from this app's DX
     // cluster connection): {index, call, freq (MHz), mode, comment, spotter,
-    // color, background (#AARRGGBB, empty when it has none), source}; empty
-    // while showSpots is off.
+    // color, background (#AARRGGBB, empty when it has none), source, park,
+    // newPark, need (a needed DXCC with spotDxcc on: 2 a new one, 1 new on
+    // needBand, 0 not needed or not known), needColor, plainColor (By my log,
+    // in place of a source's colour; else empty), parkOutline (a needed one
+    // keeps the park's colour around it)}; empty while showSpots is off.
     Q_PROPERTY(QVariantList spots READ spots NOTIFY spotsChanged)
     Q_PROPERTY(bool showSpots READ showSpots WRITE setShowSpots NOTIFY spotsChanged)
     // Spot filters (remembered): modes "all", "cw", "phone" or "digital"
@@ -801,6 +804,11 @@ class MobileEngine : public QObject {
     // "cluster" (a DX cluster's, source DXCluster), "pota", "wwff" and
     // "other" (SmartSDR's, another program's). showSpots is any of them.
     Q_PROPERTY(QStringList spotSources READ spotSources NOTIFY spotsChanged)
+    // Roadmap 555 (issue 33): what the spots' colours tell: {on (By my log;
+    // else By source), dxcc, dxccBand and other (their colours, #rrggbb),
+    // wait (why the app cannot tell a
+    // needed DXCC now, empty when it can)}.
+    Q_PROPERTY(QVariantMap spotDxcc READ spotDxcc NOTIFY spotDxccChanged)
     // How many of the radio's spots each source has now (cluster, pota,
     // wwff, other), whatever is shown: a 0 tells a chosen source brings
     // nothing (the user, build 201's preview).
@@ -2644,6 +2652,10 @@ public:
     int spotsLeftOutByFrom() const;
     QString spotFrom() const;
     void setSpotFrom(const QString& from);
+    QVariantMap spotDxcc() const;
+    Q_INVOKABLE void setSpotDxccOn(bool on);
+    // key dxcc, dxccBand or other; an empty colour puts the default back.
+    Q_INVOKABLE void setSpotDxccColour(const QString& key, const QString& colour);
     QVariantMap spotAlertSettings() const;
     Q_INVOKABLE void setSpotAlertSetting(const QString& key, const QVariant& value);
     QVariantList alertRules() const;
@@ -3670,6 +3682,7 @@ signals:
     void tnfCreateRequested(double freqMhz);
     void txChainChanged();
     void spotsChanged();
+    void spotDxccChanged();
     void dxClusterChanged();
     void dxClusterStatusChanged();
     void dxSpotStatusChanged();
@@ -4126,6 +4139,10 @@ private:
     QString logsDir() const;
     void readQsoLog();
     void readPastLogs();
+    // The logs being read from their files (at the start, or a log opened):
+    // until all are in, a DXCC missing from the log may only be unread.
+    QSet<QString> m_logReads;
+    void logReadDone(const QString& log);
     bool qsoLogSwitchable();
     QString archivePathFor(const QString& name) const;
 
@@ -4157,6 +4174,7 @@ private:
     void onlineLogFetchDone(const std::shared_ptr<KnownFetch>& fetch, const QString& error);
     void onlineLogForget();
     QList<QsoEntry> m_knownQsos;
+    bool m_knownHeld{false};  // it is in m_knownQsos: its copy or a whole read
     bool m_knownReading{false};
     bool m_knownReadThisSession{false};
     bool m_knownFullRead{false};  // this session: the file's list is replaced
@@ -4179,6 +4197,7 @@ private:
     QString m_qrzLogStatus;
     QString m_qrzLogStatusKind;
     QList<QsoEntry> m_qrzKnown;
+    bool m_qrzHeld{false};  // it is in m_qrzKnown, as m_knownHeld
     // Roadmap 5: LoTW's confirmed QSOs, and the confirmed DXCC sets.
     QList<QsoEntry> m_lotwKnown;
     QSet<QString> m_cfmDxcc, m_cfmDxccBand;
@@ -4512,6 +4531,8 @@ private:
     // Calls worked at all, and on a band ("CALL|20m"): WSJT-X's New Call
     // and New Call on Band.
     QSet<QString> m_wkCall, m_wkCallBand;
+    // Calls confirmed, and on a band, in the one set (roadmap 555).
+    QSet<QString> m_cfmCall;
     bool m_wkDirty{true};
     void rebuildWorked();
     QString digiHighlight(const QString& call, bool cq, bool toMe, const QString& band, const QString& modeKey);
@@ -4733,6 +4754,11 @@ private:
     void loadAlertRules();
     void saveAlertRules();
     bool spotFromOk(const QString& spotter) const;
+    // Roadmap 555: the needed DXCC on the spots' tags.
+    QString spotDxccWait() const;
+    int spotDxccNeed(const QString& rawCall, const QString& band) const;
+    static bool spotColourIsSources(const QString& kind, const QString& colour);
+    void spotDxccLogMoved();
     bool spotAlertsActive() const;
     QString spotAlertReason(const WatchedSpot& spot);
     // Roadmap 136: a busy feed's spot onto the radio or not (once a call and
