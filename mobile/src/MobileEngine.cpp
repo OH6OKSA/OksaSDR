@@ -12504,6 +12504,9 @@ void MobileEngine::setupDxCluster()
         if (!spotFromOk(spot.spotterCall)
             && stripCallSsid(spot.spotterCall) != stripCallSsid(dxCallsign())) {
             ++m_dxSpotsFarAway;
+            if (!m_spotsNotifyTimer.isActive()) {
+                m_spotsNotifyTimer.start();   // the Spots tab says so (561)
+            }
             return;
         }
         const QString color = spot.color.isEmpty()
@@ -12861,6 +12864,28 @@ QVariantMap MobileEngine::spotCounts() const
     return counts;
 }
 
+// Roadmap 561 (the user: "Miksi ios ei näy spotteja bandilla"): how many of
+// the cluster's spots From leaves out while none of them passes; 0 when From
+// is Anywhere, Cluster is not chosen or some do pass.
+int MobileEngine::spotsLeftOutByFrom() const
+{
+    if (!m_connected || spotFrom() == QLatin1String("anywhere")
+        || !spotSources().contains(QStringLiteral("cluster"))) {
+        return 0;
+    }
+    int out = int(std::min<quint64>(m_dxSpotsFarAway, 99999));
+    for (const SpotData& s : m_session.radioModel().spotModel().spots()) {
+        if (spotSourceKind(s.source) != QLatin1String("cluster")) {
+            continue;
+        }
+        if (spotFromOk(s.spotterCallsign)) {
+            return 0;
+        }
+        ++out;   // another device's, given far away
+    }
+    return out;
+}
+
 bool MobileEngine::showSpots() const
 {
     return !spotSources().isEmpty();
@@ -12984,6 +13009,7 @@ void MobileEngine::connectDxCluster()
     m_dxShortSessions = 0;
     m_dxClosedSinceMove = false;
     m_dxSpotCount = 0;
+    m_dxSpotsFarAway = 0;
     qCInfo(lcMobile) << "DX cluster connect" << cfg.value(QStringLiteral("host")).toString()
                      << cfg.value(QStringLiteral("port")).toInt();
     m_dx->connectToCluster(cfg.value(QStringLiteral("host")).toString(),

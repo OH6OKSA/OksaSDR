@@ -105,6 +105,21 @@ ColumnLayout {
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
     }
+    // Roadmap 561 (the user: "Miksi ios ei näy spotteja bandilla"): the
+    // cluster is read, but From lets none of its spots through.
+    Label {
+        objectName: "spotsLeftOut"
+        readonly property int count: Engine.spotsLeftOutByFrom
+        visible: count > 0
+        Layout.fillWidth: true
+        readonly property string place: Engine.spotFrom === "country" ? (Engine.spotAlertSettings.ownPrefix || qsTr("Country"))
+                                                                      : (Engine.spotAlertSettings.ownContinent || qsTr("Continent"))
+        text: count === 1 ? qsTr("Cluster: 1 spot left out by From: %1.").arg(place)
+                          : qsTr("Cluster: %1 spots left out by From: %2.").arg(count).arg(place)
+        color: Theme.warning
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
     Label {
         objectName: "spotsShownHint"
         Layout.fillWidth: true

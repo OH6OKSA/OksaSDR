@@ -802,6 +802,8 @@ class MobileEngine : public QObject {
     // wwff, other), whatever is shown: a 0 tells a chosen source brings
     // nothing (the user, build 201's preview).
     Q_PROPERTY(QVariantMap spotCounts READ spotCounts NOTIFY spotsChanged)
+    // Roadmap 561: the cluster's spots From leaves out while none passes.
+    Q_PROPERTY(int spotsLeftOutByFrom READ spotsLeftOutByFrom NOTIFY spotsChanged)
     // Spots by the spotter's place (roadmap 132): anywhere, continent,
     // country (this station's, by the cty lookup of the spotter's call).
     Q_PROPERTY(QString spotFrom READ spotFrom WRITE setSpotFrom NOTIFY spotsChanged)
@@ -2623,6 +2625,7 @@ public:
     QStringList spotSources() const;
     static QString spotSourceKind(const QString& source);
     QVariantMap spotCounts() const;
+    int spotsLeftOutByFrom() const;
     QString spotFrom() const;
     void setSpotFrom(const QString& from);
     QVariantMap spotAlertSettings() const;

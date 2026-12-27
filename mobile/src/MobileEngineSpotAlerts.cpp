@@ -86,6 +86,7 @@ void MobileEngine::setSpotFrom(const QString& from)
     AppSettings::instance().setValue(kFromKey, v);
     AppSettings::instance().save();
     qCInfo(lcMobile).noquote() << "spots: spotted from" << v;
+    m_dxSpotsFarAway = 0;
     applyRbnToCluster();   // the cluster's skimmer filter follows (136)
     emit spotsChanged();
     emit spotAlertSettingsChanged();

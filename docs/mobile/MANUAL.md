@@ -2984,6 +2984,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
     place is not known passes. It holds for the alerts too, and since build
     204 a cluster spot given from farther away does not go onto the radio
     at all, and RBN's skimmers are chosen by it (see Setup › Spots).
+    When it lets none of the cluster's spots through, a line in amber says
+    so under *Spots shown* (since build 275): *Cluster: 37 spots left out
+    by From: OH.*
   - **Spot sources…** — opens Setup › Spots; it shows ✓ for each source
     this device reads now (Cluster while connected, RBN, PSKR, POTA,
     WWFF).
