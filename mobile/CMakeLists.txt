@@ -84,6 +84,10 @@ qt_add_executable(aether-mobile
     src/MobileEngineSpotAlerts.cpp
     src/SpotRules.h
     src/SpotRules.cpp
+    src/WatchedSpot.h
+    src/WatchedSpot.cpp
+    src/SpotWatch.h
+    src/SpotWatch.cpp
     src/MobileEngineSpotFeeds.cpp
     src/MobileEngineBandConditions.cpp
     src/MobileEngineSpaceWeather.cpp

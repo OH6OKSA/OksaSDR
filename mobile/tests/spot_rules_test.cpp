@@ -1,6 +1,7 @@
 // OksaSDR Alert's rules (roadmap 563), without a window, a radio or a log.
 // Run: mobile/tests/run.sh
 #include "../src/SpotRules.h"
+#include "../src/WatchedSpot.h"
 
 #include <QJsonDocument>
 
@@ -144,6 +145,35 @@ int main()
         {"what":"needed"},{"id":"5","what":"calls","calls":["ok1abc"]},7,"x"])";
     const QList<SpotRule> read = spotRulesFromJson(QJsonDocument::fromJson(odd).array());
     check(read.size() == 1 && read.first().calls == QStringList{QStringLiteral("OK1ABC")} && read.first().on, "what is not understood");
+
+    // The park programs' lists.
+    const QByteArray pota = R"([{"spotId":1,"activator":"oh6abc/p","frequency":"14044","mode":"CW","reference":"FI-0123","spotter":"DL1XYZ-#"},
+        {"spotId":2,"activator":"K1AA","frequency":"7032.5","mode":"","reference":"US-1234","invalid":true},
+        {"spotId":3,"activator":"K1BB","frequency":"","mode":"SSB","reference":"US-1234"},
+        {"spotId":4,"activator":"K1CC","frequency":"14285","mode":"SSB","reference":"nowhere"}])";
+    ParkList parks = readParkList(QStringLiteral("POTA"), pota, 0);
+    check(parks.listed == 1 && parks.spots.size() == 1, "POTA: only what can be used");
+    const WatchedSpot p = parks.spots.value(0).second;
+    check(p.call == QLatin1String("OH6ABC/P") && qAbs(p.mhz - 14.044) < 1e-9 && p.mode == QLatin1String("CW")
+              && p.park == QLatin1String("FI-0123") && p.source == QLatin1String("POTA") && parks.spots.at(0).first == QLatin1String("1"),
+          "POTA: the spot");
+    const QByteArray wwff = R"([{"id":7,"activator":"ON3ABC","frequency_khz":7144,"mode":"SSB","reference":"ONFF-0001","spot_time":1000000},
+        {"id":8,"activator":"ON3OLD","frequency_khz":7144,"mode":"SSB","reference":"ONFF-0002","spot_time":990000}])";
+    parks = readParkList(QStringLiteral("WWFF"), wwff, 1000060LL * 1000);
+    check(parks.listed == 1 && parks.spots.at(0).second.call == QLatin1String("ON3ABC") && qAbs(parks.spots.at(0).second.mhz - 7.144) < 1e-9,
+          "WWFF: the old one left out");
+    check(readParkList(QStringLiteral("POTA"), "<html>", 0).listed == -1, "no list at all");
+    check(readParkList(QStringLiteral("POTA"), "[]", 0).listed == 0, "an empty list is a list");
+
+    // A spot that names no mode.
+    check(modeByDigitalFrequency(10.136) == QLatin1String("FT8") && modeByDigitalFrequency(7.0755) == QLatin1String("FT8")
+              && modeByDigitalFrequency(14.0739) == QLatin1String("FT8"),
+          "FT8 by the frequency");
+    check(modeByDigitalFrequency(3.5752) == QLatin1String("FT4") && modeByDigitalFrequency(14.081) == QLatin1String("FT4"),
+          "FT4 by the frequency");
+    check(modeByDigitalFrequency(10.1201).isEmpty() && modeByDigitalFrequency(7.030).isEmpty()
+              && modeByDigitalFrequency(14.195).isEmpty() && modeByDigitalFrequency(14.0705).isEmpty(),
+          "no digital mode elsewhere");
 
     std::printf("%d checks, %d failed\n", run, failed);
     return failed ? 1 : 0;
