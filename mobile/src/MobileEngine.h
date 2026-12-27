@@ -819,6 +819,7 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QVariantList alertRules READ alertRules NOTIFY alertRulesChanged)
     Q_PROPERTY(QString alertStatus READ alertStatus NOTIFY alertStatusChanged)
     Q_PROPERTY(bool alertClosedPossible READ alertClosedPossible CONSTANT)
+    Q_PROPERTY(bool alertClosedHere READ alertClosedHere CONSTANT)
     Q_PROPERTY(QVariantMap spotAlert READ spotAlert NOTIFY spotAlertChanged)
     // The alerts waiting behind the one shown, newest first (roadmap 172: a list to pick from).
     Q_PROPERTY(QVariantList spotAlertQueue READ spotAlertQueue NOTIFY spotAlertChanged)
@@ -2648,6 +2649,7 @@ public:
     QVariantList alertRules() const;
     QString alertStatus() const;
     bool alertClosedPossible() const;
+    bool alertClosedHere() const;
     // The new rule's id. A rule with nothing to hunt yet alerts on nothing
     // and is not kept over a restart.
     Q_INVOKABLE QString addAlertRule();
@@ -4708,6 +4710,7 @@ private:
     void raiseAlert(const WatchedSpot& spot, const QString& why, int index);
     // The public sources read by the app itself while an alert is on (563).
     void updateAlertWatch();
+    SpotWatch::Feeds alertFeeds() const;
     bool spotAlertNews(const QString& call, double mhz);
     // With the app closed: this device's rules at the sender
     // (MobileEngineAlertPush.cpp).

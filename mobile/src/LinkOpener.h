@@ -29,10 +29,19 @@ public:
     // link must never become an option of this program or of Qt.
     static QString takeArgument(int& argc, char** argv);
 
+    // The app's window in front (Windows, Linux).
+    static void toFront();
+    // Whether the app (a copy with a window) runs now for this user.
+    static bool appRuns();
+    // A path as a desktop entry's Exec wants it, quotes and all (Linux).
+    static QString execQuoted(const QString& path);
+
     // Windows and Linux: true when a running copy took the link.
     bool handOver(const QString& link);
     void listen();
     void registerScheme();
+    // No more links to this copy: it is closing.
+    void stop();
 
     // The links from here on to `linkOpened`, the ones before it first.
     void start();

@@ -4839,20 +4839,29 @@ tab holds.
   **Notifications**: *In the background* gives one while the app runs but is
   away from the front (the first time, the system asks for permission). A
   phone or a tablet stops an app in the background after a while unless it
-  plays the radio. ***Also when closed*** (iPhone, iPad, Mac and Android) is
-  for that: OksaSDR's own server watches the same public spots for you and
+  plays the radio. ***Also when closed*** is for that. On an iPhone, an
+  iPad, a Mac (Apple silicon) and Android OksaSDR's own server watches the same public spots for you and
   calls the device through Apple or Google, also when the app is closed and
   the screen is dark. A tap on the notification opens OksaSDR on the
   station; an Apple Watch or a Wear OS watch shows it as it shows the
   phone's others. The server gets your alerts and what they need, never
   your callsign or name, and turning it off removes them
   ([privacy](../../mobile/PRIVACY.md)). An Android device without Google
-  Play services cannot be called; its alerts come while the app runs. On
-  Windows and Linux the app has to be open.
+  Play services cannot be called; its alerts come while the app runs.
+
+  On **Windows and Linux** *Also when closed* needs no server: a small part of OksaSDR
+  without a window goes on watching when you close the app, and starts when
+  you sign in to the computer. It reads the same cluster and park lists and
+  shows the desktop's own notifications; a click on one opens OksaSDR on the
+  station. On Windows its icon is beside the clock, with *Open OksaSDR* and
+  *Stop watching until OksaSDR is opened* in its menu: choose the latter
+  before you put a new version in the old one's folder. The app itself ends
+  it when it opens. *Off* or *In the background* takes it away from the
+  sign-in too.
 
   **Send a test alert** shows and sounds as a real one, also in the quiet
   hours, and with *Also when closed* on, a notification comes the whole way
-  through the server a few seconds later.
+  through the server a few seconds later (not on Windows and Linux).
 
   The watch list, *Needed DXCC* and *New park* of an earlier build become
   alerts by themselves the first time.

@@ -1,6 +1,8 @@
 #include "core/KiwiSdrClient.h"
 #include "AudioSession.h"
 #include "DevLink.h"
+#include "DeskNotes.h"
+#include "DeskWatch.h"
 #include "LinkOpener.h"
 #include "ShotPlan.h"
 #include "StallWatch.h"
@@ -318,6 +320,10 @@ int main(int argc, char* argv[])
         }
     }
 #endif
+    // Roadmap 563: the alerts of a closed app, without a window.
+    if (AetherSDR::mobile::deskWatchAsked(argc, argv)) {
+        return AetherSDR::mobile::runDeskWatch(argc, argv);
+    }
     AetherSDR::QtAudioBackendGuard::applyAtStartup();
 
 #if !defined(Q_OS_IOS) && !defined(Q_OS_ANDROID) && !defined(Q_OS_MACOS)
@@ -907,6 +913,10 @@ int main(int argc, char* argv[])
     QObject::connect(&links, &AetherSDR::mobile::LinkOpener::linkOpened, &engine, &AetherSDR::mobile::MobileEngine::openLink);
     links.listen();
     links.registerScheme();
+    QObject::connect(AetherSDR::mobile::DeskNotes::instance(), &AetherSDR::mobile::DeskNotes::openAsked, &links,
+                     [] { AetherSDR::mobile::LinkOpener::toFront(); });
+    // The app alerts by itself from here on.
+    AetherSDR::mobile::deskWatchEnd();
     links.start();
 
     // Frames drawn, for the performance read-out.
@@ -3837,5 +3847,8 @@ int main(int argc, char* argv[])
     }
 
     const int rc = app.exec();
+    // Else the watch would find this copy still here, and end.
+    links.stop();
+    AetherSDR::mobile::deskWatchBegin();
     return g_screenshotFailed ? 2 : rc;
 }

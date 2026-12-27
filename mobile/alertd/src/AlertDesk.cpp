@@ -19,8 +19,8 @@ QString bareCall(const QString& call)
 }
 } // namespace
 
-AlertDesk::AlertDesk(const DeviceBook& book, const CtyDatParser& cty)
-    : m_book(book)
+AlertDesk::AlertDesk(const QHash<QString, Device>& devices, const CtyDatParser& cty)
+    : m_devices(devices)
     , m_cty(cty)
 {
 }
@@ -49,7 +49,7 @@ void AlertDesk::judge(const mobile::WatchedSpot& spot, const QDateTime& nowUtc, 
     const qint64 now = nowUtc.toMSecsSinceEpoch();
     const QString key = spot.call + QLatin1Char('|') + facts.band;
 
-    for (const Device& d : m_book.all()) {
+    for (const Device& d : m_devices) {
         facts.needed = d.needed(facts.country, facts.band);
         facts.newPark = !spot.park.isEmpty() && !d.parks.contains(park);
         facts.ownCountry = d.ownCountry;

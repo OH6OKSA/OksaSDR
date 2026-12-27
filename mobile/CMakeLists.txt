@@ -47,6 +47,9 @@ qt_add_executable(aether-mobile
     src/MobileEngineKx3.cpp
     src/MobileEngineLink.cpp
     src/LinkOpener.cpp
+    src/DeskNotes.cpp
+    src/DeskNotes.h
+    src/DeskWatch.cpp
     src/MobileEngineDisplayPicture.cpp
     src/MobileEngineSstv.cpp
     src/MobileEngineRade.cpp
@@ -417,6 +420,16 @@ target_sources(aether-mobile PRIVATE
     src/Js8Engine.cpp src/Js8Engine.h)
 target_include_directories(aether-mobile PRIVATE ${JS8_DIR})
 qt_add_resources(aether-mobile "js8_jsc" PREFIX "/js8" BASE ${JS8_DIR} FILES ${JS8_DIR}/jsc.qz)
+
+# Roadmap 563: the alerts of a closed app on Windows and Linux are judged by
+# the sender's own code (DeskWatch); Linux shows them over D-Bus (DeskNotes).
+if(NOT IOS AND NOT ANDROID AND NOT APPLE)
+    target_sources(aether-mobile PRIVATE alertd/src/AlertDesk.cpp alertd/src/DeviceBook.cpp)
+    if(NOT WIN32)
+        find_package(Qt6 REQUIRED COMPONENTS DBus)
+        target_link_libraries(aether-mobile PRIVATE Qt6::DBus)
+    endif()
+endif()
 
 target_link_libraries(aether-mobile PRIVATE
     aethercore

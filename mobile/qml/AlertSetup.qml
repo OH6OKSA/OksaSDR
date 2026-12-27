@@ -265,7 +265,8 @@ ColumnLayout {
                 function take() { if (!activeFocus) text = alertSetup.settings[modelData] || "" }
                 Component.onCompleted: take()
                 Connections { target: Engine; function onSpotAlertSettingsChanged() { clockField.take() } }
-                onEditingFinished: Engine.setSpotAlertSetting(modelData, text)
+                // Enter is ready: a time that is none goes back to the old one.
+                onAccepted: focus = false
                 // A tap picks the whole time, so typing replaces it.
                 onActiveFocusChanged: {
                     if (activeFocus) { Qt.callLater(selectAll); return }
@@ -320,7 +321,9 @@ ColumnLayout {
         objectName: "alertClosedNote"
         visible: Engine.alertClosedPossible
         Layout.fillWidth: true
-        text: qsTr("Also when closed: OksaSDR's own server watches for you and calls this device through Apple or Google. It gets your alerts, the quiet hours with your time zone, the countries worked and marks of the parks hunted if an alert needs them, and your country, never your callsign or name. Turning it off removes them.")
+        text: Engine.alertClosedHere
+              ? qsTr("Also when closed: a small part of OksaSDR without a window goes on watching when you close the app, and starts when you sign in to this computer. It reads the cluster, POTA and WWFF as the app does, and nothing goes to OksaSDR's server. Turning it off removes it from the sign-in.")
+              : qsTr("Also when closed: OksaSDR's own server watches for you and calls this device through Apple or Google. It gets your alerts, the quiet hours with your time zone, the countries worked and marks of the parks hunted if an alert needs them, and your country, never your callsign or name. Turning it off removes them.")
         color: Theme.textDim
         font.pixelSize: Theme.px(13)
         wrapMode: Text.WordWrap

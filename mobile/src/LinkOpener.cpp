@@ -79,6 +79,11 @@ void LinkOpener::open(const QUrl& url)
         return;
     }
     emit linkOpened(url);
+    toFront();
+}
+
+void LinkOpener::toFront()
+{
 #ifdef OKSASDR_DESKTOP_LINKS
     for (QWindow* w : QGuiApplication::topLevelWindows()) {
         if (w->isVisible() && !w->transientParent()) {
@@ -117,6 +122,35 @@ QString LinkOpener::serverName()
 #endif
 }
 
+bool LinkOpener::appRuns()
+{
+#ifdef OKSASDR_DESKTOP_LINKS
+    QLocalSocket probe;
+    probe.connectToServer(serverName());
+    return probe.waitForConnected(300);
+#else
+    return true;
+#endif
+}
+
+QString LinkOpener::execQuoted(const QString& path)
+{
+    // Exec's own quoting: " ` $ \ take a backslash, and % is doubled.
+    QString quoted;
+    for (const QChar c : path) {
+        if (QStringLiteral("\"`$\\").contains(c)) {
+            quoted += QLatin1Char('\\');
+        }
+        quoted += c;
+        if (c == QLatin1Char('%')) {
+            quoted += c;
+        }
+    }
+    // In a desktop entry's string a backslash is written twice.
+    quoted.replace(QLatin1Char('\\'), QLatin1String("\\\\"));
+    return QLatin1Char('"') + quoted + QLatin1Char('"');
+}
+
 bool LinkOpener::handOver(const QString& link)
 {
 #ifdef OKSASDR_DESKTOP_LINKS
@@ -149,22 +183,19 @@ void LinkOpener::listen()
 {
 #ifdef OKSASDR_DESKTOP_LINKS
     const QString name = serverName();
+    // Asked first: with a user's own access Qt's socket file on Linux
+    // replaces the one of a copy that runs, and that copy would hear nothing
+    // more. One that crashed left its file behind.
+    if (appRuns()) {
+        qCInfo(lcMobile) << "link: another copy of the program takes the links";
+        return;
+    }
+    QLocalServer::removeServer(name);
     m_server = new QLocalServer(this);
     m_server->setSocketOptions(QLocalServer::UserAccessOption);
     if (!m_server->listen(name)) {
-        // Another copy runs and takes the links, or one that crashed left
-        // its socket behind.
-        QLocalSocket probe;
-        probe.connectToServer(name);
-        if (probe.waitForConnected(300)) {
-            qCInfo(lcMobile) << "link: another copy of the program takes the links";
-            return;
-        }
-        QLocalServer::removeServer(name);
-        if (!m_server->listen(name)) {
-            qCInfo(lcMobile).noquote() << "link: not listened for:" << m_server->errorString();
-            return;
-        }
+        qCInfo(lcMobile).noquote() << "link: not listened for:" << m_server->errorString();
+        return;
     }
     connect(m_server, &QLocalServer::newConnection, this, [this] {
         while (QLocalSocket* s = m_server->nextPendingConnection()) {
@@ -185,6 +216,13 @@ void LinkOpener::listen()
             });
         }
     });
+#endif
+}
+
+void LinkOpener::stop()
+{
+#ifdef OKSASDR_DESKTOP_LINKS
+    delete std::exchange(m_server, nullptr);
 #endif
 }
 
@@ -209,23 +247,10 @@ void LinkOpener::registerScheme()
     if (image.isEmpty() || data.isEmpty() || !QFileInfo(image).isFile()) {
         return;
     }
-    // Exec's own quoting: " ` $ \ take a backslash, and % is doubled.
-    QString quoted;
-    for (const QChar c : image) {
-        if (QStringLiteral("\"`$\\").contains(c)) {
-            quoted += QLatin1Char('\\');
-        }
-        quoted += c;
-        if (c == QLatin1Char('%')) {
-            quoted += c;
-        }
-    }
-    // In a desktop entry's string a backslash is written twice.
-    quoted.replace(QLatin1Char('\\'), QLatin1String("\\\\"));
     const QByteArray entry = QStringLiteral("[Desktop Entry]\nType=Application\nName=OksaSDR\nComment=Opens oksasdr:// links\n"
-                                            "Exec=\"%1\" %u\nTerminal=false\nNoDisplay=true\n"
+                                            "Exec=%1 %u\nTerminal=false\nNoDisplay=true\n"
                                             "MimeType=x-scheme-handler/oksasdr;\nStartupWMClass=AetherSDR-Mobile\n")
-                                 .replace(QLatin1String("%1"), quoted).toUtf8();
+                                 .replace(QLatin1String("%1"), execQuoted(image)).toUtf8();
     const QString path = data + QStringLiteral("/applications/oksasdr-link.desktop");
     if (QFile old(path); old.open(QIODevice::ReadOnly) && old.readAll() == entry) {
         return;

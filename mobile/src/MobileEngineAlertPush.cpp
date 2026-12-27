@@ -9,6 +9,8 @@
 
 #include "AdifDxcc.h"
 #include "AlertPush.h"
+#include "DeskNotes.h"
+#include "DeskWatch.h"
 #include "PushNotes.h"
 #include "core/AppSettings.h"
 #include "core/CtyDatParser.h"
@@ -32,12 +34,19 @@ constexpr int kSettleMs = 1500;
 
 bool MobileEngine::alertClosedPossible() const
 {
-    return AlertPush::possible();
+    return AlertPush::possible() || deskWatchPossible();
+}
+
+// Windows and Linux: this computer watches by itself with the app closed,
+// without the sender.
+bool MobileEngine::alertClosedHere() const
+{
+    return deskWatchPossible() && !AlertPush::possible();
 }
 
 bool MobileEngine::alertClosed() const
 {
-    return m_alertPush && AppSettings::instance().value(kClosedKey, QStringLiteral("False")).toString() == QLatin1String("True");
+    return alertClosedPossible() && AppSettings::instance().value(kClosedKey, QStringLiteral("False")).toString() == QLatin1String("True");
 }
 
 void MobileEngine::setAlertClosed(bool on)
@@ -63,12 +72,14 @@ void MobileEngine::setupAlertPush()
             openLink(link);
         },
     });
-    if (!AlertPush::possible()) {
+    if (!alertClosedPossible()) {
         return;
     }
-    m_alertPush = new AlertPush(this);
-    connect(m_alertPush, &AlertPush::stateChanged, this, &MobileEngine::alertStatusChanged);
-    connect(m_alertPush, &AlertPush::addressWanted, this, [] { askPushAddress(); });
+    if (!alertClosedHere()) {
+        m_alertPush = new AlertPush(this);
+        connect(m_alertPush, &AlertPush::stateChanged, this, &MobileEngine::alertStatusChanged);
+        connect(m_alertPush, &AlertPush::addressWanted, this, [] { askPushAddress(); });
+    }
     m_alertPushTimer.setSingleShot(true);
     connect(&m_alertPushTimer, &QTimer::timeout, this, &MobileEngine::updateAlertPush);
     const auto later = [this] { m_alertPushTimer.start(kSettleMs); };
@@ -87,6 +98,21 @@ void MobileEngine::setupAlertPush()
 void MobileEngine::updateAlertPush()
 {
     const bool wanted = spotAlertsActive() && alertClosed();
+    if (alertClosedHere()) {
+        QJsonObject wishes;
+        if (wanted) {
+            wishes = alertPushBody();
+            const SpotWatch::Feeds feeds = alertFeeds();
+            wishes.insert(QStringLiteral("cluster"),
+                          QJsonObject{{QStringLiteral("login"), feeds.login},
+                                      {QStringLiteral("host"), feeds.host},
+                                      {QStringLiteral("port"), feeds.port},
+                                      {QStringLiteral("after"), QJsonArray::fromStringList(feeds.afterLogin)}});
+        }
+        deskWatchKeep(wishes);
+        emit alertStatusChanged();
+        return;
+    }
     if (wanted) {
         m_alertPush->setBody(alertPushBody());
     }
@@ -205,6 +231,9 @@ void MobileEngine::notifyAlert(const QString& title, const QString& body, const 
 
 QString MobileEngine::alertPushStatus() const
 {
+    if (alertClosedHere() && spotAlertsActive() && alertClosed()) {
+        return tr("With the app closed: on, by this computer.");
+    }
     if (!m_alertPush || !m_alertPush->wanted()) {
         return {};
     }

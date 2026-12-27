@@ -55,6 +55,78 @@ int Device::needed(const QString& country, const QString& band) const
     return it->contains(band) ? 0 : 1;
 }
 
+bool readWishes(const QJsonObject& json, Device* d, QString* why)
+{
+    const auto fail = [why](const char* what) {
+        if (why) {
+            *why = QString::fromLatin1(what);
+        }
+        return false;
+    };
+    const QJsonValue rules = json.value(QStringLiteral("rules"));
+    if (!rules.isArray() || rules.toArray().size() > kRulesMax) {
+        return fail("rules");
+    }
+    for (const QJsonValue& r : rules.toArray()) {
+        const QJsonObject o = r.toObject();
+        if (!r.isObject() || !shortStrings(o.value(QStringLiteral("calls"))) || !shortStrings(o.value(QStringLiteral("countries")))
+            || !shortStrings(o.value(QStringLiteral("places")))
+            || !shortStrings(o.value(QStringLiteral("bands"))) || !shortStrings(o.value(QStringLiteral("modes")))
+            || o.value(QStringLiteral("id")).toString().size() > 64) {
+            return fail("rules");
+        }
+    }
+    d->rules = mobile::spotRulesFromJson(rules.toArray());
+
+    const QJsonObject quiet = json.value(QStringLiteral("quiet")).toObject();
+    d->quiet.on = quiet.value(QStringLiteral("on")).toBool(false);
+    d->quiet.fromMinute = quiet.value(QStringLiteral("from")).toInt(d->quiet.fromMinute);
+    d->quiet.toMinute = quiet.value(QStringLiteral("to")).toInt(d->quiet.toMinute);
+    if (d->quiet.fromMinute < 0 || d->quiet.fromMinute >= 1440 || d->quiet.toMinute < 0 || d->quiet.toMinute >= 1440) {
+        return fail("quiet");
+    }
+    // The zone by its name, so that summer time is kept without the device;
+    // the offset for a name this machine does not know.
+    const QByteArray zone = json.value(QStringLiteral("zone")).toString().left(64).toLatin1();
+    const int offset = json.value(QStringLiteral("offset")).toInt(0);
+    if (!zone.isEmpty() && QTimeZone::isTimeZoneIdAvailable(zone)) {
+        d->zone = QTimeZone(zone);
+    } else if (offset >= -14 * 3600 && offset <= 14 * 3600) {
+        d->zone = QTimeZone::fromSecondsAheadOfUtc(offset);
+    }
+
+    const QJsonObject place = json.value(QStringLiteral("place")).toObject();
+    d->ownCountry = place.value(QStringLiteral("country")).toString().left(kTextMax);
+    d->ownContinent = place.value(QStringLiteral("continent")).toString().left(2);
+
+    const QJsonObject worked = json.value(QStringLiteral("worked")).toObject();
+    if (worked.size() > kCountriesMax) {
+        return fail("worked");
+    }
+    for (auto it = worked.begin(); it != worked.end(); ++it) {
+        if (it.key().size() > kTextMax || !shortStrings(it.value())) {
+            return fail("worked");
+        }
+        QSet<QString> bands;
+        for (const QJsonValue& b : it.value().toArray()) {
+            bands.insert(b.toString().toLower());
+        }
+        d->worked.insert(it.key(), bands);
+    }
+
+    // Four bytes a park, all of them as one Base64 text.
+    const QByteArray parks = QByteArray::fromBase64(json.value(QStringLiteral("parks")).toString().toLatin1());
+    if (parks.size() % 4 != 0 || parks.size() / 4 > kParksMax) {
+        return fail("parks");
+    }
+    d->parks.reserve(parks.size() / 4);
+    for (qsizetype i = 0; i < parks.size(); i += 4) {
+        d->parks.insert(quint32(quint8(parks[i])) << 24 | quint32(quint8(parks[i + 1])) << 16
+                       | quint32(quint8(parks[i + 2])) << 8 | quint8(parks[i + 3]));
+    }
+    return true;
+}
+
 std::optional<Device> readDevice(const QString& id, const QJsonObject& json, QString* why)
 {
     const auto fail = [why](const char* what) -> std::optional<Device> {
@@ -73,67 +145,8 @@ std::optional<Device> readDevice(const QString& id, const QJsonObject& json, QSt
     if (!tokenFits(d.platform, d.token)) {
         return fail("token");
     }
-
-    const QJsonValue rules = json.value(QStringLiteral("rules"));
-    if (!rules.isArray() || rules.toArray().size() > kRulesMax) {
-        return fail("rules");
-    }
-    for (const QJsonValue& r : rules.toArray()) {
-        const QJsonObject o = r.toObject();
-        if (!r.isObject() || !shortStrings(o.value(QStringLiteral("calls"))) || !shortStrings(o.value(QStringLiteral("countries")))
-            || !shortStrings(o.value(QStringLiteral("places")))
-            || !shortStrings(o.value(QStringLiteral("bands"))) || !shortStrings(o.value(QStringLiteral("modes")))
-            || o.value(QStringLiteral("id")).toString().size() > 64) {
-            return fail("rules");
-        }
-    }
-    d.rules = mobile::spotRulesFromJson(rules.toArray());
-
-    const QJsonObject quiet = json.value(QStringLiteral("quiet")).toObject();
-    d.quiet.on = quiet.value(QStringLiteral("on")).toBool(false);
-    d.quiet.fromMinute = quiet.value(QStringLiteral("from")).toInt(d.quiet.fromMinute);
-    d.quiet.toMinute = quiet.value(QStringLiteral("to")).toInt(d.quiet.toMinute);
-    if (d.quiet.fromMinute < 0 || d.quiet.fromMinute >= 1440 || d.quiet.toMinute < 0 || d.quiet.toMinute >= 1440) {
-        return fail("quiet");
-    }
-    // The zone by its name, so that summer time is kept without the device;
-    // the offset for a name this machine does not know.
-    const QByteArray zone = json.value(QStringLiteral("zone")).toString().left(64).toLatin1();
-    const int offset = json.value(QStringLiteral("offset")).toInt(0);
-    if (!zone.isEmpty() && QTimeZone::isTimeZoneIdAvailable(zone)) {
-        d.zone = QTimeZone(zone);
-    } else if (offset >= -14 * 3600 && offset <= 14 * 3600) {
-        d.zone = QTimeZone::fromSecondsAheadOfUtc(offset);
-    }
-
-    const QJsonObject place = json.value(QStringLiteral("place")).toObject();
-    d.ownCountry = place.value(QStringLiteral("country")).toString().left(kTextMax);
-    d.ownContinent = place.value(QStringLiteral("continent")).toString().left(2);
-
-    const QJsonObject worked = json.value(QStringLiteral("worked")).toObject();
-    if (worked.size() > kCountriesMax) {
-        return fail("worked");
-    }
-    for (auto it = worked.begin(); it != worked.end(); ++it) {
-        if (it.key().size() > kTextMax || !shortStrings(it.value())) {
-            return fail("worked");
-        }
-        QSet<QString> bands;
-        for (const QJsonValue& b : it.value().toArray()) {
-            bands.insert(b.toString().toLower());
-        }
-        d.worked.insert(it.key(), bands);
-    }
-
-    // Four bytes a park, all of them as one Base64 text.
-    const QByteArray parks = QByteArray::fromBase64(json.value(QStringLiteral("parks")).toString().toLatin1());
-    if (parks.size() % 4 != 0 || parks.size() / 4 > kParksMax) {
-        return fail("parks");
-    }
-    d.parks.reserve(parks.size() / 4);
-    for (qsizetype i = 0; i < parks.size(); i += 4) {
-        d.parks.insert(quint32(quint8(parks[i])) << 24 | quint32(quint8(parks[i + 1])) << 16
-                       | quint32(quint8(parks[i + 2])) << 8 | quint8(parks[i + 3]));
+    if (!readWishes(json, &d, why)) {
+        return std::nullopt;
     }
     return d;
 }

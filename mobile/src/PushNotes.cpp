@@ -10,6 +10,8 @@
 #include <QLoggingCategory>
 
 Q_DECLARE_LOGGING_CATEGORY(lcMobile)
+#else
+#include "DeskNotes.h"
 #endif
 
 namespace AetherSDR::mobile {
@@ -67,7 +69,7 @@ void setPushHandlers(PushHandlers handlers)
     }
     env.checkAndClearExceptions();
 #else
-    Q_UNUSED(handlers)
+    QObject::connect(DeskNotes::instance(), &DeskNotes::tapped, DeskNotes::instance(), handlers.tapped);
 #endif
 }
 
@@ -102,9 +104,7 @@ void postNotification(const QString& title, const QString& body, const QUrl& lin
                                        QJniObject::fromString(link.toString(QUrl::FullyEncoded)).object<jstring>());
     QJniEnvironment().checkAndClearExceptions();
 #else
-    Q_UNUSED(title)
-    Q_UNUSED(body)
-    Q_UNUSED(link)
+    DeskNotes::instance()->show(title, body, link);
 #endif
 }
 

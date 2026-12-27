@@ -28,7 +28,8 @@ struct AlertNote {
 
 class AlertDesk {
 public:
-    AlertDesk(const DeviceBook& book, const CtyDatParser& cty);
+    // Both stay the caller's; the devices may change between the spots.
+    AlertDesk(const QHash<QString, Device>& devices, const CtyDatParser& cty);
 
     // Each device that is to be called now.
     using Send = std::function<void(const Device&, const AlertNote&)>;
@@ -52,7 +53,7 @@ private:
         qint64 snoozedMs{0};
     };
 
-    const DeviceBook& m_book;
+    const QHash<QString, Device>& m_devices;
     const CtyDatParser& m_cty;
     QHash<QString, Memory> m_memory;
 };

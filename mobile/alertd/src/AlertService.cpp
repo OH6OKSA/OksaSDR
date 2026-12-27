@@ -81,7 +81,7 @@ AlertService::AlertService(const Settings& settings, QObject* parent)
     : QObject(parent)
     , m_settings(settings)
     , m_book(settings.dataFolder + QStringLiteral("/devices"))
-    , m_desk(m_book, m_cty)
+    , m_desk(m_book.all(), m_cty)
     , m_push(settings.keys)
     , m_door([this](const HttpRequest& r) { return handle(r); })
 {

@@ -15,7 +15,8 @@ developer by the app itself: the log and the optional usage summary (off by
 default) reach the developer only when you send them from your own mail
 app. The one exception is a choice of yours, off by default: spot alerts
 *Also when closed* (**OksaSDR Alert** below) keep your alerts, without your
-name or callsign, on a server the developer runs. The app connects to a third-party service only when you use a feature
+name or callsign, on a server the developer runs (on Windows and Linux your
+own computer does that work, without the server). The app connects to a third-party service only when you use a feature
 that needs it (SmartLink, QRZ.com, a DX cluster, POTA, WWFF, PSK Reporter, your
 own Wavelog or Cloudlog logbook, Logger32 on your PC, your amplifier, a time
 server for FT8 / FT4, a KiwiSDR, FreeDV Reporter, LoTW, the QRZ Logbook, KC2G's
@@ -80,8 +81,9 @@ these services:
   your callsign, and the cluster publishes it to its users.
 - **OksaSDR Alert's server** (alert.oksa.fi), only while you have chosen
   *Also when closed* in Setup › Alert (since build 275; off by default; for
-  the iPhone, iPad, Mac and Android; Windows and Linux have no such
-  choice). A closed app cannot watch
+  the iPhone, iPad, Mac and Android; on Windows and Linux the same choice
+  keeps a small part of the app running on your own computer, which reads
+  the public lists itself and uses no server of ours). A closed app cannot watch
   anything, so this server, run by the developer, reads the public spots
   for you and calls your device through Apple's push service or Google's.
   For that it keeps: the push address Apple or Google gives the app on this

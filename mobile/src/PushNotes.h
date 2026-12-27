@@ -11,8 +11,9 @@ namespace AetherSDR::mobile {
 // notification the app itself posts while it runs in the background, and the
 // one the sender of OksaSDR Alert (mobile/alertd) brings through Apple's or
 // Google's push service when the app is closed. iPhone, iPad and Mac:
-// ios/PushNotes.mm. Android: AlertReceiver.java. Nothing on Windows and
-// Linux.
+// ios/PushNotes.mm. Android: AlertReceiver.java. Windows and Linux: the
+// app's own notifications only (DeskNotes); with the app closed the computer
+// watches by itself (DeskWatch).
 //
 // `link` is a link that tunes (roadmap 559), empty for a test: a tap on the
 // notification opens the app with it, and nothing in it can transmit.

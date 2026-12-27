@@ -35,6 +35,9 @@ struct Device {
 };
 
 // What a device sends, read strictly: an unknown shape is refused whole.
+// readWishes: the rules and what they need, without whose they are; a
+// computer keeps the same for itself (the app's DeskWatch).
+bool readWishes(const QJsonObject& json, Device* d, QString* why);
 std::optional<Device> readDevice(const QString& id, const QJsonObject& json, QString* why);
 QJsonObject deviceToJson(const Device& d);
 

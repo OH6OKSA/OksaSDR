@@ -137,6 +137,33 @@ void MobileEngine::setupSpotAlerts()
     later();
 }
 
+// What the watch reads: the cluster chosen in Setup › Spots and the park
+// programs.
+SpotWatch::Feeds MobileEngine::alertFeeds() const
+{
+    SpotWatch::Feeds feeds;
+    const QVariantMap cluster = dxCluster();
+    // An SSID of its own: a cluster lets a call on once, and the app's own
+    // login, another device of the operator or a logger may be there.
+    QString call = baseCall(ownCall());
+    const QStringList parts = call.split(QLatin1Char('/'));
+    call = *std::max_element(parts.begin(), parts.end(), [](const QString& a, const QString& b) { return a.size() < b.size(); });
+    if (!call.isEmpty()) {
+        int n = 0;
+        for (const QChar c : alertDeviceId()) {
+            n = (n * 31 + c.unicode()) % 1009;
+        }
+        static constexpr int kSsids[] = {2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15};
+        feeds.login = QStringLiteral("%1-%2").arg(call).arg(kSsids[n % int(std::size(kSsids))]);
+        feeds.host = cluster.value(QStringLiteral("host")).toString().trimmed();
+        feeds.port = quint16(cluster.value(QStringLiteral("port")).toInt());
+        feeds.afterLogin = {QStringLiteral("set/skimmer"), QStringLiteral("set/ft8"), QStringLiteral("set/ft4")};
+    }
+    feeds.pota = true;
+    feeds.wwff = true;
+    return feeds;
+}
+
 // The public sources (the cluster chosen in Setup › Spots with its skimmers,
 // the park programs) read by the app itself while an alert is on, whether a
 // radio is connected or not and whatever goes onto the radio: an alert must
@@ -152,25 +179,7 @@ void MobileEngine::updateAlertWatch()
     const bool runs = true;
 #endif
     if (hunting && runs) {
-        const QVariantMap cluster = dxCluster();
-        // An SSID of its own: a cluster lets a call on once, and the app's
-        // own login, another device of the operator or a logger may be there.
-        QString call = baseCall(ownCall());
-        const QStringList parts = call.split(QLatin1Char('/'));
-        call = *std::max_element(parts.begin(), parts.end(), [](const QString& a, const QString& b) { return a.size() < b.size(); });
-        if (!call.isEmpty()) {
-            int n = 0;
-            for (const QChar c : alertDeviceId()) {
-                n = (n * 31 + c.unicode()) % 1009;
-            }
-            static constexpr int kSsids[] = {2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15};
-            feeds.login = QStringLiteral("%1-%2").arg(call).arg(kSsids[n % int(std::size(kSsids))]);
-            feeds.host = cluster.value(QStringLiteral("host")).toString().trimmed();
-            feeds.port = quint16(cluster.value(QStringLiteral("port")).toInt());
-            feeds.afterLogin = {QStringLiteral("set/skimmer"), QStringLiteral("set/ft8"), QStringLiteral("set/ft4")};
-        }
-        feeds.pota = true;
-        feeds.wwff = true;
+        feeds = alertFeeds();
     }
     if (!m_alertWatch) {
         if (!feeds.any()) {
