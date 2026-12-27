@@ -9,7 +9,7 @@ A video of the app operating a real FLEX-6600M (receive, SSB, CW and digital mod
 
 PERMISSIONS AND BACKGROUND MODE
 - Background audio: the app goes on playing the radio's receive audio while the screen is locked or another app is in front, as a radio does.
-- Microphone: only to send the operator's voice to their own radio while they transmit (PTT).
+- Microphone: only to send the operator's voice to their own radio (PTT). It is open while the app is connected and in front, so that the microphone level can be set before transmitting.
 - Local network: to find and connect to the operator's radio on the local network.
 - Bluetooth: only to pair a Bluetooth MIDI controller the operator chooses.
 - Speech recognition: the voice button on the Log tab recognises a spelled callsign on the device.

@@ -2165,8 +2165,8 @@ normally 2125 Hz), whether it has **locked on** (with the SNR),
 **Autotune** (the slice onto the mark of the signal in the passband, after
 tuning by the knob or the steps) and **Squelch** (on by default: the
 letters band noise makes between transmissions are held back; off, a weak
-signal can be read letter by letter). The decoder receives only; the app
-does not transmit RTTY.
+signal can be read letter by letter). Sending RTTY is on the same tab:
+the text field and the macros, described with the RTTY tab above.
 
 **View** (in Controls) switches between the 2D waterfall and the **3D**
 stacked trace and sets the levels. They work as on the desktop AetherSDR:
@@ -5221,8 +5221,10 @@ processor run a 32-bit Android (e.g. the Galaxy Tab A 10.1 of 2019, SM-T510),
 and there Android answers *App not installed*.
 
 **Permissions, asked once.**
-- *Notifications* and *microphone* — the first time you connect. The microphone is used only while PTT is held (or a
-  voice macro is recorded); if you refused it, PTT asks again, and when
+- *Notifications* and *microphone* — the first time you connect. Once
+  allowed, the microphone is open while the app is connected and in front,
+  so that its level can be set without transmitting; the radio transmits
+  only at PTT or by its VOX. If you refused it, PTT asks again, and when
   Android no longer asks, turn it on in Settings → Apps → OksaSDR →
   Permissions → Microphone.
 - Allow notifications: while connected, OksaSDR runs a service with a notification
@@ -5311,6 +5313,14 @@ other devices, from the same code, for 64-bit Windows 10 and 11 (x64).
 [the latest release](https://github.com/OH6OKSA/OksaSDR/releases/latest),
 unpack it (right-click › *Extract All*) and start **OksaSDR.exe** in the
 unpacked folder. Nothing is installed: to remove it, delete the folder.
+Wait until everything is out of the zip (about 1,470 files) and keep
+OksaSDR.exe with them: started inside the zip or moved away alone it says
+*Qt6Gui.dll was not found*. On the desktop put a shortcut to it.
+
+If it says so although the file is there, Windows has blocked the files as
+coming from the internet (found by Chuck Bigbie N5ANY). Delete the unpacked
+folder, right-click the zip › **Properties** › tick **Unblock** › *OK*, and
+extract it again: then all its files are free.
 (For *Links that tune*, chapter 3, the program writes one key into your own
 part of the registry, `HKEY_CURRENT_USER\Software\Classes\oksasdr`.)
 If Windows' firewall asks at the first start, allow OksaSDR on private

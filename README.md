@@ -382,8 +382,10 @@ radio interface, with no computer running alongside.
   or off.
 - Hold-to-talk PTT from the device's microphone (the radio's mic input is
   set to `PC` when the app connects), with RF power and mic level, plus forward power and SWR
-  while transmitting. The microphone is open only while PTT is held, and
-  the speaker goes quiet at the press, so receive never reaches the air.
+  while transmitting. The microphone is open while the app is connected
+  and in front, so the level can be set in receive; the radio transmits
+  only at PTT or by its VOX, and the speaker goes quiet at the press, so
+  receive never reaches the air.
 - **PTT's place on a phone** (Setup › App › PTT): *Left* for a phone held in
   the left hand, *Wide* across the page, *Right* as always, or *Hidden* for
   listening and for a foot switch, VOX or a key.

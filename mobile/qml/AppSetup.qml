@@ -53,7 +53,7 @@ ColumnLayout {
         spacing: 4
         RowLayout {
             Layout.fillWidth: true
-            Label { text: qsTr("Text size"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+            Label { text: qsTr("Text size"); color: Theme.textDim; font.pixelSize: Theme.px(15); wrapMode: Text.WordWrap; Layout.fillWidth: true }
             Repeater {
                 model: [{ v: "system", l: qsTr("System") }, { v: "100", l: "100 %" }, { v: "115", l: "115 %" }, { v: "130", l: "130 %" }]
                 delegate: AppButton {
