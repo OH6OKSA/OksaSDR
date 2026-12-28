@@ -236,6 +236,7 @@ Page {
             // on a tablet; else under it. The groups are never mixed into one
             // line.
             RowLayout {
+                id: topRow
                 Layout.fillWidth: true
                 // Its own height, as before the calls pad: the chip's room
                 // fills the row's height, and a layout fills in a direction
@@ -245,6 +246,7 @@ Page {
                 Layout.fillHeight: false
                 spacing: Theme.spacing / 2
                 Label {
+                    id: topFrequency
                     text: page.formatMhz(Engine.frequencyMhz)
                     color: Theme.text
                     font.pixelSize: Math.round(30 * page.headerScale)
@@ -259,12 +261,17 @@ Page {
                 // big enough to hit, so the mode and the step need no
                 // finger margin of their own.
                 ModeButton {
+                    id: topMode
                     fontSize: Math.round(18 * page.headerScale)
                     minHeight: 0
                 }
                 StepButton {
                     fontSize: Math.round(13 * page.headerScale)
                     heightScale: 0
+                    // Wider than the screen, the row pushed the whole page out
+                    // at the right (475 c).
+                    showTitle: page.infoBeside || topFrequency.implicitWidth + topMode.implicitWidth + fullWidth
+                                                  + 2 * topRow.spacing + Theme.spacing / 2 <= grid.width
                     Layout.leftMargin: Theme.spacing / 2
                 }
                 ColumnLayout {
