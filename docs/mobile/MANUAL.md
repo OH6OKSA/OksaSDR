@@ -1141,6 +1141,12 @@ the same).
   **Width**; a tap is **BW select**, the mode's next filter width. A
   finger on the ring turns the ring, inside it the inner knob; the value
   shows on the knob while it turns.
+- **With a mouse** (since build 277; on iPad, Mac (Apple silicon),
+  Windows, Linux, or an Android tablet or iPhone with a mouse) the wheel
+  turns the knob under the pointer, one step a notch: over the ring the
+  ring, inside it the inner knob. It works on every knob of the app, the
+  VFO knobs and the KX3's too, in both looks. *Mouse wheel* in Setup ›
+  App turns the direction round.
 - **Transmit keys**: **MOX** (on until tapped again), **TUNE**, **ATU**
   (green when tuned; a press and hold **Bypass**), **F1**-**F3** and the
   transmit knob: inside **Mic** level (**Speed** in CW), the ring
@@ -1369,7 +1375,8 @@ The three [ready-made layouts](#own-layouts) get a face of their own in it:
 - **Radio face**: warm lit meters and frequency.
 
 On the two-in-one knobs the inner knob is drawn smaller than on the radio,
-so that the outer ring is wide enough for a finger.
+so that the outer ring is wide enough for a finger. A mouse's wheel turns
+the part under the pointer (since build 277).
 
 ![The Maestro layout in the Real look](manual/look-real-maestro.jpg)
 

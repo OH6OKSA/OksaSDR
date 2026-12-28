@@ -347,6 +347,7 @@ qt_add_qml_module(aether-mobile
         qml/AtuPreTunePanel.qml
         qml/AmpStateChip.qml
         qml/TunerStateChip.qml
+        qml/KnobWheel.qml
         qml/VfoKnob.qml
         qml/AppDialog.qml
         qml/DualKnob.qml

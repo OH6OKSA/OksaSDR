@@ -144,6 +144,22 @@ Item {
         interval: 500
         onTriggered: if (!dk.turned) { dk.didHold = true; dk.held(); Engine.haptic("step") }
     }
+    KnobWheel {
+        middleX: face.x + face.width / 2
+        middleY: face.y + face.height / 2
+        radius: face.width / 2
+        innerRadius: inner.width / 2
+        onTurned: (steps, ring) => {
+            if (ring) {
+                dk.outerAngle += steps * dk.detentDeg
+                dk.outerTurned(steps)
+            } else {
+                dk.innerAngle += steps * dk.detentDeg
+                dk.innerTurned(steps)
+            }
+            valueTimer.restart()
+        }
+    }
     MouseArea {
         anchors.fill: face
         preventStealing: true
