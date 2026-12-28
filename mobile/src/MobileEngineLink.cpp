@@ -20,6 +20,7 @@
 
 #include "MobileEngine.h"
 
+#include "core/AppSettings.h"
 #include "core/SpotModeResolver.h"
 #include "models/RadioModel.h"
 #include "models/SliceModel.h"
@@ -37,6 +38,7 @@ Q_DECLARE_LOGGING_CATEGORY(lcMobile)
 namespace AetherSDR::mobile {
 
 namespace {
+const QString kLinkAsksRadioKey = QStringLiteral("MobileLinkAsksRadio");
 constexpr qint64 kLinkKeepMs = 15 * 60 * 1000;
 // Android gives an app started from its recent apps the link it was first
 // opened with again: LinkActivity.java adds when it was opened.
@@ -150,6 +152,33 @@ void MobileEngine::openLink(const QUrl& url)
                                << (m_connected ? "(connected)" : "(waits for a connection)");
     emit linkWaitingChanged();
     applyLinkSoon(m_connected && m_slice ? 0 : 1000);
+    if (!m_connected) {
+        // Later: a tap that started the app comes while the app is made ready.
+        QTimer::singleShot(0, this, [this] {
+            if (linkWaiting() && !m_connected && !linkAsksRadio()) {
+                connectToLastRadio(QStringLiteral("link"));
+            }
+        });
+    }
+}
+
+// Setup › Alert: which radio a link or an alert's Tune goes to when none is
+// connected, the one used last (the default) or the one chosen from the list
+// (the user, 2026-12-28).
+bool MobileEngine::linkAsksRadio() const
+{
+    return AppSettings::instance().value(kLinkAsksRadioKey).toString() == QLatin1String("True");
+}
+
+void MobileEngine::setLinkAsksRadio(bool on)
+{
+    AppSettings::instance().setValue(kLinkAsksRadioKey, on ? QStringLiteral("True") : QStringLiteral("False"));
+}
+
+// The button beside what a link waits for.
+void MobileEngine::connectLinkToLastRadio()
+{
+    connectToLastRadio(QStringLiteral("link, by the button"));
 }
 
 void MobileEngine::cancelLink()
@@ -159,6 +188,13 @@ void MobileEngine::cancelLink()
         m_linkTimer.stop();
         emit linkWaitingChanged();
     }
+}
+
+// The ✕ beside what the link waits for: the radio it waits for goes too.
+void MobileEngine::forgetLink()
+{
+    cancelLink();
+    cancelStartConnect();
 }
 
 // Called at a link and at each connection made; nothing to do without a link.
@@ -226,6 +262,7 @@ void MobileEngine::applyLink()
 
 void MobileEngine::tuneLink(const LinkTune& link, bool again)
 {
+    const double was = m_slice->frequency();
     {
         // As a tapped spot that only tunes: nothing is answered or called.
         const QScopedValueRollback<bool> guard(m_linkTuning, true);
@@ -257,12 +294,16 @@ void MobileEngine::tuneLink(const LinkTune& link, bool again)
     // 3 kHz below its signal.
     const QString had = m_slice->mode();
     const int id = m_slice->sliceId();
-    QTimer::singleShot(2500, this, [this, link, again, had, id] {
+    // Where the tune found the slice, if it moved at all: back there, however
+    // near (14.071 for 14.074), is that status and not the tune.
+    const double from = std::abs(m_slice->frequency() - was) > 0.00001 ? was : 0.0;
+    QTimer::singleShot(2500, this, [this, link, again, had, id, from] {
         // Another slice chosen since then is not the link's.
         if (!m_connected || !m_slice || m_slice->sliceId() != id || m_link.mhz > 0.0) {
             return;
         }
-        const bool there = std::abs(m_slice->frequency() - link.mhz) < 0.0035 && m_slice->mode() == had;
+        const double now = m_slice->frequency();
+        const bool there = std::abs(now - link.mhz) < 0.0035 && std::abs(now - from) > 0.00001 && m_slice->mode() == had;
         qCInfo(lcMobile).noquote() << "link: the slice is on" << QString::number(m_slice->frequency(), 'f', 6) << m_slice->mode()
                                    << (there ? "" : again ? "(not where the link asked)" : "(not there: once more)");
         if (there || radioTransmitting() || m_slice->isLocked()) {

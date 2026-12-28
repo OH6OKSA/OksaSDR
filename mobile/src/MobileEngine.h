@@ -419,6 +419,8 @@ class MobileEngine : public QObject {
     // "kind:key" ("smartlink:SERIAL"), for its card's "last used".
     Q_PROPERTY(bool simpleStart READ simpleStart WRITE setSimpleStart NOTIFY simpleStartChanged)
     Q_PROPERTY(QString lastRadioKey READ lastRadioKey NOTIFY lastRadioChanged)
+    // Its name as the radio list has it; empty when none has been used.
+    Q_PROPERTY(QString lastRadioName READ lastRadioName NOTIFY lastRadioChanged)
     // The calls pad (Ian Gilchrist VK1HF; CallChip.qml): who is being worked
     // on a voice mode, up to five calls in net order, one on the chip, one
     // net control. Kept on the device until cleared, never logged.
@@ -2849,7 +2851,11 @@ public:
     // program: the slice in use to that frequency and mode, now or after the
     // next connect. Never transmits (MobileEngineLink.cpp).
     Q_INVOKABLE void openLink(const QUrl& url);
-    Q_INVOKABLE void cancelLink();
+    void cancelLink();
+    Q_INVOKABLE void forgetLink();
+    Q_INVOKABLE void connectLinkToLastRadio();
+    bool linkAsksRadio() const;
+    void setLinkAsksRadio(bool on);
     QString linkWaitingText() const;
     // Development (--spot-test): "add" three test spots near the slice on
     // the radio (source OksaSDR-test, 5 min), "clear" removes them.
@@ -3416,6 +3422,7 @@ public:
     bool simpleStart() const;
     void setSimpleStart(bool on);
     QString lastRadioKey() const;
+    QString lastRadioName() const;
     bool callsPad() const;
     bool cwTune() const;
     void setCwTune(bool on);
@@ -5895,6 +5902,7 @@ private:
     void noteConnectWay(const QString& kind, const QString& key, const QString& account, const QString& name);
     void rememberLastRadio();
     void beginStartConnect();
+    void connectToLastRadio(const QString& what);
     void tryStartConnect();
     void endStartConnect(const QString& why);
     QJsonObject m_connectWay;    // the connect being made: kind, key, account, name

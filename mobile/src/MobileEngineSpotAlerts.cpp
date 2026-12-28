@@ -289,7 +289,8 @@ QVariantMap MobileEngine::spotAlertSettings() const
             {QStringLiteral("ownPrefix"), own.value(QStringLiteral("prefix"))},
             {QStringLiteral("ownContinent"), own.value(QStringLiteral("continent"))},
             {QStringLiteral("ownCountry"), own.value(QStringLiteral("country"))},
-            {QStringLiteral("active"), spotAlertsActive()}};
+            {QStringLiteral("active"), spotAlertsActive()},
+            {QStringLiteral("radio"), linkAsksRadio() ? QStringLiteral("list") : QStringLiteral("last")}};
 }
 
 void MobileEngine::loadAlertRules()
@@ -554,6 +555,8 @@ void MobileEngine::setSpotAlertSetting(const QString& key, const QVariant& value
         if (any) {
             requestNotifications();
         }
+    } else if (key == QLatin1String("radio")) {
+        setLinkAsksRadio(value.toString() == QLatin1String("list"));
     } else if (key == QLatin1String("quiet")) {
         m_alertQuiet.on = value.toBool();
         keepOn(kQuietKey, m_alertQuiet.on);
