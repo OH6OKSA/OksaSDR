@@ -14,7 +14,12 @@
 // (QIOSApplicationDelegate) and has no such methods: they are added to its
 // class in +load, before UIKit makes it and looks what it can do. The same
 // place sets the notification centre's delegate, which has to be there
-// before the launch is over or the tap that started the app is lost.
+// before the launch is over.
+//
+// The tap that starts a closed app does not come to that delegate: Qt's app
+// has scenes, and there the tap is in what the new scene is connected with
+// (seen on the author's iPad with build 276: the app opened, the station was
+// lost). Qt's scene delegate does not look at it, so its method is wrapped.
 //
 // This file is not built with ARC: what is allocated is released here; the
 // blocks copied by dispatch_async retain what they capture.
@@ -23,6 +28,7 @@ namespace {
 AetherSDR::mobile::PushHandlers s_handlers;
 bool s_ready = false;
 QUrl s_early;   // tapped before the app was up
+NSString* s_lastTap = nil;   // the notification whose tap was used
 
 NSString* const kLinkKey = @"link";
 
@@ -52,6 +58,29 @@ QUrl linkOf(NSDictionary* info)
     QUrl url(QStringLiteral("oksasdr://tune"));
     url.setQuery(q);
     return url;
+}
+
+// A tap on a notification; the same one may come both ways.
+void tapped(UNNotificationResponse* response)
+{
+    if (!response || ![response.actionIdentifier isEqualToString:UNNotificationDefaultActionIdentifier]) {
+        return;
+    }
+    UNNotificationRequest* request = response.notification.request;
+    if (s_lastTap && [s_lastTap isEqualToString:request.identifier]) {
+        return;
+    }
+    [s_lastTap release];
+    s_lastTap = [request.identifier copy];
+    const QUrl link = linkOf(request.content.userInfo);
+    if (link.isEmpty()) {
+        return;
+    }
+    if (s_ready && s_handlers.tapped) {
+        s_handlers.tapped(link);
+    } else {
+        s_early = link;
+    }
 }
 
 void registered(id, SEL, UIApplication*, NSData* token)
@@ -102,6 +131,20 @@ void notRegistered(id, SEL, UIApplication*, NSError* error)
                          "B@:@@")) {
         NSLog(@"alert push: Qt has its own willFinishLaunching");
     }
+    const SEL connects = @selector(scene:willConnectToSession:options:);
+    Method method = class_getInstanceMethod(objc_getClass("QIOSWindowSceneDelegate"), connects);
+    if (!method) {
+        NSLog(@"alert push: no scene delegate of Qt's");
+        return;
+    }
+    using Connect = void (*)(id, SEL, UIScene*, UISceneSession*, UISceneConnectionOptions*);
+    const Connect original = reinterpret_cast<Connect>(method_getImplementation(method));
+    void (^connecting)(id, UIScene*, UISceneSession*, UISceneConnectionOptions*) =
+        ^(id receiver, UIScene* scene, UISceneSession* session, UISceneConnectionOptions* options) {
+            original(receiver, connects, scene, session, options);
+            tapped(options.notificationResponse);
+        };
+    method_setImplementation(method, imp_implementationWithBlock(connecting));
 }
 
 - (void)userNotificationCenter:(UNUserNotificationCenter*)center
@@ -127,16 +170,7 @@ void notRegistered(id, SEL, UIApplication*, NSError* error)
              withCompletionHandler:(void (^)(void))done
 {
     Q_UNUSED(center)
-    if ([response.actionIdentifier isEqualToString:UNNotificationDefaultActionIdentifier]) {
-        const QUrl link = linkOf(response.notification.request.content.userInfo);
-        if (!link.isEmpty()) {
-            if (s_ready && s_handlers.tapped) {
-                s_handlers.tapped(link);
-            } else {
-                s_early = link;
-            }
-        }
-    }
+    tapped(response);
     done();
 }
 
