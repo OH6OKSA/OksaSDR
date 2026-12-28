@@ -208,6 +208,18 @@ ColumnLayout {
                             }
                         }
                     }
+                    // All or Digital lit, FT8's own button is not: Ian Gilchrist
+                    // VK1HF got FT8 alerts "with FT8 clearly unchecked".
+                    Caption {
+                        objectName: "alertModeNote"
+                        readonly property var modes: ruleBox.rule.modes || []
+                        Layout.fillWidth: true
+                        visible: modes.length === 0 || modes.indexOf("DIGITAL") >= 0
+                        text: modes.length === 0 ? qsTr("All: every mode, FT8 too. For less, tap the ones you want.")
+                                                 : qsTr("Digital: every digital mode, FT8 too.")
+                        font.pixelSize: Theme.px(13)
+                        wrapMode: Text.WordWrap
+                    }
                     Caption { text: qsTr("Heard in") }
                     RowLayout {
                         Layout.fillWidth: true
