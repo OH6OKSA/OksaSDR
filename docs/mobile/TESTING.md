@@ -85,7 +85,8 @@ every function.
 
 **Questions?** See [Questions and answers](FAQ.md), or ask our [AI support](https://oksasdr.oksa.fi/support), day and
 night, in your own language. It answers from the user manual; an AI can be
-wrong, so write to oh6oksa@gmail.com when an answer does not fit.
+wrong. When an answer does not fit, or you have an idea, use its **Feedback**
+button.
 
 ## While testing
 

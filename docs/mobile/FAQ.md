@@ -381,7 +381,9 @@ with pictures and videos.
 
 ## How do I wish for a new function?
 
-Write to oh6oksa@gmail.com or to the OksaSDR Users group on Facebook, or use the
-**Feedback** button of the AI support. Tell what you want to do on the air,
-rather than which button you would add. Wishes are collected and looked at
+Use the **Feedback** button on the support page,
+https://oksasdr.oksa.fi/support: that is the best place for an idea. The
+OksaSDR Users group on Facebook is a good place too when you want to hear what
+others think of it. Tell what you want to do on the air, rather than which
+button you would add. Wishes are collected and looked at
 together, so there is no promise or date for a single one.

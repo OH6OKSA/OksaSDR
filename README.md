@@ -95,7 +95,7 @@ of which only 100 are made. Zazzle prints and ships them worldwide.
 
 **Questions?** Ask the [AI support](https://oksasdr.oksa.fi/support), day and
 night, in your own language. It answers from the user manual; an AI can be
-wrong.
+wrong. Ideas are welcome there too, with its **Feedback** button.
 
 ## About the author
 
@@ -662,6 +662,7 @@ goes its own way, taking upstream engine changes when they are useful.
 
 ## Privacy, license, contact
 
-- Privacy: the app collects no data. See [mobile/PRIVACY.md](mobile/PRIVACY.md).
+- Privacy: the app collects no personal data. See [mobile/PRIVACY.md](mobile/PRIVACY.md).
 - License: GPLv3, like AetherSDR ([LICENSE](LICENSE), [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES)).
+- Questions and ideas: the [support page](https://oksasdr.oksa.fi/support) first.
 - Contact: Niko Oksa, OH6OKSA, oh6oksa@gmail.com. 73!
