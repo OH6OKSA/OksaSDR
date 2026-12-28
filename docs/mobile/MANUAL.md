@@ -1234,6 +1234,11 @@ beside **Edit** and **New** takes such a file back in, from this device
 or another, under a name of its own (*Contest (2)* when *Contest* is
 there); a line under the buttons says what was done.
 
+A block you have placed can still give way for a while: *PTT* and *Macros* are
+not shown while the transmit slice is in DIGU or DIGL and nothing there keys by
+PTT (RADE does), nor while FT8 or FT4 decodes. **Edit** shows them all the
+time. They come back to their places in USB or LSB, or when you turn RADE on.
+
 The screen is made of blocks: *Frequency*, *Mode*, *Step size*, *Antennas
 and AGC* (the antennas, filter width and AGC), *SPLIT and DSP*, *Slice and
 icons* (the slice letter and TX, volume, lock, record, play), *TUNE, ATU,

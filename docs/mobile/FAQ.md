@@ -184,6 +184,17 @@ Most often the tuning lock is on: the padlock beside the frequency is closed.
 Tap it to open it. When you hold a step button such as −1k or +10, it repeats
 about eight times a second. There is no other function behind a long press.
 
+## My PTT button is missing or has disappeared from the display. How do I get it back?
+
+Look at the mode first. PTT and Macros give way on purpose while the transmit slice
+is in *DIGU* or *DIGL*, because PTT sends no voice there. The layout editor still
+shows them, so they look lost. Choose *USB* or *LSB*, and both come back to their
+places. For digital voice turn on Controls › **FreeDV** › **RADE digital voice**: PTT
+comes back in DIGU too. A global profile or a band's memory can bring DIGU with it.
+PTT also gives way while FT8 or FT4 decodes: stop it on the FTx tab. If the mode is
+USB and PTT is still missing: on a phone see that Setup › **App** › **PTT** is not
+*Hidden*, and in an own layout see that the PTT block is on the page.
+
 ## How do I hide the big red PTT button on my phone?
 
 Setup › **App** › **PTT**: choose *Hidden*. The same row can also put the button at
