@@ -1,3 +1,9 @@
+IN SHORT, NEW IN 276
+- A small Bluetooth PTT button (PTT-Z and its kind) works as PTT.
+- FreeDV: colours show who transmits and who hears someone, and Low cut, Bass and Treble shape your voice.
+- CW: an indicator shows how far off you are tuned.
+- The calls pad takes a name and a note for each call.
+
 Welcome, and thank you for testing! OksaSDR is one app for the whole station: the FlexRadio, FT8/FT4, JS8, RTTY, PSK, CW, a voice keyer, RADE, the log, spots and DX alerts, with no other programs beside it. Built on the AetherSDR engine, it talks to your radio directly: on your home network, over SmartLink, or over your own VPN.
 
 GETTING STARTED
@@ -6,19 +12,16 @@ GETTING STARTED
 - [TX] = transmits. Test at low power or into a dummy load first. The app sets the radio's mic input to PC (this device's microphone) when it connects, and puts the radio's own back at Disconnect.
 - The Manual button (top row) opens the user manual.
 
-NEW IN 275
-- OksaSDR Alert (Setup > Alert, and Alerts on the start page): rules for the calls, countries, parks, summits and needed DXCC you hunt, by band and mode, with quiet hours. No radio needed. Notifications > Also when closed brings the alert as a push with the app closed; a tap opens OksaSDR on the station.
-- PTT hidden on an iPhone: Setup > App > PTT > Hidden, for listening, a foot switch or VOX. TX with a square shows while transmitting: a tap ends it.
-- Spots show the DXCC you need, by TnxQSO: Setup > Spots > Spot colours > By my log fills them in a colour of your choice; the others turn light grey.
-- iPad and Mac: a KX3 layout (Controls > View), and Detach lifts the Controls into a panel you move and size.
-- Your own picture behind the spectrum: Controls > View > Background picture.
-- Your own names for the antenna ports: Setup > RX.
-- A link tunes the radio: oksasdr://tune?freq=14.255&mode=USB
-- FreeDV RADE: Mic level (TX tab) above 0 dB now works.
-- The TX filter's sliders reach a narrow band anywhere from 0 to 5000 Hz. TX stays with your slice over a band change. The Spots tab says when From leaves cluster spots out.
-- On a Mac, Save CSV asks where to save.
+NEW IN 276
+- Bluetooth PTT button (PTT-Z, Focket PTT-Z01, PRYME BT-PTT-Z): Setup > Transmit > PTT button > Find, then press it. Hold to transmit; a lost link ends the transmission.
+- FreeDV tab: red Transmits now, green Hears someone now, and a tap on the name above the list changes the colour. Heard by works now. Microphone > Change: Low cut, Bass and Treble for RADE.
+- CW tuning indicator (Setup > App): boxes by the frequency and the offset in Hz, green within 20 Hz.
+- Calls pad: hold a call > Name and note.
+- Parks you have not hunted keep their place on a full band.
+- 7.0155 shows as 7.0155, no longer 7.016. In a long field draw a finger to its beginning; x empties it.
+- Plain words in the app and the manual.
 
-RECENT: 274 FreeDV Heard by and nearest first, your power back after FT8; 272 the Log tab offers a digital contact in its own mode, FTx: press and hold a decode for a card of the station, FreeDV: Request QSY; 271 RADE without the screen standing still; 270 the own version number: 1.1 is newer than 26.10.2 (if TestFlight offers 26.10.2, open Previous Builds and install 1.1).
+RECENT: 275 OksaSDR Alert with a push when the app is closed, PTT hidden on an iPhone, the DXCC you need in the spots, a KX3 layout, Detach for the Controls, your own background picture, names for the antenna ports, a link that tunes the radio; 274 your power back after FT8; 272 FTx: hold a decode for a card of the station.
 
 PLEASE TRY
 - Your connection type: home network, SmartLink or VPN. Disconnect and reconnect; the spectrum and audio should come back.
@@ -27,7 +30,8 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE V2 station (14.236 MHz is busy), Report to FreeDV Reporter, make a contact and see if Heard by comes. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- New: an alert of your own with Also when closed: allow the notifications, tap Send a test alert, then close the app and see if a real one comes.
+- An alert of your own with Also when closed: tap Send a test alert, then close the app and see if a real one comes.
+- New: a Bluetooth PTT button, if you have one. It was tested against a simulated button only. [TX]
 
 REPORTING A PROBLEM
 Right after it happens, open Log in the top row and tap Send to the developer: a mail to oh6oksa@gmail.com opens with the log attached. Add your radio model and what you were doing. Screenshots or a screen recording help a lot.
