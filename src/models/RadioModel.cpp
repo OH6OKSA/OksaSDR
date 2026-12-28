@@ -61,6 +61,12 @@
 #include <memory>
 #include <utility>
 
+// The program name the radio is told, which its other stations see. A build
+// under another name gives its own (OksaSDR: mobile/CMakeLists.txt).
+#ifndef AETHER_CLIENT_PROGRAM
+#define AETHER_CLIENT_PROGRAM "AetherSDR"
+#endif
+
 namespace AetherSDR {
 
 namespace {
@@ -7480,7 +7486,7 @@ void RadioModel::registerAsGuiClient(const QString& clientId)
     // into the client session.  Sending these out of order — as we did
     // previously — caused the radio to silently ignore low_bw_connect
     // (#2447: "Low Bandwidth checkbox doesn't do anything meaningful").
-    sendCmd("client program AetherSDR");
+    sendCmd("client program " AETHER_CLIENT_PROGRAM);
     if (AppSettings::instance().value("LowBandwidthConnect", "False").toString() == "True")
         sendCmd("client low_bw_connect");
 
@@ -10671,7 +10677,7 @@ void RadioModel::noteForeignPanWriteIfAny(const QString& object,
     // registered station can differ from the persisted preference).
     const ClientInfo info = m_clientInfoMap.value(sourceHandle);
     const QString ourStation = m_clientInfoMap.value(clientHandle()).station;
-    if (info.program != QLatin1String("AetherSDR")
+    if (info.program != QLatin1String(AETHER_CLIENT_PROGRAM)
         || ourStation.isEmpty() || info.station != ourStation) {
         return;
     }

@@ -2835,7 +2835,9 @@ void MobileEngine::wireSmartLink()
                 QStringList others;
                 const QString programs = QString(radio.guiClientPrograms).replace(QChar(0x7f), QLatin1Char(' '));
                 for (const QString& program : programs.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
-                    if (program.trimmed() != QLatin1String("AetherSDR") && !others.contains(program.trimmed())) {
+                    // AetherSDR: this app's own name until build 276.
+                    if (program.trimmed() != QLatin1String("OksaSDR") && program.trimmed() != QLatin1String("AetherSDR")
+                        && !others.contains(program.trimmed())) {
                         others << program.trimmed();
                     }
                 }
