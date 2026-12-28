@@ -1304,8 +1304,10 @@ Rectangle {
         anchors.topMargin: 6
         // Under the meter, edge to edge with it.
         anchors.rightMargin: panArea.rfLabelWidth > 0 ? 0 : 6
-        // Half the right meter above it (the page passes its width).
-        width: panArea.rfLabelWidth > 0 ? Math.max(rfText.implicitWidth * 0.6 + 12, panArea.rfLabelWidth * 0.5) : rfText.implicitWidth + 16
+        // Half the right meter above it (the page passes its width), but never
+        // narrower than the text at its smallest size, 9 px (320 pt phones).
+        width: panArea.rfLabelWidth > 0
+               ? Math.max(rfText.implicitWidth * 9 / Theme.buttonFont + 12, panArea.rfLabelWidth * 0.5) : rfText.implicitWidth + 16
         height: Math.max(rfText.implicitHeight + 8, Math.round(Theme.touchTarget * 0.7))
         radius: 4
         color: rfArea.pressed ? Theme.dark.surfaceRaised : Theme.dark.surface
