@@ -91,6 +91,7 @@ private:
     void connectTo(const QBluetoothDeviceInfo& info);
     void connectKept();
     void onServices();
+    bool listenToOthers();
     void onSubscribed();
     void onValue(const QByteArray& value);
     void onLinkEnded(const QString& why);

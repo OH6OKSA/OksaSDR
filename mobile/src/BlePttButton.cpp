@@ -22,8 +22,13 @@ namespace AetherSDR::mobile {
 
 int BlePttButton::pressOf(const QByteArray& value)
 {
-    // One byte is what these buttons send; anything longer is another kind
-    // of device behind the same service (a serial module), and it must never
+    // Buttons made for push-to-talk apps that send words instead of a byte.
+    if (value.startsWith("+PTT=")) {
+        const char what = value.size() > 5 ? value.at(5) : '\0';
+        return what == 'P' ? 1 : what == 'R' ? 0 : -1;
+    }
+    // One byte is what the others send; anything longer is another kind of
+    // device behind the same service (a serial module), and it must never
     // key the transmitter.
     if (value.size() != 1) {
         return -1;
@@ -377,14 +382,10 @@ void BlePttButton::onServices()
     }
     m_service = m_link->createServiceObject(kButtonService, m_link);
     if (!m_service) {
-        QStringList offered;
-        for (const QBluetoothUuid& id : m_link->services()) {
-            offered << id.toString(QUuid::WithoutBraces);
+        if (!listenToOthers()) {
+            m_tried[idOf(m_current)] = kTries;
+            onLinkEnded(QStringLiteral("not a button (no service of its own)"));
         }
-        qCInfo(lcMobile).noquote() << "PTT button:" << m_current.name() << "offers"
-                                   << (offered.isEmpty() ? QStringLiteral("no services") : offered.join(QLatin1String(", ")));
-        m_tried[idOf(m_current)] = kTries;
-        onLinkEnded(QStringLiteral("not a button (no service FFE0)"));
         return;
     }
     connect(m_service, &QLowEnergyService::characteristicChanged, this,
@@ -459,6 +460,58 @@ void BlePttButton::onServices()
         });
         m_batteryService->discoverDetails();
     }
+}
+
+// A button or a hand microphone without the usual service (roadmap 567 c):
+// every service of its own is listened to, and only a press known by its
+// bytes counts. False when it has none.
+bool BlePttButton::listenToOthers()
+{
+    QStringList offered;
+    QList<QBluetoothUuid> own;
+    for (const QBluetoothUuid& id : m_link->services()) {
+        offered << id.toString(QUuid::WithoutBraces);
+        bool isShort = false;
+        const quint16 number = id.toUInt16(&isShort);
+        // Not the ones every device has: access, attributes, who made it,
+        // its battery, and a keyboard's (the system takes that one).
+        if (!isShort || (number != 0x1800 && number != 0x1801 && number != 0x180A && number != 0x180F && number != 0x1812)) {
+            own << id;
+        }
+    }
+    qCInfo(lcMobile).noquote() << "PTT button:" << m_current.name() << "offers"
+                               << (offered.isEmpty() ? QStringLiteral("no services") : offered.join(QLatin1String(", ")));
+    for (const QBluetoothUuid& id : std::as_const(own)) {
+        QLowEnergyService* service = m_link->createServiceObject(id, m_link);
+        if (!service) {
+            continue;
+        }
+        connect(service, &QLowEnergyService::characteristicChanged, this,
+                [this](const QLowEnergyCharacteristic&, const QByteArray& value) { onValue(value); });
+        connect(service, &QLowEnergyService::descriptorWritten, this,
+                [this](const QLowEnergyDescriptor&, const QByteArray&) { onSubscribed(); });
+        connect(service, &QLowEnergyService::stateChanged, this, [service](QLowEnergyService::ServiceState state) {
+            if (state != QLowEnergyService::RemoteServiceDiscovered) {
+                return;
+            }
+            for (const QLowEnergyCharacteristic& c : service->characteristics()) {
+                const QLowEnergyDescriptor cccd = c.clientCharacteristicConfiguration();
+                qCInfo(lcMobile).noquote() << "PTT button:" << service->serviceUuid().toString(QUuid::WithoutBraces) << "has"
+                                           << c.uuid().toString(QUuid::WithoutBraces) << "properties" << QString::number(int(c.properties()), 16);
+                if (cccd.isValid() && (c.properties() & (QLowEnergyCharacteristic::Notify | QLowEnergyCharacteristic::Indicate))) {
+                    service->writeDescriptor(cccd, c.properties() & QLowEnergyCharacteristic::Notify
+                                                       ? QLowEnergyCharacteristic::CCCDEnableNotification
+                                                       : QLowEnergyCharacteristic::CCCDEnableIndication);
+                }
+            }
+        });
+#if defined(Q_OS_MACOS) || defined(Q_OS_IOS)
+        service->discoverDetails(QLowEnergyService::FullDiscovery);  // as above: the descriptors come only so
+#else
+        service->discoverDetails(QLowEnergyService::SkipValueDiscovery);
+#endif
+    }
+    return !own.isEmpty();
 }
 
 // Its presses come from now on.
