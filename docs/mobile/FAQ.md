@@ -89,10 +89,12 @@ ADIF file, Logger32, Wavelog, Cloudlog and QRZ.com.
 
 ## Can I have two radios open at the same time?
 
-In 1.1 (277) the app controls one radio at a time. You can save several
-radios and change between them, and you can listen through another FLEX of
-yours while you transmit with the first one: add it in Setup › RX › **Other FLEX
-radios** and choose **FLEX:** and its name as the slice's receive antenna.
+Yes, since 1.1 (278), two FLEX radios in one app: Setup › **Radio** › **Second
+radio**. Both are heard and seen, and only one of them transmits at a time. In
+older builds the app controls one radio at a time: update first. You can also
+listen through another FLEX of yours while you transmit with the first one: add
+it in Setup › RX › **Other FLEX radios** and choose **FLEX:** and its name as the
+slice's receive antenna.
 
 ## Can I transmit with one FLEX and listen with the antenna of another?
 
@@ -120,8 +122,9 @@ that acts when its web address is opened.
 ## Can OksaSDR turn my antenna rotator?
 
 Not today: there is no rotator control in the app. It shows the bearing of a
-station in the FT8 and FT4 list and on the card that a press and hold on a
-decode opens. If your rotator controller has a web address for a fixed
+station in the FT8 and FT4 list, on the card that a press and hold on a
+decode opens and, since 1.1 (278), in the box that a press and hold on a spot
+opens. If your rotator controller has a web address for a fixed
 direction, a **Station button** can open it, on the start page.
 
 ## Which amplifiers and tuners can OksaSDR control?
@@ -140,9 +143,11 @@ modes you want, for example **CW** and **Phone**. Look at every alert that is on
 
 ## I get alerts on 2 m or 70 cm although my radio does not have them. How do I stop them?
 
-In 1.1 (277) **All** in the alert's **Bands** row means every band. Open Setup ›
-**Alert**, tap the alert and choose the bands you want one by one. Do the same
-for every alert that is on, also the one that hunts a needed DXCC.
+Since 1.1 (278) **All** in the alert's **Bands** row means the bands your radio
+reaches, so update the app. A band you choose yourself always counts, for a
+transverter for example. In 1.1 (277) and older *All* means every band: there
+open Setup › **Alert**, tap the alert and choose the bands you want one by one, in
+every alert that is on.
 
 ## Can alerts be muted while I transmit or during a QSO?
 
@@ -207,6 +212,27 @@ Setup › **App** › **Look** › **Real** makes the knobs, buttons and meters 
 real radio, on every device. The Maestro, KX3 and Radio face layouts are in
 Controls › **View** › **Layout**, on an iPad, Mac (Apple silicon), Android tablet,
 the inner screen of a foldable, Windows and Linux. A phone keeps its own screen.
+
+## Is there a KX3 layout without the waterfall?
+
+Yes, since 1.1 (278): Controls › **View** › **Layout** › **KX3, no waterfall**. The
+panel fills the screen, as on an Elecraft KX3. The other one, **KX3**, has the
+waterfall above the same panel. They are for an iPad, Mac (Apple silicon),
+Android tablet, Windows and Linux. If you used KX3 before build 278, tap **Edit**,
+**Reset** and **Done** to get the new panel.
+
+## What do the yellow words on the KX3 layout's keys mean?
+
+White is what a tap does and yellow what a press and hold does, as on an Elecraft
+KX3. Some keys are set with the knob above them: hold **PRE** for NR and turn the
+AF knob, and the display shows the value. To lock the tuning hold **RATE** for
+three seconds, and tap RATE to unlock it.
+
+## Which direction should I turn my antenna to a spot?
+
+Since 1.1 (278) press and hold the spot, or rest the mouse on it: the box tells
+the bearing from your grid square, the short and the long path. It is to the
+middle of the station's country. The app does not turn a rotator yet.
 
 ## My KX3 or Maestro layout looks like Classic. How do I get it back?
 
@@ -283,11 +309,20 @@ request goes over the internet, and the other operator's program shows it.
 
 ## My Bluetooth PTT button is connected but does not key the radio. What should I do?
 
-Find it in Setup › **Transmit** › **PTT button** › **Find**, and keep OksaSDR in front.
-See that transmit is not locked and that one slice has the red TX mark. The app
-knows the PTT-Z, Focket PTT-Z01 and PRYME BT-PTT-Z. If the button stays dead, press it a few
-times in build 277 or newer and send the log right after it: the log tells what
-the button sent.
+Update to 1.1 (278) or newer, which knows more buttons. Open Setup › **Transmit** ›
+**PTT button** › **Find**, keep OksaSDR in front and press the button once when its
+name shows. See that transmit is not locked and that one slice has the red TX
+mark. The app keeps one button at a time: tap **Forget** before you find another.
+If the button stays dead, press it a few times and send the log right after it:
+the log tells what the button sent.
+
+## Does the PTT of a Bluetooth hand microphone work?
+
+It may, since 1.1 (278): the app listens to a hand microphone's Bluetooth button,
+such as a TIDRADIO's, when its name has *MIC* or *PTT* in it. Open Setup ›
+**Transmit** › **PTT button** › **Find** and press the microphone's PTT. This is new
+and not yet proven on every microphone: if it does not key the radio, send the
+log. A keyboard's key goes in Setup › Transmit › **PTT key**.
 
 ## Can I use my CW paddle or straight key?
 
@@ -318,6 +353,21 @@ developer's server, without your name or callsign, until you turn it off
 (on Windows and Linux your own computer does that work without the server). Other
 services get data only when you turn on a function that needs them. All of it is in the
 [privacy policy](../../mobile/PRIVACY.md).
+
+## Can the support see how my app is set?
+
+Only if you open this page with **Ask the support** in the app, since 1.1 (278): on
+a phone behind **⋯**, on the start page under **Help**, on the **Log** page, or
+**Support** in the top row. A line above the question box then tells the build, the
+device, the radio's model, the mode and which functions are on. You can remove the
+line. It never holds your call, a frequency, a serial number or an address, and it
+is sent only with a question.
+
+## The end of my transmission is cut off. What can I do?
+
+Update to 1.1 (278): the app sends two tenths of a second more after you let go of
+PTT, so that the last word gets out whole. In older builds hold PTT a moment longer
+after your last word.
 
 ## How do I report a fault or send the log?
 
