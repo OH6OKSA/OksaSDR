@@ -5156,7 +5156,9 @@ tab holds.
     (*FI*, *OHFF*, *VK1*) or an area's (*OH/JS*). A summit is read from the
     spot's comment (*SOTA VK1/AC-040*).
   - on which **Bands** and **Modes**: *All*, or any of them together; of the
-    digital modes all (*Digital*) or FT8, FT4, RTTY and PSK by name. *All*
+    digital modes all (*Digital*, FT8 too) or FT8, FT4, RTTY, PSK, Olivia
+    and JS8 by name (Olivia and JS8 since build 278, thanks Ian Gilchrist
+    VK1HF). *All*
     bands are the ones your radio reaches, its transverters counted (since
     build 278, thanks Manoj Ramawarrier VU2CPL): an HF station gets no 2 m
     alerts. With no radio connected, the last one's bands count. To hear of

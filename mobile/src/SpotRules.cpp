@@ -115,7 +115,7 @@ QString spotDigitalMode(const QString& mode)
     if (psk.match(m).hasMatch()) {
         return QStringLiteral("PSK");
     }
-    for (const QLatin1String family : {QLatin1String("RTTY"), QLatin1String("MFSK"), QLatin1String("OLIVIA"), QLatin1String("JT65"), QLatin1String("JT9")}) {
+    for (const QLatin1String family : {QLatin1String("RTTY"), QLatin1String("MFSK"), QLatin1String("OLIVIA"), QLatin1String("JS8"), QLatin1String("JT65"), QLatin1String("JT9")}) {
         if (m.startsWith(family)) {
             return family;
         }

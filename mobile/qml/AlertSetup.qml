@@ -20,7 +20,7 @@ ColumnLayout {
                                   { key: "places", name: qsTr("Parks and summits") }]
     readonly property var modeKinds: [{ key: "CW", name: "CW" }, { key: "PHONE", name: qsTr("Phone") }, { key: "DIGITAL", name: qsTr("Digital") },
                                       { key: "FT8", name: "FT8" }, { key: "FT4", name: "FT4" }, { key: "RTTY", name: "RTTY" },
-                                      { key: "PSK", name: "PSK" }]
+                                      { key: "PSK", name: "PSK" }, { key: "OLIVIA", name: "Olivia" }, { key: "JS8", name: "JS8" }]
 
     component Caption: Label {
         color: Theme.textDim

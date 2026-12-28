@@ -124,6 +124,14 @@ int main()
     check(spotRuleMatches(psk, spot("VK3ABC", "20m", "DIGU")) && spotRuleMatches(psk, spot("VK3ABC", "20m", "")), "only digital, or not known, passes");
     psk.modes << QStringLiteral("CW");
     check(spotRuleMatches(psk, spot("VK3ABC", "20m", "CW")) && !spotRuleMatches(psk, spot("VK3ABC", "20m", "FT4")), "PSK and CW");
+    // Olivia hunted, never FT8 (Ian Gilchrist VK1HF, 2026-12-28).
+    SpotRule olivia = calls("VK*");
+    olivia.modes = {QStringLiteral("OLIVIA"), QStringLiteral("JS8")};
+    check(spotDigitalMode(QStringLiteral("Olivia 8/250")) == QLatin1String("OLIVIA")
+              && spotDigitalMode(QStringLiteral("JS8Call")) == QLatin1String("JS8"), "Olivia's and JS8's names");
+    check(spotRuleMatches(olivia, spot("VK3ABC", "20m", "OLIVIA")) && spotRuleMatches(olivia, spot("VK3ABC", "20m", "JS8"))
+              && !spotRuleMatches(olivia, spot("VK3ABC", "20m", "FT8")) && !spotRuleMatches(olivia, spot("VK3ABC", "20m", "CW")),
+          "Olivia and JS8, no FT8");
     psk.modes = {QStringLiteral("CW")};
     check(!spotRuleMatches(psk, spot("VK3ABC", "20m", "DIGU")), "digital is not CW");
     psk.modes = {QStringLiteral("DIGITAL")};
