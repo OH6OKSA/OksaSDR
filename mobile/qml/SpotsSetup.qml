@@ -245,6 +245,9 @@ ColumnLayout {
             Layout.preferredWidth: 90
             Layout.preferredHeight: 34
             Row {
+                // The ring and the dot reach a little over the tag's corner,
+                // and the page cuts at its edge.
+                x: 2
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
                 Repeater {
