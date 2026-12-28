@@ -9,7 +9,8 @@ This fails when:
   2. a commit "mobile: NNN: ..." changed the app before the released build and the item has no mark;
   3. an item without a mark says in its text that it was decided, solved, closed or done;
   4. a built or closed item still asks the developer for something;
-  5. the "Next: build N" line is missing, not newer than the released build, or names an item already out.
+  5. an item stands outside the numbered list or does not begin with its area;
+  6. the "Next: build N" line is missing, not newer than the released build, or names an item already out.
 docs-check.py runs it, so the pre-push hook does too.  A sentence that only looks like a decision gets
 <!-- state: open --> at the item's end.
 """
@@ -41,6 +42,15 @@ def main():
         part = any("build " in x for x in marks)
         rest = any(re.match(r"(in progress|waits for)", x) for x in marks)
         items[int(m.group(1))] = dict(line=line, closed=bool(m.group(2)), built=built, part=part, rest=rest)
+
+    # An item outside the list, or without its area first, is left out of the roadmap page.
+    listed = [line for line in body.split("\n") if re.match(r"^\d+\. ", line)]
+    for line in text.split("\n"):
+        if re.match(r"^\d{3}\. ", line) and line not in listed:
+            errors.append(f"{line[:60]} ... stands outside the list")
+    for line in listed:
+        if not re.match(r"^\d+\. (~~)?\*\*[^*]+?:?\*\*", line) or re.match(r"^\d+\. \(\*", line):
+            errors.append(f"{line[:60]} ... does not begin with its area")
 
     def marked(i):
         return i["closed"] or i["built"] or i["part"] or i["rest"]
