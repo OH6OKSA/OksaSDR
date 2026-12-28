@@ -42,6 +42,8 @@ public:
     void setBody(const QJsonObject& body);
 
     State state() const { return m_state; }
+    // The push service's own word for giving no address; empty: no answer yet.
+    QString addressError() const { return m_addressError; }
     // The sender has this device and answered lately.
     bool on() const { return m_state == State::On; }
 
@@ -80,6 +82,7 @@ private:
     QJsonObject m_body;
     QString m_platform;
     QString m_token;
+    QString m_addressError;
     State m_state{State::Off};
     bool m_wanted{false};
     bool m_busy{false};
