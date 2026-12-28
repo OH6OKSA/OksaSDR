@@ -419,6 +419,8 @@ class MobileEngine : public QObject {
     // "kind:key" ("smartlink:SERIAL"), for its card's "last used".
     Q_PROPERTY(bool simpleStart READ simpleStart WRITE setSimpleStart NOTIFY simpleStartChanged)
     Q_PROPERTY(QString lastRadioKey READ lastRadioKey NOTIFY lastRadioChanged)
+    // Its name as the radio list has it; empty when none has been used.
+    Q_PROPERTY(QString lastRadioName READ lastRadioName NOTIFY lastRadioChanged)
     // The calls pad (Ian Gilchrist VK1HF; CallChip.qml): who is being worked
     // on a voice mode, up to five calls in net order, one on the chip, one
     // net control. Kept on the device until cleared, never logged.
@@ -822,8 +824,9 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QVariantList spots READ spots NOTIFY spotsChanged)
     Q_PROPERTY(bool showSpots READ showSpots WRITE setShowSpots NOTIFY spotsChanged)
     // Spot filters (remembered): modes "all", "cw", "phone" or "digital"
-    // (the spot's mode, else its comment or the band plan, as the desktop
-    // resolves it) and the newest only, 0 (any) or 5/15/30 minutes.
+    // (the spot's mode, else its comment's, else an FT8 / FT4 frequency or
+    // the band plan, as the spot alerts tell it) and the newest only, 0 (any)
+    // or 5/15/30 minutes.
     Q_PROPERTY(QString spotModes READ spotModes WRITE setSpotModes NOTIFY spotsChanged)
     // Which spots the display shows by where they came from (roadmap 131):
     // "cluster" (a DX cluster's, source DXCluster), "pota", "wwff" and
@@ -908,7 +911,10 @@ class MobileEngine : public QObject {
     // Roadmap 50 (model C): the saved KiwiSDR receivers ({name, address}),
     // offered as KIWI:<name> in a slice's RX antenna list.
     Q_PROPERTY(QVariantList kiwiReceivers READ kiwiReceivers NOTIFY kiwiChanged)
-    // The Kiwi playing on a slice now ("" none) and its state in words.
+    // Roadmap 413 (d): the operator's other FlexRadios ({name, address}),
+    // offered as FLEX:<name> in the same list.
+    Q_PROPERTY(QVariantList flexReceivers READ flexReceivers NOTIFY kiwiChanged)
+    // The receiver playing on a slice now ("" none) and its state in words.
     Q_PROPERTY(QString kiwiActive READ kiwiActive NOTIFY kiwiChanged)
     Q_PROPERTY(QString kiwiStatus READ kiwiStatus NOTIFY kiwiChanged)
     // Roadmap 341 (Ian Gilchrist VK1HF): the sleep timer; minutes left, 0 off.
@@ -2006,6 +2012,12 @@ public:
     QVariantList kiwiReceivers() const;
     Q_INVOKABLE bool addKiwiReceiver(const QString& name, const QString& address);
     Q_INVOKABLE void removeKiwiReceiver(int index);
+    QVariantList flexReceivers() const;
+    Q_INVOKABLE bool addFlexReceiver(const QString& name, const QString& address);
+    Q_INVOKABLE void removeFlexReceiver(int index);
+    // The radios that can still be added: My radios and those on this
+    // network, without the one in use ({name, address}).
+    Q_INVOKABLE QVariantList flexCandidates() const;
     // Opens the public receiver list in the browser (no list in the app:
     // roadmap 50, the user's option 1).
     Q_INVOKABLE void findKiwiReceivers();
@@ -2018,6 +2030,7 @@ public:
     void setSleepTimerMs(qint64 ms);
     void startKiwi(const QString& name);
     void stopKiwi();
+    void startFlexReceiver(const QString& name);
     QString txAntenna() const;
     void setTxAntenna(const QString& antenna);
     QStringList txAntennas() const;
@@ -2724,7 +2737,7 @@ public:
     QVariantList spotAlertQueue() const;
     // Roadmap 172: the waiting alert I becomes the one shown (the shown one waits
     // first in its place) and is tuned to, as its Tune.
-    Q_INVOKABLE void tuneQueuedSpotAlert(int i);
+    Q_INVOKABLE void tuneQueuedSpotAlert(const QVariantMap& alert);
     QVariantMap spotFeeds() const;
     bool testKeyboard() const { return m_testKeyboard; }
     void setTestKeyboard(bool on, int height = 0)
@@ -2838,7 +2851,11 @@ public:
     // program: the slice in use to that frequency and mode, now or after the
     // next connect. Never transmits (MobileEngineLink.cpp).
     Q_INVOKABLE void openLink(const QUrl& url);
-    Q_INVOKABLE void cancelLink();
+    void cancelLink();
+    Q_INVOKABLE void forgetLink();
+    Q_INVOKABLE void connectLinkToLastRadio();
+    bool linkAsksRadio() const;
+    void setLinkAsksRadio(bool on);
     QString linkWaitingText() const;
     // Development (--spot-test): "add" three test spots near the slice on
     // the radio (source OksaSDR-test, 5 min), "clear" removes them.
@@ -3405,6 +3422,7 @@ public:
     bool simpleStart() const;
     void setSimpleStart(bool on);
     QString lastRadioKey() const;
+    QString lastRadioName() const;
     bool callsPad() const;
     bool cwTune() const;
     void setCwTune(bool on);
@@ -4570,6 +4588,18 @@ private:
     qint64 m_kiwiWfMs{0};
     bool m_kiwiTxMuted{false};
     bool m_kiwiStopping{false};
+    bool m_kiwiFlex{false};      // the receiver is a FlexRadio (413 d)
+    qint64 m_kiwiFftMs{0};
+    // The receiver the slice listened through when the connection was lost:
+    // taken again after the reconnect.
+    QString m_rxAgain;
+    QString m_rxAgainLetter;
+    QString m_servedLetter;
+    QElapsedTimer m_rxAgainAge;
+    void keepRxForReconnect();
+    void takeRxAgain(int tries);
+    void keepFlexReceivers(const QVariantList& list);
+    void followServedSlice(SliceModel* slice);
     void setKiwiStatus(const QString& status);
     void pushKiwiAudio();
     void syncKiwiTransmitMute();
@@ -5872,6 +5902,7 @@ private:
     void noteConnectWay(const QString& kind, const QString& key, const QString& account, const QString& name);
     void rememberLastRadio();
     void beginStartConnect();
+    void connectToLastRadio(const QString& what);
     void tryStartConnect();
     void endStartConnect(const QString& why);
     QJsonObject m_connectWay;    // the connect being made: kind, key, account, name

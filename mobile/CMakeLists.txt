@@ -7,6 +7,10 @@ find_package(Qt6 6.12 REQUIRED COMPONENTS Quick QuickControls2 QuickDialogs2 Gui
 
 qt_standard_project_setup(REQUIRES 6.12)
 
+# The name the radio is told and shows its other stations (roadmap 192).
+set_property(SOURCE ${CMAKE_SOURCE_DIR}/src/models/RadioModel.cpp TARGET_DIRECTORY aethercore
+    APPEND PROPERTY COMPILE_DEFINITIONS "AETHER_CLIENT_PROGRAM=\"OksaSDR\"")
+
 # Core reads ":/..." assets (demo voice, band plans) from the executable's
 # resources, like the desktop app. radar.qrc is map-only and stays out.
 qt_add_resources(AETHER_MOBILE_RESOURCES ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
@@ -89,6 +93,7 @@ qt_add_executable(aether-mobile
     src/MobileEnginePicker.cpp
     src/MobileEngineSpotAlerts.cpp
     src/RenewedNet.h
+    src/FlexReceiver.h src/FlexReceiver.cpp src/ReceiveOnlyCommands.h src/MobileEngineFlexRx.cpp
     src/SpotRules.h
     src/SpotRules.cpp
     src/WatchedSpot.h
@@ -346,6 +351,7 @@ qt_add_qml_module(aether-mobile
         qml/AtuPreTunePanel.qml
         qml/AmpStateChip.qml
         qml/TunerStateChip.qml
+        qml/KnobWheel.qml
         qml/VfoKnob.qml
         qml/AppDialog.qml
         qml/DualKnob.qml

@@ -8,7 +8,8 @@ One app run connects once and resizes its window through the sizes (the
 shot plan's `size`), where one run per size took a connection, a filled
 waterfall and a 20 s pause for the radio's GUI client slot each: about 25
 minutes for 35 sizes, now a few. For each size it logs the layout and takes
-a picture in DIGU, then again in USB (more DSP flags), and puts DIGU back.
+a picture in DIGU, then again in USB (more DSP flags), and leaves the radio
+on 14.250 USB (the user, 2026-12-28: rather that than 14.071 DIGU).
 The layout lines are split into OUT_DIR/WxH.log, as one run per size wrote
 them, so mobile/tools/layout-diff.py compares two sweeps as before; the
 pictures are OUT_DIR/WxH-digu.png and WxH-usb.png.
@@ -61,12 +62,12 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     sizes = [s for s in args.sizes.split(",") if s]
     plan = ["wait 9000"] + ([f"theme {args.theme}", "wait 1000"] if args.theme != "dark" else [])
-    for state, mode in (("digu", None), ("usb", "USB")):
-        if mode:
-            plan += [f"mode {mode}", "wait 2500"]
+    plan += ["freq 14.071"]
+    for state, mode in (("digu", "DIGU"), ("usb", "USB")):
+        plan += [f"mode {mode}", "wait 2500"]
         for size in sizes:
             plan += [f"size {size}", "wait 2500", "layout", f"shot {size}-{state}"]
-    plan += ["mode DIGU", "wait 1500"]
+    plan += ["freq 14.250", "wait 1500"]
     if args.panels:
         steps = [l.strip() for l in Path(args.panels).read_text().splitlines()]
         steps = [l for l in steps if l and not l.startswith("#")]

@@ -15,6 +15,7 @@ Oksa, OH6OKSA. Its code is in [`mobile/`](../mobile/) on the
   [mobile/README.md](../mobile/README.md#keeping-github-up-to-date)).
   Commits are signed.
 - Contributions are licensed under the GPLv3, as the project.
+- We treat each other as the [code of conduct](CODE_OF_CONDUCT.md) says.
 
 For the desktop AetherSDR, contribute upstream:
 https://github.com/aethersdr/AetherSDR/blob/main/CONTRIBUTING.md

@@ -4,10 +4,11 @@
 // chosen in Setup › App. What "used last" keeps is the way in and its key:
 // a radio found on this network by its serial, a saved radio by the address
 // or name as entered, a SmartLink radio by its serial and account. At a
-// start of the app, and only then, that radio is waited for a few seconds
+// start of the app, and at a link or an alert's Tune with no radio connected
+// whatever the choice (roadmap 559, 563), that radio is waited for a few seconds
 // and connected to as its card would; when it does not show up the radio
-// list stays, as without the choice. Never the demo radio, never a second
-// time after a Disconnect, and a radio that takes one station with another
+// list stays, as without the choice. Never the demo radio, never by itself a
+// second time after a Disconnect, and a radio that takes one station with another
 // on it still asks first (connectSmartLinkRadio's question).
 
 #include "MobileEngine.h"
@@ -89,6 +90,16 @@ QString MobileEngine::lastRadioKey() const
     return key.isEmpty() ? QString() : last.value(QStringLiteral("kind")).toString() + QLatin1Char(':') + key;
 }
 
+QString MobileEngine::lastRadioName() const
+{
+    const QJsonObject last = QJsonDocument::fromJson(AppSettings::instance().value(kLastRadioKey).toString().toUtf8()).object();
+    if (last.value(QStringLiteral("key")).toString().isEmpty()) {
+        return {};
+    }
+    const QString name = last.value(QStringLiteral("name")).toString();
+    return name.isEmpty() ? tr("the radio used last") : name;
+}
+
 bool MobileEngine::simpleStart() const
 {
     return AppSettings::instance().value(kSimpleStartKey, QStringLiteral("False")).toString() == QLatin1String("True");
@@ -107,22 +118,29 @@ void MobileEngine::setSimpleStart(bool on)
 
 void MobileEngine::beginStartConnect()
 {
-    if (!connectAtStart() || m_connectionState != QLatin1String("idle")) {
+    if (connectAtStart()) {
+        connectToLastRadio(QStringLiteral("connect at start"));
+    }
+}
+
+// The radio used last, as at a start; for a link or an alert's Tune too, which
+// have chosen the station already (the user, 2026-12-28). With none used yet
+// the radio list stays.
+void MobileEngine::connectToLastRadio(const QString& what)
+{
+    if (m_connectionState != QLatin1String("idle") || !m_startConnect.isEmpty()) {
         return;
     }
     const QJsonObject last = QJsonDocument::fromJson(AppSettings::instance().value(kLastRadioKey).toString().toUtf8()).object();
     const QString kind = last.value(QStringLiteral("kind")).toString();
     if (last.value(QStringLiteral("key")).toString().isEmpty()) {
-        qCInfo(lcMobile) << "connect at start: no radio has been used yet";
+        qCInfo(lcMobile).noquote() << what + QStringLiteral(": no radio has been used yet");
         return;
     }
     m_startConnect = last;
-    m_startConnectName = last.value(QStringLiteral("name")).toString();
-    if (m_startConnectName.isEmpty()) {
-        m_startConnectName = tr("the radio used last");
-    }
+    m_startConnectName = lastRadioName();
     // The way, not the radio: no serial number or nickname in the log.
-    qCInfo(lcMobile).noquote() << "connect at start: the radio used last," << wayInWords(kind);
+    qCInfo(lcMobile).noquote() << what + QStringLiteral(": the radio used last,") << wayInWords(kind);
     emit startConnectChanged();
     m_startConnectTimer.start(kStartConnectWaitMs);
     if (kind == QLatin1String("smartlink")) {

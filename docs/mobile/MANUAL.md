@@ -1141,6 +1141,12 @@ the same).
   **Width**; a tap is **BW select**, the mode's next filter width. A
   finger on the ring turns the ring, inside it the inner knob; the value
   shows on the knob while it turns.
+- **With a mouse** (since build 277; on iPad, Mac (Apple silicon),
+  Windows, Linux, or an Android tablet or iPhone with a mouse) the wheel
+  turns the knob under the pointer, one step a notch: over the ring the
+  ring, inside it the inner knob. It works on every knob of the app, the
+  VFO knobs and the KX3's too, in both looks. *Mouse wheel* in Setup ›
+  App turns the direction round.
 - **Transmit keys**: **MOX** (on until tapped again), **TUNE**, **ATU**
   (green when tuned; a press and hold **Bypass**), **F1**-**F3** and the
   transmit knob: inside **Mic** level (**Speed** in CW), the ring
@@ -1293,7 +1299,8 @@ In the editor:
   and sizes it (**W− W+ H− H+**) by 8 points a press, repeating while
   held: exact steps, and handy with a mouse or a trackpad.
 - **Undo** takes back the last change (up to 50), **Reset** puts
-  Classic's arrangement back, **Delete** deletes the layout (the screen
+  Classic's arrangement back (in *KX3*, *Maestro* and *Radio face* the
+  layout's own, as it was made), **Delete** deletes the layout (the screen
   goes back to Classic), and a tap on the name at the left (*Layout:
   Layout 1*) renames it. **Done** ends editing.
 
@@ -1369,7 +1376,8 @@ The three [ready-made layouts](#own-layouts) get a face of their own in it:
 - **Radio face**: warm lit meters and frequency.
 
 On the two-in-one knobs the inner knob is drawn smaller than on the radio,
-so that the outer ring is wide enough for a finger.
+so that the outer ring is wide enough for a finger. A mouse's wheel turns
+the part under the pointer (since build 277).
 
 ![The Maestro layout in the Real look](manual/look-real-maestro.jpg)
 
@@ -1615,7 +1623,7 @@ is a touch target with its choices behind it:
 |---|---|---|
 | **A** (blue) | Slice letter | — |
 | **TX** (red) | This slice transmits | — |
-| **ANT1** (blue) | Receive antenna (**KIWI:** and a name while a [KiwiSDR](#listening-through-a-kiwisdr) is the slice's antenna); your own name for the port, if you gave it one (Radio Setup › RX › **Antenna names**) | Choose the RX antenna |
+| **ANT1** (blue) | Receive antenna (**KIWI:** and a name while a [KiwiSDR](#listening-through-a-kiwisdr) is the slice's antenna, a radio's name while [another FLEX of yours](#listening-through-another-flex-of-yours) is); your own name for the port, if you gave it one (Radio Setup › RX › **Antenna names**) | Choose the RX antenna |
 | **ANT1** (red) | Transmit antenna, or your own name for it | Choose the TX antenna |
 | **2.7K** | Receive filter width | Filters and DSP |
 | **AGC-M** | AGC mode: F, M, S (fast, medium, slow) or OFF; **AGC-A** while AGC-T is set automatically, by the radio's own Auto AGC-T or by Follow (in the AGC panel, below) as it follows the noise (thanks Tommy W6TPR) | AGC mode, AGC threshold and RF gain |
@@ -1902,6 +1910,8 @@ While a KiwiSDR is the slice's antenna:
 - FT8, FT4, RTTY and PSK still decode the Flex (through DAX), so PSK
   Reporter reports what your own antenna hears.
 - Receive only: the radio is told nothing about the KiwiSDR.
+- After a lost connection to the radio the slice listens through it again
+  by itself (since build 277).
 - Beside **Find receivers…** the state shows: *Connecting…*, *Listening
   through* the name, or why a receiver refused.
 
@@ -1909,6 +1919,42 @@ Many KiwiSDRs have a few listener slots and a time limit per listener,
 and some allow only their own web page, not other programs: the app then
 says so and the slice goes back to the Flex. The receiver's operator sees
 your internet address and the callsign set in Radio Setup › Radio.
+
+### Listening through another FLEX of yours
+
+If you have two FlexRadios, transmit on one and listen on the other: the
+station that hears better can be the receive antenna of the one that is
+heard better (asked by Ian Gilchrist VK1HF; since build 277).
+
+1. **Add the radio**: Radio Setup › RX › **Other FLEX radios** ›
+   **Add a radio…** and choose it. The list has the radios you have saved on
+   the start page, those on this network, and those of your SmartLink
+   account while you are signed in.
+2. **Listen**: tap the slice's RX antenna on the info panel and choose
+   **FLEX:** and the radio's name. The info panel then shows the name in
+   the RX antenna's place. Choose ANT1 (or another of this radio's
+   antennas) to go back.
+
+![Radio Setup › RX: Other FLEX radios](manual/setup-otherflex.jpg)
+
+While another FLEX is the slice's antenna:
+
+- It follows the slice: frequency, mode and filter, also as you tune.
+- The sound, the S meter, the spectrum and the waterfall come from it. The
+  speaker's volume, Mute and pan for the slice set its audio.
+- It is silent while this radio transmits or tunes, and plays again as soon
+  as this radio is back in receive.
+- While OksaSDR is in the background the sound goes on, and the other radio
+  sends next to no spectrum and waterfall, as this one.
+- It cannot transmit: OksaSDR asks it only for receive audio and the
+  display, and takes the transmit off its slice. PTT, Tune, the power and
+  everything else on the page are always this radio's.
+- It takes one station, one panadapter and one slice there. A radio that
+  has none free says so, and the slice goes back to its own antenna.
+- FT8, FT4, RTTY and PSK still decode this radio (through DAX), so PSK
+  Reporter reports what this radio's antenna hears.
+- After a lost connection the slice listens through it again by itself.
+  After your own Disconnect it starts on its own antenna.
 
 ### Links that tune
 
@@ -1932,9 +1978,13 @@ and Linux:
   there: the slice in use moves, and nothing is called or answered.
 - **With `slice=B`** slice B becomes the slice in use, as with a tap on its
   button, and moves. If it is not open, nothing moves and the app says so.
-- **No radio connected:** the start page says *Will tune to 14.044 MHz CW,
-  VK3PF. Choose the radio.* The slice goes there after the connection. The
-  link waits 15 minutes; **✕** forgets it.
+- **No radio connected:** OksaSDR connects to the radio you used last and
+  tunes after that (since build 277): the start page says *Will tune to
+  14.044 MHz CW, VK3PF after the connection.* If no radio has been used yet,
+  or that one does not answer, it says *Choose the radio.* and waits 15
+  minutes for you to connect to one; **Last used:** tries that radio again.
+  To be asked every time, choose *The radio I choose* in Setup › Alert ›
+  **Tune connects to**. **✕** forgets the link.
 - **While you transmit** the link waits until the transmission has ended.
 - **A locked slice** stays where it is, and the app says so.
 - An FT8 or FT4 link opens the band's FT8 or FT4 frequency and the *FTx*
@@ -3116,8 +3166,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
     source this device does not read and that has none says so in amber,
     with where to turn it on.
   - **Spot filters** — which spots show: *All*, *CW*, *Phone* or *Digital*
-    (by the spot's mode, else its comment or the band plan, as on the
-    desktop), and *Any age* or only those from the last 5, 15 or 30
+    (by the spot's mode, else its comment, else an FT8 / FT4 frequency or
+    the band plan), and *Any age* or only those from the last 5, 15 or 30
     minutes. **From**: *Anywhere*, your continent (*EU*) or your country
     (*OH*, by the radio's callsign): only spots given by a spotter there,
     since a station spotted near you is one you can hear; a spotter whose
@@ -4421,6 +4471,9 @@ tab holds.
     slice's receive antenna: **Name**, **Address:port**, **Add**, **Remove**
     and **Find receivers…** (see [Listening through a
     KiwiSDR](#listening-through-a-kiwisdr)).
+  - **Other FLEX radios** (since build 277) — other FlexRadios of yours as a
+    slice's receive antenna: **Add a radio…** and **Remove** (see [Listening
+    through another FLEX of yours](#listening-through-another-flex-of-yours)).
 
   ![Radio Setup › RX](manual/setup-rx.jpg)
 
@@ -4954,6 +5007,9 @@ tab holds.
     marked so its CQ comes up in the FTx list (a
     DXpedition's own frequency, such as 1.835 or 14.090, on the kHz below
     the spot); and it opens the mode's Controls tab (FTx, Digi, CW).
+    A spot that names no mode on an FT8 / FT4 frequency goes the same way
+    (since build 277), but is only tuned and marked, never called, as its
+    mode is a guess.
     **An FT8 or FT4 spot is also called** (since build 223 / Android beta
     123; before, the call took a tap on the station's row, which a weak
     station seldom gives): heard on that band in the last two minutes, the
@@ -5033,8 +5089,12 @@ tab holds.
   screen, above everything else (also above the open Controls, Radio Setup
   and a dialog): the call, frequency, mode and country, why, the spotter and
   the time. **Tune** goes to it as a tap on the spot does (*Spots* above),
-  **×** shows the next (*N more*; held, clears them all). Each call alerts
-  once per band in 30 minutes.
+  **×** shows the next (held, clears them all). **▼ 5** opens the list of the
+  other alerts, here five of them: each row has its own **Tune ›**, and a tap
+  anywhere on the row does the same. While the list is open the rows stay
+  where they are and a new alert goes last (since build 277), so you always
+  tune to the station you pressed; opened again the newest is first. **Clear
+  all** ends them all. Each call alerts once per band in 30 minutes.
 
   **Quiet hours** (such as 22:00 to 7:00, by this device's clock): an alert
   only shows on the screen then, without the sound or a notification.
@@ -5044,8 +5104,14 @@ tab holds.
   the Spots tab with its skimmer spots, and the POTA and WWFF lists, by
   itself, whether a radio is connected or not and whatever the display
   shows. **Alerts** on the start page (in its **⋯** on the simple start
-  page) opens the same settings without a radio. **Tune** without a radio waits up to 15 minutes for you to choose
-  one. The green line tells what is watched now and what the last alert was.
+  page) opens the same settings without a radio. **Tune connects to** (since
+  build 277) tells what **Tune**, or a tap on the notification, does when no
+  radio is connected: *Last radio* connects to the radio you used last and
+  tunes to the station, *The radio I choose* waits up to 15 minutes for you
+  to connect to one. The start page then also has the button **Last used:**
+  with that radio's name. If the last radio does not answer, the start page
+  waits for you in the same way. The green line tells what is watched now
+  and what the last alert was.
 
   **Notifications**: *In the background* gives one while the app runs but is
   away from the front (the first time, the system asks for permission). A

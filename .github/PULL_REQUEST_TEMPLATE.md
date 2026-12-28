@@ -1,46 +1,26 @@
 <!--
-Thanks for contributing to AetherSDR!
+Thank you for contributing to OksaSDR!
 
-Before opening the PR, please:
-- Read AGENTS.md if this is your first contribution (or your AI tool's
-  first contribution) — it has the conventions every contributor agent
-  is expected to follow.
-- Read CONTRIBUTING.md for contribution policy and the review tiers, and
-  docs/DEVELOPER-GUIDE.md for the commit-signing and branch-protection
-  rules.
-- If you're an AI agent: claim the originating issue first by assigning
-  yourself via `gh issue edit <N> --add-assignee <handle>`. Double-
-  assigning alongside the @aethersdr-agent triage bot is fine.
+Before you open the pull request, please:
+- Talk it over in an issue first, and aim it at the branch mobile/oksasdr.
+- Read .github/CONTRIBUTING.md. AGENTS.md has the conventions of the code.
+- Keep the guides in step with the app: mobile/tools/docs-check.py tells
+  what is missing.
 -->
 
-## Summary
+## What changes, and why
 
-<!-- One-paragraph description of what changes and why.  If this fixes
-an issue, lead with "Fixes #N" or "Closes #N". -->
+<!-- One paragraph. If it answers an issue, begin with "Closes #N". -->
 
-## Constitution principle honored
+## Tested
 
-<!-- Cite the principle by Roman numeral when relevant.  E.g.
-"Principle V — new feature uses nested-JSON persistence."
-"Principle IV — code is clean-room, not derived from decompiled sources."
-See CONSTITUTION.md for the full list. -->
+- [ ] It builds (`cmake --build build-mobile --target aether-mobile`)
+- [ ] Tried on a real radio: model and firmware
+- [ ] Tried on: iPhone, iPad, Mac, Android, Windows, Linux (which ones)
+- [ ] What it looks like: a picture from the app, if something visible changed
 
-## Test plan
+## Before you send it
 
-- [ ] Local build passes (`cmake --build build`)
-- [ ] Behavior verified on a real radio if applicable
-- [ ] Existing tests pass (CI)
-- [ ] Reproduction steps documented if user-reported bug
-
-## Checklist
-
-- [ ] Commits are signed (`docs/COMMIT-SIGNING.md`)
-- [ ] No new flat-key `AppSettings` calls — use nested-JSON-under-one-key
-      (Principle V)
-- [ ] Code is clean-room — not decompiled, disassembled, or
-      reverse-engineered from a proprietary binary (Principle IV)
-- [ ] All meter UI uses `MeterSmoother` (AGENTS.md convention)
-- [ ] Documentation updated if user-visible behavior changed — `docs/` and the
-      affected READMEs. **Not `CHANGELOG.md`**, which is a release-prep file a
-      PR must not add to (AGENTS.md); describe it in the Summary above instead
-- [ ] Security-sensitive changes reference a GHSA if applicable
+- [ ] The manual (`docs/mobile/MANUAL.md`) tells about it
+- [ ] The code is your own work, not taken out of a closed program
+- [ ] The commits are signed

@@ -2,17 +2,29 @@ package fi.oh6oksa.oksasdr;
 
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.Message;
+import android.os.Messenger;
+import android.os.RemoteException;
 import android.util.Log;
 
 /**
  * Roadmap 563, OksaSDR Alert: the spots its sender (mobile/alertd) pushes
- * through Google's push service while the app is closed. Google Play services
- * are asked and answer with plain Android broadcasts, as the Mastodon app and
- * UnifiedPush do it, so none of Google's own libraries is in the app. A phone
+ * through Google's push service while the app is closed. The push address is
+ * asked from Google Play services as Google's own library asks for it: a
+ * message to their registration service, the answer a message back. The older
+ * way, a broadcast each way, is only the second try: on real phones it got no
+ * answer at all (build 276, Ian Gilchrist VK1HF and the author), though it did
+ * on a test phone. None of Google's own libraries is in the app. A phone
  * without Google Play services has no such pushes: there the app watches the
  * spots itself while it runs.
  *
@@ -39,23 +51,135 @@ public class AlertReceiver extends BroadcastReceiver {
         appUp = up;
     }
 
-    /** The answer comes as a broadcast, or not at all without a network. */
+    // How long the registration service has before the broadcast is tried.
+    private static final long SERVICE_MS = 12000;
+
+    /** The answer comes to address(), or not at all without a network. */
     public static void askAddress(Context context) {
+        final Context app = context.getApplicationContext();
         try {
-            context.getPackageManager().getPackageInfo(GOOGLE, 0);
+            app.getPackageManager().getPackageInfo(GOOGLE, 0);
         } catch (PackageManager.NameNotFoundException e) {
             tell("", "no Google Play services");
             return;
         }
+        new Handler(Looper.getMainLooper()).post(() -> new ServiceAsk(app).start());
+    }
+
+    // What is asked: an address for this app at the project's sender.
+    private static Bundle wish() {
+        Bundle b = new Bundle();
+        b.putString("sender", PROJECT);
+        b.putString("subtype", PROJECT);
+        b.putString("scope", "*");
+        return b;
+    }
+
+    /** One question to the registration service of Google Play services. */
+    private static final class ServiceAsk extends Handler implements ServiceConnection {
+        private static final int REGISTER = 1;
+        private static int asked = 0;
+        private final Context app;
+        private final int number = ++asked;
+        private boolean bound = false;
+        private boolean over = false;
+
+        ServiceAsk(Context context) {
+            super(Looper.getMainLooper());
+            app = context;
+        }
+
+        void start() {
+            try {
+                bound = app.bindService(new Intent("com.google.android.c2dm.intent.REGISTER").setPackage(GOOGLE), this,
+                    Context.BIND_AUTO_CREATE);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "alert push: " + e);
+            }
+            if (bound) {
+                postDelayed(() -> end("no answer from the service"), SERVICE_MS);
+            } else {
+                end("no registration service");
+            }
+        }
+
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder service) {
+            if (over) {
+                return;
+            }
+            Message m = Message.obtain(null, REGISTER, number, 0);
+            m.replyTo = new Messenger(this);
+            Bundle b = new Bundle();
+            b.putBoolean("oneWay", false);
+            b.putString("pkg", app.getPackageName());
+            b.putBundle("data", wish());
+            m.setData(b);
+            try {
+                new Messenger(service).send(m);
+            } catch (RemoteException e) {
+                end(e.toString());
+            }
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            end("the service went away");
+        }
+
+        @Override
+        public void onNullBinding(ComponentName name) {
+            end("the service is not for this app");
+        }
+
+        @Override
+        public void handleMessage(Message m) {
+            if (over || m.arg1 != number) {
+                return;
+            }
+            Bundle data = m.getData().getBundle("data");
+            String token = data != null ? data.getString("registration_id") : null;
+            String error = data != null ? data.getString("error") : null;
+            if (token != null && !token.isEmpty()) {
+                close();
+                tell(plain(token), "");
+            } else if (error != null) {
+                close();
+                tell("", error);
+            } else {
+                end("an answer without an address");
+            }
+        }
+
+        private void close() {
+            over = true;
+            removeCallbacksAndMessages(null);
+            if (bound) {
+                bound = false;
+                app.unbindService(this);
+            }
+        }
+
+        // No use of the service: the older way once.
+        private void end(String why) {
+            if (over) {
+                return;
+            }
+            close();
+            Log.i(TAG, "alert push: " + why + ", asked by a broadcast");
+            tell("", why);
+            broadcastAsk(app);
+        }
+    }
+
+    private static void broadcastAsk(Context context) {
         try {
             Intent ask = new Intent("com.google.iid.TOKEN_REQUEST");
             ask.setPackage(GOOGLE);
             // Tells Google Play services which app asks.
             ask.putExtra("app", PendingIntent.getBroadcast(context, 0,
                 new Intent().setPackage(context.getPackageName()), PendingIntent.FLAG_IMMUTABLE));
-            ask.putExtra("sender", PROJECT);
-            ask.putExtra("subtype", PROJECT);
-            ask.putExtra("scope", "*");
+            ask.putExtras(wish());
             ask.putExtra("kid", "|ID|1|");
             context.sendBroadcast(ask);
         } catch (RuntimeException e) {
@@ -89,14 +213,16 @@ public class AlertReceiver extends BroadcastReceiver {
             tell("", error != null ? error : "no answer in it");
             return;
         }
-        // "|ID|1|:TOKEN": the question's number before the address.
-        if (token.startsWith("|")) {
-            token = token.substring(token.lastIndexOf('|') + 1);
-            if (token.startsWith(":")) {
-                token = token.substring(1);
-            }
+        tell(plain(token), "");
+    }
+
+    // "|ID|1|:TOKEN": the question's number before the address.
+    private static String plain(String token) {
+        if (!token.startsWith("|")) {
+            return token;
         }
-        tell(token, "");
+        String t = token.substring(token.lastIndexOf('|') + 1);
+        return t.startsWith(":") ? t.substring(1) : t;
     }
 
     private static void pushed(Context context, Intent intent) {

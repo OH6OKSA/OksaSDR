@@ -87,6 +87,15 @@ Item {
             font.bold: true
         }
     }
+    KnobWheel {
+        middleX: knob.width / 2
+        middleY: knob.height / 2
+        radius: knob.size / 2
+        onTurned: (steps) => {
+            knob.angle += steps * knob.detentDeg
+            knob.tune(steps)
+        }
+    }
     MouseArea {
         anchors.fill: parent
         preventStealing: true

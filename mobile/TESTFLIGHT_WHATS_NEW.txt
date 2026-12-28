@@ -1,9 +1,10 @@
-IN SHORT, NEW IN 276
-- A second look, Real: keys, knobs and meters like on a real radio. The usual look stays the default.
-- Buttons that switch your remote station on, on the start page.
-- A small Bluetooth PTT button works as PTT.
-- FreeDV: colours show who transmits and who hears someone. CW: an indicator shows how far off you are tuned.
-- Fixed: alerts that could stay away with the app closed, a waterfall that could stay black after the background, and an answer to a spot on the wrong frequency.
+IN SHORT, NEW IN 277
+- Fixed: Tune on an alert now connects to your radio and goes to the station, also from a notification when the app was closed.
+- Fixed: Android phones that never got an alert with the app closed should get them now.
+- Another FlexRadio of yours can be the receive antenna.
+- The mouse wheel turns the knobs.
+
+UPDATING: TestFlight's Update button may offer an old 26.10.2. Do not use it: install from Previous Builds > Versions > 1.1.
 
 Welcome, and thank you for testing! OksaSDR is one app for the whole station: the FlexRadio, FT8/FT4, JS8, RTTY, PSK, CW, a voice keyer, RADE, the log, spots and DX alerts, with no other programs beside it. Built on the AetherSDR engine, it talks to your radio directly: on your home network, over SmartLink, or over your own VPN.
 
@@ -13,18 +14,18 @@ GETTING STARTED
 - [TX] = transmits. Test at low power or into a dummy load first. The app sets the radio's mic input to PC (this device's microphone) when it connects, and puts the radio's own back at Disconnect.
 - The Manual button (top row) opens the user manual.
 
-NEW IN 276
-- Setup > App > Look > Real. The Maestro layout takes one or two panadapters, each with its own knobs.
-- Station buttons: the pencil beside your radio > Add a button, with a web address. One button can press the others and wait for the radio.
-- Meter style All scales on an iPad or a Mac: S, PO, SWR, ALC and COMP on one face.
-- Bluetooth PTT button (PTT-Z and its kind): Setup > Transmit > PTT button > Find, then press it. Hold to transmit.
-- FreeDV: red Transmits now, green Hears someone now. Heard by works. Microphone > Change: Low cut, Bass and Treble for RADE.
-- CW tuning indicator: Setup > App. Calls pad: hold a call > Name and note.
-- Alerts with the app closed: the app asks again until your phone can be called; the green line on the Alerts page tells.
-- A spot the radio cannot go to is not tuned or answered, and the app says why.
-- Parks you have not hunted keep their place on a full band. 7.0155 shows as 7.0155. A link that tunes can name its slice.
+NEW IN 277
+- Alerts, Tune with no radio connected: OksaSDR connects to the radio you used last and tunes. To choose the radio each time: Alerts on the start page, or Setup > Alert > Tune connects to > The radio I choose.
+- The list of alerts (the arrow on the alert): every row has its own Tune, and the rows stay where they are while new alerts come.
+- The green line on the Alerts page tells why your phone cannot be called, if it cannot.
+- Another FlexRadio of yours as the receive antenna: Setup > RX > Other FLEX radios > Add a radio, then tap the slice's RX antenna and choose FLEX: and its name.
+- A mouse wheel turns the knob under the pointer: Controls > View > Layout > Maestro, KX3 or Radio face.
+- Spots of FT8 and FT4 that name no mode count as Digital in Controls > Spots, and a tap on one takes the right mode.
+- Reset in the layout editor brings Maestro, KX3 and Radio face back as they were made.
+- VOX, ATU and MEM fit the smallest phone.
+- Other stations on your radio see the program's name as OksaSDR.
 
-RECENT: 275 OksaSDR Alert with a push when the app is closed, a KX3 layout, Detach for the Controls, your own background picture; 274 your power back after FT8.
+RECENT: 276 a Real look (Setup > App > Look > Real), station buttons, a Bluetooth PTT button, a CW tuning indicator (Setup > App).
 
 PLEASE TRY
 - Your connection type: home network, SmartLink or VPN. Disconnect and reconnect.
@@ -33,7 +34,7 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE V2 station (14.236 MHz is busy), Report to FreeDV Reporter, make a contact and see if Heard by comes. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- An alert of your own with Also when closed: tap Send a test alert, then close the app and see if a real one comes.
+- An alert of your own with Also when closed: close the app, wait for one, tap it, and see that OksaSDR goes to the station.
 - New: a Bluetooth PTT button, if you have one. It was tested against a simulated button only. [TX]
 
 REPORTING A PROBLEM

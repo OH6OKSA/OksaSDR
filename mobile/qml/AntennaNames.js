@@ -5,8 +5,9 @@
 // KIWI: receiver, is itself.
 
 // For the main screen's row: six characters at most, as on the desktop.
+// Roadmap 413 (d): another FlexRadio of the operator's by its name alone.
 function antennaShort(port, names) {
-    const own = names ? names[port] : undefined
+    const own = port.startsWith("FLEX:") ? port.substring(5) : names ? names[port] : undefined
     if (!own) return port
     return own.length > 6 ? own.substring(0, 5).trim() + "\u2026" : own
 }

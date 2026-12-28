@@ -4,7 +4,7 @@ How changes move through review and land on `main`: draft conventions,
 the stale-branch policy, and recovery when post-merge CI goes red.
 
 *Who* must approve *what* is policy and lives in
-[`CONTRIBUTING.md`](../CONTRIBUTING.md#reviews-and-merging), backed by
+[`CONTRIBUTING.md`](aethersdr/CONTRIBUTING.md#reviews-and-merging), backed by
 [`.github/CODEOWNERS`](../.github/CODEOWNERS). This document covers the
 mechanics around that gate, not the gate itself.
 

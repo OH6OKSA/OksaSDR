@@ -252,9 +252,12 @@ QString MobileEngine::alertPushStatus() const
         return tr("With the app closed: on.");
     case AlertPush::State::NoAddress:
 #ifdef Q_OS_ANDROID
-        return tr("With the app closed: not yet, Google gave no push address (no Google Play services, or no network). Trying again.");
+        return tr("With the app closed: not yet, Google gave no push address (%1). Trying again.")
+            .arg(m_alertPush->addressError().isEmpty() ? tr("no answer: no network, or a VPN or an ad blocker keeps Google's push service away")
+                                                       : m_alertPush->addressError().left(80));
 #else
-        return tr("With the app closed: not yet, Apple gave no push address. Are notifications allowed for OksaSDR? Trying again.");
+        return tr("With the app closed: not yet, Apple gave no push address%1. Are notifications allowed for OksaSDR? Trying again.")
+            .arg(m_alertPush->addressError().isEmpty() ? QString() : QStringLiteral(" (%1)").arg(m_alertPush->addressError().left(80)));
 #endif
     case AlertPush::State::NoSender:
         return tr("With the app closed: the sender does not answer, trying again.");

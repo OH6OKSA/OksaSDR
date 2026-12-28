@@ -1,6 +1,7 @@
 #include "MobileEngine.h"
 #include "MidiPairing.h"
 
+#include "FlexReceiver.h"
 #include "FramePacer.h"
 #include "gui/AtuPreTuneCenters.h"
 #include "MiniMqtt.h"
@@ -2105,7 +2106,8 @@ MobileEngine::MobileEngine(QObject* parent)
             }
             m_lastFftMs = QDateTime::currentMSecsSinceEpoch();
             updateFloorEstimate();
-            if (m_displayActive) {
+            const bool otherRadio = m_kiwiFftMs > 0 && QDateTime::currentMSecsSinceEpoch() - m_kiwiFftMs < 3000;
+            if (m_displayActive && !otherRadio) {
                 emit spectrumFrame(bins);
                 // Roadmap 319 a: the frame's clock. What waited for it (the
                 // waterfall's rows, the 3D view's glide, the meters) is
@@ -2519,6 +2521,8 @@ void MobileEngine::disconnectRadio(const QString& why)
         setLastError({});
     }
     endServiceHold("disconnect asked");  // asked while the app was trying again
+    stopKiwi();
+    m_rxAgain.clear();
     // Roadmap 522: a sweep still running puts the tune power and the ATU
     // memories back first; its commands go out before the connection closes
     // (the disconnect flushes the socket).
@@ -2832,7 +2836,9 @@ void MobileEngine::wireSmartLink()
                 QStringList others;
                 const QString programs = QString(radio.guiClientPrograms).replace(QChar(0x7f), QLatin1Char(' '));
                 for (const QString& program : programs.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
-                    if (program.trimmed() != QLatin1String("AetherSDR") && !others.contains(program.trimmed())) {
+                    // AetherSDR: this app's own name until build 276.
+                    if (program.trimmed() != QLatin1String("OksaSDR") && program.trimmed() != QLatin1String("AetherSDR")
+                        && !others.contains(program.trimmed())) {
                         others << program.trimmed();
                     }
                 }
@@ -7673,7 +7679,7 @@ QString MobileEngine::rxAntenna() const
     }
     // Roadmap 50: a slice listening through a KiwiSDR shows it as its antenna.
     if (!m_kiwiActive.isEmpty() && m_slice->sliceId() == m_kiwiSliceId) {
-        return QStringLiteral("KIWI:") + m_kiwiActive;
+        return (m_kiwiFlex ? QStringLiteral("FLEX:") : QStringLiteral("KIWI:")) + m_kiwiActive;
     }
     return m_slice->rxAntenna();
 }
@@ -7688,6 +7694,10 @@ QStringList MobileEngine::rxAntennas() const
     // Roadmap 50: the saved KiwiSDR receivers after the radio's own.
     for (const QVariant& v : kiwiReceivers()) {
         list << QStringLiteral("KIWI:") + v.toMap().value(QStringLiteral("name")).toString();
+    }
+    // Roadmap 413 (d): the operator's other FlexRadios.
+    for (const QVariant& v : flexReceivers()) {
+        list << QStringLiteral("FLEX:") + v.toMap().value(QStringLiteral("name")).toString();
     }
     return list;
 }
@@ -7812,6 +7822,10 @@ void MobileEngine::setRxAntenna(const QString& antenna)
     // antenna ends it. The radio is never told of a Kiwi.
     if (antenna.startsWith(QLatin1String("KIWI:"))) {
         startKiwi(antenna.mid(5));
+        return;
+    }
+    if (antenna.startsWith(QLatin1String("FLEX:"))) {
+        startFlexReceiver(antenna.mid(5));
         return;
     }
     if (!m_kiwiActive.isEmpty() && m_slice->sliceId() == m_kiwiSliceId) {
@@ -10308,28 +10322,7 @@ void MobileEngine::startKiwi(const QString& name)
             }
         }
     });
-    // Follows the slice and the pan.
-    m_kiwiConns << connect(slice, &SliceModel::frequencyChanged, this, [this] { syncKiwiTracking(); });
-    m_kiwiConns << connect(slice, &SliceModel::modeChanged, this, [this] { syncKiwiTracking(); });
-    m_kiwiConns << connect(slice, &SliceModel::filterChanged, this, [this] { syncKiwiTracking(); });
-    m_kiwiConns << connect(slice, &SliceModel::panIdChanged, this, [this] { syncKiwiTracking(); });
-    m_kiwiConns << connect(slice, &SliceModel::audioGainChanged, this, [this] { pushKiwiAudio(); });
-    m_kiwiConns << connect(slice, &SliceModel::audioMuteChanged, this, [this] { pushKiwiAudio(); });
-    m_kiwiConns << connect(slice, &SliceModel::audioPanChanged, this, [this] { pushKiwiAudio(); });
-    m_kiwiConns << connect(slice, &QObject::destroyed, this, [this] { stopKiwi(); emit antennaChanged(); });
-    if (m_pan) {
-        m_kiwiConns << connect(m_pan.data(), &PanadapterModel::infoChanged, this, [this] { syncKiwiTracking(); });
-    }
-    RadioModel& rm = m_session.radioModel();
-    m_kiwiConns << connect(&rm.transmitModel(), &TransmitModel::moxChanged, this, [this] { syncKiwiTransmitMute(); });
-    m_kiwiConns << connect(&rm.transmitModel(), &TransmitModel::tuneChanged, this, [this] { syncKiwiTransmitMute(); });
-    m_kiwiConns << connect(&rm, &RadioModel::radioTransmittingChanged, this, [this] { syncKiwiTransmitMute(); });
-    m_kiwiConns << connect(this, &MobileEngine::connectionStateChanged, this, [this] {
-        if (m_connectionState != QLatin1String("connected")) {
-            stopKiwi();
-            emit antennaChanged();
-        }
-    });
+    followServedSlice(slice);
 
     kiwi->setOperatorCallsign(qsoDefaults().value(QStringLiteral("myCall")).toString());
     syncKiwiTracking();
@@ -10339,6 +10332,46 @@ void MobileEngine::startKiwi(const QString& name)
     emit kiwiChanged();
     emit antennaChanged();
     kiwi->connectToEndpoint(address);
+}
+
+// What the receiver follows: the slice, its panadapter, and this radio's
+// transmitting.
+void MobileEngine::followServedSlice(SliceModel* slice)
+{
+    m_kiwiConns << connect(slice, &SliceModel::frequencyChanged, this, [this] { syncKiwiTracking(); });
+    m_kiwiConns << connect(slice, &SliceModel::modeChanged, this, [this] { syncKiwiTracking(); });
+    m_kiwiConns << connect(slice, &SliceModel::filterChanged, this, [this] { syncKiwiTracking(); });
+    m_kiwiConns << connect(slice, &SliceModel::panIdChanged, this, [this] { syncKiwiTracking(); });
+    m_kiwiConns << connect(slice, &SliceModel::audioGainChanged, this, [this] { pushKiwiAudio(); });
+    m_kiwiConns << connect(slice, &SliceModel::audioMuteChanged, this, [this] { pushKiwiAudio(); });
+    m_kiwiConns << connect(slice, &SliceModel::audioPanChanged, this, [this] { pushKiwiAudio(); });
+    m_servedLetter = slice->letter();
+    m_kiwiConns << connect(slice, &QObject::destroyed, this, [this] {
+        // Closed by the operator, or gone with a connection that is about to
+        // be seen as lost.
+        keepRxForReconnect();
+        QTimer::singleShot(2000, this, [this] {
+            if (m_connected) {
+                m_rxAgain.clear();
+            }
+        });
+        stopKiwi();
+        emit antennaChanged();
+    });
+    if (m_pan) {
+        m_kiwiConns << connect(m_pan.data(), &PanadapterModel::infoChanged, this, [this] { syncKiwiTracking(); });
+    }
+    RadioModel& rm = m_session.radioModel();
+    m_kiwiConns << connect(&rm.transmitModel(), &TransmitModel::moxChanged, this, [this] { syncKiwiTransmitMute(); });
+    m_kiwiConns << connect(&rm.transmitModel(), &TransmitModel::tuneChanged, this, [this] { syncKiwiTransmitMute(); });
+    m_kiwiConns << connect(&rm, &RadioModel::radioTransmittingChanged, this, [this] { syncKiwiTransmitMute(); });
+    m_kiwiConns << connect(this, &MobileEngine::connectionStateChanged, this, [this] {
+        if (m_connectionState != QLatin1String("connected")) {
+            keepRxForReconnect();
+            stopKiwi();
+            emit antennaChanged();
+        }
+    });
 }
 
 void MobileEngine::stopKiwi()
@@ -10355,7 +10388,13 @@ void MobileEngine::stopKiwi()
         kiwi->disconnectFromEndpoint();
         kiwi->deleteLater();
     }
+    if (auto* flex = qobject_cast<FlexReceiver*>(m_kiwiTrial.data())) {
+        flex->close();
+        flex->deleteLater();
+    }
     m_kiwiTrial.clear();
+    m_kiwiFlex = false;
+    m_kiwiFftMs = 0;
     const QString src = m_kiwiSource;
     QMetaObject::invokeMethod(m_audio, [a = m_audio, src] {
         a->setKiwiSdrAudioSourceEnabled(src, false);
@@ -10394,11 +10433,23 @@ void MobileEngine::pushKiwiAudio()
 
 void MobileEngine::syncKiwiTracking()
 {
-    auto* kiwi = qobject_cast<KiwiSdrClient*>(m_kiwiTrial.data());
-    if (!kiwi || !m_kiwiSlice) {
+    if (!m_kiwiSlice) {
         return;
     }
     SliceModel* s = m_kiwiSlice;
+    if (auto* flex = qobject_cast<FlexReceiver*>(m_kiwiTrial.data())) {
+        FlexReceiver::Follow now{s->frequency(), s->mode(), s->filterLow(), s->filterHigh(), 0.0, 0.0};
+        if (m_pan && m_pan->panId() == s->panId()) {
+            now.centerMhz = m_pan->centerMhz();
+            now.bandwidthMhz = m_pan->bandwidthMhz();
+        }
+        flex->follow(now);
+        return;
+    }
+    auto* kiwi = qobject_cast<KiwiSdrClient*>(m_kiwiTrial.data());
+    if (!kiwi) {
+        return;
+    }
     kiwi->setTrackedSlice(s->sliceId(), s->frequency(), s->mode(), s->filterLow(), s->filterHigh(), s->panId(),
                           BandSettings::bandForFrequency(s->frequency()), cwPitch());
     if (m_pan && m_pan->panId() == s->panId()) {
@@ -12882,7 +12933,24 @@ QVariantList MobileEngine::spots() const
             continue;
         }
         if (modes != QLatin1String("all")) {
-            const QString mode = SpotModeResolver::resolveSpotRadioMode(s.mode, s.comment, s.rxFreqMhz);
+            // The spot's own mode, else its comment's, else as the spot alerts
+            // tell a bare one: an FT8 / FT4 frequency, then the band's part.
+            QString named = s.mode.trimmed().toUpper();
+            if (named.isEmpty()) {
+                named = SpotModeResolver::extractSpotModeFromComment(s.comment);
+            }
+            if (named.isEmpty()) {
+                named = modeByDigitalFrequency(s.rxFreqMhz);
+            }
+            if (named.isEmpty()) {
+                named = SpotModeResolver::inferSpotModeFromBand(s.rxFreqMhz);
+            }
+            QString mode = SpotModeResolver::mapSpotModeToRadioMode(named, s.rxFreqMhz);
+            // The resolver's table has no entry for these two: the band guess
+            // gives DIGU, and a spot can name either.
+            if (named == QLatin1String("DIGU") || named == QLatin1String("DIGL")) {
+                mode = named;
+            }
             const bool cw = mode.startsWith(QLatin1String("CW"));
             const bool digital = mode.startsWith(QLatin1String("DIG")) || mode == QLatin1String("RTTY")
                 || mode == QLatin1String("FDV");
@@ -13408,7 +13476,15 @@ void MobileEngine::tuneToSpotData(const SpotData& spot)
         return;
     }
     QString mode = m_slice->mode();
-    const QString named = spotNamedMode(spot);
+    QString named = spotNamedMode(spot);
+    // Roadmap 586 (TnxQSO, GitHub issue 38): a spot that names no mode on an
+    // FT8 / FT4 frequency is one of theirs, as the alerts and the filter
+    // tell it (by the band's part 7.074 went to LSB, 10.136 to CW). A guess
+    // only tunes and marks: nothing is called on it.
+    const bool guessed = named.isEmpty() && !modeByDigitalFrequency(spot.rxFreqMhz).isEmpty();
+    if (guessed) {
+        named = modeByDigitalFrequency(spot.rxFreqMhz);
+    }
     // A PSK spot (its signal's own frequency, as RBN and the cluster give
     // it) to the Digi tab's PSK in DIGU, the slice so the signal sounds at
     // the carrier set (1000 Hz unless moved), the decoder then onto the
@@ -13451,13 +13527,14 @@ void MobileEngine::tuneToSpotData(const SpotData& spot)
         // Roadmap 330 (Kent Winrich K9EZ): with Setup › Spots › A tap on a
         // spot on Tune, an FT8 / FT4 spot only tunes and marks the station
         // too, as a CW, RTTY or PSK one does; its CQ row is there to tap.
-        if (spotTapAnswers()) {
+        if (spotTapAnswers() && !guessed) {
             m_digiSpotCall = spot.callsign.trimmed().toUpper();
             m_digiSpotCallMs = QDateTime::currentMSecsSinceEpoch();
         } else {
             m_digiSpotCall.clear();
             qCInfo(lcMobile).noquote() << "tune to" << ftProto << "spot" << spot.callsign
-                                       << ": a tap tunes only (Setup › Spots), the station not called";
+                                       << (guessed ? ": the mode by its frequency, the station not called"
+                                                   : ": a tap tunes only (Setup › Spots), the station not called");
         }
         setDigiProtocol(ftProto);
         digiTune(ftDial);
@@ -15525,6 +15602,7 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         // PSK Reporter's feed (roadmap 136) once the radio's status has
         // brought its callsign.
         QTimer::singleShot(4000, this, [this] { updatePskFeed(); });
+        QTimer::singleShot(4000, this, [this] { takeRxAgain(5); });
         noteSavedRadioName();
         // Roadmap 235 / 242: the slice goes back where it was when the last
         // session on this radio ended (within 2 h): after a loss (a phone

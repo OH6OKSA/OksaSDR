@@ -328,6 +328,25 @@ ColumnLayout {
         font.pixelSize: Theme.px(13)
         wrapMode: Text.WordWrap
     }
+    // Tune, or a notification tapped, with no radio connected.
+    Caption { text: qsTr("Tune connects to"); Layout.fillWidth: true }
+    Flow {
+        Layout.fillWidth: true
+        spacing: Theme.spacing / 2
+        Repeater {
+            model: [{ v: "last", t: qsTr("Last radio") }, { v: "list", t: qsTr("The radio I choose") }]
+            delegate: AppButton {
+                required property var modelData
+                objectName: "alertRadio_" + modelData.v
+                Accessible.name: qsTr("%1: %2").arg(qsTr("Tune connects to")).arg(text)
+                text: modelData.t
+                checked: alertSetup.settings.radio === modelData.v
+                focusPolicy: Qt.NoFocus
+                width: implicitContentWidth + 24
+                onClicked: Engine.setSpotAlertSetting("radio", modelData.v)
+            }
+        }
+    }
     Label {
         objectName: "alertStatus"
         Layout.fillWidth: true
@@ -346,7 +365,7 @@ ColumnLayout {
     }
     Label {
         Layout.fillWidth: true
-        text: qsTr("Tap an alert to change it. An alert pops up in the middle of the screen, plays the sound and, with the app in the background, comes as a notification. Tune goes to the station as a tap on its spot does; with no radio connected it waits until you choose one. Each call alerts once per band in 30 minutes. In the quiet hours an alert only shows on the screen, without the sound or a notification.")
+        text: qsTr("Tap an alert to change it. An alert pops up in the middle of the screen, plays the sound and, with the app in the background, comes as a notification. Tune goes to the station as a tap on its spot does; with no radio connected it connects first, to the radio used last or to the one you choose. Each call alerts once per band in 30 minutes. In the quiet hours an alert only shows on the screen, without the sound or a notification.")
         color: Theme.textDim
         font.pixelSize: Theme.px(13)
         wrapMode: Text.WordWrap

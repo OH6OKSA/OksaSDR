@@ -392,11 +392,16 @@ void BlePttButton::onServices()
             return;
         }
         const QLowEnergyDescriptor cccd = c.clientCharacteristicConfiguration();
+        qCInfo(lcMobile).noquote() << "PTT button: FFE1 properties" << QString::number(int(c.properties()), 16) << "descriptors"
+                                   << c.descriptors().size() << (cccd.isValid() ? "" : "(no way to turn its presses on)");
         if (cccd.isValid()) {
             m_service->writeDescriptor(cccd, QLowEnergyCharacteristic::CCCDEnableNotification);
         } else {
             onSubscribed();
         }
+    });
+    connect(m_service, &QLowEnergyService::errorOccurred, this, [](QLowEnergyService::ServiceError error) {
+        qCInfo(lcMobile) << "PTT button: service error" << int(error);
     });
     m_service->discoverDetails(QLowEnergyService::SkipValueDiscovery);
 
@@ -472,6 +477,13 @@ void BlePttButton::onValue(const QByteArray& value)
 {
     const int press = pressOf(value);
     if (press < 0) {
+        // Not a press as these buttons are known to send it. Written down
+        // (a few times only), so that a log tells what another make sends.
+        static int written = 0;
+        if (written < 12) {
+            ++written;
+            qCInfo(lcMobile).noquote() << "PTT button: not a press," << value.size() << "bytes:" << value.left(16).toHex(' ');
+        }
         return;
     }
     if (m_finding) {

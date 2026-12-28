@@ -289,7 +289,8 @@ QVariantMap MobileEngine::spotAlertSettings() const
             {QStringLiteral("ownPrefix"), own.value(QStringLiteral("prefix"))},
             {QStringLiteral("ownContinent"), own.value(QStringLiteral("continent"))},
             {QStringLiteral("ownCountry"), own.value(QStringLiteral("country"))},
-            {QStringLiteral("active"), spotAlertsActive()}};
+            {QStringLiteral("active"), spotAlertsActive()},
+            {QStringLiteral("radio"), linkAsksRadio() ? QStringLiteral("list") : QStringLiteral("last")}};
 }
 
 void MobileEngine::loadAlertRules()
@@ -554,6 +555,8 @@ void MobileEngine::setSpotAlertSetting(const QString& key, const QVariant& value
         if (any) {
             requestNotifications();
         }
+    } else if (key == QLatin1String("radio")) {
+        setLinkAsksRadio(value.toString() == QLatin1String("list"));
     } else if (key == QLatin1String("quiet")) {
         m_alertQuiet.on = value.toBool();
         keepOn(kQuietKey, m_alertQuiet.on);
@@ -804,12 +807,22 @@ QVariantList MobileEngine::spotAlertQueue() const
     return list;
 }
 
-void MobileEngine::tuneQueuedSpotAlert(int i)
+// The alert itself, not its row: others come while a finger is on its way to
+// the list, and push the oldest out of the queue.
+void MobileEngine::tuneQueuedSpotAlert(const QVariantMap& alert)
 {
-    if (i < 0 || i >= m_spotAlertQueue.size()) {
+    const QString call = alert.value(QStringLiteral("call")).toString();
+    const double mhz = alert.value(QStringLiteral("mhz")).toDouble();
+    qsizetype i = 0;
+    while (i < m_spotAlertQueue.size()
+           && (m_spotAlertQueue.at(i).value(QStringLiteral("call")).toString() != call
+               || !qFuzzyCompare(m_spotAlertQueue.at(i).value(QStringLiteral("mhz")).toDouble(), mhz))) {
+        ++i;
+    }
+    if (call.isEmpty() || mhz <= 0.0) {
         return;
     }
-    const QVariantMap picked = m_spotAlertQueue.takeAt(i);
+    const QVariantMap picked = i < m_spotAlertQueue.size() ? m_spotAlertQueue.takeAt(i) : alert;
     if (!m_spotAlert.isEmpty()) {
         m_spotAlertQueue.prepend(m_spotAlert);
     }

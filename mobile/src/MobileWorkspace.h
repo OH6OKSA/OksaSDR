@@ -83,6 +83,10 @@ public:
     // Roadmap 423: a ready-made layout ("radioface") added as an own layout
     // (editable as any other) and shown; again it only shows the one there.
     Q_INVOKABLE QVariantMap usePreset(const QString& name);
+    // The active layout is a ready-made one (by its name): the editor's Reset
+    // brings back its own arrangement, not Classic's (roadmap 558 b).
+    Q_INVOKABLE bool activeIsPreset() const;
+    Q_INVOKABLE bool resetPreset();
     Q_INVOKABLE bool hasPreset(const QString& name) const;
     // Roadmap 423: a layout's own meter style per end ("analog" ...), kept
     // in its fill (exported and imported with it); empty: the app's style.

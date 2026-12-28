@@ -178,7 +178,12 @@ void AlertPush::setAddress(const QString& platform, const QString& token, const 
         qCWarning(lcMobile).noquote() << "alert push: no address:" << why;
         // An address had earlier stays good for the sender.
         if (m_token.isEmpty() && m_wanted) {
+            const bool news = why != m_addressError && m_state == State::NoAddress;
+            m_addressError = why;
             setState(State::NoAddress);
+            if (news) {
+                emit stateChanged();
+            }
         }
         return;
     }

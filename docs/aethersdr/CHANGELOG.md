@@ -3424,7 +3424,7 @@ spectrum, USB-cable, and controller fixes.
   helpers (`wait_for`, `assert_state`, fuzzy `did_you_mean` target resolution),
   a guided `validate_ui_change` prompt, and read-only live-state resources.
   TX keying stays behind the existing `AETHER_AUTOMATION_ALLOW_TX` gate. See
-  [`docs/automation-bridge.md`](docs/automation-bridge.md). (#4177, #4189, #4197)
+  [`docs/automation-bridge.md`](../automation-bridge.md). (#4177, #4189, #4197)
 - **Local D-STAR via a ThumbDV.** A bundled `aether-dv-waveform` helper adds
   complete local D-STAR using a connected ThumbDV/DV3000U hardware vocoder —
   RX/TX audio, headers, callsigns, repeater routing, and 20-character messages.
@@ -3635,7 +3635,7 @@ from FlexLib and a broad wave of audio, spectrum, and UI fixes.
   latency, no Docker, no microservice to manage. Supported on **Linux and
   Windows** (`-DENABLE_NVIDIA_AFX=ON`); macOS / non-NVIDIA machines use DFNR. An
   intensity slider, status, and a one-time **Download** for the AFX runtime live
-  in the panel below the button row. See [`docs/nvidia-bnr.md`](docs/nvidia-bnr.md). (#3902)
+  in the panel below the button row. See [`docs/nvidia-bnr.md`](../nvidia-bnr.md). (#3902)
 - **AFX download-on-demand (`NvidiaAfxPack`).** BNR fetches its ~2 GB GPU runtime
   on first use and caches it, so the shipped app carries none of it. On Linux the
   CUDA libs come from NVIDIA's PyPI wheels (pinned, sha256-verified) and the

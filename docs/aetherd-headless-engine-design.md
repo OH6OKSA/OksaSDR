@@ -13,7 +13,7 @@ radically changed, replaced, or remoted **without rebuilding the engine**, and
 new radio families can be added below the same boundary **without touching any
 client** (§5.5).
 
-> Per [`GOVERNANCE.md`](../GOVERNANCE.md#rfc-process) this is an **architecture
+> Per [`GOVERNANCE.md`](aethersdr/GOVERNANCE.md#rfc-process) this is an **architecture
 > change** (threading, signal routing, process model) and therefore requires an
 > approved RFC before a PR is opened.
 

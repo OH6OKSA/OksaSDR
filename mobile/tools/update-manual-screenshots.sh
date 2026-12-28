@@ -60,7 +60,7 @@ new_layout_shots=(layout-kx3 controls-detached background-picture)
 look_shots=(look-real look-real-maestro look-real-kx3)
 theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit spot-alert)
 spot_colour_shots=(spots-by-log setup-spot-colours)
-all_shots=(connect station-buttons meter-all "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
+all_shots=(connect station-buttons setup-otherflex meter-all "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
            "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet ft8-card)
 if [ "$LIST" = 1 ]; then
     printf '%s\n' "${all_shots[@]}" | sort -u
@@ -226,6 +226,29 @@ STATION_SETTINGS
         DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus" plan station-buttons 440x956
 fi
 
+# Another FLEX as a slice's receive antenna (roadmap 413 d): one made-up radio
+# saved in a home of its own; it is only shown, nothing connects to it.
+if want setup-otherflex; then
+    FH="$TMP/otherflex-home"
+    mkdir -p "$FH/.config/OksaSDR" "$FH/.local/share"
+    if [ "$DRY" = 0 ] && [ -f "$HOME/.config/OksaSDR/AetherSDR.db" ]; then
+        cp "$HOME/.config/OksaSDR/AetherSDR.db" "$FH/.config/OksaSDR/"
+        python3 - "$FH/.config/OksaSDR/AetherSDR.db" <<'OTHERFLEX_SETTINGS'
+import json
+import sqlite3
+import sys
+
+db = sqlite3.connect(sys.argv[1])
+db.execute('insert or replace into app_settings(key, value) values(?, ?)',
+           ('MobileFlexReceivers', json.dumps([{'name': 'Cabin', 'address': 'cabin.example.net'}])))
+db.commit()
+OTHERFLEX_SETTINGS
+    fi
+    printf 'ready\nwait 4000\npopup radioSetup:4\nwait 1500\nscroll 6000\nwait 800\nshot setup-otherflex\nclose\n' \
+        | HOME="$FH" XDG_CONFIG_HOME="$FH/.config" XDG_DATA_HOME="$FH/.local/share" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus" plan setup-otherflex 440x956 "${src[@]}"
+fi
+
 # popup_shot NAME POPUP: open a chooser, take it, close it (when wanted)
 popup_shot() {
     want "$1" || return 0
@@ -317,14 +340,14 @@ fi
 # open, and the Maestro and KX3 layouts, in SSB so that PTT shows; Simple,
 # Classic and the slice's frequency put back after.
 if want look-real; then
-    printf 'ready\nwait 4000\nfreq 7.145\nmode LSB\nspan 120\nlook real\nwait %s\ndrawer TX\nwait 1500\nshot look-real\nclose\nlook simple\nfreq 14.071\nmode DIGU\nwait 1500\n' "$FILL" \
+    printf 'ready\nwait 4000\nfreq 7.145\nmode LSB\nspan 120\nlook real\nwait %s\ndrawer TX\nwait 1500\nshot look-real\nclose\nlook simple\nmode USB\nfreq 14.250\nwait 1500\n' "$FILL" \
         | plan look-real 1366x1024 "${src[@]}" --controls hidden
 fi
 for layout in maestro:layoutMaestro kx3:layoutKx3; do
     if want "look-real-${layout%%:*}"; then
         {
             printf 'ready\nwait 4000\nfreq 7.145\nmode LSB\nspan 120\nlook real\ndrawer View\nwait 1500\ntapname %s\nwait 2000\nclose\nwait %s\nshot look-real-%s\n' "${layout#*:}" "$FILL" "${layout%%:*}"
-            printf 'drawer View\nwait 1500\nshowname layoutEdit\ntapname layoutEdit\nwait 1500\ntapname layoutDelete\nwait 800\ntapname layoutDeleteYes\nwait 1500\nclose\nlook simple\nfreq 14.071\nmode DIGU\nwait 1500\n'
+            printf 'drawer View\nwait 1500\nshowname layoutEdit\ntapname layoutEdit\nwait 1500\ntapname layoutDelete\nwait 800\ntapname layoutDeleteYes\nwait 1500\nclose\nlook simple\nmode USB\nfreq 14.250\nwait 1500\n'
         } | plan "look-real-${layout%%:*}" 1366x1024 "${src[@]}" --controls hidden
     fi
 done
@@ -454,7 +477,7 @@ if want ptt-place; then
                 printf 'size 956x440\nwait 4000\nshot ptt-place-wide-side\nsize 440x956\nwait 3000\n'
             fi
         done
-        printf 'freq 14.071\nmode DIGU\nwait 1500\n'
+        printf 'mode USB\nfreq 14.250\nwait 1500\n'
     } | plan ptt-place 440x956 "${src[@]}"
 fi
 if want bandchooser; then
@@ -808,7 +831,7 @@ if want ft8-tablet; then
 fi
 # The calls pad with names and notes (roadmap 257): calls nobody has.
 if want calls-pad; then
-    printf 'ready\ntxblock on\nfreq 14.200\nmode USB\ncallspad on {"calls":[{"c":"OH1ABC","nc":true,"lg":true,"n":"Matti, new antenna"},{"c":"OH2XYZ","n":"Liisa, ask about 6 m"},{"c":"SM0AAA","n":""},{"c":"LA1AAA","n":"Kari, leaves at 21"}],"cur":1}\nwait %s\ntaptext OH2XYZ\nwait 1500\nshot calls-pad\nclose\ncallspad off\nfreq 14.071\nmode DIGU\nwait 1500\n' "$FILL" \
+    printf 'ready\ntxblock on\nfreq 14.200\nmode USB\ncallspad on {"calls":[{"c":"OH1ABC","nc":true,"lg":true,"n":"Matti, new antenna"},{"c":"OH2XYZ","n":"Liisa, ask about 6 m"},{"c":"SM0AAA","n":""},{"c":"LA1AAA","n":"Kari, leaves at 21"}],"cur":1}\nwait %s\ntaptext OH2XYZ\nwait 1500\nshot calls-pad\nclose\ncallspad off\nmode USB\nfreq 14.250\nwait 1500\n' "$FILL" \
         | plan calls-pad 440x956 "${src[@]}"
 fi
 # The microphone's sliders for RADE (roadmap 571), with something set.
@@ -821,7 +844,7 @@ fi
 # it, one over the other; receive only.
 if want cw-tuning; then
     f="${CWFREQ:-7.335}"
-    printf 'ready\ntxblock on\ncwtune on\nmode CW\nfreq %s\nwait %s\nshot cw-tuning-on\nfreq %s\nwait 4000\nshot cw-tuning-off\ncwtune off\nfreq 14.071\nmode DIGU\nwait 1500\n' \
+    printf 'ready\ntxblock on\ncwtune on\nmode CW\nfreq %s\nwait %s\nshot cw-tuning-on\nfreq %s\nwait 4000\nshot cw-tuning-off\ncwtune off\nmode USB\nfreq 14.250\nwait 1500\n' \
         "$f" "$FILL" "$(LC_ALL=C awk -v f="$f" 'BEGIN { printf "%.6f", f + 0.000027 }')" \
         | plan cw-tuning 1366x1024 "${src[@]}"
     if [ "$DRY" = 0 ] && [ -f "$TMP/cw-tuning-on.png" ] && [ -f "$TMP/cw-tuning-off.png" ]; then
@@ -864,6 +887,7 @@ jpg cw-tuning "" 1000x
 jpg setup-ptt-button 440x560+0+60
 jpg connect "" 900x
 jpg station-buttons 440x480+0+0
+jpg setup-otherflex 418x196+11+714 330x
 jpg meter-all 1366x146+0+150 1100x
 jpg overview "" 1100x
 jpg layout-edit "" 1100x

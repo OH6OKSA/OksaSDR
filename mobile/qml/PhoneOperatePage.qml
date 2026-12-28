@@ -376,9 +376,11 @@ Page {
                     iconW: Math.round(Theme.touchTarget * 0.66 * page.headerScale)
                     recPlayFrom: flagsLine
                     compactWhenCrowded: true
+                    controlsRoom: page.infoBeside ? -1 : grid.width - uprightTune.implicitWidth - 2 * 4
                 }
                 Item { Layout.fillWidth: true }
                 TuneGroup {
+                    id: uprightTune
                     fontScale: page.headerScale
                 }
             }

@@ -419,6 +419,54 @@ QVariantMap MobileWorkspace::usePreset(const QString& name)
     return r;
 }
 
+bool MobileWorkspace::activeIsPreset() const
+{
+    const Workspace* w = m_doc.workspace(m_doc.activeWorkspace);
+    return w && (w->label == presetLabel(QStringLiteral("radioface")) || w->label == presetLabel(QStringLiteral("maestro"))
+                 || w->label == presetLabel(QStringLiteral("kx3")));
+}
+
+bool MobileWorkspace::resetPreset()
+{
+    const auto w = std::find_if(m_doc.workspaces.begin(), m_doc.workspaces.end(),
+                                [this](const Workspace& x) { return x.id == m_doc.activeWorkspace; });
+    if (w == m_doc.workspaces.end()) {
+        return false;
+    }
+    for (const char* name : {"radioface", "maestro", "kx3"}) {
+        if (w->label != presetLabel(QLatin1String(name))) {
+            continue;
+        }
+        QFile in(QStringLiteral(":/layouts/%1.json").arg(QLatin1String(name)));
+        const QJsonObject json = in.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(in.readAll()).object() : QJsonObject();
+        WorkspaceDocument doc;
+        QString error;
+        if (json.isEmpty() || !WorkspaceDocument::fromJson(json, &doc, &error) || doc.workspaces.isEmpty()) {
+            qCWarning(lcMobile).noquote() << "layouts: the ready-made" << name << "could not be read:" << error;
+            return false;
+        }
+        checkpoint();
+        Workspace fresh = doc.workspaces.first();
+        fresh.id = w->id;
+        fresh.label = w->label;
+        *w = fresh;
+        const QString prefix = fresh.id + QLatin1Char('|');
+        for (const QString& k : m_fill.keys()) {
+            if (k.startsWith(prefix)) {
+                m_fill.remove(k);
+            }
+        }
+        const QJsonObject fill = json.value(QStringLiteral("oksasdrFill")).toObject();
+        for (auto it = fill.constBegin(); it != fill.constEnd(); ++it) {
+            m_fill.insert(prefix + it.key(), it.value());
+        }
+        qCInfo(lcMobile).noquote() << "layouts:" << fresh.label << "back to its own arrangement";
+        touch();
+        return true;
+    }
+    return false;
+}
+
 QString MobileWorkspace::layoutMeterStyle(const QString& side) const
 {
     if (!canvas()) {

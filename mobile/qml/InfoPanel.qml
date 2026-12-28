@@ -836,7 +836,15 @@ Item {
     // text): the lock's, record's and play's slots only as wide as their
     // icons, so TUNE, ATU and MEM stay whole.
     property bool compactWhenCrowded: false
-    readonly property bool compactIcons: compactWhenCrowded && !recPlayUp && devicesSlot.visible
+    // The same without the marks where the page's room for the row (controlsRoom)
+    // is less than it takes: a 320 pt screen in a voice mode, where VOX, ATU
+    // and MEM together ran over the edge and widened the whole page.
+    property real controlsRoom: -1
+    // Counted with the wide slots whatever they are now, so it never swings.
+    readonly property real looseControlsW: identityRow.implicitWidth + controlsStart.implicitWidth + 3 * secondRow.spacing
+                                           + Math.max(iconW, lockIcon.width + 12) + 2 * Math.max(iconW, recIconW + 12)
+    readonly property bool compactIcons: compactWhenCrowded && !recPlayUp
+        && (devicesSlot.visible || (controlsRoom >= 0 && looseControlsW > controlsRoom))
     readonly property real slotMin: compactIcons ? 0 : iconW
     readonly property int slotPad: compactIcons ? 6 : 12
     // The pair's width from its slots, not recPair.implicitWidth: in a

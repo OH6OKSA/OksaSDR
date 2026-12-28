@@ -23,7 +23,32 @@ Rectangle {
     // opened with ▼, closed when the last one goes.
     property bool listOpen: false
     readonly property var queue: Engine.spotAlertQueue
-    onQueueChanged: if (queue.length === 0) listOpen = false
+    // What the open list shows: its rows stay where they are while it is open
+    // (a row under a finger never becomes another station's); an alert that
+    // comes meanwhile goes last. Opened again it is the newest first. A model
+    // that grows, not a new list each time: that would make every row anew,
+    // lose the press on one and scroll back to the top.
+    property var rows: []
+    ListModel { id: shown }   // at: the row's place in rows
+    function sameAlert(p, q) { return p.call === q.call && p.mhz === q.mhz }
+    function addRows(alerts) {
+        for (const q of alerts) {
+            rows.push(q)
+            shown.append({ at: rows.length - 1 })
+        }
+    }
+    onListOpenChanged: {
+        shown.clear()
+        rows = []
+        if (listOpen) addRows(queue)
+    }
+    onQueueChanged: {
+        if (queue.length === 0) {
+            listOpen = false
+        } else if (listOpen) {
+            addRows(queue.filter(q => !sameAlert(q, a) && !rows.some(r => sameAlert(q, r))).reverse())
+        }
+    }
     radius: Theme.radius
     color: Theme.surfaceRaised
     border.color: Theme.warning
@@ -100,12 +125,12 @@ Rectangle {
         Layout.preferredHeight: Math.min(contentHeight, 5 * 40)
         clip: true
         interactive: contentHeight > height
-        model: banner.listOpen ? banner.queue : []
+        model: shown
         delegate: ItemDelegate {
             id: alertRow
-            required property var modelData
-            required property int index
-            objectName: "spotAlertRow" + index
+            required property int at
+            readonly property var modelData: banner.rows[at] || ({})
+            objectName: "spotAlertRow" + at
             width: list.width
             height: 40
             padding: 4
@@ -136,13 +161,29 @@ Rectangle {
                     color: Theme.textDim
                     font.pixelSize: Theme.px(13)
                 }
+                // Says that the row is a button, as Connect › on a radio's card.
+                Rectangle {
+                    implicitWidth: go.implicitWidth + 20
+                    Layout.fillHeight: true
+                    radius: Theme.radius
+                    color: alertRow.pressed ? Theme.buttonFaceDown : Theme.buttonFace
+                    Label {
+                        id: go
+                        anchors.centerIn: parent
+                        text: qsTr("Tune ›")
+                        color: Theme.buttonText
+                        font.pixelSize: Theme.px(14)
+                    }
+                }
             }
             Accessible.name: qsTr("%1 on %2 MHz, %3").arg(alertRow.modelData.call).arg(Number(alertRow.modelData.mhz || 0).toFixed(3)).arg(alertRow.modelData.why || "")
             Accessible.description: qsTr("Tunes to it")
             focusPolicy: Qt.NoFocus
             onClicked: {
+                // Read before the list closes, which empties it.
+                const picked = alertRow.modelData
                 banner.listOpen = false
-                Engine.tuneQueuedSpotAlert(alertRow.index)
+                Engine.tuneQueuedSpotAlert(picked)
             }
         }
     }
