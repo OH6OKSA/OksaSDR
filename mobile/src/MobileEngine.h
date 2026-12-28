@@ -672,6 +672,12 @@ class MobileEngine : public QObject {
     // air first), "call" or "near" (the shortest distance first).
     Q_PROPERTY(QString freedvShow READ freedvShow WRITE setFreedvShow NOTIFY freedvStationsChanged)
     Q_PROPERTY(QString freedvOrder READ freedvOrder WRITE setFreedvOrder NOTIFY freedvStationsChanged)
+    // Only those active now (roadmap 589): on the air, hearing someone, or
+    // on the air within five minutes. And where they are from the slice's
+    // frequency: lower, higher (this band), up, down (the bands above and
+    // below): {count, mhz, mode, call} of the nearest; and here, a count.
+    Q_PROPERTY(bool freedvNow READ freedvNow WRITE setFreedvNow NOTIFY freedvStationsChanged)
+    Q_PROPERTY(QVariantMap freedvActivity READ freedvActivity NOTIFY freedvStationsChanged)
     // Who hears this station's RADE and how well (roadmap 547), the newest
     // first, at most two: {call, snr, agoMin}. From their own reports.
     Q_PROPERTY(QVariantList freedvHeardBy READ freedvHeardBy NOTIFY freedvHeardByChanged)
@@ -2505,6 +2511,11 @@ public:
     QVariantList freedvStations() const { return m_freedvStations; }
     QString freedvShow() const { return m_freedvShow; }
     QString freedvOrder() const { return m_freedvOrder; }
+    bool freedvNow() const { return m_freedvNow; }
+    void setFreedvNow(bool now);
+    QVariantMap freedvActivity() const { return m_freedvActivity; }
+    // For the test plans: a made-up station; an empty call takes them away.
+    void freedvTestStation(const QString& call, double mhz, const QString& state, const QString& mode);
     QVariantList freedvHeardBy() const { return m_freedvHeardBy; }
     QVariantMap freedvQsy() const { return m_freedvQsy; }
     void setFreedvShow(const QString& show);
@@ -5287,6 +5298,9 @@ private:
     QString m_freedvLastStatus;      // freedvChanged only when the words change
     QString m_freedvShow{QStringLiteral("band")};
     QString m_freedvOrder{QStringLiteral("air")};
+    bool m_freedvNow{false};
+    QVariantMap m_freedvActivity;
+    QList<QVariantMap> m_freedvTest;
     QVariantMap m_uiColours;
     std::unique_ptr<TuningIndicatorModel> m_cwTune;
     QVariantMap m_cwTuneNow;

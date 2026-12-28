@@ -252,8 +252,17 @@ ColumnLayout {
             Accessible.role: Accessible.Heading
             color: Theme.textDim
             font.pixelSize: Theme.px(14)
-            Layout.fillWidth: true
         }
+        // What the arrows, colours and buttons mean (the user, 2026-12-28).
+        AppButton {
+            objectName: "freedvGuide"
+            Accessible.name: qsTr("What the arrows and colours mean")
+            text: "?"
+            focusPolicy: Qt.NoFocus
+            Layout.preferredWidth: 34
+            onClicked: guide.open()
+        }
+        Item { Layout.fillWidth: true }
         // Which stations, and in the callsigns' order (roadmap 543).
         Repeater {
             model: [["freq", qsTr("My freq")], ["band", qsTr("This band")], ["all", qsTr("All bands")]]
@@ -264,31 +273,84 @@ ColumnLayout {
                 text: modelData[1]
                 checked: Engine.freedvShow === modelData[0]
                 fitText: true
+                // On the narrowest phone they give way, not the panel's edge.
+                Layout.fillWidth: true
+                Layout.minimumWidth: 40
+                Layout.maximumWidth: Math.ceil(implicitWidth)
                 focusPolicy: Qt.NoFocus
                 onClicked: Engine.freedvShow = modelData[0]
             }
         }
-        // Their order, a tap for the next (roadmap 545, Stefan DF6VI).
-        AppButton {
-            objectName: "freedvOrder"
-            readonly property var orders: ({ air: qsTr("On air"), call: qsTr("A–Z"), near: qsTr("Nearest") })
-            Accessible.name: qsTr("Order: %1").arg(text)
-            text: orders[Engine.freedvOrder] || orders.air
-            fitText: true
-            focusPolicy: Qt.NoFocus
-            onClicked: Engine.freedvOrder = Engine.freedvOrder === "air" ? "call" : Engine.freedvOrder === "call" ? "near" : "air"
+    }
+    // Where the active ones are, and beside it which are listed and in what
+    // order (roadmap 589, Larry W9FLA).
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 8
+        FreeDvWhere {
+            Layout.fillWidth: true
+            visible: Engine.freedvActivity.lower !== undefined
+            activity: Engine.freedvActivity
         }
+        ColumnLayout {
+            spacing: 4
+            AppButton {
+                objectName: "freedvNow"
+                Accessible.name: qsTr("Only the stations active now")
+                Accessible.description: qsTr("On the air, hearing someone, or on the air within five minutes")
+                text: qsTr("Now")
+                checked: Engine.freedvNow
+                focusPolicy: Qt.NoFocus
+                Layout.fillWidth: true
+                onClicked: Engine.freedvNow = !Engine.freedvNow
+            }
+            // Their order, a tap for the next (roadmap 545, Stefan DF6VI).
+            AppButton {
+                objectName: "freedvOrder"
+                readonly property var orders: ({ air: qsTr("On air"), call: qsTr("A–Z"), near: qsTr("Nearest") })
+                Accessible.name: qsTr("Order: %1").arg(text)
+                text: orders[Engine.freedvOrder] || orders.air
+                fitText: true
+                focusPolicy: Qt.NoFocus
+                Layout.fillWidth: true
+                onClicked: Engine.freedvOrder = Engine.freedvOrder === "air" ? "call" : Engine.freedvOrder === "call" ? "near" : "air"
+            }
+        }
+    }
+    GuideBox {
+        id: guide
+        objectName: "freedvGuideBox"
+        title: qsTr("FreeDV stations")
+        rows: [{ h: qsTr("Where the others are") },
+               { m: "◀  ▶", t: qsTr("Lower and Higher: on this band, below and above your frequency.") },
+               { m: "▲  ▼", t: qsTr("Higher bands and Lower bands: on the other bands.") },
+               { m: "▶ 3", t: qsTr("The number: how many are active. Active is transmitting, hearing someone, or on the air within five minutes. A tap tunes to the nearest one. It never transmits.") },
+               { m: "0", none: true, t: qsTr("Nobody active that way.") },
+               { m: qsTr("1–4"), c: Engine.uiColours.freedvFew || Theme.good, t: qsTr("A few active stations.") },
+               { m: qsTr("5–9"), c: Engine.uiColours.freedvSome || "#f5c518", t: qsTr("Busy.") },
+               { m: qsTr("10 +"), c: Engine.uiColours.freedvMany || Theme.transmit, t: qsTr("Very busy.") },
+               { h: qsTr("The list") },
+               { m: qsTr("Transmits now"), c: fdv.txColour, t: qsTr("Is on the air at this moment.") },
+               { m: qsTr("Hears someone"), c: fdv.hearsColour, t: qsTr("Receives a station now; the row tells whom and how well.") },
+               { m: qsTr("Now"), t: qsTr("Lists only the active ones.") },
+               { m: qsTr("My freq"), t: qsTr("Whom to list: those on your frequency, on this band or on all bands.") },
+               { m: qsTr("On air"), t: qsTr("The order. A tap changes it: on air latest, A–Z, nearest.") },
+               { h: qsTr("To change a colour, tap it under the arrows.") }]
     }
     // What the rows' colours mean; a tap changes one (roadmap 570).
     ColourLegend {
         visible: fdv.stations.length > 0
         entries: [{ k: "freedvTx", n: qsTr("Transmits now"), c: fdv.txColour },
-                  { k: "freedvHears", n: qsTr("Hears someone now"), c: fdv.hearsColour }]
+                  { k: "freedvHears", n: qsTr("Hears someone now"), c: fdv.hearsColour },
+                  { k: "freedvFew", n: qsTr("1–4"), c: Engine.uiColours.freedvFew || Theme.good },
+                  { k: "freedvSome", n: qsTr("5–9"), c: Engine.uiColours.freedvSome || "#f5c518" },
+                  { k: "freedvMany", n: qsTr("10 +"), c: Engine.uiColours.freedvMany || Theme.transmit }]
     }
     Label {
         visible: fdv.stations.length === 0
         Layout.fillWidth: true
-        text: Engine.freedvShow === "all" ? qsTr("No stations on FreeDV Reporter right now.")
+        text: Engine.freedvNow ? qsTr("Nobody active here within five minutes. Now off shows the rest.")
+              : Engine.freedvShow === "all" ? qsTr("No stations on FreeDV Reporter right now.")
               : Engine.freedvShow === "freq" ? qsTr("No stations on your frequency right now; This band shows more.")
                                              : qsTr("No stations on this band right now; All bands shows the rest.")
         color: Theme.textDim

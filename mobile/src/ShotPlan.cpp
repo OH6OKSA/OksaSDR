@@ -1136,6 +1136,17 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             }
         }
         *delayMs = 500;
+    } else if (command == QLatin1String("freedvtest")) {
+        // `freedvtest CALL,MHZ,tx|hears|idle|MINUTES[,MODE] ...` or `clear`:
+        // made-up stations on the FreeDV list instead of the real ones (589).
+        m_engine.freedvTestStation(QString(), 0.0, QString(), QString());
+        for (const QString& one : std::as_const(args)) {
+            const QStringList f = one.split(QLatin1Char(','));
+            if (f.size() >= 3) {
+                m_engine.freedvTestStation(f.at(0), f.at(1).toDouble(), f.at(2), f.value(3, QStringLiteral("RADEV2")));
+            }
+        }
+        *delayMs = 600;
     } else if (command == QLatin1String("freedvlist")) {
         // FreeDV Reporter's stations on all bands, one line each, for a plan
         // that goes where someone is on the air (the list is public).
