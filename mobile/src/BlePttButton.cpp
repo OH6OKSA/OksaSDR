@@ -132,6 +132,14 @@ bool namedPtt(const QString& name)
     return name.startsWith(QLatin1String("PTT"), Qt::CaseInsensitive)
         || name.contains(QLatin1String("-PTT"), Qt::CaseInsensitive);
 }
+
+// A hand microphone with a PTT (567 c; Sloan Davis N3UPS's TIDRADIO
+// TID-MIC-Q2L): looked at too, so that the log tells what it offers. It is
+// kept only like every other button, after a press from it.
+bool namedMic(const QString& name)
+{
+    return name.contains(QLatin1String("-MIC"), Qt::CaseInsensitive);
+}
 } // namespace
 
 bool BlePttButton::available()
@@ -142,7 +150,7 @@ bool BlePttButton::available()
 bool BlePttButton::looksLikeButton(const QBluetoothDeviceInfo& info) const
 {
     return (info.coreConfigurations() & QBluetoothDeviceInfo::LowEnergyCoreConfiguration)
-        && (info.serviceUuids().contains(kButtonService) || namedPtt(info.name()));
+        && (info.serviceUuids().contains(kButtonService) || namedPtt(info.name()) || namedMic(info.name()));
 }
 
 void BlePttButton::setKept(const QString& kept)
@@ -369,6 +377,12 @@ void BlePttButton::onServices()
     }
     m_service = m_link->createServiceObject(kButtonService, m_link);
     if (!m_service) {
+        QStringList offered;
+        for (const QBluetoothUuid& id : m_link->services()) {
+            offered << id.toString(QUuid::WithoutBraces);
+        }
+        qCInfo(lcMobile).noquote() << "PTT button:" << m_current.name() << "offers"
+                                   << (offered.isEmpty() ? QStringLiteral("no services") : offered.join(QLatin1String(", ")));
         m_tried[idOf(m_current)] = kTries;
         onLinkEnded(QStringLiteral("not a button (no service FFE0)"));
         return;
