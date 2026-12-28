@@ -20,17 +20,20 @@ AppButton {
     // has it round, and room for a tag under it where its neighbours have one.
     property bool round: false
     property bool tagged: false
-    bare: Theme.rim
+    // The KX3's (566 b): the hold's name on the panel under the cap.
+    property bool legend: false
+    readonly property bool drawn: Theme.rim || (legend && Theme.lcd)
+    bare: drawn
     Loader {
         z: -0.5
         anchors.fill: parent
-        active: Theme.rim
-        source: "RealMaestroKey.qml"
+        active: key.drawn
+        source: Theme.rim ? "RealMaestroKey.qml" : "RealKx3Key.qml"
         readonly property Item of: key
     }
     contentItem: Item {
       Column {
-        visible: !Theme.rim
+        visible: !key.drawn
         anchors.centerIn: parent
         spacing: 0
         Text {

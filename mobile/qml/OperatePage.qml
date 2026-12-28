@@ -32,7 +32,7 @@ Page {
         maestroRx: qsTr("Slice knobs"), maestroTx: qsTr("Transmit keys"), maestroKeys: qsTr("A / B keys"),
         maestroStep: qsTr("Step / Lock keys"),
         kx3Band: qsTr("KX3 band keys"), kx3Tx: qsTr("KX3 transmit keys"), kx3Mode: qsTr("KX3 mode keys"),
-        kx3Knobs: qsTr("KX3 knobs"), kx3B: qsTr("KX3 B knob"),
+        kx3Knobs: qsTr("KX3 knobs"), kx3B: qsTr("KX3 B knob"), kx3Lcd: qsTr("KX3 display"),
         knobB: qsTr("VFO knob B")
     })
     readonly property var closedBlocks: {
@@ -66,7 +66,7 @@ Page {
     onActiveFocusChanged: operateKeys.pageFocusChanged(activeFocus)
     // Roadmap 566: the ready-made layout in use, by its name in the list.
     readonly property string face: !ws.canvas ? "" : ws.activeLabel === "Maestro" ? "maestro"
-                                 : ws.activeLabel === "KX3" ? "kx3" : ws.activeLabel === "Radio face" ? "radioface" : ""
+                                 : ws.activeLabel.startsWith("KX3") ? "kx3" : ws.activeLabel === "Radio face" ? "radioface" : ""
     Binding { target: Theme; property: "face"; value: page.face }
     background: Rectangle { color: Theme.background; RealPaint { plate: false } }
 
@@ -757,7 +757,7 @@ Page {
         add("maestroKeys", null)
         add("maestroStep", null)
         // Roadmap 558: the KX3's front panel, likewise.
-        for (const b of ["kx3Band", "kx3Tx", "kx3Mode", "kx3Knobs", "kx3B"]) add(b, null)
+        for (const b of ["kx3Band", "kx3Tx", "kx3Mode", "kx3Knobs", "kx3B", "kx3Lcd"]) add(b, null)
         add("knobB", null)
         return list
     }
@@ -1292,7 +1292,12 @@ Page {
                 // The Maestro's large knob is slice A's, whichever slice is
                 // in use (its user guide, chapter 11; roadmap 566).
                 sliceLetter: page.face === "maestro" ? "A" : ""
-                label: page.face === "maestro" ? "A" : "VFO"
+                label: page.face === "maestro" ? "A" : Theme.lcd ? "" : "VFO"
+            }
+            Loader {
+                anchors.fill: parent
+                active: Theme.lcd
+                sourceComponent: Kx3VfoMarks { st: page.kx3Keys }
             }
         }
         // Roadmap 455 (the user's Maestro C layout): the Maestro's controls
@@ -1341,7 +1346,7 @@ Page {
             repeat: true
             triggeredOnStart: true
             running: page.canvasOn && (blockKx3Band.visible || blockKx3Tx.visible || blockKx3Mode.visible
-                                       || blockKx3Knobs.visible || blockKx3B.visible)
+                                       || blockKx3Knobs.visible || blockKx3B.visible || blockKx3Lcd.visible)
             onTriggered: {
                 const keys = Engine.kx3State()
                 if (JSON.stringify(keys) !== JSON.stringify(page.kx3Keys)) page.kx3Keys = keys
@@ -1357,7 +1362,12 @@ Page {
             title: page.blockTitles.kx3Band
             minW: 64
             minH: 60
-            Kx3Keys { anchors.fill: parent; group: "band"; st: page.kx3Keys }
+            Kx3Keys { anchors.fill: parent; group: "band"; st: page.kx3Keys; adjust: kx3Adjust }
+        }
+        Kx3Adjust {
+            id: kx3Adjust
+            on: page.canvasOn && blockKx3Lcd.visible && blockKx3Knobs.visible
+            st: page.kx3Keys
         }
         CanvasBlock {
             id: blockKx3Tx
@@ -1370,6 +1380,7 @@ Page {
                 anchors.fill: parent
                 group: "tx"
                 st: page.kx3Keys
+                adjust: kx3Adjust
                 onMessages: {
                     if (!macrosPanel.available) Engine.kx3Key("rec", false)
                     else if (macrosPanel.opened) macrosPanel.close()
@@ -1384,7 +1395,7 @@ Page {
             title: page.blockTitles.kx3Mode
             minW: 120
             minH: 60
-            Kx3Keys { anchors.fill: parent; group: "mode"; st: page.kx3Keys }
+            Kx3Keys { anchors.fill: parent; group: "mode"; st: page.kx3Keys; adjust: kx3Adjust }
         }
         CanvasBlock {
             id: blockKx3Knobs
@@ -1393,7 +1404,33 @@ Page {
             title: page.blockTitles.kx3Knobs
             minW: 240
             minH: 110
-            Kx3Knobs { anchors.fill: parent; st: page.kx3KnobState; keysSt: page.kx3Keys }
+            Kx3Knobs {
+                id: kx3Trio
+                anchors.fill: parent
+                st: page.kx3KnobState
+                keysSt: page.kx3Keys
+                adjust: kx3Adjust
+                // As large as the B knob where both are on the page.
+                d: blockKx3B.visible ? Math.min(fitD, kxB.fitD) : fitD
+            }
+        }
+        CanvasBlock {
+            id: blockKx3Lcd
+            block: "kx3Lcd"
+            canvas: canvasArea
+            title: page.blockTitles.kx3Lcd
+            minW: 300
+            minH: 110
+            Kx3Lcd {
+                anchors.fill: parent
+                st: page.kx3Keys
+                adjust: kx3Adjust
+                formatMhz: page.formatMhz
+                onFrequencyTapped: freqDialog.open()
+                onModeTapped: lcdMode.openChooser()
+                // The mode's own chooser, opened from the display's sign.
+                ModeButton { id: lcdMode; opacity: 0; x: parent.width - width; y: 0; z: -1; fontSize: 14; Accessible.ignored: true }
+            }
         }
         CanvasBlock {
             id: blockKx3B
@@ -1408,22 +1445,36 @@ Page {
                 anchors.margins: 3
                 // The knob left and RATE / DISP right of it; under it in a
                 // block taller than wide.
-                readonly property bool side: width > height * 1.15
+                readonly property bool side: !Theme.lcd && width > height * 1.15
+                readonly property real keysH: Theme.lcd ? height * 0.285 : 60
+                readonly property real fitD: kx3Ofs.item ? kx3Ofs.item.fitD : 200
+                Loader {
+                    id: kx3Ofs
+                    active: Theme.lcd
+                    width: parent.width
+                    height: parent.height - parent.keysH
+                    sourceComponent: Kx3BKnob { adjust: kx3Adjust; d: blockKx3Knobs.visible ? Math.min(fitD, kx3Trio.fitD) : fitD }
+                }
                 VfoKnob {
+                    visible: !Theme.lcd
                     x: 0
                     y: 0
                     width: kxB.side ? kxB.width * 0.54 : kxB.width
-                    height: kxB.side ? kxB.height : kxB.height - 64
+                    height: kxB.side ? kxB.height : kxB.height - kxB.keysH - 4
                     label: "B"
                     sliceLetter: "B"
+                    // DISP: B's knob goes through what the display shows.
+                    own: kx3Adjust.page >= 0
+                    onStepped: (steps) => kx3Adjust.scroll(steps)
                 }
                 Kx3Keys {
                     group: "disp"
                     st: page.kx3Keys
+                    adjust: kx3Adjust
                     x: kxB.side ? kxB.width * 0.54 + 5 : 0
-                    y: kxB.side ? 0 : kxB.height - 60
+                    y: kxB.side ? 0 : kxB.height - kxB.keysH
                     width: kxB.width - x
-                    height: kxB.side ? kxB.height : 60
+                    height: kxB.side ? kxB.height : kxB.keysH
                 }
             }
         }
@@ -1850,7 +1901,7 @@ Page {
     function migrateMaestro() {
         if (!canvasOn) return
         for (const b of ["maestroRx", "maestroTx", "maestroKeys", "maestroStep", "knobB",
-                         "kx3Band", "kx3Tx", "kx3Mode", "kx3Knobs", "kx3B"]) {
+                         "kx3Band", "kx3Tx", "kx3Mode", "kx3Knobs", "kx3B", "kx3Lcd"]) {
             if (!canvasArea.itemFor(b)) page.ws.addClosedBlock(page.orientation, b)
         }
     }

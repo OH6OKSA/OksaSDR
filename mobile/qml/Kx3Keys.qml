@@ -16,6 +16,8 @@ Item {
     signal messages()
     // Engine.kx3State(), read once by the page for all of these blocks.
     property var st: ({})
+    // The knob above a key sets it, and the display shows it (566 b).
+    property var adjust: null
     // key, tap's name, hold's name ("" none), what a screen reader says.
     readonly property var groups: ({
         band: [["bandUp", "BAND +", "RCL", qsTr("Band up; hold for the memories")],
@@ -50,6 +52,7 @@ Item {
         case "attn": return kk.st.gain < 0
         case "apf": return !!kk.st.apf
         case "cmp": return !!kk.st.proc
+        case "disp": return !!kk.adjust && kk.adjust.page >= 0
         }
         return false
     }
@@ -62,7 +65,7 @@ Item {
         case "pre": return !!kk.st.nr
         case "attn": return !!kk.st.nb
         case "apf": return !!kk.st.notch
-        case "spot": return !!kk.st.cwt
+        case "spot": return kk.adjust && kk.adjust.on ? Engine.cwTune : !!kk.st.cwt
         case "dly": return !!kk.st.vox
         case "rate": return !!kk.st.khz
         }
@@ -71,6 +74,9 @@ Item {
     function shown(key, name) {
         // The preamplifier's step and the antenna in use, as the KX3's display
         // tells them.
+        // The panel's own words in the real look: its display tells the rest.
+        const plate = { bandUp: "BAND+", bandDown: "BAND−", freqEnt: "FREQ\nENT", atu: "ATU\nTUNE", ab: "A / B", aToB: "A ► B" }
+        if (Theme.lcd) return plate[key] || name
         if (key === "pre" && kk.st.gain > 0) return "PRE " + kk.st.gain
         if (key === "attn" && kk.st.gain < 0) return "ATTN " + (-kk.st.gain)
         return name
@@ -92,18 +98,29 @@ Item {
                 readonly property string key: modelData[0]
                 objectName: "kx3:" + key
                 text: kk.shown(key, modelData[1])
-                sub: key === "atu" && kk.st.ant ? Names.antennaShort(kk.st.ant, Engine.antennaNames) : modelData[2]
-                subColor: Theme.light ? "#7a5600" : "#f0c94a"
+                sub: key === "atu" && kk.st.ant && !Theme.lcd ? Names.antennaShort(kk.st.ant, Engine.antennaNames) : modelData[2]
+                subColor: Theme.light && !Theme.lcd ? "#7a5600" : "#f0c94a"
                 subLit: kk.holdOn(key)
-                faceUp: Theme.light || !Theme.real ? Theme.buttonFace : kk.group === "dsp" ? "#25292e" : "#4a5057"
+                legend: true
+                faceUp: Theme.lcd ? (kk.group === "dsp" || kk.group === "tx" ? "#25292e" : "#5a6068")
+                        : Theme.light || !Theme.real ? Theme.buttonFace : kk.group === "dsp" ? "#25292e" : "#4a5057"
                 faceOn: key === "xmit" ? Theme.transmit : key === "atu" ? Theme.good : Theme.buttonFaceOn
                 checked: kk.on(key)
                 Accessible.name: modelData[3]
                 onClicked: {
+                    if (kk.adjust && kk.adjust.tapped(key)) return
                     if (key === "msg") kk.messages()
                     else Engine.kx3Key(key, false)
                 }
+                // KHZ held on: the KX3's lock.
+                Timer {
+                    interval: 3000
+                    running: k.pressed && k.key === "rate" && !!kk.adjust && kk.adjust.on
+                    // The hold before it had turned KHZ on: back.
+                    onTriggered: { Engine.kx3Key("rate", true); Engine.locked = true }
+                }
                 onPressAndHold: {
+                    if (kk.adjust && kk.adjust.held(key)) return
                     if (key === "msg") Engine.kx3Key("rec", true)
                     else if (key === "ab") Engine.kx3Key("rev", true)
                     else if (modelData[2].length > 0) Engine.kx3Key(key, true)

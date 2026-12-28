@@ -10,7 +10,7 @@ Canvas {
     readonly property real dw: digitH * 0.54
     readonly property real gap: digitH * 0.16
     readonly property real dotW: digitH * 0.14
-    implicitWidth: { let w = 0; for (const c of text) w += (c === "." ? dotW : dw) + gap; return w }
+    implicitWidth: { let w = 0; for (const c of text) w += (c === "." || c === ":" ? dotW : dw) + gap; return w }
     onTextChanged: requestPaint()
     onInkChanged: requestPaint()
     onWidthChanged: requestPaint()
@@ -25,6 +25,7 @@ Canvas {
         const V = (x, y, l) => { c.beginPath(); c.moveTo(x, y + g); c.lineTo(x + t / 2, y + t / 2 + g); c.lineTo(x + t / 2, y + l - t / 2 - g); c.lineTo(x, y + l - g); c.lineTo(x - t / 2, y + l - t / 2 - g); c.lineTo(x - t / 2, y + t / 2 + g); c.closePath(); c.fill() }
         let x = 0
         for (const ch of text) {
+            if (ch === ":") { c.globalAlpha = 1; c.fillRect(x, y0 + h * 0.28, t, t); c.fillRect(x, y0 + h * 0.66, t, t); x += dotW + gap; continue }
             if (ch === ".") { c.globalAlpha = 1; c.fillRect(x, y0 + h - t, t, t); x += dotW + gap; continue }
             const m = map[ch] === undefined ? 0 : map[ch], half = (h - t) / 2, top = y0 + t / 2, L = x + t / 2, R = x + w - t / 2
             const seg = (b, f) => { c.globalAlpha = (m & b) ? 1 : ghost; f() }

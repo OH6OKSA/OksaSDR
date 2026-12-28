@@ -5562,6 +5562,8 @@ private:
     bool m_kx3RevMuteA{false};
     bool m_kx3RevMuteB{false};
     double m_kx3SpanBefore{0.0};
+    // NORM: the filter before it, and the one it set (roadmap 566 b).
+    struct Kx3Norm { int slice{-1}; QString mode; int lo{0}, hi{0}, setLo{0}, setHi{0}; } m_kx3Norm;
     int m_kx3StepBefore{0};
     QString m_maestroSoloOther;  // the slice a solo muted, to unmute it again
         QObject m_essbHolder;

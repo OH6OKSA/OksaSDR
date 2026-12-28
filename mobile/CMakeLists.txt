@@ -303,6 +303,7 @@ qt_add_qml_module(aether-mobile
         qml/RealDualFace.qml
         qml/RealFrame.qml
         qml/RealFrequency.qml
+        qml/RealKx3Key.qml
         qml/RealKeyFace.qml
         qml/RealKnob.qml
         qml/RealButtonLight.qml
@@ -368,6 +369,12 @@ qt_add_qml_module(aether-mobile
         qml/MaestroStepLock.qml
         qml/Kx3Keys.qml
         qml/Kx3Knobs.qml
+        qml/Kx3Lcd.qml
+        qml/Kx3Adjust.qml
+        qml/Kx3Plate.qml
+        qml/Kx3Lamp.qml
+        qml/Kx3BKnob.qml
+        qml/Kx3VfoMarks.qml
         qml/PasteHit.qml
         qml/ButtonGridBlock.qml
         qml/SliceChip.qml
@@ -536,7 +543,7 @@ qt_add_resources(aether-mobile "real_look" PREFIX "/" BASE . FILES
     look/thumb.png
     look/well.png
 )
-qt_add_resources(aether-mobile "layout_presets" PREFIX "/" BASE . FILES layouts/radioface.json layouts/maestro.json layouts/kx3.json)
+qt_add_resources(aether-mobile "layout_presets" PREFIX "/" BASE . FILES layouts/radioface.json layouts/maestro.json layouts/kx3.json layouts/kx3plain.json)
 # Roadmap 433: MIDI maps the app carries for controllers it knows by name.
 qt_add_resources(aether-mobile "midi_maps" PREFIX "/" BASE . FILES "midi/Hercules DJControl Starlight.xml")
 # The DFNR model (roadmap 381), when ENABLE_DFNR found the library: in the

@@ -11,7 +11,8 @@ QtObject {
     // below is the one the app had before the light theme, so a dark screen
     // stays pixel for pixel the same (classic-check). Light is the operator's
     // choice for daylight and tired eyes (Larry Averbeck W9FLA).
-    readonly property bool light: Engine.lightTheme
+    // The KX3 in the real look is black in both, as the radio is (566 b).
+    readonly property bool light: Engine.lightTheme && !lcd
     // Which radio's layout is on the screen (roadmap 566), set by the page:
     // "maestro", "kx3", "radioface" or "" (Classic, an own layout).
     property string face: ""
@@ -27,8 +28,8 @@ QtObject {
     readonly property bool lcd: real && face === "kx3"
     readonly property bool warm: real && face === "radioface"
     readonly property color rimKey: "#0b0d10"
-    readonly property color realPlate: light ? "#dbe1e7" : lcd ? "#232528" : rim ? "#1d2228" : warm ? "#30343a" : "#232b34"
-    readonly property color realPanel: light ? "#c9d0d7" : lcd ? "#17181a" : rim ? "#14171b" : warm ? "#24272b" : "#1b2026"
+    readonly property color realPlate: lcd ? "#232528" : light ? "#dbe1e7" : rim ? "#1d2228" : warm ? "#30343a" : "#232b34"
+    readonly property color realPanel: lcd ? "#17181a" : light ? "#c9d0d7" : rim ? "#14171b" : warm ? "#24272b" : "#1b2026"
     // A distance in the unit of Setup › App › Distances (roadmap 361):
     // "1234 km" or "767 mi"; "" for none. Bindings that call it follow the
     // setting (Engine.distanceMiles is read here).
