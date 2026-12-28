@@ -504,9 +504,9 @@ radio interface, with no computer running alongside.
 - A tablet layout and a phone layout. They switch live on rotation, Split
   View, Stage Manager and folding (iPhone Duo).
 - The waterfall gets the screen. On iPhone, the controls (DSP, Audio, TX,
-  eSSB, CW, View, Spots, Prof, Mem, Log, FTx, FreeDV, Digi) live in a drawer that slides in over it when needed. On iPad the side
-  panel can be hidden into the same drawer. PTT/KEY always stays on screen:
-  the drawer carries it at the bottom, never covering it.
+  eSSB, CW, View, Spots, Prof, Mem, Log, FTx, FreeDV, Digi) live in a panel that slides in over it when needed. On iPad the side
+  panel can be hidden the same way. PTT/KEY always stays on screen:
+  the panel carries it at the bottom, never covering it.
 - Apple Pencil drags tune 10× finer, for zero-beating.
 - Magic Keyboard and trackpad: arrows tune, Space is PTT, +/− zoom, F opens
   frequency entry, scroll tunes and ⌘-scroll zooms; a slider, switch or
@@ -552,7 +552,7 @@ radio interface, with no computer running alongside.
   <img src="docs/mobile/ipad-mini-portrait.jpg" width="25%" alt="iPad mini portrait layout"/>
 </p>
 <p align="center">
-  <img src="docs/mobile/iphone-landscape-drawer.jpg" width="56%" alt="iPhone landscape with the controls drawer slid in over the waterfall"/>
+  <img src="docs/mobile/iphone-landscape-drawer.jpg" width="56%" alt="iPhone landscape with the controls slid in over the waterfall"/>
   &nbsp;
   <img src="docs/mobile/passband-lsb.jpg" width="38%" alt="LSB filter passband: fill over the spectrum, edge lines through the waterfall"/>
 </p>
@@ -560,7 +560,7 @@ radio interface, with no computer running alongside.
 <p align="center">
   <img src="docs/mobile/android-foldable.jpg" width="40%" alt="OksaSDR on Android (beta 29): a OnePlus Open's inner screen, 80 m in the 3D spectrum and waterfall"/>
   &nbsp;
-  <img src="docs/mobile/android-foldable-controls.jpg" width="40%" alt="OksaSDR on Android (beta 29) with the controls drawer open on the CW tab: memories, CW text, speed and pitch"/>
+  <img src="docs/mobile/android-foldable-controls.jpg" width="40%" alt="OksaSDR on Android (beta 29) with the controls open on the CW tab: memories, CW text, speed and pitch"/>
   &nbsp;
   <img src="docs/mobile/android-phone.jpg" width="16%" alt="OksaSDR on Android (beta 29): the OnePlus Open's outer screen in portrait, with bar meters"/>
 </p>
