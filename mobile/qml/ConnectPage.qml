@@ -151,7 +151,7 @@ Page {
     FontMetrics { id: chipMetrics; font.pixelSize: Theme.px(16) }
     readonly property real nameRoomBeside: Math.min(scroll.availableWidth, 560)
                                            - 2 * Theme.spacing                  // the SmartLink box's margins
-                                           - Theme.spacing - Theme.touchTarget  // ☆, ✕ or ✎ beside the card
+                                           - Theme.spacing - Theme.touchTarget  // ☆ or ✎ beside the card
                                            - 24                                 // the card's own padding (Basic style)
                                            - Theme.spacing - (chipMetrics.advanceWidth(qsTr("Connect ›")) + 2 * Theme.spacing)
     readonly property bool stackCards: nameRoomBeside < 12 * Theme.px(20)
@@ -176,7 +176,11 @@ Page {
         onOpenLog: logPage.open()
         onOpenAlerts: alertPage.open()
     }
-    EditRadios { id: editRadios }
+    EditRadios {
+        id: editRadios
+        onEditSaved: (index, radio) => radioEditor.edit(index, radio)
+        onEditFavourite: (index, radio) => radioEditor.editFavourite(index, radio)
+    }
 
     // Roadmap 403: a pull down on the radio list checks for a new version
     // (where the app looks for its own updates).
@@ -424,13 +428,15 @@ Page {
 
                     // Favourite radios of every account (roadmap 62): a tap
                     // connects, changing the account first when it is
-                    // another's; ✕ takes one off the list.
+                    // another's; ✎ names it, makes its station buttons
+                    // (roadmap 413) and takes it off the list.
                     Repeater {
                         model: page.addingAccount ? [] : Engine.smartLinkFavourites
                         delegate: ColumnLayout {
                             id: favRow
                             required property int index
                             required property var modelData
+                            readonly property string shownName: modelData.alias || modelData.name
                             Layout.fillWidth: true
                             spacing: Theme.spacing / 2
                             RowLayout {
@@ -439,8 +445,8 @@ Page {
                                 RadioRow {
                                     objectName: "smartLinkFavourite" + favRow.index
                                     stacked: page.stackCards
-                                    title: "★ " + favRow.modelData.name
-                                    spokenTitle: qsTr("Favourite %1").arg(favRow.modelData.name)
+                                    title: "★ " + favRow.shownName
+                                    spokenTitle: qsTr("Favourite %1").arg(favRow.shownName)
                                     subtitle: favRow.modelData.account
                                               + (favRow.modelData.online ? "" : favRow.modelData.active && Engine.smartLinkState === "signedIn"
                                                                                 ? qsTr("   not online") : "")
@@ -448,15 +454,20 @@ Page {
                                     onClicked: { page.connectFrom = "favourite:" + favRow.index; Engine.connectSmartLinkFavourite(favRow.index) }
                                 }
                                 AppButton {
-                                    objectName: "smartLinkFavouriteRemove" + favRow.index
-                                    text: "✕"
-                                    font.pixelSize: Theme.px(20)
-                                    Accessible.name: qsTr("Remove %1 from the favourites").arg(favRow.modelData.name)
+                                    objectName: "smartLinkFavouriteEdit" + favRow.index
+                                    text: "✎"
+                                    font.pixelSize: Theme.px(22)
+                                    Accessible.name: qsTr("Edit %1").arg(favRow.shownName)
                                     Layout.preferredWidth: Theme.touchTarget
                                     Layout.fillHeight: true
                                     focusPolicy: Qt.NoFocus
-                                    onClicked: Engine.removeSmartLinkFavourite(favRow.index)
+                                    onClicked: radioEditor.editFavourite(favRow.index, favRow.modelData)
                                 }
+                            }
+                            StationButtons {
+                                Layout.fillWidth: true
+                                radio: "smartlink:" + favRow.modelData.serial
+                                radioName: favRow.shownName
                             }
                             Loader {
                                 Layout.fillWidth: true
@@ -749,6 +760,11 @@ Page {
                             onClicked: radioEditor.edit(savedRow.index, savedRow.modelData)
                         }
                     }
+                    StationButtons {
+                        Layout.fillWidth: true
+                        radio: Engine.savedStationKey(savedRow.address)
+                        radioName: savedRow.userName || savedRow.radioName || savedRow.address
+                    }
                     Loader {
                         Layout.fillWidth: true
                         active: page.connectFrom === "saved:" + savedRow.address && page.statusShown
@@ -772,7 +788,7 @@ Page {
             }
             Label {
                 Layout.fillWidth: true
-                text: qsTr("Enter a radio's IP address, or a host name that leads to it (ABC on the keypad): a dynamic DNS name, or a Tailscale MagicDNS name with the Tailscale app on. SmartSDR's radio list and your router's device list both show the address. This device must reach the radio on the same network or over a VPN. Each radio is kept on this list, on this device only; ✎ names or removes one.")
+                text: qsTr("Enter a radio's IP address, or a host name that leads to it (ABC on the keypad): a dynamic DNS name, or a Tailscale MagicDNS name with the Tailscale app on. SmartSDR's radio list and your router's device list both show the address. This device must reach the radio on the same network or over a VPN. Each radio is kept on this list, on this device only; ✎ names or removes one, and makes its station buttons.")
                 color: Theme.textDim
                 font.pixelSize: Theme.px(14)
                 wrapMode: Text.Wrap
@@ -824,96 +840,14 @@ Page {
         }
         onAccepted: Engine.requestSmartLinkPasswordReset(emailField.text)
     }
-    // A saved radio: the user's name for it, its address (on the keypad) and
-    // removing it (asked again on the button).
-    Dialog {
+    // A radio's ✎: its name, address, station buttons and removing it.
+    RadioEditor {
         id: radioEditor
-        objectName: "radioEditor"
-        // Named on its item: Accessible on a Popup itself is refused ("must be
-        // attached to an object deriving from Item").
-        Component.onCompleted: contentItem.parent.Accessible.name = Qt.binding(() => qsTr("Radio"))
-        property int index: -1
-        property string address: ""
-        property string radioName: ""
-        property bool removing: false
-        function edit(i, radio) {
-            index = i
-            address = radio.address || ""
-            radioName = radio.radio || ""
-            nameField.text = radio.name || ""
-            removing = false
-            open()
-        }
-        modal: true
-        anchors.centerIn: parent
-        width: Math.min(420, parent.width - 24)
-        padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
-        Timer { id: removeTimer; interval: 3000; onTriggered: radioEditor.removing = false }
-        contentItem: ColumnLayout {
-            spacing: Theme.spacing
-            Label { text: qsTr("Radio"); Accessible.role: Accessible.Heading; color: Theme.text; font.pixelSize: Theme.px(20); font.bold: true }
-            Label { text: qsTr("Name"); color: Theme.textDim; font.pixelSize: Theme.px(15) }
-            AppTextField {
-                id: nameField
-                objectName: "radioEditorName"
-                Accessible.name: qsTr("Name for this radio")
-                Layout.fillWidth: true
-                font.pixelSize: Theme.px(18)
-                placeholderText: radioEditor.radioName.length > 0 ? radioEditor.radioName : qsTr("e.g. Mike's FLEX")
-                inputMethodHints: Qt.ImhNoPredictiveText
-                maximumLength: 40
-            }
-            Label { text: qsTr("IP address or host name"); color: Theme.textDim; font.pixelSize: Theme.px(15) }
-            AppButton {
-                objectName: "radioEditorAddress"
-                text: radioEditor.address
-                font.pixelSize: Theme.px(18)
-                Layout.fillWidth: true
-                Layout.preferredHeight: Theme.touchTarget
-                onClicked: {
-                    addressDialog.forEditor = true
-                    addressDialog.startEntry = radioEditor.address
-                    addressDialog.actionText = qsTr("OK")
-                    addressDialog.open()
-                }
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Theme.spacing
-                AppButton {
-                    objectName: "radioEditorRemove"
-                    text: radioEditor.removing ? qsTr("Remove it?") : qsTr("Remove")
-                    leftPadding: 12
-                    rightPadding: 12
-                    Layout.preferredHeight: Theme.touchTarget
-                    onClicked: {
-                        if (radioEditor.removing) {
-                            Engine.removeSavedRadio(radioEditor.index)
-                            radioEditor.close()
-                        } else {
-                            radioEditor.removing = true
-                            removeTimer.restart()
-                        }
-                    }
-                }
-                Item { Layout.fillWidth: true }
-                AppButton {
-                    text: qsTr("Cancel")
-                    leftPadding: 12
-                    rightPadding: 12
-                    Layout.preferredHeight: Theme.touchTarget
-                    onClicked: radioEditor.close()
-                }
-                AppButton {
-                    objectName: "radioEditorSave"
-                    text: qsTr("Save")
-                    leftPadding: 12
-                    rightPadding: 12
-                    Layout.preferredHeight: Theme.touchTarget
-                    onClicked: if (Engine.editSavedRadio(radioEditor.index, radioEditor.address, nameField.text)) radioEditor.close()
-                }
-            }
+        onAddressTapped: {
+            addressDialog.forEditor = true
+            addressDialog.startEntry = radioEditor.address
+            addressDialog.actionText = qsTr("OK")
+            addressDialog.open()
         }
     }
 

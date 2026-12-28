@@ -3524,8 +3524,9 @@ bool MobileEngine::editSavedRadio(int index, const QString& address, const QStri
         return false;
     }
     QJsonObject o = radios.at(index).toObject();
-    if (o.value(QStringLiteral("address")).toString() != entered) {
+    if (const QString before = o.value(QStringLiteral("address")).toString(); before != entered) {
         o.remove(QStringLiteral("radio"));  // another radio, perhaps
+        moveStationButtons(savedStationKey(before), savedStationKey(entered));
         if (o.value(QStringLiteral("address")).toString() == lastAddress()) {
             AppSettings::instance().setValue(kLastAddressKey, entered);
             emit lastAddressChanged();
@@ -3552,6 +3553,7 @@ void MobileEngine::removeSavedRadio(int index)
         AppSettings::instance().setValue(kLastAddressKey, QString());
         emit lastAddressChanged();
     }
+    moveStationButtons(savedStationKey(radios.at(index).toObject().value(QStringLiteral("address")).toString()), {});
     radios.removeAt(index);
     storeSavedRadios(radios);
 }

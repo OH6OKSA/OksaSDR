@@ -46,6 +46,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineMaestro.cpp
     src/MobileEngineKx3.cpp
     src/MobileEngineLink.cpp
+    src/MobileEngineStation.cpp
     src/LinkOpener.cpp
     src/DeskNotes.cpp
     src/DeskNotes.h
@@ -325,6 +326,10 @@ qt_add_qml_module(aether-mobile
         qml/StartMenu.qml
         qml/EditRadios.qml
         qml/CallChip.qml
+        qml/RadioEditor.qml
+        qml/StationButtonDialog.qml
+        qml/StationButtons.qml
+        qml/StationButtonsEditor.qml
         qml/ColourLegend.qml
         qml/ColourPalette.qml
         qml/CwTuneMark.qml

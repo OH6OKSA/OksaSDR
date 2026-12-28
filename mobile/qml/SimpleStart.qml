@@ -90,6 +90,8 @@ Item {
         property color stateDot
         property bool last: false
         property string statusKey
+        // Its station buttons' key (roadmap 413), "" for none.
+        property string station
         signal tapped()
         Layout.fillWidth: true
         Layout.preferredWidth: 1
@@ -165,6 +167,11 @@ Item {
                 }
             }
             onClicked: sc.tapped()
+        }
+        StationButtons {
+            Layout.fillWidth: true
+            radio: sc.station
+            radioName: sc.title
         }
         Loader {
             Layout.fillWidth: true
@@ -315,6 +322,11 @@ Item {
                             }
                             onClicked: simple.connectFavourite(card.index)
                         }
+                        StationButtons {
+                            Layout.fillWidth: true
+                            radio: "smartlink:" + card.modelData.serial
+                            radioName: card.modelData.alias || simple.partsOf(card.modelData).nick
+                        }
                         Loader {
                             Layout.fillWidth: true
                             active: simple.connectFrom === "favourite:" + card.index && simple.statusShown
@@ -342,6 +354,7 @@ Item {
                         stateDot: Theme.textDim
                         last: Engine.lastRadioKey.toLowerCase() === ("address:" + modelData.address).toLowerCase()
                         statusKey: "saved:" + modelData.address
+                        station: Engine.savedStationKey(modelData.address)
                         onTapped: simple.connectSaved(modelData.address)
                     }
                 }

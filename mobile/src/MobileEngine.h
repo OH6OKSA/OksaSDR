@@ -406,6 +406,13 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QVariantList smartLinkRadios READ smartLinkRadios NOTIFY smartLinkRadiosChanged)
     Q_PROPERTY(QVariantList smartLinkAccounts READ smartLinkAccounts NOTIFY smartLinkChanged)
     Q_PROPERTY(QVariantList smartLinkFavourites READ smartLinkFavourites NOTIFY smartLinkFavouritesChanged)
+    // Station buttons (roadmap 413 b, c; MobileEngineStation.cpp): the
+    // buttons of each radio, by "address:HOST" (savedRadios) or
+    // "smartlink:SERIAL" (smartLinkFavourites): id, name, ask, and host, or
+    // steps (ids), pause (s) and wait for a chain. And how the last press
+    // went: radio, button, state (busy, wait, ok, fail, off) and text.
+    Q_PROPERTY(QVariantMap stationButtons READ stationButtons NOTIFY stationButtonsChanged)
+    Q_PROPERTY(QVariantMap stationStatus READ stationStatus NOTIFY stationStatusChanged)
     // The simple start page (Ian Gilchrist VK1HF): the favourite radios alone,
     // one card each, the rest of the radio list behind a menu. Off by
     // default; Setup › App. lastRadioKey is the radio used last as
@@ -1837,6 +1844,17 @@ public:
     // false) and the user's name for it (empty: the radio's own).
     Q_INVOKABLE bool editSavedRadio(int index, const QString& address, const QString& name);
     Q_INVOKABLE void removeSavedRadio(int index);
+    QVariantMap stationButtons() const;
+    QVariantMap stationStatus() const { return m_stationStatus; }
+    Q_INVOKABLE static QString savedStationKey(const QString& address);
+    // The whole address, key and all: for the button's own editor only.
+    Q_INVOKABLE QString stationAddress(const QString& id) const;
+    // values: name, ask, and address, or steps, pause and wait. A new button
+    // has an empty id. Returns what is wrong, "" when it was saved.
+    Q_INVOKABLE QString saveStationButton(const QString& radio, const QString& id, const QVariantMap& values);
+    Q_INVOKABLE void removeStationButton(const QString& radio, const QString& id);
+    Q_INVOKABLE void pressStationButton(const QString& radio, const QString& id);
+    Q_INVOKABLE void stopStation();
 
     // SmartLink (remote access through FlexRadio's service). State is
     // "signedOut", "signingIn", "signedIn" or "offline" (signed in, server
@@ -3608,6 +3626,8 @@ signals:
     void filterChanged();
     void lastAddressChanged();
     void savedRadiosChanged();
+    void stationButtonsChanged();
+    void stationStatusChanged();
     void radioTitleChanged();
     void connectAtStartChanged();
     void startConnectChanged();
@@ -5324,12 +5344,50 @@ private:
     double ftxDialForSpot(double mhz, const QString& named, QString* protocol) const;
     bool m_spotTuneOpensTab{false};
     void tuneToSpotData(const SpotData& spot);
+    // Station buttons: one press or one chain at a time.
+    struct StationRun {
+        QString radio;
+        QString button;                     // the one pressed
+        QList<QPair<QString, QString>> steps;  // id, name
+        qsizetype at{0};
+        int pauseS{0};
+        bool wait{false};
+        bool busy{false};
+        int number{0};
+        qint64 waitFrom{0};
+        qint64 tickAt{0};
+        qint64 awakeMs{0};                  // waited while the app was running
+        qint64 probeAt{0};
+        bool probing{false};
+    };
+    QJsonObject loadStationButtons() const;
+    void storeStationButtons(const QJsonObject& all);
+    void moveStationButtons(const QString& from, const QString& to);
+    void dropFavouriteStation(const QString& serial);
+    void setStationStatus(const QVariantMap& status);
+    void showStation(const QString& state, const QString& text);
+    void finishStation(bool ok, const QString& text);
+    void sendStationStep();
+    void requestStation(const QUrl& url);
+    void stationStepDone(const QString& said);
+    void stationTick();
+    bool stationListed() const;
+    void probeStation();
+    void stationSeen();
+    void tellStation(const QString& text);
+    StationRun m_station;
+    int m_stationRuns{0};
+    QVariantMap m_stationStatus;
+    class QNetworkAccessManager* m_stationNet{nullptr};
+    QPointer<class QNetworkReply> m_stationReply;
+    QTimer* m_stationTimer{nullptr};
     // A link's wish (roadmap 559), kept kLinkKeepMs from when it was opened.
     struct LinkTune {
         double mhz{0.0};
         QString mode;
         QString call;
         QString ref;
+        QString slice;   // its letter, "" the slice in use
         qint64 atMs{0};
     };
     static bool readLink(const QUrl& url, LinkTune* link, QString* why);
@@ -5387,7 +5445,6 @@ private:
         QObject m_essbHolder;
     bool m_txPlaybackOn{false};
     QTimer m_txPlaybackLimit;
-        QString slice;   // its letter, "" the slice in use
     bool m_essbRecordingNow{false};
     // Roadmap 462: a recording of the radio's own microphone.
     enum class EssbRadioStage { None, Keyed, Recording, Saving };

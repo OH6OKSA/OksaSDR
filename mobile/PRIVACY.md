@@ -216,6 +216,13 @@ these services:
   Android Keystore, the desktop's keyring on Linux, the Credential Manager
   on Windows) once the device has
   accepted it.
+- **Station buttons** (since build 276), only if you make one for a radio on
+  the start page: when you press it, the app opens the web address you gave
+  it (HTTPS, or plain HTTP inside your own network or VPN only).
+  That server sees your device's address and the name "OksaSDR", as with any
+  web page; nothing of it comes to the developer. The app sends nothing
+  unless you press the button, and does not follow the server to another
+  host.
 - **GitHub, for new versions** (the Android app from GitHub and, since
   build 236, the Linux AppImage, and since build 257 the Windows zip),
   unless turned off in Setup › App › New
@@ -398,6 +405,12 @@ your device, except as part of the normal connection to your radio.
   own storage until the next Send to the developer replaces it (on Linux
   and Windows it is saved in your Documents folder as
   OksaSDR-log-….txt, to attach yourself).
+- **Station buttons** (since build 276): the buttons' names and their
+  addresses' host names are kept in the app's settings, the whole addresses,
+  which can hold a key, only in the device's secure store (the iOS Keychain,
+  Android's Keystore, the desktop's Secret Service, the Windows Credential
+  Manager). They are in no log, report, app setup or layout file. Removing a
+  button, or its radio from the list, deletes its address.
 - **App setups** (Prof tab): a setup you save is a copy of the app's
   settings in the app's own storage; the passwords and keys it holds
   (QRZ.com, the logbooks' API keys, the 4O3A devices' codes) stay in the

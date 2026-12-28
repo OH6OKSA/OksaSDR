@@ -10,9 +10,12 @@ import AetherMobile
 // connecting straight to the radio used last (Setup › App's "At start").
 // Roadmap 385 (the user's B, 2026-12-14): the radios saved by address are
 // here too, their own names and removal (the Connect page's ✎ does the
-// same); the names show in the top row while connected (383).
+// same); the names show in the top row while connected (383). ✎ opens a
+// radio's own editor, where its station buttons are made (roadmap 413).
 Popup {
     id: edit
+    signal editFavourite(int index, var radio)
+    signal editSaved(int index, var radio)
     parent: Overlay.overlay
     width: parent ? parent.width : 400
     height: parent ? parent.height : 800
@@ -166,6 +169,16 @@ Popup {
                             }
                         }
                         AppButton {
+                            objectName: "editFavourite" + row.index
+                            text: "✎"
+                            flat: true
+                            font.pixelSize: Theme.px(20)
+                            Accessible.name: qsTr("Edit %1").arg(row.modelData.alias || row.radioName)
+                            Layout.preferredWidth: Theme.touchTarget
+                            focusPolicy: Qt.NoFocus
+                            onClicked: edit.editFavourite(row.index, row.modelData)
+                        }
+                        AppButton {
                             text: "✕"
                             flat: true
                             palette.buttonText: Theme.transmitText
@@ -232,6 +245,16 @@ Popup {
                             font.pixelSize: Theme.px(13)
                             elide: Text.ElideRight
                         }
+                    }
+                    AppButton {
+                        objectName: "editSaved" + srow.index
+                        text: "✎"
+                        flat: true
+                        font.pixelSize: Theme.px(20)
+                        Accessible.name: qsTr("Edit %1").arg(srow.modelData.name || srow.modelData.address)
+                        Layout.preferredWidth: Theme.touchTarget
+                        focusPolicy: Qt.NoFocus
+                        onClicked: edit.editSaved(srow.index, srow.modelData)
                     }
                     AppButton {
                         text: "✕"
