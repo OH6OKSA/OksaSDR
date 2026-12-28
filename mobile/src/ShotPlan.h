@@ -32,7 +32,7 @@ class MobileEngine;
 //   frequency-dialog        open frequency entry
 //   no-slice on|off         the No slice notice's preview
 //   preview-tx on|off       the meters as while transmitting
-//   meter-style L,R         analog, bar or two, each side (remembered)
+//   meter-style L,R         analog, bar, two, analog2 ... or all, each side (remembered)
 //   tap FX,FY               tap at this fraction of the window
 //   tapmhz MHZ              tap the spectrum at that frequency
 //   holdmhz MHZ,MS          press the spectrum there for MS (a new notch)

@@ -5178,6 +5178,8 @@ QString MobileEngine::meterStyle(const QString& side) const
         return QStringLiteral("bars3");
     case 7:
         return QStringLiteral("bars4");
+    case 8:
+        return QStringLiteral("all");
     default:
         return QStringLiteral("bar");
     }
@@ -5192,7 +5194,7 @@ void MobileEngine::setMeterStyle(const QString& side, const QString& style)
     const int v = style == QLatin1String("analog") ? 1 : style == QLatin1String("two") ? 2
                 : style == QLatin1String("analog2") ? 3 : style == QLatin1String("analog3") ? 4
                 : style == QLatin1String("analog4") ? 5 : style == QLatin1String("bars3") ? 6
-                : style == QLatin1String("bars4") ? 7 : 0;
+                : style == QLatin1String("bars4") ? 7 : style == QLatin1String("all") ? 8 : 0;
     setDisplayInt(side.startsWith(QLatin1String("right")) ? "MobileMeterStyleRight" : "MobileMeterStyleLeft", v);
 }
 

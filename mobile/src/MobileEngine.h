@@ -1195,7 +1195,10 @@ class MobileEngine : public QObject {
     // transmitting), "bar" (one bar) or "two" (two bars, one over the
     // other, each with its own receive and transmit choice: three or four
     // readings at once) or "analog2" (the same two readings as two analog
-    // faces side by side where the width allows, else two bars).
+    // faces side by side where the width allows, else two bars), "analog3"
+    // and "analog4", "bars3" and "bars4" (three and four of them), or "all"
+    // (roadmap 582: one face with every scale, the needle on the chosen
+    // reading).
     // analogMeters sets both to analog or bar (true only when both are
     // analog).
     Q_PROPERTY(QString meterStyleLeft READ meterStyleLeft NOTIFY displayLevelsChanged)

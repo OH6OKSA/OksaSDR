@@ -255,6 +255,7 @@ qt_add_qml_module(aether-mobile
         qml/FloatingControls.qml
         qml/ControlsWindow.qml
         qml/MeterView.qml
+        qml/AllScalesGauge.qml
         qml/AnalogGauge.qml
         qml/BarGauge.qml
         qml/BackspaceIcon.qml
