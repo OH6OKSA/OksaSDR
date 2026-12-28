@@ -99,6 +99,18 @@ Popup {
                 Label { objectName: "spotBoxCall"; text: box.spot.call || ""; textFormat: Text.PlainText; color: Theme.text; font.pixelSize: Theme.px(16); font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
                 Label { text: qsTr("%1 MHz").arg(Number(box.spot.freq || 0).toFixed(4)); color: Theme.textDim; font.pixelSize: Theme.px(13) }
             }
+            // Roadmap 184: where to turn the antenna. The middle of the
+            // station's country, so "about".
+            Label {
+                objectName: "spotBoxBearing"
+                readonly property int bearing: box.visible ? Engine.bearingToCall(box.spot.call || "") : -1
+                Layout.fillWidth: true
+                visible: bearing >= 0
+                text: qsTr("Bearing about %1°, long path %2°").arg(bearing).arg((bearing + 180) % 360)
+                color: Theme.text
+                font.pixelSize: Theme.px(14)
+                wrapMode: Text.Wrap
+            }
             Repeater {
                 model: box.wordsOf(box.spot)
                 delegate: Label {

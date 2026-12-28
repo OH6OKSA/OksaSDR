@@ -2898,6 +2898,10 @@ public:
     // Tunes the active slice to a spot (and its mode, as the desktop), and
     // tells the radio it was chosen (for loggers).
     Q_INVOKABLE void tuneToSpot(int index);
+    // Roadmap 184: the bearing (short path, degrees) from this station's grid
+    // square to the middle of that call's country; -1 without a grid, for a
+    // country not certain and for the own one.
+    Q_INVOKABLE int bearingToCall(const QString& call) const;
     // Roadmap 559: oksasdr://tune?freq=14.044&mode=CW&call=VK3PF, from another
     // program: the slice in use to that frequency and mode, now or after the
     // next connect. Never transmits (MobileEngineLink.cpp).

@@ -21,6 +21,7 @@
 
 #include "core/AppSettings.h"
 #include "core/CtyDatParser.h"
+#include "core/MaidenheadLocator.h"
 #include "models/RadioModel.h"
 
 #include <QColor>
@@ -391,6 +392,20 @@ int MobileEngine::spotWorked(const QString& rawCall, const QString& band) const
     }
     const QString key = plainCall(rawCall) + QLatin1Char('|') + band.toLower();
     return m_cfmCall.contains(key) ? 2 : m_wkCallBand.contains(key) ? 1 : 0;
+}
+
+int MobileEngine::bearingToCall(const QString& rawCall) const
+{
+    double myLat = 0.0;
+    double myLon = 0.0;
+    if (!m_cty || !MaidenheadLocator::toLatLon(myGrid(), myLat, myLon)) {
+        return -1;
+    }
+    const DxccEntity* there = certainCountry(*m_cty, plainCall(rawCall));
+    if (!there || !there->hasLatLon || there == m_cty->entityForCallsign(plainCall(dxCallsign()))) {
+        return -1;
+    }
+    return qRound(MaidenheadLocator::bearingDeg(myLat, myLon, there->latitude, there->longitude)) % 360;
 }
 
 // 2 a DXCC not in the log, 1 not on this band, 0 not needed, -1 not known
