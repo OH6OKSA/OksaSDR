@@ -403,7 +403,16 @@ void BlePttButton::onServices()
     connect(m_service, &QLowEnergyService::errorOccurred, this, [](QLowEnergyService::ServiceError error) {
         qCInfo(lcMobile) << "PTT button: service error" << int(error);
     });
+    // Without the values Qt's Apple code never looks for the descriptors
+    // either (btcentralmanager.mm, didDiscoverCharacteristicsForService), so
+    // there was nothing to turn the presses on with: Sloan Davis N3UPS's
+    // PTT-Z was connected and silent on an iPhone (roadmap 567). FFE1 is not
+    // readable on these buttons, so the full way asks them no more than that.
+#if defined(Q_OS_MACOS) || defined(Q_OS_IOS)
+    m_service->discoverDetails(QLowEnergyService::FullDiscovery);
+#else
     m_service->discoverDetails(QLowEnergyService::SkipValueDiscovery);
+#endif
 
     // The battery, when the button tells it.
     m_batteryService = m_link->createServiceObject(QBluetoothUuid(QBluetoothUuid::ServiceClassUuid::BatteryService), m_link);
