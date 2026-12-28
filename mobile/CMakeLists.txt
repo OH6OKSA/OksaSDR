@@ -89,6 +89,7 @@ qt_add_executable(aether-mobile
     src/MobileEnginePicker.cpp
     src/MobileEngineSpotAlerts.cpp
     src/RenewedNet.h
+    src/FlexReceiver.h src/FlexReceiver.cpp src/ReceiveOnlyCommands.h src/MobileEngineFlexRx.cpp
     src/SpotRules.h
     src/SpotRules.cpp
     src/WatchedSpot.h

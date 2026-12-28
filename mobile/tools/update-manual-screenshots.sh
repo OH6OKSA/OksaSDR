@@ -60,7 +60,7 @@ new_layout_shots=(layout-kx3 controls-detached background-picture)
 look_shots=(look-real look-real-maestro look-real-kx3)
 theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit spot-alert)
 spot_colour_shots=(spots-by-log setup-spot-colours)
-all_shots=(connect station-buttons meter-all "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
+all_shots=(connect station-buttons setup-otherflex meter-all "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
            "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet ft8-card)
 if [ "$LIST" = 1 ]; then
     printf '%s\n' "${all_shots[@]}" | sort -u
@@ -224,6 +224,29 @@ STATION_SETTINGS
     fi
     printf 'wait 3000\nshot station-buttons\n' | HOME="$SH" XDG_CONFIG_HOME="$SH/.config" XDG_DATA_HOME="$SH/.local/share" \
         DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus" plan station-buttons 440x956
+fi
+
+# Another FLEX as a slice's receive antenna (roadmap 413 d): one made-up radio
+# saved in a home of its own; it is only shown, nothing connects to it.
+if want setup-otherflex; then
+    FH="$TMP/otherflex-home"
+    mkdir -p "$FH/.config/OksaSDR" "$FH/.local/share"
+    if [ "$DRY" = 0 ] && [ -f "$HOME/.config/OksaSDR/AetherSDR.db" ]; then
+        cp "$HOME/.config/OksaSDR/AetherSDR.db" "$FH/.config/OksaSDR/"
+        python3 - "$FH/.config/OksaSDR/AetherSDR.db" <<'OTHERFLEX_SETTINGS'
+import json
+import sqlite3
+import sys
+
+db = sqlite3.connect(sys.argv[1])
+db.execute('insert or replace into app_settings(key, value) values(?, ?)',
+           ('MobileFlexReceivers', json.dumps([{'name': 'Cabin', 'address': 'cabin.example.net'}])))
+db.commit()
+OTHERFLEX_SETTINGS
+    fi
+    printf 'ready\nwait 4000\npopup radioSetup:4\nwait 1500\nscroll 6000\nwait 800\nshot setup-otherflex\nclose\n' \
+        | HOME="$FH" XDG_CONFIG_HOME="$FH/.config" XDG_DATA_HOME="$FH/.local/share" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus" plan setup-otherflex 440x956 "${src[@]}"
 fi
 
 # popup_shot NAME POPUP: open a chooser, take it, close it (when wanted)
@@ -864,6 +887,7 @@ jpg cw-tuning "" 1000x
 jpg setup-ptt-button 440x560+0+60
 jpg connect "" 900x
 jpg station-buttons 440x480+0+0
+jpg setup-otherflex 418x196+11+714 330x
 jpg meter-all 1366x146+0+150 1100x
 jpg overview "" 1100x
 jpg layout-edit "" 1100x

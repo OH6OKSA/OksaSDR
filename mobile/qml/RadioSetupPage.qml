@@ -1333,7 +1333,88 @@ Popup {
                         Label {
                             objectName: "kiwiStatus"
                             text: Engine.kiwiStatus
-                            visible: text.length > 0
+                            visible: text.length > 0 && !Engine.rxAntenna.startsWith("FLEX:")
+                            color: Theme.textDim
+                            font.pixelSize: Theme.px(13)
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+                    }
+                    // Roadmap 413 (d) (Ian Gilchrist VK1HF): another FLEX of
+                    // the operator's as a slice's receive antenna.
+                    Heading { text: qsTr("Other FLEX radios"); objectName: "flexHeading" }
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("Another FLEX of yours can be a slice's receive antenna: tap the slice's RX antenna and choose FLEX: and the radio's name. It follows the slice's frequency, mode and filter. This radio still transmits, and the other one is silent while it does.")
+                        color: Theme.textDim
+                        font.pixelSize: Theme.px(13)
+                        wrapMode: Text.WordWrap
+                    }
+                    Repeater {
+                        model: Engine.flexReceivers
+                        delegate: RowLayout {
+                            id: flexRow
+                            required property var modelData
+                            required property int index
+                            readonly property bool active: Engine.kiwiActive === modelData.name && Engine.rxAntenna.startsWith("FLEX:")
+                            Layout.fillWidth: true
+                            spacing: Theme.spacing
+                            Label {
+                                text: flexRow.modelData.name
+                                color: flexRow.active ? Theme.accent : Theme.text
+                                font.bold: true
+                                font.pixelSize: Theme.px(15)
+                                elide: Text.ElideRight
+                                Layout.maximumWidth: flexRow.width * 0.4
+                            }
+                            Label {
+                                objectName: "flexState" + flexRow.index
+                                text: (flexRow.modelData.address.startsWith("smartlink:") ? qsTr("SmartLink") : flexRow.modelData.address)
+                                      + (flexRow.active ? " · " + Engine.kiwiStatus : "")
+                                color: Theme.textDim
+                                font.pixelSize: Theme.px(14)
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                            AppButton {
+                                objectName: "flexRemove" + flexRow.index
+                                text: qsTr("Remove")
+                                Accessible.name: qsTr("Remove %1").arg(flexRow.modelData.name)
+                                focusPolicy: Qt.NoFocus
+                                onClicked: Engine.removeFlexReceiver(flexRow.index)
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing
+                        AppButton {
+                            id: flexAdd
+                            objectName: "flexAdd"
+                            text: qsTr("Add a radio…")
+                            focusPolicy: Qt.NoFocus
+                            property var found: []
+                            property bool none: false
+                            onClicked: {
+                                found = Engine.flexCandidates()
+                                none = found.length === 0
+                                if (!none) flexChooser.open()
+                            }
+                            ChooserPopup {
+                                id: flexChooser
+                                objectName: "flexChooser"
+                                title: qsTr("Add a radio")
+                                options: flexAdd.found.map((r) => r.name)
+                                y: -height - 4
+                                onPicked: (name) => {
+                                    const r = flexAdd.found.find((x) => x.name === name)
+                                    if (r) Engine.addFlexReceiver(r.name, r.address)
+                                }
+                            }
+                        }
+                        Label {
+                            visible: flexAdd.none
+                            text: qsTr("No other radio is known here yet: add it first on the start page.")
                             color: Theme.textDim
                             font.pixelSize: Theme.px(13)
                             wrapMode: Text.WordWrap

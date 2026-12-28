@@ -107,6 +107,11 @@ these services:
   and waterfall. The receiver's operator sees your internet address, your
   callsign and what you listen to. **Find receivers…** only opens the
   public receiver list (kiwisdr.com) in your browser.
+- **Another FlexRadio of yours**, only while you choose it as a slice's
+  receive antenna (**FLEX:** and its name, added in Radio Setup › RX): the
+  app connects to that radio as it does to the first one, on your network
+  or over SmartLink, and receives its audio, S meter and display. Nothing
+  goes to anyone else.
 - **Speech recognition**, only while you use the voice button (**🎤**) on
   the Log tab or in Big buttons: the few seconds of you spelling a call are
   recorded by the app and recognised on the device by the app's own
@@ -345,8 +350,9 @@ your device, except as part of the normal connection to your radio.
   sent, kept as files in the app's own storage (an essb folder), with each
   slot's name and the settings it was made with in the app's settings.
   They never leave the device; Clear on a slot deletes it.
-- **Your KiwiSDR receivers** (Radio Setup › RX): the names and addresses
-  you save, kept with the app's settings.
+- **Your KiwiSDR receivers and other FLEX radios** (Radio Setup › RX): the
+  names and addresses you save (for a SmartLink radio its serial number),
+  kept with the app's settings.
 - **SSTV pictures** (Digi tab › SSTV): the pictures received and sent,
   kept as PNG files in an SSTV folder beside the log (the newest 100; in
   the app's folder in Files on an iPhone or iPad), and the Send slots'
@@ -443,4 +449,4 @@ children.
 
 Questions about this policy: oh6oksa@gmail.com
 
-Last updated: 2026-12-27 (build 275: the background picture kept on the device; build 274: the app from Google Play gets its versions from Play, not GitHub; this policy opens in the app; build 258: eSSB Recordings A–D kept on the device; the PSK Reporter spot feed and Heard me listed; the amplifier's Standby at Disconnect and from the drive limit; build 256: Delete all keeps the last emptied log on the device; the drive limit's PIN as a salted hash; 2026-12-15: a check for a new version when you ask for one; 2026-12-07: SSTV: the camera and the photo picker for its Send slots, its pictures kept on the device; a KiwiSDR receiver as a slice's receive antenna; 2026-12-05: the open microphone's audio no longer sent to the radio in receive, only while the radio transmits or with VOX on; 2026-11-26: the microphone open the whole time the app is connected and in front, on every device; Android: the microphone held open for a Bluetooth headset while the app is in front; earlier: Forgot password? on the SmartLink sign-in; the radio used last, kept for At start › Last radio; Android: GitHub for new versions; the microphone with VOX and for the TX tab's meter, speech recognition on the device everywhere, SmartLink accounts and favourites, Bluetooth MIDI search on Android; the Elecraft KPA1500, Bluetooth MIDI controllers, App setups)
+Last updated: 2026-12-28 (build 277: another FlexRadio of yours as a receive antenna; build 275: the background picture kept on the device; build 274: the app from Google Play gets its versions from Play, not GitHub; this policy opens in the app; build 258: eSSB Recordings A–D kept on the device; the PSK Reporter spot feed and Heard me listed; the amplifier's Standby at Disconnect and from the drive limit; build 256: Delete all keeps the last emptied log on the device; the drive limit's PIN as a salted hash; 2026-12-15: a check for a new version when you ask for one; 2026-12-07: SSTV: the camera and the photo picker for its Send slots, its pictures kept on the device; a KiwiSDR receiver as a slice's receive antenna; 2026-12-05: the open microphone's audio no longer sent to the radio in receive, only while the radio transmits or with VOX on; 2026-11-26: the microphone open the whole time the app is connected and in front, on every device; Android: the microphone held open for a Bluetooth headset while the app is in front; earlier: Forgot password? on the SmartLink sign-in; the radio used last, kept for At start › Last radio; Android: GitHub for new versions; the microphone with VOX and for the TX tab's meter, speech recognition on the device everywhere, SmartLink accounts and favourites, Bluetooth MIDI search on Android; the Elecraft KPA1500, Bluetooth MIDI controllers, App setups)

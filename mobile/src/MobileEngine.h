@@ -908,7 +908,10 @@ class MobileEngine : public QObject {
     // Roadmap 50 (model C): the saved KiwiSDR receivers ({name, address}),
     // offered as KIWI:<name> in a slice's RX antenna list.
     Q_PROPERTY(QVariantList kiwiReceivers READ kiwiReceivers NOTIFY kiwiChanged)
-    // The Kiwi playing on a slice now ("" none) and its state in words.
+    // Roadmap 413 (d): the operator's other FlexRadios ({name, address}),
+    // offered as FLEX:<name> in the same list.
+    Q_PROPERTY(QVariantList flexReceivers READ flexReceivers NOTIFY kiwiChanged)
+    // The receiver playing on a slice now ("" none) and its state in words.
     Q_PROPERTY(QString kiwiActive READ kiwiActive NOTIFY kiwiChanged)
     Q_PROPERTY(QString kiwiStatus READ kiwiStatus NOTIFY kiwiChanged)
     // Roadmap 341 (Ian Gilchrist VK1HF): the sleep timer; minutes left, 0 off.
@@ -2006,6 +2009,12 @@ public:
     QVariantList kiwiReceivers() const;
     Q_INVOKABLE bool addKiwiReceiver(const QString& name, const QString& address);
     Q_INVOKABLE void removeKiwiReceiver(int index);
+    QVariantList flexReceivers() const;
+    Q_INVOKABLE bool addFlexReceiver(const QString& name, const QString& address);
+    Q_INVOKABLE void removeFlexReceiver(int index);
+    // The radios that can still be added: My radios and those on this
+    // network, without the one in use ({name, address}).
+    Q_INVOKABLE QVariantList flexCandidates() const;
     // Opens the public receiver list in the browser (no list in the app:
     // roadmap 50, the user's option 1).
     Q_INVOKABLE void findKiwiReceivers();
@@ -2018,6 +2027,7 @@ public:
     void setSleepTimerMs(qint64 ms);
     void startKiwi(const QString& name);
     void stopKiwi();
+    void startFlexReceiver(const QString& name);
     QString txAntenna() const;
     void setTxAntenna(const QString& antenna);
     QStringList txAntennas() const;
@@ -4570,6 +4580,18 @@ private:
     qint64 m_kiwiWfMs{0};
     bool m_kiwiTxMuted{false};
     bool m_kiwiStopping{false};
+    bool m_kiwiFlex{false};      // the receiver is a FlexRadio (413 d)
+    qint64 m_kiwiFftMs{0};
+    // The receiver the slice listened through when the connection was lost:
+    // taken again after the reconnect.
+    QString m_rxAgain;
+    QString m_rxAgainLetter;
+    QString m_servedLetter;
+    QElapsedTimer m_rxAgainAge;
+    void keepRxForReconnect();
+    void takeRxAgain(int tries);
+    void keepFlexReceivers(const QVariantList& list);
+    void followServedSlice(SliceModel* slice);
     void setKiwiStatus(const QString& status);
     void pushKiwiAudio();
     void syncKiwiTransmitMute();

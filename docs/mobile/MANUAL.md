@@ -1615,7 +1615,7 @@ is a touch target with its choices behind it:
 |---|---|---|
 | **A** (blue) | Slice letter | — |
 | **TX** (red) | This slice transmits | — |
-| **ANT1** (blue) | Receive antenna (**KIWI:** and a name while a [KiwiSDR](#listening-through-a-kiwisdr) is the slice's antenna); your own name for the port, if you gave it one (Radio Setup › RX › **Antenna names**) | Choose the RX antenna |
+| **ANT1** (blue) | Receive antenna (**KIWI:** and a name while a [KiwiSDR](#listening-through-a-kiwisdr) is the slice's antenna, a radio's name while [another FLEX of yours](#listening-through-another-flex-of-yours) is); your own name for the port, if you gave it one (Radio Setup › RX › **Antenna names**) | Choose the RX antenna |
 | **ANT1** (red) | Transmit antenna, or your own name for it | Choose the TX antenna |
 | **2.7K** | Receive filter width | Filters and DSP |
 | **AGC-M** | AGC mode: F, M, S (fast, medium, slow) or OFF; **AGC-A** while AGC-T is set automatically, by the radio's own Auto AGC-T or by Follow (in the AGC panel, below) as it follows the noise (thanks Tommy W6TPR) | AGC mode, AGC threshold and RF gain |
@@ -1902,6 +1902,8 @@ While a KiwiSDR is the slice's antenna:
 - FT8, FT4, RTTY and PSK still decode the Flex (through DAX), so PSK
   Reporter reports what your own antenna hears.
 - Receive only: the radio is told nothing about the KiwiSDR.
+- After a lost connection to the radio the slice listens through it again
+  by itself (since build 277).
 - Beside **Find receivers…** the state shows: *Connecting…*, *Listening
   through* the name, or why a receiver refused.
 
@@ -1909,6 +1911,42 @@ Many KiwiSDRs have a few listener slots and a time limit per listener,
 and some allow only their own web page, not other programs: the app then
 says so and the slice goes back to the Flex. The receiver's operator sees
 your internet address and the callsign set in Radio Setup › Radio.
+
+### Listening through another FLEX of yours
+
+If you have two FlexRadios, transmit on one and listen on the other: the
+station that hears better can be the receive antenna of the one that is
+heard better (asked by Ian Gilchrist VK1HF; since build 277).
+
+1. **Add the radio**: Radio Setup › RX › **Other FLEX radios** ›
+   **Add a radio…** and choose it. The list has the radios you have saved on
+   the start page, those on this network, and those of your SmartLink
+   account while you are signed in.
+2. **Listen**: tap the slice's RX antenna on the info panel and choose
+   **FLEX:** and the radio's name. The info panel then shows the name in
+   the RX antenna's place. Choose ANT1 (or another of this radio's
+   antennas) to go back.
+
+![Radio Setup › RX: Other FLEX radios](manual/setup-otherflex.jpg)
+
+While another FLEX is the slice's antenna:
+
+- It follows the slice: frequency, mode and filter, also as you tune.
+- The sound, the S meter, the spectrum and the waterfall come from it. The
+  speaker's volume, Mute and pan for the slice set its audio.
+- It is silent while this radio transmits or tunes, and plays again as soon
+  as this radio is back in receive.
+- While OksaSDR is in the background the sound goes on, and the other radio
+  sends next to no spectrum and waterfall, as this one.
+- It cannot transmit: OksaSDR asks it only for receive audio and the
+  display, and takes the transmit off its slice. PTT, Tune, the power and
+  everything else on the page are always this radio's.
+- It takes one station, one panadapter and one slice there. A radio that
+  has none free says so, and the slice goes back to its own antenna.
+- FT8, FT4, RTTY and PSK still decode this radio (through DAX), so PSK
+  Reporter reports what this radio's antenna hears.
+- After a lost connection the slice listens through it again by itself.
+  After your own Disconnect it starts on its own antenna.
 
 ### Links that tune
 
@@ -4421,6 +4459,9 @@ tab holds.
     slice's receive antenna: **Name**, **Address:port**, **Add**, **Remove**
     and **Find receivers…** (see [Listening through a
     KiwiSDR](#listening-through-a-kiwisdr)).
+  - **Other FLEX radios** (since build 277) — other FlexRadios of yours as a
+    slice's receive antenna: **Add a radio…** and **Remove** (see [Listening
+    through another FLEX of yours](#listening-through-another-flex-of-yours)).
 
   ![Radio Setup › RX](manual/setup-rx.jpg)
 

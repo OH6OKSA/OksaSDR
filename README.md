@@ -32,7 +32,7 @@ only way to have it all.
 
 | What you do | In OksaSDR | Instead of |
 |---|---|---|
-| **Run the radio** | Slices and panadapters, a waterfall for each panadapter on a large screen, the waterfall or the 3D view, filters, DSP, profiles, memories, multiFLEX, SmartSDR's Radio Setup pages, SmartLink, a KiwiSDR receiver as a slice's receive antenna, a sleep timer | SmartSDR or another client on a PC |
+| **Run the radio** | Slices and panadapters, a waterfall for each panadapter on a large screen, the waterfall or the 3D view, filters, DSP, profiles, memories, multiFLEX, SmartSDR's Radio Setup pages, SmartLink, a KiwiSDR receiver or another FLEX of yours as a slice's receive antenna, a sleep timer | SmartSDR or another client on a PC |
 | **FT8 and FT4** | Decoding on several slices at once, Answer CQ, Keep CQ, Hound for DXpeditions, new-DXCC colours, PSK Reporter | WSJT-X and DAX |
 | **RTTY, PSK31 / PSK63, Olivia** | Decoding, macros with Repeat, a tap on a signal tunes it in, band buttons on the usual frequencies | fldigi |
 | **SSTV pictures** | Every usual mode received and kept, your pictures or a camera photo sent from F1–F8 with your call on them | MMSSTV |
