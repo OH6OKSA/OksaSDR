@@ -10,7 +10,8 @@ This fails when:
   3. an item without a mark says in its text that it was decided, solved, closed or done;
   4. a built or closed item still asks the developer for something;
   5. an item stands outside the numbered list or does not begin with its area;
-  6. the "Next: build N" line is missing, not newer than the released build, or names an item already out.
+  6. an open item asks the developer for something that is not ready ("when the pictures are drawn");
+  7. the "Next: build N" line is missing, not newer than the released build, or names an item already out.
 docs-check.py runs it, so the pre-push hook does too.  A sentence that only looks like a decision gets
 <!-- state: open --> at the item's end.
 """
@@ -42,6 +43,13 @@ def main():
         part = any("build " in x for x in marks)
         rest = any(re.match(r"(in progress|waits for)", x) for x in marks)
         items[int(m.group(1))] = dict(line=line, closed=bool(m.group(2)), built=built, part=part, rest=rest)
+
+    # "From you" is what the developer can decide now; work that is not done yet is not theirs.
+    for n, i in items.items():
+        ask = re.search(r"\*\*From you:\*\*\s*(.*?)(?:\s\*\*Details:\*\*|$)", i["line"])
+        if (ask and not i["closed"] and not re.match(r"(nothing|none|—|-|no decision)", ask.group(1), re.I)
+                and re.search(r"\b(when|once|after|until)\b", ask.group(1), re.I)):
+            errors.append(f"{n} asks the developer for something that is not ready yet: {ask.group(1)[:60]}")
 
     # An item outside the list, or without its area first, is left out of the roadmap page.
     listed = [line for line in body.split("\n") if re.match(r"^\d+\. ", line)]
