@@ -12881,7 +12881,24 @@ QVariantList MobileEngine::spots() const
             continue;
         }
         if (modes != QLatin1String("all")) {
-            const QString mode = SpotModeResolver::resolveSpotRadioMode(s.mode, s.comment, s.rxFreqMhz);
+            // The spot's own mode, else its comment's, else as the spot alerts
+            // tell a bare one: an FT8 / FT4 frequency, then the band's part.
+            QString named = s.mode.trimmed().toUpper();
+            if (named.isEmpty()) {
+                named = SpotModeResolver::extractSpotModeFromComment(s.comment);
+            }
+            if (named.isEmpty()) {
+                named = modeByDigitalFrequency(s.rxFreqMhz);
+            }
+            if (named.isEmpty()) {
+                named = SpotModeResolver::inferSpotModeFromBand(s.rxFreqMhz);
+            }
+            QString mode = SpotModeResolver::mapSpotModeToRadioMode(named, s.rxFreqMhz);
+            // The resolver's table has no entry for these two: the band guess
+            // gives DIGU, and a spot can name either.
+            if (named == QLatin1String("DIGU") || named == QLatin1String("DIGL")) {
+                mode = named;
+            }
             const bool cw = mode.startsWith(QLatin1String("CW"));
             const bool digital = mode.startsWith(QLatin1String("DIG")) || mode == QLatin1String("RTTY")
                 || mode == QLatin1String("FDV");
