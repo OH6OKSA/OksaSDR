@@ -17,6 +17,7 @@ Drawer {
     signal editRadios()
     signal checkConnection()
     signal openLog()
+    signal openSupport()
     signal openAlerts()
     onAboutToShow: rows.contentY = 0
 
@@ -92,6 +93,7 @@ Drawer {
         Rectangle { Layout.fillWidth: true; Layout.margins: Theme.spacing; implicitHeight: 1; color: Theme.surfaceRaised }
         Heading { text: qsTr("HELP") }
         Item_ { label: qsTr("Check the connection"); onClicked: { sheet.close(); sheet.checkConnection() } }
+        Item_ { objectName: "menuSupport"; label: qsTr("Ask the support"); onClicked: { sheet.close(); sheet.openSupport() } }
         Item_ { label: qsTr("Log"); onClicked: { sheet.close(); sheet.openLog() } }
         Item_ {
             label: qsTr("Manual")

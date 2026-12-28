@@ -26,6 +26,8 @@ class LogBuffer : public QObject {
     Q_PROPERTY(bool previousRunCrashed READ previousRunCrashed CONSTANT)
     // Where Send to the developer mails the log (the manual's address).
     Q_PROPERTY(QString developerAddress READ developerAddress CONSTANT)
+    // iPhone, iPad, Mac, Android, Windows or Linux, for the support page.
+    Q_PROPERTY(QString deviceKind READ deviceKind CONSTANT)
 
 public:
     ~LogBuffer() override;
@@ -47,6 +49,7 @@ public:
     QString previousRun() const;
     bool previousRunCrashed() const;
     QString developerAddress() const;
+    QString deviceKind() const;
     // A mail to the developer with this run's log and the previous run's in
     // one attached file, the subject naming the app, build and device.
     // Returns 1 when a mail app took it, 2 for the share sheet (no mail

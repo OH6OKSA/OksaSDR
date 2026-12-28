@@ -186,6 +186,7 @@ Page {
                     dim: false
                     MenuItem { text: qsTr("Radio Setup"); onTriggered: radioSetup.open() }
                     MenuItem { text: qsTr("Manual"); onTriggered: Qt.openUrlExternally(Engine.manualUrl) }
+                    MenuItem { objectName: "moreSupport"; text: qsTr("Ask the support"); onTriggered: logPage.support() }
                     MenuItem { text: qsTr("Log"); onTriggered: logPage.open() }
                     MenuItem {
                         // Already there, it leaves (roadmap 161).
@@ -1090,7 +1091,7 @@ Page {
             page.forceActiveFocus()
         }
     }
-    LogPage { id: logPage }
+    LogPage { id: logPage; view: "phone" }
     // Roadmap 353 (Larry Averbeck W9FLA: "Several times I've inadvertently
     // touched the Close button with an instant response", it was Disconnect;
     // the user chose a question over a hold, 2026-12-12): Disconnect ends the

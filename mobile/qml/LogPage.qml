@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import AetherMobile
+import "SupportLink.js" as SupportLink
 
 // Recent app log for testers: Send to the developer mails it, Share gives it
 // to any other app.
@@ -23,6 +24,10 @@ Popup {
     // and hold on the title shows them (the link's row stays while it is on).
     property bool devTools: false
     onOpened: sent = -1
+    // The view the log was opened from: phone, classic or own.
+    property string view: ""
+    // The AI support page, with what this app is set to (580 b).
+    function support() { Qt.openUrlExternally(SupportLink.url(Engine, LogBuffer, view, view === "phone")) }
     // One top row where it fits; on a phone upright the actions go under it.
     readonly property bool wide: width >= 560
     // A phone on its side: the description only for a notice, so the log
@@ -53,6 +58,7 @@ Popup {
                 Layout.fillWidth: true
                 TapHandler { onLongPressed: popup.devTools = !popup.devTools }
             }
+            AppButton { objectName: "askSupportTop"; visible: popup.wide; text: qsTr("Ask the support"); onClicked: popup.support() }
             AppButton {
                 objectName: "sendToDeveloperTop"
                 visible: popup.wide
@@ -66,9 +72,12 @@ Popup {
         // A mail to the developer with the address filled in and this run's
         // and the previous run's log attached (Dennis Daniel KM6DF); Share
         // for anything else (Copy, AirDrop, Messages are in its sheet).
-        RowLayout {
+        // One row on most phones, two on the narrowest.
+        Flow {
             Layout.fillWidth: true
             visible: !popup.wide
+            spacing: 6
+            AppButton { objectName: "askSupport"; text: qsTr("Ask the support"); onClicked: popup.support() }
             AppButton {
                 objectName: "sendToDeveloper"
                 text: qsTr("Send to the developer")

@@ -174,6 +174,7 @@ Page {
         onEditRadios: editRadios.open()
         onCheckConnection: { Engine.checkConnection(); connectionCheck.open() }
         onOpenLog: logPage.open()
+        onOpenSupport: logPage.support()
         onOpenAlerts: alertPage.open()
     }
     EditRadios {

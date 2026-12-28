@@ -474,6 +474,24 @@ QString LogBuffer::developerAddress() const
     return QStringLiteral("oh6oksa@gmail.com");
 }
 
+QString LogBuffer::deviceKind() const
+{
+#if defined(Q_OS_IOS)
+    if (runningAsIosAppOnMac()) {
+        return QStringLiteral("Mac");
+    }
+    return deviceModel().startsWith(QLatin1String("iPad")) ? QStringLiteral("iPad") : QStringLiteral("iPhone");
+#elif defined(Q_OS_ANDROID)
+    return QStringLiteral("Android");
+#elif defined(Q_OS_WIN)
+    return QStringLiteral("Windows");
+#elif defined(Q_OS_MACOS)
+    return QStringLiteral("Mac");
+#else
+    return QStringLiteral("Linux");
+#endif
+}
+
 int LogBuffer::sendToDeveloper() const
 {
     const QString device = runningAsIosAppOnMac() ? QStringLiteral("Mac") : deviceModel();

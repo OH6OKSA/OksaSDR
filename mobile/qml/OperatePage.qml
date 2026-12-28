@@ -407,6 +407,13 @@ Page {
                 onClicked: Qt.openUrlExternally(Engine.manualUrl)
             }
             TopButton {
+                objectName: "topSupport"
+                visible: !page.narrowTop
+                text: qsTr("Support")
+                focusPolicy: Qt.NoFocus
+                onClicked: logPage.support()
+            }
+            TopButton {
                 visible: !page.narrowTop
                 text: qsTr("Log")
                 focusPolicy: Qt.NoFocus
@@ -431,6 +438,7 @@ Page {
                     dim: false
                     MenuItem { text: qsTr("Radio Setup"); onTriggered: radioSetup.open() }
                     MenuItem { text: qsTr("Manual"); onTriggered: Qt.openUrlExternally(Engine.manualUrl) }
+                    MenuItem { objectName: "moreSupport"; text: qsTr("Ask the support"); onTriggered: logPage.support() }
                     MenuItem { text: qsTr("Log"); onTriggered: logPage.open() }
                     MenuItem {
                         // Already there, it leaves (roadmap 161).
@@ -2701,7 +2709,7 @@ Page {
             }
         }
     }
-    LogPage { id: logPage }
+    LogPage { id: logPage; view: Engine.workspace.canvas ? "own" : "classic" }
     // Roadmap 353 (Larry Averbeck W9FLA: "Several times I've inadvertently
     // touched the Close button with an instant response", it was Disconnect;
     // the user chose a question over a hold, 2026-12-12): Disconnect ends the
