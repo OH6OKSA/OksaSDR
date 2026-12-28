@@ -124,6 +124,7 @@ Item {
             ctx.textBaseline = "middle"
             for (let i = 0; i < face.scales.length; ++i) {
                 const s = face.scales[i], r = face.radius - i * face.step
+                if (r < 1) break
                 const lit = s.kind === face.picked.kind
                 ctx.globalAlpha = lit ? 1 : 0.62
                 const start = -Math.PI / 2 - face.halfAngle, end = -Math.PI / 2 + face.halfAngle

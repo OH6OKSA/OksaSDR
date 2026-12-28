@@ -300,24 +300,27 @@ Item {
         }
     }
 
-    AllScalesGauge {
+    // Only while it is the chosen style: a face not shown costs nothing.
+    Loader {
         anchors.fill: parent
-        visible: meter.allScales
-        kind: meter.kind
-        value: meter.reading.v
-        min: meter.reading.min
-        max: meter.reading.max
-        red: meter.reading.red
-        shortName: meter.shortNames[meter.kind] || meter.kind
-        peak: meter.peakOn && meter.reading.live ? meter.peak : NaN
-        live: meter.reading.live
-        text: meter.reading.text
-        ampSet: meter.allScales && meter.ampSet
-        readonly property var ampNow: !ampSet ? ({}) : meter.pgxlAmp ? Engine.pgxl : meter.kpaAmp ? Engine.kpa
-                                    : meter.kpa500Amp ? Engine.kpa500 : meter.luxAmp ? Engine.lux : Engine.amp
-        ampAmps: ampNow.amps || 0
-        ampMax: meter.pgxlAmp || meter.kpaAmp ? 70 : meter.kpa500Amp ? 25 : 60
-        ampLive: ampSet && meter.ampLive(ampNow.amps)
+        active: meter.allScales
+        sourceComponent: AllScalesGauge {
+            kind: meter.kind
+            value: meter.reading.v
+            min: meter.reading.min
+            max: meter.reading.max
+            red: meter.reading.red
+            shortName: meter.shortNames[meter.kind] || meter.kind
+            peak: meter.peakOn && meter.reading.live ? meter.peak : NaN
+            live: meter.reading.live
+            text: meter.reading.text
+            ampSet: meter.allScales && meter.ampSet
+            readonly property var ampNow: !ampSet ? ({}) : meter.pgxlAmp ? Engine.pgxl : meter.kpaAmp ? Engine.kpa
+                                        : meter.kpa500Amp ? Engine.kpa500 : meter.luxAmp ? Engine.lux : Engine.amp
+            ampAmps: ampNow.amps || 0
+            ampMax: meter.pgxlAmp || meter.kpaAmp ? 70 : meter.kpa500Amp ? 25 : 60
+            ampLive: ampSet && meter.ampLive(ampNow.amps)
+        }
     }
     AnalogGauge {
         id: gauge
