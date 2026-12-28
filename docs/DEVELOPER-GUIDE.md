@@ -5,7 +5,7 @@ the SmartSDR protocol, coding conventions, and commit signing.
 
 This is the *operational* half of contributing. The policy half — what we
 accept, who reviews what, the Constitution requirement, the Code of Conduct
-— stays in [`CONTRIBUTING.md`](../CONTRIBUTING.md). Read that first if you
+— stays in [`CONTRIBUTING.md`](aethersdr/CONTRIBUTING.md). Read that first if you
 have not contributed here before.
 
 For the exhaustive version of everything below, [`AGENTS.md`](../AGENTS.md)
@@ -229,7 +229,7 @@ troubleshooting "Unverified" badges, see
 
 Read [`AGENTS.md`](../AGENTS.md) first — it is the authoritative project
 context for every AI tool. Policy that constrains agent behaviour lives in
-[`CONSTITUTION.md`](../CONSTITUTION.md) and [`GOVERNANCE.md`](../GOVERNANCE.md),
+[`CONSTITUTION.md`](../CONSTITUTION.md) and [`GOVERNANCE.md`](aethersdr/GOVERNANCE.md),
 which outrank both this file and `AGENTS.md`.
 
 ### Quick reference

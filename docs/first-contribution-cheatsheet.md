@@ -4,7 +4,7 @@ Companion to the video tutorial *(link will be added when the video is
 published)*. The video uses Claude Code, but the same asks work with GitHub
 Copilot or OpenAI Codex. Everything here is a sentence you say to your AI
 partner — you never type commands. For the full contribution rules, see
-[CONTRIBUTING.md](../CONTRIBUTING.md); this page is the beginner's on-ramp.
+[CONTRIBUTING.md](aethersdr/CONTRIBUTING.md); this page is the beginner's on-ramp.
 (Curious what the AI actually ran? Bottom of the page.)
 
 ## What you need
@@ -355,7 +355,7 @@ git log --show-signature -1        # expect: Good "git" signature
 ```
 
 Full details: [docs/COMMIT-SIGNING.md](COMMIT-SIGNING.md) and
-[CONTRIBUTING.md](../CONTRIBUTING.md).
+[CONTRIBUTING.md](aethersdr/CONTRIBUTING.md).
 
 </details>
 

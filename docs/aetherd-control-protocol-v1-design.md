@@ -425,7 +425,7 @@ controls are:
 | Reconnect/retry repeats a dangerous action | No TX during Stage 3; Stage 4 nonces/leases and no keying restoration |
 | One client reads another client's private state | Resource visibility filter keyed by authenticated session |
 
-Security defects in this boundary follow [`../SECURITY.md`](../SECURITY.md)
+Security defects in this boundary follow [`../SECURITY.md`](aethersdr/SECURITY.md)
 and are reported privately rather than demonstrated against public radios.
 
 ## 11. Implementation and acceptance sequence

@@ -134,7 +134,7 @@ Do not open a PR until the RFC issue is approved.
 
 ## CODEOWNERS
 
-PR review is gated by [`.github/CODEOWNERS`](.github/CODEOWNERS), which is the
+PR review is gated by [`.github/CODEOWNERS`](../../.github/CODEOWNERS), which is the
 authoritative source of who must approve what (last-match-wins). It defines
 three tiers, broadest → most restrictive:
 

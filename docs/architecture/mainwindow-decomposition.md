@@ -128,7 +128,7 @@ The **whole** MainWindow surface — the core `MainWindow.{h,cpp}` and every
 now that the decomposition is complete that gate is gone: opening up
 review/approval of the extracted feature code — and the shrunk core along with
 it — to more of the team was a primary goal of the split, so nothing here
-bottlenecks on a single maintainer. See [`CONTRIBUTING.md`](../../CONTRIBUTING.md)
+bottlenecks on a single maintainer. See [`CONTRIBUTING.md`](../aethersdr/CONTRIBUTING.md)
 and [`.github/CODEOWNERS`](../../.github/CODEOWNERS).
 
 ## Further direction

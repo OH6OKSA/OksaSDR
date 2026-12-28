@@ -20,7 +20,7 @@ nobody loads rules for code they are not changing:
 | `src/gui/` — MainWindow, dialogs, applets, meters, theme, a11y; or you want to verify UI behavior | [`docs/agents/gui.md`](docs/agents/gui.md) |
 
 **This file is documentation, not policy.** The rules that bind you live in
-[`CONSTITUTION.md`](CONSTITUTION.md) and [`GOVERNANCE.md`](GOVERNANCE.md), and
+[`CONSTITUTION.md`](CONSTITUTION.md) and [`GOVERNANCE.md`](docs/aethersdr/GOVERNANCE.md), and
 they outrank everything here. Where this file appears to contradict either,
 they win, and the contradiction is a defect here — fix it or open an issue.
 That separation is what puts this file and `docs/agents/` at CODEOWNERS Tier 2
@@ -29,7 +29,7 @@ That separation is what puts this file and `docs/agents/` at CODEOWNERS Tier 2
 
 One passage restates policy rather than describing practice:
 §"Autonomous Agent Boundaries" below elaborates the autonomy limits that
-[`GOVERNANCE.md`](GOVERNANCE.md) §AI Contributors defines. It may narrow or
+[`GOVERNANCE.md`](docs/aethersdr/GOVERNANCE.md) §AI Contributors defines. It may narrow or
 illustrate them, never widen them — relaxing any of those bullets is an
 amendment to GOVERNANCE.md and cannot be made in a Tier-2 PR.
 
@@ -157,7 +157,7 @@ gh pr view NNNN --json assignees           # check current assignees
 
 ### Autonomous Agent Boundaries
 
-> **Authority: [`GOVERNANCE.md`](GOVERNANCE.md) §AI Contributors.** That
+> **Authority: [`GOVERNANCE.md`](docs/aethersdr/GOVERNANCE.md) §AI Contributors.** That
 > section defines these limits and is Tier 1 (maintainer-only). What follows
 > is the worked-example elaboration for agent consumption — it may narrow or
 > illustrate the limits, never widen them. If this list and GOVERNANCE.md

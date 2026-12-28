@@ -7,7 +7,7 @@ are welcome.
 This file is the **policy** side of contributing: what we accept, who
 reviews what, and the ground rules. The **operational** side — architecture,
 protocol, coding conventions, commit signing — lives in
-[`docs/DEVELOPER-GUIDE.md`](docs/DEVELOPER-GUIDE.md).
+[`docs/DEVELOPER-GUIDE.md`](../DEVELOPER-GUIDE.md).
 
 See [GOVERNANCE.md](GOVERNANCE.md) for project roles, decision-making, and
 the RFC process for significant changes.
@@ -56,9 +56,9 @@ Claude Code** — it has full codebase context via `AGENTS.md` and naturally pro
 that matches our conventions.
 
 1. **Fork the repo** and create a feature branch from `main`.
-2. **Read the [AetherSDR Constitution](CONSTITUTION.md).** (Canonical
-   source: [`.specify/memory/constitution.md`](.specify/memory/constitution.md);
-   the root [`CONSTITUTION.md`](CONSTITUTION.md) is a byte-identical
+2. **Read the [AetherSDR Constitution](../../CONSTITUTION.md).** (Canonical
+   source: [`.specify/memory/constitution.md`](../../.specify/memory/constitution.md);
+   the root [`CONSTITUTION.md`](../../CONSTITUTION.md) is a byte-identical
    mirror.) Its principles are AetherSDR-specific (FlexLib authority,
    radio-authoritative live state, radio-persistable settings,
    clean-room contributions, per-feature config ownership,
@@ -72,10 +72,10 @@ that matches our conventions.
    `Principle X.` for verified-base patch generation).
 3. **One issue per PR.** Keep changes focused and reviewable.
 4. **Follow the coding conventions** in
-   [`docs/DEVELOPER-GUIDE.md`](docs/DEVELOPER-GUIDE.md#coding-conventions).
+   [`docs/DEVELOPER-GUIDE.md`](../DEVELOPER-GUIDE.md#coding-conventions).
 5. **Test your changes** against a real FlexRadio if possible.
 6. **Sign your commits** (required by branch protection — SSH or GPG; see
-   [Commit Signing](docs/DEVELOPER-GUIDE.md#commit-signing)).
+   [Commit Signing](../DEVELOPER-GUIDE.md#commit-signing)).
 7. **Open a pull request** against `main` with a clear description.
 
 ---
@@ -86,18 +86,18 @@ Everything you need to actually write the code:
 
 | Document | Covers |
 |---|---|
-| [`docs/DEVELOPER-GUIDE.md`](docs/DEVELOPER-GUIDE.md) | Project architecture, thread model, `MainWindow` rules, SmartSDR protocol reference, C++/Qt conventions, optional-dependency flags, commit signing |
-| [`docs/PR-WORKFLOW.md`](docs/PR-WORKFLOW.md) | Draft-PR conventions, stale-branch policy, recovering from a red `main` |
-| [`AGENTS.md`](AGENTS.md) | The canonical, exhaustive project guide — the source every AI tool reads |
-| [`docs/COMMIT-SIGNING.md`](docs/COMMIT-SIGNING.md) | Full cross-platform signing setup (SSH and GPG) |
-| [`docs/first-contribution-cheatsheet.md`](docs/first-contribution-cheatsheet.md) | Beginner's on-ramp |
+| [`docs/DEVELOPER-GUIDE.md`](../DEVELOPER-GUIDE.md) | Project architecture, thread model, `MainWindow` rules, SmartSDR protocol reference, C++/Qt conventions, optional-dependency flags, commit signing |
+| [`docs/PR-WORKFLOW.md`](../PR-WORKFLOW.md) | Draft-PR conventions, stale-branch policy, recovering from a red `main` |
+| [`AGENTS.md`](../../AGENTS.md) | The canonical, exhaustive project guide — the source every AI tool reads |
+| [`docs/COMMIT-SIGNING.md`](../COMMIT-SIGNING.md) | Full cross-platform signing setup (SSH and GPG) |
+| [`docs/first-contribution-cheatsheet.md`](../first-contribution-cheatsheet.md) | Beginner's on-ramp |
 
 ---
 
 ## Reviews and merging
 
 PR review responsibility is divided into three tiers via
-[`.github/CODEOWNERS`](.github/CODEOWNERS). Self-approval is blocked by
+[`.github/CODEOWNERS`](../../.github/CODEOWNERS). Self-approval is blocked by
 GitHub on every tier — your own PR always needs review from someone else.
 
 | Tier | Paths | Who can approve |
@@ -134,7 +134,7 @@ Tier 3.
 
 `AGENTS.md`, `CLAUDE.md`, and `GEMINI.md` are Tier 2 because their content is
 operational: architecture, build steps, style guide, protocol notes. The policy
-those files must not contradict lives in [`CONSTITUTION.md`](CONSTITUTION.md)
+those files must not contradict lives in [`CONSTITUTION.md`](../../CONSTITUTION.md)
 and [`GOVERNANCE.md`](GOVERNANCE.md), which remain Tier 1 and outrank them.
 
 The routine CI workflows and build config sit at Tier 2 as well; only the
@@ -156,7 +156,7 @@ than a maintainer.
 
 For the mechanics around this gate — draft-PR conventions, the stale-branch
 policy, and how to recover a red `main` — see
-[`docs/PR-WORKFLOW.md`](docs/PR-WORKFLOW.md).
+[`docs/PR-WORKFLOW.md`](../PR-WORKFLOW.md).
 
 ---
 
@@ -191,13 +191,13 @@ plain English, and the AI generates a well-structured GitHub issue.
 
 ## Notes for AI Agents
 
-Read [`AGENTS.md`](AGENTS.md) first — it is the authoritative project context
+Read [`AGENTS.md`](../../AGENTS.md) first — it is the authoritative project context
 for every AI tool. The task-to-file quick reference and the AI-to-AI
 coordination protocol are in
-[`docs/DEVELOPER-GUIDE.md`](docs/DEVELOPER-GUIDE.md#notes-for-ai-agents).
+[`docs/DEVELOPER-GUIDE.md`](../DEVELOPER-GUIDE.md#notes-for-ai-agents).
 
 `AGENTS.md` is documentation, not policy: where it appears to conflict with
-[`CONSTITUTION.md`](CONSTITUTION.md) or [`GOVERNANCE.md`](GOVERNANCE.md),
+[`CONSTITUTION.md`](../../CONSTITUTION.md) or [`GOVERNANCE.md`](GOVERNANCE.md),
 those files win, and the conflict is a bug in `AGENTS.md` worth reporting.
 
 The limits on what an automated agent may change without a human deciding are
@@ -217,4 +217,4 @@ of helping each other learn — bring that spirit here.
 ## License
 
 By contributing to AetherSDR, you agree that your contributions will be
-licensed under the [GNU General Public License v3.0](LICENSE).
+licensed under the [GNU General Public License v3.0](../../LICENSE).

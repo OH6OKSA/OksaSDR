@@ -232,7 +232,7 @@ No proprietary firmware disassembly, addresses, inferred routines, or
 binary-derived protocol fixtures are used. Implementers must not consult the
 firmware investigation when building this host feature.
 
-Local references: [governance](../GOVERNANCE.md),
+Local references: [governance](aethersdr/GOVERNANCE.md),
 [constitution](../CONSTITUTION.md), [backend guide](agents/backends.md),
 [GUI guide](agents/gui.md), [test guide](agents/tests-ci.md), and
 [RadioSession](../src/models/RadioSession.h).
