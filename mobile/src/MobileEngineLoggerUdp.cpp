@@ -159,6 +159,9 @@ QString MobileEngine::loggerUdpHost() const
 
 QVariantMap MobileEngine::loggerUdp() const
 {
+    if (m_first) {   // one for both radios (413 a)
+        return m_first->loggerUdp();
+    }
     return {{QStringLiteral("host"), loggerUdpHost()},
             {QStringLiteral("enabled"), !loggerUdpHost().isEmpty()},
             {QStringLiteral("status"), m_loggerUdpStatus},

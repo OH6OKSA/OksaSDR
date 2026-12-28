@@ -125,7 +125,7 @@ bool MobileEngine::spaceWeatherWanted() const
     const Qt::ApplicationState state = QGuiApplication::applicationState();
     const bool inView = state == Qt::ApplicationActive || state == Qt::ApplicationInactive;
     // 486: Band conditions › Both takes the local K for its low-band words.
-    return inView && ((spaceWeatherOn() && m_swViewers > 0) || (bandConditions() == 3 && m_connected));
+    return inView && !m_outOfView && ((spaceWeatherOn() && m_swViewers > 0) || (bandConditions() == 3 && m_connected));
 }
 
 namespace {

@@ -419,6 +419,11 @@ Popup {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     onClicked: {
+                        if (Engine.setupIsFirsts(index)) {   // two radios (413 a)
+                            setup.close()
+                            Engine.openSetup(index)
+                            return
+                        }
                         setup.section = index
                         Engine.screenReaderFocus(sections.children[index], false)
                     }
@@ -530,6 +535,72 @@ Popup {
                         onClicked: {
                             setup.close()
                             Engine.requestStations()
+                        }
+                    }
+                    // Roadmap 413 (a) (Ian Gilchrist VK1HF): two radios at once.
+                    Heading { text: qsTr("Second radio") }
+                    Label {
+                        Layout.fillWidth: true
+                        text: Engine.second ? qsTr("This is the second radio's Radio Setup. The first one is %1.").arg(Engine.other ? Engine.other.radioLabel : "")
+                            : Engine.other ? qsTr("Open now: %1. A tap on a radio's slice button chooses the radio: the controls, the settings and the sound there are that radio's.").arg(Engine.other.radioLabel)
+                            : qsTr("Another FLEX of yours can be open beside this one, with its own slices, controls and sound. One of the two transmits at a time.")
+                        color: Theme.textDim
+                        font.pixelSize: Theme.px(13)
+                        wrapMode: Text.WordWrap
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing
+                        AppButton {
+                            id: secondOpen
+                            objectName: "secondOpen"
+                            visible: !Engine.other
+                            text: qsTr("Open a second radio…")
+                            leftPadding: 16
+                            rightPadding: 16
+                            Layout.preferredHeight: Theme.touchTarget
+                            focusPolicy: Qt.NoFocus
+                            property var found: []
+                            property bool none: false
+                            onClicked: {
+                                found = Engine.secondCandidates()
+                                none = found.length === 0
+                                if (!none) secondChooser.open()
+                            }
+                            ChooserPopup {
+                                id: secondChooser
+                                objectName: "secondChooser"
+                                title: qsTr("Second radio")
+                                options: secondOpen.found.map((r) => r.name)
+                                y: secondOpen.height + 4
+                                onPicked: (name) => {
+                                    const r = secondOpen.found.find((x) => x.name === name)
+                                    if (!r) return
+                                    setup.close()
+                                    Engine.openSecondRadio(r.name, r.address)
+                                }
+                            }
+                        }
+                        AppButton {
+                            objectName: "secondClose"
+                            visible: !!Engine.other
+                            text: qsTr("Close %1").arg(Engine.second ? Engine.radioLabel : Engine.other ? Engine.other.radioLabel : "")
+                            leftPadding: 16
+                            rightPadding: 16
+                            Layout.preferredHeight: Theme.touchTarget
+                            focusPolicy: Qt.NoFocus
+                            onClicked: {
+                                setup.close()
+                                Engine.closeSecondRadio()
+                            }
+                        }
+                        Label {
+                            visible: secondOpen.visible && secondOpen.none
+                            text: qsTr("No other radio is known here yet: add it first on the start page.")
+                            color: Theme.textDim
+                            font.pixelSize: Theme.px(13)
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
                         }
                     }
                     Heading { text: qsTr("About the radio") }

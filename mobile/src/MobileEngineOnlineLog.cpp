@@ -245,6 +245,9 @@ QString MobileEngine::onlineLogBase() const
 
 QVariantMap MobileEngine::onlineLog() const
 {
+    if (m_first) {   // one for both radios (413 a)
+        return m_first->onlineLog();
+    }
     return {{QStringLiteral("url"), AppSettings::instance().value(QStringLiteral("MobileOnlineLogUrl")).toString()},
             {QStringLiteral("stationId"), AppSettings::instance().value(QStringLiteral("MobileOnlineLogStation")).toString()},
             {QStringLiteral("hasKey"), !m_onlineLogKey.isEmpty()},

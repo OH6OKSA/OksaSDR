@@ -274,7 +274,7 @@ void MobileEngine::updateBandMuf()
     const bool inView = state == Qt::ApplicationActive || state == Qt::ApplicationInactive;
     // Roadmap 510: the space-weather line wants the map where no ionosonde is near.
     const bool forLine = m_swNeedsMap && spaceWeatherOn() && m_swViewers > 0;
-    if (!((bandConditions() & 2) || forLine) || !m_connected || !inView) {
+    if (!((bandConditions() & 2) || forLine) || !m_connected || !inView || m_outOfView) {
         m_mufTimer.stop();
         return;
     }

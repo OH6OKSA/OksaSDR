@@ -850,6 +850,9 @@ void MobileEngine::tuneSpotAlert()
     if (m_spotAlert.isEmpty()) {
         return;
     }
+    if (m_peer) {
+        showRadio();   // it tunes the first of two radios (413 a)
+    }
     const int index = m_spotAlert.value(QStringLiteral("index")).toInt();
     const double mhz = m_spotAlert.value(QStringLiteral("mhz")).toDouble();
     // The spot may have run out meanwhile: then its frequency.

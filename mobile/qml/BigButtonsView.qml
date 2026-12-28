@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import AetherMobile
+import "RadioSlices.js" as RadioSlices
 import "MeterMarks.js" as MeterMarks
 import "CallsModes.js" as CallsModes
 
@@ -104,7 +105,10 @@ Rectangle {
         for (const s of Engine.slices) list.push(s)
         return list.sort((x, y) => x.letter.localeCompare(y.letter))
     }
-    readonly property bool chipRow: allSlices.length > 2
+    // With two radios (413 a) a phone upright gives them their own row: with
+    // the names two did not fit beside Exit and the mode.
+    readonly property bool chipRow: RadioSlices.list(Engine).length > 2
+                                    || (!!Engine.other && Theme.phoneLayout && !landscape)
     // Roadmap 313: the engine's bool (the devices' maps change with every
     // reading).
     readonly property bool ampOperating: Engine.ampOperating
@@ -262,36 +266,45 @@ Rectangle {
     component SliceChip: AppButton {
         id: chip
         property var slice
+        // As SliceChip.qml: its radio, this page's or the other of two (413 a).
+        property var radio: Engine
+        readonly property bool here: radio === Engine
+        readonly property string radioText: Engine.other ? chip.radio.radioLabel : ""
+        function choose() {
+            if (chip.here) Engine.chooseSlice(chip.slice.id)
+            else chip.radio.showRadio(chip.slice.id)
+        }
         objectName: "bigSlice" + slice.letter
-        checked: slice.active
+        checked: chip.here && !!slice.active
         leftPadding: 10
         rightPadding: 10
         font.pixelSize: Math.round(Math.max(Theme.buttonFont, big.readingPx * 0.7))
         focusPolicy: Qt.NoFocus
-        Accessible.name: qsTr("Slice %1%2").arg(slice.letter)
+        Accessible.name: (chip.radioText ? chip.radioText + ": " : "") + qsTr("Slice %1%2").arg(slice.letter)
                          .arg(slice.tx ? qsTr(", the transmit slice, %1").arg(chip.powerText) : "")
         // As the page's slice chips: the active one's double tap opens the
         // hold's menu for a screen reader.
-        Accessible.description: slice.active ? qsTr("Opens Make TX slice and Close slice")
+        Accessible.description: chip.checked ? qsTr("Opens Make TX slice and Close slice")
                                              : qsTr("Makes it the active slice")
-        Accessible.onPressAction: slice.active ? sliceMenu.popup(chip, 0, chip.height)
-                                               : Engine.chooseSlice(slice.id)
+        Accessible.onPressAction: chip.checked ? sliceMenu.popup(chip, 0, chip.height) : chip.choose()
         // An Aurora in watts as the main slice box (roadmap 406 B).
-        readonly property string powerText: (Engine.rfPowerIsPercent ? Math.round(Engine.rfPower * 5) : Engine.rfPower) + " W"
-                                            + (big.ampOperating ? " AMP" : "")
-        onClicked: Engine.chooseSlice(slice.id)
+        readonly property string powerText: (chip.radio.rfPowerIsPercent ? Math.round(chip.radio.rfPower * 5) : chip.radio.rfPower) + " W"
+                                            + (chip.radio.ampOperating ? " AMP" : "")
+        onClicked: chip.choose()
         onPressAndHold: sliceMenu.popup(chip, 0, chip.height)
         // The letter at the left, the tag at the right and room between
         // them, so a tap in the middle selects the slice (a large hand in the
         // car hit the tag).
         contentItem: Item {
-            implicitWidth: letter.implicitWidth + (tag.visible ? tag.width + Theme.touchTarget * 0.6 : Theme.touchTarget * 0.4)
+            implicitWidth: letter.width + (tag.visible ? tag.width + Theme.touchTarget * 0.6 : Theme.touchTarget * 0.4)
             implicitHeight: Math.max(letter.implicitHeight, tag.height)
             Text {
                 id: letter
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                text: chip.slice.letter
+                text: (chip.slice.letter || "") + (chip.radioText ? " " + chip.radioText : "")
+                width: Math.min(implicitWidth, chip.font.pixelSize * 8)
+                elide: Text.ElideRight
                 font.pixelSize: chip.font.pixelSize
                 font.bold: true
                 color: chip.checked ? Theme.buttonTextOn : Theme.buttonText
@@ -308,7 +321,7 @@ Rectangle {
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Transmit power %1").arg(chip.powerText)
                 Accessible.description: qsTr("Opens the power slider")
-                Accessible.onPressAction: powerPopup.open()
+                Accessible.onPressAction: chip.here ? powerPopup.open() : chip.choose()
                 Text {
                     id: tagText
                     Accessible.ignored: true
@@ -323,7 +336,7 @@ Rectangle {
                 MouseArea {
                     objectName: "bigSliceTxPower"
                     anchors.fill: parent
-                    onClicked: powerPopup.open()
+                    onClicked: chip.here ? powerPopup.open() : chip.choose()
                 }
             }
         }
@@ -335,6 +348,7 @@ Rectangle {
         SliceMenu {
             id: sliceMenu
             slice: chip.slice
+            radio: chip.radio
         }
     }
 
@@ -756,7 +770,7 @@ Rectangle {
                 Timer { running: holdHint.visible; interval: 2500; onTriggered: holdHint.visible = false }
             }
             Repeater {
-                model: big.chipRow ? [] : Engine.sliceIds
+                model: big.chipRow ? [] : RadioSlices.list(Engine)
                 // Where the row is tight the room between a chip's letter and
                 // its TX tag gives way first (roadmap 316, the user's "Ota
                 // 316 mukaan": on the OnePlus at 115 % text, DIGU and the
@@ -765,7 +779,8 @@ Rectangle {
                     required property var modelData
                     // By id (letter order, as allSlices): a tuning step
                     // updates the chip in place.
-                    slice: Engine.slices.find(s => s.id === modelData) || ({})
+                    radio: modelData.radio
+                    slice: RadioSlices.slice(modelData)
                     Layout.fillWidth: true
                     Layout.maximumWidth: implicitWidth
                     Layout.minimumWidth: implicitWidth - Theme.touchTarget * (slice.tx ? 0.6 : 0.4) + 6
@@ -799,12 +814,13 @@ Rectangle {
             Layout.columnSpan: big.landscape ? 3 : 1
             spacing: Theme.spacing
             Repeater {
-                model: big.chipRow ? Engine.sliceIds : []
+                model: big.chipRow ? RadioSlices.list(Engine) : []
                 delegate: SliceChip {
                     required property var modelData
                     // By id (letter order, as allSlices): a tuning step
                     // updates the chip in place.
-                    slice: Engine.slices.find(s => s.id === modelData) || ({})
+                    radio: modelData.radio
+                    slice: RadioSlices.slice(modelData)
                     Layout.fillWidth: true
                 }
             }

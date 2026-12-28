@@ -341,7 +341,7 @@ void MobileEngine::updateElecraftLinks()
         QString host;
         quint16 port = 0;
         const QString spec = AppSettings::instance().value(kKpa500HostKey).toString().trimmed();
-        const bool want = settingOn(kKpa500OnKey) && splitHostPort(spec, &host, &port) && m_connected && onScreen;
+        const bool want = !m_first && settingOn(kKpa500OnKey) && splitHostPort(spec, &host, &port) && m_connected && onScreen;
         const QString target = QStringLiteral("%1:%2").arg(host).arg(port);
         if (want != m_kpa500Wanted || (want && target != m_kpa500Target)) {
             m_kpa500Wanted = false;
@@ -378,7 +378,7 @@ void MobileEngine::updateElecraftLinks()
         QString host;
         quint16 port = 0;
         const QString spec = AppSettings::instance().value(kKat500HostKey).toString().trimmed();
-        const bool want = settingOn(kKat500OnKey) && splitHostPort(spec, &host, &port) && m_connected && onScreen;
+        const bool want = !m_first && settingOn(kKat500OnKey) && splitHostPort(spec, &host, &port) && m_connected && onScreen;
         const QString target = QStringLiteral("%1:%2").arg(host).arg(port);
         if (want != m_kat500Wanted || (want && target != m_kat500Target)) {
             if (!m_kat500Tune.isEmpty()) {

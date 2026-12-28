@@ -94,6 +94,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineSpotAlerts.cpp
     src/RenewedNet.h
     src/FlexReceiver.h src/FlexReceiver.cpp src/ReceiveOnlyCommands.h src/MobileEngineFlexRx.cpp
+    src/MobileEngineTwo.cpp src/TwoRadios.h src/TwoRadios.cpp
     src/SpotRules.h
     src/SpotRules.cpp
     src/WatchedSpot.h
@@ -252,6 +253,7 @@ qt_add_qml_module(aether-mobile
         qml/PanadapterView.qml
         qml/PanMiniView.qml
         qml/PanLayout.js
+        qml/RadioSlices.js
         qml/AppButton.qml
         qml/BandMarks.qml
         qml/RouteIcon.qml
@@ -404,6 +406,11 @@ qt_add_qml_module(aether-mobile
         qml/AppScrollBar.qml
         qml/AppComboBox.qml
         qml/PhoneOperatePage.qml
+        qml/SecondRadio.qml
+        qml/RadioDisplay.qml
+        qml/RadioNameTag.qml
+        qml/CertificateDialog.qml
+        qml/StationConflictDialog.qml
         qml/StationsDialog.qml
         qml/StepButton.qml
         qml/SectionTab.qml

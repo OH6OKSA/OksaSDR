@@ -1,5 +1,6 @@
 import QtQuick
 import AetherMobile
+import "RadioSlices.js" as RadioSlices
 
 // An own layout's Slices block (roadmap 116, Larry Averbeck W9FLA): the
 // slice chips in one line where the width gives each its least width,
@@ -10,8 +11,8 @@ import AetherMobile
 Item {
     id: sb
     clip: true
-    readonly property var slices: Engine.slices
-    readonly property int count: slices.length
+    readonly property var entries: RadioSlices.list(Engine)
+    readonly property int count: entries.length
     readonly property real gap: 4
     readonly property real minChipW: Theme.phoneLayout ? 96 : 150
     readonly property real maxChipW: Theme.phoneLayout ? 140 : 210
@@ -53,10 +54,11 @@ Item {
             spacing: sb.gap
             // By id, as SliceBar: a tuning step updates the chips in place.
             Repeater {
-                model: Engine.sliceIds
+                model: sb.entries
                 delegate: SliceChip {
                     required property var modelData
-                    slice: Engine.slices.find(s => s.id === modelData) || ({})
+                    radio: modelData.radio
+                    slice: RadioSlices.slice(modelData)
                     width: sb.plan.cellW
                     height: sb.plan.cellH
                 }

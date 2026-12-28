@@ -9,17 +9,20 @@ import AetherMobile
 AppButton {
     id: ptt
     property int fontPx: 32
+    // The radio it keys: with two radios (roadmap 413 a) the one whose slice
+    // has the red TX, from either page; else this one.
+    readonly property var tx: Engine.txRadio || Engine
     // A press here keeps the text field typed in and its on-screen keyboard
     // (TextFocusRelease; roadmap 142): call while logging, then go on typing.
     readonly property bool keepsTextFocus: true
     // Stays enabled while held: disabling a pressed button cancels the
     // press, which would unkey mid-transmission.
-    readonly property bool keyMode: Engine.cwMode && !Engine.tuning
+    readonly property bool keyMode: ptt.tx.cwMode && !ptt.tx.tuning
     // Tap on, tap off (TX tab), voice only; the straight key always holds.
-    readonly property bool toggleMode: Engine.pttToggle && !keyMode && !Engine.tuning
+    readonly property bool toggleMode: Engine.pttToggle && !keyMode && !ptt.tx.tuning
     // CW paddles (CW tab > Key): dit and dah side by side over the button,
     // each its own touch so both can be held (iambic squeeze).
-    readonly property bool paddleMode: keyMode && Engine.cwPaddles
+    readonly property bool paddleMode: keyMode && ptt.tx.cwPaddles
     // "left" or "right": this button is one paddle only, and the page puts
     // the other where the other thumb is (a phone: one at each edge, the
     // Controls button between); both halves share paddleState (dit, dah).
@@ -32,8 +35,8 @@ AppButton {
     // Roadmap 342 (Dean Landis II N7VBN): also whenever the transmit slice
     // is in DIGU / DIGL with nothing there to key by PTT (a voice PTT is
     // refused there); RTTY and PSK in DIGU keep the row for their Macros.
-    readonly property bool digiHidden: !Engine.rade
-                                       && (Engine.digiOwnsTx || (Engine.txSliceInDigu && !Engine.textModeActive))
+    readonly property bool digiHidden: !ptt.tx.rade
+                                       && (ptt.tx.digiOwnsTx || (ptt.tx.txSliceInDigu && !ptt.tx.textModeActive))
     // Put away on a phone by the operator's choice (roadmap 565, Torsten
     // Ernst; Setup > App > PTT > Hidden): for listening, and for those who
     // key by a foot switch, VOX or a key. All of those key as before. The CW
@@ -54,24 +57,24 @@ AppButton {
     // Transmit lock (TX tab, Larry Averbeck): in standby the button says SB
     // and a second's hold arms it (nothing is sent); armed, the time left
     // shows under the label as OA m:ss.
-    readonly property bool txStandby: Engine.txLocked && !Engine.tuning
+    readonly property bool txStandby: ptt.tx.txLocked && !ptt.tx.tuning
     property bool arming: false
     function armedLeft() {
-        const s = Engine.txArmedSeconds
+        const s = ptt.tx.txArmedSeconds
         return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
     }
-    enabled: (keyMode ? Engine.cwKeyAvailable : Engine.pttAvailable) || Engine.tuning || pressed || skirt.pressed
-    text: Engine.tuning ? qsTr("TUNE") : txStandby ? qsTr("SB")
-          : keyMode ? (Engine.cwKeyDown ? qsTr("KEY ●") : qsTr("KEY"))
-          : Engine.pttLatched ? qsTr("TX ■") : Engine.transmitting ? qsTr("TX") : qsTr("PTT")
+    enabled: (keyMode ? ptt.tx.cwKeyAvailable : ptt.tx.pttAvailable) || ptt.tx.tuning || pressed || skirt.pressed
+    text: ptt.tx.tuning ? qsTr("TUNE") : txStandby ? qsTr("SB")
+          : keyMode ? (ptt.tx.cwKeyDown ? qsTr("KEY ●") : qsTr("KEY"))
+          : ptt.tx.pttLatched ? qsTr("TX ■") : ptt.tx.transmitting ? qsTr("TX") : qsTr("PTT")
     focusPolicy: Qt.NoFocus
     font.pixelSize: fontPx
     font.bold: true
     // In words for a screen reader (its double tap and hold keys, as a
     // finger's hold does).
-    Accessible.name: Engine.tuning ? qsTr("Tune, transmitting") : txStandby ? qsTr("Transmit locked, standby")
+    Accessible.name: ptt.tx.tuning ? qsTr("Tune, transmitting") : txStandby ? qsTr("Transmit locked, standby")
                      : keyMode ? qsTr("CW key")
-                     : Engine.pttLatched ? qsTr("Transmitting, tap to stop") : Engine.transmitting ? qsTr("Transmitting")
+                     : ptt.tx.pttLatched ? qsTr("Transmitting, tap to stop") : ptt.tx.transmitting ? qsTr("Transmitting")
                      : qsTr("Push to talk")
     Accessible.description: txStandby ? qsTr("Hold for a second to unlock transmitting")
                             : toggleMode ? qsTr("Tap to transmit, tap again to stop")
@@ -87,10 +90,10 @@ AppButton {
     Accessible.onPressAction: {
         if (!ptt.enabled || ptt.paddleMode)
             return
-        if (Engine.tuning)
-            Engine.stopTransmit("PTT (screen reader) during tune")
+        if (ptt.tx.tuning)
+            ptt.tx.stopTransmit("PTT (screen reader) during tune")
         else if (ptt.toggleMode && !ptt.txStandby)
-            Engine.togglePtt()
+            ptt.tx.togglePtt()
     }
     // Ready, unavailable and transmitting must look different at a glance:
     // ready has a bright border and label, unavailable is dim.
@@ -111,7 +114,7 @@ AppButton {
             Text {
                 id: lockLine
                 anchors.horizontalCenter: parent.horizontalCenter
-                visible: (Engine.txLock || ptt.txStandby) && !Engine.tuning && ptt.enabled
+                visible: (ptt.tx.txLock || ptt.txStandby) && !ptt.tx.tuning && ptt.enabled
                 text: ptt.txStandby ? qsTr("hold to unlock") : qsTr("OA %1").arg(ptt.armedLeft())
                 font.pixelSize: Math.max(11, ptt.fontPx * 0.4)
                 color: ptt.txStandby ? Theme.textDim : "white"
@@ -120,7 +123,7 @@ AppButton {
                 // alone makes it 6.50 (roadmap 230).
                 Rectangle {
                     z: -1
-                    visible: (Engine.transmitting || Engine.cwKeyDown) && !ptt.txStandby
+                    visible: (ptt.tx.transmitting || ptt.tx.cwKeyDown) && !ptt.txStandby
                     anchors.centerIn: parent
                     width: parent.implicitWidth + 8
                     height: parent.implicitHeight + 2
@@ -134,13 +137,13 @@ AppButton {
         radius: Theme.radius
         // The paddles draw their own faces.
         opacity: ptt.paddleMode && ptt.enabled ? 0 : 1
-        color: Engine.transmitting || Engine.tuning || Engine.cwKeyDown ? Theme.transmit
+        color: ptt.tx.transmitting || ptt.tx.tuning || ptt.tx.cwKeyDown ? Theme.transmit
              : ptt.enabled && !ptt.txStandby ? Theme.pttReady : Theme.surface
-        border.width: Theme.rim ? 0 : Engine.transmitting ? 3 : ptt.enabled && !ptt.txStandby ? 2 : 1
-        border.color: Engine.transmitting ? "white"
+        border.width: Theme.rim ? 0 : ptt.tx.transmitting ? 3 : ptt.enabled && !ptt.txStandby ? 2 : 1
+        border.color: ptt.tx.transmitting ? "white"
                     : ptt.enabled && !ptt.txStandby ? Theme.transmit : Theme.surfaceRaised
         RealLight {
-            pic: (Theme.rim ? "rim" : "key") + (Engine.transmitting || Engine.tuning || Engine.cwKeyDown ? "-lit" : ptt.pressed ? "-down" : "-up")
+            pic: (Theme.rim ? "rim" : "key") + (ptt.tx.transmitting || ptt.tx.tuning || ptt.tx.cwKeyDown ? "-lit" : ptt.pressed ? "-down" : "-up")
             pad: Theme.rim ? 8 : 6
             edge: Theme.rim ? 44 : 40
         }
@@ -157,38 +160,38 @@ AppButton {
             Engine.notePttPress(y, height, touchBelow)
         if (txStandby) {
             arming = true
-            Engine.armHold(true)
+            ptt.tx.armHold(true)
             return
         }
         if (paddleMode) return
         if (!keyMode) Engine.haptic("press")
-        if (Engine.tuning) Engine.stopTransmit("PTT pressed during tune")
-        else if (keyMode) Engine.setCwKey(true)
-        else if (toggleMode) Engine.togglePtt()
-        else Engine.setPtt(true)
+        if (ptt.tx.tuning) ptt.tx.stopTransmit("PTT pressed during tune")
+        else if (keyMode) ptt.tx.setCwKey(true)
+        else if (toggleMode) ptt.tx.togglePtt()
+        else ptt.tx.setPtt(true)
     }
     function releaseAction() {
         if (arming) {
             arming = false
-            Engine.armHold(false)
+            ptt.tx.armHold(false)
             return
         }
         if (paddleMode) return
-        if (keyMode) Engine.setCwKey(false, "key released")
+        if (keyMode) ptt.tx.setCwKey(false, "key released")
         else if (!toggleMode) {
             Engine.haptic("release")
-            Engine.setPtt(false, "button released")
+            ptt.tx.setPtt(false, "button released")
         }
     }
     function cancelAction() {
         if (arming) {
             arming = false
-            Engine.armHold(false)
+            ptt.tx.armHold(false)
             return
         }
         if (paddleMode) return
-        if (keyMode) Engine.setCwKey(false, "touch cancelled by the system")
-        else if (!toggleMode) Engine.setPtt(false, "touch cancelled by the system")
+        if (keyMode) ptt.tx.setCwKey(false, "touch cancelled by the system")
+        else if (!toggleMode) ptt.tx.setPtt(false, "touch cancelled by the system")
     }
     onPressed: pressAction(pressY)
     onReleased: releaseAction()
@@ -217,7 +220,7 @@ AppButton {
         z: 2
         // The keyer swaps the paddles itself (the radio's setting): the left
         // pad is always the "dit" input; only its label follows the swap.
-        readonly property bool swapped: Engine.cwSwapPaddles
+        readonly property bool swapped: ptt.tx.cwSwapPaddles
         readonly property bool dit: leftPad.visible && leftPad.tap.pressed
         readonly property bool dah: rightPad.visible && rightPad.tap.pressed
         function report() {
@@ -225,7 +228,7 @@ AppButton {
                 if (ptt.paddleSide !== "right") ptt.paddleState.dit = dit
                 if (ptt.paddleSide !== "left") ptt.paddleState.dah = dah
             } else {
-                Engine.setCwPaddleState(dit, dah)
+                ptt.tx.setCwPaddleState(dit, dah)
             }
         }
         onDitChanged: report()

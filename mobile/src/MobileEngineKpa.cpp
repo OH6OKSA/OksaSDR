@@ -268,7 +268,7 @@ void MobileEngine::updateKpaLink()
     const bool on = AppSettings::instance().value(kKpaOnKey).toString() == QLatin1String("1");
     const Qt::ApplicationState app = qApp->applicationState();
     const bool onScreen = app == Qt::ApplicationActive || app == Qt::ApplicationInactive;
-    const bool want = on && splitKpaAddress(spec, &host, &port) && m_connected && onScreen;
+    const bool want = on && !m_first && splitKpaAddress(spec, &host, &port) && m_connected && onScreen;
     const bool wantCtl = want && kpaControlOn();
     const QString target = QStringLiteral("%1:%2").arg(host).arg(port);
     if (want != m_kpaWanted || (want && target != m_kpaTarget)) {

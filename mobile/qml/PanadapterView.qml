@@ -2103,6 +2103,7 @@ Rectangle {
         }
     }
     CallChip {
+        id: cornerCalls
         objectName: "callsOverSpectrum"
         x: Theme.spacing / 2
         y: Theme.spacing / 2
@@ -2111,7 +2112,17 @@ Rectangle {
         height: panArea.callsBoxHeight
         visible: panArea.callsFallback && Engine.callsPad && CallsModes.shown(Engine.mode) && !Engine.bigButtons
     }
+    // Whose display this is, with two radios (413 a); on a phone the slice
+    // buttons say it. Under the calls box or the CW indicator in this corner.
+    RadioNameTag {
+        visible: !!Engine.other && !Theme.phoneLayout && !Engine.bigButtons && Engine.radioLabel.length > 0
+        active: true
+        x: 46
+        y: 8 + (cornerCalls.visible || cwCornerMark.visible ? panArea.callsBoxHeight + 10 : 0)
+        z: 49
+    }
     CwTuneMark {
+        id: cwCornerMark
         x: Theme.spacing / 2 + 5
         y: Theme.spacing / 2 + 5
         z: 50

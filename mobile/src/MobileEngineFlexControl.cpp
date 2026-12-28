@@ -241,14 +241,15 @@ void MobileEngine::flexControlEvent(const QString& signature, int steps)
             return;
         }
         double now = 0.0;
+        MobileEngine* const shown = radioInView();
         if (id == QLatin1String("rx.afGain")) {
-            now = afGain();
+            now = shown->afGain();
         } else if (id == QLatin1String("rx.agcThreshold")) {
-            now = agcThreshold();
+            now = shown->agcThreshold();
         } else if (id == QLatin1String("tx.rfPower")) {
-            now = rfPower();
+            now = shown->rfPower();
         } else if (id == QLatin1String("cw.speed")) {
-            now = cwSpeed();
+            now = shown->cwSpeed();
         } else {
             return;
         }

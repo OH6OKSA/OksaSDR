@@ -143,6 +143,9 @@ void MobileEngine::setupQrzLog()
 
 QVariantMap MobileEngine::qrzLog() const
 {
+    if (m_first) {   // one for both radios (413 a)
+        return m_first->qrzLog();
+    }
     return {{QStringLiteral("hasKey"), !m_qrzLogKey.isEmpty()},
             {QStringLiteral("pending"), m_qrzLogPending.size()},
             {QStringLiteral("status"), m_qrzLogStatus},

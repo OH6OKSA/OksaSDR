@@ -274,6 +274,9 @@ void MobileEngine::setupSharedAdif()
 
 QVariantMap MobileEngine::sharedAdif() const
 {
+    if (m_first) {   // one for both radios (413 a)
+        return m_first->sharedAdif();
+    }
     return {{QStringLiteral("set"), !m_sharedAdifUrl.isEmpty()},
             {QStringLiteral("name"), m_sharedAdifUrl.isEmpty() ? QString() : displayName(m_sharedAdifUrl)},
             {QStringLiteral("known"), int(m_fileKnown.size())},

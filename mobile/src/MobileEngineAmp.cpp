@@ -219,7 +219,7 @@ void MobileEngine::updateAmpLink()
     // Kept while the tune carrier runs with the app away: the amplifier's
     // readback is what stops it once tuned.
     const bool onScreen = app == Qt::ApplicationActive || app == Qt::ApplicationInactive || !m_ampTune.isEmpty();
-    const bool want = on && splitAmpAddress(spec, &host, &port) && m_connected && onScreen;
+    const bool want = on && !m_first && splitAmpAddress(spec, &host, &port) && m_connected && onScreen;
     const QString target = QStringLiteral("%1:%2").arg(host).arg(port);
     if (want == m_ampWanted && (!want || target == m_ampTarget)) {
         return;

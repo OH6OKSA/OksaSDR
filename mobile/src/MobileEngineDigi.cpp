@@ -609,6 +609,8 @@ int MobileEngine::confirmedDxccCount(int* notCurrent) const
 
 void MobileEngine::rebuildWorked()
 {
+    // The logs read back are the first radio's engine's (413 a).
+    const MobileEngine& logs = m_first ? *m_first : *this;
     m_wkCallBandMode.clear();
     m_wkCall.clear();
     m_wkCallBand.clear();
@@ -669,21 +671,21 @@ void MobileEngine::rebuildWorked()
     for (const QsoEntry& q : m_qsoLog->entries()) {
         add(q);
     }
-    for (const QsoEntry& q : m_knownQsos) {
+    for (const QsoEntry& q : logs.m_knownQsos) {
         add(q);
     }
-    for (const QsoEntry& q : m_qrzKnown) {
+    for (const QsoEntry& q : logs.m_qrzKnown) {
         add(q);
     }
-    for (const QsoEntry& q : m_fileKnown) {
+    for (const QsoEntry& q : logs.m_fileKnown) {
         add(q);
     }
     // The logs filed away by New log (roadmap 244): worked before still.
-    for (const QsoEntry& q : m_pastKnown) {
+    for (const QsoEntry& q : logs.m_pastKnown) {
         add(q);
     }
     // Roadmap 5: LoTW's confirmations (worked as well).
-    for (const QsoEntry& q : m_lotwKnown) {
+    for (const QsoEntry& q : logs.m_lotwKnown) {
         add(q);
     }
     m_wkLogParks = int(m_wkParks.size());
@@ -1330,6 +1332,9 @@ void MobileEngine::setDigiHoundAllHz(bool on)
 void MobileEngine::noteOperator()
 {
     m_operatorMs = QDateTime::currentMSecsSinceEpoch();
+    if (!m_first && m_peer) {   // the presses come to the first radio's engine (413 a)
+        m_peer->m_operatorMs = m_operatorMs;
+    }
 }
 
 bool MobileEngine::digiOperatorAway() const

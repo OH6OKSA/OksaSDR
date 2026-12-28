@@ -914,6 +914,16 @@ class MobileEngine : public QObject {
     // Roadmap 413 (d): the operator's other FlexRadios ({name, address}),
     // offered as FLEX:<name> in the same list.
     Q_PROPERTY(QVariantList flexReceivers READ flexReceivers NOTIFY kiwiChanged)
+    // Roadmap 413 (a), two radios at once (MobileEngineTwo.cpp): the other
+    // radio's engine (null with one radio), the engine whose radio has TX
+    // (this one with one radio), whether this is the second radio's, the
+    // radio's name on slice buttons and displays, and the radios to choose from.
+    Q_PROPERTY(QObject* other READ other NOTIFY otherChanged)
+    Q_PROPERTY(QObject* txRadio READ txRadio NOTIFY txRadioChanged)
+    Q_PROPERTY(bool txHere READ txHere NOTIFY txRadioChanged)
+    Q_PROPERTY(bool second READ second CONSTANT)
+    Q_PROPERTY(QString radioLabel READ radioLabel NOTIFY radioTitleChanged)
+    Q_PROPERTY(QString radioModelText READ radioModelText NOTIFY radioTitleChanged)
     // The receiver playing on a slice now ("" none) and its state in words.
     Q_PROPERTY(QString kiwiActive READ kiwiActive NOTIFY kiwiChanged)
     Q_PROPERTY(QString kiwiStatus READ kiwiStatus NOTIFY kiwiChanged)
@@ -1395,6 +1405,11 @@ class MobileEngine : public QObject {
 
 public:
     explicit MobileEngine(QObject* parent = nullptr);
+    // Roadmap 413 (a): the engine of a second radio, beside the first one's
+    // (MobileEngineTwo.cpp). What belongs to the app and not to a radio (the
+    // log, the controllers, the alerts, the cluster) stays with the first.
+    MobileEngine(MobileEngine* first, QObject* parent);
+    void setPeer(MobileEngine* peer);
     ~MobileEngine() override;
 
     // The instance main() constructed; QML's Engine singleton resolves to it.
@@ -2013,6 +2028,29 @@ public:
     Q_INVOKABLE bool addKiwiReceiver(const QString& name, const QString& address);
     Q_INVOKABLE void removeKiwiReceiver(int index);
     QVariantList flexReceivers() const;
+    QObject* other() const;
+    QObject* txRadio() const;
+    bool txHere() const { return m_txHere; }
+    bool second() const { return m_first != nullptr; }
+    QString radioLabel() const;
+    QString radioModelText() const;
+    Q_INVOKABLE QVariantList secondCandidates() const;
+    QVariantList otherRadios(const QVariantList& taken) const;
+    Q_INVOKABLE void openSecondRadio(const QString& name, const QString& address);
+    Q_INVOKABLE void closeSecondRadio();
+    // Of the radio whose page is to come into view: its slice SLICEID chosen
+    // (-1: the one it has).
+    Q_INVOKABLE void showRadio(int sliceId = -1);
+    // SLOT, an item of the other radio's page, holds this radio's display.
+    Q_INVOKABLE void placeDisplay(QQuickItem* slot);
+    // This engine's radio connected by its place in secondCandidates.
+    void connectAsSecond(const QString& name, const QString& address);
+    void setOutOfView(bool on);
+    // The operator ended this radio's session (not a lost link).
+    bool disconnectAsked() const { return !m_connected && m_disconnectAsked; }
+    // Why the second radio did not come or went, on the first one's page.
+    void noteFromOther(const QString& text) { setLastError(text); }
+    void refreshAll();
     Q_INVOKABLE bool addFlexReceiver(const QString& name, const QString& address);
     Q_INVOKABLE void removeFlexReceiver(int index);
     // The radios that can still be added: My radios and those on this
@@ -2823,7 +2861,7 @@ public:
     // forwards one), empty for a call that is not one; and sending it.
     Q_INVOKABLE QString dxSpotLine(const QString& call, const QString& remark) const;
     Q_INVOKABLE bool sendDxSpot(const QString& call, const QString& remark);
-    QString dxSpotStatus() const { return m_dxSpotStatus; }
+    QString dxSpotStatus() const { return m_first ? m_first->m_dxSpotStatus : m_dxSpotStatus; }
     QString mySig() const;
     void setMySig(const QString& sig);
     QString myRef() const;
@@ -3475,6 +3513,9 @@ public:
     void setMicDefaultEnabled(bool enabled) { m_micDefaultEnabled = enabled; }
     // Screenshots for public pages: the radio's serial number reads "(hidden)".
     void setRedactIdentity(bool on) { m_redactIdentity = on; }
+    // Knobs, MIDI and mapped keys come to the first engine: they turn the
+    // radio whose page is in view (413 a).
+    MobileEngine* radioInView() { return !m_first && m_peer && m_outOfView ? m_peer.data() : this; }
     // Tune, recentring the pan when the target lies outside it.
     Q_INVOKABLE void tuneTo(double mhz);
     // A typed frequency: tuned, and the view centred on the passband (the
@@ -3524,7 +3565,10 @@ public:
     Q_INVOKABLE void setAudioOutputId(const QString& id);
     // Setup at a tab, from a control that is not on the page holding it
     // (the Log tab's Logbooks…, roadmap 95).
-    Q_INVOKABLE void openSetup(int section) { emit setupRequested(section); }
+    Q_INVOKABLE void openSetup(int section);
+    // A Radio Setup section that is the app's, not a radio's: with two radios
+    // it opens on the first one's page (413 a).
+    Q_INVOKABLE bool setupIsFirsts(int section) const;
     Q_INVOKABLE void setAudioInputId(const QString& id);
     bool audioDevicesChoosable() const;
     QVariantList audioOutputs() const;
@@ -3825,6 +3869,13 @@ signals:
     // A pan's geometry or RF gain changed (any pan's: the views not in focus).
     void panViewChanged(const QString& panId);
     void panViewsChanged();
+    void otherChanged();
+    void txRadioChanged();
+    // To TwoRadios, which makes and ends the second radio's page.
+    void secondRadioWanted(const QString& name, const QString& address);
+    void secondRadioEndWanted();
+    void pageWanted();
+    void displayWanted(QQuickItem* slot);
     void panIdsChanged();
     void shownPanChanged();
     // A profile load reshaping the radio: the GUI thread busy for a while.
@@ -4222,7 +4273,20 @@ private:
     std::shared_ptr<std::atomic<quint64>> m_micStopSeq{std::make_shared<std::atomic<quint64>>(0)};
     bool m_micCheckOpen{false};          // the microphone is held open: for them or for VOX
     bool m_voxMicOpen{false};            // ... and it is VOX that holds it (roadmap 19)
-    std::unique_ptr<QsoLog> m_qsoLog;
+    std::shared_ptr<QsoLog> m_qsoLog;  // one log for both radios (413 a)
+    void shareLogOf(MobileEngine* first);
+    void audioSessionBack();
+    void audioSessionHeld(bool held);
+    void takeTx(const char* why);
+    bool sendDxSpotLine(const QString& call, const QString& line);
+    SmartLinkClient& smartLink() { return m_first ? m_first->m_smartLink : m_smartLink; }
+    MobileEngine* const m_first{nullptr};  // the first radio's engine, in the second's
+    QPointer<MobileEngine> m_peer;         // the other radio's, while there are two
+    QList<QMetaObject::Connection> m_peerConns;
+    bool m_txHere{true};
+    bool m_disconnectAsked{false};
+    bool m_outOfView{false};
+    QString m_secondName;
     // Roadmap 244: the logs filed away (Logs beside the log file): their
     // contacts for worked before, and the list for Setup › Logging.
     QList<QsoEntry> m_pastKnown;

@@ -13,6 +13,7 @@
 #endif
 #include "TextScale.h"
 #include "core/PgxlConnection.h"
+#include <QQmlEngine>
 #include <QFile>
 #include <QDir>
 #include <QFileInfo>
@@ -911,10 +912,18 @@ AndroidAudioDevices androidAudioDevices()
 #endif
 
 MobileEngine::MobileEngine(QObject* parent)
-    : QObject(parent)
+    : MobileEngine(nullptr, parent)
 {
-    Q_ASSERT(!s_instance);
-    s_instance = this;
+}
+
+MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
+    : QObject(parent)
+    , m_first(first)
+{
+    Q_ASSERT(first || !s_instance);
+    if (!first) {
+        s_instance = this;
+    }
     m_bandPlan.loadPlans();
     connect(this, &MobileEngine::radeChanged, this, &MobileEngine::bandPlanRegionChanged);
     connect(this, &MobileEngine::radeChanged, this, &MobileEngine::radeStatusChanged);
@@ -1027,13 +1036,15 @@ MobileEngine::MobileEngine(QObject* parent)
     setupFreeDv();
     setupAgcAuto();
     setupMidi();
-    setupUlanzi();
-    setupFlexControl();
-    setupPttKey();
-    setupPttButton();
-    setupKeyMap();
-    setupDocumentPicker();
-    setupSpotAlerts();
+    if (!m_first) {
+        setupUlanzi();
+        setupFlexControl();
+        setupPttKey();
+        setupPttButton();
+        setupKeyMap();
+        setupDocumentPicker();
+        setupSpotAlerts();
+    }
     setupSpotFeeds();
     // Roadmap 134: the spot rows left the View tab for a Spots tab; a pinned
     // View brings the Spots tab beside it once, so a tablet's pinned panel
@@ -1058,7 +1069,9 @@ MobileEngine::MobileEngine(QObject* parent)
     });
     // Android: keys and push-to-talk broadcasts the app does not use, in the
     // log (roadmap 119); nothing elsewhere.
-    startKeyLog();
+    if (!m_first) {
+        startKeyLog();
+    }
     // Network changes in the log (Wi-Fi <-> mobile data, offline): a remote
     // session that drops can then be told apart from the network switching
     // under it.
@@ -1098,7 +1111,7 @@ MobileEngine::MobileEngine(QObject* parent)
     // Roadmap 368: the usage summary counts a minute at a time while On.
     m_usageTimer.setInterval(60000);
     connect(&m_usageTimer, &QTimer::timeout, this, [this] { noteUsageMinute(); });
-    if (usageOn()) {
+    if (usageOn() && !m_first) {
         addUsage(QStringLiteral("starts"));
         AppSettings::instance().save();
         m_usageTimer.start();
@@ -1165,7 +1178,9 @@ MobileEngine::MobileEngine(QObject* parent)
     });
     m_headsetKeeper.setInterval(500);
     connect(&m_headsetKeeper, &QTimer::timeout, this, &MobileEngine::headsetKeeperTick);
-    m_headsetKeeper.start();
+    if (!m_first) {
+        m_headsetKeeper.start();
+    }
     // A USB-C or wired headset plugged in or out: receive opens again on
     // Qt's new default output (Auto, Bluetooth media; Speaker stays on the
     // speaker). The microphone opens on the default input at each PTT.
@@ -1373,10 +1388,14 @@ MobileEngine::MobileEngine(QObject* parent)
     // The file is read in a worker: a logbook of tens of thousands of
     // contacts no longer holds the start (worked-before marks follow when
     // it is in).
-    m_qsoLog = std::make_unique<QsoLog>(QsoLog::defaultPath(), false);
-    readQsoLog();
-    readPastLogs();  // roadmap 244
-    m_qsoLog->setMirrorPath(QsoLog::defaultMirrorPath());
+    if (m_first) {
+        shareLogOf(m_first);
+    } else {
+        m_qsoLog = std::make_shared<QsoLog>(QsoLog::defaultPath(), false);
+        readQsoLog();
+        readPastLogs();  // roadmap 244
+        m_qsoLog->setMirrorPath(QsoLog::defaultMirrorPath());
+    }
 #ifdef Q_OS_ANDROID
     // Android 9 and 10 write the shared Documents copy only with storage
     // permission; asked once, the copy is written when it is granted.
@@ -1401,12 +1420,16 @@ MobileEngine::MobileEngine(QObject* parent)
         AppSettings::instance().save();
         qCInfo(lcMobile) << "parks: the logbooks are read whole once, for their parks";
     }
-    setupOnlineLog();
+    if (!m_first) {
+        setupOnlineLog();
+    }
     loadLastSlice();  // roadmap 242
     setupParkSpots();
     setupPreTune();
     setupRxRec();
-    setupUpdateCheck();
+    if (!m_first) {
+        setupUpdateCheck();
+    }
     // The own layouts (roadmap 113), written now when the app leaves the front.
     m_workspace = new MobileWorkspace(this);
     connect(qApp, &QGuiApplication::applicationStateChanged, m_workspace, [this](Qt::ApplicationState state) {
@@ -1423,10 +1446,12 @@ MobileEngine::MobileEngine(QObject* parent)
             emit displayLevelsChanged();
         }
     });
-    setupQrzLog();
-    setupLotw();
-    setupSharedAdif();
-    setupLogger32();
+    if (!m_first) {
+        setupQrzLog();
+        setupLotw();
+        setupSharedAdif();
+        setupLogger32();
+    }
     setupAmp();
     setupKpa();
     setupElecraft();
@@ -1436,7 +1461,7 @@ MobileEngine::MobileEngine(QObject* parent)
     {
         CallsignLookupService& lookup = CallsignLookupService::instance();
         lookup.setCtyParser(m_cty.get());
-        if (!QrzLookupSettings::username().isEmpty()) {
+        if (!m_first && !QrzLookupSettings::username().isEmpty()) {
             lookup.savePassword(loadSecret(QStringLiteral("qrz_password")));
         }
         connect(&lookup, &CallsignLookupService::infoReady, this,
@@ -1485,7 +1510,7 @@ MobileEngine::MobileEngine(QObject* parent)
         // whether it still signs in (it said nothing after a restart).
         const QString user = QrzLookupSettings::username();
         const QString pass = user.isEmpty() ? QString() : loadSecret(QStringLiteral("qrz_password"));
-        if (!pass.isEmpty()) {
+        if (!pass.isEmpty() && !m_first) {
             m_qrzStatusKind = QStringLiteral("checking");
             m_qrzStatus = tr("Signing in to QRZ.com…");
             QTimer::singleShot(3000, this, [user, pass] { CallsignLookupService::instance().testLogin(user, pass); });
@@ -1495,32 +1520,23 @@ MobileEngine::MobileEngine(QObject* parent)
     // After a call, alarm or Siri: receive audio (and a microphone that was
     // open) could not reopen while iOS held the session (the RX sink's restart
     // failed), so start them again once the session is back.
-    setAudioSessionReactivatedHandler([this] {
-        if (!m_connected || !m_audio) {
-            return;
-        }
-        AudioEngine* audio = m_audio;
-        if (!audioOnRadio()) {   // with the audio on the radio nothing plays here
-            qCInfo(lcMobile) << "audio session back: restarting receive audio";
-            QMetaObject::invokeMethod(audio, [audio] { audio->reopenRx(); }, Qt::QueuedConnection);
-        }
-        // Not on a playing-only session (iOS in the background after an
-        // interruption, roadmap 215): the microphone opens again when the
-        // play-and-record session is back, with the app in front.
-        if ((m_micCheckOpen || m_pttHeld) && !audioSessionPlaybackOnly()) {
-            stopDeviceMicrophoneCapture(true);
-            startDeviceMicrophoneCapture();
-        }
-    });
     // Roadmap 290: while iOS has given the audio to another app, receive is
     // not reopened by the audio engine's stalled-output watchdog.
-    setAudioSessionHeldHandler([this](bool held) {
-        if (m_audio) {
-            m_audio->setRxOutputHeld(held);
-            qCInfo(lcMobile) << (held ? "receive held: another app has the audio"
-                                      : "receive released: the audio session is ours again");
-        }
-    });
+    // One handler each for the app: the first radio's engine passes it on (413 a).
+    if (!m_first) {
+        setAudioSessionReactivatedHandler([this] {
+            audioSessionBack();
+            if (m_peer) {
+                m_peer->audioSessionBack();
+            }
+        });
+        setAudioSessionHeldHandler([this](bool held) {
+            audioSessionHeld(held);
+            if (m_peer) {
+                m_peer->audioSessionHeld(held);
+            }
+        });
+    }
     startStreamThread(m_audioThread);
     if (audioPriority()) {
         applyAudioPriority();  // 384: the saved choice, on the audio thread
@@ -2160,7 +2176,7 @@ MobileEngine::MobileEngine(QObject* parent)
     connect(&m_radios, &RadioListModel::countChanged, this, &MobileEngine::lanRadiosChanged);
     wireSmartLink();
     wireCw();
-    if (paddleSideKeysAvailable()) {
+    if (!m_first && paddleSideKeysAvailable()) {
         const QPointer<MobileEngine> self = this;
         startSideKeys([self](SideKey key, bool pressed) {
             if (self) {
@@ -2169,8 +2185,9 @@ MobileEngine::MobileEngine(QObject* parent)
         });
     }
     // A text field with focus gets the keyboard to itself (GameController's
-    // keyboard handler off), with a short record of what reached it.
-    {
+    // keyboard handler off), with a short record of what reached it. Once for
+    // the window, by the first radio's engine (413 a).
+    if (!m_first) {
         auto* diag = new KeyboardDiag(this);
         qApp->installEventFilter(diag);
         qApp->installEventFilter(new TextFocusRelease(this));
@@ -2262,6 +2279,12 @@ MobileEngine::MobileEngine(QObject* parent)
         });
     }
 
+    // A second radio (413 a) was chosen from the first one's lists and is
+    // connected as chosen: no search, and nothing at start.
+    if (m_first) {
+        return;
+    }
+
     // FlexRadios only: the shared source otherwise also sweeps for HL2 and
     // ANAN radios, a broadcast to UDP 1024 every five seconds for as long as
     // the app runs, which this client has no use for (roadmap 167).
@@ -2298,9 +2321,40 @@ MobileEngine::MobileEngine(QObject* parent)
     QTimer::singleShot(0, this, &MobileEngine::beginStartConnect);
 }
 
+void MobileEngine::audioSessionBack()
+{
+    if (!m_connected || !m_audio) {
+        return;
+    }
+    AudioEngine* audio = m_audio;
+    if (!audioOnRadio()) {   // with the audio on the radio nothing plays here
+        qCInfo(lcMobile) << "audio session back: restarting receive audio";
+        QMetaObject::invokeMethod(audio, [audio] { audio->reopenRx(); }, Qt::QueuedConnection);
+    }
+    // Not on a playing-only session (iOS in the background after an
+    // interruption, roadmap 215): the microphone opens again when the
+    // play-and-record session is back, with the app in front.
+    if ((m_micCheckOpen || m_pttHeld) && !audioSessionPlaybackOnly()) {
+        stopDeviceMicrophoneCapture(true);
+        startDeviceMicrophoneCapture();
+    }
+}
+
+void MobileEngine::audioSessionHeld(bool held)
+{
+    if (m_audio) {
+        m_audio->setRxOutputHeld(held);
+        qCInfo(lcMobile) << (held ? "receive held: another app has the audio"
+                                  : "receive released: the audio session is ours again");
+    }
+}
+
 MobileEngine::~MobileEngine()
 {
-    s_instance = nullptr;
+    if (s_instance == this) {
+        s_instance = nullptr;
+    }
+    setPeer(nullptr);
     // Roadmap 367: the session is declared before most members, so it is
     // destroyed after them; a SmartLink session sent its "WAN disconnected"
     // during its own destruction and ran onConnectionStateChanged on members
@@ -2331,7 +2385,9 @@ MobileEngine::~MobileEngine()
     }
     m_digiSliceConnections.clear();
     m_serviceHoldTimer.stop();
-    setKeepScreenAwake(false);
+    if (!m_first || !m_first->m_connected) {   // the first radio still plays (413 a)
+        setKeepScreenAwake(false);
+    }
     if (m_discovery) {
         m_discovery->stop();
     }
@@ -2365,9 +2421,14 @@ MobileEngine* MobileEngine::instance()
     return s_instance;
 }
 
-MobileEngine* MobileEngineForeign::create(QQmlEngine*, QJSEngine*)
+MobileEngine* MobileEngineForeign::create(QQmlEngine* qml, QJSEngine*)
 {
-    MobileEngine* engine = MobileEngine::instance();
+    // Roadmap 413 (a): the second radio's page has a QML engine of its own,
+    // which names its radio's engine.
+    auto* engine = qobject_cast<MobileEngine*>(qml->property("oksaEngine").value<QObject*>());
+    if (!engine) {
+        engine = MobileEngine::instance();
+    }
     Q_ASSERT(engine);
     QJSEngine::setObjectOwnership(engine, QJSEngine::CppOwnership);
     return engine;
@@ -2463,10 +2524,12 @@ void MobileEngine::connectToHostAddress(const QString& entered, const QHostAddre
     RadioInfo info;
     info.family = QStringLiteral("flex");
     info.address = address;
-    AppSettings::instance().setValue(kLastAddressKey, entered);
-    AppSettings::instance().save();
-    emit lastAddressChanged();
-    rememberSavedRadio(entered);
+    if (!m_first) {   // the app starts with the first radio (413 a)
+        AppSettings::instance().setValue(kLastAddressKey, entered);
+        AppSettings::instance().save();
+        emit lastAddressChanged();
+        rememberSavedRadio(entered);
+    }
     m_savedRadioAddress = entered;
     qCInfo(lcMobile).noquote() << "connect: by address," << entered;
     noteConnectWay(QStringLiteral("address"), entered, {}, entered);
@@ -2514,6 +2577,7 @@ void MobileEngine::disconnectRadio(const QString& why)
     // "crashes" were orderly disconnects with nothing in the log saying who).
     m_disconnectWhy = why.isEmpty() ? QStringLiteral("the operator's Disconnect") : why;
     qCInfo(lcMobile).noquote() << "disconnect asked:" << m_disconnectWhy;
+    m_disconnectAsked = true;
     // Roadmap 556: a notice from earlier in the session would stand on the
     // Connect page as the reason of this Disconnect.
     if (!m_lastError.isEmpty()) {
@@ -2763,11 +2827,13 @@ void MobileEngine::wireSmartLink()
     connect(&m_networkChangeTimer, &QTimer::timeout, this, [this] {
         const QNetworkInformation* net = QNetworkInformation::instance();
         if (!net || net->reachability() != QNetworkInformation::Reachability::Online
-            || m_smartLinkState == QLatin1String("signedOut") || m_smartLink.refreshToken().isEmpty()) {
+            || m_smartLinkState == QLatin1String("signedOut") || smartLink().refreshToken().isEmpty()) {
             return;
         }
-        qCInfo(lcMobile) << "SmartLink: the network changed; a new server connection";
-        m_smartLink.restart();
+        if (!m_first) {   // the first radio's engine makes the server connection again
+            qCInfo(lcMobile) << "SmartLink: the network changed; a new server connection";
+            m_smartLink.restart();
+        }
         if (m_wanActive && !m_wanUserDisconnect && !m_connected) {
             m_connectReadyTimer.stop();
             m_wanReconnectTimer.start();
@@ -2809,7 +2875,7 @@ void MobileEngine::wireSmartLink()
             return;
         }
         qCInfo(lcMobile) << "SmartLink: no answer to the connect request; a new server connection";
-        m_smartLink.restart();
+        smartLink().restart();
         m_wanReconnectTimer.start();
         m_wanResumeOnList = true;
     });
@@ -2818,7 +2884,7 @@ void MobileEngine::wireSmartLink()
             retrySmartLinkSignIn(QStringLiteral("the app is back"));
         }
     });
-    connect(&m_smartLink, &SmartLinkClient::radioListReceived, this,
+    connect(&smartLink(), &SmartLinkClient::radioListReceived, this,
             [this](const QList<WanRadioInfo>& radios) {
         m_smartLinkRetried = false;   // the server took the session
         // What decides the one-station question, logged when it changes.
@@ -2862,7 +2928,7 @@ void MobileEngine::wireSmartLink()
             startWanConnect();
         }
     });
-    connect(&m_smartLink, &SmartLinkClient::connectReady, this,
+    connect(&smartLink(), &SmartLinkClient::connectReady, this,
             [this](const QString& handle, const QString& serial) {
         if (!m_wanActive || serial != m_pendingWan.serial) {
             return;
@@ -2953,8 +3019,8 @@ void MobileEngine::wireSmartLink()
         if (!m_wanActive || m_connected) {
             return;
         }
-        if (!m_smartLink.isConnected()) {
-            m_smartLink.reconnect();
+        if (!smartLink().isConnected()) {
+            smartLink().reconnect();
             m_wanReconnectTimer.start();
             return;
         }
@@ -2968,6 +3034,13 @@ void MobileEngine::wireSmartLink()
             setLastError(tr("That favourite radio is not online on SmartLink now."));
         }
     });
+    if (m_first) {
+        // Signed in once, by the first radio's engine (413 a).
+        m_wanRadios = m_first->m_wanRadios;
+        m_smartLinkState = m_first->m_smartLinkState;
+        m_smartLinkActiveId = m_first->m_smartLinkActiveId;
+        return;
+    }
     migrateSmartLinkAccounts();
     const QString token = loadSecret(activeSmartLinkTokenKey());
     // SmartLinkClient's own QtKeychain store is not built in here (it logs
@@ -3342,9 +3415,9 @@ void MobileEngine::connectSmartLinkRadioNow(int index, const QList<quint32>& dis
     // The SmartLink server connection may have dropped (after a disconnect,
     // in the background, on a network change): sign in again from the kept
     // sign-in first; the retry timer asks for the radio once it is back.
-    if (!m_smartLink.isConnected()) {
+    if (!smartLink().isConnected()) {
         qCInfo(lcMobile) << "SmartLink server not connected: reconnecting before the radio";
-        m_smartLink.reconnect();
+        smartLink().reconnect();
         m_wanReconnectTimer.start();
         return;
     }
@@ -3382,7 +3455,7 @@ void MobileEngine::startWanConnect()
                                       .arg(m_pendingWan.publicUdpPort)
                                       .arg(m_pendingWan.upnpSupported ? QStringLiteral("on") : QStringLiteral("off"))
                                       .arg(ps->localPort());
-    m_smartLink.requestConnect(m_pendingWan.serial, ps->localPort());
+    smartLink().requestConnect(m_pendingWan.serial, ps->localPort());
     m_connectReadyTimer.start();
 }
 
@@ -3503,7 +3576,9 @@ void MobileEngine::noteSavedRadioName()
 
 QString MobileEngine::radioTitle() const
 {
-    return topRowAddress() && !m_radioAddress.isEmpty() ? m_radioAddress : m_radioName;
+    // With two radios the name, which says whose page this is (413 a).
+    return topRowAddress() && !m_radioAddress.isEmpty() && !m_peer ? m_radioAddress
+        : !m_secondName.isEmpty() ? m_secondName : m_radioName;
 }
 
 bool MobileEngine::topRowAddress() const
@@ -4512,7 +4587,8 @@ void MobileEngine::holdMicCheck(QObject* holder, bool on)
 void MobileEngine::updateMicCheck()
 {
     const TransmitModel& tm = m_session.radioModel().transmitModel();
-    const bool deviceMic = m_connected && tm.micSelection() == kDeviceMicSelection;
+    // One microphone: with the radio that has TX (413 a).
+    const bool deviceMic = m_connected && m_txHere && tm.micSelection() == kDeviceMicSelection;
     // VOX with this device's microphone (roadmap 19): the radio's VOX keys on
     // what the PC input brings, so the microphone streams while VOX is on;
     // not in CW (the radio's VOX is for voice), not in standby (the transmit
@@ -6260,6 +6336,9 @@ void MobileEngine::atuPress(bool tuneOnly)
 
 void MobileEngine::stopTransmit(const QString& reason, bool keepAmpTune, bool keepFtx)
 {
+    if (!m_txHere && m_peer) {   // whatever is on the air stops, from either page (413 a)
+        m_peer->stopTransmit(reason, keepAmpTune, keepFtx);
+    }
     if (!keepFtx && (m_digiTransmitting || m_digiState != QLatin1String("idle"))) {
         digiHalt();
     }
@@ -6514,6 +6593,13 @@ void MobileEngine::setAudioOnRadio(bool radio)
 
 void MobileEngine::setPtt(bool down, const QString& reason)
 {
+    // Roadmap 413 (a): PTT keys the radio whose slice has the red TX, as it
+    // keys another slice of one radio. FT8 / FT4 and the macros of the radio
+    // without TX are refused where they start.
+    if (!m_txHere && m_peer && !m_digiKeying && !m_macroKeying) {
+        m_peer->setPtt(down, reason);
+        return;
+    }
     // PTT ends an ATU pre-tune (roadmap 296).
     if (down && m_ptIndex >= 0) {
         preTuneStop();
@@ -7900,9 +7986,9 @@ QVariantList MobileEngine::slices() const
             {QStringLiteral("frequency"), s->frequency()},
             {QStringLiteral("mode"), s->mode()},
             {QStringLiteral("active"), m_slice == s},
-            {QStringLiteral("tx"), s->isTxSlice()},
+            {QStringLiteral("tx"), s->isTxSlice() && m_txHere},
             // The TX tag's lock (roadmap 281): FTx keeps TX on this slice.
-            {QStringLiteral("txKept"), s->isTxSlice() && ftxKeepTx()},
+            {QStringLiteral("txKept"), s->isTxSlice() && m_txHere && ftxKeepTx()},
             // Roadmap 282: the slice this one follows (its letter), and by how much.
             {QStringLiteral("follows"), s->sliceId() == m_followId && m_session.radioModel().slice(m_followLeadId)
                                             ? m_session.radioModel().slice(m_followLeadId)->letter() : QString()},
@@ -8022,6 +8108,7 @@ void MobileEngine::chooseSlice(int sliceId)
 {
     selectSlice(sliceId);
     if (txFollowsSlice()) {
+        takeTx("the slice selected");
         followTxToSlice(m_session.radioModel().slice(sliceId), "selected");
     }
 }
@@ -8211,8 +8298,9 @@ void saveOwnPanRates(int fps, int rate)
 void MobileEngine::updateAwayRates()
 {
     RadioModel& rm = m_session.radioModel();
-    const bool away = !m_displayActive;
-    rm.setPatientPings(away);
+    // Roadmap 413 (a): a radio whose page and display are not in view, too.
+    const bool away = !m_displayActive || m_outOfView;
+    rm.setPatientPings(!m_displayActive);
     if (!m_connected || !rm.usesFlexCommandPlane()) {
         return;
     }
@@ -8435,6 +8523,7 @@ void MobileEngine::removeSlice(int sliceId)
 
 void MobileEngine::makeTxSlice(int sliceId)
 {
+    takeTx("made the transmit slice");
     if (SliceModel* s = m_session.radioModel().slice(sliceId); s && !s->isTxSlice()) {
         stopTransmit(QStringLiteral("TX slice changed"));
         s->setTxSlice(true);
@@ -11618,7 +11707,7 @@ bool MobileEngine::startNewLog(const QString& name, const QUrl& importFrom)
             setLastError(tr("A new log could not be started: the log file could not be moved."));
             return false;
         }
-        m_qsoLog = std::make_unique<QsoLog>(path, true);
+        m_qsoLog = std::make_shared<QsoLog>(path, true);
         m_qsoLog->setMirrorPath(mirror);
     }
     AppSettings::instance().setValue(QStringLiteral("MobileLogName"), newName);
@@ -11674,7 +11763,7 @@ bool MobileEngine::deleteAllQsos()
         setLastError(tr("The log could not be emptied: its file could not be moved."));
         return false;
     }
-    m_qsoLog = std::make_unique<QsoLog>(path, true);
+    m_qsoLog = std::make_shared<QsoLog>(path, true);
     m_qsoLog->setMirrorPath(mirror);
     qCInfo(lcMobile).noquote() << QStringLiteral("log: all %1 contacts deleted (the last copy kept in logs/.deleted%2)")
                                       .arg(count)
@@ -11713,7 +11802,7 @@ bool MobileEngine::openLogFile(const QString& file)
         setLastError(tr("That log could not be opened."));
         return false;
     }
-    m_qsoLog = std::make_unique<QsoLog>(path, false);
+    m_qsoLog = std::make_shared<QsoLog>(path, false);
     m_qsoLog->setMirrorPath(mirror);
     readQsoLog();
     AppSettings::instance().setValue(QStringLiteral("MobileLogName"), chosen.completeBaseName());
@@ -11931,6 +12020,16 @@ bool MobileEngine::logQso(const QVariantMap& fields)
         return false;
     }
     QVariantMap d = qsoDefaults();
+    if (m_first) {
+        // One log: the first radio's engine writes it and sends it on, with
+        // this radio's frequency, mode and power.
+        QVariantMap mine = fields;
+        mine.insert(QStringLiteral("radioDefaults"), d);
+        return m_first->logQso(mine);
+    }
+    if (const QVariantMap other = fields.value(QStringLiteral("radioDefaults")).toMap(); !other.isEmpty()) {
+        d = other;
+    }
     // FT8 / FT4 log the frequency of the slice they ran on.
     if (fields.value(QStringLiteral("freqMhz")).toDouble() > 0.0) {
         const double mhz = fields.value(QStringLiteral("freqMhz")).toDouble();
@@ -12260,6 +12359,9 @@ void MobileEngine::changeQsoLog(const QVariantMap& original, const QVariantMap& 
 
 bool MobileEngine::qsoLogBusy() const
 {
+    if (m_first) {   // one for both radios (413 a)
+        return m_first->qsoLogBusy();
+    }
     return m_qsoChanges > 0;
 }
 
@@ -12875,6 +12977,12 @@ bool MobileEngine::sendDxSpot(const QString& call, const QString& remark)
     if (line.isEmpty()) {
         return false;
     }
+    // This radio's frequency, the one cluster connection (413 a).
+    return m_first ? m_first->sendDxSpotLine(call, line) : sendDxSpotLine(call, line);
+}
+
+bool MobileEngine::sendDxSpotLine(const QString& call, const QString& line)
+{
     if (!m_dx || !m_dx->isConnected()) {
         setLastError(tr("Not spotted: the DX cluster is not connected (Setup › Spots)."));
         return false;
@@ -13156,6 +13264,9 @@ void MobileEngine::setSpotMaxAgeMin(int minutes)
 
 QVariantMap MobileEngine::dxCluster() const
 {
+    if (m_first) {   // one for both radios (413 a)
+        return m_first->dxCluster();
+    }
     const AppSettings& settings = AppSettings::instance();
     const QString own = settings.value(QStringLiteral("DxClusterCallsign")).toString().trimmed();
     return {
@@ -13333,6 +13444,10 @@ bool MobileEngine::queueRadioSpot(const QString& call, double freqMhz, const QSt
     }
     cmd += QStringLiteral(" color=") + color;
     m_dxQueue.append(cmd);
+    // One cluster and one set of feeds for both radios (413 a).
+    if (!m_first && m_peer && m_peer->m_connected) {
+        m_peer->m_dxQueue.append(cmd);
+    }
     return true;
 }
 
@@ -13857,6 +13972,10 @@ void MobileEngine::setPttToggle(bool on)
 
 void MobileEngine::togglePtt()
 {
+    if (!m_txHere && m_peer) {
+        m_peer->togglePtt();
+        return;
+    }
     if (m_pttHeld) {
         releasePtt(QStringLiteral("toggled off"));
         return;
@@ -14049,6 +14168,11 @@ bool MobileEngine::txLockRefuses(const char* what)
 {
     if (m_txBlocked) {
         qCInfo(lcMobile) << "transmit blocked: refused" << what << "(developer link test)";
+        return true;
+    }
+    if (!m_txHere && m_peer) {
+        qCInfo(lcMobile) << "two radios: refused" << what << "(TX is on the other radio)";
+        setLastError(tr("TX is on %1. To transmit with this radio, hold its slice button and choose Make TX slice.").arg(m_peer->radioLabel()));
         return true;
     }
     if (!txLocked()) {
@@ -14336,6 +14460,14 @@ void MobileEngine::clearCwDecoded()
 
 void MobileEngine::setCwKey(bool down, const QString& reason)
 {
+    if (down && !m_txHere && m_peer) {   // the key keys the radio with TX (413 a)
+        m_peer->setCwKey(true, reason);
+        return;
+    }
+    if (!down && !m_cwKeyHeld && !m_txHere && m_peer) {
+        m_peer->setCwKey(false, reason);
+        return;
+    }
     if (!down) {
         armHold(false);
         if (m_cwKeyHeld) {
@@ -14594,6 +14726,10 @@ void MobileEngine::syncIambicKeyer()
 
 void MobileEngine::setCwPaddleState(bool dit, bool dah)
 {
+    if (!m_txHere && m_peer && !m_cwPaddleHeld) {   // as the key
+        m_peer->setCwPaddleState(dit, dah);
+        return;
+    }
     if (!m_iambicKeyer) {
         return;
     }
@@ -15426,7 +15562,9 @@ void MobileEngine::onConnectionStateChanged(bool connected)
     if (!connected && m_connected) {
         noteSessionEnd();
     } else if (connected) {
-        rememberLastRadio();
+        if (!m_first) {
+            rememberLastRadio();
+        }
         // Roadmap 446: the crossfader counts as in the middle until it moves
         // in this session (a controller sends its position only on a move).
         m_crossfade = 0.5;
@@ -15637,7 +15775,7 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         // The DX cluster, when it was on or is set to connect by itself
         // (after the radio's status has brought its callsign).
         QTimer::singleShot(3000, this, [this] {
-            if (m_connected && m_dxState == QLatin1String("off")
+            if (!m_first && m_connected && m_dxState == QLatin1String("off")
                 && (m_dxWanted || dxCluster().value(QStringLiteral("autoConnect")).toBool())
                 && !dxCallsign().isEmpty()) {
                 connectDxCluster();
@@ -15687,7 +15825,10 @@ void MobileEngine::onConnectionStateChanged(bool connected)
         m_serviceHoldTimer.stop();
     }
     // A failed try comes here too: it neither ends the time nor renews it.
-    setKeepScreenAwake(false, m_serviceHoldTimer.isActive());
+    // The other radio still plays (413 a): the screen and the service stay.
+    if (!m_peer || !m_peer->m_connected) {
+        setKeepScreenAwake(false, m_serviceHoldTimer.isActive());
+    }
     // Roadmap 539: the DX cluster stays on through the app's own retries. A new
     // login with each reconnect (seven in four minutes, the developer's phone)
     // made the cluster refuse the callsign for minutes.
@@ -15934,7 +16075,7 @@ bool MobileEngine::lostSliceWanted() const
 
 void MobileEngine::saveLastSlice(const SliceState& slice)
 {
-    if (slice.mhz <= 0.0 || slice.radio.isEmpty()) {
+    if (m_first || slice.mhz <= 0.0 || slice.radio.isEmpty()) {
         return;
     }
     const qint64 at = m_lostSliceAtMs > 0 && &slice == &m_lostSlice ? m_lostSliceAtMs : QDateTime::currentMSecsSinceEpoch();
@@ -16581,13 +16722,18 @@ void MobileEngine::releaseBackgroundTime(int afterMs)
     }
     m_backgroundHoldTimer.stop();
     m_backgroundHeld = false;
-    setBackgroundTimeHeld(false);
+    if (!m_peer || !m_peer->m_backgroundHeld) {
+        setBackgroundTimeHeld(false);
+    }
 }
 
 void MobileEngine::setConnectionState(const QString& state)
 {
     if (state != m_connectionState) {
         m_connectionState = state;
+        if (state != QLatin1String("idle")) {
+            m_disconnectAsked = false;
+        }
         qCInfo(lcMobile) << "connection state" << state;
         emit connectionStateChanged();
         // A new connection starts with the Controls drawer closed (it is

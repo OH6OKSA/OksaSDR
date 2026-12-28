@@ -339,16 +339,24 @@ Page {
                 // radio's name (given on the Connect page, else its own); a
                 // tap shows the address it was reached at, and back.
                 objectName: "radioTitle"
-                text: Engine.radioTitle + (page.ws.canvas ? "  ·  " + page.ws.activeLabel : "")
+                // With two radios (413 a) the other's name follows and a tap
+                // turns to its page, in every layout.
+                text: Engine.radioTitle + (Engine.other ? "  \u21c4  " + Engine.other.radioLabel : "")
+                      + (page.ws.canvas ? "  ·  " + page.ws.activeLabel : "")
+                function act() {
+                    if (Engine.other) Engine.other.showRadio()
+                    else Engine.topRowAddress = !Engine.topRowAddress
+                }
                 color: Theme.textDim
                 font.pixelSize: 18
                 elide: Text.ElideRight
                 Layout.fillWidth: true
                 Accessible.role: Accessible.Button
-                Accessible.name: Engine.topRowAddress ? qsTr("%1: show the radio's name").arg(Engine.radioTitle)
+                Accessible.name: Engine.other ? qsTr("%1: turn to %2").arg(Engine.radioTitle).arg(Engine.other.radioLabel)
+                               : Engine.topRowAddress ? qsTr("%1: show the radio's name").arg(Engine.radioTitle)
                                                       : qsTr("%1: show the address").arg(Engine.radioTitle)
-                Accessible.onPressAction: Engine.topRowAddress = !Engine.topRowAddress
-                TapHandler { onTapped: Engine.topRowAddress = !Engine.topRowAddress }
+                Accessible.onPressAction: act()
+                TapHandler { onTapped: parent.act() }
             }
             // Network quality; tap for the details.
             NetworkBadge {
@@ -499,7 +507,7 @@ Page {
             TopButton {
                 objectName: "layoutReset"
                 text: qsTr("Reset")
-                Accessible.name: qsTr("Reset to Classic's arrangement")
+                Accessible.name: { page.ws.revision; return page.ws.activeIsPreset() ? qsTr("Reset to the layout's own arrangement") : qsTr("Reset to Classic's arrangement") }
                 focusPolicy: Qt.NoFocus
                 // KX3, Maestro and Radio face come back as they were made
                 // (Ian Gilchrist VK1HF: his KX3 became Classic; 558 b).
@@ -1997,11 +2005,43 @@ Page {
     // a phone keeps one view): each pan in a view of its own, arranged by
     // PanLayout.js; the pan in focus (the active slice's) is the full
     // display, outlined, the others PanMiniView (a tap puts one in focus).
+    // Roadmap 413 (a): with two radios both have their display here where both
+    // fit (the same rule as two panadapters), the first radio's first; else,
+    // and in the Maestro's face, whose two are one radio's, this one's alone.
+    Item {
+        id: radioHost
+        parent: page.canvasOn ? blockDisplay.contentArea : panSlot
+        anchors.fill: parent
+        readonly property real gap: Math.round(Theme.spacing / 2)
+        readonly property var other: Engine.other
+        readonly property bool both: !!other && other.connectionState === "connected" && !panHost.perBlock && !panHost.maestro
+                                     && PanLayout.viewCount(2, width, height, gap, Engine.panSideBySide) === 2
+        readonly property var rects: both ? PanLayout.rects(2, width, height, gap, Engine.panSideBySide)
+                                          : [{ x: 0, y: 0, w: width, h: height }]
+        readonly property var own: both && Engine.second ? rects[1] : rects[0]
+        readonly property var theirs: both ? rects[Engine.second ? 0 : 1] : own
+        function place() { if (other) other.placeDisplay(both ? otherSlot : null) }
+        onBothChanged: place()
+        Component.onCompleted: place()
+        Component.onDestruction: if (other && both) other.placeDisplay(null)
+        Item {
+            id: otherSlot
+            objectName: "otherRadioSlot"
+            visible: radioHost.both
+            x: radioHost.theirs.x
+            y: radioHost.theirs.y
+            width: radioHost.theirs.w
+            height: radioHost.theirs.h
+        }
+    }
     Item {
         id: panHost
         objectName: "panHost"
-        parent: page.canvasOn ? blockDisplay.contentArea : panSlot
-        anchors.fill: parent
+        parent: radioHost.parent
+        x: radioHost.own.x
+        y: radioHost.own.y
+        width: radioHost.own.w
+        height: radioHost.own.h
         readonly property real gap: Math.round(Theme.spacing / 2)
         // An own layout with Display 2-4 shown: a view in each shown display
         // block (sized by the user, so no least height), else the views
@@ -2084,7 +2124,7 @@ Page {
         // The view in focus, outlined.
         Rectangle {
             objectName: "panFocusOutline"
-            visible: panHost.several
+            visible: panHost.several || radioHost.both
             parent: panHost.holder(panHost.focusIndex)
             z: 20
             x: panHost.perBlock ? 0 : panHost.focusRect.x

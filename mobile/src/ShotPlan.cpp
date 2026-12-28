@@ -495,6 +495,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                 if (host && !seen(host)) {
                     continue;
                 }
+                // Two radios (413 a) share the overlay: only the page in view.
+                if ((qmlEngine(chooser) == qmlEngine(roots().constFirst())) != (m_engine.radioInView() == &m_engine)) {
+                    continue;
+                }
                 if (only > 0 && ++visibleIndex != only) {
                     continue;
                 }
@@ -745,6 +749,58 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // client on the active slice (MobileEngine::kiwiTrial).
         m_engine.kiwiTrial(arg);
         *delayMs = 500;
+    } else if (command == QLatin1String("radio1") || command == QLatin1String("radio2")) {
+        // Two radios (roadmap 413 a), the first's or the second's engine:
+        // freq MHZ, mode NAME, page (into view), tx (its slice the TX slice),
+        // ptt on|off, state, disconnect; "radio1 open NAME ADDRESS" and
+        // "radio1 close" for the second one.
+        MobileEngine* const e = command == QLatin1String("radio1") ? &m_engine : qobject_cast<MobileEngine*>(m_engine.other());
+        const QString what = arg;
+        const QString value = args.mid(1).join(QLatin1Char(' '));
+        *delayMs = 1500;
+        const auto say = [this](const char* which, MobileEngine* r) {
+            QStringList slices;
+            for (const QVariant& v : r->slices()) {
+                const QVariantMap m = v.toMap();
+                slices << QStringLiteral("%1 %2 %3%4").arg(m.value(QStringLiteral("letter")).toString())
+                              .arg(m.value(QStringLiteral("frequency")).toDouble(), 0, 'f', 3)
+                              .arg(m.value(QStringLiteral("mode")).toString(), m.value(QStringLiteral("tx")).toBool() ? QStringLiteral(" TX") : QString());
+            }
+            qInfo().noquote() << "shot-plan:" << which << r->radioLabel() << r->connectionState() << "slices" << slices.join(QStringLiteral(", "))
+                              << "tx here" << r->txHere() << "transmitting" << r->transmitting()
+                              << "notice" << r->lastError();
+        };
+        if (!e) {
+            qWarning().noquote() << "shot-plan: no second radio";
+        } else if (what == QLatin1String("freq")) {
+            e->tuneToCentred(value.toDouble());
+        } else if (what == QLatin1String("mode")) {
+            e->setMode(value);
+        } else if (what == QLatin1String("page")) {
+            e->showRadio();
+        } else if (what == QLatin1String("tx")) {
+            for (const QVariant& v : e->slices()) {
+                if (v.toMap().value(QStringLiteral("active")).toBool()) {
+                    e->makeTxSlice(v.toMap().value(QStringLiteral("id")).toInt());
+                }
+            }
+        } else if (what == QLatin1String("ptt")) {
+            e->setPtt(value == QLatin1String("on"), QStringLiteral("shot plan"));
+        } else if (what == QLatin1String("open")) {
+            e->openSecondRadio(value.section(QLatin1Char(' '), 0, 0), value.section(QLatin1Char(' '), 1));
+            *delayMs = 9000;
+        } else if (what == QLatin1String("close")) {
+            e->closeSecondRadio();
+        } else if (what == QLatin1String("disconnect")) {
+            e->disconnectRadio();
+        }
+        if (what == QLatin1String("state")) {
+            say("radio 1", &m_engine);
+            if (auto* two = qobject_cast<MobileEngine*>(m_engine.other())) {
+                say("radio 2", two);
+            }
+            *delayMs = 100;
+        }
     } else if (command == QLatin1String("freq")) {
         // As the frequency entry: the slice centred in the view (tuneTo is
         // the drag's follow, which left a far jump at the display's edge).

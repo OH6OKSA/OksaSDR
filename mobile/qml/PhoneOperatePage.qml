@@ -140,16 +140,23 @@ Page {
                 // Roadmap 383: the radio's name (given on the Connect page,
                 // else its own); a tap shows the address, and back.
                 objectName: "radioTitle"
-                text: Engine.radioTitle
+                // With two radios (413 a) the other's name follows and a tap
+                // turns to its page, in every layout.
+                text: Engine.radioTitle + (Engine.other ? "  \u21c4  " + Engine.other.radioLabel : "")
+                function act() {
+                    if (Engine.other) Engine.other.showRadio()
+                    else Engine.topRowAddress = !Engine.topRowAddress
+                }
                 color: Theme.textDim
                 font.pixelSize: 15
                 elide: Text.ElideRight
                 Layout.fillWidth: true
                 Accessible.role: Accessible.Button
-                Accessible.name: Engine.topRowAddress ? qsTr("%1: show the radio's name").arg(Engine.radioTitle)
+                Accessible.name: Engine.other ? qsTr("%1: turn to %2").arg(Engine.radioTitle).arg(Engine.other.radioLabel)
+                               : Engine.topRowAddress ? qsTr("%1: show the radio's name").arg(Engine.radioTitle)
                                                       : qsTr("%1: show the address").arg(Engine.radioTitle)
-                Accessible.onPressAction: Engine.topRowAddress = !Engine.topRowAddress
-                TapHandler { onTapped: Engine.topRowAddress = !Engine.topRowAddress }
+                Accessible.onPressAction: act()
+                TapHandler { onTapped: parent.act() }
             }
             // Network quality (dot and ms); tap for the details.
             NetworkBadge {
