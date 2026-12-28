@@ -13129,9 +13129,30 @@ QVariantList MobileEngine::spots() const
         // outline of a needed one. A colour another program gave stays.
         const QString kind = spotSourceKind(s.source);
         const bool parkKind = kind == QLatin1String("pota") || kind == QLatin1String("wwff");
-        const bool sourceColour = status >= 0 && spotColourIsSources(kind, s.color);
-        const QString plainColor = status == 0 && sourceColour && !parkKind && !hasBackground
+        const bool ofSource = showNeed && spotColourIsSources(kind, s.color);
+        const bool sourceColour = status >= 0 && ofSource;
+        QString plainColor = status == 0 && sourceColour && !parkKind && !hasBackground
             ? dxcc.value(QStringLiteral("other")).toString() : QString();
+        // Issue 39: the parks' yellow and green are defaults too. A chosen one
+        // goes on every spot of that program, also the own call's and one
+        // whose DXCC is not certain, or the old colour stayed among the new.
+        if (parkKind && ofSource && !hasBackground && dxcc.value(kind + QStringLiteral("Own")).toBool()) {
+            plainColor = dxcc.value(kind).toString();
+        }
+        // The strip of a needed DXCC in a park not hunted yet: its program's
+        // colour, also on a cluster spot. An activator on both lists has the
+        // one read last there.
+        QString parkColor;
+        if (need > 0 && newPark) {
+            const bool wwff = parkKind ? kind == QLatin1String("wwff") : activatorProgram(s.callsign) == QLatin1String("WWFF");
+            parkColor = dxcc.value(wwff ? QStringLiteral("wwff") : QStringLiteral("pota")).toString();
+        }
+        // Worked (1) or confirmed (2) on this band, as the log has it. The mark
+        // is not for a park's spot (the park counts there), one filled for a
+        // new park, nor one another program coloured; a needed DXCC can always
+        // have it: worked, but not confirmed yet.
+        const int worked = showNeed ? spotWorked(s.callsign, band) : -1;
+        const int mark = worked > 0 && (need > 0 || (ofSource && !hasBackground && !parkKind && !newPark)) ? worked : 0;
         out << QVariantMap{{QStringLiteral("index"), s.index}, {QStringLiteral("call"), s.callsign},
                            {QStringLiteral("freq"), s.rxFreqMhz}, {QStringLiteral("mode"), s.mode},
                            {QStringLiteral("comment"), s.comment}, {QStringLiteral("spotter"), s.spotterCallsign},
@@ -13145,7 +13166,14 @@ QVariantList MobileEngine::spots() const
                            {QStringLiteral("parkFirst"), newPark && !m_wkParks.isEmpty()},
                            {QStringLiteral("need"), need}, {QStringLiteral("needBand"), band},
                            {QStringLiteral("needColor"), needColor}, {QStringLiteral("plainColor"), plainColor},
-                           {QStringLiteral("parkOutline"), need > 0 && sourceColour && parkKind}};
+                           {QStringLiteral("parkOutline"), need > 0 && sourceColour && parkKind},
+                           {QStringLiteral("parkColor"), parkColor}, {QStringLiteral("mark"), mark},
+                           {QStringLiteral("markColor"), mark > 0 ? dxcc.value(QStringLiteral("worked")).toString() : QString()},
+                           // Fainter only when the DXCC is certain and not needed.
+                           {QStringLiteral("faint"), mark > 0 && status == 0},
+                           // In words: a park's spot tells it only with its mark.
+                           {QStringLiteral("worked"), parkKind && mark == 0 ? -1 : worked},
+                           {QStringLiteral("kind"), kind}};
     }
     return out;
 }

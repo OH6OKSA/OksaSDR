@@ -820,7 +820,11 @@ class MobileEngine : public QObject {
     // newPark, need (a needed DXCC with spotDxcc on: 2 a new one, 1 new on
     // needBand, 0 not needed or not known), needColor, plainColor (By my log,
     // in place of a source's colour; else empty), parkOutline (a needed one
-    // keeps the park's colour around it)}; empty while showSpots is off.
+    // keeps the park's colour around it), parkColor (a needed one in a park
+    // not hunted: the strip at its foot), mark (issue 39: 1 worked, 2
+    // confirmed on the band) with markColor, faint (its text and outline),
+    // worked (as mark, for the words: 0 not worked, -1 say nothing), kind
+    // (spotSourceKind)}; empty while showSpots is off.
     Q_PROPERTY(QVariantList spots READ spots NOTIFY spotsChanged)
     Q_PROPERTY(bool showSpots READ showSpots WRITE setShowSpots NOTIFY spotsChanged)
     // Spot filters (remembered): modes "all", "cw", "phone" or "digital"
@@ -833,9 +837,9 @@ class MobileEngine : public QObject {
     // "other" (SmartSDR's, another program's). showSpots is any of them.
     Q_PROPERTY(QStringList spotSources READ spotSources NOTIFY spotsChanged)
     // Roadmap 555 (issue 33): what the spots' colours tell: {on (By my log;
-    // else By source), dxcc, dxccBand and other (their colours, #rrggbb),
-    // wait (why the app cannot tell a
-    // needed DXCC now, empty when it can)}.
+    // else By source), dxcc, dxccBand, other, worked, pota and wwff (their
+    // colours, #rrggbb), potaOwn and wwffOwn (chosen, not the default), wait
+    // (why the app cannot tell a needed DXCC now, empty when it can)}.
     Q_PROPERTY(QVariantMap spotDxcc READ spotDxcc NOTIFY spotDxccChanged)
     // How many of the radio's spots each source has now (cluster, pota,
     // wwff, other), whatever is shown: a 0 tells a chosen source brings
@@ -1590,6 +1594,8 @@ public:
     // reference); the park an activator on the lists is in, empty if none.
     bool parkHunted(const QString& ref) const;
     QString activatorPark(const QString& call) const;
+    // The program ("POTA" or "WWFF") of that park, empty if none.
+    QString activatorProgram(const QString& call) const;
     QString huntedParksStatus() const;
     // (Roadmap 314: the Hunter Log paste of 274 / 297 and its ADIF share
     // removed, the CSV below reads every park; a Hunter Log pasted before
@@ -4936,6 +4942,8 @@ private:
     bool logReading() const;
     QString spotDxccWait() const;
     int spotDxccNeed(const QString& rawCall, const QString& band) const;
+    bool spotIsOwnCall(const QString& rawCall) const;
+    int spotWorked(const QString& rawCall, const QString& band) const;
     static bool spotColourIsSources(const QString& kind, const QString& colour);
     void spotDxccLogMoved();
     bool spotAlertsActive() const;

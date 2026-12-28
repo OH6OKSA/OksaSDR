@@ -253,6 +253,8 @@ qt_add_qml_module(aether-mobile
         qml/FrequencyDialog.qml
         qml/LogPage.qml
         qml/PanadapterView.qml
+        qml/SpotTag.qml
+        qml/SpotBox.qml
         qml/PanMiniView.qml
         qml/PanLayout.js
         qml/RadioSlices.js

@@ -39,8 +39,8 @@ Q_DECLARE_LOGGING_CATEGORY(lcMobile)
 namespace AetherSDR::mobile {
 
 namespace {
-// One key, an object in it: {on (By my log), dxcc, dxccBand, other}, a
-// colour only when chosen.
+// One key, an object in it: {on (By my log), dxcc, dxccBand, other, worked,
+// pota, wwff}, a colour only when chosen.
 const QString kSpotDxccKey = QStringLiteral("MobileSpotDxcc");
 
 // Dark blue and bright blue (OH6OKSA, 2026-12-26: good defaults).
@@ -48,6 +48,11 @@ const QString kNewColour = QStringLiteral("#030f6d");
 const QString kBandColour = QStringLiteral("#0000fe");
 // Light grey for a spot not needed.
 const QString kOtherColour = QStringLiteral("#c0c4ca");
+// Issue 39: the ring and the dot of a station worked or confirmed on the band.
+const QString kWorkedColour = QStringLiteral("#3ddc84");
+// The park programs', as the spots are sent (MobileEnginePota.cpp).
+const QString kPotaColour = QStringLiteral("#ffff00");
+const QString kWwffColour = QStringLiteral("#66ff66");
 
 QJsonObject saved()
 {
@@ -232,14 +237,22 @@ const DxccEntity* certainCountry(const CtyDatParser& cty, const QString& call)
 QVariantMap MobileEngine::spotDxcc() const
 {
     const QJsonObject o = saved();
-    const QString own = o.value(QStringLiteral("dxcc")).toString();
-    const QString ownBand = o.value(QStringLiteral("dxccBand")).toString();
-    const QString ownOther = o.value(QStringLiteral("other")).toString();
+    const auto colour = [&o](const QString& key, const QString& fallback) {
+        const QString own = o.value(key).toString();
+        return own.isEmpty() ? fallback : own;
+    };
     const bool on = o.value(QStringLiteral("on")).toBool();
     return {{QStringLiteral("on"), on},
-            {QStringLiteral("dxcc"), own.isEmpty() ? kNewColour : own},
-            {QStringLiteral("dxccBand"), ownBand.isEmpty() ? kBandColour : ownBand},
-            {QStringLiteral("other"), ownOther.isEmpty() ? kOtherColour : ownOther},
+            {QStringLiteral("dxcc"), colour(QStringLiteral("dxcc"), kNewColour)},
+            {QStringLiteral("dxccBand"), colour(QStringLiteral("dxccBand"), kBandColour)},
+            {QStringLiteral("other"), colour(QStringLiteral("other"), kOtherColour)},
+            {QStringLiteral("worked"), colour(QStringLiteral("worked"), kWorkedColour)},
+            {QStringLiteral("pota"), colour(QStringLiteral("pota"), kPotaColour)},
+            {QStringLiteral("wwff"), colour(QStringLiteral("wwff"), kWwffColour)},
+            // Chosen by the user: only then a park spot leaves the colour it
+            // came with.
+            {QStringLiteral("potaOwn"), !o.value(QStringLiteral("pota")).toString().isEmpty()},
+            {QStringLiteral("wwffOwn"), !o.value(QStringLiteral("wwff")).toString().isEmpty()},
             {QStringLiteral("wait"), on ? spotDxccWait() : QString()}};
 }
 
@@ -258,7 +271,9 @@ void MobileEngine::setSpotDxccOn(bool on)
 
 void MobileEngine::setSpotDxccColour(const QString& key, const QString& colour)
 {
-    if ((key != QLatin1String("dxcc") && key != QLatin1String("dxccBand") && key != QLatin1String("other"))
+    static const QStringList kKeys = {QStringLiteral("dxcc"), QStringLiteral("dxccBand"), QStringLiteral("other"),
+                                      QStringLiteral("worked"), QStringLiteral("pota"), QStringLiteral("wwff")};
+    if (!kKeys.contains(key)
         || (!colour.isEmpty() && !QColor(colour).isValid())) {
         return;
     }
@@ -350,18 +365,42 @@ bool MobileEngine::spotColourIsSources(const QString& kind, const QString& colou
     return std::any_of(own.cbegin(), own.cend(), [&c](const QString& o) { return QColor(o).rgb() == c.rgb(); });
 }
 
+// This station's own call, also as OH0/CALL or CALL/P.
+bool MobileEngine::spotIsOwnCall(const QString& rawCall) const
+{
+    const QString call = plainCall(rawCall);
+    const QStringList parts = call.split(QLatin1Char('/'));
+    for (const QString& mine : {plainCall(dxCallsign()), plainCall(m_session.radioModel().callsign())}) {
+        if (!mine.isEmpty() && (call == mine || parts.contains(mine))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Issue 39: 2 this very call confirmed on the band, 1 worked on it, 0 neither
+// (as far as the logs read tell; any mode), -1 for the own call and outside
+// the bands. SM6ABC/P is not SM6ABC. Only while spotDxccWait() is empty.
+int MobileEngine::spotWorked(const QString& rawCall, const QString& band) const
+{
+    if (band.isEmpty() || spotIsOwnCall(rawCall)) {
+        return -1;
+    }
+    if (m_wkDirty) {
+        const_cast<MobileEngine*>(this)->rebuildWorked();
+    }
+    const QString key = plainCall(rawCall) + QLatin1Char('|') + band.toLower();
+    return m_cfmCall.contains(key) ? 2 : m_wkCallBand.contains(key) ? 1 : 0;
+}
+
 // 2 a DXCC not in the log, 1 not on this band, 0 not needed, -1 not known
 // or this station's own call.
 // Only while logReading() is false.
 int MobileEngine::spotDxccNeed(const QString& rawCall, const QString& band) const
 {
     const QString call = plainCall(rawCall);
-    // This station's own call, also as OH0/CALL or CALL/P.
-    const QStringList parts = call.split(QLatin1Char('/'));
-    for (const QString& mine : {plainCall(dxCallsign()), plainCall(m_session.radioModel().callsign())}) {
-        if (!mine.isEmpty() && (call == mine || parts.contains(mine))) {
-            return -1;
-        }
+    if (spotIsOwnCall(rawCall)) {
+        return -1;
     }
     const QString dxcc = dxccKey(certainCountry(*m_cty, call));
     if (dxcc.isEmpty()) {

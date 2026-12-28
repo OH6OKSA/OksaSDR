@@ -29,7 +29,14 @@ Rectangle {
     // covered part out of their area; the part still in view works as usual.
     property var covers: []
     function uncovered(item, point) {
-        for (const c of covers) {
+        // The spot's held box too (issue 39): a swipe in it is not for the
+        // display. A resting mouse's lets all through.
+        const b = spotBox.background
+        if (spotBox.held && b && b.visible && b.contains(item.mapToItem(b, point.x, point.y))) return false
+        return clearOf(covers, item, point)
+    }
+    function clearOf(items, item, point) {
+        for (const c of items) {
             if (c && c.visible && c.contains(item.mapToItem(c, point.x, point.y)))
                 return false
         }
@@ -585,85 +592,95 @@ Rectangle {
         }
         return out
     }
-    // Dark or light text, whichever reads better on a fill of any colour
-    // (WCAG's contrast; the two meet at a luminance of about 0.19).
-    function textOn(fill) {
-        const lin = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
-        return 0.2126 * lin(fill.r) + 0.7152 * lin(fill.g) + 0.0722 * lin(fill.b) > 0.19 ? "#10161c" : "#ffffff"
-    }
-    // A spot's own colour, or the cluster tan when it has none (a spot from
-    // another program can come with a transparent one).
-    function spotColor(c) {
-        return !c || c.length < 7 || c.toUpperCase().startsWith("#00") ? "#D2B48C" : c
-    }
-
     Repeater {
         model: panArea.spotLayout
-        delegate: Item {
+        delegate: SpotTag {
             id: spotTag
             required property var modelData
+            spot: modelData.spot
             objectName: "spot:" + modelData.spot.call
             x: modelData.x - modelData.w / 2
             y: 4 + modelData.row * 24
             width: modelData.w
             height: 20
             z: 2
-            // Roadmap 274 (the user chose the filled tag): an activator in a
-            // park not hunted yet, the tag filled in the spot's colour.
-            readonly property bool newPark: !!modelData.spot.newPark
-            // By my log, one not needed has a neutral colour, not its source's.
-            readonly property bool plain: !!modelData.spot.plainColor
-            readonly property color tagColor: plain ? modelData.spot.plainColor : panArea.spotColor(modelData.spot.color)
-            // Roadmap 555 (issue 33): a DXCC needed, 2 a new one, 1 new on the
-            // band; 0 not needed, not known, or coloured by source (Setup › Spots).
-            readonly property int need: modelData.spot.need || 0
-            // A spot's own background (a logging program's status colour) over
-            // the dark tag, by its own opacity; a new park's fill goes first,
-            // and a needed DXCC's before both.
-            readonly property color tagFill: need > 0 ? modelData.spot.needColor
-                                             : newPark ? tagColor
-                                             : modelData.spot.background ? Qt.tint("#d90f1419", modelData.spot.background)
-                                             : "#d90f1419"
-            // A dark blue is hardly seen on the dark display without a light
-            // border; a park program's spot keeps its yellow or green.
-            readonly property color outline: need > 0 && !modelData.spot.parkOutline ? "#ffffff" : tagColor
-            Rectangle {
-                anchors.fill: parent
-                radius: 4
-                color: spotTag.tagFill
-                border.color: spotTag.outline
-                border.width: 1
-            }
-            Text {
-                anchors.centerIn: parent
-                text: spotTag.modelData.spot.call
-                color: spotTag.need > 0 ? panArea.textOn(spotTag.tagFill)
-                     : spotTag.newPark ? (spotTag.plain ? panArea.textOn(spotTag.tagFill) : "#10161c") : spotTag.tagColor
-                font.pixelSize: 11
-                font.bold: true
-            }
-            // Points at the spot's frequency.
-            Rectangle {
-                x: parent.width / 2 - 0.5
-                y: parent.height
-                width: 1
-                height: 5
-                color: spotTag.outline
-            }
+            // The right button opens the box (spotRight), also on a Mac
+            // (takesRightClick: RightClick.h, iOS).
+            readonly property bool takesRightClick: true
             TapHandler { onTapped: Engine.tuneToSpot(spotTag.modelData.spot.index) }
             // A screen reader's double tap does the tap (roadmap 233, Justin
             // Mann's issue 17: a spot could be tuned only by a touch on it).
+            // It says the box's words on the log and the park without a hold.
             Accessible.role: Accessible.Button
-            readonly property string needText: need === 2 ? qsTr("a new DXCC")
-                                               : need === 1 ? qsTr("a new DXCC on %1").arg(modelData.spot.needBand) : ""
-            Accessible.name: spotTag.need > 0 && spotTag.newPark
-                             ? qsTr("Spot %1, %2 MHz, %3, a new park, %4").arg(spotTag.modelData.spot.call).arg(Number(spotTag.modelData.spot.freq).toFixed(4)).arg(spotTag.needText).arg(spotTag.modelData.spot.park)
-                             : spotTag.need > 0
-                             ? qsTr("Spot %1, %2 MHz, %3").arg(spotTag.modelData.spot.call).arg(Number(spotTag.modelData.spot.freq).toFixed(4)).arg(spotTag.needText)
-                             : spotTag.newPark
-                             ? qsTr("Spot %1, %2 MHz, a new park, %3").arg(spotTag.modelData.spot.call).arg(Number(spotTag.modelData.spot.freq).toFixed(4)).arg(spotTag.modelData.spot.park)
-                             : qsTr("Spot %1, %2 MHz").arg(spotTag.modelData.spot.call).arg(Number(spotTag.modelData.spot.freq).toFixed(4))
+            Accessible.name: [qsTr("Spot %1, %2 MHz").arg(spotTag.modelData.spot.call).arg(Number(spotTag.modelData.spot.freq).toFixed(4))]
+                             .concat(spotBox.wordsOf(spotTag.modelData.spot)).join(", ")
             Accessible.onPressAction: Engine.tuneToSpot(spotTag.modelData.spot.index)
+        }
+    }
+
+    // ---- Issue 39: what a spot is, in words ----
+    // A hold (panTap), the right button or a resting mouse opens the box. All
+    // three are the display's, not the tag's: the tags are made anew as spots
+    // come and the view moves, and a hold on one was lost with it.
+    SpotBox { id: spotBox }
+    // Another band, or the view moved off the spot (also from another program
+    // or a knob): its box goes with it.
+    Connections {
+        target: Engine
+        enabled: spotBox.visible
+        function onPanGeometryChanged() { if (!panArea.spotInView(spotBox.spot)) spotBox.close() }
+    }
+    function spotInView(s) { return Math.abs(s.freq - Engine.panCenterMhz) <= Engine.panBandwidthMhz / 2 }
+    // The finger that opened the box is still down: it drags nothing, also
+    // when the box has closed under it, until it is lifted (or a new press).
+    property bool spotHoldDown: false
+    PointHandler { onActiveChanged: if (!active) panArea.spotHoldDown = false }
+    // The spotLayout entry at a point of the display, null when none.
+    function spotAt(x, y) {
+        for (const t of spotLayout) {
+            const top = 4 + t.row * 24
+            if (Math.abs(x - t.x) <= t.w / 2 && y >= top && y <= top + 20) return t
+        }
+        return null
+    }
+    function showSpot(t, hold) {
+        // The band changed during the hold.
+        if (!spotInView(t.spot)) return
+        if (hold) {
+            console.info("spot box:", t.spot.call)
+            Engine.haptic("step")
+        }
+        const p = panArea.mapToItem(Overlay.overlay, t.x - t.w / 2, 4 + t.row * 24)
+        spotBox.show(t.spot, Qt.rect(p.x, p.y, t.w, 20), hold)
+    }
+    HoverHandler {
+        id: spotHover
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        // The radio's number of the spot under the pointer, -1 none: the same
+        // while the tags are made anew under a resting mouse.
+        // (Not uncovered(): that asks the box, which opens and closes by this.)
+        readonly property var at: hovered && !drag.active && panArea.clearOf(panArea.covers, panArea, point.position)
+                                  ? panArea.spotAt(point.position.x, point.position.y) : null
+        readonly property int index: at ? at.spot.index : -1
+        onIndexChanged: {
+            if (spotBox.visible && !spotBox.held) spotBox.close()
+            if (index >= 0) spotRest.restart()
+            else spotRest.stop()
+        }
+    }
+    Timer {
+        id: spotRest
+        interval: 500
+        onTriggered: if (spotHover.at && !spotBox.visible) panArea.showSpot(spotHover.at, false)
+    }
+    TapHandler {
+        id: spotRight
+        acceptedButtons: Qt.RightButton
+        // A finger has no buttons: without this its every tap came here too.
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onTapped: (eventPoint) => {
+            const t = panArea.spotAt(eventPoint.position.x, eventPoint.position.y)
+            if (t) panArea.showSpot(t, true)
         }
     }
 
@@ -1868,10 +1885,7 @@ Rectangle {
     function overlayHit(x, y) {
         const bw = Engine.panBandwidthMhz
         if (!(bw > 0)) return false
-        for (const t of spotLayout) {
-            const top = 4 + t.row * 24
-            if (Math.abs(x - t.x) <= t.w / 2 && y >= top && y <= top + 20) return true
-        }
+        if (spotAt(x, y)) return true
         for (const n of shownTnfs) {
             const cx = (n.freq - Engine.panCenterMhz) / bw * panArea.width + panArea.width / 2
             if (Math.abs(x - cx) <= Math.max(16, n.width / 1e6 / bw * panArea.width / 2)) return true
@@ -1911,7 +1925,18 @@ Rectangle {
         // finger, which retuned to the tapped point (2 kHz off, a spot near
         // the view's edge in DIGU, 2026-11-20).
         property bool pressOnOverlay: false
-        onPressedChanged: if (pressed) pressOnOverlay = panArea.overlayHit(point.position.x, point.position.y)
+        // The spot pressed, for the hold: another one can lie there, or none,
+        // by the time it is told.
+        property var pressSpot: null
+        onPressedChanged: {
+            if (!pressed) return
+            panArea.spotHoldDown = false
+            pressOnOverlay = panArea.overlayHit(point.position.x, point.position.y)
+            pressSpot = panArea.spotAt(point.position.x, point.position.y)
+            // A press is for the display: the resting mouse's box goes.
+            spotRest.stop()
+            if (!spotBox.held) spotBox.close()
+        }
         onTapped: (eventPoint) => {
             if (Engine.panBandwidthMhz > 0 && !pressOnOverlay
                     && !panArea.overlayHit(eventPoint.position.x, eventPoint.position.y)) {
@@ -1959,8 +1984,14 @@ Rectangle {
             }
         }
         // Press and hold: a new notch (TNF) at that point, to set and
-        // confirm in its panel (Add); nothing is sent before that.
+        // confirm in its panel (Add); nothing is sent before that. On a spot:
+        // what it is (issue 39).
         onLongPressed: {
+            if (pressSpot) {
+                panArea.spotHoldDown = true
+                panArea.showSpot(pressSpot, true)
+                return
+            }
             const p = panTap.point.position
             if (Engine.panBandwidthMhz > 0 && Engine.canAddTnf && !panArea.overlayHit(p.x, p.y)) {
                 tnfPopup.create(panArea.mhzAt(p.x))
@@ -1976,6 +2007,8 @@ Rectangle {
     DragHandler {
         id: drag
         target: null
+        // Not the finger that opened a spot's box, still down.
+        enabled: !(spotBox.held && spotBox.visible) && !panArea.spotHoldDown
         acceptedDevices: PointerDevice.TouchScreen | PointerDevice.Mouse | PointerDevice.TouchPad
         xAxis.enabled: true
         yAxis.enabled: false
@@ -2030,6 +2063,7 @@ Rectangle {
     DragHandler {
         objectName: "pencilDrag"
         target: null
+        enabled: !(spotBox.held && spotBox.visible) && !panArea.spotHoldDown
         acceptedDevices: PointerDevice.Stylus
         xAxis.enabled: true
         yAxis.enabled: false
