@@ -190,6 +190,7 @@ void MobileEngine::applyLink()
         setLastError(tr("The slice is locked: not tuned to the link's %1.").arg(linkText(link)));
         return;
     }
+    wakeAwayRates();
     tuneLink(link, false);
     setLastError(tr("From a link: %1").arg(linkText(link)));
 }

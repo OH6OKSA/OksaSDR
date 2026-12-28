@@ -24,6 +24,7 @@ The same three files are under *Assets* at the foot of this page. The app says s
 - **FreeDV RADE: Low cut, Bass and Treble for your microphone** (roadmap 571; **Stefan DF6VI**): the FreeDV tab › Microphone › **Change**, for a voice that is boomy or thin. RADE's audio does not pass the radio's EQ or the eSSB tab.
 - **A CW tuning indicator** (roadmap 238; **Sergio Landoni LU7YS**): Setup › App › **CW tuning indicator** shows seven boxes by the frequency and the offset in Hz: green within 20 Hz. Off until you turn it on; its colours are yours to change. The reading is AetherSDR's own tuning estimator.
 - **The calls pad takes a name and a note** (roadmap 257; **Ian Gilchrist VK1HF**): hold a call › **Name and note…**, *Liisa, ask about 6 m*. It stays on the pad and does not go into the log.
+- **No more black waterfall after a time in the background** (roadmap 581; seen in a recording by **Tyler Akerman K0OTC**): a band the app was left on in the background could come back with its waterfall black, a new line only every many seconds. Your own waterfall speed now returns on every band.
 - **Parks you have not hunted keep their place on a full band** (roadmap 569; **TnxQSO**): after the needed DXCC, before the other spots, once the app knows some of the parks you have hunted.
 - **A short frequency shows its half kilohertz** (roadmap 572; **Stefan DF6VI**): 7.0155 on the slice button and by the line, no longer 7.016.
 - **A long text in a field** (roadmap 573; **Stefan DF6VI**): draw a finger along the field to reach its beginning, and **×** empties it.

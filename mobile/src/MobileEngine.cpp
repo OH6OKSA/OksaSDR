@@ -8164,40 +8164,62 @@ void MobileEngine::setDisplayActive(bool onScreen)
 // audio is a stream of its own. The radio keeps the waterfall rate with the
 // band, so the user's rates are also saved: an app ended in the background
 // puts them back at its next start.
+// Roadmap 581 (Tyler Akerman K0OTC's recording, 1.1 (275)): a tune link woke
+// the app on another band, and the band it left stayed at the slowest in the
+// radio: the next time there the waterfall was black, a line in many seconds.
+// The saved rates are kept now, so every band left slow gets them back when
+// the app comes to it, whenever that is.
+namespace {
+constexpr int kAwayFps = 1;
+constexpr int kAwayRate = 1;
+constexpr int kUsualFps = 25;
+constexpr int kUsualRate = 80;
+const QString kOwnPanRates = QStringLiteral("MobilePanRatesBeforeAway");   // "fps,rate"
+const QString kOwnSlowest = QStringLiteral("MobileWaterfallSlowest");      // the slider put at 1
+
+QPair<int, int> ownPanRates()
+{
+    const QStringList saved = AppSettings::instance().value(kOwnPanRates, QString()).toString().split(QLatin1Char(','));
+    return saved.size() == 2 ? qMakePair(saved.at(0).toInt(), saved.at(1).toInt()) : qMakePair(0, 0);
+}
+
+void saveOwnPanRates(int fps, int rate)
+{
+    AppSettings::instance().setValue(kOwnPanRates, QStringLiteral("%1,%2").arg(fps).arg(rate));
+    AppSettings::instance().save();
+}
+}  // namespace
+
 void MobileEngine::updateAwayRates()
 {
-    constexpr int kAwayFps = 1;
-    constexpr int kAwayRate = 1;
-    static const QString kSaved = QStringLiteral("MobilePanRatesBeforeAway");
     RadioModel& rm = m_session.radioModel();
     const bool away = !m_displayActive;
     rm.setPatientPings(away);
     if (!m_connected || !rm.usesFlexCommandPlane()) {
         return;
     }
-    auto& settings = AppSettings::instance();
-    const QStringList saved = settings.value(kSaved, QString()).toString().split(QLatin1Char(','));
-    const int savedFps = saved.size() == 2 ? saved.at(0).toInt() : 0;
-    const int savedRate = saved.size() == 2 ? saved.at(1).toInt() : 0;
+    const auto [savedFps, savedRate] = ownPanRates();
+    // The slowest is this app's doing, unless the user's slider is there.
+    const bool ownSlowest = AppSettings::instance().value(kOwnSlowest, QStringLiteral("False")).toString()
+                            == QLatin1String("True");
     const auto send = [&rm](PanadapterModel* pan, int fps, int rate) {
         rm.sendCommand(QStringLiteral("display pan set %1 fps=%2").arg(pan->panId()).arg(fps));
         rm.sendCommand(QStringLiteral("display panafall set %1 line_duration=%2").arg(pan->waterfallId()).arg(rate));
     };
-    bool restored = false;
     const QList<PanadapterModel*> pans = rm.panadapters();
     for (PanadapterModel* pan : pans) {
         if (!pan || pan->waterfallId().isEmpty()) {
             continue;
         }
         const QString id = pan->panId();
-        const bool leftSlow = pan->waterfallLineDuration() == kAwayRate && savedRate > 0;
-        const int fps = leftSlow && savedFps > 0 ? savedFps : pan->fps() > kAwayFps ? pan->fps() : 25;
-        const int rate = leftSlow ? savedRate : pan->waterfallLineDuration() > 0 ? pan->waterfallLineDuration() : 80;
+        const bool leftSlow = pan->waterfallLineDuration() == kAwayRate && !ownSlowest;
+        const int fps = leftSlow && savedFps > kAwayFps ? savedFps : pan->fps() > kAwayFps ? pan->fps() : kUsualFps;
+        const int rate = leftSlow ? (savedRate > kAwayRate ? savedRate : kUsualRate)
+                         : pan->waterfallLineDuration() > 0 ? pan->waterfallLineDuration() : kUsualRate;
         if (away && !m_awayRates.contains(id)) {
             m_awayRates.insert(id, {fps, rate});
             if (!leftSlow) {
-                settings.setValue(kSaved, QStringLiteral("%1,%2").arg(fps).arg(rate));
-                settings.save();
+                saveOwnPanRates(fps, rate);
             }
             send(pan, kAwayFps, kAwayRate);
             qCInfo(lcMobile) << "spectrum: slowest while away, pan" << id << "was fps" << fps << "waterfall" << rate;
@@ -8205,16 +8227,32 @@ void MobileEngine::updateAwayRates()
             const QPair<int, int> own = m_awayRates.value(id, {fps, rate});
             send(pan, own.first, own.second);
             pan->setDisplayRates(own.first, own.second);
-            restored = true;
             qCInfo(lcMobile) << "spectrum: back to fps" << own.first << "waterfall" << own.second << "pan" << id;
         }
     }
     if (!away) {
         m_awayRates.clear();
-        if (restored) {
-            settings.remove(kSaved);
-            settings.save();
+    }
+}
+
+// A link opens the app from the background and tunes before its page is back:
+// the radio would keep the slowest waterfall with the band it leaves, and take
+// seconds to speed it up at the next visit (roadmap 581). The band it comes to
+// is slowed again by its own report, if the app is still away.
+void MobileEngine::wakeAwayRates()
+{
+    if (m_displayActive || !m_connected) {
+        return;
+    }
+    RadioModel& rm = m_session.radioModel();
+    const QList<PanadapterModel*> pans = rm.panadapters();
+    for (PanadapterModel* pan : pans) {
+        if (!pan || pan->waterfallId().isEmpty() || !m_awayRates.contains(pan->panId())) {
+            continue;
         }
+        const QPair<int, int> own = m_awayRates.take(pan->panId());
+        rm.sendCommand(QStringLiteral("display pan set %1 fps=%2").arg(pan->panId()).arg(own.first));
+        rm.sendCommand(QStringLiteral("display panafall set %1 line_duration=%2").arg(pan->waterfallId()).arg(own.second));
     }
 }
 
@@ -8234,12 +8272,14 @@ void MobileEngine::setPanDisplay(const QString& key, int value)
         // in its status (FLEX-6600M, 4.2.20): hold the accepted value here,
         // or the slider would spring back to the old one.
         const int v = std::clamp(value, 5, 60);
+        saveOwnPanRates(v, rate > kAwayRate ? rate : ownPanRates().second);  // the user's choice now
         if (rm.requestPanDisplayRates(id, v, rate)) {
             m_pan->setDisplayRates(v, 0);
         }
     } else if (key == QLatin1String("wfRate")) {
         const int v = std::clamp(value, 1, 100);
-        AppSettings::instance().remove(QStringLiteral("MobilePanRatesBeforeAway"));  // the user's choice now
+        AppSettings::instance().setValue(kOwnSlowest, v == kAwayRate ? QStringLiteral("True") : QStringLiteral("False"));
+        saveOwnPanRates(fps, v);  // the user's choice now
         if (rm.requestPanDisplayRates(id, fps, v)) {
             m_pan->setDisplayRates(0, v);
         }

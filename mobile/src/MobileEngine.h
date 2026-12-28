@@ -5629,6 +5629,7 @@ private:
     // Roadmap 538: in the background the radio sends next to no spectrum.
     void setDisplayActive(bool onScreen);
     void updateAwayRates();
+    void wakeAwayRates();   // before a link's tune: the band it leaves keeps the user's own
     QHash<QString, QPair<int, int>> m_awayRates;   // pan id: the user's fps and waterfall rate
     int m_fftFramesSeen{0};
     int m_wfRowsSeen{0};
