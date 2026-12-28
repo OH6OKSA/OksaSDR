@@ -4,8 +4,9 @@ import QtQuick.Layouts
 import AetherMobile
 
 // What a spot on the display is, in words (issue 39): opened by a hold or the
-// right button it stays until a tap beside it, by a resting mouse it goes
-// when the pointer leaves the spot. It never tunes.
+// right button it stays until a tap beside it or the spot leaves the view
+// (PanadapterView), by a resting mouse it goes when the pointer leaves the
+// spot. It never tunes.
 Popup {
     id: box
     objectName: "spotBox"
@@ -33,7 +34,9 @@ Popup {
         else if (s.need === 1) out.push(qsTr("New DXCC on this band"))
         if (s.worked === 2) out.push(qsTr("Confirmed on this band"))
         else if (s.worked === 1) out.push(qsTr("Worked on this band"), qsTr("No confirmation on this band"))
-        else if (s.worked === 0) out.push(qsTr("Not worked on this band"))
+        // The station, not its DXCC. Not beside a needed DXCC, where it could
+        // be read as the DXCC's; a worked station still says so there.
+        else if (s.worked === 0 && !(s.need > 0)) out.push(qsTr("Station not worked on this band"))
         if (s.park) out.push((s.newPark ? qsTr("Park %1, not hunted yet") : qsTr("Park %1, hunted")).arg(s.park))
         return out
     }

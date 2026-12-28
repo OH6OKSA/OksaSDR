@@ -4957,9 +4957,9 @@ tab holds.
     button does the same as a hold): a box tells its call and frequency,
     what your log knows of it on this band, its park, who spotted it and
     where, and the comment. After a hold the box stays until you tap beside
-    it. A tap on the spot tunes as before. With **By source** the box leaves
-    out what the log knows. "No confirmation" means in the logs the app has
-    read.
+    it or the spot leaves the view, as on a change of band. A tap on the
+    spot tunes as before. With **By source** the box leaves out what the log
+    knows. "No confirmation" means in the logs the app has read.
     *Needed* follows **New DXCC** in Setup › Logging, *Not worked* or *Not
     confirmed*, and the spots change when that or your log does. The
     colours are as fresh as the log the app has read: contacts it does

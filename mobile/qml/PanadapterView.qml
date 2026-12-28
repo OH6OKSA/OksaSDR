@@ -623,6 +623,18 @@ Rectangle {
     // three are the display's, not the tag's: the tags are made anew as spots
     // come and the view moves, and a hold on one was lost with it.
     SpotBox { id: spotBox }
+    // Another band, or the view moved off the spot (also from another program
+    // or a knob): its box goes with it.
+    Connections {
+        target: Engine
+        enabled: spotBox.visible
+        function onPanGeometryChanged() { if (!panArea.spotInView(spotBox.spot)) spotBox.close() }
+    }
+    function spotInView(s) { return Math.abs(s.freq - Engine.panCenterMhz) <= Engine.panBandwidthMhz / 2 }
+    // The finger that opened the box is still down: it drags nothing, also
+    // when the box has closed under it, until it is lifted (or a new press).
+    property bool spotHoldDown: false
+    PointHandler { onActiveChanged: if (!active) panArea.spotHoldDown = false }
     // The spotLayout entry at a point of the display, null when none.
     function spotAt(x, y) {
         for (const t of spotLayout) {
@@ -632,6 +644,8 @@ Rectangle {
         return null
     }
     function showSpot(t, hold) {
+        // The band changed during the hold.
+        if (!spotInView(t.spot)) return
         if (hold) {
             console.info("spot box:", t.spot.call)
             Engine.haptic("step")
@@ -1907,6 +1921,7 @@ Rectangle {
         property var pressSpot: null
         onPressedChanged: {
             if (!pressed) return
+            panArea.spotHoldDown = false
             pressOnOverlay = panArea.overlayHit(point.position.x, point.position.y)
             pressSpot = panArea.spotAt(point.position.x, point.position.y)
             // A press is for the display: the resting mouse's box goes.
@@ -1964,6 +1979,7 @@ Rectangle {
         // what it is (issue 39).
         onLongPressed: {
             if (pressSpot) {
+                panArea.spotHoldDown = true
                 panArea.showSpot(pressSpot, true)
                 return
             }
@@ -1983,7 +1999,7 @@ Rectangle {
         id: drag
         target: null
         // Not the finger that opened a spot's box, still down.
-        enabled: !(spotBox.held && spotBox.visible)
+        enabled: !(spotBox.held && spotBox.visible) && !panArea.spotHoldDown
         acceptedDevices: PointerDevice.TouchScreen | PointerDevice.Mouse | PointerDevice.TouchPad
         xAxis.enabled: true
         yAxis.enabled: false
@@ -2041,7 +2057,7 @@ Rectangle {
     // step: exact).
     DragHandler {
         target: null
-        enabled: !(spotBox.held && spotBox.visible)
+        enabled: !(spotBox.held && spotBox.visible) && !panArea.spotHoldDown
         acceptedDevices: PointerDevice.Stylus
         xAxis.enabled: true
         yAxis.enabled: false
