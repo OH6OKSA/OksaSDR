@@ -1978,9 +1978,13 @@ and Linux:
   there: the slice in use moves, and nothing is called or answered.
 - **With `slice=B`** slice B becomes the slice in use, as with a tap on its
   button, and moves. If it is not open, nothing moves and the app says so.
-- **No radio connected:** the start page says *Will tune to 14.044 MHz CW,
-  VK3PF. Choose the radio.* The slice goes there after the connection. The
-  link waits 15 minutes; **✕** forgets it.
+- **No radio connected:** OksaSDR connects to the radio you used last and
+  tunes after that (since build 277): the start page says *Will tune to
+  14.044 MHz CW, VK3PF after the connection.* If no radio has been used yet,
+  or that one does not answer, it says *Choose the radio.* and waits 15
+  minutes for you to connect to one; **Last used:** tries that radio again.
+  To be asked every time, choose *The radio I choose* in Setup › Alert ›
+  **Tune connects to**. **✕** forgets the link.
 - **While you transmit** the link waits until the transmission has ended.
 - **A locked slice** stays where it is, and the app says so.
 - An FT8 or FT4 link opens the band's FT8 or FT4 frequency and the *FTx*
@@ -5085,8 +5089,12 @@ tab holds.
   screen, above everything else (also above the open Controls, Radio Setup
   and a dialog): the call, frequency, mode and country, why, the spotter and
   the time. **Tune** goes to it as a tap on the spot does (*Spots* above),
-  **×** shows the next (*N more*; held, clears them all). Each call alerts
-  once per band in 30 minutes.
+  **×** shows the next (held, clears them all). **▼ 5** opens the list of the
+  other alerts, here five of them: each row has its own **Tune ›**, and a tap
+  anywhere on the row does the same. While the list is open the rows stay
+  where they are and a new alert goes last (since build 277), so you always
+  tune to the station you pressed; opened again the newest is first. **Clear
+  all** ends them all. Each call alerts once per band in 30 minutes.
 
   **Quiet hours** (such as 22:00 to 7:00, by this device's clock): an alert
   only shows on the screen then, without the sound or a notification.
@@ -5096,8 +5104,14 @@ tab holds.
   the Spots tab with its skimmer spots, and the POTA and WWFF lists, by
   itself, whether a radio is connected or not and whatever the display
   shows. **Alerts** on the start page (in its **⋯** on the simple start
-  page) opens the same settings without a radio. **Tune** without a radio waits up to 15 minutes for you to choose
-  one. The green line tells what is watched now and what the last alert was.
+  page) opens the same settings without a radio. **Tune connects to** (since
+  build 277) tells what **Tune**, or a tap on the notification, does when no
+  radio is connected: *Last radio* connects to the radio you used last and
+  tunes to the station, *The radio I choose* waits up to 15 minutes for you
+  to connect to one. The start page then also has the button **Last used:**
+  with that radio's name. If the last radio does not answer, the start page
+  waits for you in the same way. The green line tells what is watched now
+  and what the last alert was.
 
   **Notifications**: *In the background* gives one while the app runs but is
   away from the front (the first time, the system asks for permission). A
