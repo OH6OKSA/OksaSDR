@@ -12,6 +12,10 @@ ColumnLayout {
     spacing: Theme.spacing / 2
     // Read once for all the rows at each update.
     readonly property var stations: Engine.freedvStations
+    // The list's two colours, the operator's own (roadmap 570).
+    readonly property color txColour: Engine.uiColours.freedvTx || Theme.transmit
+    readonly property color hearsColour: Engine.uiColours.freedvHears || Theme.good
+    property bool voiceOpen: false
 
     // The list is fetched only while a FreeDV tab shows; the drawer's and
     // the pinned panel's report apart, each once.
@@ -104,6 +108,82 @@ ColumnLayout {
         }
     }
 
+    // The microphone on its way to RADE's encoder (roadmap 571, Stefan
+    // DF6VI): RADE takes it past the radio's EQ and the app's own voice
+    // chain, so a voice with too much bass is mended here.
+    RowLayout {
+        visible: Engine.radeAvailable
+        Layout.fillWidth: true
+        Label { text: qsTr("Microphone"); color: Theme.text; font.pixelSize: Theme.px(15) }
+        Label {
+            objectName: "radeVoiceNow"
+            function db(v) { return v > 0 ? "+" + v : v < 0 ? "−" + -v : "0" }
+            readonly property var v: Engine.radeVoice
+            Layout.fillWidth: true
+            text: v.lowCut === 0 && v.bass === 0 && v.treble === 0
+                  ? qsTr("as it comes, for RADE")
+                  : (v.lowCut > 0 ? qsTr("Low cut %1 Hz").arg(v.lowCut) : qsTr("Low cut off"))
+                    + " · " + qsTr("Bass %1 dB").arg(db(v.bass)) + " · " + qsTr("Treble %1 dB").arg(db(v.treble))
+            color: Theme.textDim
+            font.pixelSize: Theme.px(12)
+            wrapMode: Text.WordWrap
+        }
+        AppButton {
+            objectName: "radeVoiceChange"
+            text: fdv.voiceOpen ? qsTr("Done") : qsTr("Change")
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Microphone for RADE")).arg(text)
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: fdv.voiceOpen = !fdv.voiceOpen
+        }
+    }
+    Repeater {
+        model: Engine.radeAvailable && fdv.voiceOpen
+               ? [{ k: "lowCut", n: qsTr("Low cut"), from: 0, to: 300, step: 10, unit: " Hz" },
+                  { k: "bass", n: qsTr("Bass"), from: -12, to: 12, step: 1, unit: " dB" },
+                  { k: "treble", n: qsTr("Treble"), from: -12, to: 12, step: 1, unit: " dB" }] : []
+        RowLayout {
+            id: voiceRow
+            required property var modelData
+            readonly property int now: Engine.radeVoice[modelData.k] || 0
+            function said(v) {
+                const n = Math.round(v)
+                return modelData.k === "lowCut" ? (n > 0 ? n + " Hz" : qsTr("Off"))
+                                                : (n > 0 ? "+" + n : n < 0 ? "−" + -n : "0") + " dB"
+            }
+            Layout.fillWidth: true
+            Label { text: voiceRow.modelData.n; color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.preferredWidth: Theme.px(64) }
+            FineSlider {
+                id: voiceSlider
+                objectName: "radeVoice_" + voiceRow.modelData.k
+                Layout.fillWidth: true
+                accessibleName: voiceRow.modelData.n
+                from: voiceRow.modelData.from
+                to: voiceRow.modelData.to
+                stepSize: voiceRow.modelData.step
+                value: voiceRow.now
+                valueText: voiceRow.said(shown)
+                onMoved: (v) => Engine.setRadeVoice(voiceRow.modelData.k, Math.round(v))
+            }
+            Label {
+                text: voiceRow.said(voiceSlider.shown)
+                color: Theme.text
+                font.pixelSize: Theme.px(14)
+                horizontalAlignment: Text.AlignRight
+                Layout.preferredWidth: Theme.px(56)
+                Accessible.ignored: true
+            }
+        }
+    }
+    Label {
+        visible: Engine.radeAvailable && fdv.voiceOpen
+        Layout.fillWidth: true
+        text: qsTr("Only for RADE: its audio does not pass the radio's EQ or eSSB. Mic level is on the TX tab.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
+
     // ---- FreeDV Reporter: this station on qso.freedv.org (off by default) ----
     RowLayout {
         Layout.fillWidth: true
@@ -142,7 +222,7 @@ ColumnLayout {
         font.pixelSize: Theme.px(13)
         wrapMode: Text.WordWrap
     }
-    TextField {
+    LongField {
         Accessible.name: qsTr("FreeDV Reporter message")
         objectName: "freedvMessage"
         visible: Engine.freedvReporter
@@ -199,6 +279,12 @@ ColumnLayout {
             onClicked: Engine.freedvOrder = Engine.freedvOrder === "air" ? "call" : Engine.freedvOrder === "call" ? "near" : "air"
         }
     }
+    // What the rows' colours mean; a tap changes one (roadmap 570).
+    ColourLegend {
+        visible: fdv.stations.length > 0
+        entries: [{ k: "freedvTx", n: qsTr("Transmits now"), c: fdv.txColour },
+                  { k: "freedvHears", n: qsTr("Hears someone now"), c: fdv.hearsColour }]
+    }
     Label {
         visible: fdv.stations.length === 0
         Layout.fillWidth: true
@@ -225,8 +311,10 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: rows.implicitHeight + 12
             radius: Theme.radius
-            // Transmitting now in red; this station outlined.
-            color: modelData.tx ? Qt.alpha(Theme.transmit, 0.25) : Qt.alpha(Theme.text, 0.06)
+            // Transmitting now in red, hearing someone now in green (or the
+            // operator's colours); this station outlined.
+            color: modelData.tx ? Qt.alpha(fdv.txColour, 0.25)
+                 : modelData.hears ? Qt.alpha(fdv.hearsColour, 0.25) : Qt.alpha(Theme.text, 0.06)
             border.color: modelData.you ? Theme.accent : "transparent"
             border.width: modelData.you ? 1 : 0
             // One button for VoiceOver and TalkBack (a TapHandler gives the
@@ -235,7 +323,7 @@ ColumnLayout {
             // tuning as a tap does.
             Accessible.role: Accessible.Button
             Accessible.name: [modelData.callsign + (modelData.you ? qsTr(", you") : ""),
-                              qsTr("%1 MHz").arg(modelData.mhz.toFixed(3)),
+                              qsTr("%1 MHz").arg(Theme.shortMhz(modelData.mhz)),
                               modelData.tx ? qsTr("transmitting")
                                   : modelData.txAgoMin !== undefined
                                     ? (modelData.txAgoMin < 1 ? qsTr("TX just now") : qsTr("TX %1 min ago").arg(modelData.txAgoMin))
@@ -278,7 +366,7 @@ ColumnLayout {
                     }
                     Label {
                         Accessible.ignored: true
-                        text: station.modelData.mhz.toFixed(3)
+                        text: Theme.shortMhz(station.modelData.mhz)
                         color: Theme.text
                         font.pixelSize: Theme.px(15)
                         font.family: "monospace"
@@ -297,7 +385,7 @@ ColumnLayout {
                            station.modelData.asked || "",
                            station.modelData.message || ""]
                           .filter(s => s.length > 0).join(" · ")
-                    color: station.modelData.tx ? Theme.transmit : Theme.textDim
+                    color: station.modelData.tx ? fdv.txColour : station.modelData.hears ? fdv.hearsColour : Theme.textDim
                     font.pixelSize: Theme.px(12)
                     wrapMode: Text.WordWrap
                 }
@@ -348,14 +436,14 @@ ColumnLayout {
                                                                                            : Math.max(8, p.y - height - 4))
             open()
         }
-        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 1 }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 1; RealPaint {} }
         contentItem: ColumnLayout {
             spacing: 2
             RowLayout {
                 Layout.fillWidth: true
                 Label { text: askCard.call; color: Theme.text; font.pixelSize: Theme.px(20); font.bold: true; Layout.fillWidth: true }
                 Label {
-                    text: askCard.row.mhz ? askCard.row.mhz.toFixed(3) + (askCard.row.mode ? " · " + askCard.row.mode : "") : ""
+                    text: askCard.row.mhz ? Theme.shortMhz(askCard.row.mhz) + (askCard.row.mode ? " · " + askCard.row.mode : "") : ""
                     color: Theme.textDim
                     font.pixelSize: Theme.px(13)
                 }
@@ -401,7 +489,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     visible: !askCard.row.you
                     enabled: askCard.blocked.length === 0
-                    text: qsTr("Request QSY to %1").arg(Engine.frequencyMhz.toFixed(3))
+                    text: qsTr("Request QSY to %1").arg(Theme.shortMhz(Engine.frequencyMhz))
                     fitText: true
                     focusPolicy: Qt.NoFocus
                     onClicked: { Engine.freedvAsk(askCard.row.sid); askCard.close() }

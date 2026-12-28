@@ -17,7 +17,7 @@ Dialog {
     width: Math.min(420, parent ? parent.width - 24 : 400)
     modal: true
     padding: Theme.spacing
-    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
     onOpened: memoryField.forceActiveFocus()
     contentItem: ColumnLayout {
         spacing: Theme.spacing
@@ -29,7 +29,7 @@ Dialog {
             Layout.preferredWidth: memoryEditor.width - 2 * memoryEditor.padding
             wrapMode: Text.WordWrap
         }
-        TextField {
+        LongField {
             id: memoryField
             Accessible.name: qsTr("Memory M%1 text").arg(memoryEditor.index + 1)
             Layout.fillWidth: true

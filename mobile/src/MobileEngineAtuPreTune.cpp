@@ -122,7 +122,7 @@ QString MobileEngine::preTuneStart(const QStringList& bands, bool askFirst)
         return tr("This connection cannot transmit.");
     }
     if (txLocked()) {
-        return tr("The transmit lock is on (SB): arm it first.");
+        return tr("The transmit lock is on (SB): unlock it first.");
     }
     if (hasTunerMemories() && !atuMemories()) {
         return tr("Turn MEM on first: without it the tuner keeps nothing.");

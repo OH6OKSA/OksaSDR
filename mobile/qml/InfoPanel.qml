@@ -622,7 +622,7 @@ Item {
         // panel scrolls instead of going under it.
         bottomMargin: Theme.spacing + (parent && parent.Window.contentItem ? parent.Window.contentItem.SafeArea.margins.bottom : 0)
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius }
+        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius; RealPaint {} }
         // Every slice's audio, as the desktop's RX applet: AF gain, mute
         // and pan (left-right), the active slice marked.
         contentItem: PanelContent {
@@ -962,7 +962,7 @@ Item {
                     x = Math.max(8, Math.min(Overlay.overlay.width - width - 8, p.x - width / 2))
                     y = Math.max(8, Math.min(p.y + 4, Overlay.overlay.height - height - 8))
                 }
-                background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+                background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
                 contentItem: Flickable {
                     contentHeight: recCol.implicitHeight
                     clip: true

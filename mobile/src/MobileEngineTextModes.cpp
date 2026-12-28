@@ -307,7 +307,7 @@ bool MobileEngine::sendText(const QString& text)
         return refuse(transmitUnavailableReason());
     }
     if (txLocked()) {
-        return refuse(tr("Transmit is locked (SB): hold PTT for a second to arm it."));
+        return refuse(tr("Transmit is locked (SB): hold PTT for a second to unlock it."));
     }
     if (!m_slice->isTxSlice()) {
         return refuse(tr("Slice %1 is not the TX slice: make it TX to send %2 from it.").arg(m_slice->letter(), textMode()));

@@ -21,6 +21,8 @@
 #include "core/AppSettings.h"
 #include "core/MidiControlManager.h"
 #include "gui/ModeFilterPresets.h"
+#include "models/BandSettings.h"
+#include "models/PanadapterModel.h"
 #include "models/RadioModel.h"
 #include "models/SliceModel.h"
 #include "models/TransmitModel.h"
@@ -30,6 +32,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 
 Q_DECLARE_LOGGING_CATEGORY(lcMobile)
 
@@ -255,6 +258,187 @@ void MobileEngine::maestroPress(const QString& letter, const QString& what, bool
     }
 }
 
+// RX A / RX B pressed. One panadapter: the slice on or off. Two (roadmap
+// 566): on the first, on the second, off, as the Maestro's "repeated presses"
+// move a slice from one to the other (its user guide, 12.2). The only slice
+// goes from one to the other.
+void MobileEngine::maestroRx(const QString& letter)
+{
+    RadioModel& rm = m_session.radioModel();
+    SliceModel* s = sliceByLetter(letter);
+    const bool two = m_maestroPans.size() == 2 && rm.panadapter(m_maestroPans.at(0)) && rm.panadapter(m_maestroPans.at(1));
+    if (s && two && s->panId() == m_maestroPans.at(0)) {
+        moveSliceToPan(s, m_maestroPans.at(1));
+    } else if (s && two && rm.slices().size() <= 1) {
+        // The radio keeps its last slice: not off, but round to the first.
+        moveSliceToPan(s, m_maestroPans.at(0));
+    } else if (s) {
+        const int id = s->sliceId();
+        removeSlice(id);
+        if (two) {
+            // Its panadapter stays, empty, as the Maestro's does: the arrow
+            // closes it.
+            m_closingSlicePans.remove(id);
+        }
+    } else if (letter == QLatin1String("A") || sliceByLetter(QStringLiteral("A"))) {  // no B without A
+        if (two && canAddSlice()) {
+            setLastError(QString());
+            rm.addSliceOnPan(m_maestroPans.at(0));
+        } else {
+            addSlice();
+        }
+    }
+}
+
+// The radio moves no slice to another panadapter: it is closed and made again
+// there, and takes the lowest free letter, its own. Its frequency when the
+// other panadapter shows it, else that one's middle; its mode, filter and
+// transmit as they were (on another band the sideband is the band's own).
+void MobileEngine::moveSliceToPan(SliceModel* slice, const QString& panId)
+{
+    RadioModel& rm = m_session.radioModel();
+    PanadapterModel* pan = rm.panadapter(panId);
+    // Never under a transmission: the slice is closed and made again.
+    if (!slice || !pan || m_panMovePending || m_ownPanMove || radioTransmitting()) {
+        return;
+    }
+    // The radio keeps its last slice: one stands in on the other panadapter
+    // while this one is closed and made again under its own letter.
+    const bool only = rm.slices().size() <= 1;
+    if (only && !canAddSlice()) {
+        setLastError(tr("No slice is free to move slice %1 to the other panadapter.").arg(slice->letter()));
+        return;
+    }
+    PanMove move;
+    move.letter = slice->letter();
+    move.mode = slice->mode();
+    move.oldPan = slice->panId();
+    move.newPan = panId;
+    move.low = slice->filterLow();
+    move.high = slice->filterHigh();
+    move.tx = slice->isTxSlice();
+    move.oldMhz = slice->frequency();
+    move.mhz = std::abs(move.oldMhz - pan->centerMhz()) < pan->bandwidthMhz() / 2 ? move.oldMhz : pan->centerMhz();
+    if ((move.mode == QLatin1String("LSB") || move.mode == QLatin1String("USB"))
+        && BandSettings::bandForFrequency(move.mhz) != BandSettings::bandForFrequency(move.oldMhz)) {
+        const bool sixty = move.mhz > 5.0 && move.mhz < 6.0;
+        const QString own = move.mhz < 10.0 && !sixty ? QStringLiteral("LSB") : QStringLiteral("USB");
+        if (own != move.mode) {
+            move.mode = own;
+            const int low = move.low;
+            move.low = -move.high;
+            move.high = -low;
+        }
+    }
+    qCInfo(lcMobile).noquote() << "Maestro: slice" << move.letter << "from" << move.oldPan << "to" << panId
+                               << QString::number(move.mhz, 'f', 6) << move.mode << (only ? "(the only one)" : "");
+    m_panMovePending = true;
+    const int oldId = slice->sliceId();
+    if (!only) {
+        rm.removeSlice(oldId);
+        makeMovedSlice(move);
+        return;
+    }
+    const auto conn = std::make_shared<QMetaObject::Connection>();
+    *conn = connect(&rm, &RadioModel::sliceAdded, this, [this, conn, move, oldId](SliceModel* standIn) {
+        disconnect(*conn);
+        PanMove next = move;
+        next.standIn = standIn->sliceId();
+        const auto gone = std::make_shared<QMetaObject::Connection>();
+        *gone = connect(&m_session.radioModel(), &RadioModel::sliceRemoved, this, [this, gone, next, oldId](int id) {
+            if (id == oldId) {
+                disconnect(*gone);
+                makeMovedSlice(next);
+            }
+        });
+        m_session.radioModel().removeSlice(oldId);
+        QTimer::singleShot(4000, this, [this, gone] {
+            if (disconnect(*gone)) {
+                m_panMovePending = false;  // it stays; the stand-in is there to see
+            }
+        });
+    });
+    rm.addSliceOnPan(panId, move.mhz);
+    QTimer::singleShot(4000, this, [this, conn] {
+        if (disconnect(*conn)) {
+            m_panMovePending = false;
+        }
+    });
+}
+
+void MobileEngine::makeMovedSlice(const PanMove& move)
+{
+    RadioModel& rm = m_session.radioModel();
+    const auto conn = std::make_shared<QMetaObject::Connection>();
+    *conn = connect(&rm, &RadioModel::sliceAdded, this, [this, conn, move](SliceModel* made) {
+        disconnect(*conn);
+        // Its panadapter and letter come with its status.
+        QTimer::singleShot(300, this, [this, id = made->sliceId(), move] {
+            m_panMovePending = false;
+            SliceModel* s = m_session.radioModel().slice(id);
+            if (!s) {
+                return;
+            }
+            const bool newMode = !move.mode.isEmpty() && s->mode() != move.mode;
+            if (newMode) {
+                s->setMode(move.mode);
+            }
+            if (move.tx) {
+                s->setTxSlice(true);
+            }
+            selectSlice(id);
+            // The mode brings its own filter: the slice's after it.
+            QTimer::singleShot(newMode ? 400 : 0, this, [this, id, move] {
+                RadioModel& r = m_session.radioModel();
+                if (SliceModel* t = r.slice(id)) {
+                    t->setFilterWidth(move.low, move.high);
+                    if (move.standIn >= 0) {
+                        r.removeSlice(move.standIn);
+                    }
+                }
+            });
+        });
+    });
+    rm.addSliceOnPan(move.newPan, move.mhz);
+    QTimer::singleShot(6000, this, [this, conn, move] {
+        // (Connected still: no slice came.)
+        if (!disconnect(*conn)) {
+            return;
+        }
+        m_panMovePending = false;
+        qCWarning(lcMobile).noquote() << "Maestro: no slice" << move.letter << "came on the other panadapter";
+        if (move.standIn < 0) {
+            m_session.radioModel().addSliceOnPan(move.oldPan, move.oldMhz);
+        }
+    });
+}
+
+// The Maestro's arrow up. The radio puts a slice on the new panadapter by
+// itself: with A and B in use already it is one too many for the Maestro's
+// two, and goes (its user guide, 12.2).
+void MobileEngine::addMaestroPanadapter()
+{
+    if (!canAddPanadapter()) {
+        return;
+    }
+    RadioModel& rm = m_session.radioModel();
+    if (sliceByLetter(QStringLiteral("A")) && sliceByLetter(QStringLiteral("B"))) {
+        const auto conn = std::make_shared<QMetaObject::Connection>();
+        *conn = connect(&rm, &RadioModel::sliceAdded, this, [this, conn](SliceModel* made) {
+            disconnect(*conn);
+            QTimer::singleShot(500, this, [this, id = made->sliceId()] {
+                SliceModel* s = m_session.radioModel().slice(id);
+                if (s && s->letter() != QLatin1String("A") && s->letter() != QLatin1String("B") && !s->isTxSlice()) {
+                    qCInfo(lcMobile).noquote() << "Maestro: the second panadapter's own slice" << s->letter() << "closed, A and B are in use";
+                    m_session.radioModel().removeSlice(id);
+                }
+            });
+        });
+        QTimer::singleShot(4000, this, [this, conn] { disconnect(*conn); });
+    }
+    rm.createPanadapter();
+}
+
 void MobileEngine::maestroKey(const QString& key, const QString& letter, bool hold, int index)
 {
     if (key == QLatin1String("mox")) {
@@ -289,11 +473,7 @@ void MobileEngine::maestroKey(const QString& key, const QString& letter, bool ho
             if (s) s->setRit(!s->ritOn(), s->ritFreq());
             return;
         }
-        if (s) {
-            removeSlice(s->sliceId());
-        } else if (letter == QLatin1String("A") || a) {
-            addSlice();  // the Maestro: no B without A
-        }
+        maestroRx(letter);
         return;
     }
     if (key == QLatin1String("tx")) {

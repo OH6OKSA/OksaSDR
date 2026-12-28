@@ -180,11 +180,11 @@ void DeskNotes::icon(bool on)
     // The program's own icon, as Explorer shows it.
     wchar_t path[MAX_PATH]{};
     GetModuleFileNameW(nullptr, path, MAX_PATH);
-    HICON small = nullptr;
-    ExtractIconExW(path, 0, nullptr, &small, 1);
+    HICON exeIcon = nullptr;
+    ExtractIconExW(path, 0, nullptr, &exeIcon, 1);
     n.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_SHOWTIP;
     n.uCallbackMessage = kIconMsg;
-    n.hIcon = small ? small : LoadIconW(nullptr, IDI_APPLICATION);
+    n.hIcon = exeIcon ? exeIcon : LoadIconW(nullptr, IDI_APPLICATION);
     put(n.szTip, m_keep ? tr("OksaSDR Alert is watching for your DX") : QStringLiteral("OksaSDR"));
     m_iconOn = Shell_NotifyIconW(NIM_ADD, &n) != FALSE;
     if (m_iconOn) {
@@ -193,8 +193,8 @@ void DeskNotes::icon(bool on)
     } else {
         qCWarning(lcMobile) << "alert: Windows took no icon for the notifications";
     }
-    if (small) {
-        DestroyIcon(small);
+    if (exeIcon) {
+        DestroyIcon(exeIcon);
     }
 }
 

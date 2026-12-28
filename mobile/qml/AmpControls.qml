@@ -548,7 +548,7 @@ ColumnLayout {
         width: Math.min(440, parent ? parent.width - 24 : 400)
         modal: true
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2 }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2; RealPaint {} }
         readonly property bool stillPossible: action === "poweron" ? ampTab.canPower && !ampTab.poweredOn
                                             : action === "poweroff" ? ampTab.canPower && ampTab.poweredOn
                                             : ampTab.canCommand

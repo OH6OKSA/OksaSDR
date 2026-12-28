@@ -45,9 +45,10 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: 6
-                opacity: s.exists ? 1 : 0.45
+                opacity: s.exists || Theme.real ? 1 : 0.45
                 DualKnob {
                     objectName: "maestroAudio" + parent.modelData
+                    dimmed: Theme.real && !parent.s.exists
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     innerLabel: qsTr("AF")
@@ -61,6 +62,7 @@ Item {
                 }
                 DualKnob {
                     objectName: "maestroFilter" + parent.modelData
+                    dimmed: Theme.real && !parent.s.exists
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     innerLabel: parent.s.centreWidth ? qsTr("Shift") : qsTr("Low")

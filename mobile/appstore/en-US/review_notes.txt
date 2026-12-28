@@ -3,17 +3,21 @@ OksaSDR is a control app for FlexRadio software-defined amateur radio transceive
 HOW TO REVIEW WITHOUT A RADIO
 1. Open the app. The Connect page lists "OksaSDR Demo" under "On this network" (a built-in demo radio, shown by default; the "Demo" switch on that heading line hides or shows it).
 2. Tap "OksaSDR Demo" (or its "Connect ›"). The app connects to the built-in receive-only demo radio.
-3. The panadapter and waterfall, tuning by touch, the band and mode buttons, the filters and the Controls drawer (DSP, Audio, View, Log and the other tabs) work with it. Transmitting is not possible with the demo radio.
+3. The panadapter and waterfall, tuning by touch, the band and mode buttons, the filters and the Controls panel (DSP, Audio, View, Log and the other tabs) work with it. Transmitting is not possible with the demo radio.
 
 A video of the app operating a real FLEX-6600M (receive, SSB, CW and digital modes) is attached to this review.
 
 PERMISSIONS AND BACKGROUND MODE
 - Background audio: the app goes on playing the radio's receive audio while the screen is locked or another app is in front, as a radio does.
-- Microphone: only to send the operator's voice to their own radio while they transmit (PTT).
+- Microphone: only to send the operator's voice to their own radio (PTT). It is open while the app is connected and in front, so that the microphone level can be set before transmitting.
 - Local network: to find and connect to the operator's radio on the local network.
-- Bluetooth: only to pair a Bluetooth MIDI controller the operator chooses.
+- Bluetooth: only for a device the operator chooses: a Bluetooth MIDI controller (Setup › MIDI/Keys) or a push-to-talk button (Setup › Transmit).
+- Notifications: only for spot alerts the user makes (Setup › Alert, or Alerts on the start page), such as "tell me when this country is heard"; off until the user turns them on. With "Also when closed" our own server (alert.oksa.fi) watches public amateur radio spot lists for the user and sends the alert as a push notification. It gets the alerts and the device's push address, no name or callsign, and turning the choice off removes them. No radio is needed to try it: start page › Alerts › New alert, then Notifications › Also when closed, and Send a test alert.
 - Speech recognition: the voice button on the Log tab recognises a spelled callsign on the device.
 - Camera: used only when the user takes a picture for an SSTV Send slot (Digi tab, Mode SSTV, a slot's press and hold, Camera…); the picture is sent as an amateur radio SSTV signal and otherwise stays on the device. Pictures can also be chosen with Apple's photo picker (PHPicker), which needs no photo library permission; the app never reads or writes the library.
+
+VPN
+OksaSDR has no VPN features. It does not provide, configure, start or control a VPN, does not use the NetworkExtension framework and has no VPN entitlement. It collects no user information through a VPN and shares none. Where our texts mention a VPN, they mean one the user has set up outside this app to reach their own home network; to OksaSDR that is an ordinary network connection to the radio's address. When it connects to a radio, the app reads the names and addresses of the device's network interfaces to see whether the radio is on the local network. It uses this on the device only, to choose the audio compression and to explain a failed connection.
 
 SIGN-IN
 SmartLink (Connect page) is FlexRadio's own account service for reaching the operator's radio over the internet. It needs a FlexRadio account with a registered radio, so it cannot be tried without one. The app has no account of its own and needs no sign-in for the demo radio or a radio on the local network.

@@ -26,6 +26,20 @@ Q_DECLARE_LOGGING_CATEGORY(lcMobile)
 
 namespace AetherSDR::mobile {
 
+namespace {
+constexpr qint64 kFreedvHearsMs = 20000;
+constexpr qint64 kFreedvSignalMs = 5000;
+// "7.179", and "7.1795" when it is not a whole kilohertz (as Theme.shortMhz).
+QString shortMhz(double mhz)
+{
+    QString t = QString::number(mhz, 'f', 4);
+    if (t.endsWith(QLatin1Char('0'))) {
+        t.chop(1);
+    }
+    return t;
+}
+} // namespace
+
 // At start, and again when an app setup is applied (roadmap 17).
 void MobileEngine::loadFreeDvSettings()
 {
@@ -41,9 +55,36 @@ void MobileEngine::loadFreeDvSettings()
     m_freedvMessage = settings.value(QStringLiteral("MobileFreeDvMessage")).toString();
 }
 
+// The operator's own colours by key (MobileUiColours, a JSON object).
+void MobileEngine::loadUiColours()
+{
+    m_uiColours = QJsonDocument::fromJson(AppSettings::instance().value(QStringLiteral("MobileUiColours")).toString().toUtf8())
+                      .object()
+                      .toVariantMap();
+    emit uiColoursChanged();
+}
+
+void MobileEngine::setUiColour(const QString& key, const QString& colour)
+{
+    if (key.isEmpty() || m_uiColours.value(key).toString() == colour) {
+        return;
+    }
+    if (colour.isEmpty()) {
+        m_uiColours.remove(key);
+    } else {
+        m_uiColours.insert(key, colour);
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileUiColours"),
+                                     QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(m_uiColours)).toJson(QJsonDocument::Compact)));
+    AppSettings::instance().save();
+    emit uiColoursChanged();
+}
+
 void MobileEngine::setupFreeDv()
 {
     loadFreeDvSettings();
+    loadUiColours();
+    applyRadeVoice();
     m_freedvRebuildTimer.setSingleShot(true);
     m_freedvRebuildTimer.setInterval(500);
     connect(&m_freedvRebuildTimer, &QTimer::timeout, this, &MobileEngine::rebuildFreedvStations);
@@ -68,6 +109,10 @@ void MobileEngine::setupFreeDv()
         }
     };
     connect(m_freedv, &FreeDvClient::stationUpdated, this, scheduleRebuild);
+    // The green of a station that hears someone goes when its report is old
+    // (roadmap 570), also when nothing else changes in the list.
+    m_freedvHearsTimer.setSingleShot(true);
+    connect(&m_freedvHearsTimer, &QTimer::timeout, this, scheduleRebuild);
     // Roadmap 547: who hears this station. A report names it at the end of
     // an over; during the over it has the SNR alone, and then a station in
     // sync on this frequency hears this one (2 s for the last over's report).
@@ -259,7 +304,7 @@ void MobileEngine::freedvAsk(const QString& sid)
     }
     const double mhz = m_slice->frequency();
     m_freedv->requestQsy(sid, mhz, m_slice->mode() == QLatin1String("DIGL") ? QStringLiteral("LSB") : QStringLiteral("USB"), QString());
-    m_freedvAsked.insert(sid, tr("asked to %1 at %2").arg(QString::number(mhz, 'f', 3),
+    m_freedvAsked.insert(sid, tr("asked to %1 at %2").arg(shortMhz(mhz),
                                                           QDateTime::currentDateTime().toString(QStringLiteral("HH:mm"))));
     qCInfo(lcMobile) << "FreeDV Reporter: asked a station to" << mhz;
     rebuildFreedvStations();
@@ -330,7 +375,7 @@ QString MobileEngine::freedvStatus() const
     }
     const SliceModel* s = m_session.radioModel().slice(m_radeSliceId);
     return tr("Reporting as %1 (%2) on %3 MHz.")
-        .arg(digiMyCall(), myGrid(), s ? QString::number(s->frequency(), 'f', 3) : QStringLiteral("?"));
+        .arg(digiMyCall(), myGrid(), s ? shortMhz(s->frequency()) : QStringLiteral("?"));
 #endif
 }
 
@@ -430,6 +475,7 @@ void MobileEngine::rebuildFreedvStations()
         std::vector<Row> rows;
         const QDateTime now = QDateTime::currentDateTimeUtc();
         const QHash<QString, FreeDvClient::StationInfo> stations = m_freedv->stations();
+        qint64 nextOld = -1;  // ms until the first report turns old
         for (auto it = stations.cbegin(); it != stations.cend(); ++it) {
             const FreeDvClient::StationInfo& st = it.value();
             // On the air: a callsign and a frequency (0 is leaving).
@@ -449,6 +495,14 @@ void MobileEngine::rebuildFreedvStations()
             }
             const bool heard = !st.rxCallsign.isEmpty() && st.snr > -99.0f;
             const bool tx = st.status == QLatin1String("TX");
+            // Hears someone now, as long as FreeDV's own program keeps its
+            // colour: 20 s from a report with a decoded callsign, 5 s from
+            // one without (a signal, its callsign not decoded yet).
+            const qint64 left = st.rxReportTime.isValid()
+                ? (st.rxCallsign.isEmpty() ? kFreedvSignalMs : kFreedvHearsMs) - st.rxReportTime.msecsTo(now) : 0;
+            if (left > 0) {
+                nextOld = nextOld < 0 ? left : std::min(nextOld, left);
+            }
             const qint64 ago = st.lastTxTime.isValid() ? std::max<qint64>(0, st.lastTxTime.secsTo(now)) : -1;
             rows.push_back({tx, ago, st.freqMhz,
                             {
@@ -463,10 +517,16 @@ void MobileEngine::rebuildFreedvStations()
                                 {QStringLiteral("tx"), tx},
                                 {QStringLiteral("rxOnly"), st.rxOnly},
                                 {QStringLiteral("heard"), heard ? st.rxCallsign : QString()},
+                                {QStringLiteral("hears"), left > 0},
                                 {QStringLiteral("snr"), heard ? QVariant(int(std::lround(st.snr))) : QVariant()},
                                 {QStringLiteral("message"), st.message},
                                 {QStringLiteral("you"), !me.isEmpty() && st.callsign.compare(me, Qt::CaseInsensitive) == 0},
                             }});
+        }
+        if (nextOld > 0) {
+            m_freedvHearsTimer.start(int(nextOld) + 100);
+        } else {
+            m_freedvHearsTimer.stop();
         }
         std::sort(rows.begin(), rows.end(), [byCall = m_freedvOrder == QLatin1String("call"), near = m_freedvOrder == QLatin1String("near")](const Row& a, const Row& b) {
             if (byCall) {

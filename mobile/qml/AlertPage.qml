@@ -14,7 +14,7 @@ Popup {
     anchors.centerIn: parent
     width: Math.min(parent.width * 0.95, 720)
     height: Math.min(parent.height * 0.9, implicitHeight)
-    background: Rectangle { color: Theme.surface; radius: Theme.radius }
+    background: Rectangle { color: Theme.surface; radius: Theme.radius; RealPaint {} }
 
     ColumnLayout {
         anchors.fill: parent

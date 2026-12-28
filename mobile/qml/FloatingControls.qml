@@ -82,6 +82,7 @@ Item {
         anchors.fill: parent
         color: Theme.surface
         radius: Theme.radius
+        RealPaint {}
         border.color: grip.pressed || corner.pressed ? Theme.accent : Theme.light ? "#9fb0c0" : "#4a5b6e"
         border.width: grip.pressed || corner.pressed ? 2 : 1
     }

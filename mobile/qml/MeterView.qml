@@ -71,17 +71,28 @@ Item {
     Component.onDestruction: Engine.watchMicLevel(meter, false)
 
     implicitWidth: compact ? 120 : 180
+    // Its lit window in the real look (roadmap 566, 574).
+    Loader {
+        z: -1
+        anchors.fill: parent
+        anchors.margins: -3
+        active: Theme.real
+        source: "RealMeterWindow.qml"
+    }
     // Where space is short (iPhone landscape) the host can ask for bars.
     property bool analogAllowed: true
     // Analog stays analog while transmitting too.
-    readonly property bool analog: (style === "analog" && !lower || faces) && analogAllowed
+    // Roadmap 582: one face with every scale; where it would be too low to
+    // read, the analog face of the picked quantity.
+    readonly property bool allScales: style === "all" && !lower && analogAllowed && width >= 180 && height >= 80
+    readonly property bool analog: ((style === "analog" || style === "all") && !lower || faces) && analogAllowed
     // The bar's height from the host (0: the normal).
     property real slimHeight: 0
     // Height of an analog face; the host sizes it to the space available.
     property real faceHeight: compact ? 66 : 92
     implicitHeight: analog ? faceHeight : slimHeight > 0 ? slimHeight : (compact ? 40 : 50)
     // Width the analog face needs at its height (no empty sides).
-    readonly property real analogFitWidth: gauge.fitWidth
+    readonly property real analogFitWidth: style === "all" && !lower ? faceHeight * 2.45 : gauge.fitWidth
 
     // The amplifier's readings are offered while one is set up.
     // An RF2K-S set up in Radio Setup, else a KPA1500 set up there, else a
@@ -289,10 +300,32 @@ Item {
         }
     }
 
+    // Only while it is the chosen style: a face not shown costs nothing.
+    Loader {
+        anchors.fill: parent
+        active: meter.allScales
+        sourceComponent: AllScalesGauge {
+            kind: meter.kind
+            value: meter.reading.v
+            min: meter.reading.min
+            max: meter.reading.max
+            red: meter.reading.red
+            shortName: meter.shortNames[meter.kind] || meter.kind
+            peak: meter.peakOn && meter.reading.live ? meter.peak : NaN
+            live: meter.reading.live
+            text: meter.reading.text
+            ampSet: meter.allScales && meter.ampSet
+            readonly property var ampNow: !ampSet ? ({}) : meter.pgxlAmp ? Engine.pgxl : meter.kpaAmp ? Engine.kpa
+                                        : meter.kpa500Amp ? Engine.kpa500 : meter.luxAmp ? Engine.lux : Engine.amp
+            ampAmps: ampNow.amps || 0
+            ampMax: meter.pgxlAmp || meter.kpaAmp ? 70 : meter.kpa500Amp ? 25 : 60
+            ampLive: ampSet && meter.ampLive(ampNow.amps)
+        }
+    }
     AnalogGauge {
         id: gauge
         anchors.fill: parent
-        visible: meter.analog
+        visible: meter.analog && !meter.allScales
         peak: meter.peakOn ? meter.peak : meter.reading.min
         compact: meter.compact
         kind: meter.kind
@@ -333,11 +366,12 @@ Item {
     // being harsh ... Pe, Pt and Pa ... Te and Ta and Ve and Va"; the user
     // chose his style, 2026-12-12): the quantity's letter and where it is
     // read, e the radio (exciter), t the tuner, a the amplifier.
-    readonly property string txShort: ({ "Power": "Pe", "Tuner power": "Pt", "Amp power": "Pa",
+    readonly property var shortNames: ({ "Power": "Pe", "Tuner power": "Pt", "Amp power": "Pa",
                                          "PA temp": "Te", "Amp temp": "Ta", "Volts": "Ve", "Amp volts": "Va",
                                          "SWR": "Se", "Tuner SWR": "St", "Amp SWR": "Sa", "Amp refl": "Ra",
                                          "Fan": "Fe", "Amp fan": "Fa", "Amp current": "Ia",
-                                         "ALC": "Alc", "Mic": "Mic", "Comp": "Comp", "S": "S", "SNR": "Snr" })[txKind]
+                                         "ALC": "Alc", "Mic": "Mic", "Comp": "Comp", "S": "S", "SNR": "Snr" })
+    readonly property string txShort: shortNames[txKind]
                                       || (txKind.indexOf("Amp ") === 0 ? txKind.charAt(4).toUpperCase() + "a" : txKind)
     readonly property bool txTagShown: !txView && txKind.length > 0 && txKind !== rxKind
     Label {
@@ -346,7 +380,7 @@ Item {
         Accessible.ignored: true
         visible: meter.txTagShown
         text: meter.txShort
-        color: Theme.transmitTag
+        color: Theme.lcd || Theme.warm ? "#8a1018" : Theme.transmitTag
         font.pixelSize: meter.analog ? gauge.fontPx : (meter.compact ? 9 : 10)
         font.bold: true
         // One binding each (no anchors): a face that turns from analog to a
@@ -428,6 +462,7 @@ Item {
             color: Theme.surface
             border.color: Theme.surfaceRaised
             radius: Theme.radius
+            RealPaint {}
         }
         // Room for "2 analog" at a large iPad's font.
         readonly property real cellWidth: Math.max(Theme.buttonWidth * 0.9, 72)
@@ -438,52 +473,38 @@ Item {
             rowSpacing: Theme.spacing / 2
             // Two bars: one over the other, each with its own receive and
             // transmit choice (the lower bar's from a tap on it).
-            RowLayout {
+            GridLayout {
+                id: styleGrid
                 visible: meter.styleChoice
-                spacing: 4
+                columns: Theme.phoneLayout ? choices.length : 3
+                columnSpacing: 4
+                rowSpacing: 4
+                // One row for each: a single meter, faces side by side, bars.
+                // Two or more faces, and the face with every scale (roadmap
+                // 582), only where there can be room for them (not on a phone).
+                readonly property var choices: Theme.phoneLayout
+                    ? [{ label: qsTr("Analog"), style: "analog" }, { label: qsTr("Bar"), style: "bar" },
+                       { label: qsTr("2 bars"), style: "two" }]
+                      .concat(meter.style === "analog2" ? [{ label: qsTr("2 analog"), style: "analog2" }] : [])
+                    : [{ label: qsTr("Analog"), style: "analog" }, { label: qsTr("All scales"), style: "all" },
+                       { label: qsTr("Bar"), style: "bar" },
+                       { label: qsTr("2 analog"), style: "analog2" }, { label: qsTr("3 analog"), style: "analog3" },
+                       { label: qsTr("4 analog"), style: "analog4" },
+                       { label: qsTr("2 bars"), style: "two" }, { label: qsTr("3 bars"), style: "bars3" },
+                       { label: qsTr("4 bars"), style: "bars4" }]
                 Repeater {
-                    // Two analog faces side by side only where there can be
-                    // room for them (not on a phone).
-                    model: [{ label: qsTr("Analog"), style: "analog" }, { label: qsTr("Bar"), style: "bar" },
-                            { label: qsTr("2 bars"), style: "two" }]
-                           .concat(Theme.phoneLayout && meter.style !== "analog2" ? []
-                                   : [{ label: qsTr("2 analog"), style: "analog2" }])
+                    model: styleGrid.choices
                     delegate: AppButton {
                         required property var modelData
                         objectName: "meterStyle" + modelData.style
                         text: modelData.label
                         checked: meter.style === modelData.style
                         focusPolicy: Qt.NoFocus
-                        Layout.preferredWidth: (chooser.cellWidth * 4 + 12 - 4 * (count - 1)) / count
-                        readonly property int count: Theme.phoneLayout && meter.style !== "analog2" ? 3 : 4
+                        readonly property int across: styleGrid.columns
+                        Layout.preferredWidth: (chooser.cellWidth * 4 + 12 - 4 * (across - 1)) / across
                         Layout.preferredHeight: Theme.touchTarget
                         onClicked: {
                             // From a meter the new style has no place for, which goes away with it.
-                            if (meter.styleCount(modelData.style) < meter.ordinal)
-                                chooser.close()
-                            Engine.setMeterStyle(meter.baseSide, modelData.style)
-                        }
-                    }
-                }
-            }
-            // Roadmap 424 (the user, 2026-12-15: "isolla näytöllä ... 3 tai 4
-            // puolelleen"): three or four at an end, shown where the row's end
-            // has the room (the others stay as they are, never smaller).
-            RowLayout {
-                visible: meter.styleChoice && !Theme.phoneLayout
-                spacing: 4
-                Repeater {
-                    model: [{ label: qsTr("3 analog"), style: "analog3" }, { label: qsTr("4 analog"), style: "analog4" },
-                            { label: qsTr("3 bars"), style: "bars3" }, { label: qsTr("4 bars"), style: "bars4" }]
-                    delegate: AppButton {
-                        required property var modelData
-                        objectName: "meterStyle" + modelData.style
-                        text: modelData.label
-                        checked: meter.style === modelData.style
-                        focusPolicy: Qt.NoFocus
-                        Layout.preferredWidth: (chooser.cellWidth * 4 + 12 - 4 * 3) / 4
-                        Layout.preferredHeight: Theme.touchTarget
-                        onClicked: {
                             if (meter.styleCount(modelData.style) < meter.ordinal)
                                 chooser.close()
                             Engine.setMeterStyle(meter.baseSide, modelData.style)
@@ -509,7 +530,7 @@ Item {
                 }
             }
             Label {
-                visible: meter.styleChoice && (meter.style === "analog" && !meter.lower || meter.faces) && !meter.analogAllowed
+                visible: meter.styleChoice && ((meter.style === "analog" || meter.style === "all") && !meter.lower || meter.faces) && !meter.analogAllowed
                 text: meter.faces ? qsTr("Two bars here: analog faces side by side need more room. They return where there is space.")
                                   : qsTr("Bars here: an analog face needs more room. It returns where there is space.")
                 color: Theme.textDim

@@ -17,6 +17,9 @@ Rectangle {
     // (the page says when). One place for the tablet and the phone, so the
     // rule cannot drift apart between them again.
     property bool callsFallback: false
+    // The CW tuning indicator (roadmap 238) in the same corner, where the
+    // page has no place for it either.
+    property bool tuneFallback: false
     property real callsBoxWidth: 130
     property real callsBoxHeight: 40
     // Items over the display (from the page: the controls drawer). Qt passes
@@ -559,7 +562,11 @@ Rectangle {
             if (x >= 0 && x <= panArea.width)
                 items.push({ spot: list[i], x: x, w: list[i].call.length * 7.5 + 12 })
         }
-        items.sort((a, b) => (b.spot.need || 0) - (a.spot.need || 0) || a.x - b.x)
+        // A full band leaves some out: needed DXCC first, then parks not
+        // hunted yet (roadmap 569; parkFirst only while the app knows some
+        // of the hunted ones), then the rest by frequency.
+        items.sort((a, b) => (b.spot.need || 0) - (a.spot.need || 0)
+                             || (b.spot.parkFirst ? 1 : 0) - (a.spot.parkFirst ? 1 : 0) || a.x - b.x)
         // The RF GAIN badge at the top right: rows it covers end before it.
         const badgeLeft = rfLabel.visible ? rfLabel.x - 3 : 1e9
         const badgeBottom = rfLabel.y + rfLabel.height
@@ -843,7 +850,7 @@ Rectangle {
                passbandLeft ? sliceMarker.lineX + 4 : sliceMarker.lineX - width - 4))
         y: Engine.spectrum3DShown ? sliceMarker.y + 20
                              : panArea.height * spectrum.spectrumFraction - spectrum.bandPlanHeight - height - 4
-        text: Engine.frequencyMhz.toFixed(3)
+        text: Theme.shortMhz(Engine.frequencyMhz)
         color: "#ffffff"
         font.pixelSize: 12
         font.bold: true
@@ -1214,6 +1221,9 @@ Rectangle {
     property bool bandPicker: false
     // Set by a page whose band row and step buttons B/S hides.
     property bool tuneRowsToggle: false
+    // The Maestro layout has its own arrow for the second panadapter
+    // (roadmap 566).
+    property bool maestroArrow: false
     // Set by a page that carries − + Band B/S and + Slice / + Pan in its own
     // row below (a phone in landscape with B/S off, Evgeny R0ACS): the
     // waterfall is then free its whole height.
@@ -1238,6 +1248,7 @@ Rectangle {
             color: Theme.surface
             border.color: Theme.surfaceRaised
             radius: Theme.radius
+            RealPaint {}
         }
         // Whole band in the title row, beside Close (a tap outside closes it
         // too; Larry Averbeck).
@@ -1340,7 +1351,7 @@ Rectangle {
         // The app shows one panadapter; any others still stream to the device
         // (bandwidth, packet loss) and hold the radio's panadapter slots.
         AppButton {
-            visible: Engine.panCount > 1
+            visible: Engine.panCount > 1 && !panArea.maestroArrow
             text: qsTr("Close %1 other pans").arg(Engine.panCount - 1)
             font.pixelSize: Math.round(Theme.buttonFont * 0.85)
             leftPadding: 6
@@ -1391,6 +1402,7 @@ Rectangle {
             border.color: Theme.warning
             border.width: 2
             opacity: 0.97
+            RealPaint {}
         }
         contentItem: Text {
             id: noticeText
@@ -1642,6 +1654,7 @@ Rectangle {
             border.color: Theme.surfaceRaised
             radius: Theme.radius
             opacity: 0.97
+            RealPaint {}
         }
         contentItem: PanelContent {
             // To 10 Hz, so the −10 / +10 Hz steps show.
@@ -1785,6 +1798,7 @@ Rectangle {
             border.color: Theme.surfaceRaised
             radius: Theme.radius
             opacity: 0.97
+            RealPaint {}
         }
         contentItem: PanelContent {
             title: Engine.textMode
@@ -2097,4 +2111,15 @@ Rectangle {
         height: panArea.callsBoxHeight
         visible: panArea.callsFallback && Engine.callsPad && CallsModes.shown(Engine.mode) && !Engine.bigButtons
     }
+    CwTuneMark {
+        x: Theme.spacing / 2 + 5
+        y: Theme.spacing / 2 + 5
+        z: 50
+        plate: true
+        place: panArea.tuneFallback && !Engine.callsPad && !Engine.bigButtons
+    }
+
+    // The display sunk into the panel (real look, roadmap 574): a shadow on
+    // its edge, no room taken.
+    RealLight { z: 500; pic: "screen"; pad: 5; edge: 44 }
 }

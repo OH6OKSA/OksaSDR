@@ -16,6 +16,14 @@ ComboBox {
     // keyboard now, as the app's buttons: a tap opens the list, and Space
     // stays PTT.
     focusPolicy: Qt.NoFocus
+    // Its face in the real look (roadmap 566, 574), over the style's own.
+    Loader {
+        z: -0.5
+        anchors.fill: parent
+        active: Theme.real
+        source: "RealKeyFace.qml"
+        readonly property Item of: box
+    }
     popup: Popup {
         // The window's insets, as the overlay (the whole window) has them.
         readonly property var insets: box.Overlay.overlay ? box.Overlay.overlay.SafeArea.margins : null
@@ -40,6 +48,7 @@ ComboBox {
             color: Theme.surface
             border.color: Theme.surfaceRaised
             radius: Theme.radius
+            RealPaint {}
         }
     }
 }

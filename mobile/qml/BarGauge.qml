@@ -76,8 +76,11 @@ Item {
     onMarksChanged: track.requestPaint()
     onLiveChanged: track.requestPaint()
     // The track's colours follow the theme (roadmap 118).
-    readonly property bool lightFace: Theme.light
+    readonly property bool lightFace: Theme.light || Theme.lcd || Theme.warm
     onLightFaceChanged: track.requestPaint()
+    // The real look's KX3 and Radio face have their own (roadmap 566).
+    readonly property int realFace: Theme.lcd ? 1 : Theme.warm ? 2 : 0
+    onRealFaceChanged: track.requestPaint()
     Canvas {
         id: track
         anchors.fill: parent
@@ -87,12 +90,12 @@ Item {
             const w = width
             ctx.reset()
             const top = gauge.barY, bh = gauge.barHeight
-            ctx.fillStyle = gauge.lightFace ? "#d9e0e8" : "#1f2a36"
+            ctx.fillStyle = Theme.lcd ? "#d98516" : Theme.warm ? "#d9b97c" : gauge.lightFace ? "#d9e0e8" : "#1f2a36"
             ctx.fillRect(0, top, w, bh)
             // The red zone, dim under the fill.
             const rx = gauge.xOf(gauge.redFrom)
             if (rx < w) {
-                ctx.fillStyle = gauge.lightFace ? "#f4d0d2" : "#4a1f24"
+                ctx.fillStyle = Theme.lcd ? "#c96a10" : gauge.lightFace ? "#f4d0d2" : "#4a1f24"
                 ctx.fillRect(rx, top, w - rx, bh)
             }
             // Ticks under the bar, labels under the ticks: first and last
@@ -125,7 +128,7 @@ Item {
         height: gauge.barHeight
         width: gauge.xOf(Math.min(gauge.shown, gauge.redFrom))
         visible: gauge.live
-        color: Theme.accent
+        color: Theme.lcd ? "#1a1206" : Theme.warm ? "#0b4a8f" : Theme.accent
     }
     Rectangle {
         readonly property real from: gauge.xOf(gauge.redFrom)
@@ -198,7 +201,7 @@ Item {
         height: gauge.headerHeight
         verticalAlignment: Text.AlignVCenter
         text: gauge.kind === "S" && gauge.live ? gauge.parts[0] : gauge.shortName
-        color: gauge.lightFace ? Theme.accent : "#3fb6ff"
+        color: Theme.lcd ? "#1a1206" : Theme.warm ? "#0b4a8f" : gauge.lightFace ? Theme.accent : "#3fb6ff"
         font.pixelSize: gauge.headerFont
         font.bold: true
     }
@@ -239,7 +242,7 @@ Item {
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideLeft
         text: valueMetrics.advanceWidth <= room ? gauge.valueText : gauge.valueShort
-        color: gauge.live && gauge.value >= gauge.red ? Theme.transmitText : Theme.text
+        color: gauge.live && gauge.value >= gauge.red ? Theme.transmitText : Theme.lcd || Theme.warm ? "#1a1206" : Theme.text
         font.pixelSize: gauge.headerFont
         font.bold: true
     }

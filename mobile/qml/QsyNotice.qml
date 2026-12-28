@@ -21,7 +21,7 @@ Dialog {
     focus: false
     closePolicy: Popup.NoAutoClose
     padding: Theme.spacing
-    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2 }
+    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2; RealPaint {} }
     onClosed: Engine.freedvQsyDone(false)
     // Reporting stopped or the connection went: the request went with it.
     onAskedChanged: if (!asked.call && opened) close()
@@ -39,7 +39,7 @@ Dialog {
             id: title
             Layout.fillWidth: true
             text: notice.asked.call ? qsTr("%1 asks you to %2").arg(notice.asked.call)
-                                          .arg(notice.asked.mhz.toFixed(3) + (notice.asked.sideband ? " " + notice.asked.sideband : "")) : ""
+                                          .arg(Theme.shortMhz(notice.asked.mhz) + (notice.asked.sideband ? " " + notice.asked.sideband : "")) : ""
             textFormat: Text.PlainText
             Accessible.role: Accessible.Heading
             color: Theme.text

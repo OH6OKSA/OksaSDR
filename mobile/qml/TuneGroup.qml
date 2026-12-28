@@ -46,6 +46,7 @@ Row {
         opacity: active ? 1.0 : 0.5
         Accessible.role: Accessible.Button
         Accessible.onPressAction: if (chip.active) chip.tapped()
+        RealLight { pic: chipTap.pressed ? "key-down" : chip.lit || chip.readyFace ? "key-lit" : "key-up" }
         Text {
             id: chipText
             anchors.centerIn: parent
@@ -96,6 +97,7 @@ Row {
                 color: Theme.surface
                 border.color: Theme.surfaceRaised
                 radius: Theme.radius
+                RealPaint {}
             }
             contentItem: ColumnLayout {
                 spacing: Theme.spacing / 2
@@ -170,7 +172,7 @@ Row {
                     Layout.fillWidth: true
                     text: Engine.voxHoldsMicrophone
                           ? qsTr("VOX keeps this device's microphone open and sends it to the radio, whose VOX keys on speech: use a headset, as sound from the speaker would key it too.")
-                          : qsTr("In standby (SB) VOX cannot key: the microphone opens once the transmit lock is armed (OA).")
+                          : qsTr("In standby (SB) VOX cannot key: the microphone opens once transmit is unlocked (OA).")
                     color: Theme.textDim
                     font.pixelSize: Theme.px(13)
                     wrapMode: Text.Wrap
@@ -183,7 +185,7 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
         label: Engine.tuning ? qsTr("TUNE ●") : Engine.txLocked ? qsTr("TUNE · SB") : qsTr("TUNE")
         Accessible.name: Engine.tuning ? qsTr("Tune, transmitting") : Engine.txLocked ? qsTr("Tune, transmit locked, standby") : qsTr("Tune")
-        Accessible.description: Engine.txLocked && !Engine.tuning ? qsTr("hold for a second to arm transmit") : ""
+        Accessible.description: Engine.txLocked && !Engine.tuning ? qsTr("hold for a second to unlock transmit") : ""
         lit: Engine.tuning
         litColor: Theme.transmit
         txReady: Engine.tuneAvailable && !Engine.txLocked

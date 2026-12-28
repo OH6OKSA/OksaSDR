@@ -25,6 +25,14 @@ Slider {
     // Roadmap 470 A: the slider acts in the radio (an amber corner mark).
     property bool inRadio: false
     RadioMark { visible: control.inRadio }
+    // The real look's groove and thumb (roadmap 566, 574).
+    Loader {
+        z: 1
+        anchors.fill: parent
+        active: Theme.real
+        source: "RealSlider.qml"
+        readonly property Item of: control
+    }
 
     MouseArea {
         id: dragArea

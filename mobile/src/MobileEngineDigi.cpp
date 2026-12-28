@@ -2751,7 +2751,7 @@ void MobileEngine::startDigiTx(qint64 slotMs)
         return;
     }
     if (txLocked()) {
-        digiEnd(tr("Transmit is locked (SB): hold CQ for a second to arm it."));
+        digiEnd(tr("Transmit is locked (SB): hold CQ for a second to unlock it."));
         return;
     }
     const double elapsed = (Ft8Engine::nowMs() - slotMs) / 1000.0;

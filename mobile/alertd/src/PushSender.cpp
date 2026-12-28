@@ -1,6 +1,7 @@
 #include "PushSender.h"
 
 #include "Jwt.h"
+#include "RenewedNet.h"
 
 #include <QDateTime>
 #include <QJsonDocument>
@@ -51,6 +52,7 @@ PushSender::PushSender(const Keys& keys, QObject* parent)
     : QObject(parent)
     , m_keys(keys)
     , m_account(QJsonDocument::fromJson(keys.googleAccount).object())
+    , m_net(new QNetworkAccessManager(this))
 {
     m_keys.googleAccount.clear();
     if (!m_keys.appleKey.isEmpty() && appleToken().isEmpty()) {
@@ -104,7 +106,7 @@ void PushSender::sendApple(const Waiting& w)
                                         {QStringLiteral("thread-id"), QStringLiteral("spotalert")}}},
                            {QStringLiteral("spot"), tapped(w.note)}};
     ++m_underWay;
-    QNetworkReply* reply = m_net.post(r, QJsonDocument(body).toJson(QJsonDocument::Compact));
+    QNetworkReply* reply = m_net->post(r, QJsonDocument(body).toJson(QJsonDocument::Compact));
     connect(reply, &QNetworkReply::finished, this, [this, reply, w] { finished(reply, QStringLiteral("apple"), w); });
 }
 
@@ -136,10 +138,11 @@ void PushSender::askGoogleToken()
     QUrlQuery q;
     q.addQueryItem(QStringLiteral("grant_type"), QStringLiteral("urn:ietf:params:oauth:grant-type:jwt-bearer"));
     q.addQueryItem(QStringLiteral("assertion"), QString::fromLatin1(jwt));
-    QNetworkReply* reply = m_net.post(r, q.toString(QUrl::FullyEncoded).toUtf8());
+    QNetworkReply* reply = m_net->post(r, q.toString(QUrl::FullyEncoded).toUtf8());
     connect(reply, &QNetworkReply::finished, this, [this, reply] {
         reply->deleteLater();
         m_askingGoogle = false;
+        mobile::renewAfterTimeout(reply, m_net);
         const QJsonObject o = QJsonDocument::fromJson(reply->readAll()).object();
         m_googleToken = o.value(QStringLiteral("access_token")).toString().toLatin1();
         const QList<Waiting> waiting = std::exchange(m_waitingForGoogle, {});
@@ -185,7 +188,7 @@ void PushSender::sendGoogle(const Waiting& w)
     const QString url = m_keys.googleHost + QStringLiteral("/v1/projects/")
         + m_account.value(QStringLiteral("project_id")).toString() + QStringLiteral("/messages:send");
     ++m_underWay;
-    QNetworkReply* reply = m_net.post(jsonRequest(url, m_googleToken),
+    QNetworkReply* reply = m_net->post(jsonRequest(url, m_googleToken),
                                       QJsonDocument(QJsonObject{{QStringLiteral("message"), message}}).toJson(QJsonDocument::Compact));
     connect(reply, &QNetworkReply::finished, this, [this, reply, w] { finished(reply, QStringLiteral("google"), w); });
 }
@@ -194,6 +197,7 @@ void PushSender::finished(QNetworkReply* reply, const QString& platform, Waiting
 {
     reply->deleteLater();
     --m_underWay;
+    mobile::renewAfterTimeout(reply, m_net);
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     if (status == 200) {
         emit accepted(platform, nowMs() - w.note.atMs);

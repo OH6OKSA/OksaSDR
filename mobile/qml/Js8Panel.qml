@@ -132,7 +132,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 4
-        TextField {
+        LongField {
             id: js8Text
             objectName: "js8Text"
             Accessible.name: qsTr("JS8 text to send")

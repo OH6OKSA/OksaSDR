@@ -67,12 +67,15 @@ private:
     void work();
     void put();
     void remove();
+    void askAddress();
     QNetworkReply* request(const QByteArray& verb, const QString& path, const QByteArray& body = {});
     QString secret();
     QByteArray fullBody() const;
 
     QNetworkAccessManager* m_net{nullptr};
     QTimer m_timer;
+    QTimer m_addressTimer;   // no address yet: asked again
+    int m_addressAsked{0};
     QString m_url;
     QJsonObject m_body;
     QString m_platform;

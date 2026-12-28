@@ -1,5 +1,6 @@
 #include "AlertPush.h"
 
+#include "RenewedNet.h"
 #include "core/AppSettings.h"
 
 #include <QCoreApplication>
@@ -49,6 +50,8 @@ AlertPush::AlertPush(QObject* parent)
     }
     m_timer.setSingleShot(true);
     connect(&m_timer, &QTimer::timeout, this, &AlertPush::work);
+    m_addressTimer.setSingleShot(true);
+    connect(&m_addressTimer, &QTimer::timeout, this, &AlertPush::askAddress);
 }
 
 AlertPush::~AlertPush() = default;
@@ -103,6 +106,7 @@ QNetworkReply* AlertPush::request(const QByteArray& verb, const QString& path, c
     r.setTransferTimeout(20000);
     QNetworkReply* reply = m_net->sendCustomRequest(r, verb, body);
     connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
+    connect(reply, &QNetworkReply::finished, this, [this, reply] { renewAfterTimeout(reply, m_net); });
     return reply;
 }
 
@@ -114,21 +118,44 @@ QByteArray AlertPush::fullBody() const
     return QJsonDocument(o).toJson(QJsonDocument::Compact);
 }
 
+// The push service answers late, with an error of the moment or not at all
+// (Ian Gilchrist VK1HF's phone, 2026-12-28, never got to the sender): it is
+// asked again until it gives an address, less and less often.
+void AlertPush::askAddress()
+{
+    if (!m_wanted || !m_token.isEmpty()) {
+        return;
+    }
+    if (m_addressAsked > 0) {
+        qCInfo(lcMobile) << "alert push: no address yet, asked again," << m_addressAsked + 1;
+        setState(State::NoAddress);
+    }
+    m_addressTimer.start(kRetryMs[std::min(m_addressAsked++, int(kRetryMs.size()) - 1)]);
+    emit addressWanted();
+}
+
 void AlertPush::setWanted(bool on)
 {
     if (on == m_wanted) {
+        // Wanted all along, and the app comes to the front: a phone that had
+        // no network then has one now.
+        if (on && m_token.isEmpty() && m_addressTimer.remainingTime() > kRetryMs[0]) {
+            m_addressTimer.start(0);
+        }
         return;
     }
     m_wanted = on;
     m_failures = 0;
+    m_addressAsked = 0;
     if (on) {
         setState(State::Asking);
         if (m_token.isEmpty()) {
-            emit addressWanted();
+            askAddress();
         } else {
             soon(kSettleMs);
         }
     } else {
+        m_addressTimer.stop();
         setState(State::Off);
         soon(0);
     }
@@ -156,6 +183,7 @@ void AlertPush::setAddress(const QString& platform, const QString& token, const 
         return;
     }
     qCInfo(lcMobile).noquote() << "alert push: an address from" << platform;
+    m_addressTimer.stop();
     m_platform = platform;
     m_token = token;
     if (m_wanted) {
@@ -282,7 +310,8 @@ void AlertPush::ask(std::function<void(bool)> done)
     r.setTransferTimeout(8000);
     QNetworkReply* reply = m_net->get(r);
     connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
-    connect(reply, &QNetworkReply::finished, this, [reply, done = std::move(done)] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, done = std::move(done)] {
+        renewAfterTimeout(reply, m_net);
         done(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 200);
     });
 }

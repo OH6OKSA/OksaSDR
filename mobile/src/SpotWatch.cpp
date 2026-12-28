@@ -1,5 +1,6 @@
 #include "SpotWatch.h"
 
+#include "RenewedNet.h"
 #include "core/DxClusterClient.h"
 #include "core/DxSpot.h"
 #include "core/SpotModeResolver.h"
@@ -149,6 +150,7 @@ void SpotWatch::readParks()
         QNetworkReply* reply = m_net->get(request);
         connect(reply, &QNetworkReply::finished, this, [this, reply, program = program] {
             reply->deleteLater();
+            renewAfterTimeout(reply, m_net);
             if (!(program == QLatin1String("POTA") ? m_feeds.pota : m_feeds.wwff)) {
                 return;   // turned off meanwhile
             }

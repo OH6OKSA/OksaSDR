@@ -22,6 +22,7 @@ Item {
         Layout.preferredWidth: 10
         Layout.preferredHeight: 10
         Layout.alignment: Qt.AlignVCenter
+        Layout.bottomMargin: Theme.rim ? 23 : 0
         radius: 5
         color: s.rit ? Theme.good : s.xit ? Theme.transmit : Theme.surfaceRaised
         border.color: Theme.textDim
@@ -41,6 +42,7 @@ Item {
                 Layout.preferredWidth: modelData === "AB" ? 1 : 2.2
                 spacing: 4
                 MaestroKey {
+                    round: true
                     visible: part.modelData === "AB"
                     objectName: "maestroAB"
                     text: qsTr("A·B")
@@ -50,18 +52,20 @@ Item {
                     onPressAndHold: Engine.maestroKey("ab", "", true)
                 }
                 MaestroKey {
+                    round: true
                     visible: part.modelData !== "AB"
                     objectName: "maestroRx" + part.modelData
                     text: qsTr("RX %1").arg(part.modelData)
                     sub: qsTr("RIT")
                     faceOn: Theme.good
                     checked: !!part.s.exists
-                    Accessible.name: qsTr("RX %1 on or off; hold for RIT").arg(part.modelData)
+                    Accessible.name: qsTr("RX %1 on or off, or to the other panadapter while two are open; hold for RIT").arg(part.modelData)
                     onClicked: Engine.maestroKey("rx", part.modelData, false)
                     onPressAndHold: Engine.maestroKey("rx", part.modelData, true)
                 }
                 Light { visible: part.modelData !== "AB"; s: part.s }
                 MaestroKey {
+                    round: true
                     visible: part.modelData !== "AB"
                     objectName: "maestroTx" + part.modelData
                     text: qsTr("TX %1").arg(part.modelData)

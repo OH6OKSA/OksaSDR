@@ -26,7 +26,7 @@ Popup {
     width: parent ? Math.min(parent.width * 0.95, Theme.px(980)) : 800
     height: parent ? Math.min(parent.height * 0.92, contentItem.implicitHeight + topPadding + bottomPadding) : 600
     padding: Theme.spacing
-    background: Rectangle { color: Theme.surface; radius: Theme.radius }
+    background: Rectangle { color: Theme.surface; radius: Theme.radius; RealPaint {} }
 
     readonly property var chain: Engine.txChain
     readonly property var phone: Engine.phone

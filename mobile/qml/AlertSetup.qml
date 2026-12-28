@@ -109,7 +109,7 @@ ColumnLayout {
                             }
                         }
                     }
-                    TextField {
+                    LongField {
                         id: textField
                         objectName: "alertText" + ruleBox.index
                         readonly property string what: ruleBox.rule.what || ""
@@ -252,7 +252,7 @@ ColumnLayout {
         Caption { text: qsTr("Quiet hours"); Layout.fillWidth: true; elide: Text.ElideRight }
         Repeater {
             model: ["quietFrom", "quietTo"]
-            delegate: TextField {
+            delegate: AppTextField {
                 id: clockField
                 required property string modelData
                 required property int index

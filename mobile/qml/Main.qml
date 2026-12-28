@@ -636,7 +636,7 @@ ApplicationWindow {
         // panel scrolls instead of going under it.
         bottomMargin: Theme.spacing + (parent && parent.Window.contentItem ? parent.Window.contentItem.SafeArea.margins.bottom : 0)
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius }
+        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius; RealPaint {} }
         // Esc, or the popup going away any other way while asked: cancel.
         onClosed: if (Engine.stationConflict.open) Engine.resolveStationConflict(0)
         contentItem: ColumnLayout {

@@ -8,9 +8,12 @@
 //        takes the band's sideband); none: the slice keeps its mode
 // call   the station, for the Log tab, as a tapped spot gives it
 // ref    its park, when it is one (US-0001, VKFF-6017)
+// slice  the slice to move, by its letter (Tyler Akerman K0OTC runs four);
+//        none: the slice in use
 //
 // Any web page or program can open a link, so it only does what a tapped
-// spot does when a tap only tunes: the slice in use moves. It NEVER
+// spot does when a tap only tunes: the slice in use, or the one named,
+// chosen as a tap on its button chooses it, moves. It NEVER
 // transmits, and nothing else can be asked for. With no radio connected the
 // wish waits kLinkKeepMs for one to be chosen.
 // How a link reaches the app: LinkOpener.h.
@@ -91,8 +94,10 @@ bool MobileEngine::readLink(const QUrl& url, LinkTune* link, QString* why)
     }
     const QString call = value("call").toUpper();
     const QString ref = value("ref").toUpper();
+    static const QRegularExpression sliceRe(QStringLiteral("^[A-H]$"));
+    const QString slice = value("slice").toUpper();
     *link = {std::round(mhz * 1e6) / 1e6, mode, callRe.match(call).hasMatch() ? call : QString(),
-             refRe.match(ref).hasMatch() ? ref : QString(), now};
+             refRe.match(ref).hasMatch() ? ref : QString(), sliceRe.match(slice).hasMatch() ? slice : QString(), now};
     return true;
 }
 
@@ -109,6 +114,9 @@ QString MobileEngine::linkText(const LinkTune& link)
     }
     if (!link.call.isEmpty()) {
         text += QStringLiteral(", ") + link.call;
+    }
+    if (!link.slice.isEmpty()) {
+        text += QStringLiteral(", ") + tr("slice %1").arg(link.slice);
     }
     return text;
 }
@@ -185,10 +193,32 @@ void MobileEngine::applyLink()
     }
     const LinkTune link = m_link;
     cancelLink();
-    if (m_slice->isLocked()) {
+    SliceModel* slice = m_slice;
+    if (!link.slice.isEmpty() && slice->letter() != link.slice) {
+        slice = nullptr;
+        for (SliceModel* s : m_session.radioModel().slices()) {
+            if (s->letter() == link.slice) {
+                slice = s;
+                break;
+            }
+        }
+        if (!slice) {
+            // Never another slice in its place.
+            qCInfo(lcMobile).noquote() << "link: slice" << link.slice << "is not open, not tuned";
+            LinkTune rest = link;
+            rest.slice.clear();
+            setLastError(tr("Slice %1 is not open: not tuned to the link's %2.").arg(link.slice, linkText(rest)));
+            return;
+        }
+    }
+    if (slice->isLocked()) {
         qCInfo(lcMobile) << "link: the slice is locked, not tuned";
         setLastError(tr("The slice is locked: not tuned to the link's %1.").arg(linkText(link)));
         return;
+    }
+    wakeAwayRates();
+    if (slice != m_slice) {
+        chooseSlice(slice->sliceId());
     }
     tuneLink(link, false);
     setLastError(tr("From a link: %1").arg(linkText(link)));
@@ -226,8 +256,10 @@ void MobileEngine::tuneLink(const LinkTune& link, bool again)
     // once, tuned once more, then said. A digital spot's dial lies up to
     // 3 kHz below its signal.
     const QString had = m_slice->mode();
-    QTimer::singleShot(2500, this, [this, link, again, had] {
-        if (!m_connected || !m_slice || m_link.mhz > 0.0) {
+    const int id = m_slice->sliceId();
+    QTimer::singleShot(2500, this, [this, link, again, had, id] {
+        // Another slice chosen since then is not the link's.
+        if (!m_connected || !m_slice || m_slice->sliceId() != id || m_link.mhz > 0.0) {
             return;
         }
         const bool there = std::abs(m_slice->frequency() - link.mhz) < 0.0035 && m_slice->mode() == had;

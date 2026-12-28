@@ -36,6 +36,7 @@ Item {
                 Text {
                     visible: cell.modelData.l === ""
                     anchors.centerIn: parent
+                    anchors.verticalCenterOffset: Theme.rim ? -11 : 0
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: cell.modelData.k === "step" ? qsTr("Step") : qsTr("Lock")
@@ -45,6 +46,7 @@ Item {
                     minimumPixelSize: 8
                 }
                 MaestroKey {
+                    round: true
                     visible: cell.modelData.l !== ""
                     anchors.fill: parent
                     objectName: "maestro" + (cell.modelData.k === "step" ? "Step" : "Lock") + cell.modelData.l

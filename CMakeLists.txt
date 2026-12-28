@@ -1292,6 +1292,8 @@ endif()
 
 set(MODEL_SOURCES
     src/models/DecoderAudioModel.cpp
+    src/models/TuningIndicatorModel.cpp
+    src/core/TuningEstimator.cpp
     src/models/Ax25ReceiveModel.cpp
     src/models/AprsDigipeaterModel.cpp
     src/models/Nr2SettingsModel.cpp

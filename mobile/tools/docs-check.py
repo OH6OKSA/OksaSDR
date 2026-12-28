@@ -217,6 +217,11 @@ def main():
     if whole.returncode:
         errors += [x for x in (whole.stdout + whole.stderr).splitlines() if x.strip()]
 
+    state = subprocess.run([sys.executable, str(Path(__file__).with_name("roadmap-check.py"))],
+                           cwd=ROOT, capture_output=True, text=True)
+    if state.returncode:
+        errors += [x for x in (state.stdout + state.stderr).splitlines() if x.strip()]
+
     if base:
         changed = [p for p in git("diff", "--name-only", f"{base}..{args.head}").splitlines() if p]
         patterns = app_patterns()

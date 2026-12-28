@@ -127,7 +127,7 @@ Rectangle {
                 x: Math.max(scaleStrip.width, Math.min(view.width - width, mark.lineX - width / 2))
                 y: 4
                 text: (mark.modelData.letter || "") + (mark.modelData.tx ? " TX" : "") + "  "
-                      + Number(mark.modelData.frequency).toFixed(3)
+                      + Theme.shortMhz(mark.modelData.frequency)
                 color: Theme.dark.text
                 font.pixelSize: 13
                 font.bold: true

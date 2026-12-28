@@ -7,7 +7,8 @@ import AetherMobile
 // mode, a chip beside the frequency with the call being worked, for when
 // there is no pen. A net: up to five calls in order, "n of m" and › for the
 // next, one marked net control (★). A tap opens the pad: add a call, tap
-// one to put it on the chip, ≡ to reorder, hold for net control, change or
+// one to put it on the chip, ≡ to reorder, hold for its name and note
+// (roadmap 257, shown under the call in the list), net control, change or
 // remove; Clear empties it. Kept on the device until cleared. A call goes in
 // the log only when asked: hold it in the pad › Log this contact, or swipe the
 // chip sideways for the one on air. That logs at once with 59 / 59 (changed
@@ -31,20 +32,33 @@ Item {
         try { o = JSON.parse(Engine.scratchCalls || "{}") } catch (e) { o = {} }
         const list = Array.isArray(o.calls) ? o.calls : []
         for (let i = 0; i < list.length && i < maxCalls; ++i)
-            if (typeof list[i].c === "string") calls.append({ c: list[i].c, nc: !!list[i].nc, lg: !!list[i].lg })
+            if (typeof list[i].c === "string") calls.append({ c: list[i].c, nc: !!list[i].nc, lg: !!list[i].lg, n: typeof list[i].n === "string" ? list[i].n : "" })
         cur = Math.max(0, Math.min(o.cur || 0, calls.count - 1))
+        saved = Engine.scratchCalls || ""
         rev += 1
     }
     function save() {
         const list = []
-        for (let i = 0; i < calls.count; ++i) list.push({ c: calls.get(i).c, nc: calls.get(i).nc, lg: calls.get(i).lg })
-        Engine.scratchCalls = JSON.stringify({ calls: list, cur: cur })
+        for (let i = 0; i < calls.count; ++i) list.push({ c: calls.get(i).c, nc: calls.get(i).nc, lg: calls.get(i).lg, n: calls.get(i).n })
+        const json = JSON.stringify({ calls: list, cur: cur })
+        saved = json
+        Engine.scratchCalls = json
         rev += 1
+    }
+    // The pad is in several places (the page's top, an own layout's block,
+    // over the spectrum, Big buttons), one list for them all: what another
+    // one saved is read here too.
+    property string saved: ""
+    Connections {
+        target: Engine
+        function onScratchCallsChanged() {
+            if (Engine.scratchCalls !== chip.saved) chip.load()
+        }
     }
     function add(text) {
         const c = text.trim().toUpperCase()
         if (!callRe.test(c) || calls.count >= maxCalls) return false
-        calls.append({ c: c, nc: false, lg: false })
+        calls.append({ c: c, nc: false, lg: false, n: "" })
         if (calls.count === 1) cur = 0
         save()
         return true
@@ -56,6 +70,11 @@ Item {
         calls.setProperty(i, "lg", false)
         save()
         return true
+    }
+    function setNote(i, text) {
+        if (i < 0 || i >= calls.count) return
+        calls.setProperty(i, "n", text.trim())
+        save()
     }
     function removeAt(i) {
         if (i < 0 || i >= calls.count) return
@@ -274,26 +293,76 @@ Item {
             x = Math.max(8, Math.min(p.x - width, parent.width - width - 8))
             y = p.y + 6
         }
-        background: Rectangle { color: Theme.surface; radius: 14; border.color: Theme.surfaceRaised; border.width: 1 }
+        // Kept whole on the screen (roadmap 578): on a phone on its side the
+        // room under the call box holds two calls, so the pad moves up, and
+        // where even the whole height is too low its calls scroll.
+        margins: 8
+        bottomMargin: 8 + (parent && parent.Window.contentItem ? parent.Window.contentItem.SafeArea.margins.bottom : 0)
+        background: Rectangle { color: Theme.surface; radius: 14; border.color: Theme.surfaceRaised; border.width: 1; RealPaint {} }
         // The row being changed (Change the call), -1 for a new one.
         property int editing: -1
+        // The row whose name and note are being written, -1 for none.
+        property int noting: -1
         property int dragFrom: -1
         property int dragTo: -1
         readonly property real rowStep: 46 + 4
         onOpened: if (calls.count === 0) entry.forceActiveFocus()
-        onClosed: { editing = -1; entry.text = "" }
+        onClosed: { editing = -1; noting = -1; entry.text = "" }
 
         function commit() {
             const ok = pad.editing >= 0 ? chip.replaceAt(pad.editing, entry.text) : chip.add(entry.text)
             if (ok) { entry.text = ""; pad.editing = -1 }
         }
+        function commitNote() {
+            chip.setNote(pad.noting, noteEntry.text)
+            pad.noting = -1
+        }
 
         contentItem: ColumnLayout {
             spacing: 8
+            // A call's name and note, in the place of the call's field.
             RowLayout {
+                visible: pad.noting >= 0
                 Layout.fillWidth: true
                 spacing: 8
-                TextField {
+                LongField {
+                    id: noteEntry
+                    objectName: "callsPadNote"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 44
+                    placeholderText: chip.rev >= 0 && pad.noting >= 0 && pad.noting < calls.count
+                                     ? qsTr("%1: name and note").arg(calls.get(pad.noting).c) : ""
+                    placeholderTextColor: Theme.textDim
+                    color: Theme.text
+                    font.pixelSize: 15
+                    leftPadding: 10
+                    background: Rectangle {
+                        color: Theme.background
+                        radius: 8
+                        border.width: noteEntry.activeFocus ? 2 : 1
+                        border.color: noteEntry.activeFocus ? Theme.accent : Theme.surfaceRaised
+                    }
+                    maximumLength: 60
+                    // Android: Return, not the Done that hides the keyboard first (142).
+                    EnterKey.type: Qt.platform.os === "android" ? Qt.EnterKeyReturn : Qt.EnterKeyDefault
+                    onAccepted: pad.commitNote()
+                    Accessible.name: qsTr("Name and note")
+                }
+                AppButton {
+                    objectName: "callsPadNoteSave"
+                    text: qsTr("Save")
+                    checked: true
+                    Layout.preferredHeight: 44
+                    Layout.preferredWidth: 60
+                    focusPolicy: Qt.NoFocus
+                    onClicked: pad.commitNote()
+                }
+            }
+            RowLayout {
+                visible: pad.noting < 0
+                Layout.fillWidth: true
+                spacing: 8
+                AppTextField {
                     id: entry
                     Layout.fillWidth: true
                     Layout.preferredHeight: 44
@@ -329,52 +398,80 @@ Item {
                 }
             }
 
-            Item {
+            Flickable {
+                id: callList
+                objectName: "callsPadList"
                 Layout.fillWidth: true
+                Layout.fillHeight: true
                 Layout.preferredHeight: calls.count * pad.rowStep
+                Layout.minimumHeight: pad.rowStep
+                Layout.maximumHeight: calls.count * pad.rowStep
                 visible: calls.count > 0
+                contentHeight: calls.count * pad.rowStep
+                clip: contentHeight > height
+                boundsBehavior: Flickable.StopAtBounds
+                interactive: contentHeight > height + 1 && pad.dragFrom < 0
+                ScrollBar.vertical: ScrollBar { policy: callList.interactive ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded }
                 Repeater {
                     model: calls
                     delegate: Rectangle {
                         id: row
+                        objectName: "callsRow" + index
                         required property int index
                         required property string c
                         required property bool nc
                         required property bool lg
+                        required property string n
                         readonly property bool dragging: pad.dragFrom === index
                         readonly property int shown: dragging || pad.dragFrom < 0 ? index
                                                     : (index > pad.dragFrom && index <= pad.dragTo) ? index - 1
                                                     : (index < pad.dragFrom && index >= pad.dragTo) ? index + 1 : index
                         property real dragY: 0
-                        width: parent.width
+                        width: callList.width
                         height: 46
                         y: dragging ? dragY : shown * pad.rowStep
                         z: dragging ? 2 : 1
                         radius: 8
                         color: dragging ? Theme.surfaceRaised : index === chip.cur ? "#1c3a5c"
                                : rowTap.pressed ? Theme.surfaceRaised : "transparent"
-                        border.width: pad.editing === index ? 2 : 0
+                        border.width: pad.editing === index || pad.noting === index ? 2 : 0
                         border.color: Theme.accent
                         Behavior on y { enabled: !row.dragging; NumberAnimation { duration: 120 } }
 
                         TapHandler {
                             id: rowTap
                             onTapped: { chip.cur = row.index; chip.save(); pad.close() }
-                            onLongPressed: { rowMenu.row = row.index; rowMenu.popup() }
+                            // Under the held row: with a finger there is no
+                            // mouse pointer for the menu to open at.
+                            onLongPressed: { rowMenu.row = row.index; rowMenu.popup(row, 24, row.height) }
                         }
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 10
                             spacing: 8
                             Label { text: row.index + 1; color: Theme.textDim; font.pixelSize: 13; Layout.preferredWidth: 12 }
-                            Label {
-                                text: row.c
-                                color: Theme.text
-                                font.family: "monospace"
-                                font.bold: true
-                                font.pixelSize: 19
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                elide: Text.ElideRight
+                                spacing: 0
+                                Label {
+                                    text: row.c
+                                    color: Theme.text
+                                    font.family: "monospace"
+                                    font.bold: true
+                                    font.pixelSize: row.n.length > 0 ? 17 : 19
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                }
+                                Label {
+                                    objectName: "callsPadNoteLine" + row.index
+                                    visible: row.n.length > 0
+                                    text: row.n
+                                    textFormat: Text.PlainText
+                                    color: Theme.textDim
+                                    font.pixelSize: 12
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                }
                             }
                             Label {
                                 visible: row.lg
@@ -408,6 +505,9 @@ Item {
                                 DragHandler {
                                     target: null
                                     xAxis.enabled: false
+                                    // Before the list's own scrolling takes it.
+                                    dragThreshold: 4
+                                    grabPermissions: PointerHandler.CanTakeOverFromAnything
                                     onActiveChanged: {
                                         if (active) {
                                             row.dragY = row.index * pad.rowStep
@@ -439,7 +539,7 @@ Item {
                 visible: calls.count > 0
                 Label {
                     Layout.fillWidth: true
-                    text: qsTr("Tap: put on the chip. Drag ≡: reorder.\nHold: log, net control, change or remove.\nSwipe the chip: log the call on air.")
+                    text: qsTr("Tap a call: it is on air now.\nDrag ≡: change the order.\nHold a call: log it and more.\nSwipe the call box above: log it.")
                     color: Theme.textDim
                     font.pixelSize: 12
                     wrapMode: Text.Wrap
@@ -466,8 +566,18 @@ Item {
                 onTriggered: chip.setNetControl(rowMenu.row)
             }
             MenuItem {
+                objectName: "callsPadNoteMenu"
+                text: qsTr("Name and note…")
+                onTriggered: {
+                    pad.editing = -1
+                    pad.noting = rowMenu.row
+                    noteEntry.text = calls.get(rowMenu.row).n
+                    noteEntry.forceActiveFocus()
+                }
+            }
+            MenuItem {
                 text: qsTr("Change the call")
-                onTriggered: { pad.editing = rowMenu.row; entry.text = calls.get(rowMenu.row).c; entry.forceActiveFocus() }
+                onTriggered: { pad.noting = -1; pad.editing = rowMenu.row; entry.text = calls.get(rowMenu.row).c; entry.forceActiveFocus() }
             }
             MenuItem {
                 text: qsTr("Remove")

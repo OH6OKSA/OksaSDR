@@ -19,7 +19,7 @@ Dialog {
     contentHeight: column.implicitHeight
     height: Math.min(contentHeight + 2 * padding, parent.height - 16)
     padding: Theme.spacing
-    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
     // No title bar or standard buttons: they overlapped the entry and keys.
     // Cancel sits next to Tune instead.
     readonly property int keyHeight: Math.max(36, Math.min(64, (parent.height - 16 - 2 * padding - 60 - 5 * Theme.spacing) / 5))

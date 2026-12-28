@@ -931,7 +931,7 @@ void MobileEngine::kat500Tune()
     } else if (watts < kKat500TuneMinWatts || watts > kKat500TuneMaxWatts) {
         why = tr("Tune power is %1 W: the KAT500 tunes with 10 to 100 W (20 W or more matches best). Set Tune power on the TX tab.").arg(watts);
     } else if (txLocked()) {
-        why = tr("Transmit is locked (SB): hold PTT, KEY, TUNE or CQ for a second to arm it.");
+        why = tr("Transmit is locked (SB): hold PTT, KEY, TUNE or CQ for a second to unlock it.");
     }
     // The carrier is never amplified: a KPA500 in OPERATE goes to STANDBY
     // first, which needs its Control.

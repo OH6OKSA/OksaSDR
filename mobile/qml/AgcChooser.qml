@@ -34,6 +34,7 @@ Popup {
         color: Theme.surface
         border.color: Theme.surfaceRaised
         radius: Theme.radius
+        RealPaint {}
     }
     contentItem: PanelContent {
         title: qsTr("AGC")

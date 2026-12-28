@@ -20,5 +20,6 @@ ToolButton {
         implicitHeight: 40
         radius: 4
         color: control.down ? Theme.buttonFaceDown : Theme.buttonFace
+        RealLight { pic: (Theme.rim ? "rim" : "key") + (control.down ? "-down" : "-up"); pad: Theme.rim ? 8 : 6; edge: Theme.rim ? 44 : 40 }
     }
 }

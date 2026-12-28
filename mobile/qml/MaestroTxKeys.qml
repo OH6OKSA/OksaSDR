@@ -16,6 +16,17 @@ Item {
         triggeredOnStart: true
         onTriggered: tk.st = Engine.maestroState()
     }
+    // The line printed round MOX, TUNE and ATU on the Maestro's panel.
+    Rectangle {
+        visible: Theme.rim
+        y: 2
+        width: tk.width - Math.min(110, tk.width * 0.3) - 6
+        height: tk.height - 4
+        color: "transparent"
+        border.color: "#7d8790"
+        border.width: 1
+        radius: 2
+    }
     RowLayout {
         anchors.fill: parent
         anchors.margins: 4
@@ -23,11 +34,13 @@ Item {
         GridLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.margins: Theme.rim ? 4 : 0
             columns: 3
             rowSpacing: 4
             columnSpacing: 4
             MaestroKey {
                 objectName: "maestroMox"
+                tagged: true
                 text: qsTr("MOX")
                 // The latched PTT only (TUNE and the ATU light their own).
                 checked: Engine.pttLatched
@@ -35,6 +48,7 @@ Item {
             }
             MaestroKey {
                 objectName: "maestroTune"
+                tagged: true
                 text: qsTr("TUNE")
                 checked: Engine.tuning
                 onClicked: Engine.maestroKey("tune", "", false)

@@ -18,7 +18,7 @@ Dialog {
     width: Math.min(460, parent ? parent.width - 24 : 420)
     modal: true
     padding: Theme.spacing
-    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
     onOpened: macroText.forceActiveFocus()
     contentItem: ColumnLayout {
         spacing: Theme.spacing / 2
@@ -29,7 +29,7 @@ Dialog {
             Layout.preferredWidth: macroEditor.width - 2 * macroEditor.padding
             wrapMode: Text.WordWrap
         }
-        TextField {
+        AppTextField {
             id: macroLabel
             Accessible.name: qsTr("Macro F%1 name").arg(macroEditor.index + 1)
             Layout.fillWidth: true

@@ -28,7 +28,7 @@ Popup {
     width: Math.min(parent ? parent.width * 0.95 : 600, 640)
     height: parent ? (parent.height - keyboardCover) * 0.9 : 800
     padding: Theme.spacing
-    background: Rectangle { color: Theme.surface; radius: Theme.radius }
+    background: Rectangle { color: Theme.surface; radius: Theme.radius; RealPaint {} }
 
     // The screen reader opens Setup in the shown tab's settings, and a tab
     // pressed takes it to that tab's (MobileEngineScreenReader.cpp).
@@ -356,7 +356,7 @@ Popup {
         Label { text: textSetting.label; color: Theme.text; font.pixelSize: Theme.px(15); Layout.fillWidth: true; wrapMode: Text.Wrap }
         RowLayout {
             Layout.fillWidth: true
-            TextField {
+            LongField {
                 id: field
                 objectName: textSetting.objectName.length > 0 ? textSetting.objectName + "Field" : ""
                 Accessible.name: textSetting.label
@@ -612,7 +612,7 @@ Popup {
                     }
                     Label {
                         Layout.fillWidth: true
-                        text: qsTr("With a keyboard, T keys TUNE (Shift+T two tones) and A starts an ATU tune. Off: these letters key nothing, so a stray key or a dictation cannot key the radio.")
+                        text: qsTr("With a keyboard, T keys TUNE (Shift+T two tones) and A starts an ATU tune. Off: these letters key nothing, so an accidental key or a dictation cannot key the radio.")
                         color: Theme.textDim
                         font.pixelSize: Theme.px(12)
                         wrapMode: Text.WordWrap
@@ -1223,7 +1223,7 @@ Popup {
                                     font.pixelSize: Theme.px(15)
                                     Layout.preferredWidth: Math.ceil(Theme.px(15) * 3.1)
                                 }
-                                TextField {
+                                AppTextField {
                                     id: antennaField
                                     objectName: "antennaName" + antennaRow.modelData
                                     Accessible.name: qsTr("Name for %1").arg(antennaRow.modelData)
@@ -1289,7 +1289,7 @@ Popup {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: Theme.spacing
-                        TextField {
+                        AppTextField {
                             id: kiwiName
                             objectName: "kiwiName"
                             Accessible.name: qsTr("Receiver name")
@@ -1298,7 +1298,7 @@ Popup {
                             Layout.preferredWidth: Math.round(Theme.px(15) * 6)
                             inputMethodHints: Qt.ImhNoPredictiveText
                         }
-                        TextField {
+                        LongField {
                             id: kiwiAddress
                             objectName: "kiwiAddress"
                             Accessible.name: qsTr("Receiver address")
@@ -1404,7 +1404,7 @@ Popup {
                             columns: 2
                             columnSpacing: Theme.spacing
                             Label { text: qsTr("IP address"); color: Theme.textDim; font.pixelSize: Theme.px(15) }
-                            TextField {
+                            AppTextField {
                                 id: staticIpField
                                 objectName: "setupStaticIp"
                                 Accessible.name: qsTr("Static IP address")
@@ -1416,7 +1416,7 @@ Popup {
                                 inputMethodHints: Qt.ImhPreferNumbers | Qt.ImhNoPredictiveText
                             }
                             Label { text: qsTr("Netmask"); color: Theme.textDim; font.pixelSize: Theme.px(15) }
-                            TextField {
+                            AppTextField {
                                 id: staticMaskField
                                 Accessible.name: qsTr("Static netmask")
                                 Layout.fillWidth: true
@@ -1427,7 +1427,7 @@ Popup {
                                 inputMethodHints: Qt.ImhPreferNumbers | Qt.ImhNoPredictiveText
                             }
                             Label { text: qsTr("Gateway"); color: Theme.textDim; font.pixelSize: Theme.px(15) }
-                            TextField {
+                            AppTextField {
                                 id: staticGwField
                                 Accessible.name: qsTr("Static gateway")
                                 Layout.fillWidth: true
@@ -2742,7 +2742,7 @@ Popup {
                         }
                         Label {
                             Layout.fillWidth: true
-                            text: qsTr("Off: the controller's (and the dial's) PTT, MOX, TUNE, ATU, Tuner Genius XL Tune, CW paddles and F1–F12 macros do nothing, so a stray press does not key the radio. On: they key as the app's own; a transmission the controller started ends when the controller goes. F1–F12 do what the keyboard's F-keys do: the voice keyer in a voice mode, the CW memories in CW, the Digi macros in RTTY and PSK.")
+                            text: qsTr("Off: the controller's (and the dial's) PTT, MOX, TUNE, ATU, Tuner Genius XL Tune, CW paddles and F1–F12 macros do nothing, so an accidental press does not key the radio. On: they key as the app's own; a transmission the controller started ends when the controller goes. F1–F12 do what the keyboard's F-keys do: the voice keyer in a voice mode, the CW memories in CW, the Digi macros in RTTY and PSK.")
                             color: Theme.textDim
                             font.pixelSize: Theme.px(12)
                             wrapMode: Text.WordWrap
@@ -3028,7 +3028,7 @@ Popup {
         width: Math.min(400, parent ? parent.width - 24 : 360)
         modal: true
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
         function accept2() {
             const ok = mode === "set" ? Engine.driveLimitSetPin(pinField.text) : Engine.driveLimitUnlock(pinField.text)
             if (ok) close(); else wrong = true
@@ -3054,7 +3054,7 @@ Popup {
                 font.pixelSize: Theme.px(14)
                 wrapMode: Text.Wrap
             }
-            TextField {
+            AppTextField {
                 id: pinField
                 objectName: "driveLimitPin"
                 Layout.fillWidth: true
@@ -3090,7 +3090,7 @@ Popup {
         width: Math.min(360, parent ? parent.width - 24 : 320)
         modal: true
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
         contentItem: ColumnLayout {
             spacing: Theme.spacing
             Label {
@@ -3103,7 +3103,7 @@ Popup {
             }
             RowLayout {
                 Layout.fillWidth: true
-                TextField {
+                AppTextField {
                     id: wattsField
                     objectName: "driveLimitWatts"
                     Layout.fillWidth: true
@@ -3140,7 +3140,7 @@ Popup {
         width: Math.min(440, parent ? parent.width - 24 : 400)
         modal: true
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.transmit; border.width: 2 }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.transmit; border.width: 2; RealPaint {} }
         contentItem: ColumnLayout {
             spacing: Theme.spacing
             Label {

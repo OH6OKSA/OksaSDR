@@ -36,8 +36,19 @@ Item {
     function fits(w, h) { return fontFor(w, h) >= 22 }
     readonly property real fs: Math.max(14, fontFor(width, height))
 
+    // A radio's display in the real look (roadmap 566): the window over the
+    // digits, which stay for a tap and a screen reader.
+    readonly property bool window: Theme.rim || Theme.lcd || Theme.warm
+    Loader {
+        anchors.fill: parent
+        anchors.margins: -2
+        active: fb.window
+        source: "RealFrequency.qml"
+        readonly property Item of: fb
+    }
     Label {
         objectName: "blockFrequency"
+        opacity: fb.window ? 0 : 1
         anchors.left: parent.left
         anchors.leftMargin: fb.refFont > 0 ? 0 : 4
         anchors.verticalCenter: parent.verticalCenter

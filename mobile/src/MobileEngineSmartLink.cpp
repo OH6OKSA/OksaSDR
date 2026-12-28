@@ -311,6 +311,7 @@ void MobileEngine::toggleSmartLinkFavourite(int index)
             && f.value(QStringLiteral("serial")).toString() == radio.serial) {
             favourites.removeAt(i);
             storeArray(kFavouritesKey, favourites);
+            dropFavouriteStation(radio.serial);
             emit smartLinkFavouritesChanged();
             emit smartLinkRadiosChanged();
             return;
@@ -340,8 +341,10 @@ void MobileEngine::removeSmartLinkFavourite(int index)
     if (index < 0 || index >= favourites.size()) {
         return;
     }
+    const QString serial = favourites.at(index).toObject().value(QStringLiteral("serial")).toString();
     favourites.removeAt(index);
     storeArray(kFavouritesKey, favourites);
+    dropFavouriteStation(serial);
     emit smartLinkFavouritesChanged();
     emit smartLinkRadiosChanged();
 }

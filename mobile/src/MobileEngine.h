@@ -72,6 +72,7 @@ class SstvDecoder;
 class CwxLocalKeyer;
 class IambicKeyer;
 class DecoderAudioModel;
+class TuningIndicatorModel;
 class RADEEngine;
 class PanadapterModel;
 class RadioDiscoverySource;
@@ -94,6 +95,7 @@ class QKeyEvent;
 namespace AetherSDR::mobile {
 
 class AlertPush;
+class BlePttButton;
 class NtpClock;
 class Kpa1500Reader;
 class MiniMqtt;
@@ -135,6 +137,9 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
     // The page light now (Light, or Auto with the device light).
     Q_PROPERTY(bool lightTheme READ lightTheme NOTIFY themeChanged)
+    // The look (roadmap 566, 574): Simple (off, the default, the app as it
+    // has been) or Real, the controls drawn as a radio's panel.
+    Q_PROPERTY(bool realLook READ realLook WRITE setRealLook NOTIFY realLookChanged)
     // The render tool's stand-in for the on-screen keyboard (roadmap 142's
     // Done key shows while one is up; a desktop has none).
     Q_PROPERTY(bool testKeyboard READ testKeyboard NOTIFY testKeyboardChanged)
@@ -175,6 +180,9 @@ class MobileEngine : public QObject {
     Q_PROPERTY(int pttKey READ pttKey NOTIFY pttKeyChanged)
     Q_PROPERTY(QString pttKeyName READ pttKeyName NOTIFY pttKeyChanged)
     Q_PROPERTY(bool pttKeyLearning READ pttKeyLearning NOTIFY pttKeyChanged)
+    // A Bluetooth push-to-talk button that is not a keyboard (roadmap 567).
+    Q_PROPERTY(bool pttButtonAvailable READ pttButtonAvailable CONSTANT)
+    Q_PROPERTY(QVariantMap pttButton READ pttButton NOTIFY pttButtonChanged)
     // Space as PTT on a hardware keyboard (roadmap 209): on unless switched
     // off in Setup › Transmit, for a screen reader that presses with Space.
     Q_PROPERTY(bool spaceIsPtt READ spaceIsPtt WRITE setSpaceIsPtt NOTIFY spaceIsPttChanged)
@@ -398,6 +406,13 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QVariantList smartLinkRadios READ smartLinkRadios NOTIFY smartLinkRadiosChanged)
     Q_PROPERTY(QVariantList smartLinkAccounts READ smartLinkAccounts NOTIFY smartLinkChanged)
     Q_PROPERTY(QVariantList smartLinkFavourites READ smartLinkFavourites NOTIFY smartLinkFavouritesChanged)
+    // Station buttons (roadmap 413 b, c; MobileEngineStation.cpp): the
+    // buttons of each radio, by "address:HOST" (savedRadios) or
+    // "smartlink:SERIAL" (smartLinkFavourites): id, name, ask, and host, or
+    // steps (ids), pause (s) and wait for a chain. And how the last press
+    // went: radio, button, state (busy, wait, ok, fail, off) and text.
+    Q_PROPERTY(QVariantMap stationButtons READ stationButtons NOTIFY stationButtonsChanged)
+    Q_PROPERTY(QVariantMap stationStatus READ stationStatus NOTIFY stationStatusChanged)
     // The simple start page (Ian Gilchrist VK1HF): the favourite radios alone,
     // one card each, the rest of the radio list behind a menu. Off by
     // default; Setup › App. lastRadioKey is the radio used last as
@@ -409,6 +424,10 @@ class MobileEngine : public QObject {
     // net control. Kept on the device until cleared, never logged.
     // scratchCalls is its JSON ({"calls":[{"c":"VK3ABC/P","nc":false}],"cur":0}).
     Q_PROPERTY(bool callsPad READ callsPad WRITE setCallsPad NOTIFY callsPadChanged)
+    // The CW tuning indicator (roadmap 238, MobileEngineCwTune.cpp): on or
+    // off, and its reading {shown, signal, hz (+ = tuned above the signal)}.
+    Q_PROPERTY(bool cwTune READ cwTune WRITE setCwTune NOTIFY cwTuneChanged)
+    Q_PROPERTY(QVariantMap cwTuneNow READ cwTuneNow NOTIFY cwTuneNowChanged)
     // Roadmap 408 (Ian Gilchrist VK1HF, two FLEX stations: "I would like the
     // frequency and mode to go over with me..ie make that persistent to the
     // device, more than the radio"): on, a connect to another radio within
@@ -627,6 +646,12 @@ class MobileEngine : public QObject {
     // 2026-12-22): "V1" / "V2", V2 at first. They do not hear each other; V2
     // runs in USB (DIGU) on every band, V1 in the band's voice sideband.
     Q_PROPERTY(QString radeVersion READ radeVersion WRITE setRadeVersion NOTIFY radeChanged)
+    // The microphone's shaping before RADE's encoder (roadmap 571): lowCut
+    // (Hz, 0 = off), bass and treble (dB).
+    Q_PROPERTY(QVariantMap radeVoice READ radeVoice NOTIFY radeVoiceChanged)
+    // Colours with a meaning the operator can change, by key ("" or missing:
+    // the page's own default).
+    Q_PROPERTY(QVariantMap uiColours READ uiColours NOTIFY uiColoursChanged)
     // FreeDV Reporter (qso.freedv.org, the FreeDV tab): report this station
     // while RADE runs (off by default; callsign, grid, frequency, transmit
     // and what RADE hears go to the public map), the message shown there,
@@ -1177,7 +1202,10 @@ class MobileEngine : public QObject {
     // transmitting), "bar" (one bar) or "two" (two bars, one over the
     // other, each with its own receive and transmit choice: three or four
     // readings at once) or "analog2" (the same two readings as two analog
-    // faces side by side where the width allows, else two bars).
+    // faces side by side where the width allows, else two bars), "analog3"
+    // and "analog4", "bars3" and "bars4" (three and four of them), or "all"
+    // (roadmap 582: one face with every scale, the needle on the chosen
+    // reading).
     // analogMeters sets both to analog or bar (true only when both are
     // analog).
     Q_PROPERTY(QString meterStyleLeft READ meterStyleLeft NOTIFY displayLevelsChanged)
@@ -1385,6 +1413,8 @@ public:
     double systemTextScaleValue() const { return m_systemTextScale; }
     void setButtonStyle(const QString& style);
     void setTheme(const QString& theme);
+    bool realLook() const;
+    void setRealLook(bool on);
     bool pttToggle() const;
     void setPttToggle(bool on);
     bool pttLatched() const { return m_pttLatched; }
@@ -1448,6 +1478,13 @@ public:
     Q_INVOKABLE void learnPttKey();
     Q_INVOKABLE void cancelPttKeyLearn();
     Q_INVOKABLE void clearPttKey();
+    // The Bluetooth button (MobileEnginePttButton.cpp): {state, name,
+    // battery (-1 not told), found, pressed}.
+    bool pttButtonAvailable() const;
+    QVariantMap pttButton() const;
+    Q_INVOKABLE void findPttButton();
+    Q_INVOKABLE void cancelPttButton();
+    Q_INVOKABLE void forgetPttButton();
     bool layoutEditing() const { return m_layoutEditing; }
     void setLayoutEditing(bool editing);
     // The learned key's press or release (PttKeyFilter, every window): true = taken.
@@ -1807,6 +1844,17 @@ public:
     // false) and the user's name for it (empty: the radio's own).
     Q_INVOKABLE bool editSavedRadio(int index, const QString& address, const QString& name);
     Q_INVOKABLE void removeSavedRadio(int index);
+    QVariantMap stationButtons() const;
+    QVariantMap stationStatus() const { return m_stationStatus; }
+    Q_INVOKABLE static QString savedStationKey(const QString& address);
+    // The whole address, key and all: for the button's own editor only.
+    Q_INVOKABLE QString stationAddress(const QString& id) const;
+    // values: name, ask, and address, or steps, pause and wait. A new button
+    // has an empty id. Returns what is wrong, "" when it was saved.
+    Q_INVOKABLE QString saveStationButton(const QString& radio, const QString& id, const QVariantMap& values);
+    Q_INVOKABLE void removeStationButton(const QString& radio, const QString& id);
+    Q_INVOKABLE void pressStationButton(const QString& radio, const QString& id);
+    Q_INVOKABLE void stopStation();
 
     // SmartLink (remote access through FlexRadio's service). State is
     // "signedOut", "signingIn", "signedIn" or "offline" (signed in, server
@@ -2385,6 +2433,10 @@ public:
     void setRadeActive(bool on);
     QVariantMap radeStatus() const;
     QString radeVersion() const;
+    QVariantMap radeVoice() const;
+    Q_INVOKABLE void setRadeVoice(const QString& key, int value);
+    QVariantMap uiColours() const { return m_uiColours; }
+    Q_INVOKABLE void setUiColour(const QString& key, const QString& colour);
     void setRadeVersion(const QString& version);
     bool freedvReporter() const { return m_freedvReporterOn; }
     void setFreedvReporter(bool on);
@@ -3354,6 +3406,9 @@ public:
     void setSimpleStart(bool on);
     QString lastRadioKey() const;
     bool callsPad() const;
+    bool cwTune() const;
+    void setCwTune(bool on);
+    QVariantMap cwTuneNow() const { return m_cwTuneNow; }
     void setCallsPad(bool on);
     QString scratchCalls() const;
     void setScratchCalls(const QString& json);
@@ -3459,6 +3514,15 @@ public:
     // Closes this client's panadapters other than the one shown (and the
     // slices on them).
     Q_INVOKABLE void closeOtherPanadapters();
+    // Roadmap 566: one panadapter, its slices with it (the Maestro's arrow
+    // down); and its arrow up, a second panadapter: with A and B both open
+    // no third slice comes with it.
+    Q_INVOKABLE void closePanadapter(const QString& panId);
+    Q_INVOKABLE void addMaestroPanadapter();
+    // The two panadapters the Maestro layout shows, in their order; empty
+    // with one, or in another layout. RX A and RX B move a slice between
+    // them.
+    Q_INVOKABLE void setMaestroPans(const QStringList& ids) { m_maestroPans = ids; }
     // Straight key: down while held. Every release path also keys up.
     Q_INVOKABLE void setCwKey(bool down, const QString& reason = QString());
     // True when the radio's keyer took the text.
@@ -3513,11 +3577,13 @@ signals:
     void bandPlanRegionChanged();
     void buttonStyleChanged();
     void themeChanged();
+    void realLookChanged();
     void textScaleChanged();
     void pttToggleChanged();
     void spaceIsPttChanged();
     void letterKeysTxChanged();
     void pttKeyChanged();
+    void pttButtonChanged();
     void documentPicked(const QString& purpose, const QUrl& url);
     void qsoLogBusyChanged();
     void spotAlertSettingsChanged();
@@ -3560,6 +3626,8 @@ signals:
     void filterChanged();
     void lastAddressChanged();
     void savedRadiosChanged();
+    void stationButtonsChanged();
+    void stationStatusChanged();
     void radioTitleChanged();
     void connectAtStartChanged();
     void startConnectChanged();
@@ -3577,6 +3645,8 @@ signals:
     void simpleStartChanged();
     void lastRadioChanged();
     void callsPadChanged();
+    void cwTuneChanged();
+    void cwTuneNowChanged();
     void scratchCallsChanged();
     // The radio presented a different TLS certificate than the one pinned
     // for it; the connect waits for answerCertificate().
@@ -3642,6 +3712,8 @@ signals:
     void adifImported(const QVariantMap& result);
     void digiChanged();
     void radeChanged();
+    void radeVoiceChanged();
+    void uiColoursChanged();
     // radeStatus alone: with every radeChanged, and for the SNR in between.
     void radeStatusChanged();
     void freedvChanged();
@@ -3813,6 +3885,8 @@ private:
     void wireSmartLink();
     void wireCw();
     void updateCwDecoder();
+    void updateCwTune();
+    void publishCwTune();
     void updateRttyDecoder();
     // Runs the PSK decoder (run) at the chosen speed and carrier, or stops it.
     void updatePskDecoder(bool run);
@@ -4602,6 +4676,8 @@ private:
     // ---- RADE (MobileEngineRade.cpp) ----
     void activateRade();
     void deactivateRade();
+    void applyRadeVoice();
+    void loadUiColours();
     void stopRadeBeforeLeaving(const char* why);
     // The middle of the passband for a carrier, with the slice's filter.
     double passbandCentreMhz(double carrierMhz) const;
@@ -4969,6 +5045,10 @@ private:
     void playSpotAlertSound();
     QSet<QString> m_spotTestCalls;
     void releasePttKey(const QString& why);
+    void setupPttButton();
+    BlePttButton* pttButtonObject();
+    void pttButtonPressed(bool pressed);
+    void releasePttButton(const QString& why);
     bool ulanziOn() const;
     void ulanziEvent(const AetherSDR::UlanziChordDecoder::Event& event);
     bool ulanziLearn(const QString& signature);
@@ -5084,6 +5164,9 @@ private:
     QString m_freedvLastStatus;      // freedvChanged only when the words change
     QString m_freedvShow{QStringLiteral("band")};
     QString m_freedvOrder{QStringLiteral("air")};
+    QVariantMap m_uiColours;
+    std::unique_ptr<TuningIndicatorModel> m_cwTune;
+    QVariantMap m_cwTuneNow;
     void rebuildFreedvHeardBy();
     QHash<QString, QPair<int, QDateTime>> m_freedvHeard;  // call -> SNR there, when
     QVariantList m_freedvHeardBy;
@@ -5097,6 +5180,7 @@ private:
     QVariantList m_freedvStations;
     QTimer m_freedvRebuildTimer;     // at most two list updates a second
     QTimer m_freedvAgeTimer;         // "TX n min ago" moves on
+    QTimer m_freedvHearsTimer;       // a heard report turns old
     QTimer m_freedvFreqTimer;        // a frequency is reported once tuning settles
     QMetaObject::Connection m_freedvMoxConnection;
     QMetaObject::Connection m_freedvFreqConnection;
@@ -5165,7 +5249,13 @@ private:
     bool txLockRefuses(const char* what);
     bool m_txBlocked{false};
     // Roadmap 225: a spot tapped in CW / RTTY / PSK answers the station.
-    void answerSpot(const QString& call, bool cw, int delayMs);
+    void answerSpot(const QString& call, bool cw, int delayMs, double dialMhz);
+    // Roadmap 584: whether the radio reaches this frequency, with its own
+    // bands or a transverter's; and a spot not tuned to, said why (out of
+    // reach, or the slice locked elsewhere): its call is then never sent on
+    // the frequency the slice stayed on.
+    bool radioReaches(double mhz) const;
+    bool spotTuneRefused(const SpotData& spot, double mhz, double slackMhz);
     int m_spotAnswerSeq{0};
     // DX cluster: its spots go to the radio ("spot add", as the desktop),
     // deduplicated per call within 1 kHz and sent at most RbnRateLimit a
@@ -5254,12 +5344,50 @@ private:
     double ftxDialForSpot(double mhz, const QString& named, QString* protocol) const;
     bool m_spotTuneOpensTab{false};
     void tuneToSpotData(const SpotData& spot);
+    // Station buttons: one press or one chain at a time.
+    struct StationRun {
+        QString radio;
+        QString button;                     // the one pressed
+        QList<QPair<QString, QString>> steps;  // id, name
+        qsizetype at{0};
+        int pauseS{0};
+        bool wait{false};
+        bool busy{false};
+        int number{0};
+        qint64 waitFrom{0};
+        qint64 tickAt{0};
+        qint64 awakeMs{0};                  // waited while the app was running
+        qint64 probeAt{0};
+        bool probing{false};
+    };
+    QJsonObject loadStationButtons() const;
+    void storeStationButtons(const QJsonObject& all);
+    void moveStationButtons(const QString& from, const QString& to);
+    void dropFavouriteStation(const QString& serial);
+    void setStationStatus(const QVariantMap& status);
+    void showStation(const QString& state, const QString& text);
+    void finishStation(bool ok, const QString& text);
+    void sendStationStep();
+    void requestStation(const QUrl& url);
+    void stationStepDone(const QString& said);
+    void stationTick();
+    bool stationListed() const;
+    void probeStation();
+    void stationSeen();
+    void tellStation(const QString& text);
+    StationRun m_station;
+    int m_stationRuns{0};
+    QVariantMap m_stationStatus;
+    class QNetworkAccessManager* m_stationNet{nullptr};
+    QPointer<class QNetworkReply> m_stationReply;
+    QTimer* m_stationTimer{nullptr};
     // A link's wish (roadmap 559), kept kLinkKeepMs from when it was opened.
     struct LinkTune {
         double mhz{0.0};
         QString mode;
         QString call;
         QString ref;
+        QString slice;   // its letter, "" the slice in use
         qint64 atMs{0};
     };
     static bool readLink(const QUrl& url, LinkTune* link, QString* why);
@@ -5293,6 +5421,18 @@ private:
     SliceModel* sliceByLetter(const QString& letter) const;
     QImage m_displayPicture;
     int m_maestroBank{0};
+    QStringList m_maestroPans;       // Roadmap 566: the two shown, or none
+    bool m_panMovePending = false;   // a slice on its way to the other one
+    void maestroRx(const QString& letter);
+    struct PanMove {
+        QString letter, mode, oldPan, newPan;
+        double oldMhz = 0.0, mhz = 0.0;
+        int low = 0, high = 0, standIn = -1;
+        bool tx = false;
+    };
+    void moveSliceToPan(SliceModel* slice, const QString& panId);
+    void makeMovedSlice(const PanMove& move);
+    void closePanadapters(const QStringList& closing, const QString& keep);
     static constexpr int kFnKx3First = 6;  // PF1 after F1-F6
     void runFunctionKey(int key);
     // The KX3 layout: REV held (and the mutes it found), CWT's and KHZ's way back.
@@ -5567,6 +5707,8 @@ private:
     bool m_pttKeyHeld{false};
     // The combination's own key went down with PTT: its release is taken.
     bool m_pttKeyMainDown{false};
+    BlePttButton* m_pttButton{nullptr}; // made when one is looked for or kept
+    bool m_pttButtonHeld{false};
     bool m_layoutEditing{false};
     int m_testSystemScheme{0};
     // Receive playback silent while the microphone is keyed (duckReceive).
@@ -5581,6 +5723,7 @@ private:
     // Roadmap 538: in the background the radio sends next to no spectrum.
     void setDisplayActive(bool onScreen);
     void updateAwayRates();
+    void wakeAwayRates();   // before a link's tune: the band it leaves keeps the user's own
     QHash<QString, QPair<int, int>> m_awayRates;   // pan id: the user's fps and waterfall rate
     int m_fftFramesSeen{0};
     int m_wfRowsSeen{0};

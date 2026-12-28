@@ -404,7 +404,7 @@ bool MobileEngine::sstvSend(const QString& file, const QString& modeId, const QS
         return refuse(transmitUnavailableReason());
     }
     if (txLocked()) {
-        return refuse(tr("Transmit is locked (SB): hold PTT for a second to arm it."));
+        return refuse(tr("Transmit is locked (SB): hold PTT for a second to unlock it."));
     }
     if (!m_slice->isTxSlice()) {
         return refuse(tr("Slice %1 is not the TX slice: make it TX to send SSTV from it.").arg(m_slice->letter()));

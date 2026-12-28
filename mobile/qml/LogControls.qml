@@ -65,7 +65,7 @@ ColumnLayout {
     // ---- Call ----
     RowLayout {
         Layout.fillWidth: true
-        TextField {
+        AppTextField {
             id: callField
             // F1-F12, ⌘ / Ctrl 1-0 and Esc work while typing here too, as on
             // the page (Christoph Steinert DM5HF: a pile-up from the Log tab;
@@ -302,7 +302,7 @@ ColumnLayout {
         // own 5 otherwise.
         spacing: Engine.contestOn ? 3 : 5
         Label { text: qsTr("Sent"); color: Theme.textDim; font.pixelSize: Theme.px(15) }
-        TextField {
+        AppTextField {
             id: rstSent
             // A contest without a report (CWT, Field Day): the exchange only.
             visible: !Engine.contestOn || Engine.contestReport
@@ -326,7 +326,7 @@ ColumnLayout {
         }
         // Roadmap 334 A: the exchange sent ({NR} as the next serial number),
         // only in contest mode; out of it the row is as it was.
-        TextField {
+        AppTextField {
             id: exchSent
             objectName: "logExchSent"
             visible: Engine.contestOn
@@ -347,7 +347,7 @@ ColumnLayout {
             onTextEdited: edited = true
         }
         Label { text: qsTr("Rcvd"); color: Theme.textDim; font.pixelSize: Theme.px(15) }
-        TextField {
+        AppTextField {
             id: rstRcvd
             visible: !Engine.contestOn || Engine.contestReport
             Keys.onPressed: (event) => { if (Engine.operateKey(event.key, event.modifiers, event.isAutoRepeat)) event.accepted = true }
@@ -367,7 +367,7 @@ ColumnLayout {
             onTextEdited: edited = true
         }
         // The exchange received, typed: the rest of the row.
-        TextField {
+        AppTextField {
             id: exchRcvd
             objectName: "logExchRcvd"
             visible: Engine.contestOn
@@ -404,7 +404,7 @@ ColumnLayout {
     // ADIF NAME over the lookup's full name.
     RowLayout {
         Layout.fillWidth: true
-        TextField {
+        LongField {
             id: comment
             Keys.onPressed: (event) => { if (Engine.operateKey(event.key, event.modifiers, event.isAutoRepeat)) event.accepted = true }
             Accessible.name: qsTr("Comment")
@@ -414,7 +414,7 @@ ColumnLayout {
             placeholderText: qsTr("Comment")
             font.pixelSize: Theme.px(15)
         }
-        TextField {
+        AppTextField {
             id: nameField
             Keys.onPressed: (event) => { if (Engine.operateKey(event.key, event.modifiers, event.isAutoRepeat)) event.accepted = true }
             objectName: "logName"
@@ -459,7 +459,7 @@ ColumnLayout {
         }
     }
     QtObject { id: theirSig; property string value: "" }
-    TextField {
+    AppTextField {
         id: theirRef
         Keys.onPressed: (event) => { if (Engine.operateKey(event.key, event.modifiers, event.isAutoRepeat)) event.accepted = true }
         objectName: "logTheirRef"
@@ -495,7 +495,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         visible: Engine.mySig.length > 0
-        TextField {
+        AppTextField {
             id: myRef
             Keys.onPressed: (event) => { if (Engine.operateKey(event.key, event.modifiers, event.isAutoRepeat)) event.accepted = true }
             objectName: "logMyRef"
@@ -739,7 +739,7 @@ ColumnLayout {
         width: Math.min(440, parent ? parent.width - 24 : 400)
         modal: true
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2 }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2; RealPaint {} }
         contentItem: ColumnLayout {
             spacing: Theme.spacing
             Label {
@@ -751,7 +751,7 @@ ColumnLayout {
                 font.bold: true
                 wrapMode: Text.Wrap
             }
-            TextField {
+            LongField {
                 id: remark
                 Keys.onPressed: (event) => { if (Engine.operateKey(event.key, event.modifiers, event.isAutoRepeat)) event.accepted = true }
                 objectName: "logSpotRemark"
@@ -828,7 +828,7 @@ ColumnLayout {
         width: Math.min(440, parent ? parent.width - 24 : 400)
         modal: true
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2 }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2; RealPaint {} }
         contentItem: ColumnLayout {
             spacing: Theme.spacing
             Label {
@@ -856,7 +856,7 @@ ColumnLayout {
                     }
                 }
             }
-            TextField {
+            LongField {
                 id: potaComment
                 Keys.onPressed: (event) => { if (Engine.operateKey(event.key, event.modifiers, event.isAutoRepeat)) event.accepted = true }
                 objectName: "logSelfSpotComment"

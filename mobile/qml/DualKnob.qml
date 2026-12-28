@@ -16,12 +16,17 @@ Item {
     property string centreText: ""
     // What turning shows for a moment (the Maestro's pop-up).
     property string valueText: ""
+    // No slice to turn (real look, which dims itself: seen through, its ring
+    // would show in the knob on it).
+    property bool dimmed: false
     signal innerTurned(int steps)
     signal outerTurned(int steps)
     signal pressed()
     signal held()
 
     readonly property real labelH: 13
+    // The names as printed on the panel (real look).
+    readonly property color realText: Theme.light ? "#26303a" : Theme.lcd ? "#ffffff" : "#b9c4ce"
     readonly property real size: Math.max(20, Math.min(width, height - 2 * labelH - 4))
     readonly property real detentDeg: 15
     property real innerAngle: 0
@@ -51,7 +56,8 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         text: dk.innerLabel + " ◉ " + dk.outerLabel
-        color: Theme.textDim
+        color: Theme.real ? dk.realText : Theme.textDim
+        opacity: dk.dimmed ? 0.45 : 1
         font.pixelSize: Theme.px(11)
         fontSizeMode: Text.HorizontalFit
         minimumPixelSize: 8
@@ -63,11 +69,19 @@ Item {
         width: dk.size
         height: dk.size
         radius: width / 2
-        color: Theme.surfaceRaised
+        color: Theme.real ? "transparent" : Theme.surfaceRaised
         border.color: Theme.light ? "#9aa6b2" : "#3a4550"
-        border.width: 2
+        border.width: Theme.real ? 0 : 2
+        // The real look's ring and knob (roadmap 566), in place of these.
+        Loader {
+            anchors.fill: parent
+            active: Theme.real
+            source: "RealDualFace.qml"
+            readonly property Item of: dk
+        }
         // The outer ring's mark.
         Item {
+            visible: !Theme.real
             anchors.fill: parent
             rotation: dk.outerAngle
             Rectangle { width: 3; height: dk.size * 0.14; radius: 1; color: Theme.textDim; x: parent.width / 2 - 1.5; y: 3 }
@@ -75,8 +89,11 @@ Item {
         // The inner knob and its mark.
         Rectangle {
             id: inner
+            visible: !Theme.real
             anchors.centerIn: parent
-            width: dk.size * 0.58
+            // In the real look the ring is wider than on the radio, for a
+            // finger (the user, 2026-12-27).
+            width: dk.size * (Theme.real ? 0.5 : 0.58)
             height: width
             radius: width / 2
             color: Theme.background
@@ -115,7 +132,8 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         text: dk.pressLabel
-        color: Theme.textDim
+        color: Theme.real ? dk.realText : Theme.textDim
+        opacity: dk.dimmed ? 0.45 : 1
         font.pixelSize: Theme.px(11)
         fontSizeMode: Text.HorizontalFit
         minimumPixelSize: 8

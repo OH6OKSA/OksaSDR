@@ -163,7 +163,7 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
 6. **The calls pad** (since build 251 / Android and Linux beta 143, by
    Ian Gilchrist VK1HF): for a net or a pile-up with no pen at hand.
    Turn it on in Setup › App › **Calls pad**. In a voice mode or CW (CW
-   since build 258, asked by Ian Gilchrist VK1HF) a chip by
+   since build 258, asked by Ian Gilchrist VK1HF) a call box by
    the frequency shows the call being worked (on a phone it moves to the
    flags line when the frequency row is full, and since build 258 where
    the top has no room for it, upright in CW or on its side, it shows at
@@ -174,13 +174,18 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    it is a block of its own,
    *Calls pad*, under + Add). Up to five calls stand in order, *1 of 3*,
    **›** for the next, one marked net control (★). A tap opens the pad:
-   add a call, tap one to put it on the chip, **≡** to reorder, hold one
+   add a call, tap the one on air now, **≡** to reorder, hold one
    to make it net control, change or remove it; **Clear** empties the pad,
-   which otherwise stays on the device. A call goes into the log only
-   when you ask: hold it in the pad › *Log this contact*, or swipe the chip
-   sideways for the one on air. It is logged at once with 59 / 59 (change
+   which otherwise stays on the device. Hold a call › **Name and note…**
+   (since build 276, asked by Ian Gilchrist VK1HF) writes a name and a
+   short note under it, *Liisa, ask about 6 m*; it stays on the pad and
+   does not go into the log. A call goes into the log only
+   when you ask: hold it in the pad › *Log this contact*, or swipe the call
+   box sideways for the one on air. It is logged at once with 59 / 59 (change
    it later in the Log tab), after a few seconds in which **Undo** takes it
    back; a logged call keeps a ✓ on the pad.
+
+   ![The calls pad with names and notes](manual/calls-pad.jpg)
 
 ### CW
 
@@ -193,6 +198,19 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    a weak signal further.
 2. Tap beside a CW signal: the slice lands on it to the hertz. **Autotune**
    on the CW tab does the same for the signal in the passband.
+   Tuning by hand, the **CW tuning indicator** shows how far you are
+   (since build 276, asked by Sergio Landoni LU7YS; Setup › App › *CW
+   tuning indicator*, off until you turn it on): seven boxes by the
+   frequency and the offset under them. The middle box is the right place;
+   lit to its right you are above the signal, to its left below it, each
+   box about 13 Hz. **Green** is within 20 Hz, **orange** further off, and
+   empty boxes mean no steady signal is heard. It looks up to 150 Hz each
+   way inside the filter, and it does not tune by itself. Its colours can
+   be changed under the setting. The calls pad uses the same place and goes
+   first. It listens to the slice's receive audio, so a muted slice may
+   show nothing.
+
+   ![The CW tuning indicator by the frequency](manual/cw-tuning.jpg)
 3. **Decoder** on (CW tab): the text runs along the top of the waterfall;
    the calls it hears are offered as *Heard in CW* on the Log tab.
 
@@ -544,7 +562,7 @@ same tones and bandwidth.
    end keeps the decoder on that centre (it searches two tone spacings round
    it instead of eight) and a tap on the display no longer moves it. The status says where it is received and its S/N; the text
    appears after a few seconds, a block at a time (8/250: about 2 s a block,
-   several blocks late), and noise can print a few stray letters around a
+   several blocks late), and noise can print a few wrong letters around a
    transmission.
 4. **Operating** is as in PSK: macros (with **Repeat**), the text field,
    **Send**, **Stop** and **Log QSO**. The text goes out on the centre set,
@@ -637,7 +655,7 @@ USB (20 m), 21.340 and 28.680 USB, and 7.165 (Europe) or 7.171 and 3.735 /
 #### Band plan lock
 
 For everyday operating the band plan can choose the mode: turn on **Band
-plan lock** in the mode chooser (tap the mode by the frequency) or in
+plan lock** in the mode list (tap the mode by the frequency) or in
 Setup › App (the View tab's **Theme, text size, band plan…**). While it is on, **PLAN** shows by the mode (under it on
 a phone); a tap on PLAN turns the lock off. It uses the band plan chosen
 in Setup › App (*ARRL (US)*, *IARU Region 1* …; with the strip *Off*,
@@ -649,7 +667,7 @@ the one last chosen), on HF (below 30 MHz).
   from a digital mode: DIGU tuned into the phone part becomes USB.
 - A **CW part** allows only CW, a **phone part** (ARRL's PHONE, SSB) the
   voice modes (LSB, USB, AM, SAM, FM; DIGU / DIGL with RADE on). Another
-  mode is dimmed in the mode chooser; choosing it, or a spot or memory
+  mode is dimmed in the mode list; choosing it, or a spot or memory
   bringing it, gives a notice and the part's mode.
 - An **all-mode part** (IARU's ALL) sets the sideband but allows any mode
   (FT8 on 7.074 in Region 1 stays DIGU); data, beacon and mixed parts
@@ -668,7 +686,7 @@ the one last chosen), on HF (below 30 MHz).
 
 - **Transmit lock** (TX tab → Lock): in standby (SB) nothing transmits
   until you hold PTT, KEY, Space, TUNE or CQ for a second; then it stays
-  armed (OA) for five minutes after your last transmission.
+  unlocked (OA) for five minutes after your last transmission.
 - **Macros** by PTT: the mode's memories or macros over the display
   ([7](#7-transmitting-ptt-key-and-tune)).
 - **VOX** (voice modes, since build 259), **TUNE**, **ATU** and **MEM** on the info panel's second row (since build
@@ -743,7 +761,8 @@ downloads; since build 230 / Android beta 129).
   in the background the radio sends it next to no spectrum and waterfall,
   only the audio at full rate, which saves data and battery, and the app
   waits 15 s for an answer before it calls the link lost; back in front
-  your own FPS and waterfall speed return at once (since build 272).
+  your own FPS and waterfall speed return at once (since build 272), on
+  every band you come to (since build 276).
   After a reconnect in the background the page itself is built only when
   you open the app, a moment after it shows, so the audio does not wait
   for it (since build 272). If the radio no longer has the app's slice then (a
@@ -784,7 +803,7 @@ downloads; since build 230 / Android beta 129).
   link opens, never in this app; then sign in here with it. The line under
   the button says how it went: *Sent…*, or why not (no account with that
   e-mail, too many requests, the service not reached). **Sign out** takes two taps
-  (the first turns it into *Sign out?* for three seconds), so a stray tap
+  (the first turns it into *Sign out?* for three seconds), so an accidental tap
   does not sign you out. Each radio's card says whether it is free
   (*Available*) or *In use by* and the station using it (e.g. another
   computer running SmartSDR).
@@ -800,15 +819,17 @@ downloads; since build 230 / Android beta 129).
   again takes it off); the favourites of every account stay at the top of
   the SmartLink box, with the account under the name. A tap on one
   connects, changing to its account first when another is active (the
-  app waits up to 20 s for the radio to show on that account); **✕** takes
-  it off the list. The e-mails, the account names and the favourites are
+  app waits up to 20 s for the radio to show on that account). **✎** gives
+  it a name of your own, makes its *Station buttons* (below) and takes it
+  off the list (*Remove*, then *Remove it?*); before build 276 this was
+  **✕**. The e-mails, the account names and the favourites are
   kept on this device only, each account's sign-in in the secure store as
   above.
 - **By IP address or host name** — the radios you have entered, one card
   each: your name for it, or what the radio calls itself (its name and
   model, learned when you connect), with the address and *last used* on
   the one you connected to last. Tap a card to connect. **+ Add a radio**
-  opens the keypad: enter the radio's IP address (SmartSDR's radio chooser
+  opens the keypad: enter the radio's IP address (SmartSDR's radio list
   and your router's device list both show it), then *Connect*; the radio
   joins the list. **ABC** switches to the device's keyboard for a host name
   instead: a name your home network's or VPN's DNS knows, a dynamic DNS
@@ -817,7 +838,8 @@ downloads; since build 230 / Android beta 129).
   connect, so it keeps following the radio. **✎** beside a card gives it a
   name of your own (the top row shows it while connected, in place of
   the radio's own name; useful when two addresses lead to one radio, such
-  as your home network and Tailscale), changes its address (on the keypad, *OK*) or removes
+  as your home network and Tailscale), changes its address (on the keypad, *OK*),
+  makes its *Station buttons* (below) or removes
   it (*Remove*, then *Remove it?*). The list is kept on this device only.
   A hardware keyboard types digits and letters on the keypad too. (Several
   radios asked by Mike Walker VA3MW.)
@@ -842,10 +864,49 @@ list, *Connect by IP address*, **Edit my radios**, the demo radio, the
 SmartLink accounts, the connection check, the log and the manual; *‹ My
 radios* brings the page back. **Edit my radios** puts the favourites in
 order (drag **≡**), gives any of your radios a name of its own (tap the
-name; kept on this device), removes one (**✕**) and has *Connect straight
+name; kept on this device), opens its *Station buttons* (**✎**, since build
+276), removes one (**✕**) and has *Connect straight
 away* (the same as *At start* › *Last radio* below). The name you give
 shows in the top row while connected. *Full list* (the default) keeps
 this page as it was.
+
+**Station buttons: switch a remote station on** (since build 276; asked by
+Ian Gilchrist VK1HF). A remote station often needs something first: its
+server has to let your device in, or the radio's power has to be switched
+on. If your station does that when a web address is opened, a relay with a
+web page, a home automation system or a script of your own, you can give
+the radio buttons for it. They stand under the radio's card on the start
+page, in both the full list and *My radios*.
+
+![Station buttons](manual/station-buttons.jpg)
+
+- **Make one:** **✎** beside the radio › **+ Add a button**. Give it a name
+  (*Radio on*) and the **web address** it opens. **Ask first** makes the app
+  ask before it sends, good for *Radio off*. A radio can have eight.
+- **Press it:** the address is opened with a plain web request (GET). The
+  line under the buttons tells how it went: *Radio on: OK, 21:14*, or why
+  not: no answer in 10 seconds, refused, no such page. If your station
+  answers with one short line of plain text, that line is shown.
+- **Make on and off two buttons**, each with its own address, rather than
+  one address that changes the state every time: if the station closes the
+  connection without an answer, the request can go twice.
+- **Start station, all in one press:** add one more button and choose
+  **Presses other buttons**. Tap the others in the order you want, set the
+  **pause between them** (3 s) and leave **Then wait for the radio** on. A
+  press then sends *Access on*, waits 3 s, sends *Radio on* and waits until
+  the radio can be reached: *Radio on: the radio is here*. After 5 minutes
+  it gives up and says so. **Stop** ends it at any time.
+- While it waits you can use another app. On Android, a computer and a Mac
+  a notification tells when the radio is there; an iPhone or iPad stops an
+  app in the background, so there it is best left open.
+- A SmartLink radio is seen on its account's list, so that account has to be
+  the one in use.
+- **The address is kept safe.** It can hold a key, so it is in the device's
+  secure store (Keychain, Keystore, Credential Manager, Secret Service) and
+  never in a log, a report, an app setup or a layout file. The list shows
+  only the address's host name. Use **https**; plain http is sent only
+  inside your own network or VPN. The app never follows the station to
+  another host, and nothing is sent unless you press a button.
 
 **Straight to your radio at a start** (since build 215 / Android beta 120;
 asked by Tyler Akerman K0OTC). Setup › App › **At start** › *Last radio*
@@ -1016,11 +1077,11 @@ kHz, the mode, the step, the antennas, filter width, AGC, volume, the
 lock, the meters with their reading, each slice, PTT, the sliders and
 fields. A double tap acts as a tap (hold PTT with a double tap and hold);
 a swipe up or down on a slider moves it one step, sent at once.
-A chooser, a panel, a dialog or the Controls drawer keeps the screen
+A list, a panel, a dialog or the Controls drawer keeps the screen
 reader inside it while it is open (since build 228 / Android beta 128;
 thanks Justin Mann AI5OS): what lies under it is left out until it
 closes, so a swipe goes through its own choices only, and the band
-chooser, for example, reads its bands and not the page. Tuning with the
+list, for example, reads its bands and not the page. Tuning with the
 screen reader is still to come.
 
 **Contrast.** The colours meet WCAG AA (since build 230 / Android beta
@@ -1099,7 +1160,16 @@ the same).
   before), its size under the key; under *Lock* locks the slice (red).
 - **VFO knob B** tunes slice B whichever slice is active; a tap on it
   sets an RIT or XIT offset back to zero, or makes B the slice the
-  screen works on.
+  screen works on. The large knob is slice A's in the same way (since
+  build 276; before, it tuned the slice in use).
+- **One or two panadapters** (since build 276), as on the Maestro: the
+  arrow **▲** at the display's lower edge opens a second one under the
+  first, **▼** closes it, and never more than two show. With two open,
+  **RX A** and **RX B** move their slice by repeated taps: the upper
+  panadapter, the lower one, off (the only slice goes from one to the
+  other, as the radio always keeps one). Each slice keeps its own knobs,
+  step, lock, RX and TX, whichever panadapter it is on. Moving a slice
+  waits for the end of a transmission.
 
 The meters, the step buttons, PTT and the rest are the blocks Classic
 has. Every Maestro control is also a block of its own under **+ Add**
@@ -1228,7 +1298,7 @@ In the editor:
   Layout 1*) renames it. **Done** ends editing.
 
 While you edit, the blocks show a picture of their content and nothing in
-them acts: a stray touch never tunes or transmits, and Space on a
+them acts: an accidental touch never tunes or transmits, and Space on a
 keyboard is not PTT until **Done**.
 
 **Hide controls** in the top row works in a layout as in Classic: the
@@ -1264,7 +1334,7 @@ is light and Dark while it is dark (iOS and iPadOS Dark Mode, the Mac's,
 Android's dark theme), switching when the device switches, by hand or on
 its schedule (since build 200). It switches at once and is remembered, also in App
 setups. In Light the frequency, the info panel, the meters (a light face
-with a dark scale and needle), the slice chips, the buttons, the controls,
+with a dark scale and needle), the slice buttons, the buttons, the controls,
 the dialogs, Radio Setup, the Connect page and Big buttons are light, and
 their text reads at 4.5:1 or more; the display (spectrum, waterfall, 3D and
 what is drawn on them) stays dark, as a radio's screen, since the
@@ -1276,6 +1346,39 @@ dark on the dark page). In Light the [layout editor](#own-layouts)'s block
 names sit on a light band.
 
 ![Light theme](manual/theme-light.jpg)
+
+### Simple or Real look
+
+**Setup › App › Look** (since build 276): *Simple* (the default, the app
+as it has always looked) or *Real*, the same controls drawn as a radio's
+front panel. Buttons are raised keys that go down under your finger and
+light up when on, sliders run in a groove, text fields and the meters are
+windows sunk into the panel, the knobs have a machined grip that turns,
+and the Controls, Setup and dialogs are painted plates. Everything stays
+where it is and works the same way. It switches at once, is remembered,
+and goes with your App setups; Dark, Light and Auto work in both.
+
+![The Real look on an iPad](manual/look-real.jpg)
+
+The three [ready-made layouts](#own-layouts) get a face of their own in it:
+
+- **Maestro**: black keys with a lit rim, round RX, TX, Step and Lock keys
+  with what a press and hold does on a tag under them, and the frequency in
+  segments, one line for each slice while A and B are both open.
+- **KX3**: grey keys and an amber display with dark segments.
+- **Radio face**: warm lit meters and frequency.
+
+On the two-in-one knobs the inner knob is drawn smaller than on the radio,
+so that the outer ring is wide enough for a finger.
+
+![The Maestro layout in the Real look](manual/look-real-maestro.jpg)
+
+![The KX3 layout in the Real look](manual/look-real-kx3.jpg)
+
+The pictures it needs are loaded only while *Real* is on. *Simple* is the
+lighter of the two: *Real* gives the graphics chip about half as much work
+again and takes some 70 MB more memory, so on an older phone or tablet
+*Simple* is the better choice.
 
 ### Big buttons
 
@@ -1289,18 +1392,18 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   buttons leave it too: they read **Exit Big buttons** while it is on
   (since build 212 / Android beta 118; thanks Kent Winrich).
 - **The slices** beside it as on the main screen: the transmit slice's
-  chip shows its letter and the set power (*TX 100 W*; on an Aurora its
+  button shows its letter and the set power (*TX 100 W*; on an Aurora its
   watts, AMP with an amplifier in Operate), the others their letter. A tap makes a
   slice the active one, a tap on the red tag opens the power slider, a hold
   the menu (*Make TX slice*, *Close slice*). With three or more slices the
-  chips have a row of their own.
+  slice buttons have a row of their own.
 - **The mode** at the top right and **the frequency** large at the left,
   the **tuning lock** at its right (on its side in the top row beside the
   slices, since build 254, so PTT has the middle's width; since build 239; the user's idea): a
   tap locks the frequency (the lock closes, in amber) and another opens
   it; it flashes when a tune is refused, and a notice says the lock is
   on (build 248). A tap on the mode opens the mode
-  chooser and a tap on the frequency frequency entry, as on the main
+  list and a tap on the frequency frequency entry, as on the main
   screen.
 - **Log** beside the mode (asked by Michael Walker) logs a contact in big
   type: the call in a large field (its name and QTH under it once
@@ -1322,7 +1425,7 @@ used as the law allows), gloves or a glance (asked by Michael Walker):
   screen's ATU does, green with ✓ while the frequency is tuned; a radio
   without an ATU has **Tune** there, which sends the tune carrier as the
   main screen's TUNE (*Tune ●* while it sends, a tap stops it). **Calls**
-  is the calls pad's chip (the call
+  is the calls pad's call box (the call
   being worked; a tap opens the pad; shown with Setup › App › Calls pad
   on and in a voice mode or CW), **Mute** mutes receive (*Muted*). PTT keeps its
   size.
@@ -1426,13 +1529,13 @@ you put it.
 
 **Mode.** Tap the mode (e.g. *USB ▼*) and choose another.
 
-![Mode chooser](manual/mode.jpg)
+![Mode list](manual/mode.jpg)
 
 **STEP** (under the mode, e.g. *STEP 100 Hz*) is the tuning step: tap it to
 choose from the radio's list. Tap-tune and the arrow keys use it; Apple
 Pencil drags tune exactly, off the step's grid.
 
-![Tuning step chooser](manual/step.jpg)
+![Tuning step list](manual/step.jpg)
 
 **Band conditions** (since build 261, an idea of Vesa Laulumaa OH6HPS,
 with his rules): Radio Setup › App › **Band conditions** puts on each band
@@ -1523,7 +1626,7 @@ is a touch target with its choices behind it:
 | **SPLIT** | Split on (amber) or off (grey); shown while the radio can transmit and has a slice free for it (always with split by XIT) | Start or end [split](#6-split); hold to pick the offset |
 | **QSK** | In CW modes: break-in on (bright) or off | — |
 | **NB NR ANF BC** | The DSP flags, bright when on: NB, NR, ANF (APF in CW) and BC always, the rarer ones (NRL, ANFL, ANFT …) only while on, on every device | Filters and DSP (all of them) |
-| **TUNE** | Yellow-orange when it can transmit (since build 251 / Android and Linux beta 143; dark red as PTT from build 241, which users took for PTT; grey before); bright red with ● while it sends the tune carrier; grey in transmit-lock standby (*TUNE · SB*) and where it cannot transmit | Send the carrier at the tune power; tap again to stop (in standby hold a second to arm) |
+| **TUNE** | Yellow-orange when it can transmit (since build 251 / Android and Linux beta 143; dark red as PTT from build 241, which users took for PTT; grey before); bright red with ● while it sends the tune carrier; grey in transmit-lock standby (*TUNE · SB*) and where it cannot transmit | Send the carrier at the tune power; tap again to stop (in standby hold a second to unlock) |
 | **ATU** | **ATU ✓** on green once the radio's tuner has tuned for the frequency (green since build 236) | Start the tuner's cycle (it transmits briefly at the tune power) |
 | **MEM** | Lit while the tuner's memories are on | Turn the tuner's memories on or off (shown only where the radio has them) |
 
@@ -1550,7 +1653,7 @@ tablet and a Mac): its first row has the antennas, filter width and AGC,
 then SPLIT and the DSP flags, and record and play while that row has room
 for them; its second row the slice letter and TX, the speaker and lock
 (record and play here when the first row is full: CW's APF and QSK, more
-DSP kinds on, or the calls pad's chip at a phone's row end), an
+DSP kinds on, or the calls pad's call box at a phone's row end), an
 amplifier's and tuner's **Pa** and **Tnr** marks, then VOX, TUNE, ATU and MEM
 (thanks Tommy Pierson W6TPR, who asked for the tuner on the main page for
 band hopping with a multiband antenna; record and play move by the room
@@ -1669,7 +1772,7 @@ Performance figures for your own device are in the log (Log): a
 
 **AGC** — off / slow / med / fast, the AGC threshold (AGC-T) and the
 panadapter's RF gain (preamp or attenuator, in the radio's steps). When
-the app changes the mode (the mode chooser, a band button, an FTx band
+the app changes the mode (the mode list, a band button, an FTx band
 button, RADE), AGC follows it: **fast** for CW and data (DIGU, DIGL,
 RTTY, FreeDV), **slow** for voice. Pick another AGC and the app keeps it
 for that kind of mode from then on. A mode change made by another program
@@ -1685,10 +1788,10 @@ on the radio leaves the AGC alone.
   signal in the passband; Auto says so if there is one) and tap **Auto**.
   For about 13 s the app steps AGC-T from 100 down and listens to the
   receive audio (the noise level changes meanwhile); where the noise
-  starts to drop is the knee, and AGC-T is set there, as FlexRadio's own
+  starts to drop is the right point, and AGC-T is set there, as FlexRadio's own
   advice does by ear. **Stop** ends it and puts AGC-T back. The value is
   kept for the band and the mode group (voice, CW, data: a CW or RTTY
-  filter lets less noise through than a voice one, so the knee moves) and
+  filter lets less noise through than a voice one, so the point moves) and
   set again whenever the slice comes back to that band and mode group, e.g.
   20 m CW after 20 m USB. Moving the slider by hand lets that value go.
   AGC speed stays as it is (fast for CW and data, slow for voice). For FT8,
@@ -1763,7 +1866,7 @@ The AGC, volume, filter and meter panels stay open while you set them
 
 **Antennas** — the antenna ports the radio offers for receive or transmit.
 
-![Antenna chooser](manual/antenna.jpg)
+![Antenna list](manual/antenna.jpg)
 
 ### Listening through a KiwiSDR
 
@@ -1822,10 +1925,13 @@ and Linux:
 | **mode** | CW, SSB, USB, LSB, AM, FM, FT8, FT4, RTTY, PSK31, DIGU and so on. SSB takes the band's sideband. Without it the mode stays |
 | **call** | the station, for the *Log* tab's Call |
 | **ref** | its POTA or WWFF park, for the log |
+| **slice** | the slice to move, by its letter: `slice=B` (since build 276; asked by Tyler Akerman K0OTC). Without it the slice in use moves |
 
 - **The link never transmits.** It does what a tap on a spot does with
   Setup › Spots › *A tap on a spot* on **Tune**, whatever you have chosen
   there: the slice in use moves, and nothing is called or answered.
+- **With `slice=B`** slice B becomes the slice in use, as with a tap on its
+  button, and moves. If it is not open, nothing moves and the app says so.
 - **No radio connected:** the start page says *Will tune to 14.044 MHz CW,
   VK3PF. Choose the radio.* The slice goes there after the connection. The
   link waits 15 minutes; **✕** forgets it.
@@ -1844,7 +1950,7 @@ link goes to the copy that already runs.
 
 **Meters.** Two meters, at the ends of the slice row. Tap a meter to choose
 its style and what it shows — separately for receive and for transmit (e.g.
-S, then SWR on the air). In the chooser, receive's choices are in a box
+S, then SWR on the air). In the list, receive's choices are in a box
 of their own with a blue **RX** tag and transmit's in one with a red
 **TX** tag. Choices are remembered. While receiving, a meter names in
 small red letters what it shows on the air: on a bar in place of its
@@ -1858,6 +1964,18 @@ volts, **Ra** the amplifier's reflected power, **Fe** / **Fa** fan,
 meter has one of these styles:
 
 - **Analog** — an arc and a needle; it stays analog while transmitting too.
+- **All scales** (since build 276, on an iPad, a Mac, Linux, Windows or a
+  large Android tablet; asked by Leon Singh 9Z4BM) — one face with S, PO, SWR,
+  ALC and COMP as arcs one under another, as on the front panel of many
+  radios, and with an amplifier set up its current **Id**. The needle reads
+  what you chose for the meter: its arc is lit and its reading is in figures
+  at the bottom. On the air a small yellow mark on each of the other arcs
+  shows its own reading, so power, SWR, ALC and compression are seen at one
+  look. Another choice, such as Mic or Temp, gets an arc of its own at the
+  bottom. A low meter shows as many arcs as it has room for, and one too
+  low for them shows *Analog*.
+
+  ![All scales, receiving](manual/meter-all.jpg)
 - **Bar** — one bar.
 - **Two bars** — two bars, one over the other, each with its own receive
   and transmit choice: tap the upper or the lower bar to choose what that
@@ -1876,7 +1994,7 @@ meter has one of these styles:
   each with its own receive and transmit choice (tap one to choose): faces
   side by side, or bars in columns of two. They show only where the row's
   end has the room for them at the size two have: in a narrower window
-  fewer show (two, as 2 analog or 2 bars), never smaller, and the chooser
+  fewer show (two, as 2 analog or 2 bars), never smaller, and the list
   says *2 of 3 here*. A face counts the width it really takes at the
   row's height, so on a 1920-pixel-wide window 4 analog fits at both ends
   beside one slice (since build 257; three before, with half the row
@@ -1900,7 +2018,7 @@ are left out, their ticks kept, and the reading shows without its unit.
 
 ![Meters while transmitting](manual/tx-meters.jpg)
 
-![Meter chooser](manual/meter.jpg)
+![Meter list](manual/meter.jpg)
 
 ![The amplifier's readings on the meters while transmitting](manual/meter-amp.jpg)
 
@@ -1998,19 +2116,22 @@ it is the radio's own meter.
 **Peak hold.** Each meter keeps its highest reading — an amber needle on
 the analog meter, an amber marker across the bar — then lets it fall back,
 so a voice peak or a burst of noise can be read. *Peak hold* in the meter's
-chooser sets it for all meters, as the desktop S meter's decay: *Off*,
+list sets it for all meters, as the desktop S meter's decay: *Off*,
 *Fast* (0.2 s, then 20 dB/s), *Medium* (0.5 s, then 10 dB/s; the
 default) or *Slow* (1 s, then 5 dB/s); other scales fall in the same time
 for their span.
 
 **Slices.** Each slice is a button between the meters ("A 14.100 USB"; on a
-phone without the mode, which is beside the frequency); the
+phone without the mode, which is beside the frequency). Its frequency is in
+whole kilohertz, with the hundreds of hertz after it when there are any:
+*7.179*, *7.1795* (since build 276, asked by Stefan DF6VI; before it 7.0155
+read 7.016). The
 transmit slice carries a red **TX** tag with the set power in it (thanks
 Evgeny R0ACS): *TX 100 W* on a 100 W radio, and on an Aurora, whose power
 is set as a share of its 500 W PA, the watts that share gives (*TX 465 W*
 at 93 %; since build 255, asked by Ian Gilchrist VK1HF; the TX power
 popup shows both, *RF power 93 % (465 W)*), and *AMP* after it while an amplifier is in
-Operate, as the radio's power is then its drive. Where the chip is narrow
+Operate, as the radio's power is then its drive. Where the slice button is narrow
 (three or four slices on a phone) the tag shows *100 W* alone, and narrower
 still *TX* over the power in small type. A tap on the tag
 opens the RF power slider under it, the TX tab's; the power out is on the
@@ -2030,11 +2151,11 @@ side), so the row never grows when a slice opens.
   B and moves with it as B is tuned, so a transmit slice on the
   upconverter's frequency stays matched to the receive slice on the
   downconverter's. **Stop following slice B** ends it, as closing either
-  slice or disconnecting does. The chip then takes two lines on every
+  slice or disconnecting does. The slice button then takes two lines on every
   device: the letter and frequency on top, *←B* and the TX tag under them.
   With **Keep TX on the TX slice** (Setup › FTx) the TX tag carries a lock,
   on the same second line. A tap on the tag of the active slice opens the
-  power slider; on another slice's two-line chip the first tap selects it.
+  power slider; on another slice's two-line button the first tap selects it.
 - **+ Slice** and **+ Pan** (bottom right of the waterfall; in the PTT row
   on a tablet, a Mac and Linux) add a slice or a
   panadapter: **+ Slice** another receiver on the band this panadapter shows,
@@ -2046,7 +2167,7 @@ side), so the row never grows when a slice opens.
   panadapter of its own first, keeping its letter, mode and transmit; the
   other slices stay where they were. A slice left on another band than its
   panadapter anyway (tuned there by a drag or the knob, or no panadapter
-  free) has an orange outline on its chip; the FTx tab says so while it
+  free) has an orange outline on its slice button; the FTx tab says so while it
   decodes. Tune it back, or give that band a panadapter (**+ Pan**). Only
   the panadapter on the screen streams at full width; the others are sent
   narrow while hidden (their slices go on receiving and decoding), so
@@ -2066,7 +2187,7 @@ side), so the row never grows when a slice opens.
 - **Drag inside the filter passband** to tune; the slice follows the finger
   in tuning steps (STEP), so it stops on a round frequency.
 - **Drag a passband edge** (a finger's width around either edge line) to
-  set the filter in 10 Hz steps, for any width; the filter chooser's eight
+  set the filter in 10 Hz steps, for any width; the filter list's eight
   widths stay as they were.
   Holding the finger at either edge keeps tuning, faster nearer the edge.
 - **Drag anywhere else** to move the view; the frequency stays.
@@ -2131,7 +2252,7 @@ side), so the row never grows when a slice opens.
   but not yet on the radio, with its width (50–500 Hz, 100 Hz to start),
   depth, *Permanent* and a 10 Hz nudge either way. **Add** puts it on the
   radio (it lights up once you have chosen a setting, since build 236);
-  *Close* or a tap outside the panel leaves none, so a stray hold no
+  *Close* or a tap outside the panel leaves none, so an accidental hold no
   longer adds a notch. A notch shows as a band through spectrum and
   waterfall (yellow, or green when permanent) with a handle on top
   outlined in black: filled while TNF is on, hollow while it is off. Tap
@@ -2165,8 +2286,8 @@ normally 2125 Hz), whether it has **locked on** (with the SNR),
 **Autotune** (the slice onto the mark of the signal in the passband, after
 tuning by the knob or the steps) and **Squelch** (on by default: the
 letters band noise makes between transmissions are held back; off, a weak
-signal can be read letter by letter). The decoder receives only; the app
-does not transmit RTTY.
+signal can be read letter by letter). Sending RTTY is on the same tab:
+the text field and the macros, described with the RTTY tab above.
 
 **View** (in Controls) switches between the 2D waterfall and the **3D**
 stacked trace and sets the levels. They work as on the desktop AetherSDR:
@@ -2258,7 +2379,7 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
 
 **Panadapters.** On a phone the display shows one panadapter at a time:
 the one of the active slice. Selecting a slice on another panadapter (its
-chip in the slice row) switches the display to it.
+button in the slice row) switches the display to it.
 
 ![Two panadapters' views on an iPad](manual/pans-several.jpg)
 
@@ -2305,7 +2426,7 @@ slice closes and transmit returns to the receive slice.
 for "up 1.34", *-0.5* below; thanks Sebastian Schumann DG5CST). While
 split is on, the same menu offers **Off**.
 
-![Split offset chooser](manual/split.jpg)
+![Split offset list](manual/split.jpg)
 
 **Split by XIT** (Controls → TX → Split *XIT*): no second slice, for a
 radio whose slices other programs hold (as a Maestro user splits). **SPLIT**
@@ -2390,10 +2511,10 @@ the value types it); SPLIT again (or XIT off there) ends it.
   ![PTT at the left, wide, at the right and hidden; under them the row of Wide with the phone on its side](manual/ptt-place.jpg)
 - **Transmit lock** — Controls → TX → Lock *Transmit lock* (off by
   default), for a finger that touches PTT or the paddles by mistake. With
-  it on, nothing transmits in standby: PTT says **SB** (*hold to arm*),
+  it on, nothing transmits in standby: PTT says **SB** (*hold to unlock*),
   TUNE and CQ say *· SB*, and a tap there, the paddles, a CW memory, a
-  voice macro or a tapped FT8 decode only show how to arm. Hold PTT, KEY
-  (or Space), TUNE or CQ for a second to arm it: PTT turns red with **OA**
+  voice macro or a tapped FT8 decode only show how to unlock. Hold PTT, KEY
+  (or Space), TUNE or CQ for a second to unlock it: PTT turns red with **OA**
   and the time left, five minutes after the last transmission, and the
   next press transmits. **Standby** beside the line in the TX tab locks it
   again at once.
@@ -2560,8 +2681,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   among them), and uncompressed audio only on the radio's own network; *Opus* or *Uncompressed* fix
   it. It shows what the current connection uses; a change applies from the
   next connection. **Audio buffer**: *Low latency* (100 ms), *Normal*
-  (200 ms, the default) or *Smooth* (400 ms) — a longer buffer evens out a
-  jittery Wi-Fi or mobile link for a little more delay. **Sound from**:
+  (200 ms, the default) or *Smooth* (400 ms) — a longer buffer evens out an
+  unsteady Wi-Fi or mobile link for a little more delay. **Sound from**:
   *This device* (the default) or *The radio*, which plays receive audio on
   the radio's own speaker, headphones and line out instead, e.g. with a
   headset on the radio; switched at once, without reconnecting, and
@@ -2652,7 +2773,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   [the PTT key](#11-keyboard-and-apple-pencil)), **Split** (*Second slice* or
   *XIT*, [6](#6-split)), **TX slice** (*Stays*, the default as in
   SmartSDR: the transmitter stays on its slice until you move it; or
-  *Follows selection*: selecting a slice by its chip, its marker on the
+  *Follows selection*: selecting a slice by its button, its marker on the
   waterfall or a MIDI *Select slice* moves the transmitter there too, and
   turning it on moves it to the slice selected now; it never moves while
   transmitting, away from a second-slice split or while one slice follows
@@ -2681,7 +2802,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   earphones with a microphone: the speaker's receive audio would key it
   too; the line under **Delay** says so while VOX holds the microphone. In
   standby (**SB**, the transmit lock) the microphone stays closed, so VOX
-  cannot key until the lock is armed. The voice button's listening and the
+  cannot key until transmit is unlocked. The voice button's listening and the
   voice keyer's recording send nothing to the radio, so they do not key it;
   in CW the microphone closes. iOS shows its microphone indicator while it
   is open. (Christoph DM5HF asked for it.)
@@ -2745,7 +2866,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   frequency and the last point's result; **Skip** passes a point, **Stop**
   (and PTT) ends the run, and the frequency goes back to where it was;
   the end says how many matched. MEM must be on (the run says so
-  otherwise), the transmit lock armed, and with Automatic over 20 W the
+  otherwise), transmit unlocked, and with Automatic over 20 W the
   line warns. About 15 s a point: 20 m's 7 points about two minutes.
 - **SWR sweep** (beside ATU pre-tune; since the Christmas build, thanks
   Pentti Pärnänen OH6PP): the SWR across the band the transmit slice is
@@ -2790,7 +2911,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   threshold), **EQ** (low cut 100–300 Hz, bass and presence ±12 dB) and
   **Comp** (threshold, ratio 2:1–8:1 and makeup; while you transmit, how
   much it is taking off shows beside the ratio), and the desktop's other
-  stages, each off until turned on: **De-ess** (tames the S sounds:
+  stages, each off until turned on: **De-ess** (softens the S sounds:
   threshold and the band, 4–7 kHz), **Tube** (warm saturation: drive,
   model A / B / C and the mix), **EVO** (the exciter: *Air* adds high
   harmonics, *Bass* the low end; *Even* / *Odd* harmonics) and **Reverb**
@@ -3737,14 +3858,14 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   band's voice mode is LSB) with a 750–2250 Hz filter, mutes its ordinary
   audio and plays the decoded speech instead; the line beside it shows
   *Synced* and the SNR when a RADE signal is heard (a meter can show it
-  too: SNR in the meter chooser), and the callsign each
+  too: SNR in the meter list), and the callsign each
   station sends at the end of its over. Talk with PTT as usual, with
   **Mic level** on the TX tab for how loud (the *Mic* meter shows it; the
   radio's EQ and the eSSB tab do not act on RADE): this
   device's microphone goes through the RADE encoder to the radio's DAX
   transmit (turned on for RADE, off again after), and the end-of-over frame
   with your callsign plays out before the carrier drops. While RADE is on,
-  the filter chooser's widths centre on RADE's 1500 Hz (the chooser says
+  the filter list's widths centre on RADE's 1500 Hz (the list says
   so), not on the radio's DIGU / DIGL offset, so a narrower or wider filter
   stays on the signal. *RADE* again, or another mode, ends it and restores
   the mode and filter (unmuted; when the mode before RADE is not known, the
@@ -3757,6 +3878,18 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   speaker on the info panel.
 
   ![RADE on 14.236 MHz: DIGU with RADE's filter, 750–2250 Hz above the slice line](manual/rade-on.jpg)
+
+  **Microphone** (since build 276, asked by Stefan DF6VI) shapes your voice
+  on its way to RADE, which no EQ of the radio or the eSSB tab reaches.
+  **Change** opens three sliders: **Low cut** (up to 300 Hz) takes away hum
+  and rumble below it, **Bass** makes the low part of a voice weaker or
+  stronger (−12 to +12 dB, below about 250 Hz) and **Treble** the high part
+  (above about 2.5 kHz). The line shows what is set, *as it comes* when
+  nothing is. Start with *Low cut* at 100–150 Hz and *Bass* a few dB down
+  if others say you sound boomy or RADE breaks your voice up. The *Mic*
+  meter shows the level after them.
+
+  ![The microphone's sliders for RADE](manual/rade-microphone.jpg)
 
   **Report to FreeDV Reporter** (off by default) puts this station on
   [qso.freedv.org](https://qso.freedv.org), as FreeDV does, while RADE is
@@ -3783,8 +3916,13 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   the callsigns, so a station stays in its place; **Nearest** has the
   shortest distance from your grid first, and the stations without a grid
   last. Each shows its callsign, grid and distance, frequency,
-  mode, whom it hears and the message it shows. Your own station is
-  outlined. A tap tunes there; for a RADE station (mode RADEV1) RADE comes
+  mode, whom it hears and the message it shows. A row's colour tells what
+  the station does (since build 276, asked by Stefan DF6VI): **red**
+  *Transmits now*, **green** *Hears someone now* (it has reported a
+  callsign within the last 20 seconds, or a signal without one within the
+  last 5, as FreeDV's own list does). The two buttons above the
+  list show the colours; tap one to choose another colour, and **Default**
+  there takes it back. Your own station is outlined. A tap tunes there; for a RADE station (mode RADEV1) RADE comes
   on too, and for an SSB station (LSB / USB) RADE goes off and the slice
   takes the station's sideband, so you hear it. The list is fetched only while the tab
   is open.
@@ -4187,7 +4325,9 @@ tab holds.
   after asking: every station loses the radio for about a minute; over
   SmartLink, connect again by hand.
 - **Transmit** — first this device's **PTT key** (*Learn* / *Clear*, see
-  [the PTT key](#11-keyboard-and-apple-pencil); not used in CW), then the
+  [the PTT key](#11-keyboard-and-apple-pencil); not used in CW) and
+  **PTT button** (*Find* / *Forget*, a Bluetooth push-to-talk button, the
+  same place), then the
   radio's: maximum power, TX delay, transmit timeout (0 = off) and the
   TUNE signal (single or two tone). On a FLEX-8000 or Aurora, **APD**: the
   sampler port for each TX antenna that has a choice (*INTERNAL*, sampled
@@ -4502,14 +4642,14 @@ tab holds.
     macOS (*.map*, as Lynovation ships for the CTR2) or an AetherSDR
     profile (*.xml*) and replaces the functions; the result names what has
     no function here. The functions: the VFO knob, step larger / smaller,
-    tune down / up a step (one detent of the VFO knob, for keys; since
+    tune down / up a step (one click of the VFO knob, for keys; since
     build 233 / Android beta 130), up / down 1 MHz, zoom in / out, split, band up / down and each band,
     mode next / previous and each mode, filter wider / narrower, slice
     volume, mute, AGC-T, NB, NR, ANF, and since build 251 / Android and Linux beta 143 the DSP
-    chooser's other kinds: NRL, NRS, RNN, NRF, ANFL, ANFT, APF, WNB and BC
+    list's other kinds: NRL, NRS, RNN, NRF, ANFL, ANFT, APF, WNB and BC
     (asked by Peter W2JV; a kind your radio or the mode does not offer,
     such as RNN on a FLEX-6000 or BC in a data mode, leaves the button
-    doing nothing, as the chooser leaves it out or dims it), RF power, CW speed, MOX, TUNE, ATU,
+    doing nothing, as the list leaves it out or dims it), RF power, CW speed, MOX, TUNE, ATU,
     Tuner Genius XL Tune, PTT (hold), the CW paddles (dit, dah) and the
     straight key; and under
     **Macros** **F1**–**F12** and **Stop (Esc)** (asked by Christoph
@@ -4532,7 +4672,7 @@ tab holds.
     and **RIT, slice A**–**D** work one slice each whether it is active or
     not, and **PROC on / off**, **PROC level, next** and **MON on / off**
     the transmit processor and the monitor. Since build 258 **Select slice
-    A**–**D** makes that slice the active one, as a tap on its chip does,
+    A**–**D** makes that slice the active one, as a tap on its button does,
     and **Crossfader A ↔ B** moves the sound between slices A and B (asked
     by Juan Carlos EA5WA): in the middle both play at their own volume;
     toward the left slice B fades out and is muted at the end, toward the
@@ -4552,7 +4692,7 @@ tab holds.
     same controls, so with SHIFT held the jog tunes on every tick.
   - **Transmit from the controller** is **Off** until turned on (it asks
     first). While off, the controller's PTT, MOX, TUNE, ATU, Tuner Genius XL
-    Tune, CW paddles and F1–F12 do nothing, so a stray press does not key
+    Tune, CW paddles and F1–F12 do nothing, so an accidental press does not key
     the radio. A transmission
     the controller started ends when the controller goes (switched off or
     out of range). The app's own rules apply: PTT is for voice, as the PTT
@@ -4562,7 +4702,7 @@ tab holds.
     keyboard, then turn **Ulanzi Dial** on here. It is then one more
     controller for **Learn**: tap Learn by a function and press a key of
     the dial, or turn its knob for the VFO knob or a level (slice volume,
-    AGC-T, RF power, CW speed, a step a detent). Until you learn otherwise
+    AGC-T, RF power, CW speed, a step a click). Until you learn otherwise
     the knob tunes by the step and its press is *Step larger*, and the top
     keys ⏮ / ⏭ tune down / up a step and ⏯ is **MOX** (since build 233 /
     Android beta 130; a dial learned before gets them once where the key
@@ -4624,7 +4764,7 @@ tab holds.
   ![Radio Setup › MIDI/Keys](manual/setup-midi.jpg)
 - **App** — not a setting of the radio: how this app looks and behaves on
   this device (from the View tab since build 202; its **Theme, text size,
-  band plan…** opens this tab): **Theme** (*Dark*, *Light* or *Auto*, see
+  band plan…** opens this tab): **Look** (*Simple* or *Real*, see [Simple or Real look](#simple-or-real-look)), **Theme** (*Dark*, *Light* or *Auto*, see
   [Light theme](#light-theme)), **Text size** (*System* follows the system's text size —
   iOS Settings › Display & Brightness › Text Size, Android's font size —
   or a fixed *100 % / 115 % / 130 %*; the panels', dialogs' and setup
@@ -4644,7 +4784,7 @@ tab holds.
   the US; since build 250 / Android and Linux beta 142, Sloan Davis's request), on a phone
   **PTT** (*Left*, *Wide*, *Right* or *Hidden*: see
   [Transmitting](#7-transmitting-ptt-key-and-tune)), **At start** (*Radio
-  list* or *Last radio*: see [Connecting](#1-connecting)), **Band buttons** (the bands lit show on the band row and in an own layout's Bands block, the others give them their room; the **Band** button's chooser keeps every band; since build 254, thanks Ian Gilchrist VK1HF), **Band plan**
+  list* or *Last radio*: see [Connecting](#1-connecting)), **Band buttons** (the bands lit show on the band row and in an own layout's Bands block, the others give them their room; the **Band** button's list keeps every band; since build 254, thanks Ian Gilchrist VK1HF), **Band plan**
   (the strip at the foot of the spectrum: *Off*, *ARRL (US)*, *IARU Region
   1 / 2 / 3*, *RAC (Canada)*, *SSA (Sweden)* or *WIA (Australia)*: the
   WIA's Australian Amateur Radio Band Plan 2026 on 160–6 m, 2 m and 70 cm,
@@ -4744,7 +4884,7 @@ tab holds.
 
     ![Setup › Spots › Spot colours](manual/setup-spot-colours.jpg)
 
-    A tap on one of the three colours opens the same kind of chooser as
+    A tap on one of the three colours opens the same kind of colour list as
     under FTx, with a few blues more; **Default** there puts the colour
     back. Only this display changes, not the spots on the radio.
     *Needed* follows **New DXCC** in Setup › Logging, *Not worked* or *Not
@@ -4754,7 +4894,9 @@ tab holds.
     you have not hunted and before the background another program gave the
     spot; a screen reader says both the needed DXCC and the new park. On a
     full band, where not every spot has room, the needed ones get theirs
-    first.
+    first, and after them the parks you have not hunted (since build 276,
+    asked by TnxQSO; only when the app knows some of the parks you have
+    hunted, from your log or pota.app).
     When the app cannot tell, the spot looks as by source: while the log is
     being read, before a logbook you have set up has been read,
     with no contact in the log (*Not confirmed*: no confirmed one), and
@@ -4846,6 +4988,10 @@ tab holds.
     comment (*CQ RTTY test*, *TNX FT8*, *BPSK31*), else its comment's
     first or last word, else the band plan. A tap on
     a spot label switches the tab only when the controls show.
+    A spot the slice cannot go to is not tuned and never answered, and the
+    app says why (since build 276; found from an issue by Manoj Ramawarrier
+    VU2CPL): one the radio does not reach (2 m or 70 cm without a
+    transverter in Setup › XVTR), or any other while the slice is locked.
   - **Spot alerts: Setup › Alert** opens the alerts, which have a tab of
     their own since build 275 (*Alert* below).
 
@@ -4911,8 +5057,11 @@ tab holds.
   station; an Apple Watch or a Wear OS watch shows it as it shows the
   phone's others. The server gets your alerts and what they need, never
   your callsign or name, and turning it off removes them
-  ([privacy](../../mobile/PRIVACY.md)). An Android device without Google
-  Play services cannot be called; its alerts come while the app runs.
+  ([privacy](../../mobile/PRIVACY.md)). The green line says *With the app
+  closed: on* once the server can call this device, usually in a few
+  seconds; until then the app goes on trying and the line says why (since
+  build 276). An Android device without Google Play services cannot be
+  called; its alerts come while the app runs.
 
   On **Windows and Linux** *Also when closed* needs no server: a small part of OksaSDR
   without a window goes on watching when you close the app, and starts when
@@ -4975,7 +5124,7 @@ VK1HF and Ed).
 | Receive stays silent after a call, an alarm, Siri, dictation or another app's sound, with the app in the background (iPhone, iPad) | iOS does not let the app take its microphone's audio session back in the background | The app takes a playing-only session there instead, one that mixes with other sound (since build 233; the one of build 221 did not mix and iOS refused it), trying again for a few seconds while nothing else plays, so receive should come back by itself when the other sound ends (the microphone's session returns when the app is in front). Since build 234 only when iOS says the other app is done: after dictation in another app iOS does not always say so, and taking the sound back anyway put the radio's audio into the middle of that app's recording. If it stays silent, open the app; if it still does, send the log |
 | At home the radio is missing from *On this network* after the app was in the background, and over SmartLink the display shows spots but no signals (iPhone, iPad) | iOS takes the app's network listener away in the background; over SmartLink from inside the radio's own network many home routers do not pass the radio's data back in | Since build 234 the app listens for the radio again when it comes back to the front, and the radio returns to *On this network* within a few seconds: at home, connect there, not through SmartLink. With an older build, close the app fully and open it again |
 | *Host unreachable* or *timed out* to a home-network address (iPhone, iPad, Mac) | iOS keeps the app off the home network until it may use it (Local Network permission); the error then names where | Settings › Privacy & Security › Local Network › OksaSDR on; also check the address and that this device is on the radio's network or VPN |
-| *No free slice for the transmit side of a split* | All the radio's slices are in use | Close a slice (press and hold its chip, or Stations…) |
+| *No free slice for the transmit side of a split* | All the radio's slices are in use | Close a slice (press and hold its slice button, or Stations…) |
 | *Set the radio's callsign first* / *The DX cluster needs a callsign* | FT8 / FT4, or the DX cluster, needs a callsign | Setup → Radio → Callsign (the DX cluster can also take one under Spots) |
 | *The radio takes transmit audio from its … input* | FT8 / FT4, RADE or a text mode needs this device's microphone | Controls → Audio or TX → **Microphone** → *This device* |
 | *The 3D view was too slow …* / *The app stopped while the 3D view was on …* | The app went back to the 2D waterfall | View → 3D to try again |
@@ -5012,6 +5161,13 @@ where until build 211 it sat on the mode). Since build 211 it sits first
 beside the field on its row: fields are as wide as what they hold (a call
 about 16 characters, a grid 8, an IP address 15), so there is room. With a hardware
 keyboard on an iPad there is no on-screen keyboard and no Done.
+
+**A text longer than its field** (since build 276, asked by Stefan DF6VI):
+draw a finger along the field and the cursor follows it; at the field's
+end the text goes on moving under the finger, to its first or last letter.
+**×** at the right end of the field empties it at once. The fields for a
+long text have both: messages, CW and RTTY text, remarks, notes and web
+addresses.
 
 While the on-screen keyboard is up the page makes room for it instead of
 lying under it (on Android since beta 117: before it the keyboard's size
@@ -5058,12 +5214,12 @@ Bluetooth keyboard on a phone, or Android's DeX):
 | A | An ATU tune cycle (the ATU button bypasses the ATU when it is tuned on this frequency; A always tunes) |
 | F1–F12 | CW memories (CW modes), the Digi tab's macros (F1–F8, RTTY and PSK) or voice macros (voice modes); a held key starts it once (since build 200; before, the key's repeat started it again and again) |
 | ⌘1–⌘9, ⌘0 | As F1–F10, for a keyboard without F-keys (an iPad's Magic Keyboard); Ctrl with the digit on Android and a PC keyboard (not while Ctrl keys the CW paddles) |
-| Esc | Stop CW text, RTTY or PSK text, or a voice macro; it also closes what was opened last: a chooser (antenna, step, filter), Radio Setup, the Log, a dialog or the Controls drawer (not a spot alert or the macros panel). A question Setup asks is cancelled first and Setup stays open |
+| Esc | Stop CW text, RTTY or PSK text, or a voice macro; it also closes what was opened last: a list (antenna, step, filter), Radio Setup, the Log, a dialog or the Controls drawer (not a spot alert or the macros panel). A question Setup asks is cancelled first and Setup stays open |
 | Scroll | Tune; ⌘- or Ctrl-scroll zooms |
 
 T, Shift + T and A transmit, so the transmit lock (TX tab › Lock) holds
 them as it holds PTT and TUNE. **Setup › Transmit › T and A transmit**
-switches these letters off, so a stray key or a dictation keys nothing
+switches these letters off, so an accidental key or a dictation keys nothing
 (since build 224 / Android beta 124; on by default, as before; Justin
 Mann AI5OS, WCAG 2.1.4). The heading above it, *This device: the
 keyboard*, also holds Space is PTT.
@@ -5101,6 +5257,31 @@ did before (a rugged phone's PTT key that sends F2 no longer plays voice
 macro 2), and Space stays PTT beside it (unless switched off, next). **Clear** forgets it. PTT is let go
 when the app leaves the front, and the key keys nothing while an own
 layout is edited. The transmit lock holds it as it holds PTT.
+
+**PTT button** (Setup › Transmit, under *PTT key*; since build 276, asked
+by Sloan Davis N3UPS): a small Bluetooth button made for push-to-talk
+programs, which is not a keyboard and does not show in the phone's own
+Bluetooth list: **PTT-Z**, **Focket PTT-Z01** and **PRYME BT-PTT-Z**. Tap
+**Find** and press the button: the app connects to it and keeps it
+(allow Bluetooth, or *Nearby devices* on Android, when the system asks).
+The line shows its name, whether it is connected and its battery, when the
+button tells it.
+
+![Setup › Transmit with a Bluetooth PTT button](manual/setup-ptt-button.jpg)
+
+- Hold it to transmit, let go to receive; with PTT *Tap on / off* a press
+  keys and the next unkeys. The transmit lock holds it as it holds PTT.
+- **If the link to the button is lost** while you transmit (its battery is
+  empty, or it is too far away), the transmission ends as soon as the
+  device notices it, and the app says so. A device can take a few seconds
+  to notice, so keep an eye on the red PTT.
+- After Find, presses do nothing for the first three seconds, so finding
+  the button never transmits.
+- The app connects to a kept button by itself after a start, or when it
+  comes near or wakes up again. **Forget** lets it go.
+- On a phone or tablet the app has to be in front. On a computer the
+  button works also while another program, such as a log, is in front.
+- It needs Bluetooth LE (Bluetooth 4.0 or newer) on the device.
 
 **Space is PTT** (Setup › Transmit, *This device: the keyboard*; since
 build 221, on Android and Linux since beta 123; thanks Justin Mann
@@ -5221,8 +5402,10 @@ processor run a 32-bit Android (e.g. the Galaxy Tab A 10.1 of 2019, SM-T510),
 and there Android answers *App not installed*.
 
 **Permissions, asked once.**
-- *Notifications* and *microphone* — the first time you connect. The microphone is used only while PTT is held (or a
-  voice macro is recorded); if you refused it, PTT asks again, and when
+- *Notifications* and *microphone* — the first time you connect. Once
+  allowed, the microphone is open while the app is connected and in front,
+  so that its level can be set without transmitting; the radio transmits
+  only at PTT or by its VOX. If you refused it, PTT asks again, and when
   Android no longer asks, turn it on in Settings → Apps → OksaSDR →
   Permissions → Microphone.
 - Allow notifications: while connected, OksaSDR runs a service with a notification
@@ -5311,6 +5494,14 @@ other devices, from the same code, for 64-bit Windows 10 and 11 (x64).
 [the latest release](https://github.com/OH6OKSA/OksaSDR/releases/latest),
 unpack it (right-click › *Extract All*) and start **OksaSDR.exe** in the
 unpacked folder. Nothing is installed: to remove it, delete the folder.
+Wait until everything is out of the zip (about 1,470 files) and keep
+OksaSDR.exe with them: started inside the zip or moved away alone it says
+*Qt6Gui.dll was not found*. On the desktop put a shortcut to it.
+
+If it says so although the file is there, Windows has blocked the files as
+coming from the internet (found by Chuck Bigbie N5ANY). Delete the unpacked
+folder, right-click the zip › **Properties** › tick **Unblock** › *OK*, and
+extract it again: then all its files are free.
 (For *Links that tune*, chapter 3, the program writes one key into your own
 part of the registry, `HKEY_CURRENT_USER\Software\Classes\oksasdr`.)
 If Windows' firewall asks at the first start, allow OksaSDR on private

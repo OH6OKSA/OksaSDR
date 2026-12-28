@@ -26,7 +26,7 @@ Item {
     property real lastDeg: 0
     Accessible.role: Accessible.Dial
     Accessible.name: qsTr("VFO knob")
-    Accessible.description: qsTr("Turn to tune one step a detent")
+    Accessible.description: qsTr("Turn to tune one step a click")
     Accessible.onIncreaseAction: knob.tune(1)
     Accessible.onDecreaseAction: knob.tune(-1)
 
@@ -34,8 +34,16 @@ Item {
         return Math.atan2(x - width / 2, -(y - height / 2)) * 180 / Math.PI
     }
 
+    // The real look's knob (roadmap 566), in place of the simple one.
+    Loader {
+        anchors.fill: parent
+        active: Theme.real
+        source: "RealVfoFace.qml"
+        readonly property Item of: knob
+    }
     Rectangle {
         id: face
+        visible: !Theme.real
         anchors.centerIn: parent
         width: knob.size
         height: knob.size

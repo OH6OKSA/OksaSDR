@@ -211,7 +211,8 @@ QJsonObject MobileEngine::workedByPrefix() const
 void MobileEngine::pushArrived(const QString& title, const QString& body, const QUrl& link)
 {
     const QUrlQuery q(link);
-    const QString call = q.queryItemValue(QStringLiteral("call")).toUpper();
+    // Decoded: CT8/DM9EE comes as CT8%2FDM9EE.
+    const QString call = q.queryItemValue(QStringLiteral("call"), QUrl::FullyDecoded).toUpper();
     const double mhz = q.queryItemValue(QStringLiteral("freq")).toDouble();
     qCInfo(lcMobile).noquote() << "alert push:" << title;
     if (call.isEmpty() || mhz <= 0.0 || !spotAlertNews(call, mhz)) {
@@ -220,7 +221,7 @@ void MobileEngine::pushArrived(const QString& title, const QString& body, const 
     // "14.0235 MHz. On your list, Bouvet. Spotted by OH2BH."
     const QStringList parts = body.split(QStringLiteral(". "));
     const QString by = parts.value(2).startsWith(QLatin1String("Spotted by ")) ? parts.value(2).mid(11).chopped(1) : QString();
-    raiseAlert({.call = call, .mhz = mhz, .mode = q.queryItemValue(QStringLiteral("mode")), .spotter = by}, parts.value(1), -1);
+    raiseAlert({.call = call, .mhz = mhz, .mode = q.queryItemValue(QStringLiteral("mode"), QUrl::FullyDecoded), .spotter = by}, parts.value(1), -1);
 }
 
 // The one notification for an alert while the app is behind others: the
@@ -251,9 +252,9 @@ QString MobileEngine::alertPushStatus() const
         return tr("With the app closed: on.");
     case AlertPush::State::NoAddress:
 #ifdef Q_OS_ANDROID
-        return tr("With the app closed: no, this device has no Google Play services or no network.");
+        return tr("With the app closed: not yet, Google gave no push address (no Google Play services, or no network). Trying again.");
 #else
-        return tr("With the app closed: no, Apple gave no push address. Are notifications allowed for OksaSDR?");
+        return tr("With the app closed: not yet, Apple gave no push address. Are notifications allowed for OksaSDR? Trying again.");
 #endif
     case AlertPush::State::NoSender:
         return tr("With the app closed: the sender does not answer, trying again.");

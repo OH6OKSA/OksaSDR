@@ -110,7 +110,7 @@ Rectangle {
                 width: Math.min(parent ? parent.width - 2 * Theme.spacing : 360, 380)
                 modal: true
                 padding: Theme.spacing
-                background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+                background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
                 // An RF2K-S's tuner is read only (its API cannot set it).
                 readonly property bool control: !!chip.t && !!chip.t.control && chip.tunerKind !== "rf2k"
                 readonly property bool canCommand: control && chip.reading && !Engine.radioTransmitting && !chip.t.pending

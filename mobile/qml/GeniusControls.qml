@@ -519,7 +519,7 @@ ColumnLayout {
         width: Math.min(440, parent ? parent.width - 24 : 400)
         modal: true
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2 }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2; RealPaint {} }
         readonly property var words: ({
             "pgxlOperate": [qsTr("Put the Power Genius XL in OPERATE?"), qsTr("The next transmission goes through the amplifier: check that the radio's power suits it."), qsTr("Operate")],
             "pgxlStandby": [qsTr("Put the Power Genius XL in STANDBY?"), qsTr("The radio's signal goes past the amplifier, not amplified."), qsTr("Standby")],

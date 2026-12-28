@@ -198,6 +198,10 @@ radio interface, with no computer running alongside.
   Maestro's front panel beside the display: concentric AF / AGC-T and
   filter knobs for slices A and B, MOX, TUNE, ATU, F1–F6 you program,
   RX / TX A / B with RIT and XIT, A·B, Step, Lock and two VFO knobs.
+- **Real look** (Setup › App › Look): the same controls drawn as a radio's
+  front panel, with raised keys that light up, machined knobs and sunken
+  meters, and faces of their own for the Maestro, KX3 and Radio face
+  layouts. *Simple* stays the default and is the lighter one.
 - **Light theme** (Setup › App › Theme, thanks Larry W9FLA): a light page for
   daylight and tired eyes, text at 4.5:1 or more; the display stays dark as
   a radio's screen. Dark stays the default; **Auto** follows the device's
@@ -284,14 +288,14 @@ radio interface, with no computer running alongside.
   passthrough) that give an amplifier or antenna switch the frequency or
   band.
 - **Notch filters (TNF)**: press and hold on the display (or *+ TNF*) for
-  a new notch, set its width, depth and permanent and *Add* it, so a stray
+  a new notch, set its width, depth and permanent and *Add* it, so an accidental
   hold adds none; tap one for its settings or remove; drawn through
   spectrum and waterfall as on the desktop.
 - The radio's global, TX and mic profiles: load, save and delete, as in
   SmartSDR and AetherSDR. **Save** with no name typed saves over the
   profile chosen in the list, after asking.
 - **Auto AGC-T**: the radio's own on Early Access radios; on every other
-  radio the app finds the AGC knee on a clear spot and keeps it per band
+  radio the app finds the right AGC-T on a clear spot and keeps it per band
   and mode group, and **Follow** keeps AGC-T on the noise as it rises and
   falls (as Thetis's Auto AGC). The info line reads **AGC-A** while AGC-T
   is set automatically.
@@ -308,7 +312,7 @@ radio interface, with no computer running alongside.
   tag, RX and TX antenna, filter width, AGC, speaker, tuning lock), then
   split and the DSP flags (lit when on). Each is a
   touch target with its choices behind it: the antennas open their
-  chooser; the width and the flags the mode's eight filter widths and the
+  list; the width and the flags the mode's eight filter widths and the
   radio's DSP (NR, NB, ANF, APF in CW, NRL/ANFL/ANFT and NRS/RNN/NRF where
   the radio has them, and WNB; every one the radio offers is listed, lit
   when on), with a level slider for each DSP that is on; AGC its modes, AGC
@@ -333,7 +337,9 @@ radio interface, with no computer running alongside.
   meter is **Analog** (arc, needle, S1–S9 and +20…+60 in red; also while
   transmitting), **Bar** or **Two bars**, each bar with its own receive and
   transmit choice, so up to four readings show at once. Bars carry the
-  analog scale; peak hold is Off, Fast, Medium or Slow (an amber needle or
+  analog scale; **All scales** (tablets and computers, Leon Singh 9Z4BM's
+  idea) has S, PO, SWR, ALC and COMP as arcs under one needle. Peak hold is
+  Off, Fast, Medium or Slow (an amber needle or
   marker). The choices are remembered.
 - Band buttons (160 m … 6 m, WWV, GEN and the radio's transverter bands)
   use the radio's own band stack, so each band comes back to its last
@@ -382,15 +388,17 @@ radio interface, with no computer running alongside.
   or off.
 - Hold-to-talk PTT from the device's microphone (the radio's mic input is
   set to `PC` when the app connects), with RF power and mic level, plus forward power and SWR
-  while transmitting. The microphone is open only while PTT is held, and
-  the speaker goes quiet at the press, so receive never reaches the air.
+  while transmitting. The microphone is open while the app is connected
+  and in front, so the level can be set in receive; the radio transmits
+  only at PTT or by its VOX, and the speaker goes quiet at the press, so
+  receive never reaches the air.
 - **PTT's place on a phone** (Setup › App › PTT): *Left* for a phone held in
   the left hand, *Wide* across the page, *Right* as always, or *Hidden* for
   listening and for a foot switch, VOX or a key.
 - **Transmit lock** (TX tab, off by default): nothing transmits in
   standby until PTT, KEY, Space, TUNE or CQ is held for a second; then it
-  stays armed for five minutes after the last transmission, counting down
-  on PTT. With the lock off, **At start: Hold to arm** keeps PTT in
+  stays unlocked for five minutes after the last transmission, counting down
+  on PTT. With the lock off, **At start: Hold to unlock** keeps PTT in
   standby at each start until held once.
 - CW: in CW modes the PTT button is the straight key or two paddles (dit,
   dah) with the app's iambic keyer (A/B, squeeze; also [ ] or left/right
@@ -468,6 +476,10 @@ radio interface, with no computer running alongside.
 - **Transverters** set up in Radio Setup (XVTR).
 
 **Remote (SmartLink)**
+- **Station buttons** (Ian Gilchrist VK1HF's idea): under a radio on the
+  start page, buttons of your own that open a web address, such as *Access
+  on* and *Radio on*, and *Start station*, which presses them in order and
+  waits until the radio is there.
 - Sign in with your FlexRadio SmartLink account and connect to your radio
   from anywhere, with Opus-compressed audio. The sign-in is kept on this
   device only (the iOS Keychain, the Android Keystore, the Linux desktop's
@@ -496,7 +508,9 @@ radio interface, with no computer running alongside.
   frequency entry, scroll tunes and ⌘-scroll zooms; a slider, switch or
   list used on the page never keeps the keyboard from them. Any key a
   button sends, or a key combination such as Option + Space, can be learned as PTT (Setup › Transmit › PTT key: a handset's side key, a
-  Bluetooth button or a foot switch, thanks Rob VA3MET).
+  Bluetooth button or a foot switch, thanks Rob VA3MET), and a Bluetooth
+  push-to-talk button that is not a keyboard (PTT-Z and its kind) is found
+  in the same place (thanks Sloan N3UPS).
 - Safe-area aware: notch, Dynamic Island and the home indicator.
 - VoiceOver and TalkBack: every control has a spoken name; a double tap
   acts and a swipe moves a slider one step.

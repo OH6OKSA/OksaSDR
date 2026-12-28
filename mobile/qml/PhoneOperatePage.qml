@@ -9,7 +9,7 @@ import "CallsModes.js" as CallsModes
 // Landscape: spectrum on the left, tabs and PTT on the right.
 Page {
     id: page
-    background: Rectangle { color: Theme.background }
+    background: Rectangle { color: Theme.background; RealPaint { plate: false } }
     // A hardware keyboard (Bluetooth on a phone, Android's DeX) or a USB
     // paddle adapter: the same keys as on the tablet page (only the CW
     // paddles worked here).
@@ -296,6 +296,7 @@ Page {
                         }
                         // At the row's end, as upright.
                         Item { Layout.fillWidth: true }
+                        CwTuneMark { id: sideTune; unit: 10; textPx: 11; Layout.rightMargin: 6 }
                         TuneGroup {}
                     }
                 }
@@ -328,6 +329,13 @@ Page {
                         z: 2
                         visible: Engine.callsPad && width >= 64 && height >= 24
                                  && CallsModes.shown(Engine.mode)
+                    }
+                    CwTuneMark {
+                        id: headerTune
+                        place: !headerCalls.visible && parent.width >= implicitWidth
+                        anchors.right: parent.right
+                        anchors.rightMargin: 4
+                        anchors.verticalCenter: parent.verticalCenter
                     }
                 }
             }
@@ -431,6 +439,7 @@ Page {
                 // side, where the top has no place for it), the view shows it
                 // at the spectrum's top left corner, as on a tablet (417).
                 callsFallback: !headerCalls.visible
+                tuneFallback: !headerTune.visible && !sideTune.visible
                 callsBoxWidth: 120
                 callsBoxHeight: 36
             }
@@ -904,6 +913,7 @@ Page {
             // Light: opaque, as the page's dark text showed through.
             opacity: Theme.light ? 1 : 0.96
             radius: Theme.radius
+            RealPaint {}
         }
 
         // The controls scroll above the drawer's own PTT/KEY, which sits where

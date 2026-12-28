@@ -309,7 +309,13 @@ HttpReply AlertService::putDevice(const QString& id, const HttpRequest& r)
     QString why;
     std::optional<Device> d = readDevice(id, doc.object(), &why);
     if (!d) {
+        // Which part, never the device: a phone whose rules are not taken
+        // would otherwise be silent here too.
+        qCWarning(lcAlertd).noquote() << "a device's wishes not taken:" << why;
         return refusal(400, why);
+    }
+    if (!was) {
+        qCInfo(lcAlertd).noquote() << "a new device," << d->platform << d->rules.size() << "rules";
     }
     d->secretHash = hash;
     d->contactMs = nowMs();

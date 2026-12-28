@@ -50,7 +50,7 @@ Popup {
     width: Math.min(400, parent ? parent.width - 24 : 360)
     modal: true
     padding: Theme.spacing
-    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2 }
+    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2; RealPaint {} }
     contentItem: ColumnLayout {
         spacing: Theme.spacing
         Label {
@@ -63,7 +63,7 @@ Popup {
         }
         RowLayout {
             Layout.fillWidth: true
-            TextField {
+            AppTextField {
                 id: field
                 objectName: "offsetField"
                 Accessible.name: qsTr("Offset in kHz")

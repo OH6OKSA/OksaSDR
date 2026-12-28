@@ -4,7 +4,7 @@ import QtQuick.Controls
 // A password or key field with an eye inside it that shows what was typed:
 // a mistyped password is hard to see on a phone (asked by Larry Averbeck,
 // SmartLink sign-in). Dots again when the field loses focus.
-TextField {
+AppTextField {
     id: field
     property bool revealed: false
     // "Paste" beside the eye (266: the logbook keys; on a Mac no paste

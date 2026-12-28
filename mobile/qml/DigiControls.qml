@@ -236,7 +236,7 @@ ColumnLayout {
             text: Engine.txLocked ? qsTr("%1 · SB").arg(cqText) : cqText
             Accessible.name: Engine.txLocked ? qsTr("%1, transmit locked, standby").arg(cqText) : cqText
             // Roadmap 229: arming the lock is on a hold only.
-            Accessible.description: Engine.txLocked ? qsTr("hold for a second to arm transmit") : ""
+            Accessible.description: Engine.txLocked ? qsTr("hold for a second to unlock transmit") : ""
             checked: digi.qso.state === "cq"
             // A Hound never calls CQ: it calls the Fox.
             enabled: Engine.transmitAvailable && !Engine.digiHound
@@ -545,7 +545,7 @@ ColumnLayout {
         visible: false
         Layout.fillWidth: true
         spacing: 4
-        TextField {
+        AppTextField {
             id: cqTargetField
             objectName: "digiCqTargetField"
             Layout.fillWidth: true
@@ -1224,7 +1224,7 @@ ColumnLayout {
                                                                                            : Math.max(8, p.y - height - 4))
             open()
         }
-        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 1 }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 1; RealPaint {} }
         contentItem: ColumnLayout {
             spacing: 2
             RowLayout {

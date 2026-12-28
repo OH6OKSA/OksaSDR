@@ -94,7 +94,7 @@ Item {
     onMaxChanged: face.requestPaint()
     onRedChanged: face.requestPaint()
     // The face's ink follows the theme (roadmap 118): dark on a light face.
-    readonly property bool lightFace: Theme.light
+    readonly property bool lightFace: Theme.light || Theme.lcd || Theme.warm
     onLightFaceChanged: face.requestPaint()
     readonly property color ink: lightFace ? "#1a2430" : "#e6edf3"
     readonly property color redInk: lightFace ? "#b3202a" : "#ff5a5f"
@@ -274,7 +274,7 @@ Item {
         visible: !ampChip.visible && !tunerChip.visible
         x: 2; y: 0
         text: gauge.kind === "S" && gauge.live ? gauge.parts[0] : gauge.shortName
-        color: gauge.lightFace ? Theme.accent : "#3fb6ff"
+        color: Theme.lcd ? "#1a1206" : Theme.warm ? "#0b4a8f" : gauge.lightFace ? Theme.accent : "#3fb6ff"
         font.pixelSize: gauge.headerFont
         font.bold: true
     }
@@ -309,7 +309,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         y: 2
         text: gauge.title
-        color: Theme.textDim
+        color: Theme.lcd || Theme.warm ? "#4a3510" : Theme.textDim
         font.pixelSize: Math.max(8, Math.round(9 * gauge.unit))
     }
     Text {
@@ -323,7 +323,7 @@ Item {
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideLeft
         text: valueMetrics.advanceWidth <= room ? gauge.valueText : gauge.valueShort
-        color: gauge.live && gauge.value >= gauge.red ? Theme.transmitText : Theme.text
+        color: gauge.live && gauge.value >= gauge.red ? Theme.transmitText : Theme.lcd || Theme.warm ? "#1a1206" : Theme.text
         font.pixelSize: gauge.headerFont
         font.bold: true
     }

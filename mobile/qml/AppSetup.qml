@@ -45,6 +45,31 @@ ColumnLayout {
             onClicked: Engine.theme = "auto"
         }
     }
+    // Look (roadmap 566, 574): Simple, the app as it has been, or Real, the
+    // controls drawn as a radio's panel with light and shade. Switched at
+    // once and remembered.
+    RowLayout {
+        Layout.fillWidth: true
+        Label { text: qsTr("Look"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+        AppButton {
+            objectName: "lookSimple"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Look")).arg(text)
+            text: qsTr("Simple")
+            checked: !Engine.realLook
+            Layout.preferredWidth: Theme.buttonWidth
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.realLook = false
+        }
+        AppButton {
+            objectName: "lookReal"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Look")).arg(text)
+            text: qsTr("Real")
+            checked: Engine.realLook
+            Layout.preferredWidth: Theme.buttonWidth
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.realLook = true
+        }
+    }
     // Text size: the system's (iOS Dynamic Type, Android's font scale) or a
     // fixed one; every text in the app follows (Theme.textScale), held to
     // 88-135 % so the layouts still fit.
@@ -53,7 +78,7 @@ ColumnLayout {
         spacing: 4
         RowLayout {
             Layout.fillWidth: true
-            Label { text: qsTr("Text size"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+            Label { text: qsTr("Text size"); color: Theme.textDim; font.pixelSize: Theme.px(15); wrapMode: Text.WordWrap; Layout.fillWidth: true }
             Repeater {
                 model: [{ v: "system", l: qsTr("System") }, { v: "100", l: "100 %" }, { v: "115", l: "115 %" }, { v: "130", l: "130 %" }]
                 delegate: AppButton {
@@ -277,6 +302,42 @@ ColumnLayout {
             onClicked: Engine.callsPad = true
         }
     }
+    // The CW tuning indicator (CwTuneMark.qml, roadmap 238).
+    RowLayout {
+        Layout.fillWidth: true
+        Label { text: qsTr("CW tuning indicator"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true; wrapMode: Text.Wrap }
+        AppButton {
+            objectName: "cwTuneOff"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("CW tuning indicator")).arg(text)
+            text: qsTr("Off")
+            checked: !Engine.cwTune
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.cwTune = false
+        }
+        AppButton {
+            objectName: "cwTuneOn"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("CW tuning indicator")).arg(text)
+            text: qsTr("On")
+            checked: Engine.cwTune
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.cwTune = true
+        }
+    }
+    Label {
+        visible: Engine.cwTune
+        Layout.fillWidth: true
+        text: qsTr("On CW, seven boxes beside the frequency show how far you are from the signal you hear: right of the middle you are above it, left below it. The calls pad takes the same place when it is on.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(13)
+        wrapMode: Text.Wrap
+    }
+    ColourLegend {
+        visible: Engine.cwTune
+        entries: [{ k: "cwTuned", n: qsTr("Within 20 Hz"), c: Engine.uiColours.cwTuned || Theme.good },
+                  { k: "cwOff", n: qsTr("Further off"), c: Engine.uiColours.cwOff || Theme.warning }]
+    }
     // The band rows' bands (roadmap 392, Ian Gilchrist VK1HF): a band not
     // lit leaves the band row, Bands blocks and the phone's row; the band
     // button's chooser keeps every band.
@@ -300,7 +361,7 @@ ColumnLayout {
     }
     Label {
         Layout.fillWidth: true
-        text: qsTr("The bands lit show as buttons; a band not lit gives its room to the others. Every band stays in the Band button's chooser.")
+        text: qsTr("The bands lit show as buttons; a band not lit gives its room to the others. Every band stays in the Band button's list.")
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap

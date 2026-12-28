@@ -26,7 +26,7 @@ Popup {
     function refresh() { d = Engine.networkDetails() }
     onOpened: refresh()
     Timer { interval: 1000; repeat: true; running: dialog.opened; onTriggered: dialog.refresh() }
-    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
 
     // The rows' heights come from the font, never from their text.
     FontMetrics { id: rowFont; font.pixelSize: Theme.px(14); font.bold: true }

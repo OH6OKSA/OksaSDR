@@ -27,6 +27,9 @@ Rectangle {
     // A low screen on its side (a phone): the step beside Exit, so PTT keeps
     // a height to press and read.
     readonly property bool lowLandscape: landscape && height < 480
+    // The CW tuning indicator (roadmap 238) beside the frequency, where that
+    // does not make the frequency smaller.
+    readonly property bool tuneBeside: landscape || knob || width >= 700
     // Roadmap 294 (Peter W2JV: see the station while turning; the user's
     // layout, 2026-12-04): the knob view keeps the smallest phone's sizes
     // (OnePlus 343 dp: knob 176, step buttons 64, PTT 89) on every phone, a
@@ -858,12 +861,26 @@ Rectangle {
                     Accessible.onPressAction: big.frequencyTapped()
                     TapHandler { onTapped: big.frequencyTapped() }
                 }
+                CwTuneMark {
+                    place: big.tuneBeside
+                    Layout.alignment: Qt.AlignVCenter
+                    unit: Math.round(Math.max(11, Math.min(20, bigFreqLabel.font.pixelSize * 0.24)))
+                    textPx: Math.round(unit * 1.1)
+                }
                 BigLock {
                     // On its side in the top row (390: PTT keeps the room).
                     visible: !big.landscape
                     Layout.alignment: Qt.AlignVCenter
                     iconPx: Math.round(bigFreqLabel.font.pixelSize * 0.62)
                 }
+            }
+            // A phone upright: a low row of its own, so that the frequency
+            // keeps its size (the room comes from − / + and PTT).
+            CwTuneMark {
+                place: !big.tuneBeside
+                oneLine: true
+                unit: Math.round(Math.max(14, Math.min(20, big.width * 0.045)))
+                textPx: unit
             }
             // Upright the two bars under the frequency.
             BigMeters {
@@ -1099,7 +1116,7 @@ Rectangle {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing
-                TextField {
+                AppTextField {
                     id: logCall
                     objectName: "bigLogCall"
                     Accessible.name: qsTr("Callsign")

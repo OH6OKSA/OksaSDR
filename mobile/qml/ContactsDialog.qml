@@ -17,7 +17,7 @@ Dialog {
     height: parent ? parent.height - 24 : 600
     modal: true
     padding: Theme.spacing
-    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
     onClosed: qsoEdit.dropKeyboard()
     // Each time from the whole log, not the last search.
     onAboutToShow: allSearch.text = ""
@@ -35,7 +35,7 @@ Dialog {
             }
             AppButton { objectName: "logAllClose"; text: qsTr("Close"); focusPolicy: Qt.NoFocus; onClicked: allQsos.close() }
         }
-        TextField {
+        AppTextField {
             id: allSearch
             objectName: "logAllSearch"
             Layout.fillWidth: true

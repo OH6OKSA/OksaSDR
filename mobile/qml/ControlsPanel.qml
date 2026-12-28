@@ -417,7 +417,7 @@ ColumnLayout {
             }
             Label {
                 Layout.fillWidth: true
-                text: qsTr("If the audio stutters, try Smooth: a longer buffer evens out a jittery Wi-Fi or mobile link for a little more delay.")
+                text: qsTr("If the audio stutters, try Smooth: a longer buffer evens out an unsteady Wi-Fi or mobile link for a little more delay.")
                 color: Theme.textDim
                 font.pixelSize: 12
                 wrapMode: Text.Wrap
@@ -608,7 +608,7 @@ ColumnLayout {
                 width: Math.min(parent ? parent.width - 24 : 340, 460)
                 modal: true
                 padding: 14
-                background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.litEdge; border.width: 1 }
+                background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.litEdge; border.width: 1; RealPaint {} }
                 contentItem: Column {
                     width: routeInfo.availableWidth
                     spacing: 8

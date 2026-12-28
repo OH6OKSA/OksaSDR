@@ -588,6 +588,11 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // remembered, so a plan that sets light puts dark back at its end.
         m_engine.setTheme(arg);
         *delayMs = 600;
+    } else if (command == QLatin1String("look")) {
+        // Simple or Real (roadmap 566, 574), as Setup › App › Look sets it;
+        // remembered, so a plan puts simple back at its end.
+        m_engine.setRealLook(arg == QLatin1String("real"));
+        *delayMs = 900;
     } else if (command == QLatin1String("meter-style")) {
         const QStringList styles = arg.split(QLatin1Char(','));
         if (styles.size() == 2) {
@@ -1268,6 +1273,63 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             m_engine.setRadioSetup(arg.left(eq), arg.mid(eq + 1));
         }
         *delayMs = 1000;
+    } else if (command == QLatin1String("cwtune")) {
+        // cwtune on|off|read [SECONDS]: the CW tuning indicator (238); read
+        // logs its reading four times a second.
+        const QString what = args.value(0);
+        if (what == QLatin1String("read")) {
+            const int ticks = std::max(1, args.value(1, QStringLiteral("4")).toInt()) * 4;
+            for (int i = 0; i < ticks; ++i) {
+                QTimer::singleShot(i * 250, this, [this] {
+                    const QVariantMap now = m_engine.cwTuneNow();
+                    qInfo().noquote() << "shot-plan: cwtune" << QString::number(m_engine.frequencyMhz(), 'f', 6)
+                                      << (now.value(QStringLiteral("signal")).toBool()
+                                              ? now.value(QStringLiteral("hz")).toString() + QStringLiteral(" Hz")
+                                              : QStringLiteral("no signal"));
+                });
+            }
+            *delayMs = ticks * 250 + 100;
+        } else {
+            m_engine.setCwTune(what != QLatin1String("off"));
+            *delayMs = 300;
+        }
+    } else if (command == QLatin1String("freedvhears")) {
+        // freedvhears SECONDS: how many stations transmit and hear someone,
+        // once a second, and the call and frequency of those that hear (570).
+        const int ticks = std::max(1, arg.toInt());
+        for (int i = 0; i < ticks; ++i) {
+            QTimer::singleShot(i * 1000, this, [this] {
+                int tx = 0;
+                QStringList hears;
+                const QVariantList rows = m_engine.freedvStations();
+                for (const QVariant& r : rows) {
+                    const QVariantMap m = r.toMap();
+                    tx += m.value(QStringLiteral("tx")).toBool() ? 1 : 0;
+                    if (m.value(QStringLiteral("hears")).toBool()) {
+                        hears << m.value(QStringLiteral("callsign")).toString() + QLatin1Char('@') + QString::number(m.value(QStringLiteral("mhz")).toDouble(), 'f', 4);
+                    }
+                }
+                qInfo().noquote() << "shot-plan: freedvhears" << rows.size() << "stations," << tx << "transmit, hear:" << hears.join(QLatin1Char(' '));
+            });
+        }
+        *delayMs = ticks * 1000 + 100;
+    } else if (command == QLatin1String("radevoice")) {
+        // radevoice LOWCUT BASS TREBLE: RADE's microphone shaping (571);
+        // miclevel after it reads the level that reaches the encoder.
+        m_engine.setRadeVoice(QStringLiteral("lowCut"), args.value(0).toInt());
+        m_engine.setRadeVoice(QStringLiteral("bass"), args.value(1).toInt());
+        m_engine.setRadeVoice(QStringLiteral("treble"), args.value(2).toInt());
+        *delayMs = 1500;
+    } else if (command == QLatin1String("miclevel")) {
+        qInfo().noquote() << "shot-plan: miclevel" << QString::number(m_engine.micLevelDbfs(), 'f', 1) << "dBFS, peak"
+                          << QString::number(m_engine.micPeakDbfs(), 'f', 1) << "dBFS";
+    } else if (command == QLatin1String("callspad")) {
+        // callspad on|off [JSON]: the calls pad and what it holds.
+        m_engine.setCallsPad(args.value(0) != QLatin1String("off"));
+        if (args.size() > 1) {
+            m_engine.setScratchCalls(args.mid(1).join(QLatin1Char(' ')));
+        }
+        *delayMs = 300;
     } else if (command == QLatin1String("clipboard")) {
         // clipboard TEXT: the clipboard's text, as if copied in another app
         // (roadmap 266's Paste in the logbook fields).

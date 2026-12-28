@@ -165,7 +165,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/Qt
-          key: qt-${{ env.QT_VERSION }}-${{ env.QT_PACKAGE_REVISION }}-ios+macos-aqt${{ env.AQTINSTALL_VERSION }}-mm.ws
+          key: qt-${{ env.QT_VERSION }}-${{ env.QT_PACKAGE_REVISION }}-ios+macos-aqt${{ env.AQTINSTALL_VERSION }}-mm.ws.bt
 
       - name: Install Qt (iOS + macOS host) via aqtinstall
         if: steps.cache-qt.outputs.cache-hit != 'true'
@@ -174,7 +174,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/aqtvenv"
           "$RUNNER_TEMP/aqtvenv/bin/pip" install -q "aqtinstall==${AQTINSTALL_VERSION}" "py7zr==${PY7ZR_VERSION}"
           "$RUNNER_TEMP/aqtvenv/bin/aqt" install-qt mac ios "$QT_VERSION" ios --autodesktop \
-            -m qtmultimedia qtwebsockets \
+            -m qtmultimedia qtwebsockets qtconnectivity \
             --outputdir "${{ github.workspace }}/Qt"
 
       - name: Export Qt environment
@@ -289,6 +289,7 @@ jobs:
           export PKG_CONFIG_LIBDIR="$RUNNER_TEMP/fftw-ios/lib/pkgconfig"
           "$QT_IOS/bin/qt-cmake" -S . -B build-ios -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
+            -DOKSASDR_BLUETOOTH=ON \
             -DQT_HOST_PATH="$QT_HOST" \
             -DCMAKE_OSX_DEPLOYMENT_TARGET="$IOS_DEPLOYMENT_TARGET" \
             -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/fftw-ios" \
@@ -317,6 +318,7 @@ jobs:
           team=""
           if [ "$HAS_SIGNING" = "true" ]; then team="${{ secrets.APPLE_TEAM_ID }}"; fi
           "$QT_IOS/bin/qt-cmake" -S . -B build-xcode -G Xcode \
+            -DOKSASDR_BLUETOOTH=ON \
             -DQT_HOST_PATH="$QT_HOST" \
             -DCMAKE_OSX_DEPLOYMENT_TARGET="$IOS_DEPLOYMENT_TARGET" \
             -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/fftw-ios" \

@@ -46,6 +46,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineMaestro.cpp
     src/MobileEngineKx3.cpp
     src/MobileEngineLink.cpp
+    src/MobileEngineStation.cpp
     src/LinkOpener.cpp
     src/DeskNotes.cpp
     src/DeskNotes.h
@@ -61,6 +62,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineAtuPreTune.cpp
     src/MobileEngineUpdate.cpp
     src/MobileEngineCalls.cpp
+    src/MobileEngineCwTune.cpp
     src/MobileWorkspace.cpp
     src/MobileWorkspace.h
     # The desktop's Workspace Canvas model (RFC #4887), widget-free: the own
@@ -81,10 +83,12 @@ qt_add_executable(aether-mobile
     src/MobileEngineUlanzi.cpp
     src/MobileEngineFlexControl.cpp
     src/MobileEnginePttKey.cpp
+    src/MobileEnginePttButton.cpp src/BlePttButton.cpp src/BlePttButton.h
     src/MobileEngineKeyMap.cpp
     src/MobileEngineScreenReader.cpp
     src/MobileEnginePicker.cpp
     src/MobileEngineSpotAlerts.cpp
+    src/RenewedNet.h
     src/SpotRules.h
     src/SpotRules.cpp
     src/WatchedSpot.h
@@ -253,6 +257,7 @@ qt_add_qml_module(aether-mobile
         qml/FloatingControls.qml
         qml/ControlsWindow.qml
         qml/MeterView.qml
+        qml/AllScalesGauge.qml
         qml/AnalogGauge.qml
         qml/BarGauge.qml
         qml/BackspaceIcon.qml
@@ -283,6 +288,23 @@ qt_add_qml_module(aether-mobile
         qml/AgcChooser.qml
         qml/RepeatButton.qml
         qml/AppSlider.qml
+        qml/AppTextField.qml
+        qml/RealDualFace.qml
+        qml/RealFrame.qml
+        qml/RealFrequency.qml
+        qml/RealKeyFace.qml
+        qml/RealKnob.qml
+        qml/RealButtonLight.qml
+        qml/RealLight.qml
+        qml/RealLightPicture.qml
+        qml/RealMaestroKey.qml
+        qml/RealMeterWindow.qml
+        qml/RealPaint.qml
+        qml/RealPaintPicture.qml
+        qml/RealSlider.qml
+        qml/RealVfoFace.qml
+        qml/RealWell.qml
+        qml/SegmentText.qml
         qml/FineSlider.qml
         qml/HintsDialog.qml
         qml/PopupScroll.qml
@@ -304,7 +326,15 @@ qt_add_qml_module(aether-mobile
         qml/CwxColoursSetup.qml
         qml/StartMenu.qml
         qml/EditRadios.qml
+        qml/RadioEditor.qml
+        qml/StationButtonDialog.qml
+        qml/StationButtons.qml
+        qml/StationButtonsEditor.qml
         qml/CallChip.qml
+        qml/ColourLegend.qml
+        qml/ColourPalette.qml
+        qml/CwTuneMark.qml
+        qml/LongField.qml
         qml/LayoutCanvas.qml
         qml/LinkWaiting.qml
         qml/CanvasBlock.qml
@@ -432,6 +462,22 @@ if(NOT IOS AND NOT ANDROID AND NOT APPLE)
     endif()
 endif()
 
+# Roadmap 567: a Bluetooth push-to-talk button over Qt Bluetooth. A build
+# without the module has no such row in Setup; the released ones ask for it.
+option(OKSASDR_BLUETOOTH "Fail the configuration when Qt Bluetooth is missing" OFF)
+if(OKSASDR_BLUETOOTH)
+    find_package(Qt6 REQUIRED COMPONENTS Bluetooth)
+else()
+    find_package(Qt6 QUIET OPTIONAL_COMPONENTS Bluetooth)
+endif()
+if(TARGET Qt6::Bluetooth)
+    target_link_libraries(aether-mobile PRIVATE Qt6::Bluetooth)
+    target_compile_definitions(aether-mobile PRIVATE HAVE_BLE_PTT)
+    message(STATUS "OksaSDR: Bluetooth PTT button: yes")
+else()
+    message(STATUS "OksaSDR: Bluetooth PTT button: no (Qt Bluetooth not found)")
+endif()
+
 target_link_libraries(aether-mobile PRIVATE
     aethercore
     Qt6::Quick
@@ -448,6 +494,31 @@ target_link_libraries(aether-mobile PRIVATE
 # The spot alert's sound (roadmap 132): two short tones made for the app.
 qt_add_resources(aether-mobile "alert_sound" PREFIX "/" BASE . FILES sounds/spot-alert.wav)
 # Roadmap 423: the ready-made layouts offered beside Classic (Controls › View).
+# The real look's pictures (roadmap 566, 574): own models drawn in 3D, read
+# only when the look is chosen.
+qt_add_resources(aether-mobile "real_look" PREFIX "/" BASE . FILES
+    look/dimple.png
+    look/dual.png
+    look/groove.png
+    look/inner.png
+    look/key-down.png
+    look/key-lit-down.png
+    look/key-lit.png
+    look/key-up.png
+    look/knob.png
+    look/panel.png
+    look/rim-down.png
+    look/rim-lit-down.png
+    look/rim-lit.png
+    look/rim-up.png
+    look/ring-down.png
+    look/ring-lit-down.png
+    look/ring-lit.png
+    look/ring-up.png
+    look/screen.png
+    look/thumb.png
+    look/well.png
+)
 qt_add_resources(aether-mobile "layout_presets" PREFIX "/" BASE . FILES layouts/radioface.json layouts/maestro.json layouts/kx3.json)
 # Roadmap 433: MIDI maps the app carries for controllers it knows by name.
 qt_add_resources(aether-mobile "midi_maps" PREFIX "/" BASE . FILES "midi/Hercules DJControl Starlight.xml")

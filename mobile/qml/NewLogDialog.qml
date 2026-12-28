@@ -38,7 +38,7 @@ Dialog {
     width: Math.min(440, parent ? parent.width - 24 : 400)
     modal: true
     padding: Theme.spacing
-    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2 }
+    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2; RealPaint {} }
     contentItem: ColumnLayout {
         spacing: Theme.spacing
         Label {
@@ -69,7 +69,7 @@ Dialog {
         RowLayout {
             Layout.fillWidth: true
             Label { text: qsTr("Name"); color: Theme.textDim; font.pixelSize: Theme.px(14) }
-            TextField {
+            AppTextField {
                 id: nameField
                 Keys.onPressed: (event) => { if (Engine.operateKey(event.key, event.modifiers, event.isAutoRepeat)) event.accepted = true }
                 objectName: "logNewName"

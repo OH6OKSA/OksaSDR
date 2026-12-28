@@ -60,7 +60,7 @@ ColumnLayout {
         }
         RowLayout {
             Layout.fillWidth: true
-            TextField {
+            AppTextField {
                 id: nameField
                 objectName: "profileName_" + section.type
                 Accessible.name: qsTr("New %1 profile name").arg(section.title)
@@ -186,7 +186,7 @@ ColumnLayout {
         }
         RowLayout {
             Layout.fillWidth: true
-            TextField {
+            AppTextField {
                 id: setupName
                 objectName: "appSetupName"
                 Accessible.name: qsTr("New app setup name")

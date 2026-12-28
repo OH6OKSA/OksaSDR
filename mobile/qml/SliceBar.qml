@@ -55,7 +55,7 @@ RowLayout {
         const face = Math.min(dialHeight, (oneColumnRoom - 8) / 1.6)
         const bar1 = Math.max(22, Math.min(dialHeight - 8, 52)) + 8
         const two = 2 * (Math.max(22, (dialHeight - 4) / 2 - 8) + 8) + 4
-        if (style === "analog") return face >= 44 ? face + 8 : bar1
+        if (style === "analog" || style === "all") return face >= 44 ? face + 8 : bar1
         if (style === "two") return two
         if (style === "analog2" || style === "analog3" || style === "analog4") {
             const pairFace = Math.min(dialHeight, ((meterRoom(1, 2 * 240 + 4) - 4) / 2 - 8) / 1.6)

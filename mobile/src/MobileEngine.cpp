@@ -92,6 +92,7 @@
 #include "models/SpotModel.h"
 #include "models/TnfModel.h"
 #include "models/TransmitModel.h"
+#include "models/TuningIndicatorModel.h"
 #include "models/XvtrPolicy.h"
 #include "models/BandSettings.h"
 #include "models/BandDefs.h"
@@ -1028,6 +1029,7 @@ MobileEngine::MobileEngine(QObject* parent)
     setupUlanzi();
     setupFlexControl();
     setupPttKey();
+    setupPttButton();
     setupKeyMap();
     setupDocumentPicker();
     setupSpotAlerts();
@@ -3523,8 +3525,9 @@ bool MobileEngine::editSavedRadio(int index, const QString& address, const QStri
         return false;
     }
     QJsonObject o = radios.at(index).toObject();
-    if (o.value(QStringLiteral("address")).toString() != entered) {
+    if (const QString before = o.value(QStringLiteral("address")).toString(); before != entered) {
         o.remove(QStringLiteral("radio"));  // another radio, perhaps
+        moveStationButtons(savedStationKey(before), savedStationKey(entered));
         if (o.value(QStringLiteral("address")).toString() == lastAddress()) {
             AppSettings::instance().setValue(kLastAddressKey, entered);
             emit lastAddressChanged();
@@ -3551,6 +3554,7 @@ void MobileEngine::removeSavedRadio(int index)
         AppSettings::instance().setValue(kLastAddressKey, QString());
         emit lastAddressChanged();
     }
+    moveStationButtons(savedStationKey(radios.at(index).toObject().value(QStringLiteral("address")).toString()), {});
     radios.removeAt(index);
     storeSavedRadios(radios);
 }
@@ -5177,6 +5181,8 @@ QString MobileEngine::meterStyle(const QString& side) const
         return QStringLiteral("bars3");
     case 7:
         return QStringLiteral("bars4");
+    case 8:
+        return QStringLiteral("all");
     default:
         return QStringLiteral("bar");
     }
@@ -5191,7 +5197,7 @@ void MobileEngine::setMeterStyle(const QString& side, const QString& style)
     const int v = style == QLatin1String("analog") ? 1 : style == QLatin1String("two") ? 2
                 : style == QLatin1String("analog2") ? 3 : style == QLatin1String("analog3") ? 4
                 : style == QLatin1String("analog4") ? 5 : style == QLatin1String("bars3") ? 6
-                : style == QLatin1String("bars4") ? 7 : 0;
+                : style == QLatin1String("bars4") ? 7 : style == QLatin1String("all") ? 8 : 0;
     setDisplayInt(side.startsWith(QLatin1String("right")) ? "MobileMeterStyleRight" : "MobileMeterStyleLeft", v);
 }
 
@@ -8163,40 +8169,62 @@ void MobileEngine::setDisplayActive(bool onScreen)
 // audio is a stream of its own. The radio keeps the waterfall rate with the
 // band, so the user's rates are also saved: an app ended in the background
 // puts them back at its next start.
+// Roadmap 581 (Tyler Akerman K0OTC's recording, 1.1 (275)): a tune link woke
+// the app on another band, and the band it left stayed at the slowest in the
+// radio: the next time there the waterfall was black, a line in many seconds.
+// The saved rates are kept now, so every band left slow gets them back when
+// the app comes to it, whenever that is.
+namespace {
+constexpr int kAwayFps = 1;
+constexpr int kAwayRate = 1;
+constexpr int kUsualFps = 25;
+constexpr int kUsualRate = 80;
+const QString kOwnPanRates = QStringLiteral("MobilePanRatesBeforeAway");   // "fps,rate"
+const QString kOwnSlowest = QStringLiteral("MobileWaterfallSlowest");      // the slider put at 1
+
+QPair<int, int> ownPanRates()
+{
+    const QStringList saved = AppSettings::instance().value(kOwnPanRates, QString()).toString().split(QLatin1Char(','));
+    return saved.size() == 2 ? qMakePair(saved.at(0).toInt(), saved.at(1).toInt()) : qMakePair(0, 0);
+}
+
+void saveOwnPanRates(int fps, int rate)
+{
+    AppSettings::instance().setValue(kOwnPanRates, QStringLiteral("%1,%2").arg(fps).arg(rate));
+    AppSettings::instance().save();
+}
+}  // namespace
+
 void MobileEngine::updateAwayRates()
 {
-    constexpr int kAwayFps = 1;
-    constexpr int kAwayRate = 1;
-    static const QString kSaved = QStringLiteral("MobilePanRatesBeforeAway");
     RadioModel& rm = m_session.radioModel();
     const bool away = !m_displayActive;
     rm.setPatientPings(away);
     if (!m_connected || !rm.usesFlexCommandPlane()) {
         return;
     }
-    auto& settings = AppSettings::instance();
-    const QStringList saved = settings.value(kSaved, QString()).toString().split(QLatin1Char(','));
-    const int savedFps = saved.size() == 2 ? saved.at(0).toInt() : 0;
-    const int savedRate = saved.size() == 2 ? saved.at(1).toInt() : 0;
+    const auto [savedFps, savedRate] = ownPanRates();
+    // The slowest is this app's doing, unless the user's slider is there.
+    const bool ownSlowest = AppSettings::instance().value(kOwnSlowest, QStringLiteral("False")).toString()
+                            == QLatin1String("True");
     const auto send = [&rm](PanadapterModel* pan, int fps, int rate) {
         rm.sendCommand(QStringLiteral("display pan set %1 fps=%2").arg(pan->panId()).arg(fps));
         rm.sendCommand(QStringLiteral("display panafall set %1 line_duration=%2").arg(pan->waterfallId()).arg(rate));
     };
-    bool restored = false;
     const QList<PanadapterModel*> pans = rm.panadapters();
     for (PanadapterModel* pan : pans) {
         if (!pan || pan->waterfallId().isEmpty()) {
             continue;
         }
         const QString id = pan->panId();
-        const bool leftSlow = pan->waterfallLineDuration() == kAwayRate && savedRate > 0;
-        const int fps = leftSlow && savedFps > 0 ? savedFps : pan->fps() > kAwayFps ? pan->fps() : 25;
-        const int rate = leftSlow ? savedRate : pan->waterfallLineDuration() > 0 ? pan->waterfallLineDuration() : 80;
+        const bool leftSlow = pan->waterfallLineDuration() == kAwayRate && !ownSlowest;
+        const int fps = leftSlow && savedFps > kAwayFps ? savedFps : pan->fps() > kAwayFps ? pan->fps() : kUsualFps;
+        const int rate = leftSlow ? (savedRate > kAwayRate ? savedRate : kUsualRate)
+                         : pan->waterfallLineDuration() > 0 ? pan->waterfallLineDuration() : kUsualRate;
         if (away && !m_awayRates.contains(id)) {
             m_awayRates.insert(id, {fps, rate});
             if (!leftSlow) {
-                settings.setValue(kSaved, QStringLiteral("%1,%2").arg(fps).arg(rate));
-                settings.save();
+                saveOwnPanRates(fps, rate);
             }
             send(pan, kAwayFps, kAwayRate);
             qCInfo(lcMobile) << "spectrum: slowest while away, pan" << id << "was fps" << fps << "waterfall" << rate;
@@ -8204,16 +8232,32 @@ void MobileEngine::updateAwayRates()
             const QPair<int, int> own = m_awayRates.value(id, {fps, rate});
             send(pan, own.first, own.second);
             pan->setDisplayRates(own.first, own.second);
-            restored = true;
             qCInfo(lcMobile) << "spectrum: back to fps" << own.first << "waterfall" << own.second << "pan" << id;
         }
     }
     if (!away) {
         m_awayRates.clear();
-        if (restored) {
-            settings.remove(kSaved);
-            settings.save();
+    }
+}
+
+// A link opens the app from the background and tunes before its page is back:
+// the radio would keep the slowest waterfall with the band it leaves, and take
+// seconds to speed it up at the next visit (roadmap 581). The band it comes to
+// is slowed again by its own report, if the app is still away.
+void MobileEngine::wakeAwayRates()
+{
+    if (m_displayActive || !m_connected) {
+        return;
+    }
+    RadioModel& rm = m_session.radioModel();
+    const QList<PanadapterModel*> pans = rm.panadapters();
+    for (PanadapterModel* pan : pans) {
+        if (!pan || pan->waterfallId().isEmpty() || !m_awayRates.contains(pan->panId())) {
+            continue;
         }
+        const QPair<int, int> own = m_awayRates.take(pan->panId());
+        rm.sendCommand(QStringLiteral("display pan set %1 fps=%2").arg(pan->panId()).arg(own.first));
+        rm.sendCommand(QStringLiteral("display panafall set %1 line_duration=%2").arg(pan->waterfallId()).arg(own.second));
     }
 }
 
@@ -8233,12 +8277,14 @@ void MobileEngine::setPanDisplay(const QString& key, int value)
         // in its status (FLEX-6600M, 4.2.20): hold the accepted value here,
         // or the slider would spring back to the old one.
         const int v = std::clamp(value, 5, 60);
+        saveOwnPanRates(v, rate > kAwayRate ? rate : ownPanRates().second);  // the user's choice now
         if (rm.requestPanDisplayRates(id, v, rate)) {
             m_pan->setDisplayRates(v, 0);
         }
     } else if (key == QLatin1String("wfRate")) {
         const int v = std::clamp(value, 1, 100);
-        AppSettings::instance().remove(QStringLiteral("MobilePanRatesBeforeAway"));  // the user's choice now
+        AppSettings::instance().setValue(kOwnSlowest, v == kAwayRate ? QStringLiteral("True") : QStringLiteral("False"));
+        saveOwnPanRates(fps, v);  // the user's choice now
         if (rm.requestPanDisplayRates(id, fps, v)) {
             m_pan->setDisplayRates(0, v);
         }
@@ -8484,6 +8530,16 @@ void MobileEngine::updatePanIds()
         for (const auto& k : std::as_const(keyed)) {
             ids.append(k.second);
         }
+        // The Maestro's two stay where they are as RX A and RX B move a slice
+        // from one to the other (roadmap 566): by the letters the one with A
+        // would always be the upper, and the press would seem to do nothing.
+        if (m_maestroPans.size() == 2) {
+            const qsizetype first = ids.indexOf(m_maestroPans.at(0));
+            const qsizetype second = ids.indexOf(m_maestroPans.at(1));
+            if (first > second && second >= 0) {
+                ids.swapItemsAt(first, second);
+            }
+        }
     }
     if (ids != m_panIds) {
         m_panIds = ids;
@@ -8644,6 +8700,37 @@ void MobileEngine::closeOtherPanadapters()
             closing << pan->panId();
         }
     }
+    closePanadapters(closing, keep);
+}
+
+void MobileEngine::closePanadapter(const QString& panId)
+{
+    RadioModel& rm = m_session.radioModel();
+    if (rm.panadapters().size() < 2 || !rm.panadapter(panId)) {
+        return;  // never the last one
+    }
+    // Transmit goes to a slice on the panadapter that stays in use.
+    const auto used = [&rm](const QString& id) {
+        const QList<SliceModel*> slices = rm.slices();
+        return std::any_of(slices.cbegin(), slices.cend(), [&id](const SliceModel* s) { return s->panId() == id; });
+    };
+    QString keep = m_pan && m_pan->panId() != panId ? m_pan->panId() : QString();
+    for (PanadapterModel* pan : rm.panadapters()) {
+        if (pan && pan->panId() != panId && (keep.isEmpty() || (!used(keep) && used(pan->panId())))) {
+            keep = pan->panId();
+        }
+    }
+    // Every slice is on the one to close: the empty one goes instead.
+    if (!used(keep) && used(panId)) {
+        closePanadapters({keep}, panId);
+        return;
+    }
+    closePanadapters({panId}, keep);
+}
+
+void MobileEngine::closePanadapters(const QStringList& closing, const QString& keep)
+{
+    RadioModel& rm = m_session.radioModel();
     for (SliceModel* s : rm.slices()) {
         if (s->isTxSlice() && closing.contains(s->panId())) {
             stopTransmit(QStringLiteral("TX slice's panadapter closed"));
@@ -8666,7 +8753,7 @@ void MobileEngine::closeOtherPanadapters()
         }
     }
     qCInfo(lcMobile) << "closing other panadapters" << closing << "keeping" << keep;
-    for (const QString& id : std::as_const(closing)) {
+    for (const QString& id : closing) {
         rm.removePanadapter(id);
     }
 }
@@ -9700,6 +9787,7 @@ void MobileEngine::appendCwDecoded(const QString& text)
 
 void MobileEngine::updateCwDecoder()
 {
+    updateCwTune();
     syncDigiAudio();
     if (!m_cwDecoder || !m_cwAudio) {
         return;
@@ -12833,6 +12921,10 @@ QVariantList MobileEngine::spots() const
                            {QStringLiteral("background"), hasBackground ? background.name(QColor::HexArgb) : QString()},
                            {QStringLiteral("source"), s.source},
                            {QStringLiteral("park"), parkRef}, {QStringLiteral("newPark"), newPark},
+                           // Room on a full band before the ordinary spots
+                           // (569), only while some hunted parks are known:
+                           // without them every park looks new.
+                           {QStringLiteral("parkFirst"), newPark && !m_wkParks.isEmpty()},
                            {QStringLiteral("need"), need}, {QStringLiteral("needBand"), band},
                            {QStringLiteral("needColor"), needColor}, {QStringLiteral("plainColor"), plainColor},
                            {QStringLiteral("parkOutline"), need > 0 && sourceColour && parkKind}};
@@ -13273,6 +13365,42 @@ void MobileEngine::tuneToSpot(int index)
     tuneToSpotData(spot);
 }
 
+// HF and 6 m every FLEX has, 4 m and 2 m some models, the rest a transverter
+// (Radio Setup › XVTR) through the radio's own range, moved by its offset.
+bool MobileEngine::radioReaches(double mhz) const
+{
+    const RadioModel& rm = m_session.radioModel();
+    if (mhz <= 54.0 || !m_connected || !rm.usesFlexCommandPlane()) {
+        return true;
+    }
+    for (const XvtrPolicy::Transverter& x : transvertersOf(rm)) {
+        const double offset = x.rfFreqMhz - x.ifFreqMhz;
+        if (x.isValid && mhz >= offset && mhz <= offset + 54.0) {
+            return true;
+        }
+    }
+    const ModelCapabilities caps = rm.capabilities();
+    return (caps.has4Meters && mhz <= 72.0) || (caps.has2Meters && mhz >= 135.0 && mhz <= 165.0);
+}
+
+// Roadmap 584 (found from Manoj Ramawarrier VU2CPL's issue 37): a spot tapped
+// that the slice cannot go to. The slice stayed where it was and its answer
+// (CW memory M2, the Answer macro) went out there.
+bool MobileEngine::spotTuneRefused(const SpotData& spot, double mhz, double slackMhz)
+{
+    const QString call = spot.callsign.trimmed().toUpper();
+    if (!radioReaches(mhz)) {
+        setLastError(tr("%1 not tuned: this radio does not reach %2 MHz, and no transverter covers it.")
+                         .arg(call, QString::number(spot.rxFreqMhz, 'f', 3)));
+    } else if (m_slice->isLocked() && std::abs(m_slice->frequency() - mhz) > slackMhz) {
+        setLastError(tr("%1 not tuned: slice %2 is locked.").arg(call, m_slice->letter()));
+    } else {
+        return false;
+    }
+    qCInfo(lcMobile).noquote() << "tune to spot" << call << spot.rxFreqMhz << "refused, nothing sent:" << lastError();
+    return true;
+}
+
 // A spot of the radio's list, or the one a link names (roadmap 559).
 void MobileEngine::tuneToSpotData(const SpotData& spot)
 {
@@ -13301,6 +13429,21 @@ void MobileEngine::tuneToSpotData(const SpotData& spot)
     // to start; a weak station seldom gives a row to tap.
     QString ftProto;
     const double ftDial = autoMode && m_ft8 ? ftxDialForSpot(spot.rxFreqMhz, named, &ftProto) : 0.0;
+    // Where the slice goes for this spot, as below.
+    const QString rttyBy = named == QLatin1String("RTTY") ? rttyVia() : QString();
+    double dial = spot.rxFreqMhz;
+    if (ftDial > 0.0) {
+        dial = ftDial;
+    } else if ((named == QLatin1String("PSK31") || named == QLatin1String("PSK63")) && (autoMode || pskActive())) {
+        dial -= psk().value(QStringLiteral("carrierHz")).toDouble() / 1e6;
+    } else if (autoMode && (named.startsWith(QLatin1String("PSK")) || named.startsWith(QLatin1String("QPSK")))) {
+        dial -= 0.001;
+    } else if (rttyBy == QLatin1String("DIGL") || rttyBy == QLatin1String("DIGU")) {
+        dial = rttyDialFor(rttyBy, dial);
+    }
+    if (spotTuneRefused(spot, dial, named == QLatin1String("CW") || ftDial > 0.0 ? 0.0002 : 0.0005)) {
+        return;
+    }
     if (ftDial > 0.0) {
         noteSpotCall(spot);
         // digiTune hands the call on at its end, which comes later when the
@@ -13366,7 +13509,7 @@ void MobileEngine::tuneToSpotData(const SpotData& spot)
             }
         });
         emit controlsSectionRequested(QStringLiteral("RTTY"), opensTab);
-        answerSpot(spot.callsign, false, 3500);
+        answerSpot(spot.callsign, false, 3500, dial);
         return;
     }
     // RTTY received in DIGL / DIGU (chosen on the RTTY tab) stays there for an
@@ -13400,10 +13543,10 @@ void MobileEngine::tuneToSpotData(const SpotData& spot)
         m_rttySpotTries = 8;
         emit rttyAutotuneRequested(spot.rxFreqMhz, 150.0, false);
         emit controlsSectionRequested(QStringLiteral("RTTY"), opensTab);
-        answerSpot(spot.callsign, false, 2500);
+        answerSpot(spot.callsign, false, 2500, dial);
     } else if (mode == QLatin1String("CW")) {
         emit controlsSectionRequested(QStringLiteral("CW"), opensTab);
-        answerSpot(spot.callsign, true, 1000);
+        answerSpot(spot.callsign, true, 1000, dial);
     }
 }
 
@@ -13415,7 +13558,7 @@ void MobileEngine::tuneToSpotData(const SpotData& spot)
 // (F2 unless renamed). The transmit lock (SB) holds it: then the tap only
 // tunes and sets the call. A later tap, or another call picked meanwhile,
 // takes its place.
-void MobileEngine::answerSpot(const QString& call, bool cw, int delayMs)
+void MobileEngine::answerSpot(const QString& call, bool cw, int delayMs, double dialMhz)
 {
     const QString c = call.trimmed().toUpper();
     if (c.isEmpty()) {
@@ -13433,8 +13576,19 @@ void MobileEngine::answerSpot(const QString& call, bool cw, int delayMs)
         qCInfo(lcMobile).noquote() << "spot answer:" << c << "is the call worked; transmit locked (SB), nothing sent";
         return;
     }
-    QTimer::singleShot(delayMs, this, [this, seq, cw, c] {
+    QTimer::singleShot(delayMs, this, [this, seq, cw, c, dialMhz] {
         if (seq != m_spotAnswerSeq || !m_connected || m_workedCall != c || (txLocked() && !m_txBlocked)) {
+            return;
+        }
+        // Roadmap 584: only where the station is. The radio refuses a tune it
+        // cannot make and gives the slice's own frequency back; a dial moved
+        // off meanwhile is no answer either. (2 kHz: the RTTY and PSK tunes
+        // go on to the signal the display shows near the spot.)
+        if (!m_slice || std::abs(m_slice->frequency() - dialMhz) > 0.002) {
+            qCInfo(lcMobile).noquote() << "spot answer:" << c << "not sent, the slice is on"
+                                       << (m_slice ? QString::number(m_slice->frequency(), 'f', 6) : QString()) << "and not on"
+                                       << QString::number(dialMhz, 'f', 6);
+            setLastError(tr("%1 not answered: the slice is not on its frequency.").arg(c));
             return;
         }
         if (cw) {
@@ -13569,6 +13723,22 @@ void MobileEngine::setTheme(const QString& theme)
         qCInfo(lcMobile).noquote() << "theme" << value;
         applyColorScheme();
         emit themeChanged();
+    }
+}
+
+bool MobileEngine::realLook() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileRealLook"), QStringLiteral("False")).toString()
+           == QLatin1String("True");
+}
+
+void MobileEngine::setRealLook(bool on)
+{
+    if (on != realLook()) {
+        AppSettings::instance().setValue(QStringLiteral("MobileRealLook"), on ? QStringLiteral("True") : QStringLiteral("False"));
+        AppSettings::instance().save();
+        qCInfo(lcMobile).noquote() << "look" << (on ? "real" : "simple");
+        emit realLookChanged();
     }
 }
 
@@ -13770,7 +13940,7 @@ void MobileEngine::armHold(bool down)
     m_txArmHold.setInterval(kTxArmHoldMs);
     connect(&m_txArmHold, &QTimer::timeout, this, &MobileEngine::armTransmit, Qt::UniqueConnection);
     m_txArmHold.start();
-    setLastError(tr("Transmit is locked (SB): keep holding for a second to arm it."));
+    setLastError(tr("Transmit is locked (SB): keep holding for a second to unlock it."));
 }
 
 void MobileEngine::standbyTransmit()
@@ -13809,7 +13979,7 @@ bool MobileEngine::txLockRefuses(const char* what)
         return false;
     }
     qCInfo(lcMobile) << "transmit lock: refused" << what << "in standby";
-    setLastError(tr("Transmit is locked (SB): hold PTT, KEY, TUNE or CQ for a second to arm it."));
+    setLastError(tr("Transmit is locked (SB): hold PTT, KEY, TUNE or CQ for a second to unlock it."));
     return true;
 }
 
@@ -13909,7 +14079,7 @@ void MobileEngine::toggleTxPlayback()
         return refuse(transmitUnavailableReason());
     }
     if (txLocked()) {
-        return refuse(tr("Transmit is locked (SB): hold PTT for a second to arm it."));
+        return refuse(tr("Transmit is locked (SB): hold PTT for a second to unlock it."));
     }
     if (m_pttHeld || m_textTransmitting || m_digiTransmitting || m_voiceState != QLatin1String("idle")) {
         return refuse(tr("TX Playback waits until the transmission going on ends."));

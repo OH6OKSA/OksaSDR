@@ -17,7 +17,7 @@ Dialog {
     width: Math.min(440, parent ? parent.width - 24 : 400)
     modal: true
     padding: Theme.spacing
-    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2 }
+    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2; RealPaint {} }
 
     Timer {
         id: check

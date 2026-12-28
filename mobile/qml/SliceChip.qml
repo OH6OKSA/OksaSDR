@@ -197,7 +197,7 @@ AppButton {
                     Accessible.ignored: true
                     anchors.verticalCenter: parent.verticalCenter
                     // Compact (phone): the mode is beside the frequency already.
-                    text: (chip.slice.letter || "") + " " + (chip.slice.frequency || 0).toFixed(3)
+                    text: (chip.slice.letter || "") + " " + Theme.shortMhz(chip.slice.frequency)
                           + (chip.compact ? "" : " " + (chip.slice.mode || ""))
                     font: chip.font
                     color: chip.checked ? Theme.buttonTextOn : Theme.buttonText

@@ -60,7 +60,7 @@ private:
 
     Keys m_keys;
     QJsonObject m_account;
-    QNetworkAccessManager m_net;
+    QNetworkAccessManager* m_net;
     QByteArray m_appleToken;
     qint64 m_appleTokenMs{0};
     QByteArray m_googleToken;

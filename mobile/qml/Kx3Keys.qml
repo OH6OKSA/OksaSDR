@@ -95,6 +95,7 @@ Item {
                 sub: key === "atu" && kk.st.ant ? Names.antennaShort(kk.st.ant, Engine.antennaNames) : modelData[2]
                 subColor: Theme.light ? "#7a5600" : "#f0c94a"
                 subLit: kk.holdOn(key)
+                faceUp: Theme.light || !Theme.real ? Theme.buttonFace : kk.group === "dsp" ? "#25292e" : "#4a5057"
                 faceOn: key === "xmit" ? Theme.transmit : key === "atu" ? Theme.good : Theme.buttonFaceOn
                 checked: kk.on(key)
                 Accessible.name: modelData[3]

@@ -75,6 +75,12 @@ bool deviceBound(const QString& key)
         // The radio this device used last (roadmap 189): a setup taken to
         // another device, or back to an older one, does not change it.
         QStringLiteral("MobileLastRadio"),
+        // The Bluetooth PTT button is one device's (roadmap 567): another
+        // knows it by another identifier, or is not to key with it.
+        QStringLiteral("MobilePttButton"),
+        // The station buttons' addresses hold keys and stay in this device's
+        // secure store (roadmap 413): buttons without them would do nothing.
+        QStringLiteral("MobileStationButtons"),
         // The slice as the last session ended (roadmap 242): this moment's.
         QStringLiteral("MobileLastSlice"),
         // The name of the log in use on this device (roadmap 244).
@@ -306,6 +312,11 @@ QVariantMap MobileEngine::applyAppSetup(const QString& name)
     }
     loadDigiSettings();
     loadFreeDvSettings();
+    applyRadeVoice();
+    emit radeVoiceChanged();
+    loadUiColours();
+    updateCwTune();
+    emit cwTuneChanged();
     m_onlineLogKey = loadSecret(QStringLiteral("onlinelog_key"));
     const QString qrzKey = loadSecret(QStringLiteral("qrzlog_key"));
     if (qrzKey != m_qrzLogKey) {

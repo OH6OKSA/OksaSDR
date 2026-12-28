@@ -1856,6 +1856,7 @@ AudioEngine::AudioEngine(QObject* parent)
     , m_cwRecordSidetone(std::make_unique<CwSidetoneGenerator>(DEFAULT_SAMPLE_RATE))
     , m_clientEqRx(std::make_unique<ClientEq>())
     , m_clientEqTx(std::make_unique<ClientEq>())
+    , m_radeEq(std::make_unique<ClientEq>())
     , m_clientCompTx(std::make_unique<ClientComp>())
     , m_clientCompRx(std::make_unique<ClientComp>())
     , m_clientGateTx(std::make_unique<ClientGate>())
@@ -1930,6 +1931,8 @@ AudioEngine::AudioEngine(QObject* parent)
     // RX remains radio-native at 24 kHz. TX voice is prepared below through
     // TxVoiceProcessor in its fixed 48 kHz float processing domain.
     m_legacyKiwiClientEffects = std::make_unique<RxClientEffects>();
+    m_radeEq->prepare(DEFAULT_SAMPLE_RATE);
+    setRadeVoice(0, 0.0f, 0.0f);
     m_clientEqRx->prepare(DEFAULT_SAMPLE_RATE);
     m_clientGateRx->prepare(DEFAULT_SAMPLE_RATE);
     m_clientCompRx->prepare(DEFAULT_SAMPLE_RATE);
@@ -10258,7 +10261,22 @@ void AudioEngine::onTxAudioReady()
         // boosts too: setPcMicGainDb() reaches +30 dB, and with only the
         // attenuation applied Mic level above 0 dB did nothing in RADE.
         const float gain = m_pcMicGain.load();
-        if (std::abs(gain - 1.0f) > 0.001f) {
+        if (m_radeEq->isEnabled()) {
+            // The operator's low cut, bass and treble, then the gain, in one
+            // float pass, so that a cut leaves its room to the gain.
+            auto* pcm = reinterpret_cast<int16_t*>(data.data());
+            const int sampleCount = data.size() / static_cast<int>(sizeof(int16_t));
+            QByteArray shaped(sampleCount * static_cast<int>(sizeof(float)), Qt::Uninitialized);
+            auto* f = reinterpret_cast<float*>(shaped.data());
+            for (int i = 0; i < sampleCount; ++i) {
+                f[i] = pcm[i] / 32768.0f;
+            }
+            m_radeEq->process(f, sampleCount / 2, 2);
+            for (int i = 0; i < sampleCount; ++i) {
+                const float v = f[i] * gain;
+                pcm[i] = static_cast<int16_t>(std::clamp((std::isfinite(v) ? v : 0.0f) * 32768.0f, -32768.0f, 32767.0f));
+            }
+        } else if (std::abs(gain - 1.0f) > 0.001f) {
             auto* pcm = reinterpret_cast<int16_t*>(data.data());
             int sampleCount = data.size() / static_cast<int>(sizeof(int16_t));
             for (int i = 0; i < sampleCount; ++i) {
@@ -10739,6 +10757,28 @@ void AudioEngine::setAllowBluetoothTelephonyOutput(bool on)
 #endif
 
 // ─── RADE digital voice support ──────────────────────────────────────────────
+
+void AudioEngine::setRadeVoice(int lowCutHz, float bassDb, float trebleDb)
+{
+    ClientEq::BandParams lowCut;
+    lowCut.type = ClientEq::FilterType::HighPass;
+    lowCut.slopeDbPerOct = 24;
+    lowCut.enabled = lowCutHz > 0;
+    lowCut.freqHz = std::clamp(static_cast<float>(lowCutHz), 20.0f, 500.0f);
+    ClientEq::BandParams bass;
+    bass.type = ClientEq::FilterType::LowShelf;
+    bass.freqHz = 250.0f;
+    bass.gainDb = std::clamp(bassDb, -12.0f, 12.0f);
+    ClientEq::BandParams treble;
+    treble.type = ClientEq::FilterType::HighShelf;
+    treble.freqHz = 2500.0f;
+    treble.gainDb = std::clamp(trebleDb, -12.0f, 12.0f);
+    m_radeEq->setBand(0, lowCut);
+    m_radeEq->setBand(1, bass);
+    m_radeEq->setBand(2, treble);
+    m_radeEq->setActiveBandCount(3);
+    m_radeEq->setEnabled(lowCutHz > 0 || std::abs(bassDb) > 0.01f || std::abs(trebleDb) > 0.01f);
+}
 
 void AudioEngine::setRadeMode(bool on)
 {
