@@ -822,8 +822,9 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QVariantList spots READ spots NOTIFY spotsChanged)
     Q_PROPERTY(bool showSpots READ showSpots WRITE setShowSpots NOTIFY spotsChanged)
     // Spot filters (remembered): modes "all", "cw", "phone" or "digital"
-    // (the spot's mode, else its comment or the band plan, as the desktop
-    // resolves it) and the newest only, 0 (any) or 5/15/30 minutes.
+    // (the spot's mode, else its comment's, else an FT8 / FT4 frequency or
+    // the band plan, as the spot alerts tell it) and the newest only, 0 (any)
+    // or 5/15/30 minutes.
     Q_PROPERTY(QString spotModes READ spotModes WRITE setSpotModes NOTIFY spotsChanged)
     // Which spots the display shows by where they came from (roadmap 131):
     // "cluster" (a DX cluster's, source DXCluster), "pota", "wwff" and
