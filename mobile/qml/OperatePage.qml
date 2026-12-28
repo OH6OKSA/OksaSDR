@@ -501,7 +501,9 @@ Page {
                 text: qsTr("Reset")
                 Accessible.name: qsTr("Reset to Classic's arrangement")
                 focusPolicy: Qt.NoFocus
-                onClicked: page.measureClassic(false)
+                // KX3, Maestro and Radio face come back as they were made
+                // (Ian Gilchrist VK1HF: his KX3 became Classic; 558 b).
+                onClicked: if (!page.ws.resetPreset()) page.measureClassic(false)
             }
             TopButton {
                 objectName: "layoutDelete"

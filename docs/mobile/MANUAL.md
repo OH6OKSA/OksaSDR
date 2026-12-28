@@ -1299,7 +1299,8 @@ In the editor:
   and sizes it (**W− W+ H− H+**) by 8 points a press, repeating while
   held: exact steps, and handy with a mouse or a trackpad.
 - **Undo** takes back the last change (up to 50), **Reset** puts
-  Classic's arrangement back, **Delete** deletes the layout (the screen
+  Classic's arrangement back (in *KX3*, *Maestro* and *Radio face* the
+  layout's own, as it was made), **Delete** deletes the layout (the screen
   goes back to Classic), and a tap on the name at the left (*Layout:
   Layout 1*) renames it. **Done** ends editing.
 
