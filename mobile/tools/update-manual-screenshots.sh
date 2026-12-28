@@ -301,9 +301,17 @@ if want layout-kx3; then
         printf 'drawer View\nwait 1500\nshowname layoutEdit\ntapname layoutEdit\nwait 1500\ntapname layoutDelete\nwait 800\ntapname layoutDeleteYes\nwait 1500\nclose\nwait 500\n'
     } | plan layout-kx3 1366x1024 "${src[@]}" --controls hidden
 fi
-# All scales on one meter (roadmap 582), receive only.
+# All scales on one meter (roadmap 582), receive only. In a home of its own:
+# the app remembers a meter's style, and the other pictures and classic-check
+# would get this one.
 if want meter-all; then
-    printf 'ready\nwait %s\nshot meter-all\n' "$FILL" | plan meter-all 1366x1024 "${src[@]}" --controls hidden --meter-style all,all --meters "S,S"
+    MH="$TMP/meter-home"
+    mkdir -p "$MH/.config/OksaSDR" "$MH/.local/share"
+    if [ "$DRY" = 0 ] && [ -f "$HOME/.config/OksaSDR/AetherSDR.db" ]; then
+        cp "$HOME/.config/OksaSDR/AetherSDR.db" "$MH/.config/OksaSDR/"
+    fi
+    printf 'ready\nwait %s\nshot meter-all\n' "$FILL" | HOME="$MH" XDG_CONFIG_HOME="$MH/.config" XDG_DATA_HOME="$MH/.local/share" \
+        plan meter-all 1366x1024 "${src[@]}" --controls hidden --meter-style all,all --meters "S,S"
 fi
 # The Real look (roadmaps 566 and 574): the ordinary page with the TX tab
 # open, and the Maestro and KX3 layouts, in SSB so that PTT shows; Simple,
