@@ -37,7 +37,9 @@ RowLayout {
                                      : Theme.touchTarget * 2.3
     // The chips' column keeps room for two chips side by side.
     readonly property real chipMinWidth: Theme.phoneLayout ? 96 : 150
-    readonly property real chipMaxWidth: Theme.phoneLayout ? 140 : 210
+    // With two radios (413 a) a button holds its radio's name too: wider,
+    // where the room between the meters stands empty.
+    readonly property real chipMaxWidth: Theme.phoneLayout ? 140 : Engine.other ? 300 : 210
     // Room for each meter, analog or bars: what the chip columns in use
     // leave. From the column the row sits in: the row's own width is the
     // layout's output.

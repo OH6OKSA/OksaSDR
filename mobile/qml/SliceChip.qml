@@ -105,6 +105,11 @@ AppButton {
         : Math.min(radioSmall.advanceWidth + 1, chip.availableWidth - (chip.followText ? followBig.advanceWidth + chip.gap : 0)
                                                 - (chip.slice.tx ? chip.smallPx * 1.8 + 8 + chip.lockW + chip.gap : 0))
     readonly property int tagPx: chip.twoLines ? chip.smallPx + 1 : chip.font.pixelSize
+    // A low button with the radio's name on a second line: the frequency's
+    // letters go as small as both lines need, so they never lie over each
+    // other.
+    readonly property int linePx: !chip.radioUnder ? chip.font.pixelSize
+        : Math.max(chip.smallPx, Math.min(chip.font.pixelSize, Math.floor((chip.height - tagFull.height - 2) / 1.18)))
     readonly property int lockW: chip.kept ? Math.round(chip.tagPx * 0.6) + 3 : 0
     readonly property int gap: 5
     // The tag's room: beside the frequency, or the whole second line.
@@ -218,7 +223,7 @@ AppButton {
             // Two chips over each other on a phone are too low for two whole
             // lines with a radio's name: the lines move closer (their boxes
             // hold empty room), so neither touches the edge.
-            spacing: chip.radioUnder ? Math.max(-5, Math.min(2, chip.height - 8 - plainLabel.height - tagFull.height - 2)) : 2
+            spacing: chip.radioUnder ? Math.max(-3, Math.min(2, chip.height - 8 - chip.linePx * 1.18 - tagFull.height - 2)) : 2
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: chip.gap
@@ -230,7 +235,9 @@ AppButton {
                     text: (chip.slice.letter || "") + (chip.radioText && !chip.radioUnder ? " " + chip.radioText : "")
                           + " " + Theme.shortMhz(chip.slice.frequency)
                           + (chip.compact ? "" : " " + (chip.slice.mode || ""))
-                    font: chip.font
+                    font.family: chip.font.family
+                    font.bold: chip.font.bold
+                    font.pixelSize: chip.linePx
                     color: chip.checked ? Theme.buttonTextOn : Theme.buttonText
                 }
                 Text {

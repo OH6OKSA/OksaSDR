@@ -15,7 +15,7 @@ Item {
     readonly property int count: entries.length
     readonly property real gap: 4
     readonly property real minChipW: Theme.phoneLayout ? 96 : 150
-    readonly property real maxChipW: Theme.phoneLayout ? 140 : 210
+    readonly property real maxChipW: Theme.phoneLayout ? 140 : Engine.other ? 300 : 210   // the radio's name too (413 a)
     readonly property real chipH: Theme.touchTarget
     readonly property real minChipH: 34
     // cols x rows of cellW x cellH, or one scrolling line.
