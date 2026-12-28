@@ -376,18 +376,18 @@ Page {
                     iconW: Math.round(Theme.touchTarget * 0.66 * page.headerScale)
                     recPlayFrom: flagsLine
                     compactWhenCrowded: true
+                    controlsRoom: page.infoBeside ? -1 : grid.width - uprightTune.implicitWidth - 2 * 4
                 }
                 Item { Layout.fillWidth: true }
                 TuneGroup {
+                    id: uprightTune
                     fontScale: page.headerScale
                 }
             }
 
-                    controlsRoom: page.infoBeside ? -1 : grid.width - uprightTune.implicitWidth - 2 * 4
             // Horizontally scrolling band strip. Left out in very low
             // landscape (a phone's outer screen, small iPhones), where the
             // display needs the room; the Band button on it picks bands.
-                    id: uprightTune
             RowLayout {
                 visible: !(page.landscape && Theme.tightHeight) && Engine.tuneRowsShown
                 Layout.fillWidth: true
