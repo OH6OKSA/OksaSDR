@@ -49,6 +49,7 @@ public:
     bool isLoaded()   const { return !m_entityByPrefix.isEmpty(); }
 
 private:
+    bool isCallAreaAndState(const QString& suffix) const;
     void parse(const QStringList& lines);
 
     // exact-match table:  "=VK9XX"  -> primaryPrefix

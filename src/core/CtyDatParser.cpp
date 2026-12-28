@@ -158,6 +158,22 @@ void CtyDatParser::parse(const QStringList& lines)
 // Callsign resolution
 // ---------------------------------------------------------------------------
 
+// A digit and letters of which only the first ones are a known prefix: the
+// call area and state of a station signing W1AW/8MI, K1ABC/7MT or W2XYZ/5NM.
+// 3DA0, 4X1 and 9A2 are prefixes: nothing but digits is left of them.
+bool CtyDatParser::isCallAreaAndState(const QString& suffix) const
+{
+    if (suffix.length() < 2 || !suffix.at(0).isDigit()) {
+        return false;
+    }
+    qsizetype known = suffix.length();
+    while (known > 0 && !m_prefixTable.contains(suffix.left(known))) {
+        --known;
+    }
+    const QString rest = suffix.mid(known);
+    return std::any_of(rest.cbegin(), rest.cend(), [](QChar c) { return c.isLetter(); });
+}
+
 QString CtyDatParser::resolvePrimaryPrefix(const QString& callsign) const
 {
     if (callsign.isEmpty()) return {};
@@ -178,8 +194,9 @@ QString CtyDatParser::resolvePrimaryPrefix(const QString& callsign) const
             // If suffix looks like a DXCC prefix (not P/M/MM/AM/QRP)
             if (suffix != "P" && suffix != "M" && suffix != "MM" &&
                 suffix != "AM" && suffix != "QRP" && suffix.length() <= 4) {
-                // Try the suffix as a prefix
-                QString r = resolvePrimaryPrefix(suffix);
+                // Try the suffix as a prefix. A call area with a US state,
+                // W1AW/8MI, is not one: "8M" would make it Japan.
+                QString r = isCallAreaAndState(suffix) ? QString() : resolvePrimaryPrefix(suffix);
                 if (!r.isEmpty()) return r;
             }
             base = parts[0];
