@@ -340,14 +340,14 @@ fi
 # open, and the Maestro and KX3 layouts, in SSB so that PTT shows; Simple,
 # Classic and the slice's frequency put back after.
 if want look-real; then
-    printf 'ready\nwait 4000\nfreq 7.145\nmode LSB\nspan 120\nlook real\nwait %s\ndrawer TX\nwait 1500\nshot look-real\nclose\nlook simple\nfreq 14.071\nmode DIGU\nwait 1500\n' "$FILL" \
+    printf 'ready\nwait 4000\nfreq 7.145\nmode LSB\nspan 120\nlook real\nwait %s\ndrawer TX\nwait 1500\nshot look-real\nclose\nlook simple\nmode USB\nfreq 14.250\nwait 1500\n' "$FILL" \
         | plan look-real 1366x1024 "${src[@]}" --controls hidden
 fi
 for layout in maestro:layoutMaestro kx3:layoutKx3; do
     if want "look-real-${layout%%:*}"; then
         {
             printf 'ready\nwait 4000\nfreq 7.145\nmode LSB\nspan 120\nlook real\ndrawer View\nwait 1500\ntapname %s\nwait 2000\nclose\nwait %s\nshot look-real-%s\n' "${layout#*:}" "$FILL" "${layout%%:*}"
-            printf 'drawer View\nwait 1500\nshowname layoutEdit\ntapname layoutEdit\nwait 1500\ntapname layoutDelete\nwait 800\ntapname layoutDeleteYes\nwait 1500\nclose\nlook simple\nfreq 14.071\nmode DIGU\nwait 1500\n'
+            printf 'drawer View\nwait 1500\nshowname layoutEdit\ntapname layoutEdit\nwait 1500\ntapname layoutDelete\nwait 800\ntapname layoutDeleteYes\nwait 1500\nclose\nlook simple\nmode USB\nfreq 14.250\nwait 1500\n'
         } | plan "look-real-${layout%%:*}" 1366x1024 "${src[@]}" --controls hidden
     fi
 done
@@ -477,7 +477,7 @@ if want ptt-place; then
                 printf 'size 956x440\nwait 4000\nshot ptt-place-wide-side\nsize 440x956\nwait 3000\n'
             fi
         done
-        printf 'freq 14.071\nmode DIGU\nwait 1500\n'
+        printf 'mode USB\nfreq 14.250\nwait 1500\n'
     } | plan ptt-place 440x956 "${src[@]}"
 fi
 if want bandchooser; then
@@ -831,7 +831,7 @@ if want ft8-tablet; then
 fi
 # The calls pad with names and notes (roadmap 257): calls nobody has.
 if want calls-pad; then
-    printf 'ready\ntxblock on\nfreq 14.200\nmode USB\ncallspad on {"calls":[{"c":"OH1ABC","nc":true,"lg":true,"n":"Matti, new antenna"},{"c":"OH2XYZ","n":"Liisa, ask about 6 m"},{"c":"SM0AAA","n":""},{"c":"LA1AAA","n":"Kari, leaves at 21"}],"cur":1}\nwait %s\ntaptext OH2XYZ\nwait 1500\nshot calls-pad\nclose\ncallspad off\nfreq 14.071\nmode DIGU\nwait 1500\n' "$FILL" \
+    printf 'ready\ntxblock on\nfreq 14.200\nmode USB\ncallspad on {"calls":[{"c":"OH1ABC","nc":true,"lg":true,"n":"Matti, new antenna"},{"c":"OH2XYZ","n":"Liisa, ask about 6 m"},{"c":"SM0AAA","n":""},{"c":"LA1AAA","n":"Kari, leaves at 21"}],"cur":1}\nwait %s\ntaptext OH2XYZ\nwait 1500\nshot calls-pad\nclose\ncallspad off\nmode USB\nfreq 14.250\nwait 1500\n' "$FILL" \
         | plan calls-pad 440x956 "${src[@]}"
 fi
 # The microphone's sliders for RADE (roadmap 571), with something set.
@@ -844,7 +844,7 @@ fi
 # it, one over the other; receive only.
 if want cw-tuning; then
     f="${CWFREQ:-7.335}"
-    printf 'ready\ntxblock on\ncwtune on\nmode CW\nfreq %s\nwait %s\nshot cw-tuning-on\nfreq %s\nwait 4000\nshot cw-tuning-off\ncwtune off\nfreq 14.071\nmode DIGU\nwait 1500\n' \
+    printf 'ready\ntxblock on\ncwtune on\nmode CW\nfreq %s\nwait %s\nshot cw-tuning-on\nfreq %s\nwait 4000\nshot cw-tuning-off\ncwtune off\nmode USB\nfreq 14.250\nwait 1500\n' \
         "$f" "$FILL" "$(LC_ALL=C awk -v f="$f" 'BEGIN { printf "%.6f", f + 0.000027 }')" \
         | plan cw-tuning 1366x1024 "${src[@]}"
     if [ "$DRY" = 0 ] && [ -f "$TMP/cw-tuning-on.png" ] && [ -f "$TMP/cw-tuning-off.png" ]; then
