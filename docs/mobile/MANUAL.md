@@ -23,7 +23,7 @@ button (top row) opens this page.
 - [9. Radio Setup](#9-radio-setup)
 - [10. Notices and problems](#10-notices-and-problems)
 - [11. Keyboard and Apple Pencil](#11-keyboard-and-apple-pencil)
-- [12. Reporting a problem](#12-reporting-a-problem)
+- [12. Asking for help and reporting a problem](#12-asking-for-help-and-reporting-a-problem)
 - [13. Android](#13-android)
 - [14. Windows](#14-windows)
 
@@ -955,7 +955,7 @@ radio is changed: the check reads and closes without connecting a station.
 Each step also goes into the log.
 
 The top row shows the app version, **Manual** and **Log** (see
-[Reporting a problem](#12-reporting-a-problem)). **Privacy policy** is at the
+[Reporting a problem](#12-asking-for-help-and-reporting-a-problem)). **Privacy policy** is at the
 end of the list, and in **⋯** on the simple start page: what the app stores
 and what it sends.
 
@@ -1184,45 +1184,75 @@ in any layout (*Slice knobs*, *Transmit keys*, *A / B keys*, *Step /
 Lock keys*, *VFO knob B*).
 
 **KX3** (since build 275, Ian Gilchrist VK1HF's idea) is a ready-made layout with the
-front panel of an Elecraft KX3: its knobs and keys in their places, and the
-waterfall over the whole width where the radio has its small display. The
-name in white is what a tap does, the one in yellow what a press and hold
-does, as on the radio; a key lights when its tap's function is on, and its
-yellow name when the hold's is. The keys work on the slice in use.
+front panel of an Elecraft KX3: one display, and the keys and knobs in their
+places. There are two (since build 278): **KX3** has the waterfall above the
+panel, and in **KX3, no waterfall** the panel fills the screen, as on the
+radio. If you took KX3 into use before build 278, it stays as you have it;
+**Reset** brings the new one. The name in white is what a tap does, the one in
+yellow what a press and hold does, as on the radio; a key lights when its
+tap's function is on, and its yellow name when the hold's is. The keys work on
+the slice in use.
 
 ![The KX3 layout on an iPad](manual/layout-kx3.jpg)
+
+![KX3, no waterfall, in the Real look](manual/look-real-kx3plain.jpg)
+
+The **display** shows the signal (while you transmit SWR and power), the
+filter's shape and edges, the frequency of A and under it that of B, or the
+time in UTC while there is no B. Its small signs light when something is on:
+the antenna, ATU, RIT, XIT, SPLIT, CMP, VOX, the AGC, PRE, ATT, NB, NR, APF,
+NTCH and LOCK. A tap on the frequency lets you enter one, a tap on the mode
+opens the modes.
 
 | Key | Tap | Press and hold |
 |---|---|---|
 | **BAND +** / **BAND −** | the next band up or down | **RCL** / **STORE**: the *Mem* tab |
 | **FREQ ENT** | enter a frequency | |
 | **MSG** | the macros (in a data mode the *Digi* tab) | **REC**: where they are written or recorded (*CW*, *Digi* or *TX* tab) |
-| **ATU TUNE** | an ATU tune (green when tuned) | the next antenna, ANT1 / ANT2; the one in use is shown |
+| **ATU TUNE** | an ATU tune (green when tuned) | **ANT**: the next antenna, ANT1 / ANT2 |
 | **XMIT** | transmit until tapped again; ends TUNE | **TUNE** |
-| **MODE** | CW, SSB, data, AM, FM in turn | **ALT**: USB / LSB, DIGU / DIGL, AM / SAM, FM / NFM |
+| **MODE** | SSB, CW, AM, FM in turn | **ALT**: USB / LSB, DIGU / DIGL, AM / SAM, FM / NFM |
 | **A/B** | A and B swapped | **REV**: only slice B heard while held |
 | **DATA** | DIGU, then RTTY | **TEXT**: decoded text on or off (CW, RTTY), else the *Digi* tab |
-| **A▸B** | A copied to B (made when there is none) | **SPLIT**: B transmits, or A again |
+| **A▸B** | A's frequency to B (made when there is none); a second tap A's mode and filter too | **SPLIT**: B transmits, or A again |
 | **RIT** / **XIT** | on or off | **PF1** / **PF2**: a function of your own |
-| **PRE** / **ATTN** | RF gain a step up in turn / a step down | **NR** / **NB** |
-| **APF** | the audio peak filter (CW) | **NTCH**: the automatic notch |
-| **SPOT** | tunes onto the signal (CW, RTTY) | **CWT**: the display close in on the filter, again back |
-| **CMP** | the speech processor | **PITCH**: the *CW* tab |
-| **DLY** | the delay's settings (*CW* or *TX* tab) | **VOX**, in CW break-in |
-| **RATE** | the next tuning step | **KHZ**: 1 kHz, again back |
-| **DISP** | the *View* tab | **MENU**: Radio Setup |
+| **PRE** / **ATTN** | RF gain a step up in turn / a step down | **NR** / **NB**, set with the knob |
+| **APF** | the audio peak filter (CW) | **NTCH**: the automatic notch, set with the knob |
+| **SPOT** | tunes onto the signal (CW, RTTY) | **CWT**: how far off a CW signal is, on the upper half of the S meter |
+| **CMP** | the speech processor, set with the knob | **PITCH**: the CW pitch, set with the knob |
+| **DLY** | the delay of VOX or break-in, set with the knob | **VOX**, in CW break-in |
+| **RATE** | the next tuning step | **KHZ**: 1 kHz, again back; held three seconds it locks the tuning, and a tap on RATE unlocks it |
+| **DISP** | the supply voltage in B's place, again back | **MENU**: Radio Setup |
 
-The knobs are two in one, as the Maestro's below: **AF** with **RF · SQL**
-(AGC-T, the squelch in FM; a tap **MON**, the monitor or the CW sidetone),
-**PBT I** and **PBT II** (the filter's low and high edge; a press and hold
-turns them to shift and width; a tap **NORM**, the mode's normal width) and
-**KEYER · MIC** with **PWR**. The large knob tunes the slice in use, the
-small **B** knob slice B, or the RIT / XIT offset while either is on. What
-**PF1** and **PF2** do is chosen in **Radio Setup › MIDI/Keys › KX3 keys**.
-The KX3's *SCAN* is not there, as the app has no scan. Its blocks are under
-**+ Add** in any layout (*KX3 band keys*, *KX3 transmit keys*, *KX3 mode
-keys*, *KX3 knobs*, *KX3 B knob*). As every own layout it is for an iPad, a
-Mac (Apple silicon), an Android tablet, Windows and Linux.
+*Set with the knob* is as on the radio: the knob above the key sets the value,
+and the display shows it. Any key ends it, and so do eight seconds without a
+turn. With **DISP** on, the small **B** knob goes through the clock, the supply
+voltage, the PA's temperature and the signal.
+
+The knobs are two in one, as the Maestro's below:
+
+- **AF** is the volume and its outer ring **RF - SQL** the AGC-T (the squelch
+  in FM). A tap turns the monitor on or off, and a press and hold is **MON**:
+  the knob sets how loud it is.
+- **PBT I** and **PBT II**, the outer ring: in CW and data the filter's shift
+  and width, in voice its low and high edge; a tap takes the other pair. A
+  press and hold is **NORM**: the mode's normal filter, and once more the one
+  you had. (In the *Simple* look a tap is NORM and a hold the other pair.)
+- **KEYER / MIC** is the CW speed, or the microphone level in voice, and its
+  outer ring the power. A tap opens the *TX* tab, and a press and hold is
+  **PWR**: the knob sets the power, and the display shows it.
+- The large knob tunes the slice in use. The small **B** knob tunes slice B,
+  or with a tap (the light **OFS**) moves the RIT / XIT offset, and with both
+  off tunes A in 1 kHz steps. A press and hold is **CLR**: the offset to zero.
+
+The light **TX** is on while you transmit, and **Δf** when you transmit on
+another frequency than you listen to. What **PF1** and **PF2** do is chosen in
+**Radio Setup › MIDI/Keys › KX3 keys**. The KX3's *SCAN* is not there, as the
+app has no scan. Its blocks are under **+ Add** in any layout (*KX3 display*,
+*KX3 band keys*, *KX3 transmit keys*, *KX3 mode keys*, *KX3 knobs*, *KX3 B
+knob*); without the display the keys open the tabs instead of using the knobs.
+As every own layout it is for an iPad, a Mac (Apple silicon), an Android
+tablet, Windows and Linux.
 
 A **press and hold** on a layout's button opens its menu (since build
 251, asked by Larry Averbeck W9FLA): **Rename…**, **Duplicate** (a copy
@@ -1378,7 +1408,8 @@ The three [ready-made layouts](#own-layouts) get a face of their own in it:
 - **Maestro**: black keys with a lit rim, round RX, TX, Step and Lock keys
   with what a press and hold does on a tag under them, and the frequency in
   segments, one line for each slice while A and B are both open.
-- **KX3**: grey keys and an amber display with dark segments.
+- **KX3** and **KX3, no waterfall**: the black panel with its grey and black
+  keys, white and yellow printing and one amber display with dark segments.
 - **Radio face**: warm lit meters and frequency.
 
 On the two-in-one knobs the inner knob is drawn smaller than on the radio,
@@ -5019,7 +5050,10 @@ tab holds.
     To read what a spot is, **hold** it, or rest the mouse on it (the right
     button does the same as a hold): a box tells its call and frequency,
     what your log knows of it on this band, its park, who spotted it and
-    where, and the comment. After a hold the box stays until you tap beside
+    where, and the comment. With your own grid square in the app it tells the
+    **bearing** too, the short and the long path (since build 278): *Bearing
+    about 226°, long path 46°*. It is to the middle of the country, so
+    *about*. After a hold the box stays until you tap beside
     it or the spot leaves the view, as on a change of band. A tap on the
     spot tunes as before. With **By source** the box leaves out what the log
     knows. "No confirmation" means in the logs the app has read.
@@ -5486,7 +5520,17 @@ finer than a finger, for zero-beating. A drag that starts elsewhere moves
 the view, as a finger's does, and a tap outside an open menu closes it
 (both since build 278, thanks Vesa Laulumaa OH6HPS).
 
-## 12. Reporting a problem
+## 12. Asking for help and reporting a problem
+
+**Ask the support** (since build 278) opens our AI support page
+<https://oksasdr.oksa.fi/support> in your browser: on a phone behind **⋯**, on
+the start page under **Help**, on the **Log** page, and as **Support** in the
+top row of a wide screen. It answers from this manual, day and night, in your
+language, and it can be wrong. So that you need not explain how the app is set,
+a line above the question box tells it, for example *Your app: build 278,
+Windows, FLEX-6600M, DIGU, RADE off, own layout*. The line goes along with your
+question; **Remove** takes it away. It never holds your call, a frequency, a
+serial number or an address.
 
 Open **Log** right after the problem (on an iPhone behind **⋯**) and tap
 **Send to the developer**: a mail to oh6oksa@gmail.com opens with the

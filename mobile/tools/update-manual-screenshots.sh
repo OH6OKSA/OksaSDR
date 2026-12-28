@@ -57,7 +57,7 @@ kpa_shots=(tab-kpa kpa-controls)
 elecraft_shots=(tab-kpa500 kpa500-controls kat500-controls setup-elecraft)
 layout_shots=(layout-edit layout-own)
 new_layout_shots=(layout-kx3 controls-detached background-picture)
-look_shots=(look-real look-real-maestro look-real-kx3)
+look_shots=(look-real look-real-maestro look-real-kx3 look-real-kx3plain)
 theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit spot-alert)
 spot_colour_shots=(spots-by-log setup-spot-colours)
 all_shots=(connect station-buttons setup-otherflex meter-all "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
@@ -320,7 +320,7 @@ if want layout-kx3; then
     # The first choice adds it as an own layout, so it is deleted at the end
     # (Classic again), or the next run would find no KX3 to add.
     {
-        printf 'ready\nwait 4000\nspan 60\nwait 1500\ndrawer View\nwait 1500\ntaptext KX3\nwait 2000\nclose\nwait %s\nshot layout-kx3\n' "$FILL"
+        printf 'ready\nwait 4000\nspan 60\nwait 1500\ndrawer View\nwait 1500\ntapname layoutKx3\nwait 2000\nclose\nwait %s\nshot layout-kx3\n' "$FILL"
         printf 'drawer View\nwait 1500\nshowname layoutEdit\ntapname layoutEdit\nwait 1500\ntapname layoutDelete\nwait 800\ntapname layoutDeleteYes\nwait 1500\nclose\nwait 500\n'
     } | plan layout-kx3 1366x1024 "${src[@]}" --controls hidden
 fi
@@ -337,13 +337,13 @@ if want meter-all; then
         plan meter-all 1366x1024 "${src[@]}" --controls hidden --meter-style all,all --meters "S,S"
 fi
 # The Real look (roadmaps 566 and 574): the ordinary page with the TX tab
-# open, and the Maestro and KX3 layouts, in SSB so that PTT shows; Simple,
+# open, and the Maestro and both KX3 layouts, in SSB so that PTT shows; Simple,
 # Classic and the slice's frequency put back after.
 if want look-real; then
     printf 'ready\nwait 4000\nfreq 7.145\nmode LSB\nspan 120\nlook real\nwait %s\ndrawer TX\nwait 1500\nshot look-real\nclose\nlook simple\nmode USB\nfreq 14.250\nwait 1500\n' "$FILL" \
         | plan look-real 1366x1024 "${src[@]}" --controls hidden
 fi
-for layout in maestro:layoutMaestro kx3:layoutKx3; do
+for layout in maestro:layoutMaestro kx3:layoutKx3 kx3plain:layoutKx3Plain; do
     if want "look-real-${layout%%:*}"; then
         {
             printf 'ready\nwait 4000\nfreq 7.145\nmode LSB\nspan 120\nlook real\ndrawer View\nwait 1500\ntapname %s\nwait 2000\nclose\nwait %s\nshot look-real-%s\n' "${layout#*:}" "$FILL" "${layout%%:*}"
@@ -896,6 +896,7 @@ jpg layout-kx3 "" 1100x
 jpg look-real "" 1100x
 jpg look-real-maestro "" 1100x
 jpg look-real-kx3 "" 1100x
+jpg look-real-kx3plain "" 1100x
 jpg controls-detached "" 1100x
 jpg background-picture "" 1100x
 jpg theme-light "" 1100x
