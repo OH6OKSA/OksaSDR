@@ -2544,6 +2544,8 @@ the value types it); SPLIT again (or XIT off there) ends it.
 ## 7. Transmitting: PTT, KEY and TUNE
 
 - **PTT** — hold to transmit from the device's microphone; release to stop.
+  The radio stays on the air 0.2 seconds more, so that your last word gets
+  out whole (since build 278, thanks Ian Gilchrist VK1HF).
   PTT is for voice: with the TX slice in DIGU or DIGL it says so and does
   not key (the radio refuses voice there); switch to USB / LSB, or use the
   FTx tab for FT8 / FT4 and the FreeDV tab for RADE. When the radio refuses transmit, its own reason
