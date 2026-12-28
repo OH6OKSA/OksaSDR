@@ -88,6 +88,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineScreenReader.cpp
     src/MobileEnginePicker.cpp
     src/MobileEngineSpotAlerts.cpp
+    src/RenewedNet.h
     src/SpotRules.h
     src/SpotRules.cpp
     src/WatchedSpot.h
@@ -325,11 +326,11 @@ qt_add_qml_module(aether-mobile
         qml/CwxColoursSetup.qml
         qml/StartMenu.qml
         qml/EditRadios.qml
-        qml/CallChip.qml
         qml/RadioEditor.qml
         qml/StationButtonDialog.qml
         qml/StationButtons.qml
         qml/StationButtonsEditor.qml
+        qml/CallChip.qml
         qml/ColourLegend.qml
         qml/ColourPalette.qml
         qml/CwTuneMark.qml

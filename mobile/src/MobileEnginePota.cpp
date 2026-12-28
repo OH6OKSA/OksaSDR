@@ -9,6 +9,7 @@
 #include "MobileEngine.h"
 
 #include "QsoLog.h"
+#include "RenewedNet.h"
 #include "ShareText.h"
 
 #include "core/AppSettings.h"
@@ -314,6 +315,7 @@ void MobileEngine::pollParkSpots(const QString& only)
         QNetworkReply* reply = m_onlineLogNet->get(req);
         connect(reply, &QNetworkReply::finished, this, [this, reply, program] {
             reply->deleteLater();
+            renewAfterTimeout(reply, m_onlineLogNet);
             if (!parkSpotsOn(program)) {
                 return;
             }
