@@ -13,7 +13,8 @@ ColumnLayout {
     readonly property var settings: Engine.spotAlertSettings
     // The rule open for changing.
     property string openRule: ""
-    readonly property var bands: ["160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m"]
+    readonly property var bands: ["160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m",
+                                  "4m", "2m", "70cm", "23cm"]
     readonly property var kinds: [{ key: "calls", name: qsTr("Calls") }, { key: "needed", name: qsTr("Needed DXCC") },
                                   { key: "countries", name: qsTr("Countries") }, { key: "newPark", name: qsTr("New park") },
                                   { key: "places", name: qsTr("Parks and summits") }]
@@ -177,6 +178,13 @@ ColumnLayout {
                                 onClicked: Engine.setAlertRule(ruleBox.rule.id, "band", modelData)
                             }
                         }
+                    }
+                    Caption {
+                        Layout.fillWidth: true
+                        visible: (ruleBox.rule.bands || []).length === 0
+                        text: qsTr("All: every band your radio reaches. Tap a band to choose it, 2m too.")
+                        font.pixelSize: Theme.px(13)
+                        wrapMode: Text.WordWrap
                     }
                     Caption { text: qsTr("Modes") }
                     Flow {

@@ -52,12 +52,14 @@ const QString kNewParkKey = QStringLiteral("MobileSpotAlertNewPark");
 const QString kSoundKey = QStringLiteral("MobileSpotAlertSound");
 const QString kNotifyKey = QStringLiteral("MobileSpotAlertNotify");
 const QString kRulesKey = QStringLiteral("MobileAlertRules");
+const QString kReachKey = QStringLiteral("MobileAlertReach");      // "4m,2m"
 const QString kDeviceKey = QStringLiteral("MobileAlertDevice");
 const QString kOwnCallKey = QStringLiteral("MobileAlertOwnCall");
 const QString kQuietKey = QStringLiteral("MobileAlertQuiet");        // "True"
 const QString kQuietFromKey = QStringLiteral("MobileAlertQuietFrom");  // minutes
 const QString kQuietToKey = QStringLiteral("MobileAlertQuietTo");
 constexpr int kWatchStartMs = 15 * 1000;
+constexpr int kReachMs = 4 * 1000;   // the radio tells its transverters after it has connected
 constexpr qint64 kAlertAgainMs = 30LL * 60 * 1000;
 constexpr int kQueueMax = 20;
 
@@ -293,9 +295,46 @@ QVariantMap MobileEngine::spotAlertSettings() const
             {QStringLiteral("radio"), linkAsksRadio() ? QStringLiteral("list") : QStringLiteral("last")}};
 }
 
+// Roadmap 583 (Manoj Ramawarrier VU2CPL): *All* took every band, and an HF
+// station got the 2 m and 70 cm alerts it could not tune to.
+void MobileEngine::readAlertReach()
+{
+    if (!m_connected) {
+        return;
+    }
+    static constexpr struct { const char* band; double mhz; } kAbove[] = {
+        {"4m", 70.2}, {"2m", 144.3}, {"1.25m", 222.1}, {"70cm", 432.2}, {"33cm", 902.1}, {"23cm", 1296.2}, {"13cm", 2320.2}, {"3cm", 10368.2}};
+    QStringList reach;
+    for (const auto& b : kAbove) {
+        if (radioReaches(b.mhz)) {
+            reach << QString::fromLatin1(b.band);
+        }
+    }
+    if (reach == m_alertReach) {
+        return;
+    }
+    m_alertReach = reach;
+    AppSettings::instance().setValue(kReachKey, reach.join(QLatin1Char(',')));
+    AppSettings::instance().save();
+    qCInfo(lcMobile).noquote() << "alerts: above 6 m the radio reaches" << (reach.isEmpty() ? QStringLiteral("nothing") : reach.join(QLatin1Char(' ')));
+    // The watch of a closed app is told what All is now.
+    emit alertRulesChanged();
+}
+
 void MobileEngine::loadAlertRules()
 {
     AppSettings& settings = AppSettings::instance();
+    m_alertReach = settings.value(kReachKey).toString().split(QLatin1Char(','), Qt::SkipEmptyParts);
+    m_alertReachTimer.setSingleShot(true);
+    m_alertReachTimer.setInterval(kReachMs);
+    connect(&m_alertReachTimer, &QTimer::timeout, this, &MobileEngine::readAlertReach);
+    const auto readSoon = [this] {
+        if (!m_alertReachTimer.isActive()) {
+            m_alertReachTimer.start();
+        }
+    };
+    connect(&m_session.radioModel(), &RadioModel::infoChanged, this, readSoon);
+    connect(this, &MobileEngine::connectionStateChanged, this, readSoon);
     m_alertQuiet.on = on(kQuietKey, false);
     m_alertQuiet.fromMinute = std::clamp(settings.value(kQuietFromKey, 22 * 60).toInt(), 0, 1439);
     m_alertQuiet.toMinute = std::clamp(settings.value(kQuietToKey, 7 * 60).toInt(), 0, 1439);
@@ -484,9 +523,11 @@ void MobileEngine::setAlertRule(const QString& id, const QString& key, const QVa
     } else if (key == QLatin1String("band")) {
         toggle(it->bands);
         // In the order of the bands, not of the taps.
-        std::sort(it->bands.begin(), it->bands.end(), [](const QString& a, const QString& b) {
-            return a.chopped(1).toInt() > b.chopped(1).toInt();
-        });
+        const auto metres = [](const QString& b) {
+            return b.endsWith(QLatin1String("cm")) ? b.chopped(2).toDouble() / 100.0 : b.chopped(1).toDouble();
+        };
+        std::sort(it->bands.begin(), it->bands.end(),
+                  [&metres](const QString& a, const QString& b) { return metres(a) > metres(b); });
     } else if (key == QLatin1String("mode")) {
         toggle(it->modes);
     } else if (key == QLatin1String("from")) {
@@ -593,6 +634,7 @@ QString MobileEngine::spotAlertReason(const WatchedSpot& spot)
     SpotFacts f;
     f.call = call;
     f.band = QsoLog::bandOf(spot.mhz);
+    f.reached = spot.mhz <= 54.0 || m_alertReach.contains(f.band) || (m_connected && radioReaches(spot.mhz));
     // A bare spot's mode, as the alert sender tells it (SpotWatch): an FT8 /
     // FT4 frequency, else the band's part.
     f.mode = spot.mode.trimmed().toUpper();
@@ -725,6 +767,11 @@ void MobileEngine::raiseAlert(const WatchedSpot& spot, const QString& why, int i
                         .arg(QString::number(mhz, 'f', 3), mode,
                              e ? QStringLiteral(", ") + e->name : QString(), why, spotter), link);
     }
+}
+
+void MobileEngine::testAlertOn(const QString& call, double mhz, const QString& mode, const QString& why)
+{
+    raiseAlert({.call = call, .mhz = mhz, .mode = mode, .spotter = QStringLiteral("JA1XYZ")}, why, -1);
 }
 
 // Setup › Alert › Send a test alert: the pop-up, the sound and, away from the

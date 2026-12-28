@@ -27,7 +27,7 @@ struct SpotRule {
     bool neededOnBand{true};    // Needed: false = only a country new on every band
     QStringList countries;      // Countries: cty.dat's primary prefixes
     QStringList places;         // Places: parks and summits, see spotRulePlaces()
-    QStringList bands;          // "20m" ...
+    QStringList bands;          // "20m" ...; none: every band the radio reaches
     QStringList modes;          // "CW", "PHONE", "DIGITAL", or one digital mode: "PSK", "FT8" ...
     QString from;               // heard from: "" anywhere, "continent", "country"
 
@@ -38,6 +38,7 @@ struct SpotRule {
 struct SpotFacts {
     QString call;
     QString band;
+    bool reached{true};         // the radio goes there, its transverters counted (583)
     QString mode;               // as spotted: CW, SSB, FT8 ...; "" not known
     QString country;            // primary prefix, "" not known
     int needed{0};              // 0 worked on the band, 1 new on it, 2 new altogether
@@ -78,6 +79,10 @@ QStringList spotRuleCalls(const QString& typed);
 // the parks of a programme's country, VK1 for a SOTA association, VK1/AC for
 // its region), or has * and ? in it.
 QStringList spotRulePlaces(const QString& typed);
+
+// What *All* is for a watcher that does not know the radio (the alert server,
+// the desktop's own watch): the bands up to 6 m, and ABOVE.
+QStringList spotRuleAllBands(const QStringList& above);
 
 QJsonArray spotRulesToJson(const QList<SpotRule>& rules);
 // A rule that would alert on nothing sensible (no calls, no countries) or is

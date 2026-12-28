@@ -99,6 +99,18 @@ int main()
     check(!spotRuleMatches(both, spot("VK9XY", "40m", "CW")), "the wrong band");
     check(!spotRuleMatches(both, spot("VK9XY", "20m", "FT8")), "the wrong mode");
     check(spotRuleMatches(both, spot("VK9XY", "20m", "")), "a mode not known passes");
+
+    // All bands: only those the radio reaches; a band chosen by name always.
+    SpotRule every = calls("VK*");
+    SpotFacts two = spot("VK3ABC", "2m", "CW");
+    check(spotRuleMatches(every, two), "All takes 2 m of a radio that reaches it");
+    two.reached = false;
+    check(!spotRuleMatches(every, two), "All leaves out a band the radio does not reach");
+    every.bands = {QStringLiteral("2m")};
+    check(spotRuleMatches(every, two), "2 m chosen by name alerts anyway");
+    const QStringList named = spotRuleAllBands({QStringLiteral("2m")});
+    check(named.contains(QStringLiteral("6m")) && named.contains(QStringLiteral("2m")) && !named.contains(QStringLiteral("70cm")),
+          "All by name for the alert server");
     check(spotModeKind(QStringLiteral("usb")) == QLatin1String("PHONE"), "USB is phone");
     check(spotModeKind(QStringLiteral("RTTY")) == QLatin1String("DIGITAL"), "RTTY is digital");
 

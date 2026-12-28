@@ -1525,7 +1525,11 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
     if (handled) {
         return;
     }
-    if (command == QLatin1String("pencil")) {
+    if (command == QLatin1String("alert")) {
+        // alert CALL MHZ MODE WHY...: an alert on that station comes up.
+        m_engine.testAlertOn(arg, args.value(1).toDouble(), args.value(2), args.mid(3).join(QLatin1Char(' ')));
+        *delayMs = 800;
+    } else if (command == QLatin1String("pencil")) {
         // pencil X,Y[,DX]: an Apple Pencil's tap at X,Y (fractions of the
         // window), or its drag from there by DX, as iOS gives them: the
         // stylus's own events, no mouse's beside them (roadmap 587).

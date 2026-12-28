@@ -5135,7 +5135,11 @@ tab holds.
     (*FI*, *OHFF*, *VK1*) or an area's (*OH/JS*). A summit is read from the
     spot's comment (*SOTA VK1/AC-040*).
   - on which **Bands** and **Modes**: *All*, or any of them together; of the
-    digital modes all (*Digital*) or FT8, FT4, RTTY and PSK by name.
+    digital modes all (*Digital*) or FT8, FT4, RTTY and PSK by name. *All*
+    bands are the ones your radio reaches, its transverters counted (since
+    build 278, thanks Manoj Ramawarrier VU2CPL): an HF station gets no 2 m
+    alerts. With no radio connected, the last one's bands count. To hear of
+    *4m*, *2m*, *70cm* or *23cm* all the same, tap them.
   - **Heard in**: a spot given anywhere, on your continent or in your
     country, by the spotter's call. Each alert has its own; the Spots tab's
     *From* decides only what the display shows.
@@ -5143,7 +5147,9 @@ tab holds.
   A spot that fits a rule shows in the middle of the
   screen, above everything else (also above the open Controls, Radio Setup
   and a dialog): the call, frequency, mode and country, why, the spotter and
-  the time. **Tune** goes to it as a tap on the spot does (*Spots* above),
+  the time. **Tune** goes to it as a tap on the spot does (*Spots* above);
+  where your radio does not reach, it is grey and the alert says so
+  (*Your radio does not reach 2m.*).
   **×** shows the next (held, clears them all). **▼ 5** opens the list of the
   other alerts, here five of them: each row has its own **Tune ›**, and a tap
   anywhere on the row does the same. While the list is open the rows stay

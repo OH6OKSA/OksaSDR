@@ -2773,6 +2773,10 @@ public:
     Q_INVOKABLE void setAlertRule(const QString& id, const QString& key, const QVariant& value);
     Q_INVOKABLE void removeAlertRule(const QString& id);
     Q_INVOKABLE void testAlert();
+    // Whether the radio tunes there, its transverters counted (583, 584).
+    Q_INVOKABLE bool radioReaches(double mhz) const;
+    // The tests: an alert on that station (ShotPlan, "alert CALL MHZ MODE WHY").
+    void testAlertOn(const QString& call, double mhz, const QString& mode, const QString& why);
     QVariantMap spotAlert() const;
     QVariantList spotAlertQueue() const;
     // Roadmap 172: the waiting alert I becomes the one shown (the shown one waits
@@ -5136,6 +5140,11 @@ private:
     QTimer m_alertWatchTimer;
     AlertPush* m_alertPush{nullptr};
     QTimer m_alertPushTimer;
+    // The bands above 6 m the radio reaches, the last one's while none is
+    // connected (583): an alert on *All* takes these and the bands below.
+    void readAlertReach();
+    QStringList m_alertReach;
+    QTimer m_alertReachTimer;
     // The spot alert's sound (roadmap 237): a player of its own for each
     // sound, let go once it has played (null between sounds).
     QPointer<QSoundEffect> m_alertSound;
@@ -5353,7 +5362,6 @@ private:
     // bands or a transverter's; and a spot not tuned to, said why (out of
     // reach, or the slice locked elsewhere): its call is then never sent on
     // the frequency the slice stayed on.
-    bool radioReaches(double mhz) const;
     bool spotTuneRefused(const SpotData& spot, double mhz, double slackMhz);
     int m_spotAnswerSeq{0};
     // DX cluster: its spots go to the radio ("spot add", as the desktop),

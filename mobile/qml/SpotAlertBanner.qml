@@ -16,6 +16,9 @@ Rectangle {
     readonly property var a: Engine.spotAlert
     // An alert to show; the host opens and closes by it.
     readonly property bool wanted: !!a.call
+    // Out of the radio's range (2 m without a transverter): Tune stays in
+    // its place, grey, and the line under the call says why (583).
+    readonly property bool canTune: !a.call || (Engine.connected, Engine.bands, Engine.radioReaches(a.mhz || 0))
     implicitWidth: 640
     implicitHeight: content.implicitHeight + 2 * 8
     // The list of the other alerts (roadmap 172, the user: a small list of
@@ -86,10 +89,20 @@ Rectangle {
                 font.pixelSize: Theme.px(14)
                 elide: Text.ElideRight
             }
+            Label {
+                objectName: "spotAlertNoTune"
+                visible: !banner.canTune
+                Layout.fillWidth: true
+                text: qsTr("Your radio does not reach %1.").arg(banner.a.band || "")
+                color: Theme.textDim
+                font.pixelSize: Theme.px(14)
+                elide: Text.ElideRight
+            }
         }
         AppButton {
             objectName: "spotAlertTune"
             text: qsTr("Tune")
+            enabled: banner.canTune
             focusPolicy: Qt.NoFocus
             Layout.preferredWidth: Theme.buttonWidth
             onClicked: Engine.tuneSpotAlert()
@@ -130,6 +143,8 @@ Rectangle {
             id: alertRow
             required property int at
             readonly property var modelData: banner.rows[at] || ({})
+            readonly property bool canTune: (Engine.connected, Engine.bands, Engine.radioReaches(modelData.mhz || 0))
+            enabled: canTune
             objectName: "spotAlertRow" + at
             width: list.width
             height: 40
@@ -150,7 +165,9 @@ Rectangle {
                     font.pixelSize: Theme.px(15)
                 }
                 Label {
-                    text: (alertRow.modelData.country || "") + "  " + (alertRow.modelData.why || "")
+                    // On a phone the end is cut: what matters stands first.
+                    text: alertRow.canTune ? (alertRow.modelData.country || "") + "  " + (alertRow.modelData.why || "")
+                                           : qsTr("not reached") + "  " + (alertRow.modelData.country || "")
                     color: Theme.textDim
                     font.pixelSize: Theme.px(13)
                     elide: Text.ElideRight
@@ -166,6 +183,7 @@ Rectangle {
                     implicitWidth: go.implicitWidth + 20
                     Layout.fillHeight: true
                     radius: Theme.radius
+                    opacity: alertRow.canTune ? 1 : 0.4
                     color: alertRow.pressed ? Theme.buttonFaceDown : Theme.buttonFace
                     Label {
                         id: go
