@@ -1071,6 +1071,11 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         QWindowSystemInterface::handleApplicationStateChanged<QWindowSystemInterface::SynchronousDelivery>(state, true);
         qInfo().noquote() << "shot-plan: app state" << arg << QGuiApplication::applicationState();
         *delayMs = 500;
+    } else if (command == QLatin1String("smartlinkgone")) {
+        // SmartLink's server ending the connection: whether the sign-in is
+        // tried again by the clock or waits for the app (roadmap 590).
+        qInfo().noquote() << "shot-plan: SmartLink gone:" << m_engine.testSmartLinkGone(arg == QLatin1String("now"));
+        *delayMs = 100;
     } else if (command == QLatin1String("batterylost")) {
         // The radio lost now, as Android's linkLost says it: with the app in
         // the background, BatteryNotice opens when it is in front again.

@@ -2715,12 +2715,12 @@ void MobileEngine::wireSmartLink()
             // A dropped remote session already retries every few seconds.
             const bool sessionRetries = m_wanActive && m_wanReconnectTimer.isActive();
             if (!sessionRetries) {
-                m_smartLinkRetryMs = m_smartLinkRetryMs <= 0 ? 5000 : std::min(2 * m_smartLinkRetryMs, 60000);
-                m_smartLinkRetryTimer.start(m_smartLinkRetryMs);
+                startSmartLinkRetry();
             }
             qCInfo(lcMobile).noquote() << "SmartLink not reachable, sign-in kept:" << error
-                                       << (sessionRetries ? QStringLiteral("(the remote session retries)")
-                                                          : QStringLiteral("(again in %1 s)").arg(m_smartLinkRetryMs / 1000));
+                                       << (sessionRetries          ? QStringLiteral("(the remote session retries)")
+                                           : m_smartLinkRetryWaits ? QStringLiteral("(again when the app is back)")
+                                                                   : QStringLiteral("(again in %1 s)").arg(m_smartLinkRetryMs / 1000));
             if (m_connectionState == QLatin1String("connecting") && m_wanActive && !sessionRetries) {
                 m_wanActive = false;
                 setConnectionState(QStringLiteral("idle"));
@@ -2757,13 +2757,18 @@ void MobileEngine::wireSmartLink()
             // The server gone under a kept sign-in: back by itself, unless a
             // dropped remote session already retries.
             if (!(m_wanActive && m_wanReconnectTimer.isActive()) && !m_smartLinkRetryTimer.isActive()) {
-                m_smartLinkRetryMs = m_smartLinkRetryMs <= 0 ? 5000 : std::min(2 * m_smartLinkRetryMs, 60000);
-                m_smartLinkRetryTimer.start(m_smartLinkRetryMs);
+                startSmartLinkRetry();
             }
         }
     });
     m_smartLinkRetryTimer.setSingleShot(true);
-    connect(&m_smartLinkRetryTimer, &QTimer::timeout, this, [this] { retrySmartLinkSignIn(QStringLiteral("timer")); });
+    connect(&m_smartLinkRetryTimer, &QTimer::timeout, this, [this] {
+        if (smartLinkUnusedInBackground()) {
+            startSmartLinkRetry();   // the app went away during the wait
+        } else {
+            retrySmartLinkSignIn(QStringLiteral("timer"));
+        }
+    });
     // The network or the app back: the kept sign-in at once, not after the
     // rest of the wait.
     if (QNetworkInformation* net = QNetworkInformation::instance()) {
@@ -2880,7 +2885,7 @@ void MobileEngine::wireSmartLink()
         m_wanResumeOnList = true;
     });
     connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
-        if (state == Qt::ApplicationActive && m_smartLinkRetryTimer.isActive()) {
+        if (state == Qt::ApplicationActive && (m_smartLinkRetryTimer.isActive() || m_smartLinkRetryWaits)) {
             retrySmartLinkSignIn(QStringLiteral("the app is back"));
         }
     });
@@ -3085,9 +3090,47 @@ void MobileEngine::noteNetworkChange()
     }
 }
 
+bool MobileEngine::smartLinkUnusedInBackground() const
+{
+    const Qt::ApplicationState state = QGuiApplication::applicationState();
+    if (state != Qt::ApplicationSuspended && state != Qt::ApplicationHidden) {
+        return false;   // a desktop window without the focus is only Inactive
+    }
+    const QLatin1String idle("idle");
+    return m_connectionState == idle && !m_wanReconnectTimer.isActive() && (!m_peer || m_peer->m_connectionState == idle);
+}
+
+// The next try of the kept sign-in. Away from the front with no radio the
+// list serves nobody, and SmartLink's server ends such a connection in some
+// 45 s: 84 sign-ins in a night (roadmap 590). The try then waits for the app
+// to come back.
+void MobileEngine::startSmartLinkRetry()
+{
+    if (smartLinkUnusedInBackground()) {
+        if (!m_smartLinkRetryWaits) {
+            qCInfo(lcMobile) << "SmartLink: the sign-in waits until the app is back in front";
+        }
+        m_smartLinkRetryWaits = true;
+        return;
+    }
+    m_smartLinkRetryMs = m_smartLinkRetryMs <= 0 ? 5000 : std::min(2 * m_smartLinkRetryMs, 60000);
+    m_smartLinkRetryTimer.start(m_smartLinkRetryMs);
+}
+
+QString MobileEngine::testSmartLinkGone(bool onlyAsk)
+{
+    if (!onlyAsk) {
+        startSmartLinkRetry();
+    }
+    return m_smartLinkRetryWaits              ? QStringLiteral("waits for the app")
+         : m_smartLinkRetryTimer.isActive()   ? QStringLiteral("again in %1 s").arg(m_smartLinkRetryMs / 1000)
+                                              : QStringLiteral("nothing planned");
+}
+
 void MobileEngine::retrySmartLinkSignIn(const QString& why)
 {
     m_smartLinkRetryTimer.stop();
+    m_smartLinkRetryWaits = false;
     if (m_smartLinkState == QLatin1String("signedOut") || m_smartLink.isConnected()) {
         return;
     }

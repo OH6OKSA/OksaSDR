@@ -2776,6 +2776,7 @@ public:
     // Whether the radio tunes there, its transverters counted (583, 584).
     Q_INVOKABLE bool radioReaches(double mhz) const;
     // The tests: an alert on that station (ShotPlan, "alert CALL MHZ MODE WHY").
+    QString testSmartLinkGone(bool onlyAsk);   // the shot plan's smartlinkgone
     void testAlertOn(const QString& call, double mhz, const QString& mode, const QString& why);
     QVariantMap spotAlert() const;
     QVariantList spotAlertQueue() const;
@@ -5861,6 +5862,10 @@ private:
     // app comes back.
     QTimer m_smartLinkRetryTimer;
     int m_smartLinkRetryMs{0};
+    // In the background with no radio it waits for the app instead (590).
+    bool m_smartLinkRetryWaits{false};
+    bool smartLinkUnusedInBackground() const;
+    void startSmartLinkRetry();
     void retrySmartLinkSignIn(const QString& why);
     QTimer m_wanReconnectTimer;
     // Roadmap 537: runs while Android's foreground service is kept through
