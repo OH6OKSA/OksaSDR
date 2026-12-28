@@ -5,6 +5,7 @@
 #include "DeskWatch.h"
 #include "LinkOpener.h"
 #include "ShotPlan.h"
+#include "PencilMenus.h"
 #include "StallWatch.h"
 #include "EchoAudit.h"
 #include "LogBuffer.h"
@@ -904,6 +905,12 @@ int main(int argc, char* argv[])
     if (trackpadPhases && !qml.rootObjects().isEmpty()) {
         if (auto* window = qobject_cast<QQuickWindow*>(qml.rootObjects().constFirst())) {
             new AetherSDR::mobile::TrackpadScrollPhases(window);
+        }
+    }
+    // A stylus's tap beside an open menu closes it, as a finger's (587).
+    if (!qml.rootObjects().isEmpty()) {
+        if (auto* window = qobject_cast<QQuickWindow*>(qml.rootObjects().constFirst())) {
+            new AetherSDR::mobile::PencilMenus(window);
         }
     }
     if (parser.isSet(devLinkOption)) {

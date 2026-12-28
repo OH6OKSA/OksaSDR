@@ -30,6 +30,7 @@
 #include <QThread>
 #include <QTimer>
 #include <qpa/qwindowsysteminterface.h>
+#include <qpa/qwindowsysteminterface_p.h>
 
 #include <algorithm>
 #include <functional>
@@ -1524,7 +1525,39 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
     if (handled) {
         return;
     }
-    if (command == QLatin1String("losttest")) {
+    if (command == QLatin1String("pencil")) {
+        // pencil X,Y[,DX]: an Apple Pencil's tap at X,Y (fractions of the
+        // window), or its drag from there by DX, as iOS gives them: the
+        // stylus's own events, no mouse's beside them (roadmap 587).
+        static QPointingDevice* const pen = [] {
+            auto* d = new QPointingDevice(QStringLiteral("test pencil"), 587, QInputDevice::DeviceType::Stylus,
+                                          QPointingDevice::PointerType::Pen,
+                                          QInputDevice::Capability::Position | QInputDevice::Capability::Pressure, 1, 0,
+                                          QString(), QPointingDeviceUniqueId(), qApp);
+            QWindowSystemInterface::registerInputDevice(d);
+            return d;
+        }();
+        QWindowSystemInterfacePrivate::TabletEvent::setPlatformSynthesizesMouse(false);
+        const QStringList parts = arg.split(QLatin1Char(','));
+        if (window && parts.size() >= 2) {
+            const QPointF from(parts.at(0).toDouble() * window->width(), parts.at(1).toDouble() * window->height());
+            const double dx = parts.value(2).toDouble() * window->width();
+            const int steps = dx == 0.0 ? 0 : 12;
+            const auto send = [window](QPointF p, bool down) {
+                const qreal dpr = window->devicePixelRatio();
+                QWindowSystemInterface::handleTabletEvent(window, pen, p * dpr, QPointF(window->mapToGlobal(p)) * dpr,
+                                                          down ? Qt::LeftButton : Qt::NoButton, down ? 0.5 : 0.0, 0, 0, 0, 0, 0);
+                QWindowSystemInterface::flushWindowSystemEvents();
+            };
+            send(from, true);
+            for (int i = 1; i <= steps; ++i) {
+                QTimer::singleShot(i * 40, this, [send, from, dx, i] { send(from + QPointF(dx * i / 12.0, 0), true); });
+            }
+            QTimer::singleShot(steps * 40 + 60, this, [send, from, dx] { send(from + QPointF(dx, 0), false); });
+            qInfo().noquote() << "shot-plan: pencil" << arg << "view" << m_engine.panCenterMhz() << "dial" << m_engine.frequencyMhz();
+            *delayMs = steps * 40 + 1200;
+        }
+    } else if (command == QLatin1String("losttest")) {
         // losttest MHZ MODE: the slice the session has when it is lost next
         // (roadmap 235: a loss after which the radio's memory gives another).
         m_engine.testLostSlice(arg.toDouble(), args.value(1));

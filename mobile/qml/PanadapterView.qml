@@ -1854,6 +1854,13 @@ Rectangle {
     function mhzAt(x) {
         return Engine.panCenterMhz + (x / panArea.width - 0.5) * Engine.panBandwidthMhz
     }
+    // Whether a drag that starts at x tunes: in the passband, widened to a
+    // finger's width; never in the FT8 / FT4 slice's.
+    function dragTunes(x) {
+        const half = Math.max(passband.width, 48) / 2
+        const mid = passband.x + passband.width / 2
+        return passband.visible && Math.abs(x - mid) <= half && !(panArea.digiMode && Engine.digi.sliceActive)
+    }
     // Whether (x, y) is on something with its own tap (a spot, a notch,
     // another slice's marker): the display's tap and hold leave it to that.
     function overlayHit(x, y) {
@@ -1994,13 +2001,7 @@ Rectangle {
             if (!active) return
             // The finger moves the view now, not a chosen frequency's centring.
             Engine.cancelCentring()
-            // The passband, widened to a finger's width.
-            const x = centroid.pressPosition.x
-            const half = Math.max(passband.width, 48) / 2
-            const mid = passband.x + passband.width / 2
-            // In the FT8 / FT4 slice's passband a drag never retunes.
-            tuning = passband.visible && Math.abs(x - mid) <= half
-                     && !(panArea.digiMode && Engine.digi.sliceActive)
+            tuning = panArea.dragTunes(centroid.pressPosition.x)
             startMhz = tuning ? Engine.frequencyMhz : Engine.panCenterMhz
             edgeMhz = 0
         }
@@ -2020,18 +2021,29 @@ Rectangle {
         }
     }
 
-    // Apple Pencil drags tune ten times finer, for zero-beating (not on the
-    // step: exact).
+    // Apple Pencil drags as a finger's: inside the passband they tune, ten
+    // times finer, for zero-beating (not on the step: exact); anywhere else
+    // they move the view (roadmap 587, Vesa Laulumaa OH6HPS: until build 277
+    // every Pencil drag tuned, and the frequency crept).
     DragHandler {
+        objectName: "pencilDrag"
         target: null
         acceptedDevices: PointerDevice.Stylus
         xAxis.enabled: true
         yAxis.enabled: false
+        property bool tuning: false
         property real startMhz: 0
-        onActiveChanged: if (active) startMhz = Engine.frequencyMhz
+        onActiveChanged: {
+            if (!active) return
+            Engine.cancelCentring()
+            tuning = panArea.dragTunes(centroid.pressPosition.x)
+            startMhz = tuning ? Engine.frequencyMhz : Engine.panCenterMhz
+        }
         onTranslationChanged: {
             const span = Engine.panBandwidthMhz > 0 ? Engine.panBandwidthMhz : 0.2
-            Engine.tuneTo(startMhz + translation.x / panArea.width * span / 10)
+            const shift = translation.x / panArea.width * span
+            if (tuning) Engine.tuneTo(startMhz + shift / 10)
+            else Engine.panTo(startMhz - shift)
         }
     }
 
