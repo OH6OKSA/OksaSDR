@@ -297,9 +297,12 @@ tab must be *This device* when you speak to the phone, tablet or computer.
 
 ## How do I see only the FreeDV stations that are active now?
 
-Controls › **FreeDV** › **Stations**: tap the order button until it says *On air*.
-The stations that transmit now come first, then those heard last. *This band* or
-*My freq* shortens the list. There is no filter that hides the others.
+Since 1.1 (278): Controls › **FreeDV** › **Stations** › **Now**. The list then has only
+those that transmit, hear someone or were on the air within five minutes. The four
+arrows tell how many are active lower and higher on this band and on the other
+bands, and a tap on one tunes to the nearest. The **?** there explains the colours.
+In older builds tap the order button until it says *On air*: the active ones come
+first.
 
 ## How do I ask another FreeDV station to come to my frequency?
 

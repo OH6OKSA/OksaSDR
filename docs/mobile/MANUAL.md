@@ -4051,8 +4051,10 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   other station must have its reporting to FreeDV Reporter on.
 
   **Stations** lists who is on FreeDV Reporter now: **My freq** (only the
-  stations on your frequency), **This band** or **All bands**. The last
-  button is their order, and a tap changes it: **On air** has those
+  stations on your frequency), **This band** or **All bands**. **Now** (since
+  build 278) leaves only the active ones on the list: those that transmit,
+  hear someone or were on the air within the last five minutes. The button
+  under it is their order, and a tap changes it: **On air** has those
   transmitting now first (*TX now* in red), then the most recently heard
   (*TX 3 min ago*), then the others by frequency; **A–Z** keeps the order of
   the callsigns, so a station stays in its place; **Nearest** has the
@@ -4062,12 +4064,24 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   the station does (since build 276, asked by Stefan DF6VI): **red**
   *Transmits now*, **green** *Hears someone now* (it has reported a
   callsign within the last 20 seconds, or a signal without one within the
-  last 5, as FreeDV's own list does). The two buttons above the
+  last 5, as FreeDV's own list does). The buttons above the
   list show the colours; tap one to choose another colour, and **Default**
   there takes it back. Your own station is outlined. A tap tunes there; for a RADE station (mode RADEV1) RADE comes
   on too, and for an SSB station (LSB / USB) RADE goes off and the slice
   takes the station's sideband, so you hear it. The list is fetched only while the tab
   is open.
+
+  **The four arrows** (since build 278, drawn by Larry Averbeck W9FLA) tell
+  where the active stations are: **Lower** and **Higher** on this band, below
+  and above your frequency, and **Lower bands** and **Higher bands** on the
+  others. The number is how many, and the colour says the same at a glance:
+  green 1 to 4, yellow 5 to 9, red 10 or more; an empty frame has nobody. The
+  colours are yours to change under the arrows. A tap on an arrow tunes to the
+  nearest active station that way, as a tap on the station itself would. It
+  never transmits. The **?** beside *Stations* opens a box that explains the
+  arrows, the colours and the buttons.
+
+  ![The FreeDV stations and the arrows](manual/freedv-stations.jpg)
 
   **Ask a station to your frequency:** press and hold it on the list (or
   click it with the right mouse button). A card shows who it is, with
