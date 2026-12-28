@@ -5387,6 +5387,7 @@ private:
         QObject m_essbHolder;
     bool m_txPlaybackOn{false};
     QTimer m_txPlaybackLimit;
+        QString slice;   // its letter, "" the slice in use
     bool m_essbRecordingNow{false};
     // Roadmap 462: a recording of the radio's own microphone.
     enum class EssbRadioStage { None, Keyed, Recording, Saving };
