@@ -10,7 +10,8 @@ For OksaSDR itself:
 
 - [What OksaSDR is](../../README.md) and the [user manual](../mobile/MANUAL.md)
 - [Getting it and testing it](../mobile/TESTING.md)
-- [Help](../../.github/SUPPORT.md), [reporting a security problem](../../.github/SECURITY.md)
-  and [contributing](../../.github/CONTRIBUTING.md)
+- [Help](../../.github/SUPPORT.md), [reporting a security problem](../../.github/SECURITY.md),
+  [contributing](../../.github/CONTRIBUTING.md) and the
+  [code of conduct](../../.github/CODE_OF_CONDUCT.md)
 - [The roadmap](../../mobile/ROADMAP.md) and the
   [releases](https://github.com/OH6OKSA/OksaSDR/releases) with what is new in each
