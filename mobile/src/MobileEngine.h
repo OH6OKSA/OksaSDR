@@ -3963,6 +3963,10 @@ private:
     // Roadmap 404: a link lost early with the headset's call link up.
     void callLinkLossCheck();
     void releasePtt(const QString& reason);
+    // Roadmap 591: PTT let go by the operator, but the radio stays on the
+    // air until the end of the voice has come out of it.
+    bool startPttTail(const QString& reason);
+    int pttTailMs() const;
     void duckReceive(bool on, const char* why);
     void wireSmartLink();
     void wireCw();
@@ -5355,6 +5359,8 @@ private:
     QTimer m_txChainSaveTimer;
     bool m_pttLatched{false};
     QTimer m_pttToggleLimit;
+    QTimer m_pttTail;
+    QString m_pttTailReason;
     // Transmit lock: armed until (ms since the epoch; 0 = standby), the
     // second's hold that arms, and the countdown's tick.
     qint64 m_txArmedUntilMs{0};

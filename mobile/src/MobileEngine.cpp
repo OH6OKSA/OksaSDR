@@ -4214,6 +4214,12 @@ void MobileEngine::wireTransmit()
             [this](float fwdPower, float swr, bool swrValid) {
         m_forwardPowerW = fwdPower;
         m_pttPeakW = std::max(m_pttPeakW, double(fwdPower));
+        static const bool edges = qEnvironmentVariableIsSet("OKSASDR_TEST_POWER_EDGES");
+        static bool up = false;
+        if (edges && up != (fwdPower > 0.5f)) {   // a test's: when the voice comes out and ends
+            up = !up;
+            qCInfo(lcMobile).noquote() << "test: power" << (up ? "up" : "down") << QString::number(fwdPower, 'f', 1);
+        }
         driveLimitWatchPower(fwdPower);  // roadmap 425's guard
         // Roadmap 355: the SWR the ATU's cycle ended on, read while the
         // carrier is up (the meter falls to 1.0 once it stops).
@@ -6649,8 +6655,20 @@ void MobileEngine::setPtt(bool down, const QString& reason)
     }
     if (!down) {
         armHold(false);
-        releasePtt(reason.isEmpty() ? QStringLiteral("operator release") : reason);
+        const QString why = reason.isEmpty() ? QStringLiteral("operator release") : reason;
+        if (!startPttTail(why)) {
+            releasePtt(why);
+        }
         return;
+    }
+    if (m_pttTail.isActive()) {
+        if (!m_digiKeying && !m_macroKeying) {
+            // Pressed again before the last over had ended: it goes on.
+            m_pttTail.stop();
+            qCInfo(lcMobile) << "PTT pressed again within the end of the over: on the air still";
+            return;
+        }
+        releasePtt(m_pttTailReason);
     }
     if (!m_macroKeying) {
         cancelMacroRepeat(QStringLiteral("PTT"));
@@ -6803,8 +6821,54 @@ void MobileEngine::duckReceive(bool on, const char* why)
     QMetaObject::invokeMethod(m_audio, [audio = m_audio, on] { audio->setRxDucked(on); }, Qt::QueuedConnection);
 }
 
+namespace {
+// How long an over goes on after PTT is let go (OH6OKSA's choice, 2026-12-28).
+constexpr int kPttTailMs = 200;
+} // namespace
+
+// The end of the voice is on its way for a while after it is spoken: the
+// microphone's buffer, the Opus packets, the radio's own buffer. "xmit 0"
+// passes it, and the last syllable was missing on the air (roadmap 591, Ian
+// Gilchrist VK1HF, heard on a web receiver) and came out at the start of the
+// next over. Measured: 0.25 s from the microphone to the transmitter, 0.18 s
+// from the release to its stop.
+int MobileEngine::pttTailMs() const
+{
+    static const int forced = qEnvironmentVariableIntValue("OKSASDR_TEST_PTT_TAIL");
+    if (qEnvironmentVariableIsSet("OKSASDR_TEST_PTT_TAIL")) {
+        return forced;
+    }
+    return kPttTailMs;
+}
+
+bool MobileEngine::startPttTail(const QString& reason)
+{
+    if (m_pttTail.isActive()) {
+        return true;   // let go already, its end is coming
+    }
+    // Only an over of this device's microphone that the operator ends. What
+    // stops for safety (the page or the button's link lost, the transmit
+    // lock, a time limit) stops at once. RADE has an end of its own.
+    const bool operatorEnds = reason == QLatin1String("operator release") || reason == QLatin1String("toggled off")
+        || reason == QLatin1String("MOX off") || reason == QLatin1String("shot plan") || reason.endsWith(QLatin1String("released"));
+    if (!m_pttHeld || !operatorEnds || pttTailMs() <= 0 || m_digiKeying || m_macroKeying || m_txPlaybackOn || radeActive()
+        || m_voiceState == QLatin1String("playback") || !m_connected || !radioTransmitting() || cwMode()
+        || m_session.radioModel().transmitModel().micSelection() != kDeviceMicSelection) {
+        return false;
+    }
+    m_pttTailReason = reason;
+    if (!m_pttTail.isSingleShot()) {
+        m_pttTail.setSingleShot(true);
+        connect(&m_pttTail, &QTimer::timeout, this, [this] { releasePtt(m_pttTailReason); });
+    }
+    m_pttTail.start(pttTailMs());
+    qCInfo(lcMobile).noquote() << QStringLiteral("PTT let go (%1): on the air %2 ms more for the end of the voice").arg(reason).arg(pttTailMs());
+    return true;
+}
+
 void MobileEngine::releasePtt(const QString& reason)
 {
+    m_pttTail.stop();
     if (!m_pttHeld) {
         return;
     }
@@ -14048,8 +14112,15 @@ void MobileEngine::togglePtt()
         m_peer->togglePtt();
         return;
     }
+    if (m_pttTail.isActive()) {
+        m_pttTail.stop();
+        qCInfo(lcMobile) << "PTT tapped again within the end of the over: on the air still";
+        return;
+    }
     if (m_pttHeld) {
-        releasePtt(QStringLiteral("toggled off"));
+        if (!startPttTail(QStringLiteral("toggled off"))) {
+            releasePtt(QStringLiteral("toggled off"));
+        }
         return;
     }
     // In standby a toggle press has no release to end a hold, so it would
