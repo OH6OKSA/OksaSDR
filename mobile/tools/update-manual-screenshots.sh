@@ -808,15 +808,14 @@ if want app-setups; then
     printf 'ready\ndrawer Profiles\nwait 1500\nscroll 2000\nwait 1000\nshot app-setups\nclose\nwait 600\n' \
         | plan app-setups 440x956 "${src[@]}"
 fi
-# The tests end their runs: RADE on 10 s after the start, the picture at
-# 40 s, RADE off with the slice and the TX slice back at 42 s; FT8 put back
-# at 53 s (not 40 s: the test reads a "40" as 40 m). Each run's log says
-# what it restored.
-shot rade-on 440x956 "${src[@]}" --rade-test 32,14.236
-if want rade-on && [ "$DRY" = 0 ]; then
-    command grep -h "rade-test: restored" "$TMP/rade-on.log" | sed 's/^/  /' \
-        || echo "  rade-on: no restore line in its log: check the TX slice" >&2
+# RADE on 14.236, receive only (nothing is keyed), and off again: RADE off puts
+# the slice back as it was.
+if want rade-on; then
+    printf 'ready\nwait 4000\nfreq 14.236\nmode USB\nwait 2000\nrade on\nwait %s\nshot rade-on\nrade off\nwait 2000\nmode USB\nfreq 14.250\nwait 1500\n' "$FILL" \
+        | plan rade-on 440x956 "${src[@]}"
 fi
+# The test ends its run: FT8 put back at 53 s (not 40 s: the test reads a "40"
+# as 40 m). The run's log says what it restored.
 shot ft8-running 440x956 "${src[@]}" --ft8-test 45
 if want ft8-running && [ "$DRY" = 0 ]; then
     command grep -h "ft8-test: restored" "$TMP/ft8-running.log" | sed 's/^/  /' \
@@ -899,7 +898,7 @@ jpg meter-all 1366x146+0+150 1100x
 jpg overview "" 1100x
 jpg layout-edit "" 1100x
 jpg layout-own "" 1100x
-jpg freedv-stations "" 1100x
+jpg freedv-stations 525x904+841+0
 jpg layout-kx3 "" 1100x
 jpg look-real "" 1100x
 jpg look-real-maestro "" 1100x
