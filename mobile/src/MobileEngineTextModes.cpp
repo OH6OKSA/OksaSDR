@@ -306,6 +306,9 @@ bool MobileEngine::sendText(const QString& text)
     if (!transmitAvailable()) {
         return refuse(transmitUnavailableReason());
     }
+    if (const QString other = txElsewhere(); !other.isEmpty()) {
+        return refuse(other);
+    }
     if (txLocked()) {
         return refuse(tr("Transmit is locked (SB): hold PTT for a second to unlock it."));
     }

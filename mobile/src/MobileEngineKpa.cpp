@@ -579,6 +579,8 @@ void MobileEngine::kpaTune()
         why = tr("The radio cannot send a tune carrier now.");
     } else if (watts < kKpaTuneMinWatts || watts > kKpaTuneMaxWatts) {
         why = tr("Tune power is %1 W: the KPA1500 tunes with 10 to 50 W (over 20 W tunes more exactly). Set Tune power on the TX tab.").arg(watts);
+    } else if (const QString other = txElsewhere(); !other.isEmpty()) {
+        why = other;
     } else if (txLocked()) {
         why = tr("Transmit is locked (SB): hold PTT, KEY, TUNE or CQ for a second to unlock it.");
     }

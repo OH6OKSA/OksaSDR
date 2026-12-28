@@ -13763,12 +13763,13 @@ void MobileEngine::answerSpot(const QString& call, bool cw, int delayMs, double 
         qCInfo(lcMobile).noquote() << "spot answer:" << c << "is the call worked; a tap tunes only (Setup › Spots)";
         return;
     }
-    if (txLocked() && !m_txBlocked) {
-        qCInfo(lcMobile).noquote() << "spot answer:" << c << "is the call worked; transmit locked (SB), nothing sent";
+    if ((txLocked() && !m_txBlocked) || !txElsewhere().isEmpty()) {
+        qCInfo(lcMobile).noquote() << "spot answer:" << c << "is the call worked; transmit locked (SB) or on the other radio, nothing sent";
         return;
     }
     QTimer::singleShot(delayMs, this, [this, seq, cw, c, dialMhz] {
-        if (seq != m_spotAnswerSeq || !m_connected || m_workedCall != c || (txLocked() && !m_txBlocked)) {
+        if (seq != m_spotAnswerSeq || !m_connected || m_workedCall != c || (txLocked() && !m_txBlocked)
+            || !txElsewhere().isEmpty()) {
             return;
         }
         // Roadmap 584: only where the station is. The radio refuses a tune it
@@ -14170,9 +14171,9 @@ bool MobileEngine::txLockRefuses(const char* what)
         qCInfo(lcMobile) << "transmit blocked: refused" << what << "(developer link test)";
         return true;
     }
-    if (!m_txHere && m_peer) {
+    if (const QString other = txElsewhere(); !other.isEmpty()) {
         qCInfo(lcMobile) << "two radios: refused" << what << "(TX is on the other radio)";
-        setLastError(tr("TX is on %1. To transmit with this radio, hold its slice button and choose Make TX slice.").arg(m_peer->radioLabel()));
+        setLastError(other);
         return true;
     }
     if (!txLocked()) {
@@ -14277,6 +14278,9 @@ void MobileEngine::toggleTxPlayback()
     }
     if (!transmitAvailable()) {
         return refuse(transmitUnavailableReason());
+    }
+    if (const QString other = txElsewhere(); !other.isEmpty()) {
+        return refuse(other);
     }
     if (txLocked()) {
         return refuse(tr("Transmit is locked (SB): hold PTT for a second to unlock it."));

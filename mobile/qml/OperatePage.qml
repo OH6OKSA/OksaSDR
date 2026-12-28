@@ -1783,7 +1783,7 @@ Page {
     }
     Connections {
         target: Engine
-        function onTuneRowsChanged() { if (!page.tuneRowsFollowing) page.applyTuneRows(true) }
+        function onTuneRowsChanged() { if (!page.tuneRowsFollowing) page.applyTuneRows(!Engine.refreshing()) }
     }
     Connections {
         target: page.ws

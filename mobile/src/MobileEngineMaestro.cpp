@@ -82,7 +82,7 @@ QVariantMap MobileEngine::maestroState() const
         m.insert(QStringLiteral("exists"), s != nullptr);
         if (s) {
             m.insert(QStringLiteral("active"), s == m_slice.data());
-            m.insert(QStringLiteral("tx"), s->isTxSlice());
+            m.insert(QStringLiteral("tx"), s->isTxSlice() && m_txHere);
             m.insert(QStringLiteral("rit"), s->ritOn());
             m.insert(QStringLiteral("xit"), s->xitOn());
             m.insert(QStringLiteral("locked"), s->isLocked());
@@ -482,7 +482,7 @@ void MobileEngine::maestroKey(const QString& key, const QString& letter, bool ho
             return;
         }
         if (s) {
-            s->setTxSlice(true);
+            makeTxSlice(s->sliceId());   // of two radios TX comes to this one
         } else if (letter == QLatin1String("B") && a) {
             if (a != m_slice.data()) selectSlice(a->sliceId());
             toggleSplitUpHz(abOffsetHz(a->mode()));  // B made above A, TX on it

@@ -2051,6 +2051,8 @@ public:
     // Why the second radio did not come or went, on the first one's page.
     void noteFromOther(const QString& text) { setLastError(text); }
     void refreshAll();
+    // True while refreshAll tells the page of everything: no press was made.
+    Q_INVOKABLE bool refreshing() const { return m_refreshing; }
     Q_INVOKABLE bool addFlexReceiver(const QString& name, const QString& address);
     Q_INVOKABLE void removeFlexReceiver(int index);
     // The radios that can still be added: My radios and those on this
@@ -4284,6 +4286,7 @@ private:
     QPointer<MobileEngine> m_peer;         // the other radio's, while there are two
     QList<QMetaObject::Connection> m_peerConns;
     bool m_txHere{true};
+    bool m_refreshing{false};
     bool m_disconnectAsked{false};
     bool m_outOfView{false};
     QString m_secondName;
@@ -5341,6 +5344,8 @@ private:
     QTimer m_txArmTick;
     bool m_txStartArmed{false};  // txArmAtStart: armed once in this run
     bool txLockRefuses(const char* what);
+    // Two radios (413 a) and TX on the other one: what to say; else empty.
+    QString txElsewhere() const;
     bool m_txBlocked{false};
     // Roadmap 225: a spot tapped in CW / RTTY / PSK answers the station.
     void answerSpot(const QString& call, bool cw, int delayMs, double dialMhz);

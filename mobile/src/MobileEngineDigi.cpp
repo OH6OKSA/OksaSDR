@@ -1382,6 +1382,10 @@ void MobileEngine::digiAutoAnswerPick(const QVariantList& decodes)
         stop(tr("no touch on the app for %n min (the presence limit)", nullptr, m_digiPresenceMin));
         return;
     }
+    if (const QString other = txElsewhere(); !other.isEmpty()) {
+        stop(other);
+        return;
+    }
     if (txLocked()) {
         stop(tr("transmit is locked (SB) again"));
         return;
@@ -2531,6 +2535,10 @@ bool MobileEngine::digiWaitTry(int newRows)
         }
         return false;
     }
+    if (const QString other = txElsewhere(); !other.isEmpty()) {
+        digiEndWait(tr("%1 heard, not called: %2").arg(call, other));
+        return false;
+    }
     if (txLocked() && !m_txBlocked) {
         digiEndWait(tr("%1 heard, not called: transmit is locked (SB)").arg(call));
         return false;
@@ -2753,6 +2761,10 @@ void MobileEngine::startDigiTx(qint64 slotMs)
 {
     if (!transmitAvailable()) {
         digiEnd(transmitUnavailableReason());
+        return;
+    }
+    if (const QString other = txElsewhere(); !other.isEmpty()) {
+        digiEnd(other);
         return;
     }
     if (txLocked()) {

@@ -121,6 +121,9 @@ QString MobileEngine::preTuneStart(const QStringList& bands, bool askFirst)
     if (!m_caps.canTransmit) {
         return tr("This connection cannot transmit.");
     }
+    if (const QString other = txElsewhere(); !other.isEmpty()) {
+        return other;
+    }
     if (txLocked()) {
         return tr("The transmit lock is on (SB): unlock it first.");
     }

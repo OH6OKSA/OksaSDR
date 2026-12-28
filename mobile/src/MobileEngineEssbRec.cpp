@@ -667,6 +667,9 @@ QString MobileEngine::essbRadioRefusal() const
         return essbRecZeroW() ? tr("The amplifier is in Operate: set it to Standby first (Rec keys the radio at 0 W).")
                               : tr("The amplifier is in Operate: set it to Standby first (Rec keys the radio at the RF power set).");
     }
+    if (const QString other = txElsewhere(); !other.isEmpty()) {
+        return other;
+    }
     if (txLocked()) {
         return tr("Transmit is locked (SB): hold PTT for a second to unlock it.");
     }

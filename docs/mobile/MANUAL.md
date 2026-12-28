@@ -1956,6 +1956,59 @@ While another FLEX is the slice's antenna:
 - After a lost connection the slice listens through it again by itself.
   After your own Disconnect it starts on its own antenna.
 
+### Two radios at once
+
+Two FlexRadios of yours can be open in OksaSDR at the same time, each with
+its own slices, controls and sound (asked by Ian Gilchrist VK1HF; since
+build 278). One of the two transmits at a time.
+
+**To open the second radio**: connect to the first one as usual, then Setup ›
+Radio › **Second radio** › **Open a second radio…** and choose it. The list
+has the radios saved on the start page, those on this network, and those of
+your SmartLink account while you are signed in.
+
+**To close it**: Setup › Radio › **Second radio** › **Close** and the radio's
+name. *Disconnect* on the second radio's page closes it too; on the first
+radio's page it ends both. If the link to the first radio is lost, the second
+one stays on the screen while the app connects to the first again.
+
+![Two radios on a large screen](manual/two-radios.jpg)
+
+What you see:
+
+- **The slice row** has the slices of both radios, each with its radio's name:
+  *A Home 7.100 LSB*, *A Cabin 14.200 USB*.
+- **A tap on a slice chooses its radio too.** The controls, Setup, the meters
+  and the frequency are then that radio's; its name is at the top of the page
+  and of Controls and Setup. On a phone the page turns to the other radio.
+- **On a tablet, a computer or an open foldable** both radios' displays are on
+  the page, each with its radio's name in the corner. The Maestro, KX3 and
+  Radio face layouts, Big buttons and phones show the chosen radio's display.
+
+Transmitting:
+
+- **The red mark on a slice button shows which radio transmits.** PTT, KEY,
+  the paddles, the Space key and a PTT button always key that radio, whichever
+  page you look at.
+- **To transmit with the other radio**, hold its slice button and choose
+  *Make TX slice*. The first radio has it back when the second one is closed.
+- **CQ and FT8 / FT4 answers, RTTY, PSK, SSTV and JS8, the macros, TUNE, ATU
+  and the SWR sweep** belong to the page you are on. On the radio without
+  transmit they send nothing and say which radio has it.
+- While one radio transmits, the other one is silent, so its sound does not go
+  out through your microphone.
+
+Good to know:
+
+- The log, the online logbooks, spots, alerts, controllers and network
+  amplifiers are the app's, one of each: contacts from both radios go into the
+  same log.
+- The settings of the app (layouts, colours, meters) are the same for both
+  radios. What the radio keeps itself, such as the filters, the RF power and
+  the antennas, is each radio's own.
+- Two radios take about twice the network traffic of one, and more memory and
+  battery.
+
 ### Links that tune
 
 Another app, a web page or a shortcut can send OksaSDR to a frequency with
@@ -4367,7 +4420,9 @@ tab holds.
   muting the radio's own audio while remote, whether **multiFLEX** is on
   (several stations at once), **Connected stations** (every program on the
   radio; *Disconnect* ends another station's session after asking, which
-  frees its slices), and the model, serial, firmware, region, address and
+  frees its slices), **Second radio** (since build 278: another FLEX of yours
+  open beside this one, see [Two radios at once](#two-radios-at-once)), and
+  the model, serial, firmware, region, address and
   options. **License**: the subscription, when it expires, the highest
   licensed SmartSDR version and the radio ID. **GPS** (a radio with GPS
   fitted): its status, satellites tracked and visible, grid, position,

@@ -188,6 +188,12 @@ void MobileEngine::takeTx(const char* why)
     }
 }
 
+QString MobileEngine::txElsewhere() const
+{
+    return m_txHere || !m_peer ? QString()
+                               : tr("TX is on %1. To transmit with this radio, hold its slice button and choose Make TX slice.").arg(m_peer->radioLabel());
+}
+
 void MobileEngine::shareLogOf(MobileEngine* first)
 {
     m_redactIdentity = first->m_redactIdentity;
@@ -242,6 +248,7 @@ void MobileEngine::refreshAll()
     if (m_peer) {
         setBigButtons(m_peer->m_bigButtons);
     }
+    m_refreshing = true;
     QSet<int> done;
     const QMetaObject* mo = metaObject();
     for (int i = mo->propertyOffset(); i < mo->propertyCount(); ++i) {
@@ -253,11 +260,14 @@ void MobileEngine::refreshAll()
         done.insert(notify.methodIndex());
         // Not those the engine itself acts on.
         if (const QByteArray n = notify.name(); n == "connectionStateChanged" || n == "callsignChanged" || n == "otherChanged"
-                                                || n == "txRadioChanged" || n == "displayActiveChanged") {
+                                                || n == "txRadioChanged" || n == "displayActiveChanged"
+                                                // An old notice would come up again.
+                                                || n == "lastErrorChanged") {
             continue;
         }
         notify.invoke(this, Qt::DirectConnection);
     }
+    m_refreshing = false;
 }
 
 } // namespace AetherSDR::mobile
