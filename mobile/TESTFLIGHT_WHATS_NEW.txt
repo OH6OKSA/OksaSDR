@@ -3,7 +3,7 @@ IN SHORT, NEW IN 276
 - FreeDV: colours show who transmits and who hears someone, and Low cut, Bass and Treble shape your voice.
 - CW: an indicator shows how far off you are tuned.
 - The calls pad takes a name and a note for each call.
-- Fixed: a waterfall that could stay black after the app was in the background.
+- Fixed: a waterfall that could stay black after the app was in the background, and an answer to a spot that could go out on the old frequency.
 
 Welcome, and thank you for testing! OksaSDR is one app for the whole station: the FlexRadio, FT8/FT4, JS8, RTTY, PSK, CW, a voice keyer, RADE, the log, spots and DX alerts, with no other programs beside it. Built on the AetherSDR engine, it talks to your radio directly: on your home network, over SmartLink, or over your own VPN.
 
@@ -18,15 +18,16 @@ NEW IN 276
 - FreeDV tab: red Transmits now, green Hears someone now, and a tap on the name above the list changes the colour. Heard by works now. Microphone > Change: Low cut, Bass and Treble for RADE.
 - CW tuning indicator (Setup > App): boxes by the frequency and the offset in Hz, green within 20 Hz.
 - Calls pad: hold a call > Name and note.
-- The waterfall's own speed returns on every band after the app was in the background; it could stay black on the band you left.
+- The waterfall's own speed returns on every band after the app was in the background.
+- A spot the radio cannot go to (2 m without a transverter, or the slice locked) is not tuned or answered, and the app says why.
 - Parks you have not hunted keep their place on a full band.
 - 7.0155 shows as 7.0155, no longer 7.016. In a long field draw a finger to its beginning; x empties it.
-- Plain words in the app and the manual.
+- Plain words in the app and manual.
 
 RECENT: 275 OksaSDR Alert with a push when the app is closed, PTT hidden on an iPhone, the DXCC you need in the spots, a KX3 layout, Detach for the Controls, your own background picture, names for the antenna ports, a link that tunes the radio; 274 your power back after FT8; 272 FTx: hold a decode for a card of the station.
 
 PLEASE TRY
-- Your connection type: home network, SmartLink or VPN. Disconnect and reconnect; the spectrum and audio should come back.
+- Your connection type: home network, SmartLink or VPN. Disconnect and reconnect.
 - Voice transmit with the device mic or a Bluetooth headset, and tell me how it sounds at the other end. [TX]
 - FT8 / FT4 on the FTx tab: decode, drag the red TX band to a free frequency, answer a CQ at low power and check the log. [TX]
 - The FreeDV tab: pick a RADE V2 station (14.236 MHz is busy), Report to FreeDV Reporter, make a contact and see if Heard by comes. [TX]

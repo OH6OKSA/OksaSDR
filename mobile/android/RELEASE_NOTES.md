@@ -1,6 +1,6 @@
 **OksaSDR 1.1 (276) for Android, Linux and Windows.** One app runs the whole station: the radio, FT8 / FT4, CW, RTTY, PSK, RADE, a voice keyer, the log, the spots, the amplifier and the tuner, with no WSJT-X, logging program or cluster client beside it. The same app as on the iPhone, iPad and Mac (TestFlight, the same number), from the same code, built on the [AetherSDR](https://github.com/aethersdr/AetherSDR) engine.
 
-**New in short:** a small Bluetooth PTT button works as PTT, the FreeDV tab shows in colour who transmits and who hears whom and shapes your voice for RADE, a CW tuning indicator tells how far off you are, and the calls pad takes a name and a note.
+**New in short:** a small Bluetooth PTT button works as PTT, the FreeDV tab shows in colour who transmits and who hears whom and shapes your voice for RADE, a CW tuning indicator tells how far off you are, and the calls pad takes a name and a note. Two faults are mended: a waterfall that could stay black after a time in the background, and an answer to a spot that could go out on the frequency you were on when the radio could not tune to the spot.
 
 📺 **A video tour of the whole app** (26 minutes, English subtitles): [youtu.be/RqsEaMzjZ30](https://youtu.be/RqsEaMzjZ30)
 
@@ -25,6 +25,7 @@ The same three files are under *Assets* at the foot of this page. The app says s
 - **A CW tuning indicator** (roadmap 238; **Sergio Landoni LU7YS**): Setup › App › **CW tuning indicator** shows seven boxes by the frequency and the offset in Hz: green within 20 Hz. Off until you turn it on; its colours are yours to change. The reading is AetherSDR's own tuning estimator.
 - **The calls pad takes a name and a note** (roadmap 257; **Ian Gilchrist VK1HF**): hold a call › **Name and note…**, *Liisa, ask about 6 m*. It stays on the pad and does not go into the log.
 - **No more black waterfall after a time in the background** (roadmap 581; seen in a recording by **Tyler Akerman K0OTC**): a band the app was left on in the background could come back with its waterfall black, a new line only every many seconds. Your own waterfall speed now returns on every band.
+- **An answer to a spot never goes out on the wrong frequency** (roadmap 584; found from an issue by **Manoj Ramawarrier VU2CPL**): a CW, RTTY or PSK spot the slice cannot go to, on 2 m without a transverter or with the slice locked, is not tuned and not answered, and the app says why. Before, your call went out on the frequency you were on.
 - **Parks you have not hunted keep their place on a full band** (roadmap 569; **TnxQSO**): after the needed DXCC, before the other spots, once the app knows some of the parks you have hunted.
 - **A short frequency shows its half kilohertz** (roadmap 572; **Stefan DF6VI**): 7.0155 on the slice button and by the line, no longer 7.016.
 - **A long text in a field** (roadmap 573; **Stefan DF6VI**): draw a finger along the field to reach its beginning, and **×** empties it.

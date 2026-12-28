@@ -13319,6 +13319,42 @@ void MobileEngine::tuneToSpot(int index)
     tuneToSpotData(spot);
 }
 
+// HF and 6 m every FLEX has, 4 m and 2 m some models, the rest a transverter
+// (Radio Setup › XVTR) through the radio's own range, moved by its offset.
+bool MobileEngine::radioReaches(double mhz) const
+{
+    const RadioModel& rm = m_session.radioModel();
+    if (mhz <= 54.0 || !m_connected || !rm.usesFlexCommandPlane()) {
+        return true;
+    }
+    for (const XvtrPolicy::Transverter& x : transvertersOf(rm)) {
+        const double offset = x.rfFreqMhz - x.ifFreqMhz;
+        if (x.isValid && mhz >= offset && mhz <= offset + 54.0) {
+            return true;
+        }
+    }
+    const ModelCapabilities caps = rm.capabilities();
+    return (caps.has4Meters && mhz <= 72.0) || (caps.has2Meters && mhz >= 135.0 && mhz <= 165.0);
+}
+
+// Roadmap 584 (found from Manoj Ramawarrier VU2CPL's issue 37): a spot tapped
+// that the slice cannot go to. The slice stayed where it was and its answer
+// (CW memory M2, the Answer macro) went out there.
+bool MobileEngine::spotTuneRefused(const SpotData& spot, double mhz, double slackMhz)
+{
+    const QString call = spot.callsign.trimmed().toUpper();
+    if (!radioReaches(mhz)) {
+        setLastError(tr("%1 not tuned: this radio does not reach %2 MHz, and no transverter covers it.")
+                         .arg(call, QString::number(spot.rxFreqMhz, 'f', 3)));
+    } else if (m_slice->isLocked() && std::abs(m_slice->frequency() - mhz) > slackMhz) {
+        setLastError(tr("%1 not tuned: slice %2 is locked.").arg(call, m_slice->letter()));
+    } else {
+        return false;
+    }
+    qCInfo(lcMobile).noquote() << "tune to spot" << call << spot.rxFreqMhz << "refused, nothing sent:" << lastError();
+    return true;
+}
+
 // A spot of the radio's list, or the one a link names (roadmap 559).
 void MobileEngine::tuneToSpotData(const SpotData& spot)
 {
@@ -13347,6 +13383,21 @@ void MobileEngine::tuneToSpotData(const SpotData& spot)
     // to start; a weak station seldom gives a row to tap.
     QString ftProto;
     const double ftDial = autoMode && m_ft8 ? ftxDialForSpot(spot.rxFreqMhz, named, &ftProto) : 0.0;
+    // Where the slice goes for this spot, as below.
+    const QString rttyBy = named == QLatin1String("RTTY") ? rttyVia() : QString();
+    double dial = spot.rxFreqMhz;
+    if (ftDial > 0.0) {
+        dial = ftDial;
+    } else if ((named == QLatin1String("PSK31") || named == QLatin1String("PSK63")) && (autoMode || pskActive())) {
+        dial -= psk().value(QStringLiteral("carrierHz")).toDouble() / 1e6;
+    } else if (autoMode && (named.startsWith(QLatin1String("PSK")) || named.startsWith(QLatin1String("QPSK")))) {
+        dial -= 0.001;
+    } else if (rttyBy == QLatin1String("DIGL") || rttyBy == QLatin1String("DIGU")) {
+        dial = rttyDialFor(rttyBy, dial);
+    }
+    if (spotTuneRefused(spot, dial, named == QLatin1String("CW") || ftDial > 0.0 ? 0.0002 : 0.0005)) {
+        return;
+    }
     if (ftDial > 0.0) {
         noteSpotCall(spot);
         // digiTune hands the call on at its end, which comes later when the
@@ -13412,7 +13463,7 @@ void MobileEngine::tuneToSpotData(const SpotData& spot)
             }
         });
         emit controlsSectionRequested(QStringLiteral("RTTY"), opensTab);
-        answerSpot(spot.callsign, false, 3500);
+        answerSpot(spot.callsign, false, 3500, dial);
         return;
     }
     // RTTY received in DIGL / DIGU (chosen on the RTTY tab) stays there for an
@@ -13446,10 +13497,10 @@ void MobileEngine::tuneToSpotData(const SpotData& spot)
         m_rttySpotTries = 8;
         emit rttyAutotuneRequested(spot.rxFreqMhz, 150.0, false);
         emit controlsSectionRequested(QStringLiteral("RTTY"), opensTab);
-        answerSpot(spot.callsign, false, 2500);
+        answerSpot(spot.callsign, false, 2500, dial);
     } else if (mode == QLatin1String("CW")) {
         emit controlsSectionRequested(QStringLiteral("CW"), opensTab);
-        answerSpot(spot.callsign, true, 1000);
+        answerSpot(spot.callsign, true, 1000, dial);
     }
 }
 
@@ -13461,7 +13512,7 @@ void MobileEngine::tuneToSpotData(const SpotData& spot)
 // (F2 unless renamed). The transmit lock (SB) holds it: then the tap only
 // tunes and sets the call. A later tap, or another call picked meanwhile,
 // takes its place.
-void MobileEngine::answerSpot(const QString& call, bool cw, int delayMs)
+void MobileEngine::answerSpot(const QString& call, bool cw, int delayMs, double dialMhz)
 {
     const QString c = call.trimmed().toUpper();
     if (c.isEmpty()) {
@@ -13479,8 +13530,19 @@ void MobileEngine::answerSpot(const QString& call, bool cw, int delayMs)
         qCInfo(lcMobile).noquote() << "spot answer:" << c << "is the call worked; transmit locked (SB), nothing sent";
         return;
     }
-    QTimer::singleShot(delayMs, this, [this, seq, cw, c] {
+    QTimer::singleShot(delayMs, this, [this, seq, cw, c, dialMhz] {
         if (seq != m_spotAnswerSeq || !m_connected || m_workedCall != c || (txLocked() && !m_txBlocked)) {
+            return;
+        }
+        // Roadmap 584: only where the station is. The radio refuses a tune it
+        // cannot make and gives the slice's own frequency back; a dial moved
+        // off meanwhile is no answer either. (2 kHz: the RTTY and PSK tunes
+        // go on to the signal the display shows near the spot.)
+        if (!m_slice || std::abs(m_slice->frequency() - dialMhz) > 0.002) {
+            qCInfo(lcMobile).noquote() << "spot answer:" << c << "not sent, the slice is on"
+                                       << (m_slice ? QString::number(m_slice->frequency(), 'f', 6) : QString()) << "and not on"
+                                       << QString::number(dialMhz, 'f', 6);
+            setLastError(tr("%1 not answered: the slice is not on its frequency.").arg(c));
             return;
         }
         if (cw) {

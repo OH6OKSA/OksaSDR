@@ -4889,6 +4889,10 @@ tab holds.
     comment (*CQ RTTY test*, *TNX FT8*, *BPSK31*), else its comment's
     first or last word, else the band plan. A tap on
     a spot label switches the tab only when the controls show.
+    A spot the slice cannot go to is not tuned and never answered, and the
+    app says why (since build 276; found from an issue by Manoj Ramawarrier
+    VU2CPL): one the radio does not reach (2 m or 70 cm without a
+    transverter in Setup › XVTR), or any other while the slice is locked.
   - **Spot alerts: Setup › Alert** opens the alerts, which have a tab of
     their own since build 275 (*Alert* below).
 

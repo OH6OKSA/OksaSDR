@@ -5211,7 +5211,13 @@ private:
     bool txLockRefuses(const char* what);
     bool m_txBlocked{false};
     // Roadmap 225: a spot tapped in CW / RTTY / PSK answers the station.
-    void answerSpot(const QString& call, bool cw, int delayMs);
+    void answerSpot(const QString& call, bool cw, int delayMs, double dialMhz);
+    // Roadmap 584: whether the radio reaches this frequency, with its own
+    // bands or a transverter's; and a spot not tuned to, said why (out of
+    // reach, or the slice locked elsewhere): its call is then never sent on
+    // the frequency the slice stayed on.
+    bool radioReaches(double mhz) const;
+    bool spotTuneRefused(const SpotData& spot, double mhz, double slackMhz);
     int m_spotAnswerSeq{0};
     // DX cluster: its spots go to the radio ("spot add", as the desktop),
     // deduplicated per call within 1 kHz and sent at most RbnRateLimit a
