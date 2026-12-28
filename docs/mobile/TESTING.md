@@ -70,8 +70,11 @@ What I would like to test:
    App Store, then open the invitation on your device and tap **Accept** and
    **Install**.
 2. New builds arrive in TestFlight; it shows what is new in each one
-   (*What to Test*). Turn on automatic updates in TestFlight, or update by
-   hand. **From 26.10.2 to 1.x:** OksaSDR has a version number of its own
+   (*What to Test*). **Update by hand for now, not with TestFlight's
+   Update button, and leave Automatic Updates off:** the button can still
+   offer an old 26.10.2, because TestFlight takes 26 for newer than 1.
+   Install the newest 1.1 from **Previous Builds** › **Versions** › **1.1**
+   instead. **From 26.10.2 to 1.x:** OksaSDR has a version number of its own
    since build 270 (1.0, then 1.1), as it is on its way to the App Store,
    Google Play and, we hope, the Microsoft Store. 1.x is the newer one, and
    the old 26.10.2 builds are closed. If TestFlight does not offer 1.x,
