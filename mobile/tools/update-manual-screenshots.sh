@@ -60,7 +60,7 @@ new_layout_shots=(layout-kx3 controls-detached background-picture)
 look_shots=(look-real look-real-maestro look-real-kx3)
 theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit spot-alert)
 spot_colour_shots=(spots-by-log setup-spot-colours)
-all_shots=(connect "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
+all_shots=(connect station-buttons meter-all "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
            "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet ft8-card)
 if [ "$LIST" = 1 ]; then
     printf '%s\n' "${all_shots[@]}" | sort -u
@@ -191,6 +191,41 @@ CONNECT_SETTINGS
         DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus" plan connect 1366x1024
 fi
 
+# Station buttons (roadmap 413) under a radio on the start page: two made-up
+# radios and buttons of their own, no radio needed.
+if want station-buttons; then
+    SH="$TMP/station-home"
+    mkdir -p "$SH/.config/OksaSDR" "$SH/.local/share"
+    if [ "$DRY" = 0 ] && [ -f "$HOME/.config/OksaSDR/AetherSDR.db" ]; then
+        cp "$HOME/.config/OksaSDR/AetherSDR.db" "$SH/.config/OksaSDR/"
+        python3 - "$SH/.config/OksaSDR/AetherSDR.db" <<'STATION_SETTINGS'
+import json
+import sqlite3
+import sys
+
+db = sqlite3.connect(sys.argv[1])
+host = 'station.example.net'
+buttons = [{'id': 'a1', 'name': 'Access on', 'host': host},
+           {'id': 'a2', 'name': 'Access off', 'host': host, 'ask': True},
+           {'id': 'r1', 'name': 'Radio on', 'host': host},
+           {'id': 'r2', 'name': 'Radio off', 'host': host, 'ask': True},
+           {'id': 'c1', 'name': 'Start station', 'steps': ['a1', 'r1'], 'pause': 3, 'wait': True}]
+radios = [{'address': '10.0.0.21', 'name': 'Home', 'radio': 'FLEX-6600'},
+          {'address': 'cabin.example.net', 'name': 'Cabin', 'radio': 'FLEX-6700'}]
+for key in ('MobileSmartLinkAccounts', 'MobileSmartLinkActive', 'MobileSmartLinkFavourites',
+            'MobileLastRadio', 'SmartLinkEmail'):
+    db.execute('delete from app_settings where key=?', (key,))
+for key, value in (('MobileSavedRadios', json.dumps(radios)),
+                   ('MobileStationButtons', json.dumps({'address:cabin.example.net': buttons})),
+                   ('MobileSimpleStart', 'True')):
+    db.execute('insert or replace into app_settings(key, value) values(?, ?)', (key, value))
+db.commit()
+STATION_SETTINGS
+    fi
+    printf 'wait 3000\nshot station-buttons\n' | HOME="$SH" XDG_CONFIG_HOME="$SH/.config" XDG_DATA_HOME="$SH/.local/share" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus" plan station-buttons 440x956
+fi
+
 # popup_shot NAME POPUP: open a chooser, take it, close it (when wanted)
 popup_shot() {
     want "$1" || return 0
@@ -265,6 +300,10 @@ if want layout-kx3; then
         printf 'ready\nwait 4000\nspan 60\nwait 1500\ndrawer View\nwait 1500\ntaptext KX3\nwait 2000\nclose\nwait %s\nshot layout-kx3\n' "$FILL"
         printf 'drawer View\nwait 1500\nshowname layoutEdit\ntapname layoutEdit\nwait 1500\ntapname layoutDelete\nwait 800\ntapname layoutDeleteYes\nwait 1500\nclose\nwait 500\n'
     } | plan layout-kx3 1366x1024 "${src[@]}" --controls hidden
+fi
+# All scales on one meter (roadmap 582), receive only.
+if want meter-all; then
+    printf 'ready\nwait %s\nshot meter-all\n' "$FILL" | plan meter-all 1366x1024 "${src[@]}" --controls hidden --meter-style all,all --meters "S,S"
 fi
 # The Real look (roadmaps 566 and 574): the ordinary page with the TX tab
 # open, and the Maestro and KX3 layouts, in SSB so that PTT shows; Simple,
@@ -816,6 +855,8 @@ jpg rade-microphone 440x490+0+466
 jpg cw-tuning "" 1000x
 jpg setup-ptt-button 440x560+0+60
 jpg connect "" 900x
+jpg station-buttons 440x480+0+0
+jpg meter-all 1366x146+0+150 1100x
 jpg overview "" 1100x
 jpg layout-edit "" 1100x
 jpg layout-own "" 1100x

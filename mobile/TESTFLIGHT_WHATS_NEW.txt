@@ -1,9 +1,9 @@
 IN SHORT, NEW IN 276
-- A small Bluetooth PTT button (PTT-Z and its kind) works as PTT.
-- FreeDV: colours show who transmits and who hears someone, and Low cut, Bass and Treble shape your voice.
-- CW: an indicator shows how far off you are tuned.
-- The calls pad takes a name and a note for each call.
-- Fixed: a waterfall that could stay black after the app was in the background, and an answer to a spot that could go out on the old frequency.
+- A second look, Real: keys, knobs and meters like on a real radio. The usual look stays the default.
+- Buttons that switch your remote station on, on the start page.
+- A small Bluetooth PTT button works as PTT.
+- FreeDV: colours show who transmits and who hears someone. CW: an indicator shows how far off you are tuned.
+- Fixed: alerts that could stay away with the app closed, a waterfall that could stay black after the background, and an answer to a spot on the wrong frequency.
 
 Welcome, and thank you for testing! OksaSDR is one app for the whole station: the FlexRadio, FT8/FT4, JS8, RTTY, PSK, CW, a voice keyer, RADE, the log, spots and DX alerts, with no other programs beside it. Built on the AetherSDR engine, it talks to your radio directly: on your home network, over SmartLink, or over your own VPN.
 
@@ -14,17 +14,17 @@ GETTING STARTED
 - The Manual button (top row) opens the user manual.
 
 NEW IN 276
-- Bluetooth PTT button (PTT-Z, Focket PTT-Z01, PRYME BT-PTT-Z): Setup > Transmit > PTT button > Find, then press it. Hold to transmit; a lost link ends the transmission.
-- FreeDV tab: red Transmits now, green Hears someone now, and a tap on the name above the list changes the colour. Heard by works now. Microphone > Change: Low cut, Bass and Treble for RADE.
-- CW tuning indicator (Setup > App): boxes by the frequency and the offset in Hz, green within 20 Hz.
-- Calls pad: hold a call > Name and note.
-- The waterfall's own speed returns on every band after the app was in the background.
-- A spot the radio cannot go to (2 m without a transverter, or the slice locked) is not tuned or answered, and the app says why.
-- Parks you have not hunted keep their place on a full band.
-- 7.0155 shows as 7.0155, no longer 7.016. In a long field draw a finger to its beginning; x empties it.
-- Plain words in the app and manual.
+- Setup > App > Look > Real. The Maestro layout takes one or two panadapters, each with its own knobs.
+- Station buttons: the pencil beside your radio > Add a button, with a web address. One button can press the others and wait for the radio.
+- Meter style All scales on an iPad or a Mac: S, PO, SWR, ALC and COMP on one face.
+- Bluetooth PTT button (PTT-Z and its kind): Setup > Transmit > PTT button > Find, then press it. Hold to transmit.
+- FreeDV: red Transmits now, green Hears someone now. Heard by works. Microphone > Change: Low cut, Bass and Treble for RADE.
+- CW tuning indicator: Setup > App. Calls pad: hold a call > Name and note.
+- Alerts with the app closed: the app asks again until your phone can be called; the green line on the Alerts page tells.
+- A spot the radio cannot go to is not tuned or answered, and the app says why.
+- Parks you have not hunted keep their place on a full band. 7.0155 shows as 7.0155. A link that tunes can name its slice.
 
-RECENT: 275 OksaSDR Alert with a push when the app is closed, PTT hidden on an iPhone, the DXCC you need in the spots, a KX3 layout, Detach for the Controls, your own background picture, names for the antenna ports, a link that tunes the radio; 274 your power back after FT8; 272 FTx: hold a decode for a card of the station.
+RECENT: 275 OksaSDR Alert with a push when the app is closed, a KX3 layout, Detach for the Controls, your own background picture; 274 your power back after FT8.
 
 PLEASE TRY
 - Your connection type: home network, SmartLink or VPN. Disconnect and reconnect.

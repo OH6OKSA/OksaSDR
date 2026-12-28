@@ -819,8 +819,10 @@ downloads; since build 230 / Android beta 129).
   again takes it off); the favourites of every account stay at the top of
   the SmartLink box, with the account under the name. A tap on one
   connects, changing to its account first when another is active (the
-  app waits up to 20 s for the radio to show on that account); **✕** takes
-  it off the list. The e-mails, the account names and the favourites are
+  app waits up to 20 s for the radio to show on that account). **✎** gives
+  it a name of your own, makes its *Station buttons* (below) and takes it
+  off the list (*Remove*, then *Remove it?*); before build 276 this was
+  **✕**. The e-mails, the account names and the favourites are
   kept on this device only, each account's sign-in in the secure store as
   above.
 - **By IP address or host name** — the radios you have entered, one card
@@ -836,7 +838,8 @@ downloads; since build 230 / Android beta 129).
   connect, so it keeps following the radio. **✎** beside a card gives it a
   name of your own (the top row shows it while connected, in place of
   the radio's own name; useful when two addresses lead to one radio, such
-  as your home network and Tailscale), changes its address (on the keypad, *OK*) or removes
+  as your home network and Tailscale), changes its address (on the keypad, *OK*),
+  makes its *Station buttons* (below) or removes
   it (*Remove*, then *Remove it?*). The list is kept on this device only.
   A hardware keyboard types digits and letters on the keypad too. (Several
   radios asked by Mike Walker VA3MW.)
@@ -861,10 +864,49 @@ list, *Connect by IP address*, **Edit my radios**, the demo radio, the
 SmartLink accounts, the connection check, the log and the manual; *‹ My
 radios* brings the page back. **Edit my radios** puts the favourites in
 order (drag **≡**), gives any of your radios a name of its own (tap the
-name; kept on this device), removes one (**✕**) and has *Connect straight
+name; kept on this device), opens its *Station buttons* (**✎**, since build
+276), removes one (**✕**) and has *Connect straight
 away* (the same as *At start* › *Last radio* below). The name you give
 shows in the top row while connected. *Full list* (the default) keeps
 this page as it was.
+
+**Station buttons: switch a remote station on** (since build 276; asked by
+Ian Gilchrist VK1HF). A remote station often needs something first: its
+server has to let your device in, or the radio's power has to be switched
+on. If your station does that when a web address is opened, a relay with a
+web page, a home automation system or a script of your own, you can give
+the radio buttons for it. They stand under the radio's card on the start
+page, in both the full list and *My radios*.
+
+![Station buttons](manual/station-buttons.jpg)
+
+- **Make one:** **✎** beside the radio › **+ Add a button**. Give it a name
+  (*Radio on*) and the **web address** it opens. **Ask first** makes the app
+  ask before it sends, good for *Radio off*. A radio can have eight.
+- **Press it:** the address is opened with a plain web request (GET). The
+  line under the buttons tells how it went: *Radio on: OK, 21:14*, or why
+  not: no answer in 10 seconds, refused, no such page. If your station
+  answers with one short line of plain text, that line is shown.
+- **Make on and off two buttons**, each with its own address, rather than
+  one address that changes the state every time: if the station closes the
+  connection without an answer, the request can go twice.
+- **Start station, all in one press:** add one more button and choose
+  **Presses other buttons**. Tap the others in the order you want, set the
+  **pause between them** (3 s) and leave **Then wait for the radio** on. A
+  press then sends *Access on*, waits 3 s, sends *Radio on* and waits until
+  the radio can be reached: *Radio on: the radio is here*. After 5 minutes
+  it gives up and says so. **Stop** ends it at any time.
+- While it waits you can use another app. On Android, a computer and a Mac
+  a notification tells when the radio is there; an iPhone or iPad stops an
+  app in the background, so there it is best left open.
+- A SmartLink radio is seen on its account's list, so that account has to be
+  the one in use.
+- **The address is kept safe.** It can hold a key, so it is in the device's
+  secure store (Keychain, Keystore, Credential Manager, Secret Service) and
+  never in a log, a report, an app setup or a layout file. The list shows
+  only the address's host name. Use **https**; plain http is sent only
+  inside your own network or VPN. The app never follows the station to
+  another host, and nothing is sent unless you press a button.
 
 **Straight to your radio at a start** (since build 215 / Android beta 120;
 asked by Tyler Akerman K0OTC). Setup › App › **At start** › *Last radio*
@@ -1119,8 +1161,8 @@ the same).
 - **VFO knob B** tunes slice B whichever slice is active; a tap on it
   sets an RIT or XIT offset back to zero, or makes B the slice the
   screen works on. The large knob is slice A's in the same way (since
-  build 277; before, it tuned the slice in use).
-- **One or two panadapters** (since build 277), as on the Maestro: the
+  build 276; before, it tuned the slice in use).
+- **One or two panadapters** (since build 276), as on the Maestro: the
   arrow **▲** at the display's lower edge opens a second one under the
   first, **▼** closes it, and never more than two show. With two open,
   **RX A** and **RX B** move their slice by repeated taps: the upper
@@ -1307,7 +1349,7 @@ names sit on a light band.
 
 ### Simple or Real look
 
-**Setup › App › Look** (since build 277): *Simple* (the default, the app
+**Setup › App › Look** (since build 276): *Simple* (the default, the app
 as it has always looked) or *Real*, the same controls drawn as a radio's
 front panel. Buttons are raised keys that go down under your finger and
 light up when on, sliders run in a groove, text fields and the meters are
@@ -1883,10 +1925,13 @@ and Linux:
 | **mode** | CW, SSB, USB, LSB, AM, FM, FT8, FT4, RTTY, PSK31, DIGU and so on. SSB takes the band's sideband. Without it the mode stays |
 | **call** | the station, for the *Log* tab's Call |
 | **ref** | its POTA or WWFF park, for the log |
+| **slice** | the slice to move, by its letter: `slice=B` (since build 276; asked by Tyler Akerman K0OTC). Without it the slice in use moves |
 
 - **The link never transmits.** It does what a tap on a spot does with
   Setup › Spots › *A tap on a spot* on **Tune**, whatever you have chosen
   there: the slice in use moves, and nothing is called or answered.
+- **With `slice=B`** slice B becomes the slice in use, as with a tap on its
+  button, and moves. If it is not open, nothing moves and the app says so.
 - **No radio connected:** the start page says *Will tune to 14.044 MHz CW,
   VK3PF. Choose the radio.* The slice goes there after the connection. The
   link waits 15 minutes; **✕** forgets it.
@@ -1919,6 +1964,18 @@ volts, **Ra** the amplifier's reflected power, **Fe** / **Fa** fan,
 meter has one of these styles:
 
 - **Analog** — an arc and a needle; it stays analog while transmitting too.
+- **All scales** (since build 276, on an iPad, a Mac, Linux, Windows or a
+  large Android tablet; asked by Leon Singh 9Z4BM) — one face with S, PO, SWR,
+  ALC and COMP as arcs one under another, as on the front panel of many
+  radios, and with an amplifier set up its current **Id**. The needle reads
+  what you chose for the meter: its arc is lit and its reading is in figures
+  at the bottom. On the air a small yellow mark on each of the other arcs
+  shows its own reading, so power, SWR, ALC and compression are seen at one
+  look. Another choice, such as Mic or Temp, gets an arc of its own at the
+  bottom. A low meter shows as many arcs as it has room for, and one too
+  low for them shows *Analog*.
+
+  ![All scales, receiving](manual/meter-all.jpg)
 - **Bar** — one bar.
 - **Two bars** — two bars, one over the other, each with its own receive
   and transmit choice: tap the upper or the lower bar to choose what that
@@ -5000,8 +5057,11 @@ tab holds.
   station; an Apple Watch or a Wear OS watch shows it as it shows the
   phone's others. The server gets your alerts and what they need, never
   your callsign or name, and turning it off removes them
-  ([privacy](../../mobile/PRIVACY.md)). An Android device without Google
-  Play services cannot be called; its alerts come while the app runs.
+  ([privacy](../../mobile/PRIVACY.md)). The green line says *With the app
+  closed: on* once the server can call this device, usually in a few
+  seconds; until then the app goes on trying and the line says why (since
+  build 276). An Android device without Google Play services cannot be
+  called; its alerts come while the app runs.
 
   On **Windows and Linux** *Also when closed* needs no server: a small part of OksaSDR
   without a window goes on watching when you close the app, and starts when

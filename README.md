@@ -337,7 +337,9 @@ radio interface, with no computer running alongside.
   meter is **Analog** (arc, needle, S1–S9 and +20…+60 in red; also while
   transmitting), **Bar** or **Two bars**, each bar with its own receive and
   transmit choice, so up to four readings show at once. Bars carry the
-  analog scale; peak hold is Off, Fast, Medium or Slow (an amber needle or
+  analog scale; **All scales** (tablets and computers, Leon Singh 9Z4BM's
+  idea) has S, PO, SWR, ALC and COMP as arcs under one needle. Peak hold is
+  Off, Fast, Medium or Slow (an amber needle or
   marker). The choices are remembered.
 - Band buttons (160 m … 6 m, WWV, GEN and the radio's transverter bands)
   use the radio's own band stack, so each band comes back to its last
@@ -474,6 +476,10 @@ radio interface, with no computer running alongside.
 - **Transverters** set up in Radio Setup (XVTR).
 
 **Remote (SmartLink)**
+- **Station buttons** (Ian Gilchrist VK1HF's idea): under a radio on the
+  start page, buttons of your own that open a web address, such as *Access
+  on* and *Radio on*, and *Start station*, which presses them in order and
+  waits until the radio is there.
 - Sign in with your FlexRadio SmartLink account and connect to your radio
   from anywhere, with Opus-compressed audio. The sign-in is kept on this
   device only (the iOS Keychain, the Android Keystore, the Linux desktop's
