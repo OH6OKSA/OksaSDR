@@ -4,6 +4,8 @@ IN SHORT, NEW IN 277
 - Another FlexRadio of yours can be the receive antenna.
 - The mouse wheel turns the knobs.
 
+QUESTIONS? Ask our AI support, day and night: https://oksasdr.oksa.fi/support
+
 UPDATING: TestFlight's Update button may offer an old 26.10.2. Do not use it: install from Previous Builds > Versions > 1.1.
 
 Welcome, and thank you for testing! OksaSDR is one app for the whole station: the FlexRadio, FT8/FT4, JS8, RTTY, PSK, CW, a voice keyer, RADE, the log, spots and DX alerts, with no other programs beside it. Built on the AetherSDR engine, it talks to your radio directly: on your home network, over SmartLink, or over your own VPN.
