@@ -4926,20 +4926,40 @@ tab holds.
     look at the band tells where to tune first:
     - a **new DXCC** fills the tag dark blue, one **new on this band**
       bright blue, with a light border; the call's text turns light or
-      dark by itself. A POTA or WWFF spot keeps its yellow or green as the
-      border.
+      dark by itself. A POTA or WWFF spot keeps its own colour as the
+      border, and a strip of it at the foot tells that you have not hunted
+      the park yet (another spot of such a station gets the strip too).
     - **other spots** from the cluster, RBN and PSK Reporter are light
       grey: their DXCC is not needed.
-    - POTA and WWFF spots not needed keep their yellow and green, and a
-      colour another program gave a spot stays.
+    - a **ring** on the corner: you have worked this very call on this
+      band, in any mode. A **dot**: a contact with it on this band is
+      confirmed. When its DXCC is not needed the call is fainter too, so
+      what is left is easier to see. A needed one with a ring is worked but
+      not confirmed yet. POTA and WWFF spots and those filled for a park
+      not hunted yet have no marks, as there the park counts, unless the
+      DXCC is needed.
+    - POTA and WWFF spots not needed have a colour each, yellow and green
+      until you choose others: filled for a park not hunted yet, an outline
+      for a hunted one. A colour another program gave a spot stays.
 
     ![Spots coloured by my log](manual/spots-by-log.jpg)
 
     ![Setup › Spots › Spot colours](manual/setup-spot-colours.jpg)
 
-    A tap on one of the three colours opens the same kind of colour list as
-    under FTx, with a few blues more; **Default** there puts the colour
-    back. Only this display changes, not the spots on the radio.
+    Each row under **By my log** shows a sample of the tag as it looks on
+    the display. A tap on a colour opens the same kind of colour list as
+    under FTx, with a few blues more for the two DXCC colours; **Default**
+    there puts the colour back. The ring and the dot share one colour, and
+    POTA and WWFF have one each for all three of their rows. Only this
+    display changes, not the spots on the radio.
+
+    To read what a spot is, **hold** it, or rest the mouse on it (the right
+    button does the same as a hold): a box tells its call and frequency,
+    what your log knows of it on this band, its park, who spotted it and
+    where, and the comment. After a hold the box stays until you tap beside
+    it. A tap on the spot tunes as before. With **By source** the box leaves
+    out what the log knows. "No confirmation" means in the logs the app has
+    read.
     *Needed* follows **New DXCC** in Setup › Logging, *Not worked* or *Not
     confirmed*, and the spots change when that or your log does. The
     colours are as fresh as the log the app has read: contacts it does

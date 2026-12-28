@@ -616,6 +616,11 @@ QString MobileEngine::activatorPark(const QString& call) const
     return park->ref;
 }
 
+QString MobileEngine::activatorProgram(const QString& call) const
+{
+    return activatorPark(call).isEmpty() ? QString() : m_parkSpots.value(call.trimmed().toUpper()).sig;
+}
+
 QString MobileEngine::huntedParksStatus() const
 {
     if (m_wkDirty) {
