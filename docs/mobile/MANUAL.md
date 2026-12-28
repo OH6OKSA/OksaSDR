@@ -1540,8 +1540,8 @@ you put it.
 ![Mode list](manual/mode.jpg)
 
 **STEP** (under the mode, e.g. *STEP 100 Hz*) is the tuning step: tap it to
-choose from the radio's list. Tap-tune and the arrow keys use it; Apple
-Pencil drags tune exactly, off the step's grid.
+choose from the radio's list. Tap-tune and the arrow keys use it; an Apple
+Pencil's drag from the passband tunes exactly, off the step's grid.
 
 ![Tuning step list](manual/step.jpg)
 
@@ -5451,7 +5451,10 @@ CW tab's text and the Digi tab's *Text to send* take them the same way.
 While you edit an [own layout](#own-layouts) the keys do nothing on the
 page (Space is not PTT); **Done** gives them back.
 
-**Apple Pencil** drags tune ten times finer, for zero-beating.
+**Apple Pencil:** a drag that starts on the slice's passband tunes ten times
+finer than a finger, for zero-beating. A drag that starts elsewhere moves
+the view, as a finger's does, and a tap outside an open menu closes it
+(both since build 278, thanks Vesa Laulumaa OH6HPS).
 
 ## 12. Reporting a problem
 

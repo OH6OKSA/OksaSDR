@@ -93,6 +93,10 @@ mugs, caps and more with your own callsign. For supporters there is a plaque
 with your callsign and your own number, and a numbered Founding Member award
 of which only 100 are made. Zazzle prints and ships them worldwide.
 
+**Questions?** Ask the [AI support](https://oksasdr.oksa.fi/support), day and
+night, in your own language. It answers from the user manual; an AI can be
+wrong.
+
 ## About the author
 
 I'm Niko Oksa, OH6OKSA, a licensed radio amateur since 18 July 1994, from
