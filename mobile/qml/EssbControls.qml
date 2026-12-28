@@ -6,7 +6,7 @@ import AetherMobile
 // eSSB: AetherSDR's client-side TX chain (the desktop's Aetherial TX
 // chain), this device's microphone processed on the phone or tablet before
 // it is sent: gate, EQ (low cut, bass, presence), compressor, de-esser,
-// tube, the EVO exciter and reverb, in an order of one's own. A tab of
+// tube, the EVO exciter, Delay W2IHY EQ plus and reverb, in an order of one's own. A tab of
 // its own, as on the desktop; the radio's own audio settings (its
 // equalizer, PROC, the TX filter) stay in Audio and TX.
 // Shared by the tablet side panel and the controls drawer.
@@ -177,13 +177,15 @@ ColumnLayout {
         deessThreshold: -30, deessFreq: 6000,
         tubeDrive: 0, tubeModel: 0, tubeMix: 100,
         excAir: 6, excBass: 6, excMode: 0,
-        reverbMix: 15, reverbDecay: 1.2
+        reverbMix: 15, reverbDecay: 1.2,
+        delayTime: 25, delayLevel: 25, delayMode: 2, delayFilter: 3500
     })
     readonly property var stageKeys: ({
         gate: ["gateThreshold"], eq: ["lowCut", "bass", "presence"],
         comp: ["compThreshold", "compRatio", "compMakeup"], deess: ["deessThreshold", "deessFreq"],
         tube: ["tubeDrive", "tubeModel", "tubeMix"], exc: ["excAir", "excBass", "excMode"],
-        reverb: ["reverbMix", "reverbDecay"]
+        reverb: ["reverbMix", "reverbDecay"],
+        delay: ["delayTime", "delayLevel", "delayMode", "delayFilter"]
     })
     readonly property var helps: ({
         "stage:gate": [qsTr("Gate"), qsTr("Mutes the background between your words: below the threshold the microphone is turned down, so fans, traffic and room noise stay off the air. For a voice: start at −40 dB and raise it until the noise between words goes while the ends of words still come through.")],
@@ -203,6 +205,11 @@ ColumnLayout {
         tubeMix: [qsTr("Mix (tube)"), qsTr("How much of the saturated sound is heard against the clean one: 100 % is all tube, lower blends it in.")],
         excBass: [qsTr("Bass (EVO)"), qsTr("Low harmonics that make a voice sound fuller on small speakers. On HF keep it low: it takes power from the speech.")],
         excMode: [qsTr("Mode (EVO)"), qsTr("Even harmonics sound smoother, odd ones brighter and more forward.")],
+        "stage:delay": [qsTr("Delay W2IHY EQ plus"), qsTr("A classic short delay, as in the effects section of the W2IHY EQplus: a copy of your voice mixed in a little behind it. At 10 to 40 ms it is not heard as an echo; it makes the voice fuller and adds presence, while the words stay clear (reverb smears them). Setting 2 is one echo, setting 1 a few, each quieter. For a voice: setting 2, 25 ms, Level 25 %. Julius W2IHY advised on it; it is not endorsed or tested by him.")],
+        delayTime: [qsTr("Delay (time)"), qsTr("How far the echo trails your voice. 10 to 30 ms thickens it; longer starts to be heard as a slap.")],
+        delayLevel: [qsTr("Level (delay)"), qsTr("How loud the echo is under your voice: 25 % sits about 12 dB below it. Keep it low: it should add life, not be heard as an echo.")],
+        delayMode: [qsTr("Effect (delay)"), qsTr("The EQplus's 1 / OFF / 2 switch. 2: one echo (single reflection). 1: a few echoes at 1, 2, 3 and 4 times the delay, each quieter (multiple reflections). OFF: no echo.")],
+        delayFilter: [qsTr("Filter (delay)"), qsTr("Softens the echo's top end, as the anti-aliasing filter after the EQplus's delay chip does, so the echo is a little duller than your voice. Only the echo is filtered. Lower is softer.")],
         reverbDecay: [qsTr("Decay (reverb)"), qsTr("How long the reverb rings after a word. Short, under a second, keeps speech clear.")]
     })
     function shown(key, v) {
@@ -213,6 +220,10 @@ ColumnLayout {
         if (key === "excMode") return v === 0 ? qsTr("Even") : qsTr("Odd")
         if (key === "tubeMix" || key === "reverbMix") return v + " %"
         if (key === "reverbDecay") return v.toFixed(1) + " s"
+        if (key === "delayTime") return v + " ms"
+        if (key === "delayLevel") return v + " %"
+        if (key === "delayMode") return v === 0 ? qsTr("OFF") : String(v)
+        if (key === "delayFilter") return (v / 1000).toFixed(1) + " kHz"
         return (v > 0 && (key === "bass" || key === "presence") ? "+" : "") + String(v).replace("-", "−") + " dB"
     }
     function openHelp(id) {
@@ -265,7 +276,8 @@ ColumnLayout {
     }
     readonly property var stageNames: ({
         gate: qsTr("Gate"), eq: qsTr("EQ"), comp: qsTr("Comp"), deess: qsTr("De-ess"),
-        tube: qsTr("Tube"), exc: qsTr("EVO"), reverb: qsTr("Reverb")
+        tube: qsTr("Tube"), exc: qsTr("EVO"), reverb: qsTr("Reverb"),
+        delay: qsTr("Delay W2IHY EQ plus")
     })
 
     // Where it does not act, why (an empty tab said nothing), and since
@@ -708,6 +720,16 @@ ColumnLayout {
             ChainSlider { title: qsTr("EVO"); toggleKey: "excOn"; key: "excAir"; from: 0; to: 24 }
             ChainSlider { title: qsTr("Bass"); spokenTitle: qsTr("EVO bass"); key: "excBass"; stageKey: "excOn"; from: 0; to: 24 }
             ChainChoice { title: qsTr("Mode"); key: "excMode"; stageKey: "excOn"; values: [0, 1]; labels: [qsTr("Even"), qsTr("Odd")] }
+        }
+        // Delay W2IHY EQ plus (Ian Gilchrist VK1HF): the EQplus's DELAY,
+        // LEVEL and 1 / OFF / 2, and its anti-aliasing filter on the echo.
+        StageBox {
+            visible: essb.acts
+            name: essb.stageNames.delay
+            ChainSlider { title: qsTr("Delay"); spokenTitle: qsTr("Delay W2IHY EQ plus"); toggleKey: "delayOn"; key: "delayTime"; from: 0; to: 80; unit: " ms" }
+            ChainSlider { title: qsTr("Level"); spokenTitle: qsTr("Delay level"); key: "delayLevel"; stageKey: "delayOn"; from: 0; to: 100; unit: " %" }
+            ChainChoice { title: qsTr("Effect"); key: "delayMode"; stageKey: "delayOn"; values: [1, 0, 2]; labels: ["1", qsTr("OFF"), "2"] }
+            ChainSlider { title: qsTr("Filter"); spokenTitle: qsTr("Delay filter"); key: "delayFilter"; stageKey: "delayOn"; from: 1500; to: 8000; step: 100; unit: " Hz" }
         }
         StageBox {
             visible: essb.acts
