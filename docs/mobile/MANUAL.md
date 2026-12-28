@@ -3161,8 +3161,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
     source this device does not read and that has none says so in amber,
     with where to turn it on.
   - **Spot filters** — which spots show: *All*, *CW*, *Phone* or *Digital*
-    (by the spot's mode, else its comment or the band plan, as on the
-    desktop), and *Any age* or only those from the last 5, 15 or 30
+    (by the spot's mode, else its comment, else an FT8 / FT4 frequency or
+    the band plan), and *Any age* or only those from the last 5, 15 or 30
     minutes. **From**: *Anywhere*, your continent (*EU*) or your country
     (*OH*, by the radio's callsign): only spots given by a spotter there,
     since a station spotted near you is one you can hear; a spotter whose
