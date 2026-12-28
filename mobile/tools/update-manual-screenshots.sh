@@ -60,7 +60,7 @@ new_layout_shots=(layout-kx3 controls-detached background-picture)
 look_shots=(look-real look-real-maestro look-real-kx3 look-real-kx3plain)
 theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit spot-alert)
 spot_colour_shots=(spots-by-log setup-spot-colours)
-all_shots=(connect station-buttons setup-otherflex meter-all "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
+all_shots=(connect station-buttons setup-otherflex meter-all freedv-stations "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
            "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet ft8-card)
 if [ "$LIST" = 1 ]; then
     printf '%s\n' "${all_shots[@]}" | sort -u
@@ -335,6 +335,13 @@ if want meter-all; then
     fi
     printf 'ready\nwait %s\nshot meter-all\n' "$FILL" | HOME="$MH" XDG_CONFIG_HOME="$MH/.config" XDG_DATA_HOME="$MH/.local/share" \
         plan meter-all 1366x1024 "${src[@]}" --controls hidden --meter-style all,all --meters "S,S"
+fi
+# The FreeDV stations and the arrows (roadmap 589): made-up stations, so no
+# operator's callsign is in a public picture.
+if want freedv-stations; then
+    t=TEST
+    printf 'ready\nwait 4000\nfreq 14.236\ndrawer FreeDV\nwait 4000\nfreedvtest G4%s,14.236,tx DL1%s,14.236,hears F5%s,14.2365,2 OH1%s,14.240,1 W1%s,14.225,3 I2%s,14.240,40 SP1%s,14.236,95 JA1%s,21.313,tx VK2%s,21.313,1 ZL1%s,28.330,3 K1%s,18.118,2 DL5%s,7.177,tx DL6%s,7.177,hears PA1%s,7.177,1 ON4%s,3.643,1 HB9%s,3.643,4\nwait 1500\nshot freedv-stations\nfreedvtest clear\nclose\nmode USB\nfreq 14.250\nwait 1500\n' $t $t $t $t $t $t $t $t $t $t $t $t $t $t $t $t \
+        | plan freedv-stations 1366x1024 "${src[@]}" --controls hidden
 fi
 # The Real look (roadmaps 566 and 574): the ordinary page with the TX tab
 # open, and the Maestro and both KX3 layouts, in SSB so that PTT shows; Simple,
@@ -892,6 +899,7 @@ jpg meter-all 1366x146+0+150 1100x
 jpg overview "" 1100x
 jpg layout-edit "" 1100x
 jpg layout-own "" 1100x
+jpg freedv-stations "" 1100x
 jpg layout-kx3 "" 1100x
 jpg look-real "" 1100x
 jpg look-real-maestro "" 1100x

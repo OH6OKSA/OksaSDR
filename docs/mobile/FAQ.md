@@ -96,6 +96,16 @@ listen through another FLEX of yours while you transmit with the first one: add
 it in Setup › RX › **Other FLEX radios** and choose **FLEX:** and its name as the
 slice's receive antenna.
 
+## How do I put an OksaSDR icon on the Windows desktop?
+
+On Windows nothing is installed: the app is the folder you unpack. To have one
+icon that always opens the newest version, close the app, right-click the new zip,
+choose *Extract All* and give the same place every time, for example Documents, and
+let Windows replace the files. The app is then always in Documents\OksaSDR. Right-click
+*OksaSDR.exe* there, then *Send to*, *Desktop*, once. The version is in the
+top row of the app, and your settings stay. The version for the Microsoft
+Store, which is on its way, will put its icon in the Start menu by itself.
+
 ## Can I transmit with one FLEX and listen with the antenna of another?
 
 Yes, since build 277. Connect to the radio that transmits. Add the other one

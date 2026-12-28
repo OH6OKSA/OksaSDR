@@ -4,7 +4,8 @@ IN SHORT, NEW IN 278
 - The KX3 layout looks and works as the radio, with or without the waterfall.
 - Fixed: the last word of an over is no longer cut off.
 
-QUESTIONS? Ask our AI support, day and night: https://oksasdr.oksa.fi/support
+QUESTIONS OR IDEAS? Our support page first, day and night, in your own language: https://oksasdr.oksa.fi/support
+Try it: type How do I open a second radio?
 
 Welcome, and thank you for testing! OksaSDR is one app for the whole station: the FlexRadio, FT8/FT4, JS8, RTTY, PSK, CW, a voice keyer, RADE, the log, spots and DX alerts, with no other programs beside it. Built on the AetherSDR engine, it talks to your radio directly: on your home network, over SmartLink, or over your own VPN.
 
