@@ -5003,6 +5003,9 @@ tab holds.
     marked so its CQ comes up in the FTx list (a
     DXpedition's own frequency, such as 1.835 or 14.090, on the kHz below
     the spot); and it opens the mode's Controls tab (FTx, Digi, CW).
+    A spot that names no mode on an FT8 / FT4 frequency goes the same way
+    (since build 277), but is only tuned and marked, never called, as its
+    mode is a guess.
     **An FT8 or FT4 spot is also called** (since build 223 / Android beta
     123; before, the call took a tap on the station's row, which a weak
     station seldom gives): heard on that band in the last two minutes, the

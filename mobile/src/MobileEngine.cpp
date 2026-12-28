@@ -13473,7 +13473,15 @@ void MobileEngine::tuneToSpotData(const SpotData& spot)
         return;
     }
     QString mode = m_slice->mode();
-    const QString named = spotNamedMode(spot);
+    QString named = spotNamedMode(spot);
+    // Roadmap 586 (TnxQSO, GitHub issue 38): a spot that names no mode on an
+    // FT8 / FT4 frequency is one of theirs, as the alerts and the filter
+    // tell it (by the band's part 7.074 went to LSB, 10.136 to CW). A guess
+    // only tunes and marks: nothing is called on it.
+    const bool guessed = named.isEmpty() && !modeByDigitalFrequency(spot.rxFreqMhz).isEmpty();
+    if (guessed) {
+        named = modeByDigitalFrequency(spot.rxFreqMhz);
+    }
     // A PSK spot (its signal's own frequency, as RBN and the cluster give
     // it) to the Digi tab's PSK in DIGU, the slice so the signal sounds at
     // the carrier set (1000 Hz unless moved), the decoder then onto the
@@ -13516,13 +13524,14 @@ void MobileEngine::tuneToSpotData(const SpotData& spot)
         // Roadmap 330 (Kent Winrich K9EZ): with Setup › Spots › A tap on a
         // spot on Tune, an FT8 / FT4 spot only tunes and marks the station
         // too, as a CW, RTTY or PSK one does; its CQ row is there to tap.
-        if (spotTapAnswers()) {
+        if (spotTapAnswers() && !guessed) {
             m_digiSpotCall = spot.callsign.trimmed().toUpper();
             m_digiSpotCallMs = QDateTime::currentMSecsSinceEpoch();
         } else {
             m_digiSpotCall.clear();
             qCInfo(lcMobile).noquote() << "tune to" << ftProto << "spot" << spot.callsign
-                                       << ": a tap tunes only (Setup › Spots), the station not called";
+                                       << (guessed ? ": the mode by its frequency, the station not called"
+                                                   : ": a tap tunes only (Setup › Spots), the station not called");
         }
         setDigiProtocol(ftProto);
         digiTune(ftDial);
