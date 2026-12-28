@@ -9,7 +9,7 @@ import "CallsModes.js" as CallsModes
 // Landscape: spectrum on the left, tabs and PTT on the right.
 Page {
     id: page
-    background: Rectangle { color: Theme.background }
+    background: Rectangle { color: Theme.background; RealPaint { plate: false } }
     // A hardware keyboard (Bluetooth on a phone, Android's DeX) or a USB
     // paddle adapter: the same keys as on the tablet page (only the CW
     // paddles worked here).
@@ -913,6 +913,7 @@ Page {
             // Light: opaque, as the page's dark text showed through.
             opacity: Theme.light ? 1 : 0.96
             radius: Theme.radius
+            RealPaint {}
         }
 
         // The controls scroll above the drawer's own PTT/KEY, which sits where

@@ -135,7 +135,7 @@ Popup {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 2
-                            TextField {
+                            AppTextField {
                                 id: nameField
                                 Layout.fillWidth: true
                                 text: row.modelData.alias || row.radioName
@@ -205,7 +205,7 @@ Popup {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 2
-                        TextField {
+                        AppTextField {
                             id: snameField
                             objectName: "editSavedName" + srow.index
                             Layout.fillWidth: true

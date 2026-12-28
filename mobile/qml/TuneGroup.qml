@@ -46,6 +46,7 @@ Row {
         opacity: active ? 1.0 : 0.5
         Accessible.role: Accessible.Button
         Accessible.onPressAction: if (chip.active) chip.tapped()
+        RealLight { pic: chipTap.pressed ? "key-down" : chip.lit || chip.readyFace ? "key-lit" : "key-up" }
         Text {
             id: chipText
             anchors.centerIn: parent
@@ -96,6 +97,7 @@ Row {
                 color: Theme.surface
                 border.color: Theme.surfaceRaised
                 radius: Theme.radius
+                RealPaint {}
             }
             contentItem: ColumnLayout {
                 spacing: Theme.spacing / 2

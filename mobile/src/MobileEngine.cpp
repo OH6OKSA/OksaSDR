@@ -8525,6 +8525,16 @@ void MobileEngine::updatePanIds()
         for (const auto& k : std::as_const(keyed)) {
             ids.append(k.second);
         }
+        // The Maestro's two stay where they are as RX A and RX B move a slice
+        // from one to the other (roadmap 566): by the letters the one with A
+        // would always be the upper, and the press would seem to do nothing.
+        if (m_maestroPans.size() == 2) {
+            const qsizetype first = ids.indexOf(m_maestroPans.at(0));
+            const qsizetype second = ids.indexOf(m_maestroPans.at(1));
+            if (first > second && second >= 0) {
+                ids.swapItemsAt(first, second);
+            }
+        }
     }
     if (ids != m_panIds) {
         m_panIds = ids;
@@ -8685,6 +8695,37 @@ void MobileEngine::closeOtherPanadapters()
             closing << pan->panId();
         }
     }
+    closePanadapters(closing, keep);
+}
+
+void MobileEngine::closePanadapter(const QString& panId)
+{
+    RadioModel& rm = m_session.radioModel();
+    if (rm.panadapters().size() < 2 || !rm.panadapter(panId)) {
+        return;  // never the last one
+    }
+    // Transmit goes to a slice on the panadapter that stays in use.
+    const auto used = [&rm](const QString& id) {
+        const QList<SliceModel*> slices = rm.slices();
+        return std::any_of(slices.cbegin(), slices.cend(), [&id](const SliceModel* s) { return s->panId() == id; });
+    };
+    QString keep = m_pan && m_pan->panId() != panId ? m_pan->panId() : QString();
+    for (PanadapterModel* pan : rm.panadapters()) {
+        if (pan && pan->panId() != panId && (keep.isEmpty() || (!used(keep) && used(pan->panId())))) {
+            keep = pan->panId();
+        }
+    }
+    // Every slice is on the one to close: the empty one goes instead.
+    if (!used(keep) && used(panId)) {
+        closePanadapters({keep}, panId);
+        return;
+    }
+    closePanadapters({panId}, keep);
+}
+
+void MobileEngine::closePanadapters(const QStringList& closing, const QString& keep)
+{
+    RadioModel& rm = m_session.radioModel();
     for (SliceModel* s : rm.slices()) {
         if (s->isTxSlice() && closing.contains(s->panId())) {
             stopTransmit(QStringLiteral("TX slice's panadapter closed"));
@@ -8707,7 +8748,7 @@ void MobileEngine::closeOtherPanadapters()
         }
     }
     qCInfo(lcMobile) << "closing other panadapters" << closing << "keeping" << keep;
-    for (const QString& id : std::as_const(closing)) {
+    for (const QString& id : closing) {
         rm.removePanadapter(id);
     }
 }
@@ -13677,6 +13718,22 @@ void MobileEngine::setTheme(const QString& theme)
         qCInfo(lcMobile).noquote() << "theme" << value;
         applyColorScheme();
         emit themeChanged();
+    }
+}
+
+bool MobileEngine::realLook() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileRealLook"), QStringLiteral("False")).toString()
+           == QLatin1String("True");
+}
+
+void MobileEngine::setRealLook(bool on)
+{
+    if (on != realLook()) {
+        AppSettings::instance().setValue(QStringLiteral("MobileRealLook"), on ? QStringLiteral("True") : QStringLiteral("False"));
+        AppSettings::instance().save();
+        qCInfo(lcMobile).noquote() << "look" << (on ? "real" : "simple");
+        emit realLookChanged();
     }
 }
 

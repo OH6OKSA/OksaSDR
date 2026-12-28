@@ -20,7 +20,7 @@ Dialog {
     contentHeight: column.implicitHeight
     height: Math.min(contentHeight + 2 * padding, parent.height - 16)
     padding: Theme.spacing
-    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
     readonly property int keyHeight: Math.max(36, Math.min(60, (parent.height - 16 - 2 * padding - 90 - 5 * Theme.spacing) / 5))
 
     property string entry: ""

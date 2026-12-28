@@ -12,6 +12,23 @@ QtObject {
     // stays pixel for pixel the same (classic-check). Light is the operator's
     // choice for daylight and tired eyes (Larry Averbeck W9FLA).
     readonly property bool light: Engine.lightTheme
+    // Which radio's layout is on the screen (roadmap 566), set by the page:
+    // "maestro", "kx3", "radioface" or "" (Classic, an own layout).
+    property string face: ""
+    // ---- The look (Setup › App › Look, roadmap 566, 574) ----
+    // Simple is the default and the app as it has been. Real draws the
+    // controls as a radio's panel: light and shade over the same colours,
+    // from small pictures that are loaded only then.
+    readonly property bool real: Engine.realLook
+    readonly property string realDir: "qrc:/look/"
+    // The real faces of three layouts: the Maestro's black keys with a lit
+    // rim, the KX3's amber display, the Radio face's warm meters.
+    readonly property bool rim: real && face === "maestro"
+    readonly property bool lcd: real && face === "kx3"
+    readonly property bool warm: real && face === "radioface"
+    readonly property color rimKey: "#0b0d10"
+    readonly property color realPlate: light ? "#dbe1e7" : lcd ? "#232528" : rim ? "#1d2228" : warm ? "#30343a" : "#232b34"
+    readonly property color realPanel: light ? "#c9d0d7" : lcd ? "#17181a" : rim ? "#14171b" : warm ? "#24272b" : "#1b2026"
     // A distance in the unit of Setup › App › Distances (roadmap 361):
     // "1234 km" or "767 mi"; "" for none. Bindings that call it follow the
     // setting (Engine.distanceMiles is read here).
@@ -45,8 +62,8 @@ QtObject {
     // rows and the buttons, the accent, red, amber and green as text too
     // (computed: the dim text 5.4-7.2, the accent 5.3-7.1, the others 5.0 or
     // more).
-    readonly property color background: light ? "#eef1f4" : dark.background
-    readonly property color surface: light ? "#ffffff" : dark.surface
+    readonly property color background: real ? realPanel : light ? "#eef1f4" : dark.background
+    readonly property color surface: real ? realPlate : light ? "#ffffff" : dark.surface
     readonly property color surfaceRaised: light ? "#d9e0e8" : dark.surfaceRaised
     readonly property color text: light ? "#10161c" : dark.text
     readonly property color textDim: light ? "#4c5966" : dark.textDim
@@ -92,7 +109,7 @@ QtObject {
     // A button's label for a choice that is offered but not suggested (a mode
     // the band plan does not use): dim, yet 4.5 : 1 on its face, where the
     // whole button at 40 % was 1.7-3.2 (230).
-    readonly property color buttonTextMuted: light ? "#4c5966" : darkButtons ? "#9aa6b2" : "#5a5a5a"
+    readonly property color buttonTextMuted: rim ? "#9aa6b2" : light ? "#4c5966" : darkButtons ? "#9aa6b2" : "#5a5a5a"
     readonly property color sliceTag: "#2a72c2"
     readonly property color pttReady: "#7a1f22"
     // TUNE at rest (roadmap 377, the user 2026-12-13: PTT's dark red made
@@ -109,14 +126,14 @@ QtObject {
     readonly property string buttonStyle: Engine.buttonStyle
     // The light theme has its own: light grey buttons, blue when on.
     readonly property bool darkButtons: !light && buttonStyle !== "classic"
-    readonly property color buttonFace: light ? "#dde3ea" : darkButtons ? "#2d3947" : "#e0e0e0"
-    readonly property color buttonFaceDown: light ? "#c3ccd6" : darkButtons ? "#3d4b5c" : "#bdbdbd"
-    readonly property color buttonText: light ? "#10161c" : darkButtons ? "#e6edf3" : "#1a1a1a"
+    readonly property color buttonFace: rim ? rimKey : light ? "#dde3ea" : darkButtons ? "#2d3947" : "#e0e0e0"
+    readonly property color buttonFaceDown: rim ? rimKey : light ? "#c3ccd6" : darkButtons ? "#3d4b5c" : "#bdbdbd"
+    readonly property color buttonText: rim ? "#e8edf2" : light ? "#10161c" : darkButtons ? "#e6edf3" : "#1a1a1a"
     readonly property color buttonFaceOn: light ? "#1c70c8" : buttonStyle === "light" ? "#f2f4f7" : buttonStyle === "lit" ? "#1c70c8" : "#353637"
     readonly property color buttonFaceOnDown: light ? "#1a66b3" : buttonStyle === "light" ? "#cfd5dc" : buttonStyle === "lit" ? "#1a66b3" : "#4a4b4c"
     readonly property color buttonTextOn: light ? "#ffffff" : buttonStyle === "light" ? "#10161c" : "#ffffff"
     // Secondary text on a button face (e.g. a memory's mode).
-    readonly property color buttonTextDim: light ? "#1f4f80" : darkButtons ? "#7fc3ff" : "#2a5c8a"
+    readonly property color buttonTextDim: rim ? "#b4bec8" : light ? "#1f4f80" : darkButtons ? "#7fc3ff" : "#2a5c8a"
 
     // ---- Window (set by Main.qml) ----
     property real windowWidth: 1366

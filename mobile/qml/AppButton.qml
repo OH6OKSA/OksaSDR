@@ -24,6 +24,10 @@ Button {
     // Standby green, roadmap 202); the theme's otherwise.
     property color faceOn: Theme.buttonFaceOn
     property color textOn: Theme.buttonTextOn
+    // Its face while not checked (the KX3's grey keys in the real look), and
+    // no face at all where another is drawn (the Maestro's keys there).
+    property color faceUp: Theme.buttonFace
+    property bool bare: false
 
     // What a screen reader says of the state: Qt gives a button's checked
     // to VoiceOver and TalkBack only when the button is checkable, and a
@@ -58,11 +62,19 @@ Button {
         implicitHeight: Theme.touchTarget
         radius: Theme.radius
         color: control.checked ? (control.down ? Theme.buttonFaceOnDown : control.faceOn)
-             : control.down ? Theme.buttonFaceDown : Theme.buttonFace
+             : control.down ? Theme.buttonFaceDown : control.faceUp
         opacity: control.enabled ? 1.0 : 0.5
         // A checked button in the lit style has a light edge (roadmap 230):
         // on and off differ by more than the face colour.
-        border.width: control.warn ? 2 : control.checked ? Theme.litEdgeWidth : 0
+        border.width: control.warn ? 2 : control.checked && !Theme.real ? Theme.litEdgeWidth : 0
         border.color: control.warn ? Theme.warning : Theme.litEdge
+        visible: !control.bare
+        // The real look's light on it: an empty Loader, and nothing more on
+        // every button of the app, in the simple look.
+        Loader {
+            anchors.fill: parent
+            active: Theme.real
+            source: "RealButtonLight.qml"
+        }
     }
 }

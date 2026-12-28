@@ -31,7 +31,7 @@ ColumnLayout {
         enabled: Engine.cwSerialOn
         opacity: enabled ? 1.0 : 0.5
         Label { text: qsTr("Next"); color: Theme.text; font.pixelSize: Theme.px(15) }
-        TextField {
+        AppTextField {
             id: serialField
             objectName: "cwSerialNext"
             Accessible.name: qsTr("Next serial number")

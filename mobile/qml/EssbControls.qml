@@ -235,7 +235,7 @@ ColumnLayout {
         dim: false
         padding: Theme.spacing
         width: Math.min(400, Theme.windowWidth - 2 * Theme.spacing)
-        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius }
+        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius; RealPaint {} }
         contentItem: PanelContent {
             title: helpPanel.title
             panel: helpPanel
@@ -529,7 +529,7 @@ ColumnLayout {
                 width: Math.min(420, Theme.windowWidth - 2 * Theme.spacing)
                 modal: true
                 padding: Theme.spacing
-                background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+                background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
                 contentItem: ColumnLayout {
                     spacing: Theme.spacing / 2
                     RowLayout {
@@ -760,7 +760,7 @@ ColumnLayout {
         dim: false
         padding: Theme.spacing
         width: Math.min(360, Theme.windowWidth - 2 * Theme.spacing)
-        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius }
+        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius; RealPaint {} }
         function move(index, by) {
             const order = (Engine.txChain.order || []).slice()
             const to = index + by

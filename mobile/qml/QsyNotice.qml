@@ -21,7 +21,7 @@ Dialog {
     focus: false
     closePolicy: Popup.NoAutoClose
     padding: Theme.spacing
-    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2 }
+    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2; RealPaint {} }
     onClosed: Engine.freedvQsyDone(false)
     // Reporting stopped or the connection went: the request went with it.
     onAskedChanged: if (!asked.call && opened) close()

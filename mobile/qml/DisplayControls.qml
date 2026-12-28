@@ -259,7 +259,7 @@ ColumnLayout {
         title: qsTr("Rename “%1”").arg(layoutMenu.layoutLabel)
         standardButtons: Dialog.Ok | Dialog.Cancel
         contentItem: ColumnLayout {
-            TextField {
+            AppTextField {
                 id: renameLayoutField
                 objectName: "renameLayoutField"
                 Layout.fillWidth: true

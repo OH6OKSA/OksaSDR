@@ -71,6 +71,14 @@ Item {
     Component.onDestruction: Engine.watchMicLevel(meter, false)
 
     implicitWidth: compact ? 120 : 180
+    // Its lit window in the real look (roadmap 566, 574).
+    Loader {
+        z: -1
+        anchors.fill: parent
+        anchors.margins: -3
+        active: Theme.real
+        source: "RealMeterWindow.qml"
+    }
     // Where space is short (iPhone landscape) the host can ask for bars.
     property bool analogAllowed: true
     // Analog stays analog while transmitting too.
@@ -346,7 +354,7 @@ Item {
         Accessible.ignored: true
         visible: meter.txTagShown
         text: meter.txShort
-        color: Theme.transmitTag
+        color: Theme.lcd || Theme.warm ? "#8a1018" : Theme.transmitTag
         font.pixelSize: meter.analog ? gauge.fontPx : (meter.compact ? 9 : 10)
         font.bold: true
         // One binding each (no anchors): a face that turns from analog to a
@@ -428,6 +436,7 @@ Item {
             color: Theme.surface
             border.color: Theme.surfaceRaised
             radius: Theme.radius
+            RealPaint {}
         }
         // Room for "2 analog" at a large iPad's font.
         readonly property real cellWidth: Math.max(Theme.buttonWidth * 0.9, 72)

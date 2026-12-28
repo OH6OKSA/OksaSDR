@@ -848,13 +848,13 @@ Page {
         anchors.centerIn: parent
         width: Math.min(420, parent.width - 24)
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
         Timer { id: removeTimer; interval: 3000; onTriggered: radioEditor.removing = false }
         contentItem: ColumnLayout {
             spacing: Theme.spacing
             Label { text: qsTr("Radio"); Accessible.role: Accessible.Heading; color: Theme.text; font.pixelSize: Theme.px(20); font.bold: true }
             Label { text: qsTr("Name"); color: Theme.textDim; font.pixelSize: Theme.px(15) }
-            TextField {
+            AppTextField {
                 id: nameField
                 objectName: "radioEditorName"
                 Accessible.name: qsTr("Name for this radio")
@@ -929,7 +929,7 @@ Page {
         width: Math.min(560, parent.width - 24)
         height: Math.min(implicitHeight, parent.height - 24)
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
         contentItem: ColumnLayout {
             spacing: Theme.spacing
             RowLayout {

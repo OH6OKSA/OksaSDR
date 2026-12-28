@@ -15,7 +15,7 @@ Popup {
     anchors.centerIn: parent
     width: parent.width * 0.95
     height: parent.height * 0.85
-    background: Rectangle { color: Theme.surface; radius: Theme.radius }
+    background: Rectangle { color: Theme.surface; radius: Theme.radius; RealPaint {} }
     // Send to the developer's outcome: -1 not tried, 0 nothing shown, 1 a
     // mail app, 2 the share sheet (no mail account, the address copied).
     property int sent: -1
@@ -100,7 +100,7 @@ Popup {
         // PC and lets it take screenshots. It cannot transmit. On a phone
         // upright the address has a row of its own: beside the rest it was
         // squeezed too narrow to read.
-        component HostField: TextField {
+        component HostField: AppTextField {
             Accessible.name: qsTr("Developer link PC address")
             Layout.fillWidth: true
             // Sized to what it holds, about 21 characters (roadmap 158)

@@ -15,7 +15,7 @@ Dialog {
     width: Math.min(440, parent ? parent.width - 2 * Theme.spacing : 400)
     modal: true
     padding: Theme.spacing
-    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
     Component.onCompleted: contentItem.parent.Accessible.name = Qt.binding(() => qsTr("Delete all contacts"))
     contentItem: ColumnLayout {
         spacing: Theme.spacing

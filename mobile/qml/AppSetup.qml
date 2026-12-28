@@ -45,6 +45,31 @@ ColumnLayout {
             onClicked: Engine.theme = "auto"
         }
     }
+    // Look (roadmap 566, 574): Simple, the app as it has been, or Real, the
+    // controls drawn as a radio's panel with light and shade. Switched at
+    // once and remembered.
+    RowLayout {
+        Layout.fillWidth: true
+        Label { text: qsTr("Look"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+        AppButton {
+            objectName: "lookSimple"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Look")).arg(text)
+            text: qsTr("Simple")
+            checked: !Engine.realLook
+            Layout.preferredWidth: Theme.buttonWidth
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.realLook = false
+        }
+        AppButton {
+            objectName: "lookReal"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Look")).arg(text)
+            text: qsTr("Real")
+            checked: Engine.realLook
+            Layout.preferredWidth: Theme.buttonWidth
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.realLook = true
+        }
+    }
     // Text size: the system's (iOS Dynamic Type, Android's font scale) or a
     // fixed one; every text in the app follows (Theme.textScale), held to
     // 88-135 % so the layouts still fit.

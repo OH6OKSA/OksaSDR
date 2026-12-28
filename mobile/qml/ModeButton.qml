@@ -86,6 +86,7 @@ Item {
             color: Theme.surface
             border.color: Theme.surfaceRaised
             radius: Theme.radius
+            RealPaint {}
         }
         contentItem: ColumnLayout {
             spacing: Theme.spacing / 2

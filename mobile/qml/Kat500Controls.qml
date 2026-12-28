@@ -326,7 +326,7 @@ ColumnLayout {
         width: Math.min(440, parent ? parent.width - 24 : 400)
         modal: true
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2 }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2; RealPaint {} }
         readonly property bool stillPossible: action === "poweron" || action === "poweroff" ? kat.canPower : kat.canCommand
         onStillPossibleChanged: if (!stillPossible && opened) close()
         readonly property bool kpaOperate: !!Engine.kpa500.set && Engine.kpa500.operate === "OPERATE"

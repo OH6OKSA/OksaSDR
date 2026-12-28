@@ -57,9 +57,10 @@ kpa_shots=(tab-kpa kpa-controls)
 elecraft_shots=(tab-kpa500 kpa500-controls kat500-controls setup-elecraft)
 layout_shots=(layout-edit layout-own)
 new_layout_shots=(layout-kx3 controls-detached background-picture)
+look_shots=(look-real look-real-maestro look-real-kx3)
 theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit spot-alert)
 spot_colour_shots=(spots-by-log setup-spot-colours)
-all_shots=(connect "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
+all_shots=(connect "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
            "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet ft8-card)
 if [ "$LIST" = 1 ]; then
     printf '%s\n' "${all_shots[@]}" | sort -u
@@ -265,6 +266,21 @@ if want layout-kx3; then
         printf 'drawer View\nwait 1500\nshowname layoutEdit\ntapname layoutEdit\nwait 1500\ntapname layoutDelete\nwait 800\ntapname layoutDeleteYes\nwait 1500\nclose\nwait 500\n'
     } | plan layout-kx3 1366x1024 "${src[@]}" --controls hidden
 fi
+# The Real look (roadmaps 566 and 574): the ordinary page with the TX tab
+# open, and the Maestro and KX3 layouts, in SSB so that PTT shows; Simple,
+# Classic and the slice's frequency put back after.
+if want look-real; then
+    printf 'ready\nwait 4000\nfreq 7.145\nmode LSB\nspan 120\nlook real\nwait %s\ndrawer TX\nwait 1500\nshot look-real\nclose\nlook simple\nfreq 14.071\nmode DIGU\nwait 1500\n' "$FILL" \
+        | plan look-real 1366x1024 "${src[@]}" --controls hidden
+fi
+for layout in maestro:layoutMaestro kx3:layoutKx3; do
+    if want "look-real-${layout%%:*}"; then
+        {
+            printf 'ready\nwait 4000\nfreq 7.145\nmode LSB\nspan 120\nlook real\ndrawer View\nwait 1500\ntapname %s\nwait 2000\nclose\nwait %s\nshot look-real-%s\n' "${layout#*:}" "$FILL" "${layout%%:*}"
+            printf 'drawer View\nwait 1500\nshowname layoutEdit\ntapname layoutEdit\nwait 1500\ntapname layoutDelete\nwait 800\ntapname layoutDeleteYes\nwait 1500\nclose\nlook simple\nfreq 14.071\nmode DIGU\nwait 1500\n'
+        } | plan "look-real-${layout%%:*}" 1366x1024 "${src[@]}" --controls hidden
+    fi
+done
 if want controls-detached; then
     printf 'ready\nspan 60\nwait %s\ntapname topControls\nwait 1200\ntapname detachControls\nwait 1200\ntapname controlsTabs@TX\nwait 1500\nshot controls-detached\ntapname dockControls\nwait 1500\n' "$FILL" \
         | plan controls-detached 1366x1024 "${src[@]}" --controls hidden
@@ -804,6 +820,9 @@ jpg overview "" 1100x
 jpg layout-edit "" 1100x
 jpg layout-own "" 1100x
 jpg layout-kx3 "" 1100x
+jpg look-real "" 1100x
+jpg look-real-maestro "" 1100x
+jpg look-real-kx3 "" 1100x
 jpg controls-detached "" 1100x
 jpg background-picture "" 1100x
 jpg theme-light "" 1100x

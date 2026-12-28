@@ -608,7 +608,7 @@ ColumnLayout {
                 width: Math.min(parent ? parent.width - 24 : 340, 460)
                 modal: true
                 padding: 14
-                background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.litEdge; border.width: 1 }
+                background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.litEdge; border.width: 1; RealPaint {} }
                 contentItem: Column {
                     width: routeInfo.availableWidth
                     spacing: 8

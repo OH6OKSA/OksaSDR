@@ -588,6 +588,11 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // remembered, so a plan that sets light puts dark back at its end.
         m_engine.setTheme(arg);
         *delayMs = 600;
+    } else if (command == QLatin1String("look")) {
+        // Simple or Real (roadmap 566, 574), as Setup › App › Look sets it;
+        // remembered, so a plan puts simple back at its end.
+        m_engine.setRealLook(arg == QLatin1String("real"));
+        *delayMs = 900;
     } else if (command == QLatin1String("meter-style")) {
         const QStringList styles = arg.split(QLatin1Char(','));
         if (styles.size() == 2) {

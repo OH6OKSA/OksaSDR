@@ -64,7 +64,11 @@ Page {
     // While a layout is edited the learned PTT key keys nothing either (121).
     Binding { target: Engine; property: "layoutEditing"; value: page.layoutEditing }
     onActiveFocusChanged: operateKeys.pageFocusChanged(activeFocus)
-    background: Rectangle { color: Theme.background }
+    // Roadmap 566: the ready-made layout in use, by its name in the list.
+    readonly property string face: !ws.canvas ? "" : ws.activeLabel === "Maestro" ? "maestro"
+                                 : ws.activeLabel === "KX3" ? "kx3" : ws.activeLabel === "Radio face" ? "radioface" : ""
+    Binding { target: Theme; property: "face"; value: page.face }
+    background: Rectangle { color: Theme.background; RealPaint { plate: false } }
 
     // Layout adapts from the 12.9" iPad Pro (1366x1024 pt) down to 1024x768
     // and portrait: smaller type below 1200 pt, controls stacked under the
@@ -1076,6 +1080,16 @@ Page {
     }
 
     // ── Own layout: the blocks (roadmap 113) ───────────────────────────
+    Loader {
+        // The Maestro's display in its frame (real look, roadmap 566).
+        active: Theme.rim
+        visible: canvasArea.visible
+        source: "RealFrame.qml"
+        x: canvasArea.x - 6
+        y: canvasArea.y - 3
+        width: (canvasArea.width > canvasArea.height ? canvasArea.width * 0.62 : canvasArea.width) + 12
+        height: canvasArea.height * (canvasArea.width > canvasArea.height ? 0.88 : 0.555) + 8
+    }
     LayoutCanvas {
         id: canvasArea
         objectName: "layoutCanvas"
@@ -1265,6 +1279,10 @@ Page {
             VfoKnob {
                 anchors.fill: parent
                 anchors.margins: 4
+                // The Maestro's large knob is slice A's, whichever slice is
+                // in use (its user guide, chapter 11; roadmap 566).
+                sliceLetter: page.face === "maestro" ? "A" : ""
+                label: page.face === "maestro" ? "A" : "VFO"
             }
         }
         // Roadmap 455 (the user's Maestro C layout): the Maestro's controls
@@ -1989,7 +2007,12 @@ Page {
         readonly property bool perBlock: page.canvasOn && (blockDisplay2.shown || blockDisplay3.shown || blockDisplay4.shown)
         readonly property var blocks: perBlock
             ? [blockDisplay, blockDisplay2, blockDisplay3, blockDisplay4].filter(b => b.shown) : []
+        // The Maestro shows one or two, never more (its user guide, chapter
+        // 12; the user, 2026-12-27), over each other: its arrow opens and
+        // closes the second. Others open elsewhere stay open, not shown.
+        readonly property bool maestro: page.face === "maestro"
         readonly property int count: perBlock ? Math.min(Engine.panIds.length, blocks.length)
+                                              : maestro ? Math.min(2, Engine.panIds.length)
                                               : Engine.panOneView ? 1 : PanLayout.viewCount(Engine.panIds.length, width, height, gap, Engine.panSideBySide)
         // The pans shown and the focused one's place, worked out together
         // (as separate bindings one could see the other's old value for a
@@ -2001,7 +2024,10 @@ Page {
         readonly property var pans: plan.pans
         readonly property int focusIndex: plan.focus
         readonly property bool several: pans.length > 1 && focusIndex >= 0
-        readonly property var rects: several && !perBlock ? PanLayout.rects(pans.length, width, height, gap, Engine.panSideBySide) : []
+        // RX A and RX B move a slice between the Maestro's two.
+        readonly property var maestroPans: maestro && several ? pans : []
+        onMaestroPansChanged: Engine.setMaestroPans(maestroPans)
+        readonly property var rects: several && !perBlock ? PanLayout.rects(pans.length, width, height, gap, !maestro && Engine.panSideBySide) : []
         readonly property var focusRect: several && !perBlock ? rects[focusIndex] : ({ x: 0, y: 0, w: width, h: height })
         // Where the view at place i goes: its display block (perBlock; one
         // pan: the first shown display block), else this host.
@@ -2033,6 +2059,25 @@ Page {
                 height: slot.h
                 rfLabelWidth: sliceBar.rightMeterWidth
             }
+        }
+        // The Maestro's own arrow at the display's lower edge (roadmap 566, its
+        // user guide 12.1): up opens the second panadapter, down closes it.
+        AppButton {
+            objectName: "maestroPanArrow"
+            z: 30
+            readonly property string second: panHost.maestro && panHost.several ? panHost.pans[1] : ""
+            visible: panHost.maestro && (second.length > 0 || Engine.canAddPanadapter)
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 6
+            width: Theme.touchTarget * 1.9
+            height: Theme.touchTarget
+            opacity: 0.9
+            focusPolicy: Qt.NoFocus
+            text: second.length > 0 ? "\u25bc" : "\u25b2"
+            font.pixelSize: Math.round(Theme.buttonFont * 1.5)
+            Accessible.name: second.length > 0 ? qsTr("Close the second panadapter") : qsTr("Open a second panadapter")
+            onClicked: second.length > 0 ? Engine.closePanadapter(second) : Engine.addMaestroPanadapter()
         }
         // The view in focus, outlined.
         Rectangle {
@@ -2083,6 +2128,7 @@ Page {
         // what shows) and Band picks when the Bands block is hidden.
         bandPicker: page.canvasOn ? !blockBands.shown : !page.tuneRowsOnPage
         tuneRowsToggle: !page.canvasOn
+        maestroArrow: panHost.maestro
         // An own layout carries them in its Zoom and + Slice / + Pan blocks
         // (roadmap 268): none over the waterfall there either.
         buttonsBelow: page.panButtonsBelow || page.canvasOn
@@ -2225,6 +2271,7 @@ Page {
             // Light: opaque, as the page's dark text showed through.
             opacity: Theme.light ? 1 : 0.96
             radius: Theme.radius
+            RealPaint {}
         }
 
         // The controls scroll above the drawer's own PTT/KEY, which sits where
@@ -2467,7 +2514,7 @@ Page {
         modal: true
         width: Math.min(400, page.width - 48)
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2 }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2; RealPaint {} }
         onAboutToShow: nameField.text = page.ws.activeLabel
         onOpened: {
             nameField.forceActiveFocus()
@@ -2486,7 +2533,7 @@ Page {
                 font.pixelSize: Theme.px(20)
                 font.bold: true
             }
-            TextField {
+            AppTextField {
                 id: nameField
                 objectName: "layoutNameField"
                 Layout.fillWidth: true
@@ -2522,7 +2569,7 @@ Page {
         modal: true
         width: Math.min(420, page.width - 48)
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2 }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2; RealPaint {} }
         contentItem: ColumnLayout {
             spacing: Theme.spacing
             Label {
@@ -2623,7 +2670,7 @@ Page {
         margins: Theme.spacing
         bottomMargin: Theme.spacing + (parent && parent.Window.contentItem ? parent.Window.contentItem.SafeArea.margins.bottom : 0)
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius }
+        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius; RealPaint {} }
         contentItem: PanelContent {
             title: qsTr("Global profile")
             panel: globalProfilePopup

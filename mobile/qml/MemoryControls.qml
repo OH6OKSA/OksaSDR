@@ -14,7 +14,7 @@ ColumnLayout {
 
     RowLayout {
         Layout.fillWidth: true
-        TextField {
+        AppTextField {
             id: nameField
             Accessible.name: qsTr("Name for the current frequency")
             Layout.fillWidth: true
@@ -116,7 +116,7 @@ ColumnLayout {
         height: Math.min(implicitHeight, parent.height - 16)
         modal: true
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
 
         function edit(m) {
             index = m.index
@@ -184,7 +184,7 @@ ColumnLayout {
                     font.bold: true
                 }
                 Label { text: qsTr("Name"); color: Theme.textDim; font.pixelSize: Theme.smallFont }
-                TextField {
+                AppTextField {
                     id: nameEdit
                     Accessible.name: qsTr("Memory name")
                     Layout.fillWidth: true
@@ -196,7 +196,7 @@ ColumnLayout {
                 Label { text: qsTr("Frequency (MHz)"); color: Theme.textDim; font.pixelSize: Theme.smallFont }
                 RowLayout {
                     Layout.fillWidth: true
-                    TextField {
+                    AppTextField {
                         id: freqEdit
                         Accessible.name: qsTr("Memory frequency in MHz")
                         Layout.fillWidth: true
@@ -285,7 +285,7 @@ ColumnLayout {
                             onClicked: shiftEdit.text = modelData.toFixed(3)
                         }
                     }
-                    TextField {
+                    AppTextField {
                         id: shiftEdit
                         Accessible.name: qsTr("Repeater shift in MHz")
                         Layout.preferredWidth: 80

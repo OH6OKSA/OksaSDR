@@ -298,7 +298,7 @@ Item {
         // where even the whole height is too low its calls scroll.
         margins: 8
         bottomMargin: 8 + (parent && parent.Window.contentItem ? parent.Window.contentItem.SafeArea.margins.bottom : 0)
-        background: Rectangle { color: Theme.surface; radius: 14; border.color: Theme.surfaceRaised; border.width: 1 }
+        background: Rectangle { color: Theme.surface; radius: 14; border.color: Theme.surfaceRaised; border.width: 1; RealPaint {} }
         // The row being changed (Change the call), -1 for a new one.
         property int editing: -1
         // The row whose name and note are being written, -1 for none.
@@ -362,7 +362,7 @@ Item {
                 visible: pad.noting < 0
                 Layout.fillWidth: true
                 spacing: 8
-                TextField {
+                AppTextField {
                     id: entry
                     Layout.fillWidth: true
                     Layout.preferredHeight: 44

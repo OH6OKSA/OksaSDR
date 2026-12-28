@@ -75,7 +75,7 @@ ColumnLayout {
             inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhUrlCharactersOnly | Qt.ImhNoPredictiveText
             onEditingFinished: if (text !== Engine.dxCluster.host) Engine.setDxCluster("host", text)
         }
-        TextField {
+        AppTextField {
             Accessible.name: qsTr("DX cluster port")
             Layout.preferredWidth: 72
             placeholderText: qsTr("Port")
@@ -88,7 +88,7 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true
-        TextField {
+        AppTextField {
             objectName: "dxClusterCallsign"
             Accessible.name: qsTr("DX cluster callsign")
             Layout.fillWidth: true
@@ -274,7 +274,7 @@ ColumnLayout {
         anchors.centerIn: parent
         modal: true
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius }
+        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius; RealPaint {} }
         contentItem: ColumnLayout {
             spacing: Theme.spacing / 2
             Label { text: needPalette.name; color: Theme.text; font.pixelSize: Theme.px(15); font.bold: true; Layout.maximumWidth: 4 * 52 + 3 * 6; wrapMode: Text.Wrap }

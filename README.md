@@ -198,6 +198,10 @@ radio interface, with no computer running alongside.
   Maestro's front panel beside the display: concentric AF / AGC-T and
   filter knobs for slices A and B, MOX, TUNE, ATU, F1–F6 you program,
   RX / TX A / B with RIT and XIT, A·B, Step, Lock and two VFO knobs.
+- **Real look** (Setup › App › Look): the same controls drawn as a radio's
+  front panel, with raised keys that light up, machined knobs and sunken
+  meters, and faces of their own for the Maestro, KX3 and Radio face
+  layouts. *Simple* stays the default and is the lighter one.
 - **Light theme** (Setup › App › Theme, thanks Larry W9FLA): a light page for
   daylight and tired eyes, text at 4.5:1 or more; the display stays dark as
   a radio's screen. Dark stays the default; **Auto** follows the device's

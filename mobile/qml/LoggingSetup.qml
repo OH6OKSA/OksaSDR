@@ -238,7 +238,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         visible: Engine.contestOn
-        TextField {
+        AppTextField {
             id: contestNameField
             objectName: "contestName"
             Accessible.name: qsTr("Contest")
@@ -251,7 +251,7 @@ ColumnLayout {
             inputMethodHints: Qt.ImhUppercaseOnly | Qt.ImhNoPredictiveText
             onEditingFinished: Engine.contestName = text
         }
-        TextField {
+        AppTextField {
             objectName: "contestExchange"
             Accessible.name: qsTr("Exchange sent")
             Layout.fillWidth: true
@@ -345,7 +345,7 @@ ColumnLayout {
             font.pixelSize: Theme.px(15)
             Layout.preferredWidth: 120
         }
-        TextField {
+        AppTextField {
             id: gridField
             Accessible.name: qsTr("My grid")
             Layout.fillWidth: true
@@ -368,7 +368,7 @@ ColumnLayout {
         columns: oneRow ? 3 : 2
         TextMetrics { id: qrzUserHint; font: qrzUserField.font; text: qrzUserField.placeholderText }
         TextMetrics { id: qrzPassHint; font: qrzPassField.font; text: qsTr("password (saved)") }
-        TextField {
+        AppTextField {
             id: qrzUserField
             Accessible.name: qsTr("QRZ.com user")
             Layout.fillWidth: true
@@ -461,7 +461,7 @@ ColumnLayout {
             placeholderText: Engine.onlineLog.hasKey ? qsTr("API key (saved)") : qsTr("API key (read & write)")
             font.pixelSize: Theme.px(15)
         }
-        TextField {
+        AppTextField {
             id: onlineStationField
             Accessible.name: qsTr("Station ID")
             // Wide enough for its number and, once the logbook has listed its
@@ -522,7 +522,7 @@ ColumnLayout {
         anchors.centerIn: parent
         width: Math.min(parent ? parent.width - 2 * Theme.spacing : 360, 420)
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
         contentItem: ColumnLayout {
             spacing: Theme.spacing / 2
             Label {
@@ -759,7 +759,7 @@ ColumnLayout {
     Label { text: qsTr("LoTW confirmations"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(14); Layout.topMargin: Theme.spacing }
     RowLayout {
         Layout.fillWidth: true
-        TextField {
+        AppTextField {
             id: lotwUserField
             objectName: "lotwUser"
             Accessible.name: qsTr("LoTW user name")
@@ -928,7 +928,7 @@ ColumnLayout {
         Layout.fillWidth: true
         columns: width - logger32Save.implicitWidth - columnSpacing >= logger32Hint.advanceWidth + 24 ? 2 : 1
         TextMetrics { id: logger32Hint; font: logger32Field.font; text: logger32Field.placeholderText }
-        TextField {
+        AppTextField {
             id: logger32Field
             Accessible.name: qsTr("Logger32 PC address")
             objectName: "logger32Host"
@@ -991,7 +991,7 @@ ColumnLayout {
         Layout.fillWidth: true
         columns: width - loggerUdpSave.implicitWidth - columnSpacing >= loggerUdpHint.advanceWidth + 24 ? 2 : 1
         TextMetrics { id: loggerUdpHint; font: loggerUdpField.font; text: loggerUdpField.placeholderText }
-        TextField {
+        AppTextField {
             id: loggerUdpField
             Accessible.name: qsTr("Logging program's computer address")
             objectName: "loggerUdpHost"

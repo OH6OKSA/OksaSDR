@@ -12,7 +12,7 @@ Dialog {
     // Roadmap 421: its own file, so the Log tab and the Connect page's
     // Logbook (no radio) open the same contact.
     component EditLabel: Label { color: Theme.textDim; font.pixelSize: Theme.px(14) }
-    component EditField: TextField {
+    component EditField: AppTextField {
         Layout.fillWidth: true
         font.pixelSize: Theme.px(15)
         inputMethodHints: Qt.ImhNoPredictiveText
@@ -54,7 +54,7 @@ Dialog {
     height: Math.min(implicitHeight, parent ? parent.height - 24 : implicitHeight)
     modal: true
     padding: Theme.spacing
-    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2 }
+    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 2; RealPaint {} }
     contentItem: Flickable {
         implicitHeight: editColumn.implicitHeight
         contentHeight: editColumn.implicitHeight

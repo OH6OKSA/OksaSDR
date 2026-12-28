@@ -116,7 +116,7 @@ Rectangle {
                 width: Math.min(parent ? parent.width - 2 * Theme.spacing : 360, 380)
                 modal: true
                 padding: Theme.spacing
-                background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+                background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
                 readonly property bool control: !!chip.a && !!chip.a.control
                 readonly property bool canCommand: control && chip.reading && !Engine.radioTransmitting && !chip.a.pending
                 property string asking: ""

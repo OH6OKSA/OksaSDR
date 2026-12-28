@@ -61,7 +61,7 @@ ColumnLayout {
                 }
             }
             // Any other shift, in MHz.
-            TextField {
+            AppTextField {
                 id: shiftField
                 Accessible.name: qsTr("Repeater shift in MHz")
                 Layout.preferredWidth: 76

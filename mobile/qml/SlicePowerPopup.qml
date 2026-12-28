@@ -17,7 +17,7 @@ Popup {
     margins: Theme.spacing
     bottomMargin: Theme.spacing + (parent && parent.Window.contentItem ? parent.Window.contentItem.SafeArea.margins.bottom : 0)
     padding: Theme.spacing
-    background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius }
+    background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius; RealPaint {} }
     contentItem: PanelContent {
         title: qsTr("TX power")
         panel: powerPopup

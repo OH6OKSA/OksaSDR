@@ -17,7 +17,7 @@ Dialog {
     width: Math.min(420, parent ? parent.width - 24 : 400)
     modal: true
     padding: Theme.spacing
-    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised }
+    background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.surfaceRaised; RealPaint {} }
     onOpened: memoryField.forceActiveFocus()
     contentItem: ColumnLayout {
         spacing: Theme.spacing

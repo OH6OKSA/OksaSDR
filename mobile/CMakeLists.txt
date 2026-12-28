@@ -285,6 +285,23 @@ qt_add_qml_module(aether-mobile
         qml/AgcChooser.qml
         qml/RepeatButton.qml
         qml/AppSlider.qml
+        qml/AppTextField.qml
+        qml/RealDualFace.qml
+        qml/RealFrame.qml
+        qml/RealFrequency.qml
+        qml/RealKeyFace.qml
+        qml/RealKnob.qml
+        qml/RealButtonLight.qml
+        qml/RealLight.qml
+        qml/RealLightPicture.qml
+        qml/RealMaestroKey.qml
+        qml/RealMeterWindow.qml
+        qml/RealPaint.qml
+        qml/RealPaintPicture.qml
+        qml/RealSlider.qml
+        qml/RealVfoFace.qml
+        qml/RealWell.qml
+        qml/SegmentText.qml
         qml/FineSlider.qml
         qml/HintsDialog.qml
         qml/PopupScroll.qml
@@ -470,6 +487,31 @@ target_link_libraries(aether-mobile PRIVATE
 # The spot alert's sound (roadmap 132): two short tones made for the app.
 qt_add_resources(aether-mobile "alert_sound" PREFIX "/" BASE . FILES sounds/spot-alert.wav)
 # Roadmap 423: the ready-made layouts offered beside Classic (Controls › View).
+# The real look's pictures (roadmap 566, 574): own models drawn in 3D, read
+# only when the look is chosen.
+qt_add_resources(aether-mobile "real_look" PREFIX "/" BASE . FILES
+    look/dimple.png
+    look/dual.png
+    look/groove.png
+    look/inner.png
+    look/key-down.png
+    look/key-lit-down.png
+    look/key-lit.png
+    look/key-up.png
+    look/knob.png
+    look/panel.png
+    look/rim-down.png
+    look/rim-lit-down.png
+    look/rim-lit.png
+    look/rim-up.png
+    look/ring-down.png
+    look/ring-lit-down.png
+    look/ring-lit.png
+    look/ring-up.png
+    look/screen.png
+    look/thumb.png
+    look/well.png
+)
 qt_add_resources(aether-mobile "layout_presets" PREFIX "/" BASE . FILES layouts/radioface.json layouts/maestro.json layouts/kx3.json)
 # Roadmap 433: MIDI maps the app carries for controllers it knows by name.
 qt_add_resources(aether-mobile "midi_maps" PREFIX "/" BASE . FILES "midi/Hercules DJControl Starlight.xml")

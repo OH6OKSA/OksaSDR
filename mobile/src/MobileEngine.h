@@ -137,6 +137,9 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
     // The page light now (Light, or Auto with the device light).
     Q_PROPERTY(bool lightTheme READ lightTheme NOTIFY themeChanged)
+    // The look (roadmap 566, 574): Simple (off, the default, the app as it
+    // has been) or Real, the controls drawn as a radio's panel.
+    Q_PROPERTY(bool realLook READ realLook WRITE setRealLook NOTIFY realLookChanged)
     // The render tool's stand-in for the on-screen keyboard (roadmap 142's
     // Done key shows while one is up; a desktop has none).
     Q_PROPERTY(bool testKeyboard READ testKeyboard NOTIFY testKeyboardChanged)
@@ -1400,6 +1403,8 @@ public:
     double systemTextScaleValue() const { return m_systemTextScale; }
     void setButtonStyle(const QString& style);
     void setTheme(const QString& theme);
+    bool realLook() const;
+    void setRealLook(bool on);
     bool pttToggle() const;
     void setPttToggle(bool on);
     bool pttLatched() const { return m_pttLatched; }
@@ -3488,6 +3493,15 @@ public:
     // Closes this client's panadapters other than the one shown (and the
     // slices on them).
     Q_INVOKABLE void closeOtherPanadapters();
+    // Roadmap 566: one panadapter, its slices with it (the Maestro's arrow
+    // down); and its arrow up, a second panadapter: with A and B both open
+    // no third slice comes with it.
+    Q_INVOKABLE void closePanadapter(const QString& panId);
+    Q_INVOKABLE void addMaestroPanadapter();
+    // The two panadapters the Maestro layout shows, in their order; empty
+    // with one, or in another layout. RX A and RX B move a slice between
+    // them.
+    Q_INVOKABLE void setMaestroPans(const QStringList& ids) { m_maestroPans = ids; }
     // Straight key: down while held. Every release path also keys up.
     Q_INVOKABLE void setCwKey(bool down, const QString& reason = QString());
     // True when the radio's keyer took the text.
@@ -3542,6 +3556,7 @@ signals:
     void bandPlanRegionChanged();
     void buttonStyleChanged();
     void themeChanged();
+    void realLookChanged();
     void textScaleChanged();
     void pttToggleChanged();
     void spaceIsPttChanged();
@@ -5345,6 +5360,18 @@ private:
     SliceModel* sliceByLetter(const QString& letter) const;
     QImage m_displayPicture;
     int m_maestroBank{0};
+    QStringList m_maestroPans;       // Roadmap 566: the two shown, or none
+    bool m_panMovePending = false;   // a slice on its way to the other one
+    void maestroRx(const QString& letter);
+    struct PanMove {
+        QString letter, mode, oldPan, newPan;
+        double oldMhz = 0.0, mhz = 0.0;
+        int low = 0, high = 0, standIn = -1;
+        bool tx = false;
+    };
+    void moveSliceToPan(SliceModel* slice, const QString& panId);
+    void makeMovedSlice(const PanMove& move);
+    void closePanadapters(const QStringList& closing, const QString& keep);
     static constexpr int kFnKx3First = 6;  // PF1 after F1-F6
     void runFunctionKey(int key);
     // The KX3 layout: REV held (and the mutes it found), CWT's and KHZ's way back.

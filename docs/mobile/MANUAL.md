@@ -1118,7 +1118,16 @@ the same).
   before), its size under the key; under *Lock* locks the slice (red).
 - **VFO knob B** tunes slice B whichever slice is active; a tap on it
   sets an RIT or XIT offset back to zero, or makes B the slice the
-  screen works on.
+  screen works on. The large knob is slice A's in the same way (since
+  build 277; before, it tuned the slice in use).
+- **One or two panadapters** (since build 277), as on the Maestro: the
+  arrow **▲** at the display's lower edge opens a second one under the
+  first, **▼** closes it, and never more than two show. With two open,
+  **RX A** and **RX B** move their slice by repeated taps: the upper
+  panadapter, the lower one, off (the only slice goes from one to the
+  other, as the radio always keeps one). Each slice keeps its own knobs,
+  step, lock, RX and TX, whichever panadapter it is on. Moving a slice
+  waits for the end of a transmission.
 
 The meters, the step buttons, PTT and the rest are the blocks Classic
 has. Every Maestro control is also a block of its own under **+ Add**
@@ -1295,6 +1304,39 @@ dark on the dark page). In Light the [layout editor](#own-layouts)'s block
 names sit on a light band.
 
 ![Light theme](manual/theme-light.jpg)
+
+### Simple or Real look
+
+**Setup › App › Look** (since build 277): *Simple* (the default, the app
+as it has always looked) or *Real*, the same controls drawn as a radio's
+front panel. Buttons are raised keys that go down under your finger and
+light up when on, sliders run in a groove, text fields and the meters are
+windows sunk into the panel, the knobs have a machined grip that turns,
+and the Controls, Setup and dialogs are painted plates. Everything stays
+where it is and works the same way. It switches at once, is remembered,
+and goes with your App setups; Dark, Light and Auto work in both.
+
+![The Real look on an iPad](manual/look-real.jpg)
+
+The three [ready-made layouts](#own-layouts) get a face of their own in it:
+
+- **Maestro**: black keys with a lit rim, round RX, TX, Step and Lock keys
+  with what a press and hold does on a tag under them, and the frequency in
+  segments, one line for each slice while A and B are both open.
+- **KX3**: grey keys and an amber display with dark segments.
+- **Radio face**: warm lit meters and frequency.
+
+On the two-in-one knobs the inner knob is drawn smaller than on the radio,
+so that the outer ring is wide enough for a finger.
+
+![The Maestro layout in the Real look](manual/look-real-maestro.jpg)
+
+![The KX3 layout in the Real look](manual/look-real-kx3.jpg)
+
+The pictures it needs are loaded only while *Real* is on. *Simple* is the
+lighter of the two: *Real* gives the graphics chip about half as much work
+again and takes some 70 MB more memory, so on an older phone or tablet
+*Simple* is the better choice.
 
 ### Big buttons
 
@@ -4665,7 +4707,7 @@ tab holds.
   ![Radio Setup › MIDI/Keys](manual/setup-midi.jpg)
 - **App** — not a setting of the radio: how this app looks and behaves on
   this device (from the View tab since build 202; its **Theme, text size,
-  band plan…** opens this tab): **Theme** (*Dark*, *Light* or *Auto*, see
+  band plan…** opens this tab): **Look** (*Simple* or *Real*, see [Simple or Real look](#simple-or-real-look)), **Theme** (*Dark*, *Light* or *Auto*, see
   [Light theme](#light-theme)), **Text size** (*System* follows the system's text size —
   iOS Settings › Display & Brightness › Text Size, Android's font size —
   or a fixed *100 % / 115 % / 130 %*; the panels', dialogs' and setup

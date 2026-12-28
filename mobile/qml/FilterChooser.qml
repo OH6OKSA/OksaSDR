@@ -69,6 +69,7 @@ Popup {
         color: Theme.surface
         border.color: Theme.surfaceRaised
         radius: Theme.radius
+        RealPaint {}
     }
     // Close for the DSP toggles, which keep it open (Larry Averbeck).
     contentItem: PanelContent {
@@ -271,7 +272,7 @@ Popup {
         dim: false
         padding: Theme.spacing
         width: Math.min(440, Theme.windowWidth - 2 * Theme.spacing)
-        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius }
+        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius; RealPaint {} }
         component Choice: RowLayout {
             id: ch
             property string key

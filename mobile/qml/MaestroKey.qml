@@ -16,8 +16,21 @@ AppButton {
     leftPadding: 2
     rightPadding: 2
     focusPolicy: Qt.NoFocus
+    // The Maestro's key in the real look (roadmap 566): round where its panel
+    // has it round, and room for a tag under it where its neighbours have one.
+    property bool round: false
+    property bool tagged: false
+    bare: Theme.rim
+    Loader {
+        z: -0.5
+        anchors.fill: parent
+        active: Theme.rim
+        source: "RealMaestroKey.qml"
+        readonly property Item of: key
+    }
     contentItem: Item {
       Column {
+        visible: !Theme.rim
         anchors.centerIn: parent
         spacing: 0
         Text {

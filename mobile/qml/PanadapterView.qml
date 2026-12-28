@@ -1221,6 +1221,9 @@ Rectangle {
     property bool bandPicker: false
     // Set by a page whose band row and step buttons B/S hides.
     property bool tuneRowsToggle: false
+    // The Maestro layout has its own arrow for the second panadapter
+    // (roadmap 566).
+    property bool maestroArrow: false
     // Set by a page that carries − + Band B/S and + Slice / + Pan in its own
     // row below (a phone in landscape with B/S off, Evgeny R0ACS): the
     // waterfall is then free its whole height.
@@ -1245,6 +1248,7 @@ Rectangle {
             color: Theme.surface
             border.color: Theme.surfaceRaised
             radius: Theme.radius
+            RealPaint {}
         }
         // Whole band in the title row, beside Close (a tap outside closes it
         // too; Larry Averbeck).
@@ -1347,7 +1351,7 @@ Rectangle {
         // The app shows one panadapter; any others still stream to the device
         // (bandwidth, packet loss) and hold the radio's panadapter slots.
         AppButton {
-            visible: Engine.panCount > 1
+            visible: Engine.panCount > 1 && !panArea.maestroArrow
             text: qsTr("Close %1 other pans").arg(Engine.panCount - 1)
             font.pixelSize: Math.round(Theme.buttonFont * 0.85)
             leftPadding: 6
@@ -1398,6 +1402,7 @@ Rectangle {
             border.color: Theme.warning
             border.width: 2
             opacity: 0.97
+            RealPaint {}
         }
         contentItem: Text {
             id: noticeText
@@ -1649,6 +1654,7 @@ Rectangle {
             border.color: Theme.surfaceRaised
             radius: Theme.radius
             opacity: 0.97
+            RealPaint {}
         }
         contentItem: PanelContent {
             // To 10 Hz, so the −10 / +10 Hz steps show.
@@ -1792,6 +1798,7 @@ Rectangle {
             border.color: Theme.surfaceRaised
             radius: Theme.radius
             opacity: 0.97
+            RealPaint {}
         }
         contentItem: PanelContent {
             title: Engine.textMode
@@ -2111,4 +2118,8 @@ Rectangle {
         plate: true
         place: panArea.tuneFallback && !Engine.callsPad && !Engine.bigButtons
     }
+
+    // The display sunk into the panel (real look, roadmap 574): a shadow on
+    // its edge, no room taken.
+    RealLight { z: 500; pic: "screen"; pad: 5; edge: 44 }
 }

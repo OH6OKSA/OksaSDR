@@ -1116,7 +1116,7 @@ Rectangle {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing
-                TextField {
+                AppTextField {
                     id: logCall
                     objectName: "bigLogCall"
                     Accessible.name: qsTr("Callsign")

@@ -62,6 +62,7 @@ Popup {
         radius: Theme.radius
         border.color: Theme.accent
         border.width: 1
+        RealPaint {}
     }
     readonly property int columns: width >= 700 ? 6 : width > 520 ? 4 : 3
     // Roadmap 304 (Tyler K0OTC: a memory went out at 30 WPM unseen): the CW

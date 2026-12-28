@@ -136,9 +136,14 @@ AppButton {
         opacity: ptt.paddleMode && ptt.enabled ? 0 : 1
         color: Engine.transmitting || Engine.tuning || Engine.cwKeyDown ? Theme.transmit
              : ptt.enabled && !ptt.txStandby ? Theme.pttReady : Theme.surface
-        border.width: Engine.transmitting ? 3 : ptt.enabled && !ptt.txStandby ? 2 : 1
+        border.width: Theme.rim ? 0 : Engine.transmitting ? 3 : ptt.enabled && !ptt.txStandby ? 2 : 1
         border.color: Engine.transmitting ? "white"
                     : ptt.enabled && !ptt.txStandby ? Theme.transmit : Theme.surfaceRaised
+        RealLight {
+            pic: (Theme.rim ? "rim" : "key") + (Engine.transmitting || Engine.tuning || Engine.cwKeyDown ? "-lit" : ptt.pressed ? "-down" : "-up")
+            pad: Theme.rim ? 8 : 6
+            edge: Theme.rim ? 44 : 40
+        }
     }
     // Hold to transmit; release (or losing the touch) always unkeys. While
     // the tune carrier is on, PTT is its off switch.

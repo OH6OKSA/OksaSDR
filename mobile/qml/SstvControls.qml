@@ -331,7 +331,7 @@ ColumnLayout {
         modal: true
         margins: Theme.spacing
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius }
+        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius; RealPaint {} }
         contentItem: PanelContent {
             title: qsTr("CW ID after the picture")
             panel: cwIdPopup
@@ -444,7 +444,7 @@ ColumnLayout {
         margins: Theme.spacing
         bottomMargin: Theme.spacing + (parent && parent.Window.contentItem ? parent.Window.contentItem.SafeArea.margins.bottom : 0)
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius }
+        background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius; RealPaint {} }
         onOpened: slotName.text = slot.name || ""
         contentItem: PanelContent {
             title: qsTr("F%1  %2").arg(sstvView.slotIndex + 1).arg(slotMenu.slot.name || "")
@@ -491,7 +491,7 @@ ColumnLayout {
                 }
             }
             RowLayout {
-                TextField {
+                AppTextField {
                     id: slotName
                     objectName: "sstvSlotName"
                     Accessible.name: qsTr("Name")

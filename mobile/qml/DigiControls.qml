@@ -545,7 +545,7 @@ ColumnLayout {
         visible: false
         Layout.fillWidth: true
         spacing: 4
-        TextField {
+        AppTextField {
             id: cqTargetField
             objectName: "digiCqTargetField"
             Layout.fillWidth: true
@@ -1224,7 +1224,7 @@ ColumnLayout {
                                                                                            : Math.max(8, p.y - height - 4))
             open()
         }
-        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 1 }
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.accent; border.width: 1; RealPaint {} }
         contentItem: ColumnLayout {
             spacing: 2
             RowLayout {

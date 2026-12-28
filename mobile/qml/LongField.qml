@@ -7,7 +7,7 @@ import AetherMobile
 // emptying it took a long press on the keyboard's delete key). A finger drawn
 // along it moves the cursor, and at an end the text goes on scrolling; × at
 // its right empties it.
-TextField {
+AppTextField {
     id: field
     // Room at the right for something else inside the field (Paste).
     property real rightRoom: 0
