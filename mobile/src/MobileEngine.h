@@ -2735,7 +2735,7 @@ public:
     QVariantList spotAlertQueue() const;
     // Roadmap 172: the waiting alert I becomes the one shown (the shown one waits
     // first in its place) and is tuned to, as its Tune.
-    Q_INVOKABLE void tuneQueuedSpotAlert(int i);
+    Q_INVOKABLE void tuneQueuedSpotAlert(const QVariantMap& alert);
     QVariantMap spotFeeds() const;
     bool testKeyboard() const { return m_testKeyboard; }
     void setTestKeyboard(bool on, int height = 0)
