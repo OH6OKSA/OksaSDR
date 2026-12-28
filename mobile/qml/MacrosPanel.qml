@@ -209,6 +209,9 @@ Popup {
             }
             Item { Layout.fillWidth: true }
             Label {
+                // On a 320 pt screen its room is the buttons' (475 c): with
+                // it the row was wider than the panel.
+                visible: macros.width >= 330
                 text: qsTr("every")
                 color: Theme.textDim
                 font.pixelSize: 13
