@@ -83,7 +83,7 @@ What I would like to test:
 The [user manual](MANUAL.md) (also the app's **Manual** button) describes
 every function.
 
-**Questions?** Ask our [AI support](https://oksasdr.oksa.fi/support), day and
+**Questions?** See [Questions and answers](FAQ.md), or ask our [AI support](https://oksasdr.oksa.fi/support), day and
 night, in your own language. It answers from the user manual; an AI can be
 wrong, so write to oh6oksa@gmail.com when an answer does not fit.
 
@@ -196,7 +196,12 @@ mail, and say "Windows".
 
 ## Privacy
 
-The app collects no data ([privacy policy](../../mobile/PRIVACY.md)). Joining
+The app sends nothing about you to the developer by itself
+([privacy policy](../../mobile/PRIVACY.md)). One choice of yours, off at
+first, uses the developer's server: alerts *Also when closed* on an iPhone,
+iPad, Mac or Android keep your alerts there, without your name or callsign,
+until you turn it off (on Windows and Linux your own computer does that work
+without the server). Joining
 by the public link needs no email to the developer; an address sent by email
 is used only to send the TestFlight invitation. As with any
 TestFlight app, Apple shows the developer your name and email address, your

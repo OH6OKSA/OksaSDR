@@ -1,0 +1,323 @@
+# OksaSDR: questions and answers
+
+Questions that users have asked, with short answers for version 1.1 (277).
+The [user manual](MANUAL.md) tells every function in full, and the
+[testers' guide](TESTING.md) how to install the app. The
+[AI support](https://oksasdr.oksa.fi/support) reads all three.
+
+## Is OksaSDR free, and what does it cost?
+
+OksaSDR is free, with every function, on iPhone, iPad, Mac (Apple silicon),
+Android, Windows and Linux. Its source code is open. There is no subscription
+and no advertising.
+
+## How can I support OksaSDR or donate?
+
+A donation is welcome and never needed. The ways are
+[Buy Me a Coffee](https://buymeacoffee.com/oh6oksa) with a card, Apple Pay or
+Google Pay, [PayPal](https://www.paypal.me/NikoOksa), and the
+[OksaSDR shop](https://oksa.fi/oksasdr-merch.html) with shirts, mugs and caps
+that carry your own callsign.
+
+## How do I get a Founding Member number or a supporter plaque?
+
+Both are on the [shop page](https://oksa.fi/oksasdr-merch.html). Press *Ask
+for my number* there: it opens a mail to oh6oksa@gmail.com, where you write
+your callsign. You get a number of your own and a link to the product with
+your callsign and number filled in. The number is kept for you for 24 hours
+for the Founding Member award, of which 100 are made, and for 72 hours for
+the supporter plaque. Your callsign and number are shown on that page.
+
+## When will OksaSDR be in the App Store, Google Play and the Microsoft Store?
+
+It is on its way to all three, and no date can be promised, as each store
+checks the app first. Until then: iPhone, iPad and Mac (Apple silicon) by
+[TestFlight](https://testflight.apple.com/join/NevPHEWt), and Android, Windows
+and Linux from the [release page](https://github.com/OH6OKSA/OksaSDR/releases/latest).
+
+## How do I join the TestFlight test on iPhone, iPad or Mac?
+
+Open [the public TestFlight link](https://testflight.apple.com/join/NevPHEWt)
+on the device, install Apple's TestFlight app if it asks, then tap **Accept**
+and **Install**. No e-mail to the developer is needed. The iPhone and iPad need
+iOS or iPadOS 18 or newer, and a Mac needs Apple silicon.
+
+## TestFlight shows an old version 26.10.2. How do I get the newest?
+
+Version 1.1 is newer than 26.10.2: OksaSDR got a version number of its own in
+December 2026. TestFlight's **Update** button gives the newest 1.1. If
+26.10.2 still shows, open OksaSDR in TestFlight, tap **Previous Builds** ›
+**Versions** › **1.1**, and install the newest one. Do not delete the app
+first, so that your settings stay.
+
+## Android says App not installed. What can I do?
+
+Usually the downloaded file is incomplete. Delete it, download the APK again
+from the [release page](https://github.com/OH6OKSA/OksaSDR/releases/latest)
+and open it. The device must have Android 9 or newer in its 64-bit form, so a
+tablet with a 32-bit Android cannot run it. If it still refuses, removing the
+old OksaSDR first helps, but that also removes its settings and its log, so
+first share the log in Setup › Logging › **Share the log (ADIF)**.
+
+## Does OksaSDR work on an Intel Mac?
+
+No. The Mac version needs a Mac with Apple silicon, M1 or newer. There is no
+version for Intel Macs, and none is planned, because Apple is leaving them.
+
+## Which radios work with OksaSDR? Does it support Icom, Elecraft, Yaesu or Hermes Lite 2?
+
+OksaSDR is made for FlexRadio: the FLEX-6000 and FLEX-8000 series and Aurora.
+It does not control Icom, Elecraft, Yaesu, Kenwood or other radios. The KX3
+and Maestro layouts only look like those panels and work your FLEX. For the
+Hermes Lite 2 there is an experimental side version for Android and Linux on
+the [releases list](https://github.com/OH6OKSA/OksaSDR/releases), marked
+Pre-release.
+
+## Do I need a computer or SmartSDR running beside OksaSDR?
+
+No. OksaSDR talks straight to the radio, on your own network, over SmartLink
+or through a VPN. FT8, FT4, CW, RTTY, PSK, SSTV and FreeDV RADE are decoded and
+sent in the app itself, and the log is in the app too.
+
+## Can WSJT-X, N1MM or another program use OksaSDR through CAT, DAX or TCI?
+
+No. OksaSDR has no CAT port, DAX channel or TCI server for other programs. The
+digital modes are built in: Controls › **FTx**, **Digi** and **FreeDV**. Your
+logged contacts do go to other programs: Setup › **Logging** has the logging
+program address in WSJT-X's UDP form, which Log4OM and N1MM+ take, a shared
+ADIF file, Logger32, Wavelog, Cloudlog and QRZ.com.
+
+## Can I have two radios open at the same time?
+
+In 1.1 (277) the app controls one radio at a time. You can save several
+radios and change between them, and you can listen through another FLEX of
+yours while you transmit with the first one: add it in Setup › RX › **Other FLEX
+radios** and choose **FLEX:** and its name as the slice's receive antenna.
+
+## Can I transmit with one FLEX and listen with the antenna of another?
+
+Yes, since build 277. Connect to the radio that transmits. Add the other one
+in Setup › RX › **Other FLEX radios**; for a radio at another place sign in to
+SmartLink first. Then tap the slice's receive antenna and choose **FLEX:** and
+the radio's name. It follows your frequency, mode and filter, and is silent
+while you transmit.
+
+## The radio says all station slots are in use. What does it mean?
+
+Every program or app that is connected to a FLEX takes a station slot, and
+most radios have two of them with multiFLEX on. OksaSDR lists the stations: choose
+one that nobody uses and tap **Disconnect it and connect**, or close the other
+program.
+
+## How do I switch my remote radio or station on and off?
+
+With **Station buttons**, since build 276. On the start page tap **✎** beside the
+radio and **+ Add a button**, give it a name such as *Radio on* and the web
+address of your relay, smart plug or home automation. A button can also press
+others in order, wait for the radio and connect. Your station needs a device
+that acts when its web address is opened.
+
+## Can OksaSDR turn my antenna rotator?
+
+Not today: there is no rotator control in the app. It shows the bearing of a
+station in the FT8 and FT4 list and on the card that a press and hold on a
+decode opens. If your rotator controller has a web address for a fixed
+direction, a **Station button** can open it, on the start page.
+
+## Which amplifiers and tuners can OksaSDR control?
+
+RF-KIT RF2K-S, Elecraft KPA500 and KPA1500, 4O3A Power Genius XL and the KM3KM
+Mercury LUX, the last one only on Windows and Linux; the tuners Elecraft KAT500
+and 4O3A Tuner Genius XL, and the radio's own ATU. Set them up in Setup ›
+**Amp**. The KPA1500 and the Mercury LUX are marked experimental.
+
+## I get FT8 alerts although FT8 is not selected in my alert. Why?
+
+Because **All** or **Digital** is lit in the alert's **Modes** row. *All* means
+every mode and *Digital* every digital mode, FT8 and FT4 too, although their own
+buttons are not lit. Open Setup › **Alert**, tap the alert, and choose only the
+modes you want, for example **CW** and **Phone**. Look at every alert that is on.
+
+## I get alerts on 2 m or 70 cm although my radio does not have them. How do I stop them?
+
+In 1.1 (277) **All** in the alert's **Bands** row means every band. Open Setup ›
+**Alert**, tap the alert and choose the bands you want one by one. Do the same
+for every alert that is on, also the one that hunts a needed DXCC.
+
+## Can alerts be muted while I transmit or during a QSO?
+
+There is no automatic mute during a QSO today. For peace, turn **Sound** off in
+Setup › **Alert**, or turn the alert itself off for a while. **Quiet hours** on the
+same page silence the sound and the notifications by the clock.
+
+## Alerts do not come when the app is closed. What should I check?
+
+Open Setup › **Alert** on that very device, as each device has its own alerts.
+**Notifications** must be on *Also when closed*, and the green line must say
+*With the app closed: on*. Allow notifications for OksaSDR in the device's
+settings. Then tap **Send a test alert** and close the app at once. On Android
+Google Play services are needed, and build 277 or newer.
+
+## Tapping an alert does not open the radio or tune to the station. Why?
+
+Update to 1.1 (277) or newer: before it a tap could stop at the start page.
+Now the app connects first and then tunes. Setup › Alert › **Tune connects to**
+says which radio it opens, the last one or the one you choose. A locked slice
+stays where it is.
+
+## Do alerts work on a watch? Is there an Apple Watch or Wear OS app?
+
+There is no watch app today. A watch shows the phone's notifications, so
+OksaSDR's alerts come to it as well when the watch is set to show them. On the
+phone, choose Setup › Alert › **Notifications** › *Also when closed*.
+
+## Spots do not show on the panadapter. What should I check?
+
+First Controls › View › **Spots** must be on. Then in Controls › **Spots** choose
+the sources under *Spots shown* and set the filters to *All*, *Any age* and
+*From: Anywhere*. A source must be on in Setup › **Spots**: the DX cluster
+connected, or the park spots on. The list tells if a filter leaves spots out.
+
+## The tuning buttons do nothing when I press or hold them. Why?
+
+Most often the tuning lock is on: the padlock beside the frequency is closed.
+Tap it to open it. When you hold a step button such as −1k or +10, it repeats
+about eight times a second. There is no other function behind a long press.
+
+## How do I hide the big red PTT button on my phone?
+
+Setup › **App** › **PTT**: choose *Hidden*. The same row can also put the button at
+the *Left*, at the *Right* or make it *Wide*. This is for phones; on a tablet or a
+computer an own layout can leave the PTT block out.
+
+## How do I turn on the 3D look, the Maestro or the KX3 front panel?
+
+Setup › **App** › **Look** › **Real** makes the knobs, buttons and meters look like a
+real radio, on every device. The Maestro, KX3 and Radio face layouts are in
+Controls › **View** › **Layout**, on an iPad, Mac (Apple silicon), Android tablet,
+the inner screen of a foldable, Windows and Linux. A phone keeps its own screen.
+
+## My KX3 or Maestro layout looks like Classic. How do I get it back?
+
+Update to 1.1 (277) or newer, open Controls › View › **Layout** and choose the
+layout again. Then tap **Edit**, **Reset** and **Done**: *Reset* brings a ready-made
+layout back as it was made. In build 276 and older it made every layout look
+like Classic.
+
+## Can I choose my own background picture?
+
+Yes, since build 275: Controls › **View** › **Background picture** › **Choose…**. The
+picture shows behind the spectrum in the 2D view, and *Picture dimmed* sets how
+strongly. **Remove** takes it away.
+
+## What do the colours on the band buttons mean?
+
+The thin line at the foot of a band button and the word beside it tell the
+expected condition: green is good, yellow is fair, orange is poor, grey is
+closed and violet is aurora. A dimmed button has few stations heard near you or is above
+the highest usable frequency. The choice is in Setup › App › **Band conditions**,
+and *Off* leaves the buttons plain.
+
+## Can I give my antennas names?
+
+Yes, since build 275: Setup › **RX** › **Antenna names**. The name shows in place of
+ANT1 and the other ports, cut to six characters on the main screen. The names
+are kept on the device, for each radio.
+
+## Where are the radio's profiles?
+
+Controls › **Prof** has the radio's global, TX and mic profiles: choose, save and
+delete them there. *App setups* on the same tab save the app's own settings, not
+the radio's.
+
+## How do I mute the sound with one click?
+
+Click the speaker with the right mouse button, or press and hold it. On the
+info panel this mutes the slice, and the speaker turns red. A click with the
+left button opens the volume.
+
+## The sound stops when I lock the phone or open another app. What should I check?
+
+Receive should go on. On Android allow OksaSDR's notifications, as the
+notification keeps the sound alive, and set Setup › App › **Battery** to
+*Unrestricted*. On an iPhone or iPad leave the app open in the background and do
+not swipe it away. If headphones are connected to two devices, the other one
+may take the sound. If it still stops, send the log right after it happened.
+
+## The panadapter or waterfall is black or very slow after I return to the app. What can I do?
+
+Update first: builds 276 and 277 corrected this. If it still happens, choose
+**Disconnect** and connect again, and send the log right away. Over SmartLink from
+inside the radio's own home network the picture may stay empty, because many
+routers do not pass the data back in: choose the radio under *On this network*
+instead.
+
+## My FreeDV RADE audio is too low. How do I raise it?
+
+Controls › **TX** › **Mic level** sets it, up to +30 dB since build 275. Choose *Mic*
+for the left meter and speak: the peaks should be near −10 dB. *Microphone* on the same
+tab must be *This device* when you speak to the phone, tablet or computer.
+
+## How do I see only the FreeDV stations that are active now?
+
+Controls › **FreeDV** › **Stations**: tap the order button until it says *On air*.
+The stations that transmit now come first, then those heard last. *This band* or
+*My freq* shortens the list. There is no filter that hides the others.
+
+## How do I ask another FreeDV station to come to my frequency?
+
+Press and hold the station in Controls › FreeDV › **Stations** and choose
+**Request QSY to** your frequency. *Report to FreeDV Reporter* must be on. The
+request goes over the internet, and the other operator's program shows it.
+
+## My Bluetooth PTT button is connected but does not key the radio. What should I do?
+
+Find it in Setup › **Transmit** › **PTT button** › **Find**, and keep OksaSDR in front.
+See that transmit is not locked and that one slice has the red TX mark. The app
+knows the PTT-Z, Focket PTT-Z01 and PRYME BT-PTT-Z. If the button stays dead, press it a few
+times in build 277 or newer and send the log right after it: the log tells what
+the button sent.
+
+## Can I use my CW paddle or straight key?
+
+A key in the radio's own jack always works. With the device, use a USB adapter
+such as Vail or VBand, which the app reads as a keyboard's Ctrl keys, or a MIDI
+controller: Setup › **Phone/CW** › **Key** and *Paddles on a keyboard*. Break-in must
+be on in the CW tab.
+
+## Does OksaSDR upload to LoTW, Club Log, eQSL or QRZ.com?
+
+Contacts go by themselves to QRZ.com's logbook, Wavelog and Cloudlog, set up in Setup ›
+**Logging**. There is no direct upload to LoTW, Club Log or eQSL: use **Share the
+log (ADIF)** and send that file with TQSL or on the service's own page. The LoTW
+account in the app only reads your confirmations.
+
+## Is the app available in Finnish, German, Spanish or other languages?
+
+The app's buttons and texts are in English only. The
+[AI support](https://oksasdr.oksa.fi/support) understands questions and answers
+in many languages.
+
+## What does OksaSDR send about me? Does the developer see my log?
+
+The app sends your log or your callsign to nobody by itself. The diagnostic log
+reaches the developer only when you mail it. If you choose alerts *Also when
+closed* on an iPhone, iPad, Mac or Android, your alerts are kept on the
+developer's server, without your name or callsign, until you turn it off
+(on Windows and Linux your own computer does that work without the server). Other
+services get data only when you turn on a function that needs them. All of it is in the
+[privacy policy](../../mobile/PRIVACY.md).
+
+## How do I report a fault or send the log?
+
+Right after the fault open **Log** in the top row, on a phone behind **⋯**, and tap
+**Send to the developer**. Write what you did and what happened. You can also
+use the **Feedback** button of the [AI support](https://oksasdr.oksa.fi/support),
+with pictures and videos.
+
+## How do I wish for a new function?
+
+Write to oh6oksa@gmail.com or to the OksaSDR Users group on Facebook, or use the
+**Feedback** button of the AI support. Tell what you want to do on the air,
+rather than which button you would add. Wishes are collected and looked at
+together, so there is no promise or date for a single one.

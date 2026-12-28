@@ -5,7 +5,8 @@ Windows computer into a complete FlexRadio client: panadapter and waterfall, all
 transmit (voice, CW, tune), FT8 / FT4 and RADE digital voice, a log, and
 SmartLink or VPN remote operation, with no computer alongside.
 
-This manual describes every function and how it works. The screenshots are
+This manual describes every function and how it works. Short answers to
+common questions are in [Questions and answers](FAQ.md). The screenshots are
 taken from the app connected to a real FLEX radio. The app's **Manual**
 button (top row) opens this page.
 
@@ -980,20 +981,20 @@ mode, a DSP that runs, the shown tab) is **lit blue**; the others are dark.
 | PTT / KEY | [Transmit](#7-transmitting-ptt-key-and-tune), with **Macros** beside it (the mode's memories or macros) |
 
 On an iPad or tablet the controls can stay pinned at the side (as above) or
-open as a drawer. On a phone they open as a drawer from the **Controls**
-button beside PTT (three bars in landscape); the drawer carries its own PTT
-in the same place. Upright, **▲** beside **Close** gives the drawer the whole
+open as a panel over the page. On a phone they open the same way from the **Controls**
+button beside PTT (three bars in landscape); the panel carries its own PTT
+in the same place. Upright, **▲** beside **Close** gives the panel the whole
 screen (FTx then lists about twice as many decodes) and **▼** takes it back
-to half; the choice holds while the app runs. A tablet's drawer from the
+to half; the choice holds while the app runs. A tablet's panel from the
 bottom (upright on a screen lower than an iPad's, such as the iPhone Duo's
-inner screen) has the same **Close** and **▲**. A swipe inside the open drawer
+inner screen) has the same **Close** and **▲**. A swipe inside the open panel
 never tunes; the part of the display still in view tunes as usual. The
-drawer's **Close** and PTT stand where the page's bottom row does, just
+panel's **Close** and PTT stand where the page's bottom row does, just
 above the device's navigation bar or home indicator, and with the on-screen
 keyboard up both end right above the keyboard (since build 214 / Android
 beta 119: the status bar and the navigation bar had been counted as a
 keyboard, which lifted them by a status bar's height). A foldable that is
-opened or closed keeps the drawer open on the tab it had.
+opened or closed keeps the panel open on the tab it had.
 
 | iPhone, portrait | iPhone, landscape |
 |---|---|
@@ -1011,9 +1012,9 @@ the OnePlus Open's) looks the same in both orientations: where the row is short 
 info panel beside it shrink a little, and only in a narrow window does the
 panel go under the frequency. Upright, where the controls fit beside the
 display (a 13" iPad, a Mac window; since build 211) they stay at the right
-as in landscape, pinned or as the drawer from the right; on a narrower
+as in landscape, pinned or as the panel from the right; on a narrower
 screen (an 11" iPad, a mini) they pin under the display, on a screen about
-1050 points tall, and open as the drawer from the bottom on a lower one. On a very low screen in landscape (a phone's outer
+1050 points tall, and open as the panel from the bottom on a lower one. On a very low screen in landscape (a phone's outer
 screen, the smaller iPhones) the band buttons give way to the display;
 there the **Band** button on the waterfall opens the bands, with *Whole
 band* (the band zoom) and *Close* at the top. **B/S** (bands / steps) beside it hides the
@@ -1035,14 +1036,14 @@ of it and PTT the rest, so on a wide Linux or Mac window PTT grows with
 the window, not the small buttons. While FT8 / FT4 runs and hides PTT and
 Macros, what is hidden gives its room away (since build 214 / Android
 beta 119): the row is only as high as a button, the pinned controls run
-beside it to the bottom of the window, and a drawer opened at the side
+beside it to the bottom of the window, and a panel opened at the side
 runs to the bottom too, with the six buttons gathered left of it (a little
 smaller where the room is short, as on an opened foldable held upright).
 An own layout has them as two blocks of its own (since build 228 / Android
 beta 128, see [Own layouts](#own-layouts)), and on a phone they stay on the
 waterfall.
 
-![An iPad with FT8 running and the Controls drawer at the side: the drawer runs to the bottom, the row's buttons sit left of it](manual/ft8-tablet.jpg)
+![An iPad with FT8 running and the Controls panel at the side: the panel runs to the bottom, the row's buttons sit left of it](manual/ft8-tablet.jpg)
 
 ![Landscape with B/S hiding the band and step rows: the waterfall's buttons in the row under it](manual/phone-landscape-bs.jpg)
 
@@ -1077,7 +1078,7 @@ kHz, the mode, the step, the antennas, filter width, AGC, volume, the
 lock, the meters with their reading, each slice, PTT, the sliders and
 fields. A double tap acts as a tap (hold PTT with a double tap and hold);
 a swipe up or down on a slider moves it one step, sent at once.
-A list, a panel, a dialog or the Controls drawer keeps the screen
+A list, a panel, a dialog or the Controls panel keeps the screen
 reader inside it while it is open (since build 228 / Android beta 128;
 thanks Justin Mann AI5OS): what lies under it is left out until it
 closes, so a swipe goes through its own choices only, and the band
@@ -1312,7 +1313,7 @@ keyboard is not PTT until **Done**.
 *Controls* block goes and the blocks beside it take its room (with the
 controls at the right, the rows beside them widen; with them under the
 display, the display grows and the steps move down under it). **Controls**
-then opens them as a drawer, and its **Pin Controls** brings the block back
+then opens them as a panel, and its **Pin Controls** brings the block back
 with the others as they were. A block you changed in the editor meanwhile
 keeps your size; if the controls' place is taken, the editor opens with
 them selected so you can place them. Each orientation keeps its own.
@@ -1570,8 +1571,8 @@ sporadic E on 6 m shows in the receivers while the MUF would close it), and
 a band dims fully only with no stations heard and the MUF below it. With
 **Both** each band also says in a word what to expect, in place of the MUF
 number, with a thin line in its colour at the button's foot (since the
-Christmas build; thanks Vesa Laulumaa OH6HPS): *good*, *fair*, *poor*,
-*closed* or *aurora*. 20 m and up go by the MUF over you (up to the band
+Christmas build; thanks Vesa Laulumaa OH6HPS): *good* (green), *fair*
+(yellow), *poor* (orange), *closed* (grey) or *aurora* (violet). 20 m and up go by the MUF over you (up to the band
 good, up to 1.15x fair, up to 1.3x poor); 160 to 60 m by the local K index
 (the Kiruna magnetometer near it, else Kp; the same K the space-weather
 line goes by, see FTx › More › Space weather):
@@ -2364,7 +2365,7 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
 - **Trace colour** (since build 236; asked by Larry Averbeck W9FLA) — the
   2D trace's colour, its fill under it too: blue (the desktop's, the
   default), cyan, green, yellow, orange, white or magenta, a tap on a
-  round swatch (the chosen one ringed). Hidden in 3D, where no trace is
+  round colour button (the chosen one ringed). Hidden in 3D, where no trace is
   drawn; Big buttons' spectrum with the knob takes it too.
 - **Background picture** (since build 275; Larry Averbeck W9FLA and Leon
   Singh 9Z4BM) — a picture of your own behind the 2D spectrum, on every
@@ -2532,10 +2533,11 @@ the value types it); SPLIT again (or XIT off there) ends it.
   took badly.
 - **PTT's place on a phone** (since build 215 / Android beta 120; asked by
   Antonio Ferrulli IZ7LDG, for a big phone held in the left hand) — Setup ›
-  App › **PTT**: *Left*, *Wide*, *Right* or *Hidden*. *Right* is where PTT has always
+  App › **PTT**: *Left*, *Wide*, *Right* or *Hidden* (hides the big red PTT
+  button, below). *Right* is where PTT has always
   been. *Left* mirrors the bottom row: PTT at the left, then Macros and
-  Controls, and the Controls drawer's own row the same way, so PTT stays
-  under the same thumb while the drawer is open; with the phone on its
+  Controls, and the Controls panel's own row the same way, so PTT stays
+  under the same thumb while the panel is open; with the phone on its
   side they start the step row instead of ending it. *Wide* gives PTT the
   whole width of the page upright, with Controls and Macros in a row of
   their own above it (the waterfall gives up that row's height); on its
@@ -2645,15 +2647,15 @@ the value types it); SPLIT again (or XIT off there) ends it.
 
   ![The Macros panel in CW](manual/macros.jpg)
 
-The button is always on top. On a phone an open controls drawer carries its
-own copy at the bottom, beside **Close** (which closes the drawer) and **▲**
-(full screen), and so does a tablet's drawer from the bottom; on a
-tablet on its side the drawer stops above the page's PTT, so nothing ever covers it
+The button is always on top. On a phone an open controls panel carries its
+own copy at the bottom, beside **Close** (which closes the panel) and **▲**
+(full screen), and so does a tablet's panel from the bottom; on a
+tablet on its side the panel stops above the page's PTT, so nothing ever covers it
 (while FT8 / FT4 hides PTT it runs to the bottom),
-and PTT works while the drawer is open (since build 212 / Android beta 118: until
-then a press on it only closed the drawer; every other tap outside the drawer
+and PTT works while the panel is open (since build 212 / Android beta 118: until
+then a press on it only closed the panel; every other tap outside the panel
 still closes it and does nothing more). In an own layout this holds where the
-drawer does not lie over the PTT block.
+panel does not lie over the PTT block.
 When transmit is not possible (no TX slice, a refusal), the reason shows
 above PTT and under the controls; with the radio's own microphone input in
 use the same line says so, as PTT then keys the radio and sends nothing
@@ -2673,11 +2675,11 @@ assigned* or *The selected TX antenna cannot transmit on this frequency*).
 them in the page (at the right in landscape and upright on a 13" iPad or a
 Mac window, under the display upright on a narrower iPad),
 with toggle buttons to show several sections at once; *Hide controls* puts
-them back into the drawer. On a tablet in landscape **×** beside *Pin
-Controls* closes the drawer (upright, *Close* is at its foot; a tap outside
+them back into the panel. On a tablet in landscape **×** beside *Pin
+Controls* closes the panel (upright, *Close* is at its foot; a tap outside
 it closes it too; thanks Larry Averbeck W9FLA). Where the window has no
 room to pin them (a foldable's inner screen, Split View), the **×** sits
-at the end of the first row of buttons and the drawer is a little wider,
+at the end of the first row of buttons and the panel is a little wider,
 so no row is spent on it. The buttons are all one size, in rows of seven
 (7 + 6; one row on a wide panel, 5 + 5 + 3 in an iPad's pinned side
 column): **DSP**, **Audio**, **TX**, **eSSB** (this device's microphone
@@ -2690,14 +2692,14 @@ PSK63, Olivia and SSTV).
 idea), lifts the controls off the edge: they become a panel over the
 display. Drag it by its top bar to any place and size it from its lower
 right corner. The display, the band buttons and PTT around it keep working
-while it is open, which they do not beside the drawer. Its place and size
+while it is open, which they do not beside the panel. Its place and size
 are kept, one for each orientation, and it is there again the next time
 the app starts. **×** or *Hide controls* closes it and *Controls* opens it
-again where it was; **Dock** puts the controls back into the drawer. In
+again where it was; **Dock** puts the controls back into the panel. In
 Classic it never covers the PTT row. It is there wherever *Pin Controls*
 is: on an iPad, a Mac (Apple silicon), an Android tablet, Windows and
 Linux; a phone, a foldable's inner screen and a narrow window have no room
-for it and keep the drawer.
+for it and keep the panel.
 
 On Windows and Linux the panel's **Window** button puts the controls into a
 window of their own, beside the main one or on another screen; its place and
@@ -2921,7 +2923,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
 - **SWR sweep** (beside ATU pre-tune; since the Christmas build, thanks
   Pentti Pärnänen OH6PP): the SWR across the band the transmit slice is
   on, drawn in a dark strip at the waterfall's foot, over its oldest rows
-  (in the next build; on a phone above the zoom and + Slice buttons, and
+  (on a phone above the zoom and + Slice buttons, and
   over the spectrum where the panadapter is too low for the strip, as a
   phone on its side), while the display zooms to the band. **Sweep** steps a
   1 W TUNE carrier over 15 points of the band plan's part of the band,
@@ -3611,7 +3613,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   only* means the list: while decoding runs, only the slot bar, the row
   CQ, Keep CQ, Answer CQ, Halt TX and **More**, and the QSO's state stay
   at the top, and the decode list takes all the rest with its own scroll
-  bar (on a phone with the drawer at full screen about twelve rows). The
+  bar (on a phone with the panel at full screen about twelve rows). The
   rest opens in place with **More**: Decode, FT8 / FT4 and Clear, the bands,
   Show, DXpedition, CQ slot, the time line, TX Hz and TX level, the
   colours, and the button to Setup › FTx, which names the settings it
@@ -3619,7 +3621,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   limit, Answer CQ's calls to a station and PSK Reporter, in the FTx tab
   until build 200). Until decoding is started, Decode, FT8 / FT4 and the
   bands show without More, as they start it. The choice is offered in the
-  drawer and, when FTx is the only section shown, in the pinned controls
+  panel and, when FTx is the only section shown, in the pinned controls
   of an iPad, a Mac or a tablet. Where the tab's view is lower than about
   260 px (a phone on its side), the whole tab scrolls anyway. (Michael
   Whaley's request; since build 214 / Android beta 119 the list has the
@@ -3630,7 +3632,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   full screen of decodes and the way to it was hard to find); your choice
   under **More** › Scroll stays.
 
-  ![List only on a phone with the drawer at full height: the slot bar, the CQ row with More, then the decodes](manual/ft8-list-only.jpg)
+  ![List only on a phone with the panel at full height: the slot bar, the CQ row with More, then the decodes](manual/ft8-list-only.jpg)
 
   **Every slice in DIGU / DIGL decodes at once** (say 40 m on slice A and
   20 m on slice B, each band on a panadapter of its own: see *Slices on
@@ -3695,8 +3697,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   **Space weather** (under More, off by default; thanks Vesa Laulumaa
   OH6HPS) puts a line under the band buttons, e.g. *K 1 · Kp 0.3 ·
   MUF 9.6/10.7 · 16 min*: **K** the local K index of the current 3-hour
-  block, and the block before it when that was worse (*K 4, 6 earlier*;
-  in the next build, before it *K 4/6*); during a new block's first hour
+  block, and the block before it when that was worse (*K 4, 6 earlier*); during a new block's first hour
   of data the worse of the two counts, after that the current one, for
   the line's words and the band buttons alike (a block just begun reads
   low). It is estimated from the Kiruna magnetometer (IRF, CC BY 4.0) by the
@@ -4795,8 +4796,8 @@ tab holds.
       only one of them can have it at a time.
     - On a **Mac** use Ulanzi Studio to give the dial the app's keys
       (below); the switch is not shown there.
-  - **FlexControl** (the FlexRadio knob on USB; Windows and Linux, in the
-    next build; asked by Vel Tins DJ3CW): it is a USB serial device, not
+  - **FlexControl** (the FlexRadio knob on USB; Windows and Linux, since
+    build 271; asked by Vel Tins DJ3CW): it is a USB serial device, not
     MIDI, so it has its own place under the Ulanzi Dial. Tap its port among
     the ones found (Windows: a COM port; Linux: */dev/ttyACM0* or
     */dev/ttyUSB0*; **Look again** after plugging it in); the chosen one
@@ -5241,14 +5242,14 @@ came in screen pixels and no room was made, so an opened OnePlus Open had
 PTT under the keyboard upright; and since build 211 the layout no longer
 turns to the phone's under the keyboard, which on an iPad in landscape and
 an opened OnePlus Open rebuilt the page and sent the keyboard away): the display, **Macros** and **PTT** move up above the
-keyboard (the waterfall gets lower), the controls drawer and Setup end at
+keyboard (the waterfall gets lower), the controls panel and Setup end at
 its top, and the field you type in is scrolled into sight. So that the waterfall
 keeps some height on a tablet (since build 211), in landscape the band
 row and the step buttons step aside while the keyboard is up, and upright
-the controls drawer above the keyboard is only as high as its tabs, three
+the controls panel above the keyboard is only as high as its tabs, three
 rows of fields and PTT, the display above it, where that leaves room (an
 11" iPad, an iPad mini; on a narrower screen, such as an opened OnePlus
-Open upright, the drawer takes the page above the keyboard). They come
+Open upright, the panel takes the page above the keyboard). They come
 back when the keyboard goes. On Android the keyboard never takes the
 whole screen in landscape (since beta 118: on a phone's low screen it hid
 the app). **PTT keeps
@@ -5261,7 +5262,7 @@ full size and slides up with the field, as there is too little room
 above the keyboard.) A tap anywhere outside the text
 field does the same. Either way the open controls or Setup stay open, and
 with a hardware keyboard Space keys PTT again, also when the field was in
-the Controls drawer (since build 227; before it Space keyed nothing there
+the Controls panel (since build 227; before it Space keyed nothing there
 until a control of the page was pressed).
 
 With a Magic Keyboard, trackpad or any hardware keyboard (also a
@@ -5280,7 +5281,7 @@ Bluetooth keyboard on a phone, or Android's DeX):
 | A | An ATU tune cycle (the ATU button bypasses the ATU when it is tuned on this frequency; A always tunes) |
 | F1–F12 | CW memories (CW modes), the Digi tab's macros (F1–F8, RTTY and PSK) or voice macros (voice modes); a held key starts it once (since build 200; before, the key's repeat started it again and again) |
 | ⌘1–⌘9, ⌘0 | As F1–F10, for a keyboard without F-keys (an iPad's Magic Keyboard); Ctrl with the digit on Android and a PC keyboard (not while Ctrl keys the CW paddles) |
-| Esc | Stop CW text, RTTY or PSK text, or a voice macro; it also closes what was opened last: a list (antenna, step, filter), Radio Setup, the Log, a dialog or the Controls drawer (not a spot alert or the macros panel). A question Setup asks is cancelled first and Setup stays open |
+| Esc | Stop CW text, RTTY or PSK text, or a voice macro; it also closes what was opened last: a list (antenna, step, filter), Radio Setup, the Log, a dialog or the Controls panel (not a spot alert or the macros panel). A question Setup asks is cancelled first and Setup stays open |
 | Scroll | Tune; ⌘- or Ctrl-scroll zooms |
 
 T, Shift + T and A transmit, so the transmit lock (TX tab › Lock) holds
@@ -5379,7 +5380,7 @@ device's volume; its side keys work there through Radio Setup › MIDI/Keys ›
 **Ulanzi Dial**, as on Android every control of it.
 
 Sliders, switches and lists do not keep the keyboard: after one is used
-(on a tablet's side panel or in the drawer), Space and the arrows work on
+(on a tablet's pinned controls or in the panel over the page), Space and the arrows work on
 the page again at once. A text field keeps it until you tap outside it.
 In the Log tab's fields (the call, reports, comment, name, the parks and
 the spot comments) F1–F12, ⌘1–⌘0 and Esc still do what they do on the
@@ -5437,7 +5438,7 @@ Android.
 
 | Inner screen | Controls open | Outer screen |
 |---|---|---|
-| ![OksaSDR on Android](android-foldable.jpg) | ![Controls drawer on Android](android-foldable-controls.jpg) | ![OksaSDR on an Android phone screen](android-phone.jpg) |
+| ![OksaSDR on Android](android-foldable.jpg) | ![Controls panel on Android](android-foldable-controls.jpg) | ![OksaSDR on an Android phone screen](android-phone.jpg) |
 
 **Installing.** Download the newest APK from
 [the latest release](https://github.com/OH6OKSA/OksaSDR/releases/latest) on the phone, open
