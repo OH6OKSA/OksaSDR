@@ -34,9 +34,11 @@ qt_add_executable(aether-mobile
     src/DevLink.cpp
     src/ShotPlan.cpp
     src/PencilMenus.cpp
+    src/PointerWatch.cpp
     src/StallWatch.cpp
     src/ShotPlan.h
     src/PencilMenus.h
+    src/PointerWatch.h
     src/StallWatch.h
     src/EchoAudit.cpp
     src/TrackpadScrollPhases.cpp

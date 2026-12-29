@@ -61,6 +61,7 @@ Rectangle {
 
     SpectrumItem {
         id: spectrum
+        objectName: "panadapter"
         anchors.fill: parent
         engine: Engine
         // Roadmap 498: FTx periods on the waterfall's edge while it decodes.
@@ -96,6 +97,7 @@ Rectangle {
     // 3D Floor dB under it, so the noise reads dark blue.
     Spectrum3DItem {
         id: surface3D
+        objectName: "panadapter"
         readonly property real floor: spectrum.noiseFloorDbm - Engine.spectrum3DFloorDepth
         // Fixed height span, the spectrum's Range (the desktop's dynamic
         // range, 10-120 dB): ridges do not rescale as stations come and go.

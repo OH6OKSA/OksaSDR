@@ -351,6 +351,20 @@ Page {
                     onClicked: logbookDialog.open()
                 }
                 Item { Layout.fillWidth: true }
+                // What does this do, for a finger (WhatIsThis.qml), as on the
+                // simple start page; the narrowest phones' row is full.
+                AppButton {
+                    objectName: "whatIsThisStart"
+                    visible: page.width >= 350
+                    text: "?"
+                    font.bold: true
+                    checked: Theme.asking
+                    Accessible.name: qsTr("What does this do")
+                    focusPolicy: Qt.NoFocus
+                    Layout.preferredWidth: Theme.touchTarget
+                    Layout.preferredHeight: Theme.touchTarget
+                    onClicked: Theme.asking = !Theme.asking
+                }
                 // Lit while the demo radio is listed under On this network.
                 AppButton {
                     objectName: "demoRadioShown"

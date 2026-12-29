@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QList>
 #include <QObject>
 #include <QPointer>
 
@@ -21,8 +22,8 @@ class PencilMenus : public QObject {
 public:
     explicit PencilMenus(QQuickWindow* window);
 
-    // Whether a popup that a press outside closes is open in WINDOW.
-    static bool closablePopupOpen(QQuickWindow* window);
+    // The popups open in WINDOW that a press outside closes.
+    static QList<QObject*> closablePopups(QQuickWindow* window);
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;

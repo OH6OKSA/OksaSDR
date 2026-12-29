@@ -13,6 +13,8 @@ AppButton {
     // This tab's place in the row, from 0, and how many there are.
     property int tabIndex: 0
     property int tabCount: 1
+    // Works while asking what the controls do (WhatIsThis.qml).
+    property bool opensView: true
 
     // A tab where the platform has one: TalkBack says "Tab", VoiceOver on a
     // Mac (the desktop build) a tab button, AT-SPI a page tab. Qt's iOS

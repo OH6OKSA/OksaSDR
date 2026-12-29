@@ -275,9 +275,11 @@ computer an own layout can leave the PTT block out.
 ## How do I find out what a button or a setting does?
 
 Since 1.1 (279) the app tells it itself. With a mouse, let the pointer rest on the
-button for a moment: a small box explains it. With a finger, tap **?** in Controls
-(the last of the tab buttons; in Controls pinned at the side since 1.1 (280)) or at
-the top of Setup and then the button: it is explained and not pressed.
+button for a moment: a small box explains it. With a finger, tap **?** and then the
+button: it is explained and not pressed. The **?** is in the top row of the main view
+and on the start page (since 1.1 (281); on the narrowest phones **⋯** → **What does
+this do?**), in Controls (the last of the tab buttons) and at the top of Setup. Since
+1.1 (281) the tabs, the **⋯** menu and Close still work while **?** is on.
 **Done** or a second tap on **?** gives the buttons back. Works on iPhone, iPad,
 Mac (Apple silicon), Android, Windows and Linux.
 
@@ -285,10 +287,10 @@ Mac (Apple silicon), Android, Windows and Linux.
 
 This is a fault in 1.1 (279) and (280), on iPhone, iPad, Mac (Apple silicon),
 Android, Windows and Linux: with the **⋯** menu, or a list such as the mode's or the
-filter's, open, a tap beside it does not close it but goes to the waterfall and tunes
-the radio. The correction is made and comes in the next version. Until then, choose
-something from the menu to close it (**Log**, for example, and then its **Close**),
-or press **Close** in a list that has it; on a keyboard Esc closes it.
+filter's, open, a tap beside it did not close it but went to the waterfall and tuned
+the radio. It is corrected in 1.1 (281). Until you have it, choose something from the
+menu to close it (**Log**, for example, and then its **Close**); on a keyboard Esc
+closes it.
 
 ## How do I turn on the 3D look, the Maestro or the KX3 front panel?
 

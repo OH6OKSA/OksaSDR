@@ -396,6 +396,16 @@ Page {
                 color: Theme.textDim
                 font.pixelSize: 13
             }
+            // What does this do, asked from the page itself (WhatIsThis.qml).
+            TopButton {
+                objectName: "whatIsThisTop"
+                text: "?"
+                Accessible.name: qsTr("What does this do")
+                checked: Theme.asking
+                font.bold: true
+                focusPolicy: Qt.NoFocus
+                onClicked: Theme.asking = !Theme.asking
+            }
             TopButton {
                 // Pinned controls (Classic's panel, or an own layout's
                 // Controls block): hide them. Hidden: open them as a drawer
@@ -403,6 +413,7 @@ Page {
                 // (roadmap 114: an own layout works as Classic does).
                 id: controlsTopButton
                 objectName: "topControls"
+                opensView: true
                 readonly property bool pinnedShown: page.pinnedNow
                 text: pinnedShown || page.panelOut ? qsTr("Hide controls") : qsTr("Controls")
                 focusPolicy: Qt.NoFocus
@@ -422,6 +433,7 @@ Page {
                 visible: !page.narrowTop
                 text: qsTr("Setup")
                 focusPolicy: Qt.NoFocus
+                opensView: true
                 onClicked: radioSetup.open()
             }
             TopButton {
@@ -451,6 +463,8 @@ Page {
             TopButton {
                 id: moreButton
                 visible: page.narrowTop
+                objectName: "topMore"
+                opensView: true
                 text: "⋯"
                 Accessible.name: qsTr("More")
                 font.pixelSize: 22
@@ -460,10 +474,10 @@ Page {
                     id: moreMenu
                     modal: true
                     dim: false
-                    MenuItem { text: qsTr("Radio Setup"); onTriggered: radioSetup.open() }
+                    MenuItem { property bool opensView: true; text: qsTr("Radio Setup"); onTriggered: radioSetup.open() }
                     MenuItem { text: qsTr("Manual"); onTriggered: Qt.openUrlExternally(Engine.manualUrl) }
                     MenuItem { objectName: "moreSupport"; text: qsTr("Ask the support"); onTriggered: logPage.support() }
-                    MenuItem { text: qsTr("Log"); onTriggered: logPage.open() }
+                    MenuItem { property bool opensView: true; text: qsTr("Log"); onTriggered: logPage.open() }
                     MenuItem {
                         // Already there, it leaves (roadmap 161).
                         text: Engine.bigButtons ? qsTr("Exit Big buttons") : qsTr("Big buttons")

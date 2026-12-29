@@ -552,8 +552,9 @@ radio interface, with no computer running alongside.
 - **Ask the support** (build 278) opens the AI support page with how the app
   is set, so that you need not explain it; you can take that line away.
 - **What does this do?** (build 279) Every button and setting explains itself in
-  a sentence or two: rest the mouse on it, or tap **?** in Controls or Setup and
-  then the button, which is then explained and not pressed.
+  a sentence or two: rest the mouse on it, or tap **?** in the top row, in
+  Controls or in Setup and then the button, which is then explained and not
+  pressed.
 - In-app **Log** with Send to the developer and Share, so testers can report exactly what happened.
 
 <p align="center">

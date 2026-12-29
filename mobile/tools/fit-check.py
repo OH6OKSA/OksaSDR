@@ -16,7 +16,8 @@ checks that
   - with the knob, the spectrum and waterfall keep at least MIN_SPECTRUM px.
 
 Before that reach-check.py compares every form of the Controls and Setup, so
-that no button is left out of one of them.
+that no button is left out of one of them, and menu-check.py taps beside
+every menu: it closes, and nothing tunes.
 
 One app run on one connection (receive only; the window resized through
 the sizes, as a foldable opens), in a copy of this user's settings so the
@@ -89,6 +90,9 @@ def main() -> int:
     # First, on the demo radio: every control in every form of the panel.
     if subprocess.run([sys.executable, str(ROOT / "mobile/tools/reach-check.py"), str(app)]).returncode:
         print("fit-check: stopped: a control is missing in some form of the panel (reach-check above)")
+        return 1
+    if subprocess.run([sys.executable, str(ROOT / "mobile/tools/menu-check.py"), str(app)]).returncode:
+        print("fit-check: stopped: a tap beside a menu does not close it, or tunes (menu-check above)")
         return 1
     out = Path(args.out)
     shutil.rmtree(out, ignore_errors=True)

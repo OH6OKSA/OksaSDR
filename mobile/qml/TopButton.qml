@@ -7,6 +7,8 @@ import AetherMobile
 ToolButton {
     id: control
     focusPolicy: Qt.NoFocus
+    // Opens another view, so it works while asking what the controls do too.
+    property bool opensView: false
     contentItem: Text {
         text: control.text
         font: control.font
@@ -19,7 +21,7 @@ ToolButton {
         implicitWidth: 40
         implicitHeight: 40
         radius: 4
-        color: control.down ? Theme.buttonFaceDown : Theme.buttonFace
+        color: control.down ? Theme.buttonFaceDown : control.checked ? Theme.buttonFaceOn : Theme.buttonFace
         RealLight { pic: (Theme.rim ? "rim" : "key") + (control.down ? "-down" : "-up"); pad: Theme.rim ? 8 : 6; edge: Theme.rim ? 44 : 40 }
     }
 }

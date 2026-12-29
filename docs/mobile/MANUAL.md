@@ -2834,10 +2834,13 @@ sentence or two, without the manual.
   small box tells what it does, and goes away when the pointer moves on or you
   press. **Setup › App → Explain what the mouse rests on** turns the boxes off.
 - **With a finger** (iPhone, iPad, Android, and a touch screen on Windows and
-  Linux): tap **?** in Controls, the last of the tab buttons, or at the top of
-  Setup. (Controls pinned at the side have it since build 280.) While it is on, a tap
+  Linux): tap **?** in the top row of the main view (since build 281; on the
+  narrowest phones **⋯ → What does this do?**), on the start page, in Controls (the
+  last of the tab buttons) or at the top of Setup. While it is on, a tap
   tells what a button does and does not press it: a tap on TUNE or PTT does not
-  transmit. A drag scrolls the page as usual. **Done** in the bar at the top
+  transmit. What only opens another view still works (since build 281): the tabs of
+  Controls and Setup, the **⋯** menu, **Controls**, **Setup** and **Close**, so you can
+  ask about anything in the app. A drag scrolls the page as usual. **Done** in the bar at the top
   or a second tap on **?** gives the buttons back (on a keyboard also Esc), and
   so does the start of a transmission.
 
@@ -5582,7 +5585,9 @@ layout is edited. The transmit lock holds it as it holds PTT.
 **PTT button** (Setup › Transmit, under *PTT key*; since build 276, asked
 by Sloan Davis N3UPS): a small Bluetooth button made for push-to-talk
 programs, which is not a keyboard and does not show in the phone's own
-Bluetooth list: **PTT-Z**, **Focket PTT-Z01** and **PRYME BT-PTT-Z**. Tap
+Bluetooth list: **PTT-Z**, **Focket PTT-Z01** and **PRYME BT-PTT-Z**; since
+build 278 also the PTT of a Bluetooth hand microphone, such as the TIDRADIO
+**TID-MIC-Q2L**. A PTT-Z and a TID-MIC-Q2L are in use on an iPhone. Tap
 **Find** and press the button: the app connects to it and keeps it
 (allow Bluetooth, or *Nearby devices* on Android, when the system asks).
 The line shows its name, whether it is connected and its battery, when the
