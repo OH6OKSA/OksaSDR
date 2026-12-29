@@ -30,9 +30,11 @@ Item {
             RotatorBody {
                 Layout.fillWidth: true
                 side: rb.beside
-                // What the other rows leave: about 200 under the compass.
+                // What the other rows leave: about 200 under the compass, and the
+                // favourites' row.
                 dialSize: rb.beside ? Math.min(rb.height - 24 - (Engine.rotators.length > 1 ? Theme.touchTarget : 0), Math.max(rb.width * 0.42, rb.width - 260))
-                                    : Math.max(140, Math.min(rb.width - 24, rb.height - 250 - (Engine.rotators.length > 1 ? Theme.touchTarget : 0)))
+                                    : Math.max(140, Math.min(rb.width - 24, rb.height - 250 - (Engine.rotators.length > 1 ? Theme.touchTarget : 0)
+                                                                  - (favourites.length > 0 ? 46 : 0)))
             }
         }
     }
@@ -67,6 +69,8 @@ Item {
             heading: rb.r.heading || 0
             target: rb.r.target === undefined ? -1 : rb.r.target
             moving: !!rb.r.moving
+            from: rb.r.from || 0
+            to: rb.r.to || 0
         }
         Text {
             objectName: "rotatorBlockHeading"
@@ -97,6 +101,11 @@ Item {
             fitText: true
             font.bold: true
             focusPolicy: Qt.NoFocus
+            contentItem: Text {
+                text: stopKey.text; font: stopKey.font; color: "white"
+                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                fontSizeMode: Text.Fit; minimumPixelSize: 8
+            }
             background: Rectangle { radius: Theme.radius; color: stopKey.down ? "#7a1018" : "#c62828" }
             Accessible.name: qsTr("Stop the rotator")
             onPressed: Engine.stopRotator()

@@ -2116,6 +2116,17 @@ direction, a field for the heading in degrees, buttons for the station you
 last tuned to (short and long path), **Rotate to 278°** and **STOP**. With
 more than one rotator their names are at the top.
 
+**Favourite headings** (since build 280, asked by Sergio Landoni LU7YS): choose
+a direction and tap **★** (with nothing chosen it takes the heading the antenna
+points to now), write a name such as *Japan* and **Save**. Each rotator keeps up
+to eight of its own. A tap on a favourite only chooses it; **Rotate to** turns.
+Press and hold one to rename or **Remove** it.
+
+**The permitted sector** (since build 280): where the controller tells its limits,
+as the web controllers of LU7YS do, the part of the compass the antenna may not
+turn to is shaded. A heading chosen there says *Outside the sector your controller
+permits*; the controller decides whether it turns.
+
 **A tap on a spot** tunes to it as before, and the app asks **Rotate to
 CALL?** with the short path, the long path and **✕**. Leave it, and it goes
 away in half a minute; nothing turns. It does not ask when the antenna
@@ -2823,7 +2834,8 @@ sentence or two, without the manual.
   small box tells what it does, and goes away when the pointer moves on or you
   press. **Setup › App → Explain what the mouse rests on** turns the boxes off.
 - **With a finger** (iPhone, iPad, Android, and a touch screen on Windows and
-  Linux): tap **?** in Controls or at the top of Setup. While it is on, a tap
+  Linux): tap **?** in Controls, the last of the tab buttons, or at the top of
+  Setup. (Controls pinned at the side have it since build 280.) While it is on, a tap
   tells what a button does and does not press it: a tap on TUNE or PTT does not
   transmit. A drag scrolls the page as usual. **Done** in the bar at the top
   or a second tap on **?** gives the buttons back (on a keyboard also Esc), and

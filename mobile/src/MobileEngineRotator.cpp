@@ -153,6 +153,31 @@ void MobileEngine::setRotator(int index, const QVariantMap& changes)
     openRotator();
 }
 
+void MobileEngine::setRotatorFavourites(int index, const QVariantList& favourites)
+{
+    if (m_first) {
+        m_first->setRotatorFavourites(index, favourites);
+        return;
+    }
+    if (index < 0 || index >= m_rotators.size()) {
+        return;
+    }
+    QVariantList kept;
+    for (const QVariant& v : favourites) {
+        const QVariantMap f = v.toMap();
+        const QString name = f.value(QStringLiteral("name")).toString().trimmed().left(14);
+        const int az = f.value(QStringLiteral("az"), -1).toInt();
+        if (!name.isEmpty() && az >= 0 && az < 360 && kept.size() < 8) {
+            kept.append(QVariantMap{{QStringLiteral("name"), name}, {QStringLiteral("az"), az}});
+        }
+    }
+    QVariantMap r = m_rotators.at(index).toMap();
+    r[QStringLiteral("favourites")] = kept;
+    m_rotators[index] = r;
+    saveRotators();
+    emit rotatorsChanged();   // the link stays as it is: it may be turning
+}
+
 void MobileEngine::removeRotator(int index)
 {
     if (m_first) {

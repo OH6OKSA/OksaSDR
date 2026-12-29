@@ -264,7 +264,8 @@ import sqlite3
 import sys
 
 db = sqlite3.connect(sys.argv[1])
-rotators = [{'kind': 'web', 'name': 'Tower', 'address': '127.0.0.1:9471', 'device': ''}]
+rotators = [{'kind': 'web', 'name': 'Tower', 'address': '127.0.0.1:9471', 'device': '',
+              'favourites': [{'name': 'Europe', 'az': 135}, {'name': 'Japan', 'az': 45}, {'name': 'USA', 'az': 330}]}]
 for key, value in (('MobileRotators', json.dumps(rotators)), ('MobileMyGrid', 'KP20')):
     db.execute('insert or replace into app_settings(key, value) values(?, ?)', (key, value))
 db.commit()

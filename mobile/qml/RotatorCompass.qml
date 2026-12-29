@@ -12,6 +12,13 @@ Item {
     // Chosen on the dial but not turned to yet (RotatorPanel).
     property real picked: -1
     property bool moving: false
+    // The sector the controller lets the antenna into, clockwise from the
+    // first to the second (Sergio Landoni LU7YS); both 0 = not told. The
+    // rest of the dial is shaded.
+    property real from: 0
+    property real to: 0
+    readonly property real sector: ((to - from) % 360 + 360) % 360
+    readonly property bool limited: sector > 0 && sector < 350
     readonly property real r: Math.min(width, height) / 2
     Rectangle {
         id: face
@@ -20,6 +27,28 @@ Item {
         color: Theme.surface
         border.color: dial.known ? Theme.textDim : Theme.surfaceRaised
         border.width: Math.max(1, dial.r / 40)
+    }
+    Loader {
+        anchors.fill: face
+        active: dial.limited
+        sourceComponent: Canvas {
+            readonly property string at: [dial.from, dial.to, width, Theme.light].join(" ")
+            onAtChanged: requestPaint()
+            onPaint: {
+                const c = getContext("2d"), m = width / 2, rad = (d) => (d - 90) * Math.PI / 180
+                c.reset()
+                // Where it may not go, from the end of the sector to its start.
+                c.beginPath()
+                c.moveTo(m, m)
+                c.arc(m, m, m - 1, rad(dial.to), rad(dial.to + 360 - dial.sector), false)
+                c.closePath()
+                c.fillStyle = Theme.light ? "rgba(0,0,0,0.22)" : "rgba(0,0,0,0.55)"
+                c.fill()
+                c.lineWidth = Math.max(1, m / 60)
+                c.strokeStyle = String(Theme.textDim)
+                c.stroke()
+            }
+        }
     }
     Repeater {
         model: dial.r > 50 ? 36 : 12

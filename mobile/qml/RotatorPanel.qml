@@ -20,7 +20,7 @@ Popup {
     readonly property bool side: parent && parent.height < 520 && parent.width > 560
     width: Math.min(side ? 620 : 380, (parent ? parent.width : 400) - 2 * Theme.spacing)
     background: Rectangle { color: Theme.surface; border.color: Theme.surfaceRaised; radius: Theme.radius; RealPaint {} }
-    onAboutToShow: body.picked = -1
+    onAboutToShow: { body.picked = -1; body.naming = null }
     contentItem: PanelContent {
         title: Engine.rotator.name || qsTr("Rotator")
         panel: panel

@@ -32,6 +32,8 @@ Row {
             heading: tag.r.heading || 0
             target: tag.r.target === undefined ? -1 : tag.r.target
             moving: !!tag.r.moving
+            from: tag.r.from || 0
+            to: tag.r.to || 0
         }
         Text {
             id: words

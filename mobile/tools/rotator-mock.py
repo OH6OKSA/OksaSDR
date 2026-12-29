@@ -52,7 +52,7 @@ if a.kind=='web':
             b=json.dumps(o).encode(); self.send_response(200); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(b))); self.end_headers(); self.wfile.write(b)
         def do_GET(self):
             if a.mute: time.sleep(9); return
-            self.out({'pos':{'az':round(R.az,1),'lim_ccw_az':0,'lim_cw_az':359},'adc':{'valid':True,'moving':R.moving},'main':{'on':True,'ready':True},
+            self.out({'pos':{'az':round(R.az,1),'lim_ccw_az':320,'lim_cw_az':177},'adc':{'valid':True,'moving':R.moving},'main':{'on':True,'ready':True},
                       'state':{'name':'GIRANDO' if R.moving else 'DETENIDO','dir':R.direction,'fault':a.fault},
                       'mode':{'goto_allowed':not a.blocked,'goto_block':a.blocked,'goto_autonomous':not a.manual,'manual_allowed':True},
                       'goto':{'active':R.target is not None,'done':R.done,'az':R.target}})

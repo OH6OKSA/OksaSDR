@@ -19,6 +19,15 @@ ColumnLayout {
     function deg(v) { return (Math.round(v) % 360) + "°" }
     function pick(v) { picked = ((Math.round(v) % 360) + 360) % 360 }
     function turn(v) { if (Engine.turnRotator(v)) picked = -1 }
+    // Chosen outside the sector the controller permits: said, not barred, as
+    // the controller decides.
+    readonly property bool outside: picked >= 0 && compass.limited && ((picked - compass.from) % 360 + 360) % 360 > compass.sector
+    // Favourite headings (Sergio Landoni LU7YS): this rotator's own, each a
+    // name and a heading. A tap chooses it, as a tap on the compass; Rotate
+    // to turns. naming: the one being named, {at, az, name}, at -1 for a new one.
+    readonly property var favourites: (Engine.rotators[Engine.rotatorNow] || {}).favourites || []
+    property var naming: null
+    function keep(list) { Engine.setRotatorFavourites(Engine.rotatorNow, list); naming = null }
     spacing: Theme.spacing / 2
     // Two or more: which one.
     Flow {
@@ -36,7 +45,7 @@ ColumnLayout {
                 leftPadding: 12
                 rightPadding: 12
                 focusPolicy: Qt.NoFocus
-                onClicked: Engine.chooseRotator(index)
+                onClicked: { body.naming = null; Engine.chooseRotator(index) }
             }
         }
     }
@@ -56,6 +65,8 @@ ColumnLayout {
             target: body.r.target === undefined ? -1 : body.r.target
             picked: body.picked
             moving: !!body.r.moving
+            from: body.r.from || 0
+            to: body.r.to || 0
             MouseArea {
                 anchors.fill: parent
                 function to(m) {
@@ -90,6 +101,7 @@ ColumnLayout {
                 horizontalAlignment: body.side ? Text.AlignLeft : Text.AlignHCenter
                 text: body.r.fault ? qsTr("Fault: %1").arg(body.r.fault)
                       : body.r.link === "lost" ? qsTr("The rotator does not answer.")
+                      : body.outside ? qsTr("Outside the sector your controller permits, %1 to %2.").arg(body.deg(compass.from)).arg(body.deg(compass.to))
                       : body.r.note || body.r.blocked || ""
                 textFormat: Text.PlainText
                 color: body.r.fault || body.r.link === "lost" || body.r.noteBad ? Theme.transmitTag : Theme.textDim
@@ -124,13 +136,84 @@ ColumnLayout {
                     onClicked: body.turn(body.station.long)
                 }
             }
-            RowLayout {
+            Flow {
+                visible: body.favourites.length > 0 && !body.naming
                 Layout.fillWidth: true
                 spacing: 6
+                Repeater {
+                    model: body.favourites
+                    delegate: AppButton {
+                        required property int index
+                        required property var modelData
+                        objectName: "rotatorFavourite" + index
+                        text: qsTr("%1  %2°").arg(modelData.name).arg(modelData.az)
+                        Accessible.name: qsTr("Choose %1, %2 degrees").arg(modelData.name).arg(modelData.az)
+                        checked: body.picked === modelData.az
+                        leftPadding: 10
+                        rightPadding: 10
+                        implicitHeight: 40
+                        focusPolicy: Qt.NoFocus
+                        onClicked: body.pick(modelData.az)
+                        onPressAndHold: body.naming = { at: index, az: modelData.az, name: modelData.name }
+                    }
+                }
+            }
+            // A favourite's name, for a new one or a held one.
+            RowLayout {
+                visible: !!body.naming
+                Layout.fillWidth: true
+                spacing: 6
+                AppTextField {
+                    id: favouriteName
+                    objectName: "rotatorFavouriteName"
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    placeholderText: body.naming ? qsTr("Name for %1°, e.g. Japan").arg(body.naming.az) : ""
+                    Accessible.name: placeholderText
+                    maximumLength: 14
+                    onVisibleChanged: if (visible) { text = body.naming.name; forceActiveFocus() }
+                    onAccepted: favouriteSave.clicked()
+                }
+                AppButton {
+                    id: favouriteSave
+                    objectName: "rotatorFavouriteSave"
+                    text: qsTr("Save")
+                    enabled: favouriteName.text.trim().length > 0
+                    focusPolicy: Qt.NoFocus
+                    onClicked: {
+                        const list = body.favourites.slice(), one = { name: favouriteName.text.trim(), az: body.naming.az }
+                        if (body.naming.at >= 0) list[body.naming.at] = one
+                        else list.push(one)
+                        body.keep(list)
+                    }
+                }
+                AppButton {
+                    objectName: "rotatorFavouriteRemove"
+                    visible: !!body.naming && body.naming.at >= 0
+                    text: qsTr("Remove")
+                    focusPolicy: Qt.NoFocus
+                    onClicked: body.keep(body.favourites.filter((f, i) => i !== body.naming.at))
+                }
+                AppButton {
+                    objectName: "rotatorFavouriteCancel"
+                    text: "×"
+                    Accessible.name: qsTr("Cancel")
+                    focusPolicy: Qt.NoFocus
+                    onClicked: body.naming = null
+                }
+            }
+            // Rotate to on a row of its own where the block is narrow.
+            GridLayout {
+                id: chooseRow
+                Layout.fillWidth: true
+                columns: width < 240 ? 2 : 3
+                columnSpacing: 6
+                rowSpacing: 6
                 AppTextField {
                     id: typed
                     objectName: "rotatorTyped"
                     Layout.preferredWidth: 86
+                    Layout.fillWidth: chooseRow.columns === 2
                     placeholderText: qsTr("0–360")
                     Accessible.name: qsTr("Heading in degrees")
                     horizontalAlignment: Text.AlignHCenter
@@ -141,11 +224,24 @@ ColumnLayout {
                     onTextEdited: body.picked = acceptableInput && text.length > 0 ? Number(text) % 360 : -1
                 }
                 AppButton {
+                    objectName: "rotatorKeep"
+                    // The chosen heading, else where the antenna points now.
+                    readonly property int az: body.picked >= 0 ? body.picked : Math.round(body.r.heading || 0) % 360
+                    text: "★"
+                    Accessible.name: qsTr("Keep %1 degrees as a favourite").arg(az)
+                    enabled: (body.picked >= 0 || !!body.r.known) && body.favourites.length < 8 && !body.naming
+                             && !body.favourites.some((f) => f.az === az)
+                    focusPolicy: Qt.NoFocus
+                    Layout.preferredWidth: Theme.touchTarget
+                    onClicked: body.naming = { at: -1, az: az, name: "" }
+                }
+                AppButton {
                     objectName: "rotatorTurn"
                     text: body.picked >= 0 ? qsTr("Rotate to %1").arg(body.deg(body.picked)) : qsTr("Rotate")
                     enabled: body.ready && body.picked >= 0
                     checked: enabled
                     focusPolicy: Qt.NoFocus
+                    Layout.columnSpan: chooseRow.columns === 2 ? 2 : 1
                     Layout.fillWidth: true
                     onClicked: body.turn(body.picked)
                 }
@@ -160,6 +256,11 @@ ColumnLayout {
                 focusPolicy: Qt.NoFocus
                 Layout.fillWidth: true
                 Layout.preferredHeight: 52
+                // White on its red in the light theme too.
+                contentItem: Text {
+                    text: stopButton.text; font: stopButton.font; color: "white"
+                    horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                }
                 background: Rectangle { radius: Theme.radius; color: stopButton.down ? "#7a1018" : body.turning ? "#c62828" : "#7a2024" }
                 onPressed: Engine.stopRotator()
             }

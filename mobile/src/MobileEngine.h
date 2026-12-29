@@ -2717,6 +2717,8 @@ public:
     Q_INVOKABLE void setRotator(int index, const QVariantMap& changes);
     Q_INVOKABLE void removeRotator(int index);
     Q_INVOKABLE void chooseRotator(int index);
+    // Its favourite headings: {name, az}, eight at most.
+    Q_INVOKABLE void setRotatorFavourites(int index, const QVariantList& favourites);
     Q_INVOKABLE bool turnRotator(double azimuth);
     Q_INVOKABLE void stopRotator();
     Q_INVOKABLE void offerRotator(const QString& call);
