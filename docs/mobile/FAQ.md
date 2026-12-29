@@ -341,11 +341,13 @@ the log tells what the button sent.
 
 ## Does the PTT of a Bluetooth hand microphone work?
 
-It may, since 1.1 (278): the app listens to a hand microphone's Bluetooth button,
-such as a TIDRADIO's, when its name has *MIC* or *PTT* in it. Open Setup ›
-**Transmit** › **PTT button** › **Find** and press the microphone's PTT. This is new
-and not yet proven on every microphone: if it does not key the radio, send the
-log. A keyboard's key goes in Setup › Transmit › **PTT key**.
+Yes for the TIDRADIO TID-MIC-Q2L, since 1.1 (278): a user has it working on an
+iPhone. Open Setup › **Transmit** › **PTT button** › **Find** and press the
+microphone's PTT. The other row, **PTT key** with **Learn**, does not find it: that
+one is for buttons that type a key, as a keyboard does. Other hand microphones may
+work the same way when their name has *MIC* or *PTT* in it. If yours does not key
+the radio, press it a few times and send the log. The app keeps one button at a
+time: tap **Forget** before you find another.
 
 ## Can I use my CW paddle or straight key?
 
