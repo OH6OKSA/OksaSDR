@@ -106,7 +106,12 @@ Item {
                 horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                 fontSizeMode: Text.Fit; minimumPixelSize: 8
             }
-            background: Rectangle { radius: Theme.radius; color: stopKey.down ? "#7a1018" : "#c62828" }
+            background: Rectangle {
+                radius: Theme.radius
+                color: stopKey.down ? "#7a1018" : "#c62828"
+                // Raised as the other keys in the Real 3D skin.
+                Loader { anchors.fill: parent; active: Theme.real; source: "RealButtonLight.qml" }
+            }
             Accessible.name: qsTr("Stop the rotator")
             onPressed: Engine.stopRotator()
         }
