@@ -2227,7 +2227,10 @@ meter has one of these styles:
 
 Each bar has the analog meter's scale under it — S1…S9 then +20/+40/+60 in
 red on the S meter, five values with the alarm range in red on the others —
-and the reading's name and value above it. A low bar (iPhone landscape)
+and the reading's name and value above it. Since build 282 the alarm range is
+the same bright red as an amplifier's OPERATE sign, in the dark and in the
+light theme, and a thin mark stands at the reading, so it is seen on the red
+too; the S meter keeps its dim red, as a strong signal is no danger. A low bar (iPhone landscape)
 keeps the ticks and leaves out the numbers. Bar meters take the width the
 slice buttons leave free: in landscape they reach up to the slice buttons,
 and with one or two slices open they use the second slice column's room.
