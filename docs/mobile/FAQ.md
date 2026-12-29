@@ -431,7 +431,10 @@ under *On this network* instead.
 
 ## Can I use SmartLink at home, on the same network as my radio?
 
-No. From inside the radio's own network SmartLink would have to go out of your
+Since 1.1 (282) OksaSDR sees it: when it knows the radio's address in your network,
+the row says *On your own network* and **Connect** goes straight to the radio; when
+it does not know the address yet, the row tells you to connect by the IP address.
+Before that version, no. From inside the radio's own network SmartLink would have to go out of your
 router and back in again, and that does not work: the display may stay empty, or
 the radio keys but no power goes out because your voice does not reach it. At
 home choose the radio under *On this network*, or enter its IP address on the
@@ -495,7 +498,9 @@ Yes for the TIDRADIO TID-MIC-Q2L, since 1.1 (278): a user has it working on an
 iPhone. Open Setup › **Transmit** › **PTT button** › **Find** and press the
 microphone's PTT. The other row, **PTT key** with **Learn**, does not find it: that
 one is for buttons that type a key, as a keyboard does. Other hand microphones may
-work the same way when their name has *MIC* or *PTT* in it. If yours does not key
+work the same way when their name has *MIC* or *PTT* in it, and 1.1 (282) also
+tries the Uniwa BM008 and the Inrico B01 and B02. A microphone whose PTT comes only
+over the older Bluetooth serial link does not work yet. If yours does not key
 the radio, press it a few times and send the log. The app keeps one button at a
 time: tap **Forget** before you find another.
 
