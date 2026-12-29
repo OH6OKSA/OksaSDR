@@ -34,9 +34,11 @@ qt_add_executable(aether-mobile
     src/DevLink.cpp
     src/ShotPlan.cpp
     src/PencilMenus.cpp
+    src/PointerWatch.cpp
     src/StallWatch.cpp
     src/ShotPlan.h
     src/PencilMenus.h
+    src/PointerWatch.h
     src/StallWatch.h
     src/EchoAudit.cpp
     src/TrackpadScrollPhases.cpp
@@ -279,7 +281,9 @@ qt_add_qml_module(aether-mobile
         qml/AllScalesGauge.qml
         qml/AnalogGauge.qml
         qml/BarGauge.qml
+        qml/AlertMuteChoices.qml
         qml/BackspaceIcon.qml
+        qml/BellOffIcon.qml
         qml/PasswordField.qml
         qml/OperateKeys.qml
         qml/MeterMarks.js
@@ -382,6 +386,7 @@ qt_add_qml_module(aether-mobile
         qml/Kx3Adjust.qml
         qml/Kx3Plate.qml
         qml/Kx3Lamp.qml
+        qml/Kx3Case.qml
         qml/Kx3BKnob.qml
         qml/Kx3VfoMarks.qml
         qml/PasteHit.qml

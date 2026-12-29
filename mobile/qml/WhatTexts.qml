@@ -18,6 +18,8 @@ QtObject {
         "freedvWay_higher": [qsTr("Higher"), qsTr("Active stations on this band above your frequency. A tap tunes to the nearest one. It never transmits.")],
         "freedvWay_up": [qsTr("Higher bands"), qsTr("Active stations on the bands above this one. A tap tunes to the nearest band's latest one. It never transmits.")],
         "freedvWay_down": [qsTr("Lower bands"), qsTr("Active stations on the bands below this one. A tap tunes to the nearest band's latest one. It never transmits.")],
+        "panadapter": [qsTr("Spectrum and waterfall"), qsTr("The signals around your frequency. A tap tunes there, a drag moves the view, and a pinch zooms.")],
+        "whatIsThisMenu": [qsTr("?"), qsTr("Tells what the controls do. A tap on anything then shows its explanation and presses nothing; the tabs and the menus still open.")],
         "bigStep": [qsTr("Step"), qsTr("How far − and + tune. The arrows beside it choose a smaller or a larger step.")],
         "bigStepDown": [qsTr("Smaller step"), qsTr("Takes the next smaller tuning step.")],
         "bigStepUp": [qsTr("Larger step"), qsTr("Takes the next larger tuning step.")],
@@ -82,7 +84,9 @@ QtObject {
         "closeControlsTop": [qsTr("×"), qsTr("Closes the Controls.")],
         "closeControlsGrid": [qsTr("×"), qsTr("Closes the Controls.")],
         "closeFloat": [qsTr("×"), qsTr("Closes the Controls.")],
-        "whatIsThis": [qsTr("?"), qsTr("Tells what the controls do. A tap on anything then shows its explanation and presses nothing.")],
+        "whatIsThis": [qsTr("?"), qsTr("Tells what the controls do. A tap on anything then shows its explanation and presses nothing; the tabs and the menus still open.")],
+        "whatIsThisTop": [qsTr("?"), qsTr("Tells what the controls do. A tap on anything then shows its explanation and presses nothing; the tabs and the menus still open.")],
+        "whatIsThisStart": [qsTr("?"), qsTr("Tells what the buttons do. A tap on anything then shows its explanation and presses nothing.")],
         "audioOutput": [qsTr("Sound to"), qsTr("The speaker or headphones that play the receiver.")],
         "cwFarnsworth": [qsTr("Farnsworth"), qsTr("Letters at full speed with longer pauses between them, so that the whole text goes at this speed.")],
         "cwSidetone": [qsTr("Sidetone"), qsTr("You hear your own keying.")],
@@ -224,7 +228,7 @@ QtObject {
         "sstvCwIdWpm": [qsTr("Speed"), qsTr("The speed of the CW ID.")],
         "sstvCwIdHz": [qsTr("Tone"), qsTr("The tone of the CW ID.")],
         "tunerModes": [qsTr("Tuner's state"), qsTr("In use, passed by or standing by. It asks first when you are on the air.")],
-        "whatIsThisSetup": [qsTr("?"), qsTr("Tells what the settings do. A tap on anything then shows its explanation and changes nothing.")],
+        "whatIsThisSetup": [qsTr("?"), qsTr("Tells what the settings do. A tap on anything then shows its explanation and changes nothing; the tabs still open.")],
         "step": [qsTr("Step"), qsTr("Tunes this much down or up from where you are.")],
         "bandShown": [qsTr("Band"), qsTr("Shows or hides this band's button in the row of bands.")],
         "decodeColour": [qsTr("Colour"), qsTr("The colour of this kind of decode. A tap opens the choice of colours.")],
@@ -352,6 +356,8 @@ QtObject {
             "heard in": qsTr("Only stations that someone in your own continent or country hears now."),
             "quiet hours": qsTr("During these hours an alert only shows on the screen, with no sound and no notification."),
             "sound": qsTr("What you hear when an alert comes."),
+            "mute for…": qsTr("No alerts at all for the time you choose, on the screen, as a notification or while OksaSDR is closed. They come back by themselves."),
+            "end the mute": qsTr("Alerts come again from now on."),
             "in the background": qsTr("A notification while OksaSDR is behind another app."),
             "also when closed": qsTr("Alerts while OksaSDR is closed. On a phone OksaSDR's own server watches for you and gets only your rules and the phone's push address."),
             "tune connects to": qsTr("Which radio Tune on an alert opens when you are not connected."),
@@ -1137,7 +1143,8 @@ QtObject {
         },
         "SpotAlertBanner": {
             "tune": qsTr("Goes to the station's frequency and mode. It never transmits."),
-            "clear all": qsTr("Closes every alert that waits.")
+            "clear all": qsTr("Closes every alert that waits."),
+            "mute all alerts for a while": qsTr("No alerts at all for the time you choose, also while OksaSDR is closed. Setup › Alert ends it sooner.")
         },
         "SpotsControls": {
             "cluster": qsTr("Spots from the DX cluster."),

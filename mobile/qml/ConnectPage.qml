@@ -239,7 +239,7 @@ Page {
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 16
                     // Shrunk, in the middle of its box (the row's), not at its top.
-                    verticalAlignment: Text.AlignVCenter
+                    verticalAlignment: versionUnder.visible ? Text.AlignTop : Text.AlignVCenter
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignBaseline
                     // A tap on the name opens the project's page (roadmap 276 A,
@@ -255,8 +255,20 @@ Page {
                         height: parent.height
                         TapHandler { onTapped: Qt.openUrlExternally("https://github.com/OH6OKSA/OksaSDR#readme") }
                     }
+                    // The narrowest phones: under the name, as beside it the
+                    // name ran over it.
+                    Label {
+                        id: versionUnder
+                        visible: page.width < 350
+                        anchors.bottom: parent.bottom
+                        text: "v" + Engine.appVersion
+                        color: Theme.textDim
+                        font.pixelSize: Theme.px(12)
+                        font.bold: false
+                    }
                 }
                 Label {
+                    visible: !versionUnder.visible
                     text: "v" + Engine.appVersion
                     color: Theme.textDim
                     font.pixelSize: Theme.px(13)
@@ -351,6 +363,20 @@ Page {
                     onClicked: logbookDialog.open()
                 }
                 Item { Layout.fillWidth: true }
+                // What does this do, for a finger (WhatIsThis.qml), as on the
+                // simple start page; the narrowest phones' row is full.
+                AppButton {
+                    objectName: "whatIsThisStart"
+                    visible: page.width >= 350
+                    text: "?"
+                    font.bold: true
+                    checked: Theme.asking
+                    Accessible.name: qsTr("What does this do")
+                    focusPolicy: Qt.NoFocus
+                    Layout.preferredWidth: Theme.touchTarget
+                    Layout.preferredHeight: Theme.touchTarget
+                    onClicked: Theme.asking = !Theme.asking
+                }
                 // Lit while the demo radio is listed under On this network.
                 AppButton {
                     objectName: "demoRadioShown"

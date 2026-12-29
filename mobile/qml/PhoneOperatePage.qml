@@ -173,8 +173,22 @@ Page {
             // Controls open from the button beside PTT (thumb reach); the
             // top row keeps only the rest.
             // The rest behind one button: a phone's top row has no room.
+            // What does this do, asked from the page itself (WhatIsThis.qml).
+            TopButton {
+                objectName: "whatIsThisTop"
+                // The narrowest phones have it in the ⋯ menu.
+                visible: page.width >= 350
+                text: "?"
+                Accessible.name: qsTr("What does this do")
+                checked: Theme.asking
+                font.bold: true
+                focusPolicy: Qt.NoFocus
+                onClicked: Theme.asking = !Theme.asking
+            }
             TopButton {
                 id: moreButton
+                objectName: "topMore"
+                opensView: true
                 text: "⋯"
                 Accessible.name: qsTr("More")
                 font.pixelSize: 22
@@ -184,10 +198,17 @@ Page {
                     id: moreMenu
                     modal: true
                     dim: false
-                    MenuItem { text: qsTr("Radio Setup"); onTriggered: radioSetup.open() }
+                    MenuItem { property bool opensView: true; text: qsTr("Radio Setup"); onTriggered: radioSetup.open() }
+                    MenuItem {
+                        objectName: "whatIsThisMenu"
+                        visible: page.width < 350
+                        height: visible ? implicitHeight : 0
+                        text: qsTr("What does this do?")
+                        onTriggered: Theme.asking = true
+                    }
                     MenuItem { text: qsTr("Manual"); onTriggered: Qt.openUrlExternally(Engine.manualUrl) }
                     MenuItem { objectName: "moreSupport"; text: qsTr("Ask the support"); onTriggered: logPage.support() }
-                    MenuItem { text: qsTr("Log"); onTriggered: logPage.open() }
+                    MenuItem { property bool opensView: true; text: qsTr("Log"); onTriggered: logPage.open() }
                     MenuItem {
                         // Already there, it leaves (roadmap 161).
                         text: Engine.bigButtons ? qsTr("Exit Big buttons") : qsTr("Big buttons")

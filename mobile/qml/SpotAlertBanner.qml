@@ -20,11 +20,15 @@ Rectangle {
     // its place, grey, and the line under the call says why (583).
     readonly property bool canTune: !a.call || (Engine.connected, Engine.bands, Engine.radioReaches(a.mhz || 0))
     implicitWidth: 640
+    readonly property bool narrow: width < Theme.px(480)
     implicitHeight: content.implicitHeight + 2 * 8
     // The list of the other alerts (roadmap 172, the user: a small list of
     // what has been spotted lately, to pick the one that interests most):
     // opened with ▼, closed when the last one goes.
     property bool listOpen: false
+    // For how long to mute all alerts, instead of the list (roadmap 563 e).
+    property bool muteOpen: false
+    onWantedChanged: if (!wanted) muteOpen = false
     readonly property var queue: Engine.spotAlertQueue
     // What the open list shows: its rows stay where they are while it is open
     // (a row under a finger never becomes another station's); an alert that
@@ -43,7 +47,10 @@ Rectangle {
     onListOpenChanged: {
         shown.clear()
         rows = []
-        if (listOpen) addRows(queue)
+        if (listOpen) {
+            muteOpen = false
+            addRows(queue)
+        }
     }
     onQueueChanged: {
         if (queue.length === 0) {
@@ -64,10 +71,14 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: 8
         spacing: Theme.spacing / 2
-    RowLayout {
+    // On a phone upright the buttons have a row of their own: beside them
+    // the frequency and the reason were cut (roadmap 563 e).
+    GridLayout {
         id: row
         Layout.fillWidth: true
-        spacing: Theme.spacing / 2
+        columns: banner.narrow ? 1 : 2
+        columnSpacing: Theme.spacing / 2
+        rowSpacing: Theme.spacing / 2
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
@@ -99,11 +110,15 @@ Rectangle {
                 elide: Text.ElideRight
             }
         }
+        RowLayout {
+        Layout.fillWidth: banner.narrow
+        spacing: Theme.spacing / 2
         AppButton {
             objectName: "spotAlertTune"
             text: qsTr("Tune")
             enabled: banner.canTune
             focusPolicy: Qt.NoFocus
+            Layout.fillWidth: banner.narrow
             Layout.preferredWidth: Theme.buttonWidth
             onClicked: Engine.tuneSpotAlert()
         }
@@ -119,6 +134,18 @@ Rectangle {
             onClicked: banner.listOpen = !banner.listOpen
         }
         AppButton {
+            objectName: "spotAlertMute"
+            checked: banner.muteOpen
+            Accessible.name: qsTr("Mute all alerts for a while")
+            focusPolicy: Qt.NoFocus
+            Layout.preferredWidth: Theme.touchTarget
+            onClicked: {
+                banner.listOpen = false
+                banner.muteOpen = !banner.muteOpen
+            }
+            BellOffIcon { anchors.centerIn: parent; colour: parent.checked ? Theme.buttonTextOn : Theme.buttonText }
+        }
+        AppButton {
             objectName: "spotAlertDismiss"
             text: "×"
             Accessible.name: banner.a.more > 0 ? qsTr("Next alert") : qsTr("Dismiss the alert")
@@ -127,6 +154,19 @@ Rectangle {
             onClicked: Engine.dismissSpotAlert()
             onPressAndHold: Engine.dismissAllSpotAlerts()
         }
+        }
+    }
+    Label {
+        visible: banner.muteOpen
+        Layout.fillWidth: true
+        text: qsTr("Mute all alerts for")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(14)
+    }
+    AlertMuteChoices {
+        visible: banner.muteOpen
+        Layout.fillWidth: true
+        onChosen: banner.muteOpen = false
     }
     // The other alerts, newest first: a tap tunes to that one and shows it
     // above; Clear all ends them all.

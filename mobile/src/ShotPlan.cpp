@@ -1,4 +1,5 @@
 #include "ShotPlan.h"
+#include "PencilMenus.h"
 
 #include "MobileEngine.h"
 #include "MobileWorkspace.h"
@@ -608,8 +609,19 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // Through the window system, as a real press: an event sent straight
         // to the window keeps a press position of (0,0), so the panadapter's
         // DragHandler saw a drag and took the RF gain label's tap.
+        // tap X,Y,finger: a finger's touch, as a phone's or a tablet's.
         const QStringList xy = arg.split(QLatin1Char(','));
-        if (window && xy.size() == 2) {
+        if (window && xy.size() == 3) {
+            const QPointF p(xy.at(0).toDouble() * window->width(), xy.at(1).toDouble() * window->height());
+            nativeTouch(window, p, QEventPoint::State::Pressed);
+            QPointer<QWindow> w(window);
+            QTimer::singleShot(60, this, [w, p] {
+                if (w) {
+                    nativeTouch(w, p, QEventPoint::State::Released);
+                }
+            });
+            *delayMs = 200;
+        } else if (window && xy.size() == 2) {
             const QPointF p(xy.at(0).toDouble() * window->width(), xy.at(1).toDouble() * window->height());
             const QPointF g = window->mapToGlobal(p);
             nativeMouse(window, p, g, Qt::LeftButton, Qt::LeftButton, QEvent::MouseButtonPress);
@@ -628,6 +640,27 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                                                      QPoint(0, parts.at(2).toInt()));
             QWindowSystemInterface::flushWindowSystemEvents();
         }
+    } else if (command == QLatin1String("hintsseen")) {
+        // hintsseen: not a new user: the hints after the first connect do not
+        // open in the middle of the plan.
+        m_engine.setHintsShown(true);
+    } else if (command == QLatin1String("popupsopen")) {
+        // popupsopen [TAG]: the popups that a press outside closes and that
+        // are open now, by name, and the active slice's frequency
+        // (tools/menu-check.py: a tap beside a menu closes it and tunes
+        // nothing).
+        QStringList open;
+        if (auto* quick = qobject_cast<QQuickWindow*>(window)) {
+            for (const QObject* popup : PencilMenus::closablePopups(quick)) {
+                open << (popup->objectName().isEmpty() ? QString::fromLatin1(popup->metaObject()->className()).section(QLatin1Char('_'), 0, 0)
+                                                       : popup->objectName());
+                if (!popup->property("modal").toBool()) {
+                    open.last() += QLatin1Char('~');   // the page under it stays in use
+                }
+            }
+        }
+        qInfo().noquote() << "shot-plan: popups open" << arg << "|" << open.join(QLatin1Char(',')) << "|"
+                          << QString::number(m_engine.frequencyMhz(), 'f', 6);
     } else if (command == QLatin1String("whatall")) {
         // whatall [NAME]: every control shown now and its explanation (roadmap
         // 593); one line each, "NONE" for one that has none. NAME marks the

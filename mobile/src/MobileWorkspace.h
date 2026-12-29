@@ -87,6 +87,17 @@ public:
     // brings back its own arrangement, not Classic's (roadmap 558 b).
     Q_INVOKABLE bool activeIsPreset() const;
     Q_INVOKABLE bool resetPreset();
+    // Roadmap 566 (d): a layout with a radio's front panel in the radio's own
+    // proportions ("panel" in its fill: the aspect, the most of the height it
+    // takes, and its parts as shares of the panel). The page tells the
+    // canvas's size in px; the panel goes to the bottom, as wide as fits, its
+    // parts with it, and every other block keeps its place in the free room
+    // above. Returns {x, y, w, h, free} in fractions (free: the room's
+    // height), empty for any other layout. A block moved by hand keeps its
+    // new place in the panel or the room, whatever the size.
+    Q_INVOKABLE QVariantMap fitPanel(const QString& orientation, double width, double height);
+    Q_INVOKABLE bool hasPanel() const;
+    Q_INVOKABLE bool inPanel(const QString& block) const;
     Q_INVOKABLE bool hasPreset(const QString& name) const;
     // Roadmap 423: a layout's own meter style per end ("analog" ...), kept
     // in its fill (exported and imported with it); empty: the app's style.
@@ -162,6 +173,12 @@ private:
     void touch();
     void load();
     QString fillKey(const QString& orientation, const QString& block) const;
+    QString panelKey() const { return m_doc.activeWorkspace + QStringLiteral("|panel"); }
+    // The panel, or for a block outside it the free room, last fitted.
+    NormRect panelBase(const QJsonObject& panel, const QString& block) const;
+    // `block`'s place as it is now, kept as a share of its base.
+    void keepPanelPlace(const QString& orientation, const QString& block);
+    void takeNewPanel(Workspace& w);
 
     WorkspaceDocument m_doc;
     QList<QByteArray> m_undo;
@@ -173,6 +190,10 @@ private:
     // What hideAndFill grew, per layout, orientation and hidden block: each
     // neighbour's rect before and after (kFillKey in the settings).
     QJsonObject m_fill;
+    // fitPanel's last result, for the arrangement on the screen.
+    QString m_panelOrientation;
+    NormRect m_panelRect;
+    double m_panelFree{0.0};
 };
 
 } // namespace AetherSDR::mobile

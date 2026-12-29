@@ -21,6 +21,19 @@ Item {
     readonly property real gripPx: 30
     // {v: [x fractions], h: [y fractions]} while a gesture holds a snap.
     property var guides: null
+    // Roadmap 566 (d): where a radio's front panel lies in its layout, in the
+    // radio's own proportions ({x, y, w, h, free} in fractions), or null.
+    property var panel: null
+    function fitPanel() {
+        const p = ws && visible && width > 100 && height > 100 ? ws.fitPanel(orientation, width, height) : ({})
+        panel = p.w > 0 ? p : null
+    }
+    onWidthChanged: Qt.callLater(fitPanel)
+    onHeightChanged: Qt.callLater(fitPanel)
+    onVisibleChanged: Qt.callLater(fitPanel)
+    onOrientationChanged: Qt.callLater(fitPanel)
+    readonly property string layoutInUse: ws ? (ws.revision, ws.canvas ? ws.active + (ws.hasPanel() ? " panel" : "") : "") : ""
+    onLayoutInUseChanged: Qt.callLater(fitPanel)
     // The block whose handles show (a tap or a drag selects it).
     property string selected: ""
     onEditingChanged: selected = ""

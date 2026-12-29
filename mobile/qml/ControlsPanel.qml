@@ -295,6 +295,8 @@ ColumnLayout {
         Repeater {
             model: panel.sections
             delegate: AppButton {
+                property bool opensView: true
+                readonly property int tabIndex: index
                 required property int index
                 required property var modelData
                 text: modelData.button

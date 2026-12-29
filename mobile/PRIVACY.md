@@ -103,7 +103,8 @@ these services:
   for you and calls your device through Apple's push service or Google's.
   For that it keeps: the push address Apple or Google gives the app on this
   device, your alerts (the calls, countries, parks, bands and modes they
-  hunt), the quiet hours with your time zone, your country and continent,
+  hunt), the quiet hours with your time zone, the time until which you
+  have muted the alerts (since build 281), your country and continent,
   and only if an alert needs them the countries you have worked on each
   band and short marks (parts of a hash) of the parks you have hunted. It
   gets no name, callsign, e-mail address or log. The device is known by a

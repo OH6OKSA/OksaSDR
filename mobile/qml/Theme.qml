@@ -30,6 +30,14 @@ QtObject {
     // rim, the KX3's amber display, the Radio face's warm meters.
     readonly property bool rim: real && face === "maestro"
     readonly property bool lcd: real && face === "kx3"
+    // The KX3's front in its own proportions (roadmap 566 d): its width in px,
+    // 0 where the panel fills the page.
+    property real panelWidth: 0
+    // The panel's printing, gaps and lamps grow and shrink with it, as one
+    // piece (the user, 2026-12-29); 1 on a 13-inch iPad on its side. Its
+    // words stay at 8 px or more.
+    readonly property real panelScale: panelWidth > 0 ? panelWidth / 1350 : 1
+    readonly property real panelType: panelWidth > 0 ? 8 : 9
     readonly property bool warm: real && face === "radioface"
     readonly property color rimKey: "#0b0d10"
     readonly property color realPlate: lcd ? "#232528" : light ? "#dbe1e7" : rim ? "#1d2228" : warm ? "#30343a" : "#232b34"

@@ -158,6 +158,9 @@ QJsonObject MobileEngine::alertPushBody()
         {QStringLiteral("offset"), now.offsetFromUtc()},
         {QStringLiteral("place"), QJsonObject{{QStringLiteral("country"), own.value(QStringLiteral("prefix")).toString()},
                                               {QStringLiteral("continent"), own.value(QStringLiteral("continent")).toString()}}}};
+    if (alertsMuted()) {
+        body.insert(QStringLiteral("mutedUntil"), m_alertMutedUntilMs / 1000);
+    }
     if ((worked || parks) && m_wkDirty) {
         rebuildWorked();
     }
@@ -219,7 +222,7 @@ void MobileEngine::pushArrived(const QString& title, const QString& body, const 
     const QString call = q.queryItemValue(QStringLiteral("call"), QUrl::FullyDecoded).toUpper();
     const double mhz = q.queryItemValue(QStringLiteral("freq")).toDouble();
     qCInfo(lcMobile).noquote() << "alert push:" << title;
-    if (call.isEmpty() || mhz <= 0.0 || !spotAlertNews(call, mhz)) {
+    if (call.isEmpty() || mhz <= 0.0 || alertsMuted() || !spotAlertNews(call, mhz)) {
         return;
     }
     // "14.0235 MHz. On your list, Bouvet. Spotted by OH2BH."

@@ -7,6 +7,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QLoggingCategory>
 #include <QStandardPaths>
@@ -21,6 +22,7 @@ namespace AetherSDR::mobile {
 const QString MobileWorkspace::kSettingsKey = QStringLiteral("MobileWorkspace");
 namespace {
 const QString kFillKey = QStringLiteral("MobileWorkspaceFill");
+bool asFirstMade(const Workspace& w);
 }
 
 namespace {
@@ -103,6 +105,13 @@ void MobileWorkspace::load()
         qCInfo(lcMobile).noquote() << "layouts:" << w;
     }
     m_doc = doc;
+    // One never edited takes the new form; an edited one keeps its own, and
+    // the editor's Reset brings the new one.
+    for (Workspace& w : m_doc.workspaces) {
+        if (w.label == QLatin1String("KX3, no waterfall") && !m_fill.contains(w.id + QStringLiteral("|panel")) && asFirstMade(w)) {
+            takeNewPanel(w);
+        }
+    }
     qCInfo(lcMobile).noquote() << "layouts:" << m_doc.workspaces.size() << "own,"
                                << (canvas() ? QStringLiteral("using ") + activeLabel() : QStringLiteral("Classic"));
 }
@@ -655,6 +664,14 @@ void MobileWorkspace::undo()
     WorkspaceDocument doc;
     if (WorkspaceDocument::fromStoredJson(m_undo.takeLast(), &doc)) {
         m_doc = doc;
+        if (hasPanel() && !m_panelOrientation.isEmpty()) {
+            for (const QVariant& v : items(m_panelOrientation)) {
+                const QVariantMap m = v.toMap();
+                if (!m.value(QStringLiteral("closed")).toBool()) {
+                    keepPanelPlace(m_panelOrientation, m.value(QStringLiteral("block")).toString());
+                }
+            }
+        }
     }
     touch();
 }
@@ -665,6 +682,7 @@ void MobileWorkspace::setRect(const QString& orientation, const QString& block, 
         const NormRect r = clampToBounds(rectFrom(rect));
         if (r.isValid() && r != it->rect) {
             it->rect = r;
+            keepPanelPlace(orientation, block);
             touch();
         }
     }
@@ -990,6 +1008,161 @@ void MobileWorkspace::showAndRestore(const QString& orientation, const QString& 
     qCInfo(lcMobile).noquote() << "layouts:" << block << "shown," << (restored.isEmpty() ? QStringLiteral("nothing restored")
                                                                                         : QStringLiteral("restored: ") + restored.join(QLatin1Char(' ')));
     touch();
+}
+
+// ── A radio's front panel in its own proportions (roadmap 566 d) ─────────
+
+namespace {
+QJsonArray shareOf(const NormRect& r, const NormRect& base)
+{
+    return {(r.x - base.x) / base.w, (r.y - base.y) / base.h, r.w / base.w, r.h / base.h};
+}
+NormRect placeOf(const QJsonArray& a, const NormRect& base)
+{
+    NormRect r;
+    r.x = base.x + a.at(0).toDouble() * base.w;
+    r.y = base.y + a.at(1).toDouble() * base.h;
+    r.w = a.at(2).toDouble() * base.w;
+    r.h = a.at(3).toDouble() * base.h;
+    return r;
+}
+// "KX3, no waterfall" as 1.1 (278) to (280) made it, the panel stretched over
+// the whole page: its display and its three knobs, landscape and upright.
+bool asFirstMade(const Workspace& w)
+{
+    const QHash<QString, QList<double>> first{
+        {QStringLiteral("land:kx3Lcd"), {0.115, 0, 0.7, 0.4}},
+        {QStringLiteral("land:kx3Knobs"), {0.105, 0.44, 0.445, 0.56}},
+        {QStringLiteral("land:kx3B"), {0.825, 0.44, 0.175, 0.56}},
+        {QStringLiteral("land:knob"), {0.56, 0.44, 0.255, 0.56}},
+        {QStringLiteral("port:kx3Lcd"), {0, 0, 1, 0.25}},
+        {QStringLiteral("port:kx3Knobs"), {0.16, 0.265, 0.53, 0.3}},
+        {QStringLiteral("port:kx3B"), {0.7, 0.64, 0.3, 0.36}},
+        {QStringLiteral("port:knob"), {0.17, 0.58, 0.5, 0.42}},
+    };
+    int same = 0;
+    for (const WorkspaceSurface& s : w.surfaces) {
+        for (const CanvasItem& it : s.items) {
+            const QList<double> f = first.value(it.id);
+            if (f.isEmpty()) {
+                continue;
+            }
+            if (it.closed || std::abs(it.rect.x - f[0]) > 1e-4 || std::abs(it.rect.y - f[1]) > 1e-4
+                || std::abs(it.rect.w - f[2]) > 1e-4 || std::abs(it.rect.h - f[3]) > 1e-4) {
+                return false;
+            }
+            ++same;
+        }
+    }
+    return same == first.size();
+}
+} // namespace
+
+bool MobileWorkspace::hasPanel() const
+{
+    return canvas() && m_fill.contains(panelKey());
+}
+
+bool MobileWorkspace::inPanel(const QString& block) const
+{
+    return hasPanel() && m_fill.value(panelKey()).toObject().value(QStringLiteral("parts")).toObject().contains(block);
+}
+
+NormRect MobileWorkspace::panelBase(const QJsonObject& panel, const QString& block) const
+{
+    if (panel.value(QStringLiteral("parts")).toObject().contains(block)) {
+        return m_panelRect;
+    }
+    NormRect r;
+    r.x = 0;
+    r.y = 0;
+    r.w = 1;
+    r.h = m_panelFree;
+    return r;
+}
+
+void MobileWorkspace::keepPanelPlace(const QString& orientation, const QString& block)
+{
+    const CanvasItem* it = item(orientation, block);
+    if (!hasPanel() || !it || orientation != m_panelOrientation) {
+        return;
+    }
+    QJsonObject panel = m_fill.value(panelKey()).toObject();
+    const NormRect base = panelBase(panel, block);
+    if (base.w <= 0 || base.h <= 0) {
+        return;
+    }
+    QJsonObject own = panel.value(orientation).toObject();
+    own.insert(block, shareOf(it->rect, base));
+    panel.insert(orientation, own);
+    m_fill.insert(panelKey(), panel);
+}
+
+// The parts' shares from the ready-made layout's file, for one made before.
+void MobileWorkspace::takeNewPanel(Workspace& w)
+{
+    QFile in(QStringLiteral(":/layouts/kx3plain.json"));
+    if (!in.open(QIODevice::ReadOnly)) {
+        return;
+    }
+    const QJsonValue panel = QJsonDocument::fromJson(in.readAll()).object()
+                                 .value(QStringLiteral("oksasdrFill")).toObject().value(QStringLiteral("panel"));
+    if (panel.isObject()) {
+        m_fill.insert(w.id + QStringLiteral("|panel"), panel);
+        qCInfo(lcMobile).noquote() << "layouts:" << w.label << "takes the radio's own proportions";
+    }
+}
+
+QVariantMap MobileWorkspace::fitPanel(const QString& orientation, double width, double height)
+{
+    WorkspaceSurface* s = hasPanel() && width > 1 && height > 1 ? surface(orientation, false) : nullptr;
+    if (!s) {
+        m_panelOrientation.clear();
+        return {};
+    }
+    const QJsonObject panel = m_fill.value(panelKey()).toObject();
+    const double aspect = std::max(0.5, panel.value(QStringLiteral("aspect")).toDouble(2.0));
+    const double most = std::clamp(panel.value(QStringLiteral("most")).toDouble(1.0), 0.2, 1.0);
+    const double w = std::min(width, height * most * aspect);
+    const double h = w / aspect;
+    m_panelOrientation = orientation;
+    m_panelRect.x = (width - w) / 2 / width;
+    m_panelRect.w = w / width;
+    m_panelRect.h = h / height;
+    m_panelRect.y = 1.0 - m_panelRect.h;
+    // Eight points between the room above and the panel.
+    m_panelFree = std::max(0.05, m_panelRect.y - 8.0 / height);
+
+    const QJsonObject parts = panel.value(QStringLiteral("parts")).toObject();
+    const QJsonObject own = panel.value(orientation).toObject();
+    const int prefix = itemId(orientation, QString()).size();
+    bool moved = false;
+    for (CanvasItem& it : s->items) {
+        const QString block = it.id.mid(prefix);
+        QJsonArray share = own.value(block).toArray();
+        if (share.size() != 4) {
+            share = parts.value(block).toArray();
+        }
+        if (share.size() != 4) {
+            // Hidden and never placed: the whole room above, for + Add.
+            if (!it.closed) {
+                continue;
+            }
+            share = {0, 0, 1, 1};
+        }
+        const NormRect r = clampToBounds(placeOf(share, panelBase(panel, block)));
+        if (r.isValid() && (std::abs(r.x - it.rect.x) * width > 0.4 || std::abs(r.y - it.rect.y) * height > 0.4
+                            || std::abs(r.w - it.rect.w) * width > 0.4 || std::abs(r.h - it.rect.h) * height > 0.4)) {
+            it.rect = r;
+            moved = true;
+        }
+    }
+    if (moved) {
+        touch();
+    }
+    QVariantMap out = rectMap(m_panelRect);
+    out.insert(QStringLiteral("free"), m_panelFree);
+    return out;
 }
 
 } // namespace AetherSDR::mobile

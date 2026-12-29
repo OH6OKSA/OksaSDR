@@ -25,10 +25,11 @@ PencilMenus::PencilMenus(QQuickWindow* window)
 // The open popups are the visible children of the window's overlay; the popup
 // itself is the QObject parent of its content or background, which its QML
 // declares.
-bool PencilMenus::closablePopupOpen(QQuickWindow* window)
+QList<QObject*> PencilMenus::closablePopups(QQuickWindow* window)
 {
+    QList<QObject*> open;
     if (!window) {
-        return false;
+        return open;
     }
     const QList<QQuickItem*> layers = window->contentItem()->parentItem() ? window->contentItem()->parentItem()->childItems()
                                                                          : window->contentItem()->childItems();
@@ -43,17 +44,17 @@ bool PencilMenus::closablePopupOpen(QQuickWindow* window)
             }
             const QList<QQuickItem*> parts = item->childItems();
             for (const QQuickItem* part : parts) {
-                const QObject* popup = part->parent();
+                QObject* popup = part->parent();
                 if (popup && popup->inherits("QQuickPopup")) {
                     if (popup->property("closePolicy").toInt() & kCloseByPressOutside) {
-                        return true;
+                        open << popup;
                     }
                     break;
                 }
             }
         }
     }
-    return false;
+    return open;
 }
 
 bool PencilMenus::eventFilter(QObject* watched, QEvent* event)
@@ -63,7 +64,7 @@ bool PencilMenus::eventFilter(QObject* watched, QEvent* event)
     }
     switch (event->type()) {
     case QEvent::TabletPress:
-        m_asMouse = closablePopupOpen(m_window);
+        m_asMouse = !closablePopups(m_window).isEmpty();
         if (m_asMouse) {
             qCInfo(lcMobile) << "stylus: a menu is open, the press goes to it as a mouse's";
         }

@@ -15,6 +15,10 @@ Item {
     parent: Overlay.overlay
     anchors.fill: parent
     z: 1001
+    // Only while it shows something: whoever looks for an open panel over the
+    // page (the hints after the first connect, OperateKeys) would find this
+    // layer there all the time (found by TnxQSO, issue 44).
+    visible: Theme.asking || target !== null
     // Not a control itself (Engine.itemAt, the text fields' keyboard).
     property bool passesPresses: true
     property Item target: null
@@ -61,7 +65,7 @@ Item {
         let option = null
         for (let i = 0, item = from; i < 14 && item && item !== what.parent; ++i, item = item.parent) {
             // A resting mouse has the spot's own box (SpotBox).
-            if (!Theme.asking && item.objectName.indexOf("spot:") === 0) return null
+            if (!Theme.asking && (item.objectName.indexOf("spot:") === 0 || item.objectName === "panadapter")) return null
             const says = Engine.itemSays(item)
             const words = wordsOf(item, says)
             const t = texts.item.of(item.objectName, says.file, words)
@@ -93,36 +97,45 @@ Item {
         words = t.words
     }
     function hide() { target = null }
-
-    HoverHandler {
-        id: mouse
-        enabled: !Theme.asking && Engine.mouseHints
-        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        property point last: Qt.point(-1, -1)
-        // Asking has just ended: the mouse is where Done was, not resting.
-        property bool begins: false
-        onEnabledChanged: begins = enabled
-        onPointChanged: {
-            // Qt sends the same place again with every frame.
-            const p = point.position
-            if (begins) { begins = false; last = p }
-            if (p.x === last.x && p.y === last.y) return
-            last = p
-            if (what.target && (p.x < what.at.x || p.y < what.at.y || p.x > what.at.x + what.at.width || p.y > what.at.y + what.at.height)) what.hide()
-            // Not under a held PTT, nor over the page while on the air.
-            if (!what.target && !press.active && !Engine.transmitting) rest.restart()
+    // What only opens another view (a tab, Controls, Setup, the ⋯ menu, a
+    // Close) works while asking too, or the other views' controls could not
+    // be asked about (the user, 2026-12-29). A tab then tells what it holds;
+    // true when something else opened, over which no box belongs.
+    function openView(x, y) {
+        const p = what.mapToItem(null, x, y)
+        for (let i = 0, item = Engine.itemAt(what, p.x, p.y); i < 8 && item && item !== what.parent; ++i, item = item.parent) {
+            if (typeof item.click !== "function") continue
+            if (item.opensView !== true && item.text !== qsTr("Close")) return false
+            hide()
+            item.click()
+            return item.tabIndex === undefined
         }
-        onHoveredChanged: {
-            if (hovered) Theme.mouseSeen = true
-            else { rest.stop(); what.hide() }
-        }
+        return false
     }
-    // A press: the operator knows what the control does.
-    PointHandler {
-        id: press
-        enabled: !Theme.asking
-        acceptedDevices: PointerDevice.AllDevices
-        onActiveChanged: if (active) { rest.stop(); what.hide() }
+
+    // The mouse and the presses, seen from the window: a pointer handler in
+    // this layer would take them from the menus under it (PointerWatch.h).
+    readonly property bool resting: !Theme.asking && Engine.mouseHints
+    property point last: Qt.point(-1, -1)
+    // Asking has just ended: the mouse is where Done was, not resting.
+    property bool begins: false
+    onRestingChanged: { begins = resting; if (!resting) rest.stop() }
+    PointerWatch {
+        window: what.Window.window
+        onMoved: (x, y) => {
+            Theme.mouseSeen = true
+            if (!what.resting) return
+            const p = what.mapFromItem(null, x, y)
+            if (what.begins) { what.begins = false; what.last = p }
+            if (p.x === what.last.x && p.y === what.last.y) return
+            what.last = p
+            if (what.target && (p.x < what.at.x || p.y < what.at.y || p.x > what.at.x + what.at.width || p.y > what.at.y + what.at.height)) what.hide()
+            // Not over the page while on the air.
+            if (!what.target && !Engine.transmitting) rest.restart()
+        }
+        onLeft: { rest.stop(); if (!Theme.asking) what.hide() }
+        // A press: the operator knows what the control does.
+        onPressed: { rest.stop(); if (!Theme.asking) what.hide() }
     }
     // The control has gone, or the page has moved under the box.
     Timer {
@@ -135,7 +148,7 @@ Item {
             if (Math.abs(p.x - what.at.x) > 2 || Math.abs(p.y - what.at.y) > 2) what.hide()
         }
     }
-    Timer { id: rest; interval: 800; onTriggered: what.show(mouse.point.position.x, mouse.point.position.y) }
+    Timer { id: rest; interval: 800; onTriggered: what.show(what.last.x, what.last.y) }
     MouseArea {
         anchors.fill: parent
         enabled: Theme.asking
@@ -157,7 +170,7 @@ Item {
             if (!dragged) { dragged = true; what.hide() }
             if (page) page.contentY = Math.max(page.originY, Math.min(page.originY + page.contentHeight - page.height, wasAt - (m.y - from)))
         }
-        onClicked: (m) => { if (!dragged) what.show(m.x, m.y) }
+        onClicked: (m) => { if (!dragged) { if (!what.openView(m.x, m.y)) what.show(m.x, m.y) } }
         onWheel: (w) => w.accepted = false
     }
     Connections {
@@ -175,8 +188,9 @@ Item {
         visible: Theme.asking
         x: 4
         y: 2 + (what.parent ? what.parent.SafeArea.margins.top : 0)
-        // On its side the Controls are the other half.
-        width: Math.min(parent.width > parent.height ? parent.width / 2 - 8 : parent.width - 8, Theme.px(520))
+        // On its side the Controls are the other half; upright the ? and ⋯ at
+        // the top right stay in reach.
+        width: Math.min(parent.width > parent.height ? parent.width / 2 - 8 : parent.width - 108, Theme.px(420))
         height: Math.max(42, askText.implicitHeight + 8)
         radius: Theme.radius
         color: Theme.surface
@@ -188,7 +202,7 @@ Item {
             anchors.right: askDone.left
             anchors.verticalCenter: parent.verticalCenter
             anchors.margins: 10
-            text: qsTr("Tap anything to see what it does. Nothing is pressed.")
+            text: qsTr("Tap anything to see what it does.")
             color: Theme.text
             font.pixelSize: Theme.px(14)
             wrapMode: Text.WordWrap

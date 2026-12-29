@@ -34,6 +34,37 @@ ColumnLayout {
         Accessible.checked: checked
     }
 
+    // Roadmap 563 e: one row; the times open under it.
+    property bool muteOpen: false
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Theme.spacing / 2
+        Label {
+            objectName: "alertMuteState"
+            Layout.fillWidth: true
+            text: alertSetup.settings.mutedUntil ? qsTr("Muted until %1").arg(alertSetup.settings.mutedUntil) : qsTr("All alerts")
+            color: alertSetup.settings.mutedUntil ? Theme.warning : Theme.textDim
+            font.pixelSize: Theme.px(14)
+            elide: Text.ElideRight
+        }
+        AppButton {
+            objectName: "alertMute"
+            text: alertSetup.settings.mutedUntil ? qsTr("End the mute") : qsTr("Mute for…")
+            checked: alertSetup.muteOpen
+            focusPolicy: Qt.NoFocus
+            Layout.preferredWidth: implicitContentWidth + 24
+            onClicked: {
+                if (alertSetup.settings.mutedUntil) Engine.muteAlerts(0)
+                else alertSetup.muteOpen = !alertSetup.muteOpen
+            }
+        }
+    }
+    AlertMuteChoices {
+        visible: alertSetup.muteOpen
+        Layout.fillWidth: true
+        onChosen: alertSetup.muteOpen = false
+    }
+
     Repeater {
         // By the count, so that a change in a rule does not make its row
         // again and take the keyboard from its field.

@@ -200,8 +200,17 @@ Yes, since 1.1 (279): in Setup › **Alert** choose **While the app is open** �
 *Notification during a QSO*. While you transmit and for five minutes after, an
 alert then comes as a small notification without a sound, and nothing pops up over
 the display. In an older version turn **Sound** off on the same page, or turn the
-alert itself off for a while. **Quiet hours** silence the sound and the
+alert itself off for a while. Since 1.1 (281) **Mute for…** there silences every
+alert for the time you choose. **Quiet hours** silence the sound and the
 notifications by the clock.
+
+## How do I mute all alerts for an hour or for the night?
+
+Since 1.1 (281): tap the bell with a line on an alert, or open Setup › **Alert** ›
+**Mute for…**, and choose 10 or 30 minutes or 1, 2, 6, 12 or 24 hours. Nothing then
+comes on the display, as a notification or while the app is closed, and the alerts
+come back by themselves. **End the mute** on the same page ends it sooner. Each
+device is muted on its own. For every night use **Quiet hours** there.
 
 ## Can an alert come as a notification instead of the pop-up while I use the app?
 
@@ -266,11 +275,30 @@ computer an own layout can leave the PTT block out.
 ## How do I find out what a button or a setting does?
 
 Since 1.1 (279) the app tells it itself. With a mouse, let the pointer rest on the
-button for a moment: a small box explains it. With a finger, tap **?** in Controls
-(the last of the tab buttons; in Controls pinned at the side since 1.1 (280)) or at
-the top of Setup and then the button: it is explained and not pressed.
+button for a moment: a small box explains it. With a finger, tap **?** and then the
+button: it is explained and not pressed. The **?** is in the top row of the main view
+and on the start page (since 1.1 (281); on the narrowest phones **⋯** → **What does
+this do?**), in Controls (the last of the tab buttons) and at the top of Setup. Since
+1.1 (281) the tabs, the **⋯** menu and Close still work while **?** is on.
 **Done** or a second tap on **?** gives the buttons back. Works on iPhone, iPad,
 Mac (Apple silicon), Android, Windows and Linux.
+
+## A menu does not close when I tap beside it, and the radio changes frequency
+
+This is a fault in 1.1 (279) and (280), on iPhone, iPad, Mac (Apple silicon),
+Android, Windows and Linux: with the **⋯** menu, or a list such as the mode's or the
+filter's, open, a tap beside it did not close it but went to the waterfall and tuned
+the radio. It is corrected in 1.1 (281). Until you have it, choose something from the
+menu to close it (**Log**, for example, and then its **Close**); on a keyboard Esc
+closes it.
+
+## The space bar does not transmit while Controls is open
+
+This is a fault in 1.1 (279) and (280), on every device with a keyboard: iPhone, iPad,
+Mac (Apple silicon), Android, Windows and Linux. While the Controls panel is open, the
+space bar and the arrow keys do nothing. It is corrected in 1.1 (281). Until you have
+it, close Controls first. In a text field, such as the log's call, the space bar always
+types a space.
 
 ## How do I turn on the 3D look, the Maestro or the KX3 front panel?
 
@@ -281,11 +309,14 @@ the inner screen of a foldable, Windows and Linux. A phone keeps its own screen.
 
 ## Is there a KX3 layout without the waterfall?
 
-Yes, since 1.1 (278): Controls › **View** › **Layout** › **KX3, no waterfall**. The
-panel fills the screen, as on an Elecraft KX3. The other one, **KX3**, has the
-waterfall above the same panel. They are for an iPad, Mac (Apple silicon),
-Android tablet, Windows and Linux. If you used KX3 before build 278, tap **Edit**,
-**Reset** and **Done** to get the new panel.
+Yes, since 1.1 (278): Controls › **View** › **Layout** › **KX3, no waterfall**. Since
+1.1 (281) the panel has the proportions of a real Elecraft KX3 and lies along the
+bottom; the larger the screen or window, the larger the whole radio. The room above it
+is free: pin the controls there with **Pin Controls**, or choose a picture of your own
+in Controls › **View** › **Background picture**. The other one, **KX3**, has the
+waterfall above a panel as wide as the screen. They are for an iPad, Mac (Apple silicon),
+Android tablet, Windows and Linux. If you have edited the layout yourself, tap
+**Edit**, **Reset** and **Done** to get the new panel.
 
 ## What do the yellow words on the KX3 layout's keys mean?
 
@@ -362,9 +393,27 @@ may take the sound. If it still stops, send the log right after it happened.
 
 Update first: builds 276 and 277 corrected this. If it still happens, choose
 **Disconnect** and connect again, and send the log right away. Over SmartLink from
-inside the radio's own home network the picture may stay empty, because many
-routers do not pass the data back in: choose the radio under *On this network*
-instead.
+inside the radio's own home network the picture may stay empty: choose the radio
+under *On this network* instead.
+
+## Can I use SmartLink at home, on the same network as my radio?
+
+No. From inside the radio's own network SmartLink would have to go out of your
+router and back in again, and that does not work: the display may stay empty, or
+the radio keys but no power goes out because your voice does not reach it. At
+home choose the radio under *On this network*, or enter its IP address on the
+Connect page if your device is on another part of the home network (a VLAN). Use
+SmartLink when you are away.
+
+## PTT keys the radio but no power goes out. What should I check?
+
+First how you are connected: over SmartLink from your own home network your voice
+does not reach the radio, so connect by its address there. Then that Controls ›
+Audio › **Microphone** says *This device*, and that the power is not at zero. If
+only the first over after connecting was empty, change **Microphone** to *The radio*
+and back to *This device*: from build 281 the app opens a silent
+microphone again by itself. If it still happens, open **Log** right after the over
+and press **Send to the developer**.
 
 ## My FreeDV RADE audio is too low. How do I raise it?
 
@@ -385,7 +434,9 @@ first.
 
 Press and hold the station in Controls › FreeDV › **Stations** and choose
 **Request QSY to** your frequency. *Report to FreeDV Reporter* must be on. The
-request goes over the internet, and the other operator's program shows it.
+request goes over the internet, and the other operator's program shows it. With two
+slices open, builds before 1.1 (280) could ask for the frequency of the wrong slice:
+if the request shows a frequency that is not yours, update.
 
 ## My Bluetooth PTT button is connected but does not key the radio. What should I do?
 

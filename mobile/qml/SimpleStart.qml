@@ -202,7 +202,22 @@ Item {
                 TapHandler { onTapped: simple.titleTapped() }
             }
             Item { Layout.fillWidth: true }
+            // What does this do, for a finger (WhatIsThis.qml).
             AppButton {
+                objectName: "whatIsThisStart"
+                text: "?"
+                font.pixelSize: Theme.px(20)
+                font.bold: true
+                flat: true
+                checked: Theme.asking
+                Accessible.name: qsTr("What does this do")
+                Layout.preferredWidth: Theme.touchTarget
+                Layout.preferredHeight: Theme.touchTarget
+                focusPolicy: Qt.NoFocus
+                onClicked: Theme.asking = !Theme.asking
+            }
+            AppButton {
+                property bool opensView: true
                 objectName: "simpleMenu"
                 text: "⋯"
                 font.pixelSize: Theme.px(24)

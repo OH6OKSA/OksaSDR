@@ -24,6 +24,7 @@ struct Device {
     QString token;               // the push address
     QList<mobile::SpotRule> rules;
     mobile::QuietHours quiet;
+    qint64 mutedUntilMs{0};      // no alert until then, at most a day on
     QTimeZone zone{QTimeZone::UTC};
     QString ownCountry;          // cty.dat's primary prefix, "" not told
     QString ownContinent;

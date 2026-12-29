@@ -10,8 +10,8 @@ Item {
     readonly property bool lit: of ? of.checked : false
     readonly property bool down: of ? of.down : false
     // Every cap of the panel the same size, as on the radio.
-    readonly property real side: Window.window ? Math.min(Window.window.width * (Window.window.width > Window.window.height ? 0.068 : 0.098), 104) : 80
-    readonly property real tagH: Math.min(20, height * 0.34)
+    readonly property real side: Theme.panelWidth > 0 ? Theme.panelWidth * 0.06 : Window.window ? Math.min(Window.window.width * (Window.window.width > Window.window.height ? 0.068 : 0.098), 104) : 80
+    readonly property real tagH: Theme.panelWidth > 0 ? Math.max(11, 20 * Theme.panelScale) : Math.min(20, height * 0.34)
     readonly property real capW: Math.min(width - 4, side)
     readonly property real capH: Math.max(10, Math.min(side * 0.64, height - tagH - 2))
     readonly property real capY: Math.max(0, (height - capH - tagH - 2) / 2)
@@ -33,7 +33,7 @@ Item {
             font.bold: true
             lineHeight: 0.86
             fontSizeMode: Text.HorizontalFit
-            minimumPixelSize: 9
+            minimumPixelSize: Theme.panelType
             color: "#ffffff"
         }
     }
@@ -45,7 +45,7 @@ Item {
         elide: Text.ElideRight
         text: rk.sub
         color: "#f0c94a"
-        font.pixelSize: Math.max(9, Math.min(15, rk.tagH * 0.78))
+        font.pixelSize: Theme.panelWidth > 0 ? Math.max(9, 15 * Theme.panelScale) : Math.max(9, Math.min(15, rk.tagH * 0.78))
         font.bold: true
         Rectangle {
             visible: rk.of ? rk.of.subLit : false

@@ -50,6 +50,10 @@ void AlertDesk::judge(const mobile::WatchedSpot& spot, const QDateTime& nowUtc, 
     const QString key = spot.call + QLatin1Char('|') + facts.band;
 
     for (const Device& d : m_devices) {
+        // Not marked as seen: a station still there alerts when the mute ends.
+        if (now < d.mutedUntilMs) {
+            continue;
+        }
         facts.needed = d.needed(facts.country, facts.band);
         facts.newPark = !spot.park.isEmpty() && !d.parks.contains(park);
         facts.ownCountry = d.ownCountry;

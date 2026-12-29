@@ -396,6 +396,16 @@ Page {
                 color: Theme.textDim
                 font.pixelSize: 13
             }
+            // What does this do, asked from the page itself (WhatIsThis.qml).
+            TopButton {
+                objectName: "whatIsThisTop"
+                text: "?"
+                Accessible.name: qsTr("What does this do")
+                checked: Theme.asking
+                font.bold: true
+                focusPolicy: Qt.NoFocus
+                onClicked: Theme.asking = !Theme.asking
+            }
             TopButton {
                 // Pinned controls (Classic's panel, or an own layout's
                 // Controls block): hide them. Hidden: open them as a drawer
@@ -403,6 +413,7 @@ Page {
                 // (roadmap 114: an own layout works as Classic does).
                 id: controlsTopButton
                 objectName: "topControls"
+                opensView: true
                 readonly property bool pinnedShown: page.pinnedNow
                 text: pinnedShown || page.panelOut ? qsTr("Hide controls") : qsTr("Controls")
                 focusPolicy: Qt.NoFocus
@@ -422,6 +433,7 @@ Page {
                 visible: !page.narrowTop
                 text: qsTr("Setup")
                 focusPolicy: Qt.NoFocus
+                opensView: true
                 onClicked: radioSetup.open()
             }
             TopButton {
@@ -451,6 +463,8 @@ Page {
             TopButton {
                 id: moreButton
                 visible: page.narrowTop
+                objectName: "topMore"
+                opensView: true
                 text: "⋯"
                 Accessible.name: qsTr("More")
                 font.pixelSize: 22
@@ -460,10 +474,10 @@ Page {
                     id: moreMenu
                     modal: true
                     dim: false
-                    MenuItem { text: qsTr("Radio Setup"); onTriggered: radioSetup.open() }
+                    MenuItem { property bool opensView: true; text: qsTr("Radio Setup"); onTriggered: radioSetup.open() }
                     MenuItem { text: qsTr("Manual"); onTriggered: Qt.openUrlExternally(Engine.manualUrl) }
                     MenuItem { objectName: "moreSupport"; text: qsTr("Ask the support"); onTriggered: logPage.support() }
-                    MenuItem { text: qsTr("Log"); onTriggered: logPage.open() }
+                    MenuItem { property bool opensView: true; text: qsTr("Log"); onTriggered: logPage.open() }
                     MenuItem {
                         // Already there, it leaves (roadmap 161).
                         text: Engine.bigButtons ? qsTr("Exit Big buttons") : qsTr("Big buttons")
@@ -582,6 +596,12 @@ Page {
     // Controls block hidden and the blocks beside it grown into its room
     // (24 px of gap at most), as Classic's display takes the panel's width.
     function hideControlsBlock() {
+        // Above a radio in its own proportions nothing grows into its room.
+        if (ws.hasPanel()) {
+            ws.setClosed(orientation, "controls", true)
+            ws.flush()
+            return
+        }
         ws.hideAndFill(orientation, "controls", 24 / Math.max(1, canvasArea.width), 24 / Math.max(1, canvasArea.height))
         ws.flush()
     }
@@ -611,6 +631,23 @@ Page {
         if (/^display[234]$/.test(block) && placeDisplayBlock(block)) return
         // Hidden by Hide controls: the blocks grown for it go back too.
         ws.showAndRestore(orientation, block)
+        shareRoom(block)
+    }
+    // Roadmap 566 (d): in the room above a radio in its own proportions a
+    // block that comes over another takes half of the largest one there.
+    function shareRoom(block) {
+        const rect = canvasArea.itemFor(block)
+        if (!ws.hasPanel() || ws.inPanel(block) || !rect || !canvasArea.overlapsAny(block, rect)) return
+        let big = null
+        for (const it of canvasArea.items) {
+            if (it.block !== block && !it.closed && !ws.inPanel(it.block) && (!big || it.w * it.h > big.w * big.h)) big = it
+        }
+        if (!big) return
+        const g = 6 / Math.max(1, canvasArea.width)
+        const half = (big.w - g) / 2
+        const at = { x: big.x, y: big.y, w: big.w, h: big.h }
+        ws.setRect(orientation, big.block, { x: at.x, y: at.y, w: half, h: at.h })
+        ws.setRect(orientation, block, { x: at.x + half + g, y: at.y, w: half, h: at.h })
     }
     // Roadmap 269: Display 2-4 brought by + Add take half of the largest
     // display block shown, over each other as Classic's two pans (side by
@@ -1157,6 +1194,41 @@ Page {
         ws: page.ws
         orientation: page.orientation
         editing: page.layoutEditing
+
+        // The free room above a radio in its own proportions, and the radio's
+        // case under its parts (roadmap 566 d).
+        Rectangle {
+            visible: canvasArea.panel !== null
+            z: -3
+            x: -canvasArea.x
+            y: -canvasArea.y
+            width: page.width
+            height: page.height
+            color: Theme.lcd ? "#3b3f45" : "transparent"
+            Image {
+                objectName: "panelPicture"
+                anchors.fill: parent
+                visible: status === Image.Ready
+                source: canvasArea.panel !== null ? Engine.displayPicture : ""
+                asynchronous: true
+                fillMode: Image.PreserveAspectCrop
+                Rectangle { anchors.fill: parent; color: "#000000"; opacity: Engine.displayPictureDim / 100 }
+            }
+        }
+        Loader {
+            z: -2
+            active: canvasArea.panel !== null
+            x: active ? Math.round(canvasArea.panel.x * canvasArea.width) : 0
+            y: active ? Math.round(canvasArea.panel.y * canvasArea.height) : 0
+            width: active ? Math.round(canvasArea.panel.w * canvasArea.width) : 0
+            height: active ? Math.round(canvasArea.panel.h * canvasArea.height) : 0
+            sourceComponent: Kx3Case { objectName: "kx3Case" }
+        }
+        Binding {
+            target: Theme
+            property: "panelWidth"
+            value: canvasArea.panel !== null ? canvasArea.panel.w * canvasArea.width : 0
+        }
 
         CanvasBlock {
             id: blockFreq

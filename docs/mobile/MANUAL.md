@@ -1189,9 +1189,14 @@ Lock keys*, *VFO knob B*).
 **KX3** (since build 275, Ian Gilchrist VK1HF's idea) is a ready-made layout with the
 front panel of an Elecraft KX3: one display, and the keys and knobs in their
 places. There are two (since build 278): **KX3** has the waterfall above the
-panel, and in **KX3, no waterfall** the panel fills the screen, as on the
-radio. If you took KX3 into use before build 278, it stays as you have it;
-**Reset** brings the new one. The name in white is what a tap does, the one in
+panel, and **KX3, no waterfall** is the radio alone. Since build 281 that one
+keeps the radio's own proportions, about twice as wide as high: it lies along
+the bottom, and on a larger screen or window everything on it grows together.
+The room above it is empty and yours: **Controls › Pin Controls** puts the
+controls there, **View › Edit › + Add** any other block, and
+**View › Background picture** a picture of your own, with a slider that dims
+it. A layout you have edited yourself stays as you have it; **Edit**, **Reset**
+and **Done** bring the new one. The name in white is what a tap does, the one in
 yellow what a press and hold does, as on the radio; a key lights when its
 tap's function is on, and its yellow name when the hold's is. The keys work on
 the slice in use.
@@ -2834,10 +2839,13 @@ sentence or two, without the manual.
   small box tells what it does, and goes away when the pointer moves on or you
   press. **Setup › App → Explain what the mouse rests on** turns the boxes off.
 - **With a finger** (iPhone, iPad, Android, and a touch screen on Windows and
-  Linux): tap **?** in Controls, the last of the tab buttons, or at the top of
-  Setup. (Controls pinned at the side have it since build 280.) While it is on, a tap
+  Linux): tap **?** in the top row of the main view (since build 281; on the
+  narrowest phones **⋯ → What does this do?**), on the start page, in Controls (the
+  last of the tab buttons) or at the top of Setup. While it is on, a tap
   tells what a button does and does not press it: a tap on TUNE or PTT does not
-  transmit. A drag scrolls the page as usual. **Done** in the bar at the top
+  transmit. What only opens another view still works (since build 281): the tabs of
+  Controls and Setup, the **⋯** menu, **Controls**, **Setup** and **Close**, so you can
+  ask about anything in the app. A drag scrolls the page as usual. **Done** in the bar at the top
   or a second tap on **?** gives the buttons back (on a keyboard also Esc), and
   so does the start of a transmission.
 
@@ -5331,6 +5339,15 @@ tab holds.
   tune to the station you pressed; opened again the newest is first. **Clear
   all** ends them all. Each call alerts once per band in 30 minutes.
 
+  **Mute all alerts for a while** (since build 281, asked by Ian Gilchrist
+  VK1HF): tap the bell with a line on the alert, or **Mute for…** at the top
+  of Setup › Alert, and choose 10 or 30 minutes or 1, 2, 6, 12 or 24 hours.
+  No alert then comes on the display, as a notification or while OksaSDR is
+  closed. The page says *Muted until 16:19*, and **End the mute** there ends
+  it sooner. The alerts come back by themselves, and a station that is still
+  spotted then alerts. Your alerts stay as you made them, and each device is
+  muted on its own.
+
   **While the app is open** (since build 279) you choose how an alert comes
   when OksaSDR is in front of you. *On the display* is the pop-up above.
   *Notification*: the device's own notification comes over the app
@@ -5435,6 +5452,7 @@ VK1HF and Ed).
 | Bluetooth headphones silent now and then, or Bluetooth media silent (Android) | The headphones are connected to another phone, tablet or computer at the same time, with media audio on there too: that device takes the music link, for example for a message's sound | Disconnect the headphones from the other device, or switch its media audio off for them in that device's Bluetooth settings; on this phone, check that the headphones' media audio (on some phones just Audio) is on in Android's Bluetooth settings |
 | Receive stays silent after a call, an alarm, Siri, dictation or another app's sound, with the app in the background (iPhone, iPad) | iOS does not let the app take its microphone's audio session back in the background | The app takes a playing-only session there instead, one that mixes with other sound (since build 233; the one of build 221 did not mix and iOS refused it), trying again for a few seconds while nothing else plays, so receive should come back by itself when the other sound ends (the microphone's session returns when the app is in front). Since build 234 only when iOS says the other app is done: after dictation in another app iOS does not always say so, and taking the sound back anyway put the radio's audio into the middle of that app's recording. If it stays silent, open the app; if it still does, send the log |
 | At home the radio is missing from *On this network* after the app was in the background, and over SmartLink the display shows spots but no signals (iPhone, iPad) | iOS takes the app's network listener away in the background; over SmartLink from inside the radio's own network many home routers do not pass the radio's data back in | Since build 234 the app listens for the radio again when it comes back to the front, and the radio returns to *On this network* within a few seconds: at home, connect there, not through SmartLink. With an older build, close the app fully and open it again |
+| PTT keys the radio, but the power stays at 0 W, over SmartLink at home (all devices) | SmartLink from inside the radio's own network goes out of your router and back in, and your voice does not reach the radio | At home connect under *On this network*, or by the radio's IP address when the device is on another part of the home network (a VLAN); SmartLink is for when you are away |
 | *Host unreachable* or *timed out* to a home-network address (iPhone, iPad, Mac) | iOS keeps the app off the home network until it may use it (Local Network permission); the error then names where | Settings › Privacy & Security › Local Network › OksaSDR on; also check the address and that this device is on the radio's network or VPN |
 | *No free slice for the transmit side of a split* | All the radio's slices are in use | Close a slice (press and hold its slice button, or Stations…) |
 | *Set the radio's callsign first* / *The DX cluster needs a callsign* | FT8 / FT4, or the DX cluster, needs a callsign | Setup → Radio → Callsign (the DX cluster can also take one under Spots) |
@@ -5573,7 +5591,9 @@ layout is edited. The transmit lock holds it as it holds PTT.
 **PTT button** (Setup › Transmit, under *PTT key*; since build 276, asked
 by Sloan Davis N3UPS): a small Bluetooth button made for push-to-talk
 programs, which is not a keyboard and does not show in the phone's own
-Bluetooth list: **PTT-Z**, **Focket PTT-Z01** and **PRYME BT-PTT-Z**. Tap
+Bluetooth list: **PTT-Z**, **Focket PTT-Z01** and **PRYME BT-PTT-Z**; since
+build 278 also the PTT of a Bluetooth hand microphone, such as the TIDRADIO
+**TID-MIC-Q2L**. A PTT-Z and a TID-MIC-Q2L are in use on an iPhone. Tap
 **Find** and press the button: the app connects to it and keeps it
 (allow Bluetooth, or *Nearby devices* on Android, when the system asks).
 The line shows its name, whether it is connected and its battery, when the
@@ -5804,9 +5824,11 @@ TalkBack on, the app works with it as before.
 
 **Finding the radio.** On the radio's own network, *On this network* lists
 it. Over SmartLink or a VPN, use those sections instead (the radio's
-broadcasts do not cross a VPN). At home, connect under *On this network*:
-SmartLink from the radio's own network often brings no spectrum, as many
-home routers do not pass the radio's data back in.
+broadcasts do not cross a VPN). At home, connect under *On this network* or
+by the radio's IP address, also from another part of the home network (a
+VLAN): SmartLink from the radio's own network does not work, as the traffic
+would have to go out of the router and back in. The display may stay empty,
+or the radio keys but your voice does not reach it.
 
 **Log.** *Log → Share* opens Android's share sheet (Gmail, Messages, …).
 
