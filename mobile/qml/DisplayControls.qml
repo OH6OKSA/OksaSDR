@@ -64,6 +64,37 @@ ColumnLayout {
         wrapMode: Text.WordWrap
     }
 
+    // Radio skin (roadmap 566, 574) here too, beside the layouts it dresses:
+    // it was only in Setup › App, where many did not find it (the user,
+    // 2026-12-29). The same setting, on every device.
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Theme.spacing / 2
+        Label {
+            text: qsTr("Radio skin")
+            color: Theme.text
+            font.pixelSize: Theme.px(14)
+        }
+        AppButton {
+            objectName: "viewSkinSimple"
+            Layout.fillWidth: true
+            text: qsTr("Simple")
+            checked: !Engine.realLook
+            focusPolicy: Qt.NoFocus
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Radio skin")).arg(text)
+            onClicked: Engine.realLook = false
+        }
+        AppButton {
+            objectName: "viewSkinReal"
+            Layout.fillWidth: true
+            text: qsTr("Real 3D")
+            checked: Engine.realLook
+            focusPolicy: Qt.NoFocus
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Radio skin")).arg(text)
+            onClicked: Engine.realLook = true
+        }
+    }
+
     // Own layouts (roadmap 113, Larry Averbeck W9FLA): the screen's parts
     // where the operator puts them, the desktop's Workspace Canvas. On the
     // tablet page (iPad, Mac, Android tablets); a phone keeps its own.
