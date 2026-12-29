@@ -5452,6 +5452,7 @@ VK1HF and Ed).
 | Bluetooth headphones silent now and then, or Bluetooth media silent (Android) | The headphones are connected to another phone, tablet or computer at the same time, with media audio on there too: that device takes the music link, for example for a message's sound | Disconnect the headphones from the other device, or switch its media audio off for them in that device's Bluetooth settings; on this phone, check that the headphones' media audio (on some phones just Audio) is on in Android's Bluetooth settings |
 | Receive stays silent after a call, an alarm, Siri, dictation or another app's sound, with the app in the background (iPhone, iPad) | iOS does not let the app take its microphone's audio session back in the background | The app takes a playing-only session there instead, one that mixes with other sound (since build 233; the one of build 221 did not mix and iOS refused it), trying again for a few seconds while nothing else plays, so receive should come back by itself when the other sound ends (the microphone's session returns when the app is in front). Since build 234 only when iOS says the other app is done: after dictation in another app iOS does not always say so, and taking the sound back anyway put the radio's audio into the middle of that app's recording. If it stays silent, open the app; if it still does, send the log |
 | At home the radio is missing from *On this network* after the app was in the background, and over SmartLink the display shows spots but no signals (iPhone, iPad) | iOS takes the app's network listener away in the background; over SmartLink from inside the radio's own network many home routers do not pass the radio's data back in | Since build 234 the app listens for the radio again when it comes back to the front, and the radio returns to *On this network* within a few seconds: at home, connect there, not through SmartLink. With an older build, close the app fully and open it again |
+| PTT keys the radio, but the power stays at 0 W, over SmartLink at home (all devices) | SmartLink from inside the radio's own network goes out of your router and back in, and your voice does not reach the radio | At home connect under *On this network*, or by the radio's IP address when the device is on another part of the home network (a VLAN); SmartLink is for when you are away |
 | *Host unreachable* or *timed out* to a home-network address (iPhone, iPad, Mac) | iOS keeps the app off the home network until it may use it (Local Network permission); the error then names where | Settings › Privacy & Security › Local Network › OksaSDR on; also check the address and that this device is on the radio's network or VPN |
 | *No free slice for the transmit side of a split* | All the radio's slices are in use | Close a slice (press and hold its slice button, or Stations…) |
 | *Set the radio's callsign first* / *The DX cluster needs a callsign* | FT8 / FT4, or the DX cluster, needs a callsign | Setup → Radio → Callsign (the DX cluster can also take one under Spots) |
@@ -5823,9 +5824,11 @@ TalkBack on, the app works with it as before.
 
 **Finding the radio.** On the radio's own network, *On this network* lists
 it. Over SmartLink or a VPN, use those sections instead (the radio's
-broadcasts do not cross a VPN). At home, connect under *On this network*:
-SmartLink from the radio's own network often brings no spectrum, as many
-home routers do not pass the radio's data back in.
+broadcasts do not cross a VPN). At home, connect under *On this network* or
+by the radio's IP address, also from another part of the home network (a
+VLAN): SmartLink from the radio's own network does not work, as the traffic
+would have to go out of the router and back in. The display may stay empty,
+or the radio keys but your voice does not reach it.
 
 **Log.** *Log → Share* opens Android's share sheet (Gmail, Messages, …).
 

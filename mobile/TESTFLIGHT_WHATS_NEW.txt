@@ -20,6 +20,7 @@ NEW IN 281
 - Mute: the bell with a line on an alert, or Setup > Alert > Mute for... > 10 min to 24 h. End the mute ends it sooner.
 - KX3: Controls > View > Layout > KX3, no waterfall (iPad and Mac). The room above it is free: Controls > Pin Controls, or Controls > View > Background picture. If you edited it: Edit > Reset.
 - A mouse resting on a spot shows its box again, and new users get the first hints.
+- An over could go out without any sound right after connecting: PTT now opens a silent microphone again.
 
 RECENT: 280 every control explained, a rotator turned from the app, alerts as notifications, eSSB Delay. 278 two radios at once, the spots by your log.
 

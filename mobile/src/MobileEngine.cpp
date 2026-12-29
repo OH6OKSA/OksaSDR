@@ -4426,6 +4426,18 @@ void MobileEngine::startDeviceMicrophoneCapture()
             audio->reseatTxOnDefaultInput();
         }
 #endif
+        // Roadmap 596 (Manoj VU2CPL, a Mac): open since the connect, the
+        // microphone had no block to give at the press, the whole over went
+        // out empty, and the next one had sound once it had been closed and
+        // opened. An open microphone gives a block every few ms, in receive
+        // too: one that has given none for a second is opened again here.
+        const qint64 lastBlock = audio->txMicLastMs();
+        const qint64 silentMs = lastBlock > 0 ? TxCoordinator::monotonicMs() - lastBlock : 0;
+        if (audio->isTxStreaming() && silentMs > 1000) {
+            qCWarning(lcMobile) << "mic capture: open, but no sound from it for" << silentMs
+                                << "ms: opened again (roadmap 596)";
+            audio->stopTxStream();
+        }
         if (!audio->isTxStreaming() && audio->hasAnyTxStream()) {
             audio->startTxStream(address, kRadioTxAudioPort);
         }
