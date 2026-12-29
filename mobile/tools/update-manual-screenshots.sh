@@ -597,8 +597,8 @@ if want "${modes_shots[@]}"; then
 fi
 
 # Spot colours By my log (roadmap 555) with settings and a log of its own: a
-# few made-up contacts on 20 m, some more on 40 m only, and test spots, which
-# are taken off the radio at the end. Receive only.
+# few made-up contacts on 20 m, some more on 40 m only, one on 20 m in CW
+# only, and test spots, which are taken off the radio at the end. Receive only.
 if want "${spot_colour_shots[@]}"; then
     CS="$TMP/spots-home"
     mkdir -p "$CS/.config/OksaSDR" "$CS/.local/share" "$CS/Documents/OksaSDR"
@@ -612,9 +612,9 @@ if want "${spot_colour_shots[@]}"; then
         fi
         {
             echo 'Made up for a picture<ADIF_VER:5>3.1.4<EOH>'
-            for c in K1ABC,20m DL1ABC,20m G3ABC,20m SM5ABC,20m F5ABC,20m JA1ABC,40m PY2ABC,40m ZS6ABC,40m; do
-                call="${c%,*}"
-                echo "<CALL:${#call}>$call<QSO_DATE:8>20261101<TIME_ON:6>120000<BAND:3>${c#*,}<MODE:3>SSB<EOR>"
+            for c in K1ABC,20m DL1ABC,20m G3ABC,20m SM5ABC,20m F5ABC,20m JA1ABC,40m PY2ABC,40m ZS6ABC,40m ZL3ABC,20m,CW; do
+                IFS=, read -r call band mode <<< "$c,SSB"; mode="${mode%%,*}"
+                echo "<CALL:${#call}>$call<QSO_DATE:8>20261101<TIME_ON:6>120000<BAND:3>$band<MODE:${#mode}>$mode<EOR>"
             done
         } > "$CS/Documents/OksaSDR/oksasdr-log.adi"
     fi
