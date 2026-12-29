@@ -46,14 +46,23 @@ WHERE = ["at the start", "Controls open", "after a slider in Controls", "Control
 BESIDE = ["0.08,0.72", "0.90,0.72"]
 
 
+# --real: the same in the Real 3D skin.
+REAL = "--real" in sys.argv
+
+
 def play(app, size, steps, new=False):
     """What one run of the app on the demo radio wrote."""
     with tempfile.TemporaryDirectory(prefix="menus-") as home:
         plan = Path(home, "plan")
-        plan.write_text("\n".join(steps) + "\n", encoding="utf-8")
+        plan.write_text("\n".join((["look real"] if REAL else []) + steps) + "\n", encoding="utf-8")
         env = dict(os.environ, HOME=home, XDG_CONFIG_HOME=home + "/.config", XDG_DATA_HOME=home + "/.local/share",
-                   QT_QPA_PLATFORM="offscreen")
-        out = subprocess.run(["dbus-run-session", "--", "timeout", "100", app, "--size", size, "--font-px", "17", "--demo",
+                   QT_QPA_PLATFORM="offscreen",
+                   # No session bus: a keyring started by dbus-run-session
+                   # stays behind with our pipe open, and the check waits for
+                   # ever (KDE's ksecretd; TnxQSO, GitHub #48). And a test
+                   # must not reach the real keyring either.
+                   DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus")
+        out = subprocess.run(["timeout", "100", app, "--size", size, "--font-px", "17", "--demo",
                               "--shot-plan", str(plan), "--shot-dir", home], env=env, capture_output=True, text=True,
                              errors="replace")
     return out.stdout + out.stderr
@@ -90,7 +99,7 @@ def hints(app):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a != "-v"]
+    args = [a for a in sys.argv[1:] if not a.startswith("-")]
     app = args[0] if args else str(ROOT / "build-mobile/mobile/OksaSDR")
     if not os.access(app, os.X_OK):
         sys.exit(f"menu-check: no app at {app}")
