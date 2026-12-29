@@ -1416,7 +1416,8 @@ names sit on a light band.
 
 ### Radio skin: Simple or Real 3D
 
-**Setup › App › Radio skin** (since build 276; called *Look* until build 280):
+**Setup › App › Radio skin** (since build 276; called *Look* until build 280),
+and since build 282 also **Controls › View › Radio skin**, above *Layout*:
 *Simple* (the default, the app as it has always looked) or *Real 3D*, the
 same controls drawn as a radio's front panel. Buttons are raised keys that go down under your finger and
 light up when on, sliders run in a groove, text fields and the meters are

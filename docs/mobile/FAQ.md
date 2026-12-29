@@ -331,7 +331,7 @@ types a space.
 
 ## How do I turn on the 3D look, the Maestro, the KX3 or the 3D spectrum?
 
-Setup › **App** › **Radio skin** › **Real 3D** (called *Look* and *Real* before 1.1 (280)) makes the knobs, buttons and meters look like a
+Setup › **App** › **Radio skin** › **Real 3D** (called *Look* and *Real* before 1.1 (280); since 1.1 (282) also in Controls › **View** › **Radio skin**) makes the knobs, buttons and meters look like a
 real radio, on every device. The Maestro, KX3 and Radio face layouts are in
 Controls › **View** › **Layout**, on an iPad, Mac (Apple silicon), Android tablet,
 the inner screen of a foldable, Windows and Linux; *Classic* there brings the usual

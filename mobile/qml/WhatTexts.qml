@@ -587,6 +587,7 @@ QtObject {
             "big buttons": qsTr("A view with a few large buttons, for a car or for tired eyes."),
             "exit big buttons": qsTr("Goes back to the usual view."),
             "tune with": qsTr("What tunes in Big buttons: − and +, or a large knob."),
+            "radio skin": qsTr("Real 3D gives the keys, knobs and meters the look of a radio's front panel. Simple is lighter to draw."),
             "classic": qsTr("The app's own arrangement, the same on every device."),
             "radio face": qsTr("A front panel with a large knob, meters and keys."),
             "maestro": qsTr("Arranged like the front of a Maestro, with one or two displays."),
