@@ -374,6 +374,8 @@ qt_add_qml_module(aether-mobile
         qml/KnobWheel.qml
         qml/VfoKnob.qml
         qml/AppDialog.qml
+        qml/AppMenu.qml
+        qml/RealOver.qml
         qml/DualKnob.qml
         qml/MaestroSliceKnobs.qml
         qml/MaestroTxKeys.qml

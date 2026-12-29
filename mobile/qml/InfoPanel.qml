@@ -1102,7 +1102,7 @@ Item {
                 onClicked: Engine.togglePlay()
                 onPressAndHold: txPlaybackMenu.popup(parent, 0, parent.height)
             }
-            Menu {
+            AppMenu {
                 id: txPlaybackMenu
                 MenuItem {
                     objectName: "txPlayback"

@@ -7,7 +7,7 @@ import QtQuick.Layouts
 // connect-by-address field. Scrolls so it fits a phone.
 Page {
     id: page
-    background: Rectangle { color: Theme.background }
+    background: Rectangle { color: Theme.background; RealPaint { plate: false } }
     // + Account pressed: the sign-in form for another SmartLink account,
     // the signed-in one kept until it succeeds.
     property bool addingAccount: false
@@ -82,6 +82,7 @@ Page {
             border.width: 2
             border.color: row.enabled ? Theme.accent : Theme.surface
             opacity: row.enabled ? 1.0 : 0.6
+            RealPaint { rim: false }
         }
         // On a narrow page (page.stackCards) the name has the card's first
         // row for itself, on two lines when it needs them, and "Connect ›"

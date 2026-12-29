@@ -21,7 +21,7 @@ Popup {
     height: parent ? parent.height : 800
     modal: true
     padding: 0
-    background: Rectangle { color: Theme.background }
+    background: Rectangle { color: Theme.background; RealPaint { plate: false } }
 
     // The card being dragged by its ≡, and where it would land.
     property int dragFrom: -1

@@ -470,7 +470,7 @@ Page {
                 font.pixelSize: 22
                 focusPolicy: Qt.NoFocus
                 onClicked: moreMenu.popup(moreButton, 0, moreButton.height)
-                Menu {
+                AppMenu {
                     id: moreMenu
                     modal: true
                     dim: false
@@ -517,7 +517,7 @@ Page {
                 enabled: page.closedBlocks.length > 0
                 focusPolicy: Qt.NoFocus
                 onClicked: addMenu.popup(addBlockButton, 0, addBlockButton.height)
-                Menu {
+                AppMenu {
                     id: addMenu
                     modal: true
                     dim: false
