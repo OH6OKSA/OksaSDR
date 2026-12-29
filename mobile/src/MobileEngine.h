@@ -679,6 +679,9 @@ class MobileEngine : public QObject {
     // below): {count, mhz, mode, call} of the nearest; and here, a count.
     Q_PROPERTY(bool freedvNow READ freedvNow WRITE setFreedvNow NOTIFY freedvStationsChanged)
     Q_PROPERTY(QVariantMap freedvActivity READ freedvActivity NOTIFY freedvStationsChanged)
+    // The frequency the FreeDV tab goes by: RADE's slice while RADE is on,
+    // else the selected one.
+    Q_PROPERTY(double freedvMhz READ freedvMhz NOTIFY freedvMhzChanged)
     // Who hears this station's RADE and how well (roadmap 547), the newest
     // first, at most two: {call, snr, agoMin}. From their own reports.
     Q_PROPERTY(QVariantList freedvHeardBy READ freedvHeardBy NOTIFY freedvHeardByChanged)
@@ -2515,6 +2518,7 @@ public:
     bool freedvNow() const { return m_freedvNow; }
     void setFreedvNow(bool now);
     QVariantMap freedvActivity() const { return m_freedvActivity; }
+    double freedvMhz() const;
     // For the test plans: a made-up station; an empty call takes them away.
     void freedvTestStation(const QString& call, double mhz, const QString& state, const QString& mode);
     QVariantList freedvHeardBy() const { return m_freedvHeardBy; }
@@ -3850,6 +3854,7 @@ signals:
     void radeStatusChanged();
     void freedvChanged();
     void freedvStationsChanged();
+    void freedvMhzChanged();
     void freedvHeardByChanged();
     void freedvQsyChanged();
     void digiDecodesChanged();
@@ -5354,6 +5359,9 @@ private:
     QString m_freedvOrder{QStringLiteral("air")};
     bool m_freedvNow{false};
     QVariantMap m_freedvActivity;
+    SliceModel* freedvSlice() const;
+    void selectFreedvSlice();
+    void freedvMoved();
     QList<QVariantMap> m_freedvTest;
     QVariantMap m_uiColours;
     std::unique_ptr<TuningIndicatorModel> m_cwTune;

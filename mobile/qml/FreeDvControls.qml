@@ -551,7 +551,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     visible: !askCard.row.you
                     enabled: askCard.blocked.length === 0
-                    text: qsTr("Request QSY to %1").arg(Theme.shortMhz(Engine.frequencyMhz))
+                    text: qsTr("Request QSY to %1").arg(Theme.shortMhz(Engine.freedvMhz))
                     fitText: true
                     focusPolicy: Qt.NoFocus
                     onClicked: { Engine.freedvAsk(askCard.row.sid); askCard.close() }
