@@ -7058,6 +7058,39 @@ void MobileEngine::releasePtt(const QString& reason)
                .arg(packets > 0 && m_pttPressMonoMs > 0
                         ? QStringLiteral("%1 ms after the press").arg(st.firstMs.load() - m_pttPressMonoMs)
                         : QStringLiteral("none"));
+    if (m_pttPeakW < 0.05 && !cwMode() && usingDeviceMicrophone()) {
+        logOverWithoutPower();
+    }
+}
+
+void MobileEngine::logOverWithoutPower()
+{
+    // Roadmap 596 (Manoj Ramawarrier VU2CPL: on a Mac the radio keys and the
+    // audio goes out, but there is no power). The app's own picture of the
+    // microphone input is what it last asked for, so the radio is asked: it
+    // repeats its transmit status at a subscription. Only for the log, and
+    // once in ten seconds; silence in SSB has no power either.
+    if (m_noPowerAsked.isValid() && m_noPowerAsked.elapsed() < 10000) {
+        return;
+    }
+    m_noPowerAsked.start();
+    RadioModel& rm = m_session.radioModel();
+    const TransmitModel& tm = rm.transmitModel();
+    qCInfo(lcMobile).noquote()
+        << QStringLiteral("no power in this over: the app has mic input %1, RF power %2 W, TX mode %3, voice need %4, link %5; asking the radio")
+               .arg(tm.micSelection()).arg(tm.rfPower()).arg(tm.txSliceMode()).arg(m_txVoiceNeedSet)
+               .arg(m_wanActive ? QStringLiteral("SmartLink") : QStringLiteral("direct"));
+    rm.sendCmdPublic(QStringLiteral("sub tx all"), [this, self = QPointer<MobileEngine>(this)](int code, const QString&) {
+        if (!self) {
+            return;
+        }
+        QTimer::singleShot(1000, this, [this, code] {
+            const TransmitModel& now = m_session.radioModel().transmitModel();
+            qCInfo(lcMobile).noquote()
+                << QStringLiteral("no power in that over: the radio says mic input %1, RF power %2 W, TX mode %3 (reply 0x%4)")
+                       .arg(now.micSelection()).arg(now.rfPower()).arg(now.txSliceMode()).arg(uint(code), 0, 16);
+        });
+    });
 }
 
 // ---- tuning, bands, filters ------------------------------------------------

@@ -4024,6 +4024,10 @@ private:
     // to the audio engine (AudioEngine::setTxVoiceNeed) at every change.
     void updateTxVoiceNeed();
     void logTxVoiceRest();
+    // After an over with no power (roadmap 596): what the radio itself says
+    // of the microphone input and the power, into the log.
+    void logOverWithoutPower();
+    QElapsedTimer m_noPowerAsked;
     void headsetKeeperTick();
     void retryReceiveOpen(const char* why);
     void reopenRxOnHeadsetLink(qint64 linkUpMs);
