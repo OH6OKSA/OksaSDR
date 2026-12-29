@@ -999,7 +999,7 @@ QtObject {
             "ldpa": qsTr("For FlexRadio's transverter amplifiers."),
             "connected stations": qsTr("Who is on the radio now."),
             "single tone": qsTr("One steady tone. The usual way."),
-            "find receivers": qsTr("Lists public KiwiSDR receivers near a place you choose."),
+            "find receivers": qsTr("Opens the public list of KiwiSDR receivers in your browser. Copy a receiver's address from there."),
             "add a radio": qsTr("Writes the name and address of another FLEX."),
             "apply the static address": qsTr("The radio starts again at this address. It asks first."),
             "unlock": qsTr("Asks the PIN, and then the limits can be changed."),
