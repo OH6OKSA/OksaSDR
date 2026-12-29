@@ -470,7 +470,9 @@ ColumnLayout {
 
     // A press and hold on a station (roadmap 543): who it is, as the FTx
     // tab's card says it, and Request QSY, as FreeDV's own program has it:
-    // the station is asked over the net to this frequency.
+    // the station is asked over the net to this frequency. One that is here
+    // already needs no asking: the contact goes into the log from the same
+    // place (Sloan Davis N3UPS).
     Popup {
         id: askCard
         objectName: "freedvCard"
@@ -485,12 +487,38 @@ ColumnLayout {
         readonly property real roomWidth: parent ? parent.width : 0
         onRoomWidthChanged: close()
         onClosed: call = ""
+        // On this radio's frequency, and not this station itself.
+        readonly property bool here: call.length > 0 && !row.you && Math.abs((row.mhz || 0) - Engine.freedvMhz) < 0.0005
+        property var logged: ({})
+        // The lookup of a name can hold a contact back for some seconds.
+        property bool logging: false
+        function checkLogged() {
+            logged = call.length > 0 ? Engine.workedInfo(call) : ({})
+            if ((logged.nowTime || "").length > 0) logging = false
+        }
+        function logIt() {
+            logging = Engine.logQso({
+                call: call, rstSent: "59", rstRcvd: "59", comment: "", grid: row.grid || "",
+                freqMhz: Engine.freedvMhz, adifMode: "DIGITALVOICE", adifSubmode: "FREEDV",
+                sig: "", sigInfo: "", mySig: Engine.mySig, mySigInfo: Engine.mySig.length > 0 ? Engine.myRef : ""
+            })
+            Engine.haptic("step")
+            checkLogged()
+        }
+        Connections {
+            target: Engine
+            enabled: askCard.opened
+            function onQsoLogChanged() { askCard.checkLogged() }
+        }
+        Timer { running: askCard.logging; interval: 9000; onTriggered: { askCard.logging = false; askCard.checkLogged() } }
         function openFor(r) {
             row = r.held; call = row.callsign
             if (call.length === 0) return
             blocked = row.you ? qsTr("This station.") : Engine.freedvAskBlocked(row.sid)
             Engine.haptic("step")
             Engine.lookupStation(call)
+            logging = false
+            checkLogged()
             const p = r.mapToItem(Overlay.overlay, 0, 0)
             width = Math.min(360, r.width)
             x = p.x + (r.width - width) / 2
@@ -530,10 +558,21 @@ ColumnLayout {
             Label {
                 objectName: "freedvAskBlocked"
                 Layout.fillWidth: true
-                visible: text.length > 0 && !askCard.row.you
+                visible: text.length > 0 && !askCard.row.you && !askCard.here
                 text: askCard.blocked
                 color: Theme.textDim
                 font.pixelSize: Theme.px(12)
+                wrapMode: Text.WordWrap
+            }
+            Label {
+                objectName: "freedvCardLogged"
+                Layout.fillWidth: true
+                visible: askCard.here && text.length > 0
+                text: askCard.logging ? qsTr("Logging…")
+                      : (askCard.logged.nowTime || "").length > 0
+                        ? qsTr("✓ In the log: %1 at %2 UTC").arg(askCard.logged.nowMode).arg(askCard.logged.nowTime) : ""
+                color: askCard.logging ? Theme.textDim : Theme.good
+                font.pixelSize: Theme.px(13)
                 wrapMode: Text.WordWrap
             }
             RowLayout {
@@ -549,12 +588,22 @@ ColumnLayout {
                 AppButton {
                     objectName: "freedvCardAsk"
                     Layout.fillWidth: true
-                    visible: !askCard.row.you
+                    visible: !askCard.row.you && !askCard.here
                     enabled: askCard.blocked.length === 0
                     text: qsTr("Request QSY to %1").arg(Theme.shortMhz(Engine.freedvMhz))
                     fitText: true
                     focusPolicy: Qt.NoFocus
                     onClicked: { Engine.freedvAsk(askCard.row.sid); askCard.close() }
+                }
+                AppButton {
+                    objectName: "freedvCardLog"
+                    Layout.fillWidth: true
+                    visible: askCard.here
+                    enabled: !askCard.logging
+                    text: ((askCard.logged.nowTime || "").length > 0 ? qsTr("Log %1 again") : qsTr("Log %1")).arg(askCard.call)
+                    fitText: true
+                    focusPolicy: Qt.NoFocus
+                    onClicked: askCard.logIt()
                 }
             }
         }
