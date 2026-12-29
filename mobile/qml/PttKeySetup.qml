@@ -89,10 +89,48 @@ ColumnLayout {
             onClicked: buttonRow.looking ? Engine.cancelPttButton() : buttonRow.b.found ? Engine.forgetPttButton() : Engine.findPttButton()
         }
     }
+    // Two can be kept (a small button and a hand microphone, say): the one in
+    // use is lit, a tap takes the other.
+    Flow {
+        visible: Engine.pttButtonAvailable && !buttonRow.looking && buttonRow.b.found
+        Layout.fillWidth: true
+        Layout.leftMargin: Theme.px(64) + buttonRow.spacing
+        spacing: Theme.spacing
+        Repeater {
+            model: buttonRow.b.kept.length > 1 ? buttonRow.b.kept : []
+            delegate: AppButton {
+                required property int index
+                required property var modelData
+                objectName: "pttButtonUse_" + index
+                text: modelData.name
+                checked: modelData.used
+                width: Math.max(Theme.buttonWidth, implicitWidth)
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.usePttButton(index)
+            }
+        }
+        AppButton {
+            objectName: "pttButtonAnother"
+            visible: buttonRow.b.kept.length === 1
+            text: qsTr("Find another")
+            width: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.findPttButton()
+        }
+        Label {
+            objectName: "pttButtonNote"
+            visible: text.length > 0
+            text: buttonRow.b.note
+            color: Theme.warning
+            font.pixelSize: Theme.px(13)
+            height: Theme.touchTarget
+            verticalAlignment: Text.AlignVCenter
+        }
+    }
     Label {
         visible: Engine.pttButtonAvailable
         Layout.fillWidth: true
-        text: qsTr("For a Bluetooth push-to-talk button or a hand microphone with a PTT: PTT-Z, Focket PTT-Z01, PRYME BT-PTT-Z and others. Tap Find, then press its PTT. After that hold it to transmit. If its link is lost, the transmission ends at once.")
+        text: qsTr("For a Bluetooth push-to-talk button or a hand microphone with a PTT: PTT-Z, Focket PTT-Z01, PRYME BT-PTT-Z and others. Tap Find, then press its PTT. After that hold it to transmit. If its link is lost, the transmission ends at once. Find another keeps a second one too; a tap on a name takes that one into use.")
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
