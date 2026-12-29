@@ -128,8 +128,8 @@ ColumnLayout {
             Accessible.role: Accessible.StaticText
             Accessible.name: qsTr("Amplifier %1").arg(ampTab.a.operate || "")
             radius: 4
-            color: ampTab.a.operate === "OPERATE" ? Theme.transmit : Theme.surfaceRaised
-            border.color: ampTab.a.operate === "OPERATE" ? Theme.transmit : Theme.textDim
+            color: ampTab.a.operate === "OPERATE" ? Theme.danger : Theme.surfaceRaised
+            border.color: ampTab.a.operate === "OPERATE" ? Theme.danger : Theme.textDim
             implicitWidth: operateText.implicitWidth + 16
             implicitHeight: operateText.implicitHeight + 8
             Label {

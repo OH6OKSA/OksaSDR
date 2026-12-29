@@ -47,8 +47,8 @@ ColumnLayout {
         property string word
         property bool hot
         radius: 4
-        color: hot ? Theme.transmit : Theme.surfaceRaised
-        border.color: hot ? Theme.transmit : Theme.textDim
+        color: hot ? Theme.danger : Theme.surfaceRaised
+        border.color: hot ? Theme.danger : Theme.textDim
         implicitWidth: chipText.implicitWidth + 16
         implicitHeight: chipText.implicitHeight + 8
         Label { id: chipText; anchors.centerIn: parent; text: parent.word; color: parent.hot ? "white" : Theme.text; font.pixelSize: Theme.px(14); font.bold: true }
