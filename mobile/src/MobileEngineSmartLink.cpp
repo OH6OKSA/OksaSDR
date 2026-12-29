@@ -25,6 +25,7 @@ namespace {
 const QString kAccountsKey = QStringLiteral("MobileSmartLinkAccounts");
 const QString kActiveKey = QStringLiteral("MobileSmartLinkActive");
 const QString kFavouritesKey = QStringLiteral("MobileSmartLinkFavourites");
+const QString kHomeAddressesKey = QStringLiteral("MobileRadioHomeAddresses");   // {serial: address}, roadmap 596 (b)
 const QString kTokenKey = QStringLiteral("smartlink_refresh_token");
 constexpr int kMaxAccounts = 5;
 constexpr int kMaxFavourites = 20;
@@ -270,20 +271,117 @@ QVariantList MobileEngine::smartLinkFavourites() const
         const QString serial = f.value(QStringLiteral("serial")).toString();
         const int a = smartLinkAccountIndex(account);
         const bool active = account == m_smartLinkActiveId;
-        const bool online = active && std::any_of(m_wanRadios.cbegin(), m_wanRadios.cend(), [&serial](const WanRadioInfo& r) {
-            return r.serial == serial && r.publicTlsPort > 0 && !r.publicIp.isEmpty();
-        });
-        out << QVariantMap{
+        const auto listed = std::find_if(m_wanRadios.cbegin(), m_wanRadios.cend(),
+                                         [&serial](const WanRadioInfo& r) { return r.serial == serial; });
+        const bool online = active && listed != m_wanRadios.cend() && listed->publicTlsPort > 0 && !listed->publicIp.isEmpty();
+        QVariantMap row = online ? ownNetworkState(*listed) : QVariantMap{};
+        row.insert(QVariantMap{
             {QStringLiteral("name"), f.value(QStringLiteral("name")).toString()},
             {QStringLiteral("account"), a >= 0 ? label(accounts.at(a).toObject(), a) : QString()},
             {QStringLiteral("serial"), serial},
             {QStringLiteral("alias"), f.value(QStringLiteral("alias")).toString()},
             {QStringLiteral("active"), active},
             {QStringLiteral("online"), online},
-            {QStringLiteral("canConnect"), a >= 0 && !loadSecret(smartLinkTokenKey(account)).isEmpty()},
-        };
+            {QStringLiteral("canConnect"), a >= 0 && (m_testSmartLink > 0 || !loadSecret(smartLinkTokenKey(account)).isEmpty())},
+        });
+        out << row;
     }
     return out;
+}
+
+// Roadmap 596 (b), Manoj Ramawarrier VU2CPL: a Mac on another part of the home
+// network went through SmartLink and the home's own public address back to
+// the radio, which keyed without the voice. The server tells each device its
+// public address, and each radio's: the same one is the same network.
+bool MobileEngine::onOwnNetwork(const WanRadioInfo& radio) const
+{
+    // For the tests: the radio is elsewhere, the page as at home.
+    static const bool testOwn = qEnvironmentVariableIsSet("OKSASDR_TEST_OWN_NETWORK");
+    if (testOwn || m_testSmartLink > 0) {
+        return testOwn || m_testSmartLink == 2;
+    }
+    const QString own = m_smartLink.publicIp();
+    return !own.isEmpty() && own == radio.publicIp;
+}
+
+QVariantMap MobileEngine::ownNetworkState(const WanRadioInfo& radio) const
+{
+    const bool own = onOwnNetwork(radio);
+    return {{QStringLiteral("ownNetwork"), own},
+            // "" when the app has not been connected to it yet, or when its
+            // address did not answer a moment ago.
+            {QStringLiteral("homeAddress"), own && m_homeTriedSerial != radio.serial ? homeAddressOf(radio.serial) : QString()}};
+}
+
+// The radio's address on its own network: as it announces itself here, else
+// as it told it at the last connection (over SmartLink too).
+QString MobileEngine::homeAddressOf(const QString& serial) const
+{
+    if (serial.isEmpty()) {
+        return {};
+    }
+    for (int row = 0; row < m_radios.rowCount(); ++row) {
+        const DiscoveredRadio* r = m_radios.radioAt(row);
+        if (r->transport == QLatin1String("lan") && r->serial == serial && !r->address.isEmpty()) {
+            return r->address;
+        }
+    }
+    const QJsonObject known = QJsonDocument::fromJson(
+        AppSettings::instance().value(kHomeAddressesKey).toString().toUtf8()).object();
+    return known.value(serial).toString();
+}
+
+void MobileEngine::testSmartLink(const QString& how)
+{
+    const bool clear = how == QLatin1String("clear");
+    m_testSmartLink = clear ? 0 : how == QLatin1String("away") ? 1 : 2;
+    m_wanRadios.clear();
+    if (!clear) {
+        WanRadioInfo r;
+        r.serial = QStringLiteral("TEST-0001");
+        r.nickname = QStringLiteral("My FLEX");
+        r.model = QStringLiteral("FLEX-6600M");
+        r.status = QStringLiteral("Available");
+        r.publicIp = QStringLiteral("203.0.113.5");
+        r.publicTlsPort = 4994;
+        r.publicUdpPort = 4993;
+        m_wanRadios << r;
+        const QJsonObject known = how == QLatin1String("new") ? QJsonObject{}
+                                                              : QJsonObject{{r.serial, QStringLiteral("192.168.1.50")}};
+        AppSettings::instance().setValue(kHomeAddressesKey,
+                                         QString::fromUtf8(QJsonDocument(known).toJson(QJsonDocument::Compact)));
+        storeSmartLinkAccounts(QJsonArray{QJsonObject{{QStringLiteral("id"), m_smartLinkActiveId},
+                                                      {QStringLiteral("email"), QStringLiteral("me@example.com")},
+                                                      {QStringLiteral("label"), QString()}}});
+    }
+    setSmartLinkState(clear ? QStringLiteral("signedOut") : QStringLiteral("signedIn"));
+    emit smartLinkRadiosChanged();
+    emit smartLinkFavouritesChanged();
+}
+
+void MobileEngine::noteHomeAddress()
+{
+    if (!m_connected) {
+        return;
+    }
+    const RadioModel& rm = m_session.radioModel();
+    const QString serial = m_wanActive ? m_pendingWan.serial : rm.chassisSerial();
+    const QHostAddress address(rm.ip());
+    if (serial.isEmpty() || !address.isPrivateUse()) {
+        return;   // a public address is SmartLink's way in, not the radio's own
+    }
+    if (!m_wanActive && m_homeTriedSerial == serial) {
+        m_homeTriedSerial.clear();   // it answered
+    }
+    QJsonObject known = QJsonDocument::fromJson(
+        AppSettings::instance().value(kHomeAddressesKey).toString().toUtf8()).object();
+    if (known.value(serial).toString() == address.toString()) {
+        return;
+    }
+    known.insert(serial, address.toString());
+    AppSettings::instance().setValue(kHomeAddressesKey,
+                                     QString::fromUtf8(QJsonDocument(known).toJson(QJsonDocument::Compact)));
+    AppSettings::instance().save();
 }
 
 QStringList MobileEngine::smartLinkFavouriteSerials() const

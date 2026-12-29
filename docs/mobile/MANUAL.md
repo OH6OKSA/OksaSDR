@@ -920,9 +920,24 @@ can be used meanwhile, and a tap on any card connects to that one
 instead. A radio that does not show up in 8 seconds leaves the radio list
 as it is, as with *Radio list* (the default). The way is never changed
 for you: a radio last used on your own network is not taken over
-SmartLink when you are somewhere else. It happens only at a start of the
+SmartLink when you are somewhere else. (The other way round, a SmartLink
+radio that is on the network you are on, is connected by its own address:
+see *SmartLink at home* below.) It happens only at a start of the
 app, not after your own Disconnect; the demo radio is never the one
 remembered; and a radio with another station on it still asks first.
+
+**SmartLink at home** (since build 282). SmartLink is for radios somewhere
+else: from the radio's own network its data would have to go out of your
+router and back in, and then the display stays empty or your voice does not
+reach the radio (Manoj Ramawarrier VU2CPL's report). When the radio of your
+SmartLink account is on the network you are on, its row says *On your own
+network*, and a tap connects by the radio's own address. The app knows the
+address from any earlier connection to that radio, over SmartLink too. If
+it does not know it yet, the row says *On your own network: connect by its
+IP address, below* (on the start page *On your own network: use its IP
+address*): enter the address under *By IP address or host name*. If the radio does
+not answer at its address, the next tap goes over SmartLink. Away from home
+nothing changes.
 
 **Another station on the radio.** A radio with multiFLEX off takes one
 station at a time. When another (SmartSDR, AetherSDR on a PC) is on it,

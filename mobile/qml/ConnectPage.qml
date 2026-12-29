@@ -35,6 +35,14 @@ Page {
         }
     }
 
+    // Roadmap 596 (b): what a SmartLink radio's card says at home, on the
+    // radio's own network, "" elsewhere.
+    function ownNetworkText(radio) {
+        if (!radio.ownNetwork) return ""
+        return radio.homeAddress ? qsTr("On your own network")
+                                 : qsTr("On your own network: connect by its IP address, below")
+    }
+
     // One tappable radio row (LAN or SmartLink).
     // A radio to connect to: a raised card with an accent edge and a
     // Connect chip, so it reads as something to tap (a tester took the plain
@@ -46,6 +54,12 @@ Page {
         // A third line when there is one (a saved radio's address, which the
         // radio's own name otherwise pushed out of sight: Mike VA3MW).
         property string detail
+        // The second line is advice to act on (roadmap 596 (b)): in the
+        // warning colour, on two lines when it needs them.
+        property bool advice: false
+        // The second line is read whole: on a narrow page it gets a row of
+        // its own when it does not fit beside "Connect ›".
+        property bool whole: advice
         // The title as a screen reader says it: a favourite's "★ " is read
         // "black star", so its card says "Favourite" instead.
         property string spokenTitle: title
@@ -75,6 +89,9 @@ Page {
         // screen left the name room for "★ OT…" at a large text size, and
         // for half a name at any (Ian Gilchrist VK1HF; roadmap 164).
         property bool stacked: false
+        FontMetrics { id: lineMetrics; font.pixelSize: Theme.px(15) }
+        readonly property bool ownLine: whole && lineMetrics.advanceWidth(subtitle) > availableWidth - 2 * Theme.spacing
+                                        - Theme.spacing - chipMetrics.advanceWidth(qsTr("Connect ›"))
         contentItem: Loader { sourceComponent: row.stacked ? stackedContent : besideContent }
         Component {
             id: besideContent
@@ -84,7 +101,7 @@ Page {
                     Layout.fillWidth: true
                     spacing: 2
                     Label { Accessible.ignored: true; text: row.title; color: Theme.text; font.pixelSize: Theme.px(20); elide: Text.ElideRight; Layout.fillWidth: true }
-                    Label { Accessible.ignored: true; text: row.subtitle; visible: text.length > 0; color: Theme.textDim; font.pixelSize: Theme.px(15); elide: Text.ElideRight; Layout.fillWidth: true }
+                    Label { Accessible.ignored: true; text: row.subtitle; visible: text.length > 0; color: row.advice ? Theme.warning : Theme.textDim; font.pixelSize: Theme.px(15); wrapMode: row.advice ? Text.Wrap : Text.NoWrap; maximumLineCount: row.advice ? 3 : 1; elide: Text.ElideRight; Layout.fillWidth: true }
                     Label { Accessible.ignored: true; text: row.detail; visible: text.length > 0; color: Theme.textDim; font.pixelSize: Theme.px(15); elide: Text.ElideRight; Layout.fillWidth: true }
                 }
                 ConnectChip { visible: row.enabled; down: row.down }
@@ -104,13 +121,14 @@ Page {
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
+                Label { Accessible.ignored: true; text: row.subtitle; visible: row.ownLine; color: row.advice ? Theme.warning : Theme.textDim; font.pixelSize: Theme.px(15); wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; Layout.fillWidth: true }
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Theme.spacing
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 2
-                        Label { Accessible.ignored: true; text: row.subtitle; visible: text.length > 0; color: Theme.textDim; font.pixelSize: Theme.px(15); elide: Text.ElideRight; Layout.fillWidth: true }
+                        Label { Accessible.ignored: true; text: row.subtitle; visible: text.length > 0 && !row.ownLine; color: row.advice ? Theme.warning : Theme.textDim; font.pixelSize: Theme.px(15); wrapMode: row.advice ? Text.Wrap : Text.NoWrap; maximumLineCount: row.advice ? 3 : 1; elide: Text.ElideRight; Layout.fillWidth: true }
                         Label { Accessible.ignored: true; text: row.detail; visible: text.length > 0; color: Theme.textDim; font.pixelSize: Theme.px(15); elide: Text.ElideRight; Layout.fillWidth: true }
                     }
                     ConnectChip { visible: row.enabled; down: row.down }
@@ -475,7 +493,10 @@ Page {
                                     stacked: page.stackCards
                                     title: "★ " + favRow.shownName
                                     spokenTitle: qsTr("Favourite %1").arg(favRow.shownName)
-                                    subtitle: favRow.modelData.account
+                                    readonly property string own: page.ownNetworkText(favRow.modelData)
+                                    advice: own.length > 0 && !favRow.modelData.homeAddress
+                                    whole: own.length > 0
+                                    subtitle: own || favRow.modelData.account
                                               + (favRow.modelData.online ? "" : favRow.modelData.active && Engine.smartLinkState === "signedIn"
                                                                                 ? qsTr("   not online") : "")
                                     enabled: Engine.connectionState === "idle" && favRow.modelData.canConnect
@@ -708,7 +729,10 @@ Page {
                                         objectName: "smartLinkRadio" + wanRow.index
                                         stacked: page.stackCards
                                         title: (wanRow.modelData.nickname.length > 0 ? wanRow.modelData.nickname + " — " : "") + wanRow.modelData.model
-                                        subtitle: wanRow.modelData.status + (wanRow.modelData.reachable ? "" : qsTr("   not reachable"))
+                                        readonly property string own: page.ownNetworkText(wanRow.modelData)
+                                        advice: own.length > 0 && !wanRow.modelData.homeAddress
+                                        whole: own.length > 0
+                                        subtitle: own || wanRow.modelData.status + (wanRow.modelData.reachable ? "" : qsTr("   not reachable"))
                                         enabled: Engine.connectionState === "idle" && wanRow.modelData.reachable
                                         onClicked: { page.connectFrom = "smartlink:" + wanRow.index; Engine.connectSmartLinkRadio(wanRow.index) }
                                     }
