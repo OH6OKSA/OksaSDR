@@ -60,7 +60,7 @@ new_layout_shots=(layout-kx3 controls-detached background-picture)
 look_shots=(look-real look-real-maestro look-real-kx3 look-real-kx3plain)
 theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit spot-alert)
 spot_colour_shots=(spots-by-log setup-spot-colours)
-all_shots=(connect station-buttons setup-otherflex meter-all freedv-stations "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
+all_shots=(connect station-buttons setup-otherflex rotator meter-all freedv-stations "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
            "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet ft8-card)
 if [ "$LIST" = 1 ]; then
     printf '%s\n' "${all_shots[@]}" | sort -u
@@ -224,6 +224,43 @@ STATION_SETTINGS
     fi
     printf 'wait 3000\nshot station-buttons\n' | HOME="$SH" XDG_CONFIG_HOME="$SH/.config" XDG_DATA_HOME="$SH/.local/share" \
         DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus" plan station-buttons 440x956
+fi
+
+# The rotator's panel (roadmap 184) against a stand-in (rotator-mock.py): in a
+# home of its own with that rotator and a made-up locator. With a radio, a
+# made-up spot is tapped first, so the panel has the station's bearing.
+if want rotator; then
+    RH="$TMP/rotator-home"
+    mkdir -p "$RH/.config/OksaSDR" "$RH/.local/share"
+    if [ "$DRY" = 0 ] && [ -f "$HOME/.config/OksaSDR/AetherSDR.db" ]; then
+        cp "$HOME/.config/OksaSDR/AetherSDR.db" "$RH/.config/OksaSDR/"
+        python3 - "$RH/.config/OksaSDR/AetherSDR.db" <<'ROTATOR_SETTINGS'
+import json
+import sqlite3
+import sys
+
+db = sqlite3.connect(sys.argv[1])
+rotators = [{'kind': 'web', 'name': 'Tower', 'address': '127.0.0.1:9471', 'device': ''}]
+for key, value in (('MobileRotators', json.dumps(rotators)), ('MobileMyGrid', 'KP20')):
+    db.execute('insert or replace into app_settings(key, value) values(?, ?)', (key, value))
+db.commit()
+ROTATOR_SETTINGS
+        python3 "$ROOT/mobile/tools/rotator-mock.py" web 9471 300 >"$TMP/rotator-mock.log" 2>&1 </dev/null &
+        romock=$!
+    fi
+    {
+        printf 'ready\nwait 3000\n'
+        if [ -n "$RADIO" ]; then
+            printf 'freq 14.250\nmode USB\nwait %s\nspottest spot=VK9XY,14.256,OH2BH,DXCluster,SSB\nwait 2500\ntapname spot:VK9XY\nwait 1500\ntapname rotatorOfferNo\nwait 800\n' "$FILL"
+        fi
+        printf 'tapname rotatorLabel\nwait 1500\nshot rotator\nclose\nwait 500\n'
+        if [ -n "$RADIO" ]; then printf 'spottest clear\nfreq 14.250\nmode USB\nwait 1500\n'; fi
+    } | HOME="$RH" XDG_CONFIG_HOME="$RH/.config" XDG_DATA_HOME="$RH/.local/share" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus" plan rotator 440x956 "${src[@]}"
+    if [ "$DRY" = 0 ]; then
+        kill "$romock" 2>/dev/null || true
+        wait "$romock" 2>/dev/null || true
+    fi
 fi
 
 # Another FLEX as a slice's receive antenna (roadmap 413 d): one made-up radio
@@ -897,6 +934,7 @@ jpg cw-tuning "" 1000x
 jpg setup-ptt-button 440x560+0+60
 jpg connect "" 900x
 jpg station-buttons 440x480+0+0
+jpg rotator 440x760+0+0 520x
 jpg setup-otherflex 418x196+11+714 330x
 jpg meter-all 1366x146+0+150 1100x
 jpg overview "" 1100x
