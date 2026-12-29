@@ -153,11 +153,17 @@ ApplicationWindow {
         + Math.round(Qt.inputMethod.keyboardRectangle.height) + ", ratio " + Screen.devicePixelRatio + "; bars top "
         + Math.round(window.barTop) + " bottom " + Math.round(window.barBottom) + "; the window at " + window.x + "," + window.y
         + " of " + Screen.width + "x" + Screen.height + ")"))
+    // The screen's size as the system tells it: a picture drawn too large for
+    // the screen is read from the ratio, the text size and this (roadmap 597).
+    readonly property string screenInches: Screen.pixelDensity > 0
+        ? (Math.sqrt(Screen.width * Screen.width + Screen.height * Screen.height) / Screen.pixelDensity / 25.4).toFixed(1) : "?"
     // The window and its bars in the log once they settle (a turn, a fold,
     // a resized window): a layout question from a tester's log starts here.
     readonly property string geometryNote: width + "x" + height + " at " + x + "," + y + " of " + Screen.width + "x" + Screen.height
                                            + ", bars top " + Math.round(barTop) + " bottom "
                                            + Math.round(barBottom) + ", the page " + Math.round(pages.width) + "x" + Math.round(pages.height)
+                                           + ", ratio " + Screen.devicePixelRatio.toFixed(2) + ", text " + Engine.textScale.toFixed(2)
+                                           + ", " + screenInches + " inch"
     onGeometryNoteChanged: geometryLog.restart()
     Timer {
         id: geometryLog
