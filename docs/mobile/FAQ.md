@@ -30,10 +30,31 @@ the supporter plaque. Your callsign and number are shown on that page.
 
 ## When will OksaSDR be in the App Store, Google Play and the Microsoft Store?
 
-It is on its way to all three, and no date can be promised, as each store
-checks the app first. Until then: iPhone, iPad and Mac (Apple silicon) by
-[TestFlight](https://testflight.apple.com/join/NevPHEWt), and Android, Windows
-and Linux from the [release page](https://github.com/OH6OKSA/OksaSDR/releases/latest).
+**Google Play** has it since 29 December 2026:
+[OksaSDR on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr).
+The App Store and the Microsoft Store are on their way, and no date can be
+promised, as each store checks the app first. Until then: iPhone, iPad and Mac
+(Apple silicon) by [TestFlight](https://testflight.apple.com/join/NevPHEWt),
+and Windows and Linux from the [release page](https://github.com/OH6OKSA/OksaSDR/releases/latest).
+
+## How do I install OksaSDR on an Android phone or tablet?
+
+Open [OksaSDR on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr)
+on the device and tap **Install**. It is free, needs no invitation, and Google
+Play brings the new versions. The device needs Android 9 or newer in its 64-bit
+form. The same app is also a file, the APK, on the
+[release page](https://github.com/OH6OKSA/OksaSDR/releases/latest): that one
+is always the newest.
+
+## Google Play has an older version than GitHub. Which one do I take?
+
+Google checks every version before it lets it out, so Google Play can be some
+days behind: at the end of December 2026 it has 1.1 (274), and GitHub has
+1.1 (281). For the newest functions take the APK from the
+[release page](https://github.com/OH6OKSA/OksaSDR/releases/latest). It installs
+over the one from Google Play and keeps your settings and your log. If you
+already have the newer one from GitHub, keep it: Google Play does not put an
+older version over it.
 
 ## How do I join the TestFlight test on iPhone, iPad or Mac?
 
@@ -429,6 +450,15 @@ arrows tell how many are active lower and higher on this band and on the other
 bands, and a tap on one tunes to the nearest. The **?** there explains the colours.
 In older builds tap the order button until it says *On air*: the active ones come
 first.
+
+## My own frequency moves when I click a FreeDV station. How do I ask it instead?
+
+A plain tap or click on a station in Controls › **FreeDV** › **Stations** tunes
+your radio to it. To ask the station to come to you, press and hold it, or click
+it with the right button of a mouse: a card opens with *Request QSY*, and your
+own frequency stays as it is. In 1.1 (279) and (280) a click on that card could
+go through to the station under it and move the radio. That is corrected in
+1.1 (281), so take the newest version.
 
 ## How do I ask another FreeDV station to come to my frequency?
 

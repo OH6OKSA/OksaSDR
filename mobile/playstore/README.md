@@ -49,6 +49,7 @@ Google does not count as sharing).
 | E-mail address | the SmartLink sign-in, to FlexRadio; not kept by the developer | yes | app functionality |
 | User IDs | the callsign, to the reporters, the DX cluster, POTA, a KiwiSDR; the sign-in to SmartLink, QRZ.com | yes | app functionality |
 | Voice or sound recordings | the microphone, to the user's own radio (open while connected and in front, so that its level can be set); not kept | yes | app functionality |
+| Device or other IDs | the address Google gives the app for notifications, to the OksaSDR alert sender when *Also when the app is closed* is on (since 1.1 (281) in Play); kept until the alerts are turned off | yes | app functionality |
 | Other user-generated content | the logged contacts, to the user's own logbook; spots; the message in FreeDV Reporter | yes | app functionality |
 
 *Encrypted in transit:* **no**, as a DX cluster, PSK Reporter and the radio on
