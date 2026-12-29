@@ -215,7 +215,7 @@ QtObject {
         "essb_reverbOn": [qsTr("Reverb"), qsTr("Room sound behind your voice. Keep it small or off on the air. A press and hold tells more.")],
         "essb_reverbMix": [qsTr("Reverb"), qsTr("How much room sound there is.")],
         "essb_reverbDecay": [qsTr("Decay"), qsTr("How long the room sound lasts after a word.")],
-        "updateDownload": [qsTr("Download"), qsTr("Fetches the newest released build. Android asks before it is installed.")],
+        "updateDownload": [qsTr("Download"), qsTr("Fetches the newest released build. On Android it opens OksaSDR in Google Play.")],
         "bigLogDown": [qsTr("Report down"), qsTr("The signal report one step weaker.")],
         "bigLogUp": [qsTr("Report up"), qsTr("The signal report one step stronger.")],
         "backToMyRadios": [qsTr("‹ My radios"), qsTr("Goes back to the short list of your own radios.")],

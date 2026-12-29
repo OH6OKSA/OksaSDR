@@ -1,9 +1,11 @@
-// A newer Android beta (roadmap 111): the APK comes from GitHub, where no
-// store tells its users of the next beta, so the app reads GitHub's latest
-// release once at start and then about once a day, and offers a newer one:
-// Download opens the APK in the browser and Android's own installer installs
-// it over this one (the same signing key, so the settings stay). Nothing is
-// downloaded or installed by the app itself.
+// A newer version (roadmap 111): a copy no store updates reads GitHub's
+// latest release once at start and then about once a day, and offers a newer
+// one. Linux and Windows download the new AppImage or zip in the browser.
+// Android's copies installed from an APK go to Google Play from build 282 on
+// (roadmap 525, the user: the APK leaves GitHub): Play's copy has the same
+// signing key, so it installs over this one and the settings stay. The
+// release needs no .apk for the notice. Nothing is downloaded or installed
+// by the app itself.
 //
 // iOS, iPadOS and the Mac update through TestFlight (later the App Store),
 // so those are built without it (AETHER_MOBILE_UPDATE_CHECK). The Android
@@ -12,6 +14,7 @@
 // once Linux builds are release assets with their own tag.
 //
 // Development: OKSASDR_UPDATE_CHECK=1 turns it on in any build,
+// OKSASDR_UPDATE_STORE=1 gives Android's notice on a desktop,
 // OKSASDR_UPDATE_OWN_BETA=N stands in for the app's own beta and
 // OKSASDR_UPDATE_URL for GitHub's address (a stand-in answer).
 
@@ -69,6 +72,18 @@ bool installedFromPlay()
     return play;
 }
 #endif
+
+// Where Android's new versions come from; the page knows them by it.
+const QString kPlayPage = QStringLiteral("https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr");
+
+bool updatesInPlay()
+{
+#if defined(Q_OS_ANDROID)
+    return true;
+#else
+    return qEnvironmentVariableIntValue("OKSASDR_UPDATE_STORE") == 1;
+#endif
+}
 
 QUrl latestReleaseUrl()
 {
@@ -248,23 +263,20 @@ void MobileEngine::readLatestRelease(const QByteArray& body)
         return;
     }
     const int latest = m.captured(1).toInt();
-    // This device's file: the APK on Android, the AppImage for this
-    // processor on Linux (roadmap 280; the release carries
-    // OksaSDR-linux-betaN-x86_64.AppImage beside the APK), the zip for this
-    // build's processor on Windows (roadmap 401:
-    // OksaSDR-windows-betaN-x64.zip; the x64 build on an ARM PC too).
-#if defined(Q_OS_ANDROID)
-    const QString fileEnd = QStringLiteral(".apk");
-#elif defined(Q_OS_WIN)
+    // This device's file: the AppImage for this processor on Linux (roadmap
+    // 280: OksaSDR-linux-…-x86_64.AppImage), the zip for this build's
+    // processor on Windows (roadmap 401: OksaSDR-windows-…-x64.zip; the x64
+    // build on an ARM PC too). Android has none: its page in Google Play.
+#if defined(Q_OS_WIN)
     const QString fileEnd = QSysInfo::buildCpuArchitecture() == QLatin1String("arm64") ? QStringLiteral("-arm64.zip")
                                                                                        : QStringLiteral("-x64.zip");
 #else
     const QString fileEnd = QStringLiteral("-%1.AppImage").arg(QSysInfo::currentCpuArchitecture());
 #endif
-    QString apk;
+    QString apk = updatesInPlay() ? kPlayPage : QString();
     for (const QJsonValue& v : release.value(QStringLiteral("assets")).toArray()) {
         const QString url = v.toObject().value(QStringLiteral("browser_download_url")).toString();
-        if (url.endsWith(fileEnd)) {
+        if (apk.isEmpty() && url.endsWith(fileEnd)) {
             apk = url;
             break;
         }

@@ -579,9 +579,8 @@ ColumnLayout {
         font.pixelSize: Theme.px(13)
         wrapMode: Text.Wrap
     }
-    // New betas from GitHub (roadmap 111): only in the GitHub APK and the
-    // CI's Linux AppImage (roadmap 280; TestFlight, the App Store and Play
-    // update theirs).
+    // New versions (roadmap 111): only in a copy that no store updates: one
+    // installed from an APK, Linux's AppImage (roadmap 280), Windows' zip.
     RowLayout {
         visible: Engine.updateCheckBuilt
         Layout.fillWidth: true
@@ -626,7 +625,9 @@ ColumnLayout {
     AppButton {
         objectName: "updateDownload"
         visible: Engine.updateCheckBuilt && Engine.updateBeta > 0
-        text: Engine.updateSameBeta ? qsTr("Download the released build %1").arg(Engine.updateBeta)
+        text: String(Engine.updateApkUrl).indexOf("https://play.google.com/") === 0
+              ? qsTr("Get build %1 from Google Play").arg(Engine.updateBeta)
+              : Engine.updateSameBeta ? qsTr("Download the released build %1").arg(Engine.updateBeta)
                                     : qsTr("Download build %1").arg(Engine.updateBeta)
         Layout.fillWidth: true
         focusPolicy: Qt.NoFocus
