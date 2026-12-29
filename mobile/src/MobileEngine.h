@@ -2736,6 +2736,11 @@ public:
     // Roadmap 593: a resting mouse shows what a control does (WhatIsThis),
     // on by default.
     Q_PROPERTY(bool mouseHints READ mouseHints WRITE setMouseHints NOTIFY mouseHintsChanged)
+    // OksaSDR on the user's watch (roadmap 531): a remote control of this
+    // app. possible: this device can have one; fault: why it does not work.
+    Q_PROPERTY(bool watchPossible READ watchPossible CONSTANT)
+    Q_PROPERTY(bool watchOn READ watchOn WRITE setWatchOn NOTIFY watchChanged)
+    Q_PROPERTY(QString watchStatus READ watchStatus NOTIFY watchChanged)
     // Roadmap 495 (Larry Averbeck): an amplifier's and a tuner's state on a
     // meter's name by colour alone (on at first), or with OPER / STBY too.
     Q_PROPERTY(bool meterStateColourOnly READ meterStateColourOnly WRITE setMeterStateColourOnly NOTIFY meterStateColourOnlyChanged)
@@ -2748,6 +2753,10 @@ public:
     void setEssbRecZeroW(bool on);
     bool hapticsOn() const;
     bool mouseHints() const;
+    bool watchPossible() const;
+    bool watchOn() const;
+    void setWatchOn(bool on);
+    QString watchStatus() const;
     void setMouseHints(bool on);
     bool meterStateColourOnly() const;
     void setMeterStateColourOnly(bool on);
@@ -3716,6 +3725,7 @@ signals:
     void rotatorChanged();
     void rotatorsChanged();
     void rotatorOfferChanged();
+    void watchChanged();
     void usageChanged();
     void ampMakersChanged();
     void kpaChanged();
@@ -5264,6 +5274,11 @@ private:
     QSet<QString> m_spotTestCalls;
     void releasePttKey(const QString& why);
     void setupPttButton();
+    // The watch (roadmap 531), MobileEngineWatch.cpp.
+    void setupWatch();
+    void openWatchLink();
+    void watchSaid(const QByteArray& line);
+    void tellTheWatch();
     BlePttButton* pttButtonObject();
     void onPttButtonChanged();
     void pttButtonPressed(bool pressed);
@@ -5937,6 +5952,11 @@ private:
     bool m_pttKeyHeld{false};
     // The combination's own key went down with PTT: its release is taken.
     bool m_pttKeyMainDown{false};
+    QTimer* m_watchTell{nullptr};       // runs only while the watch's app is in view
+    QElapsedTimer m_watchHeard;
+    QStringList m_watchBands, m_watchModes;
+    int m_watchFault{0};
+    bool m_watchThere{false}, m_watchLists{true};
     BlePttButton* m_pttButton{nullptr}; // made when one is looked for or kept
     QString m_pttButtonBefore;          // in use before another one was looked for
     QString m_pttButtonNote;            // how that search ended, for a moment

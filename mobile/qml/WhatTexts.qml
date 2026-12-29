@@ -410,6 +410,7 @@ QtObject {
             "band plan lock (mode)": qsTr("Changes the mode by the band plan when you tune from one part to another."),
             "amp and tuner state on meters": qsTr("Shows Operate, Standby and faults as a colour, or with a word too."),
             "felt taps (phones)": qsTr("A short tap you can feel when PTT goes down and up and the tuning passes a step."),
+            "watch": qsTr("Lets OksaSDR on your watch show and turn this radio: the frequency, the band, the mode and mute. It never transmits."),
             "hints": qsTr("The short tips shown after the first connection, once more."),
             "new versions": qsTr("Looks for a newer version of OksaSDR now and then, and tells you."),
             "check now": qsTr("Looks for a newer version now."),

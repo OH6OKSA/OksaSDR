@@ -547,6 +547,31 @@ ColumnLayout {
             onClicked: Engine.mouseHints = !Engine.mouseHints
         }
     }
+    // OksaSDR on the watch (roadmap 531): receive only, the watch never transmits.
+    RowLayout {
+        visible: Engine.watchPossible
+        Layout.fillWidth: true
+        Label { text: qsTr("Watch"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+        AppButton {
+            objectName: "watchOn"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Watch")).arg(text)
+            text: Engine.watchOn ? qsTr("On") : qsTr("Off")
+            checked: Engine.watchOn
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.watchOn = !Engine.watchOn
+        }
+    }
+    Label {
+        objectName: "watchNote"
+        visible: Engine.watchPossible
+        Layout.fillWidth: true
+        text: Engine.watchOn ? Engine.watchStatus
+                             : qsTr("OksaSDR on your watch: the frequency by the crown, the band, the mode, the S meter and mute. It never transmits.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(13)
+        wrapMode: Text.WordWrap
+    }
     // Battery optimization on Android (roadmap 98 / 333): Google Play allows
     // a ham radio app no dialog asking the exemption, so Settings opens
     // OksaSDR's App info page, where the operator sets Unrestricted.

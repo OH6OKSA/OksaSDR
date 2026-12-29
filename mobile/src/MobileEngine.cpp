@@ -1066,6 +1066,7 @@ MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
         setupFlexControl();
         setupPttKey();
         setupPttButton();
+        setupWatch();
         setupKeyMap();
         setupDocumentPicker();
         setupSpotAlerts();
