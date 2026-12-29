@@ -1198,7 +1198,7 @@ the slice in use.
 
 ![The KX3 layout on an iPad](manual/layout-kx3.jpg)
 
-![KX3, no waterfall, in the Real look](manual/look-real-kx3plain.jpg)
+![KX3, no waterfall, with the Real 3D skin](manual/look-real-kx3plain.jpg)
 
 The **display** shows the signal (while you transmit SWR and power), the
 filter's shape and edges, the frequency of A and under it that of B, or the
@@ -1393,18 +1393,18 @@ names sit on a light band.
 
 ![Light theme](manual/theme-light.jpg)
 
-### Simple or Real look
+### Radio skin: Simple or Real 3D
 
-**Setup › App › Look** (since build 276): *Simple* (the default, the app
-as it has always looked) or *Real*, the same controls drawn as a radio's
-front panel. Buttons are raised keys that go down under your finger and
+**Setup › App › Radio skin** (since build 276; called *Look* until build 280):
+*Simple* (the default, the app as it has always looked) or *Real 3D*, the
+same controls drawn as a radio's front panel. Buttons are raised keys that go down under your finger and
 light up when on, sliders run in a groove, text fields and the meters are
 windows sunk into the panel, the knobs have a machined grip that turns,
 and the Controls, Setup and dialogs are painted plates. Everything stays
 where it is and works the same way. It switches at once, is remembered,
 and goes with your App setups; Dark, Light and Auto work in both.
 
-![The Real look on an iPad](manual/look-real.jpg)
+![The Real 3D skin on an iPad](manual/look-real.jpg)
 
 The three [ready-made layouts](#own-layouts) get a face of their own in it:
 
@@ -1419,12 +1419,12 @@ On the two-in-one knobs the inner knob is drawn smaller than on the radio,
 so that the outer ring is wide enough for a finger. A mouse's wheel turns
 the part under the pointer (since build 277).
 
-![The Maestro layout in the Real look](manual/look-real-maestro.jpg)
+![The Maestro layout with the Real 3D skin](manual/look-real-maestro.jpg)
 
-![The KX3 layout in the Real look](manual/look-real-kx3.jpg)
+![The KX3 layout with the Real 3D skin](manual/look-real-kx3.jpg)
 
-The pictures it needs are loaded only while *Real* is on. *Simple* is the
-lighter of the two: *Real* gives the graphics chip about half as much work
+The pictures it needs are loaded only while *Real 3D* is on. *Simple* is the
+lighter of the two: *Real 3D* gives the graphics chip about half as much work
 again and takes some 70 MB more memory, so on an older phone or tablet
 *Simple* is the better choice.
 
@@ -5019,7 +5019,7 @@ tab holds.
   ![Radio Setup › MIDI/Keys](manual/setup-midi.jpg)
 - **App** — not a setting of the radio: how this app looks and behaves on
   this device (from the View tab since build 202; its **Theme, text size,
-  band plan…** opens this tab): **Look** (*Simple* or *Real*, see [Simple or Real look](#simple-or-real-look)), **Theme** (*Dark*, *Light* or *Auto*, see
+  band plan…** opens this tab): **Radio skin** (*Simple* or *Real 3D*, see [Radio skin](#radio-skin-simple-or-real-3d)), **Theme** (*Dark*, *Light* or *Auto*, see
   [Light theme](#light-theme)), **Text size** (*System* follows the system's text size —
   iOS Settings › Display & Brightness › Text Size, Android's font size —
   or a fixed *100 % / 115 % / 130 %*; the panels', dialogs' and setup

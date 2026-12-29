@@ -24,6 +24,7 @@ The same three files are under *Assets* at the foot of this page. The app says s
 - **FreeDV: the request to change frequency names the right one** (roadmap 543; found by **Stefan Netzer DF6VI**): with two slices open, *Request QSY* asked the other station to the selected slice's frequency, not to the one RADE is on. *My freq*, *Heard by* and a tap on a station now go by RADE's slice too.
 - **Favourite headings for your rotator** (roadmap 184; **Sergio Landoni LU7YS**): tap the small compass on the display, choose a direction, tap **★**, give it a name and **Save**. A tap on a favourite chooses it, and the antenna turns only when you press **Rotate to**. Press and hold a favourite to rename or remove it.
 - **The sector your rotator may turn in** (roadmap 184; **Sergio Landoni LU7YS**): when the controller tells its limits, the rest of the compass is shaded, and a heading chosen there says so.
+- **Look is now called Radio skin** (roadmap 566): Setup › **App** › **Radio skin** › *Simple* or *Real 3D*, so that the name tells what it changes: the knobs, buttons and meters.
 - **VOX, TUNE, ATU and MEM on a 13" iPad held upright** (roadmap 475): with the Controls pinned, in the voice modes, TUNE was cut and ATU and MEM were out of sight. They now stand beside the mode.
 
 ## New in 1.1 (279) (out 2026-12-29 for Android, Linux and Windows; also in 1.1 (280))
@@ -65,7 +66,7 @@ The same three files are under *Assets* at the foot of this page. The app says s
 - **The log tells what a Bluetooth PTT button sends** (roadmap 567; **Sloan Davis N3UPS**): to find out why a real PTT-Z connects but does not key.
 
 ## New in 1.1 (276) (out 2026-12-28; also in 1.1 (280))
-- **A Real look** (roadmaps 566 and 574): Setup › App › **Look** › *Real* gives the app keys, knobs and meters like the front panel of a real radio, light and dark, in the Controls and Setup too, and makes the Maestro, KX3 and Radio face layouts look like the radios they follow. *Simple* is as before and stays the default.
+- **A Real look** (roadmaps 566 and 574): Setup › App › **Radio skin** › *Real 3D* (called *Look* and *Real* until 1.1 (279)) gives the app keys, knobs and meters like the front panel of a real radio, light and dark, in the Controls and Setup too, and makes the Maestro, KX3 and Radio face layouts look like the radios they follow. *Simple* is as before and stays the default.
 - **The Maestro layout with one or two panadapters** (roadmap 566), each with its own frequency and filter knobs, as on the Maestro.
 - **Station buttons: switch a remote station on from the start page** (roadmap 413; **Ian Gilchrist VK1HF**): **✎** beside a radio › **+ Add a button** gives it a button that opens a web address of your own, such as *Access on* or *Radio on*. One more button, *Start station*, can press the others in order and wait until the radio is there. The address is kept in the device's secure store, and nothing is sent unless you press.
 - **All scales on one meter** (roadmap 582; **Leon Singh 9Z4BM**): a meter style with S, PO, SWR, ALC and COMP as arcs under one needle, for a tablet and a computer. Tap a meter to choose it.

@@ -263,7 +263,7 @@ Mac (Apple silicon), Android, Windows and Linux.
 
 ## How do I turn on the 3D look, the Maestro or the KX3 front panel?
 
-Setup › **App** › **Look** › **Real** makes the knobs, buttons and meters look like a
+Setup › **App** › **Radio skin** › **Real 3D** (called *Look* and *Real* before 1.1 (280)) makes the knobs, buttons and meters look like a
 real radio, on every device. The Maestro, KX3 and Radio face layouts are in
 Controls › **View** › **Layout**, on an iPad, Mac (Apple silicon), Android tablet,
 the inner screen of a foldable, Windows and Linux. A phone keeps its own screen.

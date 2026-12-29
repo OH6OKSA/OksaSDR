@@ -378,7 +378,7 @@ QtObject {
         },
         "AppSetup": {
             "theme": qsTr("Dark for the evening, light for bright daylight. Auto follows the device."),
-            "look": qsTr("Real gives the keys, knobs and meters the look of a radio's front panel. Simple is lighter to draw."),
+            "radio skin": qsTr("Real 3D gives the keys, knobs and meters the look of a radio's front panel. Simple is lighter to draw."),
             "text size": qsTr("The size of the app's text. System follows the device's own setting."),
             "zoom buttons": qsTr("Which side of the display the zoom buttons are on."),
             "mouse wheel": qsTr("Which way the wheel tunes."),

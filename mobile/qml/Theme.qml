@@ -20,7 +20,7 @@ QtObject {
     property bool asking: false
     // A mouse has been over the window (its setting shows, AppSetup).
     property bool mouseSeen: false
-    // ---- The look (Setup › App › Look, roadmap 566, 574) ----
+    // ---- The look (Setup › App › Radio skin, roadmap 566, 574) ----
     // Simple is the default and the app as it has been. Real draws the
     // controls as a radio's panel: light and shade over the same colours,
     // from small pictures that are loaded only then.

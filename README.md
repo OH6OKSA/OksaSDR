@@ -206,7 +206,7 @@ radio interface, with no computer running alongside.
   **KX3** and **KX3, no waterfall** (build 278) are the front panel of an
   Elecraft KX3, thanks Ian VK1HF: one display, and the keys and knobs in the
   radio's places doing what its owner's manual says.
-- **Real look** (Setup › App › Look): the same controls drawn as a radio's
+- **Real 3D radio skin** (Setup › App › Radio skin): the same controls drawn as a radio's
   front panel, with raised keys that light up, machined knobs and sunken
   meters, and faces of their own for the Maestro, KX3 and Radio face
   layouts. *Simple* stays the default and is the lighter one.
