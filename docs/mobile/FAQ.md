@@ -309,11 +309,14 @@ the inner screen of a foldable, Windows and Linux. A phone keeps its own screen.
 
 ## Is there a KX3 layout without the waterfall?
 
-Yes, since 1.1 (278): Controls › **View** › **Layout** › **KX3, no waterfall**. The
-panel fills the screen, as on an Elecraft KX3. The other one, **KX3**, has the
-waterfall above the same panel. They are for an iPad, Mac (Apple silicon),
-Android tablet, Windows and Linux. If you used KX3 before build 278, tap **Edit**,
-**Reset** and **Done** to get the new panel.
+Yes, since 1.1 (278): Controls › **View** › **Layout** › **KX3, no waterfall**. Since
+1.1 (281) the panel has the proportions of a real Elecraft KX3 and lies along the
+bottom; the larger the screen or window, the larger the whole radio. The room above it
+is free: pin the controls there with **Pin Controls**, or choose a picture of your own
+in Controls › **View** › **Background picture**. The other one, **KX3**, has the
+waterfall above a panel as wide as the screen. They are for an iPad, Mac (Apple silicon),
+Android tablet, Windows and Linux. If you have edited the layout yourself, tap
+**Edit**, **Reset** and **Done** to get the new panel.
 
 ## What do the yellow words on the KX3 layout's keys mean?
 

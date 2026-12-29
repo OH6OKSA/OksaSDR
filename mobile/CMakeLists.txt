@@ -386,6 +386,7 @@ qt_add_qml_module(aether-mobile
         qml/Kx3Adjust.qml
         qml/Kx3Plate.qml
         qml/Kx3Lamp.qml
+        qml/Kx3Case.qml
         qml/Kx3BKnob.qml
         qml/Kx3VfoMarks.qml
         qml/PasteHit.qml

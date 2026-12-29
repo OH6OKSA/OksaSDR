@@ -1189,9 +1189,14 @@ Lock keys*, *VFO knob B*).
 **KX3** (since build 275, Ian Gilchrist VK1HF's idea) is a ready-made layout with the
 front panel of an Elecraft KX3: one display, and the keys and knobs in their
 places. There are two (since build 278): **KX3** has the waterfall above the
-panel, and in **KX3, no waterfall** the panel fills the screen, as on the
-radio. If you took KX3 into use before build 278, it stays as you have it;
-**Reset** brings the new one. The name in white is what a tap does, the one in
+panel, and **KX3, no waterfall** is the radio alone. Since build 281 that one
+keeps the radio's own proportions, about twice as wide as high: it lies along
+the bottom, and on a larger screen or window everything on it grows together.
+The room above it is empty and yours: **Controls › Pin Controls** puts the
+controls there, **View › Edit › + Add** any other block, and
+**View › Background picture** a picture of your own, with a slider that dims
+it. A layout you have edited yourself stays as you have it; **Edit**, **Reset**
+and **Done** bring the new one. The name in white is what a tap does, the one in
 yellow what a press and hold does, as on the radio; a key lights when its
 tap's function is on, and its yellow name when the hold's is. The keys work on
 the slice in use.

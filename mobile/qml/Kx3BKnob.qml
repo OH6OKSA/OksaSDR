@@ -9,20 +9,20 @@ Item {
     id: kb
     property real d: 100
     // The largest knob that fits with its printing.
-    readonly property real type: Math.max(9, Math.min(15, d * 0.11))
-    readonly property real fitD: Math.max(40, Math.min(width - 56, (height - 24) / 1.12))
+    readonly property real type: Math.max(Theme.panelType, Math.min(15 * Math.max(1, Theme.panelScale), d * 0.11))
+    readonly property real fitD: Math.max(40, Math.min(width - 56 * Theme.panelScale, (height - 24 * Theme.panelScale) / 1.12))
     property bool ofs: false
     property var adjust: null
     readonly property bool offset: Engine.ritOn || Engine.xitOn
     onOffsetChanged: ofs = offset
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.max(0, kb.height / 2 - plate.arcR - height - 3)
-        spacing: 7
+        y: Math.max(0, kb.height / 2 - plate.arcR - height - 3 * Theme.panelScale)
+        spacing: 7 * Theme.panelScale
         Text { anchors.verticalCenter: parent.verticalCenter; text: "OFS"; color: plate.white; font.pixelSize: kb.type; font.weight: Font.DemiBold }
-        Kx3Lamp { anchors.verticalCenter: parent.verticalCenter; lit: kb.ofs }
-        Item { width: 4; height: 1 }
-        Kx3Lamp { anchors.verticalCenter: parent.verticalCenter; lit: !kb.ofs; lamp: "#5fe05f" }
+        Kx3Lamp { anchors.verticalCenter: parent.verticalCenter; scale: Math.min(1, Math.max(0.6, Theme.panelScale)); lit: kb.ofs }
+        Item { width: 4 * Theme.panelScale; height: 1 }
+        Kx3Lamp { anchors.verticalCenter: parent.verticalCenter; scale: Math.min(1, Math.max(0.6, Theme.panelScale)); lit: !kb.ofs; lamp: "#5fe05f" }
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             width: kb.type * 1.45

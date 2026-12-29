@@ -24,8 +24,8 @@ Item {
     // bottom row, level with XMIT, over them the knobs with their names, and
     // RX and TX over those. Its knobs are as large as the B knob beside.
     readonly property bool plate: Theme.lcd
-    readonly property real type: Math.max(9, Math.min(15, d * 0.11))
-    readonly property real fitD: Math.max(40, Math.min(width / 3 - 56, (height * 0.715 - 52) / 1.12))
+    readonly property real type: Math.max(Theme.panelType, Math.min(15 * Math.max(1, Theme.panelScale), d * 0.11))
+    readonly property real fitD: Math.max(40, Math.min(width / 3 - 56 * Theme.panelScale, (height * 0.715 - 52 * Theme.panelScale) / 1.12))
     property var adjust: null
     readonly property int set: adjust ? adjust.column : -1
     property real d: fitD
@@ -43,7 +43,7 @@ Item {
     readonly property real cell: width / 3
     readonly property real area: height - keysH
     readonly property real midY: area / 2 + type * 1.3
-    readonly property real bracketY: Math.max(0, midY - d / 2 - Math.max(5, d * 0.05) - type * 3.4 - 3)
+    readonly property real bracketY: Math.max(0, midY - d / 2 - d * 0.05 - type * 3.4 - 3 * Theme.panelScale)
     Bracket { visible: kn.plate; x: kn.cell * 0.12; width: kn.cell * 1.76; y: kn.bracketY; word: "RX" }
     Bracket { visible: kn.plate; x: kn.cell * 2.12; width: kn.cell * 0.76; y: kn.bracketY; word: "TX" }
     Repeater {

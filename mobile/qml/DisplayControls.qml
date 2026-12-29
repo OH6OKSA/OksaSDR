@@ -709,9 +709,10 @@ ColumnLayout {
         }
     }
     // Roadmap 163 (Larry Averbeck W9FLA, Leon Singh 9Z4BM): a picture of
-    // one's own behind the 2D spectrum, and how much it is dimmed.
+    // one's own behind the 2D spectrum, and how much it is dimmed. Also over
+    // the KX3's panel in its own proportions, where 3D changes nothing.
     RowLayout {
-        visible: !Engine.spectrum3D
+        visible: !Engine.spectrum3D || Theme.panelWidth > 0
         Layout.fillWidth: true
         spacing: Theme.spacing
         Label {
@@ -754,7 +755,7 @@ ColumnLayout {
         onAccepted: Engine.setDisplayPicture(selectedFile)
     }
     Label {
-        visible: !Engine.spectrum3D && Engine.displayPicture.length > 0
+        visible: (!Engine.spectrum3D || Theme.panelWidth > 0) && Engine.displayPicture.length > 0
         text: qsTr("Picture dimmed  %1 %").arg(Engine.displayPictureDim)
         color: Theme.textDim
         font.pixelSize: Theme.px(15)
@@ -762,7 +763,7 @@ ColumnLayout {
     FineSlider {
         objectName: "backgroundDim"
         accessibleName: qsTr("Picture dimmed")
-        visible: !Engine.spectrum3D && Engine.displayPicture.length > 0
+        visible: (!Engine.spectrum3D || Theme.panelWidth > 0) && Engine.displayPicture.length > 0
         Layout.fillWidth: true
         from: 0; to: 90; stepSize: 5
         value: Engine.displayPictureDim
