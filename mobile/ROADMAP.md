@@ -5,11 +5,11 @@ queued, waiting on someone, or still to verify follows.
 
 ## Next build
 
-**Next: build 281 (1.1).** In it so far: all alerts muted for a chosen time (563 e). Agreed: a third blue for a DXCC new in the mode (555 c, TnxQSO makes it). First come what the testers find in build 280: the rotators on real antennas (184), an alert as a notification over the open app on every device (563), and the Delay on the air (595). The watch app (531) comes when OksaSDR is in the stores.
+**Next: build 282 (1.1).** Agreed: a third blue for a DXCC new in the mode (555 c, TnxQSO makes it). First come what the testers find in build 281: a tap beside a menu and the space bar with Controls open, on every device (593), the mute of the alerts (563), and still the rotators on real antennas (184), an alert as a notification over the open app (563) and the Delay on the air (595). The watch app (531) comes when OksaSDR is in the stores.
 
 ## Where the versions are (2026-12-29)
 
-- **1.1 (280)** is out for the iPhone, iPad and Mac (Apple silicon) on TestFlight and for Android, Windows and Linux on GitHub.
+- **1.1 (281)** is out for the iPhone, iPad and Mac (Apple silicon) on TestFlight and for Android, Windows and Linux on GitHub.
 - **App Store:** 1.0 (270) is in Apple's review since 2026-12-25; the newest released build follows as soon as it is approved.
 - **Google Play:** 1.1 (274) is in Google's review since 2026-12-27.
 - **Microsoft Store:** the company account waits for Microsoft's verification. Linux stays an AppImage on GitHub.

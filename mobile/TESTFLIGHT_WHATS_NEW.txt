@@ -1,8 +1,8 @@
-IN SHORT, NEW IN 280
-- Every button and setting tells what it does. Tap ? in Controls or in Setup, then tap anything: it is explained and nothing is pressed. With a mouse, just rest the pointer on it.
-- Turn your antenna from the app: a compass on the display, and a tap on a spot asks whether to rotate there.
-- Alerts that do not cover the display: as a notification, always or only during a QSO.
-- eSSB has a Delay for a fuller voice.
+IN SHORT, NEW IN 281
+- PLEASE UPDATE: in 279 and 280 a tap beside an open menu did not close it but tuned the radio, and the space bar did not transmit while Controls was open. Both are corrected.
+- The ? that explains every button is now in the main view too.
+- Mute all alerts for an hour or for the night.
+- KX3 without a waterfall has the shape of the real radio.
 
 QUESTIONS OR IDEAS? Our support page first, day and night, in your own language: https://oksasdr.oksa.fi/support
 Try it: type What does AGC-T do?
@@ -15,16 +15,13 @@ GETTING STARTED
 - [TX] = transmits. Test at low power or into a dummy load first. The app sets the radio's mic input to PC (this device's microphone) when it connects, and puts the radio's own back at Disconnect.
 - The Manual button (top row) opens the user manual.
 
-NEW IN 280 (279 was not made for the iPhone, iPad and Mac)
-- What does this do: Controls > ? (the last of the tabs), or ? beside Close in Setup. Done ends it. The mouse's box: Setup > App > Explain what the mouse rests on.
-- Rotator: Setup > Amp > Rotator > + Add a rotator (PstRotator, Hamlib, Green Heron or a web controller). It turns only when you press, and STOP is on the display while it turns. The star keeps your favourite headings. Not tried with a real rotator yet: watch the antenna the first time.
-- Alerts: Setup > Alert > While the app is open > Notification, or Notification during a QSO.
-- eSSB: Controls > eSSB > Delay. To start: Effect 2, 25 ms, Level 25 %. [TX]
-- Setup > App > Look is now Radio skin: Simple or Real 3D.
-- FreeDV: with two slices, Request QSY names the right frequency.
-- PTT buttons: Setup > Transmit tells which row is for which.
+NEW IN 281
+- What does this do: ? in the top row (smallest phones: behind ...) or on the start page, then tap anything. Tabs, Setup and Close still work meanwhile. Done ends it.
+- Mute: the bell with a line on an alert, or Setup > Alert > Mute for... > 10 min to 24 h. End the mute ends it sooner.
+- KX3: Controls > View > Layout > KX3, no waterfall (iPad and Mac). The room above it is free: Controls > Pin Controls, or Controls > View > Background picture. If you edited it: Edit > Reset.
+- A mouse resting on a spot shows its box again, and new users get the first hints.
 
-RECENT: 278 two radios at once, the spots by your log, the KX3 as the radio is, the last word of an over whole.
+RECENT: 280 every control explained, a rotator turned from the app, alerts as notifications, eSSB Delay. 278 two radios at once, the spots by your log.
 
 PLEASE TRY
 - Your connection type: home network, SmartLink or VPN. Disconnect and reconnect.
@@ -33,7 +30,8 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE V2 station (14.236 MHz is busy), Report to FreeDV Reporter, make a contact and see if Heard by comes. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- An alert of your own, with the app open as a Notification and with Also when closed: tap it and see that OksaSDR goes to the station.
+- Open any menu or list and tap beside it: it should close and the frequency stay.
+- An alert of your own, with the app open as a Notification and with Also when closed: tap it and see that OksaSDR goes to the station. Then mute the alerts for 10 min.
 - A rotator, if you have one, with the antenna in sight.
 - A Bluetooth PTT button or hand microphone, if you have one. [TX]
 - Two radios, if you have them: receive on both, transmit on one, change over. [TX]
