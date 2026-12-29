@@ -466,6 +466,14 @@ bands, and a tap on one tunes to the nearest. The **?** there explains the colou
 In older builds tap the order button until it says *On air*: the active ones come
 first.
 
+## How do I log a FreeDV contact?
+
+From 1.1 (282) straight from the station list: press and hold the station in
+Controls › FreeDV › **Stations** and tap **Log** and its callsign. The button is there
+when the station is on your frequency. In every version Controls › **Log** works too:
+type the callsign and log it. While RADE is on, the contact is logged with the mode
+FREEDV.
+
 ## My own frequency moves when I click a FreeDV station. How do I ask it instead?
 
 A plain tap or click on a station in Controls › **FreeDV** › **Stations** tunes
@@ -488,7 +496,8 @@ if the request shows a frequency that is not yours, update.
 Update to 1.1 (278) or newer, which knows more buttons. Open Setup › **Transmit** ›
 **PTT button** › **Find**, keep OksaSDR in front and press the button once when its
 name shows. See that transmit is not locked and that one slice has the red TX
-mark. The app keeps one button at a time: tap **Forget** before you find another.
+mark. If you keep two buttons (1.1 (282) and newer), see that the right one is lit:
+only that one keys the radio.
 If the button stays dead, press it a few times and send the log right after it:
 the log tells what the button sent.
 
@@ -501,8 +510,14 @@ one is for buttons that type a key, as a keyboard does. Other hand microphones m
 work the same way when their name has *MIC* or *PTT* in it, and 1.1 (282) also
 tries the Uniwa BM008 and the Inrico B01 and B02. A microphone whose PTT comes only
 over the older Bluetooth serial link does not work yet. If yours does not key
-the radio, press it a few times and send the log. The app keeps one button at a
-time: tap **Forget** before you find another.
+the radio, press it a few times and send the log.
+
+## Can I keep two Bluetooth PTT buttons, or a button and a hand microphone?
+
+Yes, from 1.1 (282). Find the first one in Setup › **Transmit** › **PTT button** ›
+**Find**. Then tap **Find another** and press the second one's PTT. Both names stay
+on the page: a tap on a name takes that one into use. Only the one in use keys the
+radio. Older versions keep one: tap **Forget** before you find another.
 
 ## Can I use my CW paddle or straight key?
 
