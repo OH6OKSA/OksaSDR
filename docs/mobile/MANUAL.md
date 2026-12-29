@@ -711,7 +711,7 @@ the one last chosen), on HF (below 30 MHz).
 ![Connection page](manual/connect.jpg)
 
 The first page lists the ways to reach a radio. A tap on **OksaSDR** at
-the top opens the project's page (what the app is, this manual, the
+the top opens the app's own site, oksasdr.com (what the app is, this manual, the
 downloads; since build 230 / Android beta 129).
 
 - **On this network** — FlexRadios found on the local network, on every
