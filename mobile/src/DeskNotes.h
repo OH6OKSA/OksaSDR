@@ -5,6 +5,8 @@
 #include <QString>
 #include <QUrl>
 
+#include <functional>
+
 namespace AetherSDR::mobile {
 
 // A notification of the desktop itself on Windows and Linux (roadmap 563):
@@ -22,7 +24,10 @@ public:
     ~DeskNotes() override;
 
     // A click on it brings `link` to tapped(), when there is one.
-    void show(const QString& title, const QString& body, const QUrl& link);
+    // Whether the desktop has something that shows notifications.
+    void canShow(std::function<void(bool)> then);
+    // silent: the app plays the alert's sound, or none is wanted.
+    void show(const QString& title, const QString& body, const QUrl& link, bool silent = false);
     // Windows: the icon stays, with a menu to open OksaSDR and to stop the
     // watch. Linux desktops have no such place in common.
     void keepIcon();

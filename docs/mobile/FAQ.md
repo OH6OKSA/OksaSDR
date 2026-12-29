@@ -161,14 +161,25 @@ every alert that is on.
 
 ## Can alerts be muted while I transmit or during a QSO?
 
-There is no automatic mute during a QSO today. For peace, turn **Sound** off in
-Setup › **Alert**, or turn the alert itself off for a while. **Quiet hours** on the
-same page silence the sound and the notifications by the clock.
+Yes, since 1.1 (279): in Setup › **Alert** choose **While the app is open** ›
+*Notification during a QSO*. While you transmit and for five minutes after, an
+alert then comes as a small notification without a sound, and nothing pops up over
+the display. In an older version turn **Sound** off on the same page, or turn the
+alert itself off for a while. **Quiet hours** silence the sound and the
+notifications by the clock.
+
+## Can an alert come as a notification instead of the pop-up while I use the app?
+
+Yes, since 1.1 (279). In Setup › **Alert** choose **While the app is open** ›
+*Notification*. The alert then comes as your device's own notification, which goes
+away by itself, and a tap on it tunes to the station. If the device does not allow
+OksaSDR's notifications, the alert pops up on the display as before.
 
 ## Alerts do not come when the app is closed. What should I check?
 
 Open Setup › **Alert** on that very device, as each device has its own alerts.
-**Notifications** must be on *Also when closed*, and the green line must say
+**While it is behind others or closed** (*Notifications* before 1.1 (279)) must be
+on *Also when closed*, and the green line must say
 *With the app closed: on*. Allow notifications for OksaSDR in the device's
 settings. Then tap **Send a test alert** and close the app at once. On Android
 Google Play services are needed, and build 277 or newer.
@@ -184,7 +195,8 @@ stays where it is.
 
 There is no watch app today. A watch shows the phone's notifications, so
 OksaSDR's alerts come to it as well when the watch is set to show them. On the
-phone, choose Setup › Alert › **Notifications** › *Also when closed*.
+phone, choose Setup › Alert › **While it is behind others or closed** › *Also when
+closed*.
 
 ## Spots do not show on the panadapter. What should I check?
 

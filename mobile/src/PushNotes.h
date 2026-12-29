@@ -21,7 +21,8 @@ struct PushHandlers {
     // The push service's address of this app on this device ("apple" or
     // "google"), or an empty token with why there is none.
     std::function<void(const QString& platform, const QString& token, const QString& why)> address;
-    // A push while the app is in front: nothing is shown by the system.
+    // A push while the app is in front: the system shows nothing, the app
+    // does (raiseAlert), as the operator has chosen.
     std::function<void(const QString& title, const QString& body, const QUrl& link)> arrived;
     std::function<void(const QUrl& link)> tapped;
 };
@@ -31,8 +32,14 @@ void setPushHandlers(PushHandlers handlers);
 
 // The system's permission for notifications, asked once by the system.
 void requestNotifications();
+// Whether this device shows OksaSDR's notifications now, told on the app's
+// own thread: an alert that would show nowhere goes on the display instead.
+void notificationsAllowed(std::function<void(bool)> then);
 // The answer comes to `address`.
 void askPushAddress();
-void postNotification(const QString& title, const QString& body, const QUrl& link);
+// front: the operator wants the alert as a notification while the app itself
+// is in front (Setup › Alert › While the app is open): shown over the app, and
+// without a sound of its own, as the app plays the alert's.
+void postNotification(const QString& title, const QString& body, const QUrl& link, bool front = false);
 
 } // namespace AetherSDR::mobile

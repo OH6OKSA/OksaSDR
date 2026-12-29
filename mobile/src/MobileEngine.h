@@ -4953,6 +4953,8 @@ private:
     // not on the radio.
     void considerAlert(const WatchedSpot& spot, int index);
     void raiseAlert(const WatchedSpot& spot, const QString& why, int index);
+    void showSpotAlert(const QVariantMap& alert);
+    bool inQso() const;
     // The public sources read by the app itself while an alert is on (563).
     void updateAlertWatch();
     SpotWatch::Feeds alertFeeds() const;

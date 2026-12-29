@@ -5268,6 +5268,16 @@ tab holds.
   tune to the station you pressed; opened again the newest is first. **Clear
   all** ends them all. Each call alerts once per band in 30 minutes.
 
+  **While the app is open** (since build 279) you choose how an alert comes
+  when OksaSDR is in front of you. *On the display* is the pop-up above.
+  *Notification*: the device's own notification comes over the app
+  instead and goes away by itself; a tap on it tunes to the station.
+  *Notification during a QSO*: the pop-up as before, but while you transmit
+  and for five minutes after your last transmission a notification without
+  a sound. If the device does not allow OksaSDR's notifications, and in the
+  quiet hours, the alert comes on the display after all, so none is missed
+  (asked by Ian Gilchrist VK1HF).
+
   **Quiet hours** (such as 22:00 to 7:00, by this device's clock): an alert
   only shows on the screen then, without the sound or a notification.
   **Sound** plays two short tones with an alert.
@@ -5285,7 +5295,8 @@ tab holds.
   waits for you in the same way. The green line tells what is watched now
   and what the last alert was.
 
-  **Notifications**: *In the background* gives one while the app runs but is
+  **While it is behind others or closed** (called *Notifications* before
+  build 279): *In the background* gives one while the app runs but is
   away from the front (the first time, the system asks for permission). A
   phone or a tablet stops an app in the background after a while unless it
   plays the radio. ***Also when closed*** is for that. On an iPhone, an
