@@ -1747,6 +1747,9 @@ public:
     // The render tool's rxfail N (roadmap 357): receive opened again with
     // its next N opens failing, as a broken Bluetooth route did.
     void testReceiveFailures(int n);
+    // The Connect page with a made-up SmartLink radio (roadmap 596 (b)):
+    // own (its address known), new (not known), away, clear.
+    void testSmartLink(const QString& how);
     // The render tool's midiaction ID [VALUE] (roadmap 358): a bound MIDI
     // control's action, as the controller fires it.
     void testMidiAction(const QString& paramId, float value) { midiAction(paramId, value); }
@@ -6254,6 +6257,15 @@ private:
     void storeSavedRadios(const QJsonArray& radios);
     void rememberSavedRadio(const QString& address);
     void noteSavedRadioName();
+    // Roadmap 596 (b): SmartLink used from inside the radio's own network
+    // (the server names the same public address for both) does not carry the
+    // voice to the radio: such a radio is reached by its own address there.
+    bool onOwnNetwork(const WanRadioInfo& radio) const;
+    QString homeAddressOf(const QString& serial) const;
+    void noteHomeAddress();
+    QVariantMap ownNetworkState(const WanRadioInfo& radio) const;
+    int m_testSmartLink{0};   // 0 no, 1 away, 2 on the own network
+    QString m_homeTriedSerial;         // its address did not answer: SmartLink next
     double m_sMeterDbm{-130.0};
     QTimer m_panPixelsTimer;
     QTimer m_panMoveTimer;

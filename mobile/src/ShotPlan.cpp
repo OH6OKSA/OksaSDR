@@ -1547,6 +1547,14 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // As a tap on the Connect page's SmartLink radio I.
         m_engine.connectSmartLinkRadio(arg.toInt());
         *delayMs = 500;
+    } else if (command == QLatin1String("smartlinktest")) {
+        // own | new | away | clear: a made-up SmartLink radio on the page.
+        m_engine.testSmartLink(arg);
+        *delayMs = 800;
+    } else if (command == QLatin1String("smartlinkstar")) {
+        // As a tap on the first SmartLink radio's ☆.
+        m_engine.toggleSmartLinkFavourite(0);
+        *delayMs = 600;
     } else if (command == QLatin1String("netchange")) {
         m_engine.testNetworkChange();
         *delayMs = 500;

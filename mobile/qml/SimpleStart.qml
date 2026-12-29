@@ -70,6 +70,10 @@ Item {
         const r = listed(fav)
         if (!r || !r.reachable)
             return { text: qsTr("Offline"), dot: "#4c5966", dim: true }
+        // At home SmartLink does not carry the voice (roadmap 596 (b)).
+        if (r.ownNetwork)
+            return r.homeAddress ? { text: qsTr("On your own network"), dot: Theme.good, dim: false }
+                                 : { text: qsTr("On your own network: use its IP address"), dot: Theme.warning, dim: false }
         const s = r.status || qsTr("Available")
         return { text: s, dot: s.indexOf(qsTr("In use")) === 0 ? Theme.warning : Theme.good, dim: false }
     }
@@ -149,8 +153,13 @@ Item {
                             text: sc.stateText
                             color: Theme.text
                             font.pixelSize: Theme.px(16)
+                            // A long state is read whole on the smallest phone too.
+                            wrapMode: Text.Wrap
+                            Layout.preferredWidth: Math.min(Math.ceil(implicitWidth), scTap.availableWidth - Theme.px(60)
+                                                            - (lastUsed.visible ? lastUsed.implicitWidth + 8 : 0))
                         }
                         Label {
+                            id: lastUsed
                             Accessible.ignored: true
                             visible: sc.last
                             text: qsTr("· last used")
@@ -318,8 +327,13 @@ Item {
                                             text: card.st.text
                                             color: card.st.dim ? Theme.textDim : Theme.text
                                             font.pixelSize: Theme.px(16)
+                                            // A long state is read whole on the smallest phone too.
+                                            wrapMode: Text.Wrap
+                                            Layout.preferredWidth: Math.min(Math.ceil(implicitWidth), tap.availableWidth - Theme.px(60)
+                                                                            - (favLast.visible ? favLast.implicitWidth + 8 : 0))
                                         }
                                         Label {
+                                            id: favLast
                                             Accessible.ignored: true
                                             visible: card.last
                                             text: qsTr("· last used")

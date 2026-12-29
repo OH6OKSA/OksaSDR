@@ -1919,6 +1919,7 @@ MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
     connect(&rm.transmitModel(), &TransmitModel::maxPowerLevelChanged, this, &MobileEngine::ratedPowerChanged);
     // The radio's name and model for its saved entry, as they arrive.
     connect(&rm, &RadioModel::infoChanged, this, &MobileEngine::noteSavedRadioName);
+    connect(&rm, &RadioModel::infoChanged, this, &MobileEngine::noteHomeAddress);
     connect(this, &MobileEngine::connectionStateChanged, this, refreshBands);
     connect(this, &MobileEngine::connectionStateChanged, this, &MobileEngine::radioTitleChanged);  // 383
     connect(&rm, &RadioModel::sliceRemoved, this, [this](int id) {
@@ -3236,7 +3237,8 @@ QVariantList MobileEngine::smartLinkRadios() const
     QVariantList list;
     const QStringList favourites = smartLinkFavouriteSerials();
     for (const WanRadioInfo& radio : m_wanRadios) {
-        list.append(QVariantMap{
+        QVariantMap row = ownNetworkState(radio);
+        row.insert(QVariantMap{
             {QStringLiteral("nickname"), radio.nickname},
             {QStringLiteral("model"), radio.model},
             {QStringLiteral("serial"), radio.serial},
@@ -3245,6 +3247,7 @@ QVariantList MobileEngine::smartLinkRadios() const
             {QStringLiteral("reachable"), radio.publicTlsPort > 0 && !radio.publicIp.isEmpty()},
             {QStringLiteral("favourite"), favourites.contains(radio.serial)},
         });
+        list.append(row);
     }
     return list;
 }
@@ -3388,6 +3391,27 @@ void MobileEngine::connectSmartLinkRadio(int index)
     }
     const WanRadioInfo& radio = m_wanRadios.at(index);
     m_lastTarget = QStringLiteral("smartlink:") + radio.serial;
+    // Roadmap 596 (b): at home by the radio's own address; if that did not
+    // answer, the next tap goes through SmartLink.
+    if (const QString home = homeAddressOf(radio.serial);
+        !home.isEmpty() && onOwnNetwork(radio) && m_homeTriedSerial != radio.serial) {
+        m_homeTriedSerial = radio.serial;
+        m_savedRadioAddress.clear();
+        qCInfo(lcMobile) << "SmartLink radio is on this device's own network: connecting by its address";
+        RadioInfo info;
+        info.family = QStringLiteral("flex");
+        info.serial = radio.serial;
+        info.model = radio.model;
+        info.nickname = radio.nickname;
+        info.address = QHostAddress(home);
+        const QString alias = smartLinkAlias(radio.serial);
+        // Kept as this SmartLink radio: away from home the next start goes
+        // through SmartLink again.
+        noteConnectWay(QStringLiteral("smartlink"), radio.serial, m_smartLinkActiveId,
+                       radio.nickname.isEmpty() ? radio.model : radio.nickname);
+        connectWithInfo(info, !alias.isEmpty() ? alias : radio.nickname.isEmpty() ? radio.model : radio.nickname);
+        return;
+    }
     // A radio that takes one station at a time, with another on it: ask
     // first, as the desktop does before a SmartLink connect (its
     // confirmClientSlotAvailability). Connecting anyway, the radio refused
