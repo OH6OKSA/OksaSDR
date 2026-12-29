@@ -118,6 +118,7 @@ Item {
                 radius: 18
                 border.width: sc.last ? 2 : 0
                 border.color: Theme.accent
+                RealPaint { radius: parent.radius; rim: !sc.last }
             }
             contentItem: RowLayout {
                 spacing: 12
@@ -292,6 +293,7 @@ Item {
                                 radius: 18
                                 border.width: card.last ? 2 : 0
                                 border.color: Theme.accent
+                                RealPaint { radius: parent.radius; rim: !card.last }
                             }
                             contentItem: RowLayout {
                                 spacing: 12

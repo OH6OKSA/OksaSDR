@@ -3119,7 +3119,7 @@ Popup {
                             Layout.fillWidth: true
                             spacing: Theme.spacing / 2
                             Label { text: "F" + (fRow.index + 1); color: Theme.text; font.pixelSize: Theme.px(15); Layout.preferredWidth: 36 }
-                            ComboBox {
+                            AppComboBox {
                                 objectName: "maestroFunction" + (fRow.index + 1)
                                 Layout.fillWidth: true
                                 Accessible.name: qsTr("F%1's function").arg(fRow.index + 1)
@@ -3151,7 +3151,7 @@ Popup {
                             Layout.fillWidth: true
                             spacing: Theme.spacing / 2
                             Label { text: "PF" + (pfRow.index + 1); color: Theme.text; font.pixelSize: Theme.px(15); Layout.preferredWidth: 36 }
-                            ComboBox {
+                            AppComboBox {
                                 objectName: "kx3Function" + (pfRow.index + 1)
                                 Layout.fillWidth: true
                                 Accessible.name: qsTr("PF%1's function").arg(pfRow.index + 1)

@@ -229,7 +229,7 @@ ColumnLayout {
         function show(t) { text = t; layoutNoteTimer.restart() }
     }
     // Roadmap 344: a layout's own menu, from a press and hold on its button.
-    Menu {
+    AppMenu {
         id: layoutMenu
         objectName: "layoutMenu"
         property string layoutId: ""

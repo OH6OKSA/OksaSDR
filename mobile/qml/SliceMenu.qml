@@ -4,7 +4,7 @@ import AetherMobile
 
 // A held slice chip's menu: make it the TX slice, or close it. One for the
 // main screen's chips and Big buttons'.
-Menu {
+AppMenu {
     id: menu
     property var slice
     // The slice's radio: this page's, or the other of two (413 a).

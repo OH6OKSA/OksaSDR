@@ -554,7 +554,7 @@ Item {
             }
         }
 
-        Menu {
+        AppMenu {
             id: rowMenu
             property int row: -1
             MenuItem {
