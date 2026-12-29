@@ -1,6 +1,6 @@
 # OksaSDR: questions and answers
 
-Questions that users have asked, with short answers for version 1.1 (277).
+Questions that users have asked, with short answers for version 1.1 (278).
 The [user manual](MANUAL.md) tells every function in full, and the
 [testers' guide](TESTING.md) how to install the app. The
 [AI support](https://oksasdr.oksa.fi/support) reads all three.
@@ -269,7 +269,17 @@ and *Off* leaves the buttons plain.
 
 Yes, since build 275: Setup › **RX** › **Antenna names**. The name shows in place of
 ANT1 and the other ports, cut to six characters on the main screen. The names
-are kept on the device, for each radio.
+are kept on the device, for each radio: write them on every device you use.
+
+## A feature or a setting is on my iPhone but not on my iPad. Why?
+
+Most often the two devices have different versions of the app. The top of the
+main screen shows the version, for example v1.1 (278): compare it on both. Update
+the older one: TestFlight › OksaSDR › **Update** on iPhone, iPad and Mac, the
+[release page](https://github.com/OH6OKSA/OksaSDR/releases/latest) on Android,
+Windows and Linux. The app's own settings are kept on each device, so a name or a
+choice made on one is not on the other. Settings that are in the radio are the
+same everywhere.
 
 ## Where are the radio's profiles?
 
