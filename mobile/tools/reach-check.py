@@ -51,7 +51,10 @@ def run(app, name, size, steps):
     with tempfile.TemporaryDirectory(prefix="reach-") as home:
         plan = Path(home, "plan")
         # "base": the page behind the panel, left out of the comparison.
-        plan.write_text("wait 9000\ncontrols hidden\nwhatall base\n" + "\n".join(steps) + "\n", encoding="utf-8")
+        # A new home is a new user: without hintsseen the first hints open over
+        # the panel some seconds after the connect and take the taps
+        # (2026-12-29: false faults on the Audio and FreeDV tabs).
+        plan.write_text("hintsseen\nwait 9000\ncontrols hidden\nwhatall base\n" + "\n".join(steps) + "\n", encoding="utf-8")
         env = dict(os.environ, HOME=home, XDG_CONFIG_HOME=home + "/.config", XDG_DATA_HOME=home + "/.local/share",
                    QT_QPA_PLATFORM="offscreen")
         out = subprocess.run(["dbus-run-session", "--", "timeout", "170", app, "--size", size, "--font-px", "17", "--demo",
