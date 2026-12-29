@@ -49,7 +49,7 @@ QtObject {
         "ampAntenna": [qsTr("Antenna"), qsTr("The amplifier's antenna output.")],
         "katAnt": [qsTr("Antenna"), qsTr("The tuner's antenna output.")],
         "tgxlAntenna": [qsTr("Antenna"), qsTr("The tuner's antenna output.")],
-        "smartLinkFavourite": [qsTr("Radio"), qsTr("A radio of your SmartLink account. A tap connects to it over the internet.")],
+        "smartLinkFavourite": [qsTr("Radio"), qsTr("A radio of your SmartLink account. A tap connects to it over the internet. On your own network the app connects by the radio's own address, as SmartLink does not carry your voice there.")],
         "savedRadio": [qsTr("Radio"), qsTr("A radio you have added. A tap connects to it.")],
         "olivia": [qsTr("Olivia"), qsTr("How many tones and how wide. Both stations need the same one. 8/250 and 16/500 are common.")],
         "textBand": [qsTr("Band"), qsTr("Goes to the band's usual frequency for this mode.")],
@@ -111,7 +111,7 @@ QtObject {
         "pgxlFan": [qsTr("Fan"), qsTr("How hard the amplifier's fan cools.")],
         "agPort": [qsTr("Antenna"), qsTr("The antenna of this radio port in the antenna switch.")],
         "kx3": [qsTr("KX3 key"), qsTr("White is a tap, yellow a press and hold, as on the radio. The manual lists every key.")],
-        "smartLinkRadio": [qsTr("Radio"), qsTr("A radio of your SmartLink account. A tap connects to it over the internet.")],
+        "smartLinkRadio": [qsTr("Radio"), qsTr("A radio of your SmartLink account. A tap connects to it over the internet. On your own network the app connects by the radio's own address, as SmartLink does not carry your voice there.")],
         "smartLinkAccount": [qsTr("Account"), qsTr("Another SmartLink account of yours. A tap changes to it.")],
         "smartLinkFavouriteToggle": [qsTr("★"), qsTr("Favourites are kept at the top of the list.")],
         "linkWaitingCancel": [qsTr("✕"), qsTr("Forgets the link: nothing is tuned.")],
@@ -153,6 +153,7 @@ QtObject {
         "spotsShow": [qsTr("Spots"), qsTr("Shows or hides the spots of this source. The number tells how many there are now.")],
         "spotDxccSwatch": [qsTr("Colour"), qsTr("The colour of a spot you still need.")],
         "spotDxccColour": [qsTr("Colour"), qsTr("The colour of a spot you still need. A tap chooses another one.")],
+        "spotDxccColour_dxccMode": [qsTr("Colour"), qsTr("The colour of a country you have on this band, but still need there in the spot's mode: CW, phone or digital. A tap chooses another one.")],
         "sstvCwId": [qsTr("CW ID"), qsTr("Sends your call in CW after the picture.")],
         "stationStep": [qsTr("Buttons"), qsTr("The buttons it presses, in the order you choose them.")],
         "stationPauseLess": [qsTr("Shorter pause"), qsTr("A shorter pause between the buttons.")],
@@ -214,7 +215,10 @@ QtObject {
         "essb_reverbOn": [qsTr("Reverb"), qsTr("Room sound behind your voice. Keep it small or off on the air. A press and hold tells more.")],
         "essb_reverbMix": [qsTr("Reverb"), qsTr("How much room sound there is.")],
         "essb_reverbDecay": [qsTr("Decay"), qsTr("How long the room sound lasts after a word.")],
-        "updateDownload": [qsTr("Download"), qsTr("Fetches the newest released build. Android asks before it is installed.")],
+        "updateDownload": [qsTr("Download"), qsTr("Fetches the newest released build. On Android it opens OksaSDR in Google Play.")],
+        "updateDownloadNow": [qsTr("Get the new version"), qsTr("Fetches the newest released build. On Android it opens OksaSDR in Google Play.")],
+        "maestroFunction": [qsTr("The key's function"), qsTr("What this F key does in the Maestro layout. Choose from the list.")],
+        "kx3Function": [qsTr("The key's function"), qsTr("What PF1 or PF2 does in the KX3 layouts. Choose from the list.")],
         "bigLogDown": [qsTr("Report down"), qsTr("The signal report one step weaker.")],
         "bigLogUp": [qsTr("Report up"), qsTr("The signal report one step stronger.")],
         "backToMyRadios": [qsTr("‹ My radios"), qsTr("Goes back to the short list of your own radios.")],
@@ -296,6 +300,7 @@ QtObject {
         "digiPresenceUp": [qsTr("Auto stops"), qsTr("The automatic answers stop when you have not touched the app for this long.")],
         "digiAnswerCallsDown": [qsTr("Calls to one station"), qsTr("How many times Answer CQ calls the same station before it goes on to the next.")],
         "digiAnswerCallsUp": [qsTr("Calls to one station"), qsTr("How many times Answer CQ calls the same station before it goes on to the next.")],
+        "pttButtonUse": [qsTr("PTT button"), qsTr("A tap takes this button into use as your PTT. The other one stays kept.")],
         "alertMode": [qsTr("Modes"), qsTr("The modes this alert looks at. All and Digital take FT8 too. For Olivia or JS8 without FT8, choose only those.")],
         "alertDelete": [qsTr("Delete"), qsTr("Removes this alert from the list.")],
         "alertRule": [qsTr("Alert"), qsTr("A tap opens this alert for changing. A tap again closes it.")]
@@ -587,6 +592,7 @@ QtObject {
             "big buttons": qsTr("A view with a few large buttons, for a car or for tired eyes."),
             "exit big buttons": qsTr("Goes back to the usual view."),
             "tune with": qsTr("What tunes in Big buttons: − and +, or a large knob."),
+            "radio skin": qsTr("Real 3D gives the keys, knobs and meters the look of a radio's front panel. Simple is lighter to draw."),
             "classic": qsTr("The app's own arrangement, the same on every device."),
             "radio face": qsTr("A front panel with a large knob, meters and keys."),
             "maestro": qsTr("Arranged like the front of a Maestro, with one or two displays."),
@@ -694,6 +700,7 @@ QtObject {
             "freedv reporter message": qsTr("A short message beside your call in FreeDV's station list."),
             "tune there": qsTr("Goes to the station's frequency. It never transmits."),
             "request qsy to": qsTr("Asks the station, over FreeDV Reporter, to come to your frequency."),
+            "log": qsTr("Writes the contact into your log as FREEDV, with the time, the frequency and what is known of the station."),
             "stations": qsTr("Which stations are in the list.")
         },
         "FrequencyDialog": {
@@ -959,7 +966,8 @@ QtObject {
             "ptt button": qsTr("A Bluetooth button made for push-to-talk programs, or a hand microphone with such a PTT."),
             "learn": qsTr("Press the key you want, and it is your PTT."),
             "find": qsTr("Looks for a Bluetooth button. Press the button while it looks."),
-            "forget": qsTr("Leaves the button, so that you can take another one.")
+            "forget": qsTr("Leaves the button in use. If you keep two, the other one comes into use."),
+            "find another": qsTr("Keeps a second button too, a hand microphone for example. Press it while the app looks.")
         },
         "QsoEditDialog": {
             "send again": qsTr("Sends this contact once more to the logbooks.")

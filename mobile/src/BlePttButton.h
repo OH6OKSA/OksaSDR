@@ -2,6 +2,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QStringList>
 
 #ifdef HAVE_BLE_PTT
 #include <QBluetoothDeviceInfo>
@@ -60,9 +61,13 @@ public:
     int battery() const { return m_battery; } // percent, -1 not told
     bool pressed() const { return m_pressed; }
 
+    // Another kept button into use (or none, empty): the present one's link
+    // is let go, nothing of it is forgotten by whoever keeps the two.
+    void use(const QString& kept);
     // Looks for a button for 45 s: whatever device of the kind is near is
-    // connected, and the one that is pressed is kept.
-    void find();
+    // connected, and the one that is pressed is kept. The ones in skip
+    // (identifiers, as a kept one begins) are kept already.
+    void find(const QStringList& skip = {});
     void cancelFind();
     void forget();
     // The app in front or not: a lost button is looked for only in front.
@@ -105,6 +110,7 @@ private:
     QLowEnergyService* m_service{nullptr};
     QLowEnergyService* m_batteryService{nullptr};
     QHash<QString, int> m_tried; // links tried in this search, by device
+    QStringList m_skip;          // kept already, not looked for
     QBluetoothDeviceInfo m_current;
     QElapsedTimer m_sinceKept;
     bool m_subscribed{false};

@@ -1,11 +1,13 @@
-IN SHORT, NEW IN 281
-- PLEASE UPDATE: in 279 and 280 a tap beside an open menu did not close it but tuned the radio, and the space bar did not transmit while Controls was open. Both are corrected.
-- The ? that explains every button is now in the main view too.
-- Mute all alerts for an hour or for the night.
-- KX3 without a waterfall has the shape of the real radio.
+IN SHORT, NEW IN 282
+- Log a FreeDV contact straight from the station list.
+- Keep two Bluetooth PTT buttons, and change with a tap.
+- SmartLink at home: a radio on your own network is now connected directly.
+- The scales of amplifiers, tuners and meters are easy to read, with a fire red danger zone.
 
-QUESTIONS OR IDEAS? Our support page first, day and night, in your own language: https://oksasdr.oksa.fi/support
+QUESTIONS OR IDEAS? Our support page first, day and night, in your own language: https://oksasdr.com/support
 Try it: type What does AGC-T do?
+
+Our own site is open: https://oksasdr.com
 
 Welcome, and thank you for testing! OksaSDR is one app for the whole station: the FlexRadio, FT8/FT4, JS8, RTTY, PSK, CW, a voice keyer, RADE, the log, spots and DX alerts, with no other programs beside it. Built on the AetherSDR engine, it talks to your radio directly: on your home network, over SmartLink, or over your own VPN.
 
@@ -15,14 +17,14 @@ GETTING STARTED
 - [TX] = transmits. Test at low power or into a dummy load first. The app sets the radio's mic input to PC (this device's microphone) when it connects, and puts the radio's own back at Disconnect.
 - The Manual button (top row) opens the user manual.
 
-NEW IN 281
-- What does this do: ? in the top row (smallest phones: behind ...) or on the start page, then tap anything. Tabs, Setup and Close still work meanwhile. Done ends it.
-- Mute: the bell with a line on an alert, or Setup > Alert > Mute for... > 10 min to 24 h. End the mute ends it sooner.
-- KX3: Controls > View > Layout > KX3, no waterfall (iPad and Mac). The room above it is free: Controls > Pin Controls, or Controls > View > Background picture. If you edited it: Edit > Reset.
-- A mouse resting on a spot shows its box again, and new users get the first hints.
-- An over could go out without any sound right after connecting: PTT now opens a silent microphone again.
+NEW IN 282
+- FreeDV: Controls > FreeDV > Stations, press and hold a station on your frequency > Log. The contact is logged as FREEDV.
+- PTT buttons: Setup > Transmit > PTT button > Find, then Find another. The lit name is in use; tap the other to change. Find also tries the Uniwa BM008 and Inrico B01 / B02.
+- SmartLink: a radio in your own home network cannot be reached through the internet by most routers. The app now sees that and uses the radio's own address.
+- Real 3D without looking for it: Controls > View > Radio skin.
+- Spots by your log: a third, lighter blue for a DXCC new on this band and mode. Setup > Spots > Spot colours > By my log.
 
-RECENT: 280 every control explained, a rotator turned from the app, alerts as notifications, eSSB Delay. 278 two radios at once, the spots by your log.
+RECENT: 281 menus close with a tap beside them, mute all alerts, a real-size KX3. 280 every control explained by the ?, a rotator turned from the app. 278 two radios at once.
 
 PLEASE TRY
 - Your connection type: home network, SmartLink or VPN. Disconnect and reconnect.
@@ -31,7 +33,6 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE V2 station (14.236 MHz is busy), Report to FreeDV Reporter, make a contact and see if Heard by comes. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- Open any menu or list and tap beside it: it should close and the frequency stay.
 - An alert of your own, with the app open as a Notification and with Also when closed: tap it and see that OksaSDR goes to the station. Then mute the alerts for 10 min.
 - A rotator, if you have one, with the antenna in sight.
 - A Bluetooth PTT button or hand microphone, if you have one. [TX]
@@ -42,6 +43,6 @@ Right after it happens, open Log in the top row and tap Send to the developer: a
 
 Questions, tips and news of new builds: the OksaSDR Users group on Facebook, https://www.facebook.com/groups/1468327561855382 (for licensed radio amateurs; give your callsign when you join).
 
-The OksaSDR shop, mugs, shirts and caps with your own callsign: https://oksa.fi/oksasdr-merch.html
+The OksaSDR shop, mugs, shirts and caps with your own callsign: https://oksasdr.com/shop
 
 73, Niko OH6OKSA

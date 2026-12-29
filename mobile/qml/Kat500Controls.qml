@@ -132,8 +132,9 @@ ColumnLayout {
     // ---- SWR, the last the tuner measured; live while transmitting ----
     BarGauge {
         objectName: "katSwr"
+        panel: true
         Layout.fillWidth: true
-        Layout.preferredHeight: 44
+        Layout.preferredHeight: Math.max(50, Theme.px(52))
         kind: qsTr("SWR")
         min: 1
         max: 3

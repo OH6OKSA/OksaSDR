@@ -32,8 +32,13 @@ Popup {
         const out = []
         if (s.need === 2) out.push(qsTr("New DXCC"))
         else if (s.need === 1) out.push(qsTr("New DXCC on this band"))
-        if (s.worked === 2) out.push(qsTr("Confirmed on this band"))
-        else if (s.worked === 1) out.push(qsTr("Worked on this band"), qsTr("No confirmation on this band"))
+        else if (s.need === 3) {
+            out.push(s.needMode === "CW" ? qsTr("New DXCC on this band in CW")
+                     : s.needMode === "PHONE" ? qsTr("New DXCC on this band in phone") : qsTr("New DXCC on this band in digital"))
+            if (s.modeGuessed) out.push(qsTr("Mode taken from the frequency"))
+        }
+        if (s.worked === 2) out.push(qsTr("Station confirmed on this band (any mode)"))
+        else if (s.worked === 1) out.push(qsTr("Station worked on this band (any mode)"), qsTr("Station not confirmed on this band"))
         // The station, not its DXCC. Not beside a needed DXCC, where it could
         // be read as the DXCC's; a worked station still says so there.
         else if (s.worked === 0 && !(s.need > 0)) out.push(qsTr("Station not worked on this band"))

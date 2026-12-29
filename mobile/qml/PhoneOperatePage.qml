@@ -194,7 +194,7 @@ Page {
                 font.pixelSize: 22
                 focusPolicy: Qt.NoFocus
                 onClicked: moreMenu.popup(moreButton, 0, moreButton.height)
-                Menu {
+                AppMenu {
                     id: moreMenu
                     modal: true
                     dim: false

@@ -128,8 +128,8 @@ ColumnLayout {
             Accessible.role: Accessible.StaticText
             Accessible.name: qsTr("Amplifier %1").arg(ampTab.a.operate || "")
             radius: 4
-            color: ampTab.a.operate === "OPERATE" ? Theme.transmit : Theme.surfaceRaised
-            border.color: ampTab.a.operate === "OPERATE" ? Theme.transmit : Theme.textDim
+            color: ampTab.a.operate === "OPERATE" ? Theme.danger : Theme.surfaceRaised
+            border.color: ampTab.a.operate === "OPERATE" ? Theme.danger : Theme.textDim
             implicitWidth: operateText.implicitWidth + 16
             implicitHeight: operateText.implicitHeight + 8
             Label {
@@ -190,8 +190,9 @@ ColumnLayout {
         rowSpacing: 4
         BarGauge {
             objectName: "ampForward"
+            panel: true
             Layout.fillWidth: true
-            Layout.preferredHeight: 44
+            Layout.preferredHeight: Math.max(50, Theme.px(52))
             kind: qsTr("Forward")
             min: 0
             max: ampTab.kpa500 ? 600 : 1600
@@ -204,8 +205,9 @@ ColumnLayout {
         }
         BarGauge {
             objectName: "ampReflected"
+            panel: true
             Layout.fillWidth: true
-            Layout.preferredHeight: 44
+            Layout.preferredHeight: Math.max(50, Theme.px(52))
             kind: qsTr("Reflected")
             min: 0
             max: ampTab.kpa500 ? 100 : 200
@@ -218,8 +220,9 @@ ColumnLayout {
         }
         BarGauge {
             objectName: "ampSwr"
+            panel: true
             Layout.fillWidth: true
-            Layout.preferredHeight: 44
+            Layout.preferredHeight: Math.max(50, Theme.px(52))
             kind: qsTr("SWR")
             min: 1
             max: 3

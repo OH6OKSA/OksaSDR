@@ -12,6 +12,8 @@
 #include <QInputMethodEvent>
 #include <QDir>
 #include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QUrl>
 #include <QFont>
 #include <QHash>
@@ -522,6 +524,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         for (QObject* root : roots()) {
             if (QObject* drawer = root->findChild<QObject*>(QStringLiteral("controlsDrawer"))) {
                 QMetaObject::invokeMethod(drawer, "open");
+            }
+            if (sectionIndex(arg) < 0) {
+                qWarning().noquote() << "shot-plan: no tab" << arg;
+                m_failed = true;
             }
             for (QObject* tabs : root->findChildren<QObject*>(QStringLiteral("controlsTabs"))) {
                 tabs->setProperty("currentIndex", sectionIndex(arg));
@@ -1262,6 +1268,22 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                                       : QStringLiteral("tx=-"))
                               << QStringLiteral("km=%1").arg(s.value(QStringLiteral("km"), -1).toInt());
         }
+    } else if (command == QLatin1String("radiostate")) {
+        // What the KX3's and the Maestro's keys and knobs act on, in one line,
+        // so that a press's effect can be read: "radiostate TAG".
+        QVariantMap all = m_engine.maestroState();
+        all.remove(QStringLiteral("keys"));
+        all.insert(QStringLiteral("kx3"), m_engine.kx3State());
+        const QMetaObject* meta = m_engine.metaObject();
+        for (const char* name : {"pttLatched", "tuning", "rfPower", "micGainDb", "cwSpeed", "atuStatusText", "locked",
+                                 "ritOn", "xitOn", "tuneStep", "frequency", "mode", "lastError"}) {
+            if (meta->indexOfProperty(name) >= 0) {
+                all.insert(QLatin1String(name), m_engine.property(name));
+            }
+        }
+        qInfo().noquote() << "shot-plan: radiostate" << arg
+                          << QJsonDocument(QJsonObject::fromVariantMap(all)).toJson(QJsonDocument::Compact);
+        *delayMs = 50;
     } else if (command == QLatin1String("slices")) {
         // Every slice on the radio, the TX slice and the power: what a test
         // left behind.
@@ -1547,6 +1569,14 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // As a tap on the Connect page's SmartLink radio I.
         m_engine.connectSmartLinkRadio(arg.toInt());
         *delayMs = 500;
+    } else if (command == QLatin1String("smartlinktest")) {
+        // own | new | away | clear: a made-up SmartLink radio on the page.
+        m_engine.testSmartLink(arg);
+        *delayMs = 800;
+    } else if (command == QLatin1String("smartlinkstar")) {
+        // As a tap on the first SmartLink radio's ☆.
+        m_engine.toggleSmartLinkFavourite(0);
+        *delayMs = 600;
     } else if (command == QLatin1String("netchange")) {
         m_engine.testNetworkChange();
         *delayMs = 500;

@@ -1919,6 +1919,7 @@ MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
     connect(&rm.transmitModel(), &TransmitModel::maxPowerLevelChanged, this, &MobileEngine::ratedPowerChanged);
     // The radio's name and model for its saved entry, as they arrive.
     connect(&rm, &RadioModel::infoChanged, this, &MobileEngine::noteSavedRadioName);
+    connect(&rm, &RadioModel::infoChanged, this, &MobileEngine::noteHomeAddress);
     connect(this, &MobileEngine::connectionStateChanged, this, refreshBands);
     connect(this, &MobileEngine::connectionStateChanged, this, &MobileEngine::radioTitleChanged);  // 383
     connect(&rm, &RadioModel::sliceRemoved, this, [this](int id) {
@@ -3237,7 +3238,8 @@ QVariantList MobileEngine::smartLinkRadios() const
     QVariantList list;
     const QStringList favourites = smartLinkFavouriteSerials();
     for (const WanRadioInfo& radio : m_wanRadios) {
-        list.append(QVariantMap{
+        QVariantMap row = ownNetworkState(radio);
+        row.insert(QVariantMap{
             {QStringLiteral("nickname"), radio.nickname},
             {QStringLiteral("model"), radio.model},
             {QStringLiteral("serial"), radio.serial},
@@ -3246,6 +3248,7 @@ QVariantList MobileEngine::smartLinkRadios() const
             {QStringLiteral("reachable"), radio.publicTlsPort > 0 && !radio.publicIp.isEmpty()},
             {QStringLiteral("favourite"), favourites.contains(radio.serial)},
         });
+        list.append(row);
     }
     return list;
 }
@@ -3389,6 +3392,27 @@ void MobileEngine::connectSmartLinkRadio(int index)
     }
     const WanRadioInfo& radio = m_wanRadios.at(index);
     m_lastTarget = QStringLiteral("smartlink:") + radio.serial;
+    // Roadmap 596 (b): at home by the radio's own address; if that did not
+    // answer, the next tap goes through SmartLink.
+    if (const QString home = homeAddressOf(radio.serial);
+        !home.isEmpty() && onOwnNetwork(radio) && m_homeTriedSerial != radio.serial) {
+        m_homeTriedSerial = radio.serial;
+        m_savedRadioAddress.clear();
+        qCInfo(lcMobile) << "SmartLink radio is on this device's own network: connecting by its address";
+        RadioInfo info;
+        info.family = QStringLiteral("flex");
+        info.serial = radio.serial;
+        info.model = radio.model;
+        info.nickname = radio.nickname;
+        info.address = QHostAddress(home);
+        const QString alias = smartLinkAlias(radio.serial);
+        // Kept as this SmartLink radio: away from home the next start goes
+        // through SmartLink again.
+        noteConnectWay(QStringLiteral("smartlink"), radio.serial, m_smartLinkActiveId,
+                       radio.nickname.isEmpty() ? radio.model : radio.nickname);
+        connectWithInfo(info, !alias.isEmpty() ? alias : radio.nickname.isEmpty() ? radio.model : radio.nickname);
+        return;
+    }
     // A radio that takes one station at a time, with another on it: ask
     // first, as the desktop does before a SmartLink connect (its
     // confirmClientSlotAvailability). Connecting anyway, the radio refused
@@ -13296,13 +13320,36 @@ QVariantList MobileEngine::spots() const
         const QColor background = s.backgroundColor.startsWith(QLatin1Char('#')) ? QColor(s.backgroundColor) : QColor();
         const bool hasBackground = background.isValid() && background.alpha() > 0;
         const QString band = showNeed ? QsoLog::bandOf(s.rxFreqMhz) : QString();
-        const int status = showNeed ? spotDxccNeed(s.callsign, band) : -1;
+        // Issue 43: the mode as a tap on the spot reads it, else by the
+        // frequency as in the filter above. A named mode that is not known
+        // stays so: the frequency is no better.
+        const QString kind = spotSourceKind(s.source);
+        QString named = showNeed ? spotNamedMode(s) : QString();
+        // The feeds' own comments have modes the resolver does not know
+        // (MSK144, DATA): PSK Reporter's begins with it, a park's ends with it.
+        if (showNeed && named.isEmpty()) {
+            if (kind == QLatin1String("psk")) {
+                named = s.comment.section(QLatin1Char(' '), 0, 0);
+            } else if (kind == QLatin1String("pota") || kind == QLatin1String("wwff")) {
+                const QString last = s.comment.trimmed().section(QLatin1Char(' '), -1);
+                named = knownModeGroup(last).isEmpty() ? QString() : last;
+            }
+        }
+        const bool guessed = showNeed && named.isEmpty();
+        if (guessed) {
+            named = modeByDigitalFrequency(s.rxFreqMhz);
+            if (named.isEmpty()) {
+                named = SpotModeResolver::inferSpotModeFromBand(s.rxFreqMhz);
+            }
+        }
+        const QString group = knownModeGroup(named);
+        const int status = showNeed ? spotDxccNeed(s.callsign, band, group) : -1;
         const int need = std::max(0, status);
-        const QString needColor = need == 0 ? QString() : dxcc.value(need == 2 ? QStringLiteral("dxcc") : QStringLiteral("dxccBand")).toString();
+        const QString needColor = need == 0 ? QString()
+            : dxcc.value(need == 2 ? QStringLiteral("dxcc") : need == 1 ? QStringLiteral("dxccBand") : QStringLiteral("dxccMode")).toString();
         // By my log: a spot not needed from the cluster, RBN or PSK Reporter
         // takes a neutral colour, a park's keeps its own, which also is the
         // outline of a needed one. A colour another program gave stays.
-        const QString kind = spotSourceKind(s.source);
         const bool parkKind = kind == QLatin1String("pota") || kind == QLatin1String("wwff");
         const bool ofSource = showNeed && spotColourIsSources(kind, s.color);
         const bool sourceColour = status >= 0 && ofSource;
@@ -13340,6 +13387,8 @@ QVariantList MobileEngine::spots() const
                            // without them every park looks new.
                            {QStringLiteral("parkFirst"), newPark && !m_wkParks.isEmpty()},
                            {QStringLiteral("need"), need}, {QStringLiteral("needBand"), band},
+                           {QStringLiteral("needMode"), need == 3 ? group : QString()},
+                           {QStringLiteral("modeGuessed"), need == 3 && guessed},
                            {QStringLiteral("needColor"), needColor}, {QStringLiteral("plainColor"), plainColor},
                            {QStringLiteral("parkOutline"), need > 0 && sourceColour && parkKind},
                            {QStringLiteral("parkColor"), parkColor}, {QStringLiteral("mark"), mark},

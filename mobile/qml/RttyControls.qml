@@ -142,7 +142,7 @@ ColumnLayout {
                 x: parent.width - width
                 width: Math.min(340, rtty.width)
                 padding: Theme.spacing
-                background: Rectangle { color: Theme.surfaceRaised; radius: Theme.radius; border.color: Theme.textDim; border.width: 1 }
+                background: Rectangle { color: Theme.surfaceRaised; radius: Theme.radius; border.color: Theme.textDim; border.width: 1; RealPaint {} }
                 contentItem: GridLayout {
                     columns: 4
                     rowSpacing: 4
@@ -179,7 +179,7 @@ ColumnLayout {
         anchors.centerIn: parent
         width: Math.min(380, parent ? parent.width - 24 : 360)
         padding: Theme.spacing
-        background: Rectangle { color: Theme.surfaceRaised; radius: Theme.radius; border.color: Theme.textDim; border.width: 1 }
+        background: Rectangle { color: Theme.surfaceRaised; radius: Theme.radius; border.color: Theme.textDim; border.width: 1; RealPaint {} }
         contentItem: Label {
             wrapMode: Text.WordWrap
             color: Theme.text

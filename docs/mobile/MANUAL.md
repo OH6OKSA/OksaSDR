@@ -8,7 +8,8 @@ SmartLink or VPN remote operation, with no computer alongside.
 This manual describes every function and how it works. Short answers to
 common questions are in [Questions and answers](FAQ.md). The screenshots are
 taken from the app connected to a real FLEX radio. The app's **Manual**
-button (top row) opens this page.
+button (top row) opens this page. OksaSDR's own site is
+[oksasdr.com](https://oksasdr.com).
 
 - [Getting started: what each mode needs](#getting-started-what-each-mode-needs)
 - [Operating by mode](#operating-by-mode): [SSB](#ssb-voice-usb-and-lsb), [CW](#cw), [AM and SAM](#am-and-sam), [FM and repeaters](#fm-nfm-dfm-and-repeaters), [FT8 / FT4](#ft8-and-ft4-digu), [RTTY](#rtty), [PSK31 / PSK63](#psk31-and-psk63-digu), [Olivia](#olivia-digu), [JS8](#js8-digu), [SSTV](#sstv-slow-scan-tv-pictures), [RADE](#rade-digital-voice-freedv), [in every mode](#in-every-mode)
@@ -710,7 +711,7 @@ the one last chosen), on HF (below 30 MHz).
 ![Connection page](manual/connect.jpg)
 
 The first page lists the ways to reach a radio. A tap on **OksaSDR** at
-the top opens the project's page (what the app is, this manual, the
+the top opens the app's own site, oksasdr.com (what the app is, this manual, the
 downloads; since build 230 / Android beta 129).
 
 - **On this network** — FlexRadios found on the local network, on every
@@ -919,9 +920,24 @@ can be used meanwhile, and a tap on any card connects to that one
 instead. A radio that does not show up in 8 seconds leaves the radio list
 as it is, as with *Radio list* (the default). The way is never changed
 for you: a radio last used on your own network is not taken over
-SmartLink when you are somewhere else. It happens only at a start of the
+SmartLink when you are somewhere else. (The other way round, a SmartLink
+radio that is on the network you are on, is connected by its own address:
+see *SmartLink at home* below.) It happens only at a start of the
 app, not after your own Disconnect; the demo radio is never the one
 remembered; and a radio with another station on it still asks first.
+
+**SmartLink at home** (since build 282). SmartLink is for radios somewhere
+else: from the radio's own network its data would have to go out of your
+router and back in, and then the display stays empty or your voice does not
+reach the radio (Manoj Ramawarrier VU2CPL's report). When the radio of your
+SmartLink account is on the network you are on, its row says *On your own
+network*, and a tap connects by the radio's own address. The app knows the
+address from any earlier connection to that radio, over SmartLink too. If
+it does not know it yet, the row says *On your own network: connect by its
+IP address, below* (on the start page *On your own network: use its IP
+address*): enter the address under *By IP address or host name*. If the radio does
+not answer at its address, the next tap goes over SmartLink. Away from home
+nothing changes.
 
 **Another station on the radio.** A radio with multiFLEX off takes one
 station at a time. When another (SmartSDR, AetherSDR on a PC) is on it,
@@ -1400,12 +1416,14 @@ names sit on a light band.
 
 ### Radio skin: Simple or Real 3D
 
-**Setup › App › Radio skin** (since build 276; called *Look* until build 280):
+**Setup › App › Radio skin** (since build 276; called *Look* until build 280),
+and since build 282 also **Controls › View › Radio skin**, above *Layout*:
 *Simple* (the default, the app as it has always looked) or *Real 3D*, the
 same controls drawn as a radio's front panel. Buttons are raised keys that go down under your finger and
 light up when on, sliders run in a groove, text fields and the meters are
 windows sunk into the panel, the knobs have a machined grip that turns,
-and the Controls, Setup and dialogs are painted plates. Everything stays
+and the Controls, Setup and dialogs are painted plates, since build 282 also
+the menus and the start page. Everything stays
 where it is and works the same way. It switches at once, is remembered,
 and goes with your App setups; Dark, Light and Auto work in both.
 
@@ -2211,7 +2229,10 @@ meter has one of these styles:
 
 Each bar has the analog meter's scale under it — S1…S9 then +20/+40/+60 in
 red on the S meter, five values with the alarm range in red on the others —
-and the reading's name and value above it. A low bar (iPhone landscape)
+and the reading's name and value above it. Since build 282 the alarm range is
+the same bright red as an amplifier's OPERATE sign, in the dark and in the
+light theme, and a thin mark stands at the reading, so it is seen on the red
+too; the S meter keeps its dim red, as a strong signal is no danger. A low bar (iPhone landscape)
 keeps the ticks and leaves out the numbers. Bar meters take the width the
 slice buttons leave free: in landscape they reach up to the slice buttons,
 and with one or two slices open they use the second slice column's room.
@@ -2448,9 +2469,9 @@ side), so the row never grows when a slice opens.
   colours for a new country, a new band or a worked station show here too
   (since build 274; by TnxQSO; a park you have not hunted is filled in the
   spot's colour instead). With Setup › Spots › *Spot colours* on *By my
-  log*, a DXCC you need is filled in a colour of its own, before both of
-  these, and the others from the cluster, RBN and PSK Reporter are light
-  grey. Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
+  log*, a DXCC you need, also one new on this band only in the spot's
+  mode, is filled in a colour of its own, before both of these, and the
+  others from the cluster, RBN and PSK Reporter are light grey. Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
   *DX cluster* connects the app to a cluster of your choice and *Park
   spots* brings in the POTA and WWFF activators.
 - **Notches (TNF)** — **press and hold** on the display where a notch
@@ -4187,9 +4208,20 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   **Tune there** and **Request QSY to** *your frequency*. The request goes
   over the internet through FreeDV Reporter to that station alone; nothing
   is transmitted, and no answer comes back: you see it accepted when the
-  station moves. The card then says when you asked. It needs RADE and
+  station moves. The card then says when you asked. When the station is
+  already on your frequency, the card has **Log** and the callsign in the
+  same place: see below. Asking needs RADE and
   *Report to FreeDV Reporter* on at your end, and the other station's
   program has to show requests (FreeDV's own does).
+
+  **Log the contact from the list** (since build 282; thanks Sloan Davis
+  N3UPS): press and hold a station that is on your frequency and tap
+  **Log** *its callsign*. The contact goes into your log as FREEDV, with the
+  time, the frequency, 59 both ways and what is known of the station: its
+  locator from the list, its name and QTH when your callsign lookup finds
+  them. The card then says *In the log* with the time, and the button says
+  *again*, so that a second tap is no accident. Reports, a comment or a
+  mistake are corrected in Controls › **Log**.
 
   **When a station asks you**, a notice says so on any page, for example
   *DL2GRF asks you to 14.240 USB*, with the station's message if it wrote
@@ -5141,13 +5173,21 @@ tab holds.
       dark by itself. A POTA or WWFF spot keeps its own colour as the
       border, and a strip of it at the foot tells that you have not hunted
       the park yet (another spot of such a station gets the strip too).
+    - a DXCC you have on this band, but not in the spot's **mode**, fills
+      the tag light blue (GitHub #43; by TnxQSO). The mode is CW, phone or
+      digital: FT8 and RTTY are both digital. It is the one the spot or its
+      comment names; when they name none, the app takes it from the
+      frequency, which can be wrong, and the box (below) says *Mode taken
+      from the frequency*. A contact whose mode the app does not know
+      counts for all three.
     - **other spots** from the cluster, RBN and PSK Reporter are light
       grey: their DXCC is not needed.
     - a **ring** on the corner: you have worked this very call on this
       band, in any mode. A **dot**: a contact with it on this band is
       confirmed. When its DXCC is not needed the call is fainter too, so
       what is left is easier to see. A needed one with a ring is worked but
-      not confirmed yet. POTA and WWFF spots and those filled for a park
+      not confirmed yet; on a light blue one the ring and the dot can be
+      from another mode. POTA and WWFF spots and those filled for a park
       not hunted yet have no marks, as there the park counts, unless the
       DXCC is needed.
     - POTA and WWFF spots not needed have a colour each, yellow and green
@@ -5160,7 +5200,7 @@ tab holds.
 
     Each row under **By my log** shows a sample of the tag as it looks on
     the display. A tap on a colour opens the same kind of colour list as
-    under FTx, with a few blues more for the two DXCC colours; **Default**
+    under FTx, with a few blues more for the three DXCC colours; **Default**
     there puts the colour back. The ring and the dot share one colour, and
     POTA and WWFF have one each for all three of their rows. Only this
     display changes, not the spots on the radio.
@@ -5184,7 +5224,8 @@ tab holds.
     full band, where not every spot has room, the needed ones get theirs
     first, and after them the parks you have not hunted (since build 276,
     asked by TnxQSO; only when the app knows some of the parks you have
-    hunted, from your log or pota.app).
+    hunted, from your log or pota.app). A DXCC new only in the mode comes
+    after those parks.
     When the app cannot tell, the spot looks as by source: while the log is
     being read, before a logbook you have set up has been read,
     with no contact in the log (*Not confirmed*: no confirmed one), and
@@ -5593,7 +5634,10 @@ by Sloan Davis N3UPS): a small Bluetooth button made for push-to-talk
 programs, which is not a keyboard and does not show in the phone's own
 Bluetooth list: **PTT-Z**, **Focket PTT-Z01** and **PRYME BT-PTT-Z**; since
 build 278 also the PTT of a Bluetooth hand microphone, such as the TIDRADIO
-**TID-MIC-Q2L**. A PTT-Z and a TID-MIC-Q2L are in use on an iPhone. Tap
+**TID-MIC-Q2L**. A PTT-Z and a TID-MIC-Q2L are in use on an iPhone. Build 282
+also tries the **Uniwa BM008** and the **Inrico B01** and **B02** (thanks Tim
+Vite K9RZL); nobody has told yet whether their PTT comes over Bluetooth LE,
+which is the only way the app reads. Tap
 **Find** and press the button: the app connects to it and keeps it
 (allow Bluetooth, or *Nearby devices* on Android, when the system asks).
 The line shows its name, whether it is connected and its battery, when the
@@ -5611,6 +5655,12 @@ button tells it.
   the button never transmits.
 - The app connects to a kept button by itself after a start, or when it
   comes near or wakes up again. **Forget** lets it go.
+- **Two buttons can be kept** (since build 282; thanks Sloan Davis N3UPS),
+  for example a small button for a walk and a hand microphone for the car.
+  Tap **Find another** and press the second one's PTT. After that both names
+  are on a row of their own: the one in use is lit, and a tap takes the
+  other. Only the one in use is connected and keys the radio. *Forget* leaves
+  the one in use, and the other comes in its place.
 - On a phone or tablet the app has to be in front. On a computer the
   button works also while another program, such as a log, is in front.
 - It needs Bluetooth LE (Bluetooth 4.0 or newer) on the device.

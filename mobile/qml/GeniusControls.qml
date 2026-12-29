@@ -47,8 +47,8 @@ ColumnLayout {
         property string word
         property bool hot
         radius: 4
-        color: hot ? Theme.transmit : Theme.surfaceRaised
-        border.color: hot ? Theme.transmit : Theme.textDim
+        color: hot ? Theme.danger : Theme.surfaceRaised
+        border.color: hot ? Theme.danger : Theme.textDim
         implicitWidth: chipText.implicitWidth + 16
         implicitHeight: chipText.implicitHeight + 8
         Label { id: chipText; anchors.centerIn: parent; text: parent.word; color: parent.hot ? "white" : Theme.text; font.pixelSize: Theme.px(14); font.bold: true }
@@ -99,8 +99,9 @@ ColumnLayout {
             rowSpacing: 4
             BarGauge {
                 objectName: "tgxlForward"
+                panel: true
                 Layout.fillWidth: true
-                Layout.preferredHeight: 44
+                Layout.preferredHeight: Math.max(50, Theme.px(52))
                 kind: qsTr("Forward")
                 // 0–100 W until the power passes 100 W (back under 80 W): a 15 W tune
                 // carrier on a 2 kW scale was a sliver nobody saw (build 152).
@@ -113,8 +114,9 @@ ColumnLayout {
             }
             BarGauge {
                 objectName: "tgxlSwr"
+                panel: true
                 Layout.fillWidth: true
-                Layout.preferredHeight: 44
+                Layout.preferredHeight: Math.max(50, Theme.px(52))
                 kind: qsTr("SWR")
                 min: 1; max: 3; red: 2.5
                 live: (genius.t.fwd || 0) >= 5
@@ -306,8 +308,9 @@ ColumnLayout {
             rowSpacing: 4
             BarGauge {
                 objectName: "pgxlForward"
+                panel: true
                 Layout.fillWidth: true
-                Layout.preferredHeight: 44
+                Layout.preferredHeight: Math.max(50, Theme.px(52))
                 kind: qsTr("Forward")
                 // 0–100 W until the power passes 100 W (back under 80 W): a 15 W tune
                 // carrier on a 2 kW scale was a sliver nobody saw (build 152).
@@ -320,8 +323,9 @@ ColumnLayout {
             }
             BarGauge {
                 objectName: "pgxlSwr"
+                panel: true
                 Layout.fillWidth: true
-                Layout.preferredHeight: 44
+                Layout.preferredHeight: Math.max(50, Theme.px(52))
                 kind: qsTr("SWR")
                 min: 1; max: 3; red: 2.5
                 live: !!genius.p.metersLive && (genius.p.fwd || 0) >= 5
@@ -330,8 +334,9 @@ ColumnLayout {
             }
             BarGauge {
                 objectName: "pgxlDrive"
+                panel: true
                 Layout.fillWidth: true
-                Layout.preferredHeight: 44
+                Layout.preferredHeight: Math.max(50, Theme.px(52))
                 kind: qsTr("Drive")
                 min: 0; max: 100; red: 75
                 live: (genius.p.drive || -1) >= 0

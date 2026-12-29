@@ -31,9 +31,9 @@ Item {
     }
     Rectangle {
         anchors.fill: parent
-        visible: paint.plate
+        visible: paint.plate && paint.parent.rim
         color: "transparent"
-        radius: Theme.radius
+        radius: paint.parent ? paint.parent.radius : 0
         border.width: 1
         border.color: Theme.light ? "#ffffff" : "#46525f"
     }

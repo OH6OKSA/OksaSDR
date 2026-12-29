@@ -23,6 +23,14 @@ Item {
     // receive as a thin mark on the scale, and the header's text then.
     property real lastMark: NaN
     property string idleText: ""
+    // A scale to read numbers from, in an amplifier's or a tuner's own panel
+    // (the user, 2026-12-29, of the RF2K-S: "nuo värit ovat kyllä aivan liian
+    // vääränlaiset. Noista ei saa mitään selvää"): the empty bar and its red
+    // zone stand out from the panel, and the numbers are of a size to read.
+    property bool panel: false
+    // The red zone in full fire red, and a mark at the reading: everywhere
+    // but on the S meter, where a strong signal is no danger (roadmap 598).
+    readonly property bool danger: panel || kind !== "S"
     // Room the host keeps at the header's right (the chooser's caret).
     property real headerRightInset: 0
 
@@ -32,7 +40,7 @@ Item {
     readonly property real headerFont: Math.max(10, Math.round(12 * unit))
     readonly property real headerHeight: Math.round(headerFont * 1.2)
     readonly property bool labels: height >= 28
-    readonly property real labelFont: Math.max(7, Math.round(8 * unit))
+    readonly property real labelFont: panel ? Math.max(11, Theme.px(12)) : Math.max(7, Math.round(8 * unit))
     readonly property real tickLength: 3
     readonly property real scaleHeight: tickLength + (labels ? labelFont + 1 : 0)
     readonly property real barHeight: Math.max(4, Math.min(14, height - headerHeight - 2 - scaleHeight))
@@ -78,6 +86,7 @@ Item {
     // The track's colours follow the theme (roadmap 118).
     readonly property bool lightFace: Theme.light || Theme.lcd || Theme.warm
     onLightFaceChanged: track.requestPaint()
+    onLabelFontChanged: track.requestPaint()
     // The real look's KX3 and Radio face have their own (roadmap 566).
     readonly property int realFace: Theme.lcd ? 1 : Theme.warm ? 2 : 0
     onRealFaceChanged: track.requestPaint()
@@ -90,12 +99,13 @@ Item {
             const w = width
             ctx.reset()
             const top = gauge.barY, bh = gauge.barHeight
-            ctx.fillStyle = Theme.lcd ? "#d98516" : Theme.warm ? "#d9b97c" : gauge.lightFace ? "#d9e0e8" : "#1f2a36"
+            ctx.fillStyle = Theme.lcd ? "#d98516" : Theme.warm ? "#d9b97c" : gauge.lightFace ? (gauge.panel ? "#c3cdd8" : "#d9e0e8") : gauge.panel ? "#3a4857" : "#1f2a36"
             ctx.fillRect(0, top, w, bh)
-            // The red zone, dim under the fill.
+            // The red zone: full red, where the reading's own mark tells how
+            // far it is; dim under the fill on the S meter.
             const rx = gauge.xOf(gauge.redFrom)
             if (rx < w) {
-                ctx.fillStyle = Theme.lcd ? "#c96a10" : gauge.lightFace ? "#f4d0d2" : "#4a1f24"
+                ctx.fillStyle = Theme.lcd ? "#c96a10" : gauge.danger ? Theme.danger : gauge.lightFace ? "#f4d0d2" : "#4a1f24"
                 ctx.fillRect(rx, top, w - rx, bh)
             }
             // Ticks under the bar, labels under the ticks: first and last
@@ -108,7 +118,7 @@ Item {
             const drawn = []
             for (const i of order) {
                 const x = gauge.xOf(m[i][0])
-                const col = m[i][2] ? (gauge.lightFace ? "#b3202a" : "#ff5a5f") : (gauge.lightFace ? "#1a2430" : "#e6edf3")
+                const col = m[i][2] ? (gauge.lightFace ? (gauge.danger ? Theme.danger : "#b3202a") : "#ff5a5f") : (gauge.lightFace ? "#1a2430" : "#e6edf3")
                 ctx.fillStyle = col
                 ctx.fillRect(Math.max(0, Math.min(w - 1.5, x - 0.75)), ticksY, 1.5, gauge.tickLength)
                 if (!gauge.labels) continue
@@ -137,7 +147,19 @@ Item {
         height: gauge.barHeight
         width: Math.max(0, gauge.xOf(gauge.shown) - from)
         visible: gauge.live && gauge.shown > gauge.redFrom
-        color: Theme.transmit
+        color: gauge.danger ? Theme.danger : Theme.transmit
+    }
+    // The reading's own mark: seen on the blue and on the red.
+    Rectangle {
+        visible: gauge.danger && gauge.live && gauge.shown > gauge.min
+        width: 4
+        height: gauge.barHeight + 6
+        y: gauge.barY - 3
+        x: Math.max(0, Math.min(gauge.width - width, gauge.xOf(gauge.shown) - width / 2))
+        radius: 2
+        color: Theme.lcd || Theme.warm ? "#1a1206" : Theme.text
+        border.width: 1
+        border.color: gauge.lightFace ? "white" : "#10161c"
     }
     // Peak hold: an amber marker over the bar's edges.
     Rectangle {
@@ -242,7 +264,7 @@ Item {
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideLeft
         text: valueMetrics.advanceWidth <= room ? gauge.valueText : gauge.valueShort
-        color: gauge.live && gauge.value >= gauge.red ? Theme.transmitText : Theme.lcd || Theme.warm ? "#1a1206" : Theme.text
+        color: gauge.live && gauge.value >= gauge.red ? (gauge.panel && gauge.lightFace ? Theme.danger : Theme.transmitText) : Theme.lcd || Theme.warm ? "#1a1206" : Theme.text
         font.pixelSize: gauge.headerFont
         font.bold: true
     }

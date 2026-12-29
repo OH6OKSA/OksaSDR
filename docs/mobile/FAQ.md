@@ -1,6 +1,6 @@
 # OksaSDR: questions and answers
 
-Questions that users have asked, with short answers for version 1.1 (280).
+Questions that users have asked, with short answers for version 1.1 (281).
 The [user manual](MANUAL.md) tells every function in full, and the
 [testers' guide](TESTING.md) how to install the app. The
 [AI support](https://oksasdr.oksa.fi/support) reads all three.
@@ -11,17 +11,25 @@ OksaSDR is free, with every function, on iPhone, iPad, Mac (Apple silicon),
 Android, Windows and Linux. Its source code is open. There is no subscription
 and no advertising.
 
+## Does OksaSDR have its own website? Where do I download it?
+
+Yes: **[oksasdr.com](https://oksasdr.com)**, in English and in Finnish. It has
+one button for each device, iPhone, iPad, Mac (Apple silicon), Android, Windows
+and Linux, with the steps beside it. The same site shows how the app looks and
+what it does, and has the videos, the help and the shop. It is the easiest
+address to give to a friend.
+
 ## How can I support OksaSDR or donate?
 
 A donation is welcome and never needed. The ways are
 [Buy Me a Coffee](https://buymeacoffee.com/oh6oksa) with a card, Apple Pay or
 Google Pay, [PayPal](https://www.paypal.me/NikoOksa), and the
-[OksaSDR shop](https://oksa.fi/oksasdr-merch.html) with shirts, mugs and caps
+[OksaSDR shop](https://oksasdr.com/shop) with shirts, mugs and caps
 that carry your own callsign.
 
 ## How do I get a Founding Member number or a supporter plaque?
 
-Both are on the [shop page](https://oksa.fi/oksasdr-merch.html). Press *Ask
+Both are on the [shop page](https://oksasdr.com/shop). Press *Ask
 for my number* there: it opens a mail to oh6oksa@gmail.com, where you write
 your callsign. You get a number of your own and a link to the product with
 your callsign and number filled in. The number is kept for you for 24 hours
@@ -30,10 +38,31 @@ the supporter plaque. Your callsign and number are shown on that page.
 
 ## When will OksaSDR be in the App Store, Google Play and the Microsoft Store?
 
-It is on its way to all three, and no date can be promised, as each store
-checks the app first. Until then: iPhone, iPad and Mac (Apple silicon) by
-[TestFlight](https://testflight.apple.com/join/NevPHEWt), and Android, Windows
-and Linux from the [release page](https://github.com/OH6OKSA/OksaSDR/releases/latest).
+**Google Play** has it since 29 December 2026:
+[OksaSDR on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr).
+The App Store and the Microsoft Store are on their way, and no date can be
+promised, as each store checks the app first. Until then: iPhone, iPad and Mac
+(Apple silicon) by [TestFlight](https://testflight.apple.com/join/NevPHEWt),
+and Windows and Linux from the [release page](https://github.com/OH6OKSA/OksaSDR/releases/latest).
+
+## How do I install OksaSDR on an Android phone or tablet?
+
+Open [OksaSDR on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr)
+on the device and tap **Install**. It is free, needs no invitation, and Google
+Play brings the new versions. The device needs Android 9 or newer in its 64-bit
+form. The same app is also a file, the APK, on the
+[release page](https://github.com/OH6OKSA/OksaSDR/releases/latest): that one
+is always the newest.
+
+## Google Play has an older version than GitHub. Which one do I take?
+
+Google checks every version before it lets it out, so Google Play can be some
+days behind: at the end of December 2026 it has 1.1 (274), and GitHub has
+1.1 (281). For the newest functions take the APK from the
+[release page](https://github.com/OH6OKSA/OksaSDR/releases/latest). It installs
+over the one from Google Play and keeps your settings and your log. If you
+already have the newer one from GitHub, keep it: Google Play does not put an
+older version over it.
 
 ## How do I join the TestFlight test on iPhone, iPad or Mac?
 
@@ -300,12 +329,16 @@ space bar and the arrow keys do nothing. It is corrected in 1.1 (281). Until you
 it, close Controls first. In a text field, such as the log's call, the space bar always
 types a space.
 
-## How do I turn on the 3D look, the Maestro or the KX3 front panel?
+## How do I turn on the 3D look, the Maestro, the KX3 or the 3D spectrum?
 
-Setup › **App** › **Radio skin** › **Real 3D** (called *Look* and *Real* before 1.1 (280)) makes the knobs, buttons and meters look like a
+Setup › **App** › **Radio skin** › **Real 3D** (called *Look* and *Real* before 1.1 (280); since 1.1 (282) also in Controls › **View** › **Radio skin**) makes the knobs, buttons and meters look like a
 real radio, on every device. The Maestro, KX3 and Radio face layouts are in
 Controls › **View** › **Layout**, on an iPad, Mac (Apple silicon), Android tablet,
-the inner screen of a foldable, Windows and Linux. A phone keeps its own screen.
+the inner screen of a foldable, Windows and Linux; *Classic* there brings the usual
+view back. A phone keeps its own screen, but has the big VFO knob: Controls ›
+**View** › *Tune with* › **VFO knob**, then **Big buttons** at the top of the same
+tab. The band as a 3D landscape is Controls › **View** › **3D**, on every device.
+On a phone, Setup is behind **⋯**.
 
 ## Is there a KX3 layout without the waterfall?
 
@@ -398,7 +431,10 @@ under *On this network* instead.
 
 ## Can I use SmartLink at home, on the same network as my radio?
 
-No. From inside the radio's own network SmartLink would have to go out of your
+Since 1.1 (282) OksaSDR sees it: when it knows the radio's address in your network,
+the row says *On your own network* and **Connect** goes straight to the radio; when
+it does not know the address yet, the row tells you to connect by the IP address.
+Before that version, no. From inside the radio's own network SmartLink would have to go out of your
 router and back in again, and that does not work: the display may stay empty, or
 the radio keys but no power goes out because your voice does not reach it. At
 home choose the radio under *On this network*, or enter its IP address on the
@@ -430,6 +466,23 @@ bands, and a tap on one tunes to the nearest. The **?** there explains the colou
 In older builds tap the order button until it says *On air*: the active ones come
 first.
 
+## How do I log a FreeDV contact?
+
+From 1.1 (282) straight from the station list: press and hold the station in
+Controls › FreeDV › **Stations** and tap **Log** and its callsign. The button is there
+when the station is on your frequency. In every version Controls › **Log** works too:
+type the callsign and log it. While RADE is on, the contact is logged with the mode
+FREEDV.
+
+## My own frequency moves when I click a FreeDV station. How do I ask it instead?
+
+A plain tap or click on a station in Controls › **FreeDV** › **Stations** tunes
+your radio to it. To ask the station to come to you, press and hold it, or click
+it with the right button of a mouse: a card opens with *Request QSY*, and your
+own frequency stays as it is. In 1.1 (279) and (280) a click on that card could
+go through to the station under it and move the radio. That is corrected in
+1.1 (281), so take the newest version.
+
 ## How do I ask another FreeDV station to come to my frequency?
 
 Press and hold the station in Controls › FreeDV › **Stations** and choose
@@ -443,7 +496,8 @@ if the request shows a frequency that is not yours, update.
 Update to 1.1 (278) or newer, which knows more buttons. Open Setup › **Transmit** ›
 **PTT button** › **Find**, keep OksaSDR in front and press the button once when its
 name shows. See that transmit is not locked and that one slice has the red TX
-mark. The app keeps one button at a time: tap **Forget** before you find another.
+mark. If you keep two buttons (1.1 (282) and newer), see that the right one is lit:
+only that one keys the radio.
 If the button stays dead, press it a few times and send the log right after it:
 the log tells what the button sent.
 
@@ -453,9 +507,17 @@ Yes for the TIDRADIO TID-MIC-Q2L, since 1.1 (278): a user has it working on an
 iPhone. Open Setup › **Transmit** › **PTT button** › **Find** and press the
 microphone's PTT. The other row, **PTT key** with **Learn**, does not find it: that
 one is for buttons that type a key, as a keyboard does. Other hand microphones may
-work the same way when their name has *MIC* or *PTT* in it. If yours does not key
-the radio, press it a few times and send the log. The app keeps one button at a
-time: tap **Forget** before you find another.
+work the same way when their name has *MIC* or *PTT* in it, and 1.1 (282) also
+tries the Uniwa BM008 and the Inrico B01 and B02. A microphone whose PTT comes only
+over the older Bluetooth serial link does not work yet. If yours does not key
+the radio, press it a few times and send the log.
+
+## Can I keep two Bluetooth PTT buttons, or a button and a hand microphone?
+
+Yes, from 1.1 (282). Find the first one in Setup › **Transmit** › **PTT button** ›
+**Find**. Then tap **Find another** and press the second one's PTT. Both names stay
+on the page: a tap on a name takes that one into use. Only the one in use keys the
+radio. Older versions keep one: tap **Forget** before you find another.
 
 ## Can I use my CW paddle or straight key?
 

@@ -109,6 +109,12 @@ QtObject {
     // The ATU's match for the frequency (roadmap 295): white text on it is
     // 5.1 : 1.
     readonly property color stateTuned: "#1a7f37"
+    // The danger zone of an amplifier's or a tuner's scale and its state on the
+    // air: one fire red in every theme (the user, 2026-12-29: "Tuo punainenhan
+    // pitäisi olla semmoinen tulipunainen kaikessa, kuten Operate-painikkeen
+    // punainen, koska ollaan vaarallisella alueella aina"). 4.5 : 1 against
+    // white, both as a bar on the light panel and under the white text.
+    readonly property color danger: "#e5262c"
     // Red as text on the dark panels (a meter's value in the red, the network
     // page's loss and CPU): the transmit red there was 4.10 and 3.41 against
     // the surfaces; this is 5.80 and 4.83 (roadmap 230, Justin Mann AI5OS's

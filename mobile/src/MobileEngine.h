@@ -828,7 +828,8 @@ class MobileEngine : public QObject {
     // cluster connection): {index, call, freq (MHz), mode, comment, spotter,
     // color, background (#AARRGGBB, empty when it has none), source, park,
     // newPark, need (a needed DXCC with spotDxcc on: 2 a new one, 1 new on
-    // needBand, 0 not needed or not known), needColor, plainColor (By my log,
+    // needBand, 3 new there in needMode, 0 not needed or not known), needMode
+    // (CW, PHONE or DATA), modeGuessed (needMode is by the frequency), needColor, plainColor (By my log,
     // in place of a source's colour; else empty), parkOutline (a needed one
     // keeps the park's colour around it), parkColor (a needed one in a park
     // not hunted: the strip at its foot), mark (issue 39: 1 worked, 2
@@ -847,8 +848,8 @@ class MobileEngine : public QObject {
     // "other" (SmartSDR's, another program's). showSpots is any of them.
     Q_PROPERTY(QStringList spotSources READ spotSources NOTIFY spotsChanged)
     // Roadmap 555 (issue 33): what the spots' colours tell: {on (By my log;
-    // else By source), dxcc, dxccBand, other, worked, pota and wwff (their
-    // colours, #rrggbb), potaOwn and wwffOwn (chosen, not the default), wait
+    // else By source), dxcc, dxccBand, dxccMode, other, worked, pota and wwff
+    // (their colours, #rrggbb), potaOwn and wwffOwn (chosen, not the default), wait
     // (why the app cannot tell a needed DXCC now, empty when it can)}.
     Q_PROPERTY(QVariantMap spotDxcc READ spotDxcc NOTIFY spotDxccChanged)
     // How many of the radio's spots each source has now (cluster, pota,
@@ -1514,12 +1515,14 @@ public:
     Q_INVOKABLE void cancelPttKeyLearn();
     Q_INVOKABLE void clearPttKey();
     // The Bluetooth button (MobileEnginePttButton.cpp): {state, name,
-    // battery (-1 not told), found, pressed}.
+    // battery (-1 not told), found, pressed, note, kept: [{name, used}]}.
     bool pttButtonAvailable() const;
     QVariantMap pttButton() const;
     Q_INVOKABLE void findPttButton();
     Q_INVOKABLE void cancelPttButton();
     Q_INVOKABLE void forgetPttButton();
+    // One of the two kept buttons into use, by its place in kept.
+    Q_INVOKABLE void usePttButton(int index);
     bool layoutEditing() const { return m_layoutEditing; }
     void setLayoutEditing(bool editing);
     // The learned key's press or release (PttKeyFilter, every window): true = taken.
@@ -1747,6 +1750,9 @@ public:
     // The render tool's rxfail N (roadmap 357): receive opened again with
     // its next N opens failing, as a broken Bluetooth route did.
     void testReceiveFailures(int n);
+    // The Connect page with a made-up SmartLink radio (roadmap 596 (b)):
+    // own (its address known), new (not known), away, clear.
+    void testSmartLink(const QString& how);
     // The render tool's midiaction ID [VALUE] (roadmap 358): a bound MIDI
     // control's action, as the controller fires it.
     void testMidiAction(const QString& paramId, float value) { midiAction(paramId, value); }
@@ -4798,6 +4804,8 @@ private:
     // Calls worked at all, and on a band ("CALL|20m"): WSJT-X's New Call
     // and New Call on Band.
     QSet<QString> m_wkCall, m_wkCallBand;
+    // Issue 43: call|band|group and DXCC|band|group, CW, PHONE or DATA.
+    QSet<QString> m_wkCallGroup, m_wkDxccGroup, m_cfmCallGroup, m_cfmDxccGroup;
     // Calls confirmed, and on a band, in the one set (roadmap 555).
     QSet<QString> m_cfmCall;
     bool m_wkDirty{true};
@@ -5028,7 +5036,7 @@ private:
     // Roadmap 555: the needed DXCC on the spots' tags.
     bool logReading() const;
     QString spotDxccWait() const;
-    int spotDxccNeed(const QString& rawCall, const QString& band) const;
+    int spotDxccNeed(const QString& rawCall, const QString& band, const QString& modeGroup = {}) const;
     bool spotIsOwnCall(const QString& rawCall) const;
     int spotWorked(const QString& rawCall, const QString& band) const;
     static bool spotColourIsSources(const QString& kind, const QString& colour);
@@ -5253,6 +5261,7 @@ private:
     void releasePttKey(const QString& why);
     void setupPttButton();
     BlePttButton* pttButtonObject();
+    void onPttButtonChanged();
     void pttButtonPressed(bool pressed);
     void releasePttButton(const QString& why);
     bool ulanziOn() const;
@@ -5925,6 +5934,8 @@ private:
     // The combination's own key went down with PTT: its release is taken.
     bool m_pttKeyMainDown{false};
     BlePttButton* m_pttButton{nullptr}; // made when one is looked for or kept
+    QString m_pttButtonBefore;          // in use before another one was looked for
+    QString m_pttButtonNote;            // how that search ended, for a moment
     bool m_pttButtonHeld{false};
     bool m_layoutEditing{false};
     int m_testSystemScheme{0};
@@ -6254,6 +6265,15 @@ private:
     void storeSavedRadios(const QJsonArray& radios);
     void rememberSavedRadio(const QString& address);
     void noteSavedRadioName();
+    // Roadmap 596 (b): SmartLink used from inside the radio's own network
+    // (the server names the same public address for both) does not carry the
+    // voice to the radio: such a radio is reached by its own address there.
+    bool onOwnNetwork(const WanRadioInfo& radio) const;
+    QString homeAddressOf(const QString& serial) const;
+    void noteHomeAddress();
+    QVariantMap ownNetworkState(const WanRadioInfo& radio) const;
+    int m_testSmartLink{0};   // 0 no, 1 away, 2 on the own network
+    QString m_homeTriedSerial;         // its address did not answer: SmartLink next
     double m_sMeterDbm{-130.0};
     QTimer m_panPixelsTimer;
     QTimer m_panMoveTimer;

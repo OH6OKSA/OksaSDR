@@ -4,7 +4,8 @@ OksaSDR is tested through Apple's **TestFlight** (iPhone, iPad, Mac) by a
 group of amateur radio operators, and as Android, Linux and (preview)
 Windows betas anyone can download (see [Android](#android),
 [Linux](#linux) and [Windows](#windows)). Anyone can join the TestFlight group with its
-public link: **https://testflight.apple.com/join/NevPHEWt**. This page
+public link: **https://testflight.apple.com/join/NevPHEWt**. OksaSDR's own
+site, **[oksasdr.com](https://oksasdr.com)**, has one button for each device. This page
 explains what you need, how to join and what happens after you join.
 
 ## What you need
@@ -72,7 +73,7 @@ What I would like to test:
 2. New builds arrive in TestFlight; it shows what is new in each one
    (*What to Test*) and updates with its **Update** button. **From 26.10.2
    to 1.x:** OksaSDR has a version number of its own since build 270 (1.0,
-   then 1.1), as it is on its way to the App Store, Google Play and, we
+   then 1.1), as it is in Google Play and on its way to the App Store and, we
    hope, the Microsoft Store. 1.x is the newer one, and the old 26.10.2
    builds are closed. If TestFlight still shows 26.10.2, open OksaSDR there,
    tap **Previous Builds** › **Versions**, choose the newest 1.x and tap
@@ -113,7 +114,14 @@ button.
 
 ## Android
 
-The Android beta needs no invitation: download it and install it.
+**From Google Play** (since 29 December 2026): open
+[OksaSDR on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr)
+on the device and tap **Install**. No invitation is needed, and Google Play
+brings the new versions by itself. Google checks each version first, so Play
+can be some days behind: at the end of December 2026 it has 1.1 (274).
+
+**The newest version as a file from GitHub:** needs no invitation either. It
+installs over the one from Google Play, and keeps your settings.
 
 1. On the phone, open
    **[github.com/OH6OKSA/OksaSDR/releases/latest](https://github.com/OH6OKSA/OksaSDR/releases/latest)**
