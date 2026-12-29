@@ -371,9 +371,27 @@ may take the sound. If it still stops, send the log right after it happened.
 
 Update first: builds 276 and 277 corrected this. If it still happens, choose
 **Disconnect** and connect again, and send the log right away. Over SmartLink from
-inside the radio's own home network the picture may stay empty, because many
-routers do not pass the data back in: choose the radio under *On this network*
-instead.
+inside the radio's own home network the picture may stay empty: choose the radio
+under *On this network* instead.
+
+## Can I use SmartLink at home, on the same network as my radio?
+
+No. From inside the radio's own network SmartLink would have to go out of your
+router and back in again, and that does not work: the display may stay empty, or
+the radio keys but no power goes out because your voice does not reach it. At
+home choose the radio under *On this network*, or enter its IP address on the
+Connect page if your device is on another part of the home network (a VLAN). Use
+SmartLink when you are away.
+
+## PTT keys the radio but no power goes out. What should I check?
+
+First how you are connected: over SmartLink from your own home network your voice
+does not reach the radio, so connect by its address there. Then that Controls ›
+Audio › **Microphone** says *This device*, and that the power is not at zero. If
+only the first over after connecting was empty, change **Microphone** to *The radio*
+and back to *This device*: from build 281 the app opens a silent
+microphone again by itself. If it still happens, open **Log** right after the over
+and press **Send to the developer**.
 
 ## My FreeDV RADE audio is too low. How do I raise it?
 
