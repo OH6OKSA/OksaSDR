@@ -1,6 +1,7 @@
 // The needed DXCC on the spots' tags (roadmap 555, GitHub issue 33): with
 // Spot colours in Setup › Spots on By my log, a spot of a DXCC not in the log
 // gets its tag filled in one colour, one not on the spot's band in another,
+// one not there in the spot's mode (CW, phone or digital, issue 43) in a third,
 // and a cluster, RBN or PSK Reporter spot not needed a neutral colour in place
 // of its source's. By source, the default, is the spots as before. (The two
 // in one choice, not a switch on top of the source colours: OH6OKSA,
@@ -40,13 +41,15 @@ Q_DECLARE_LOGGING_CATEGORY(lcMobile)
 namespace AetherSDR::mobile {
 
 namespace {
-// One key, an object in it: {on (By my log), dxcc, dxccBand, other, worked,
-// pota, wwff}, a colour only when chosen.
+// One key, an object in it: {on (By my log), dxcc, dxccBand, dxccMode, other,
+// worked, pota, wwff}, a colour only when chosen.
 const QString kSpotDxccKey = QStringLiteral("MobileSpotDxcc");
 
 // Dark blue and bright blue (OH6OKSA, 2026-12-26: good defaults).
 const QString kNewColour = QStringLiteral("#030f6d");
 const QString kBandColour = QStringLiteral("#0000fe");
+// Issue 43: a lighter one for new on the band in this mode.
+const QString kModeColour = QStringLiteral("#4d9fff");
 // Light grey for a spot not needed.
 const QString kOtherColour = QStringLiteral("#c0c4ca");
 // Issue 39: the ring and the dot of a station worked or confirmed on the band.
@@ -246,6 +249,7 @@ QVariantMap MobileEngine::spotDxcc() const
     return {{QStringLiteral("on"), on},
             {QStringLiteral("dxcc"), colour(QStringLiteral("dxcc"), kNewColour)},
             {QStringLiteral("dxccBand"), colour(QStringLiteral("dxccBand"), kBandColour)},
+            {QStringLiteral("dxccMode"), colour(QStringLiteral("dxccMode"), kModeColour)},
             {QStringLiteral("other"), colour(QStringLiteral("other"), kOtherColour)},
             {QStringLiteral("worked"), colour(QStringLiteral("worked"), kWorkedColour)},
             {QStringLiteral("pota"), colour(QStringLiteral("pota"), kPotaColour)},
@@ -272,8 +276,8 @@ void MobileEngine::setSpotDxccOn(bool on)
 
 void MobileEngine::setSpotDxccColour(const QString& key, const QString& colour)
 {
-    static const QStringList kKeys = {QStringLiteral("dxcc"), QStringLiteral("dxccBand"), QStringLiteral("other"),
-                                      QStringLiteral("worked"), QStringLiteral("pota"), QStringLiteral("wwff")};
+    static const QStringList kKeys = {QStringLiteral("dxcc"), QStringLiteral("dxccBand"), QStringLiteral("dxccMode"),
+                                      QStringLiteral("other"), QStringLiteral("worked"), QStringLiteral("pota"), QStringLiteral("wwff")};
     if (!kKeys.contains(key)
         || (!colour.isEmpty() && !QColor(colour).isValid())) {
         return;
@@ -409,9 +413,10 @@ int MobileEngine::bearingToCall(const QString& rawCall) const
 }
 
 // 2 a DXCC not in the log, 1 not on this band, 0 not needed, -1 not known
-// or this station's own call.
+// or this station's own call. With a modeGroup (knownModeGroup()) also 3: on
+// this band, but not in that group. The alerts ask without one.
 // Only while logReading() is false.
-int MobileEngine::spotDxccNeed(const QString& rawCall, const QString& band) const
+int MobileEngine::spotDxccNeed(const QString& rawCall, const QString& band, const QString& modeGroup) const
 {
     const QString call = plainCall(rawCall);
     if (spotIsOwnCall(rawCall)) {
@@ -447,15 +452,25 @@ int MobileEngine::spotDxccNeed(const QString& rawCall, const QString& band) cons
     // the log can be another than the lookup's guess, and a worked one is not
     // needed.
     const bool dxccIn = in(cfm ? m_cfmDxcc : m_wkDxcc, QString());
-    if ((cfm ? m_cfmCall : m_wkCall).contains(call)
-        && (!dxccIn || (cfm ? m_cfmCall : m_wkCallBand).contains(call + QLatin1Char('|') + band.toLower()))) {
-        return 0;
-    }
+    const QString onBand = QLatin1Char('|') + band.toLower();
+    const bool callIn = (cfm ? m_cfmCall : m_wkCall).contains(call)
+        && (!dxccIn || (cfm ? m_cfmCall : m_wkCallBand).contains(call + onBand));
     if (!dxccIn) {
-        return 2;
+        return callIn ? 0 : 2;
     }
     // Outside the amateur bands there is no "new on this band".
-    return band.isEmpty() || in(cfm ? m_cfmDxccBand : m_wkDxccBand, QLatin1Char('|') + band.toLower()) ? 0 : 1;
+    if (band.isEmpty()) {
+        return 0;
+    }
+    if (!in(cfm ? m_cfmDxccBand : m_wkDxccBand, onBand)) {
+        return callIn ? 0 : 1;
+    }
+    if (modeGroup.isEmpty()) {
+        return 0;
+    }
+    // As above, the very call in this mode group is not needed.
+    const QString inMode = onBand + QLatin1Char('|') + modeGroup;
+    return in(cfm ? m_cfmDxccGroup : m_wkDxccGroup, inMode) || (cfm ? m_cfmCallGroup : m_wkCallGroup).contains(call + inMode) ? 0 : 3;
 }
 
 void MobileEngine::logReadDone(const QString& log)

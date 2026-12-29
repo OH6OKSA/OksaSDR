@@ -4,6 +4,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <QSet>
 
 namespace AetherSDR::mobile {
 
@@ -86,6 +87,30 @@ QString modeByDigitalFrequency(double mhz)
         }
     }
     return {};
+}
+
+QString knownModeGroup(const QString& mode)
+{
+    static const QSet<QString> cw = {QStringLiteral("CW"), QStringLiteral("CWU"), QStringLiteral("CWL")};
+    // FreeDV is speech: the log has it under DIGITALVOICE.
+    static const QSet<QString> phone = {
+        QStringLiteral("SSB"), QStringLiteral("USB"), QStringLiteral("LSB"), QStringLiteral("AM"), QStringLiteral("SAM"),
+        QStringLiteral("FM"), QStringLiteral("NFM"), QStringLiteral("DFM"), QStringLiteral("PHONE"),
+        QStringLiteral("DIGITALVOICE"), QStringLiteral("FREEDV"), QStringLiteral("FDV"), QStringLiteral("FDVU"),
+        QStringLiteral("FDVL"), QStringLiteral("C4FM"), QStringLiteral("DSTAR"), QStringLiteral("DMR")};
+    // With what follows the name: PSK31, BPSK63, OLIVIA 8/250, JT65B, FST4W.
+    static const QRegularExpression data(QStringLiteral(
+        "^(DATA|DIGITAL|DIGU|DIGL|RTTY|FT[248]|FST4|JS8|JT[0-9]|JT[MA]|MFSK|MSK144|FSK|Q65|QRA64|[BQ8]?PSK|OLIVIA|CONTESTI"
+        "|DOMINO(EX|F)?|ASCI|HELL|F(M|SK)HELL|MT63|THOR|THRB|ROS|WSPR|OPERA|ISCAT|T10|VARA|ARDOP|DYNAMIC|PKT|PACKET|PAC(TOR)?|PAX|TOR|AMTOR"
+        "|CHIP|V4|SSTV|ATV|FAX|IMAGE)([^A-Z].*|[A-Z])?$"));
+    const QString m = mode.trimmed().toUpper();
+    if (cw.contains(m)) {
+        return QStringLiteral("CW");
+    }
+    if (phone.contains(m)) {
+        return QStringLiteral("PHONE");
+    }
+    return data.match(m).hasMatch() ? QStringLiteral("DATA") : QString();
 }
 
 } // namespace AetherSDR::mobile

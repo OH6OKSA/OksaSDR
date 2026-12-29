@@ -828,7 +828,8 @@ class MobileEngine : public QObject {
     // cluster connection): {index, call, freq (MHz), mode, comment, spotter,
     // color, background (#AARRGGBB, empty when it has none), source, park,
     // newPark, need (a needed DXCC with spotDxcc on: 2 a new one, 1 new on
-    // needBand, 0 not needed or not known), needColor, plainColor (By my log,
+    // needBand, 3 new there in needMode, 0 not needed or not known), needMode
+    // (CW, PHONE or DATA), modeGuessed (needMode is by the frequency), needColor, plainColor (By my log,
     // in place of a source's colour; else empty), parkOutline (a needed one
     // keeps the park's colour around it), parkColor (a needed one in a park
     // not hunted: the strip at its foot), mark (issue 39: 1 worked, 2
@@ -847,8 +848,8 @@ class MobileEngine : public QObject {
     // "other" (SmartSDR's, another program's). showSpots is any of them.
     Q_PROPERTY(QStringList spotSources READ spotSources NOTIFY spotsChanged)
     // Roadmap 555 (issue 33): what the spots' colours tell: {on (By my log;
-    // else By source), dxcc, dxccBand, other, worked, pota and wwff (their
-    // colours, #rrggbb), potaOwn and wwffOwn (chosen, not the default), wait
+    // else By source), dxcc, dxccBand, dxccMode, other, worked, pota and wwff
+    // (their colours, #rrggbb), potaOwn and wwffOwn (chosen, not the default), wait
     // (why the app cannot tell a needed DXCC now, empty when it can)}.
     Q_PROPERTY(QVariantMap spotDxcc READ spotDxcc NOTIFY spotDxccChanged)
     // How many of the radio's spots each source has now (cluster, pota,
@@ -4801,6 +4802,8 @@ private:
     // Calls worked at all, and on a band ("CALL|20m"): WSJT-X's New Call
     // and New Call on Band.
     QSet<QString> m_wkCall, m_wkCallBand;
+    // Issue 43: call|band|group and DXCC|band|group, CW, PHONE or DATA.
+    QSet<QString> m_wkCallGroup, m_wkDxccGroup, m_cfmCallGroup, m_cfmDxccGroup;
     // Calls confirmed, and on a band, in the one set (roadmap 555).
     QSet<QString> m_cfmCall;
     bool m_wkDirty{true};
@@ -5031,7 +5034,7 @@ private:
     // Roadmap 555: the needed DXCC on the spots' tags.
     bool logReading() const;
     QString spotDxccWait() const;
-    int spotDxccNeed(const QString& rawCall, const QString& band) const;
+    int spotDxccNeed(const QString& rawCall, const QString& band, const QString& modeGroup = {}) const;
     bool spotIsOwnCall(const QString& rawCall) const;
     int spotWorked(const QString& rawCall, const QString& band) const;
     static bool spotColourIsSources(const QString& kind, const QString& colour);
