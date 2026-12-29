@@ -1422,7 +1422,8 @@ and since build 282 also **Controls › View › Radio skin**, above *Layout*:
 same controls drawn as a radio's front panel. Buttons are raised keys that go down under your finger and
 light up when on, sliders run in a groove, text fields and the meters are
 windows sunk into the panel, the knobs have a machined grip that turns,
-and the Controls, Setup and dialogs are painted plates. Everything stays
+and the Controls, Setup and dialogs are painted plates, since build 282 also
+the menus and the start page. Everything stays
 where it is and works the same way. It switches at once, is remembered,
 and goes with your App setups; Dark, Light and Auto work in both.
 
@@ -4207,9 +4208,20 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   **Tune there** and **Request QSY to** *your frequency*. The request goes
   over the internet through FreeDV Reporter to that station alone; nothing
   is transmitted, and no answer comes back: you see it accepted when the
-  station moves. The card then says when you asked. It needs RADE and
+  station moves. The card then says when you asked. When the station is
+  already on your frequency, the card has **Log** and the callsign in the
+  same place: see below. Asking needs RADE and
   *Report to FreeDV Reporter* on at your end, and the other station's
   program has to show requests (FreeDV's own does).
+
+  **Log the contact from the list** (since build 282; thanks Sloan Davis
+  N3UPS): press and hold a station that is on your frequency and tap
+  **Log** *its callsign*. The contact goes into your log as FREEDV, with the
+  time, the frequency, 59 both ways and what is known of the station: its
+  locator from the list, its name and QTH when your callsign lookup finds
+  them. The card then says *In the log* with the time, and the button says
+  *again*, so that a second tap is no accident. Reports, a comment or a
+  mistake are corrected in Controls › **Log**.
 
   **When a station asks you**, a notice says so on any page, for example
   *DL2GRF asks you to 14.240 USB*, with the station's message if it wrote
@@ -5643,6 +5655,12 @@ button tells it.
   the button never transmits.
 - The app connects to a kept button by itself after a start, or when it
   comes near or wakes up again. **Forget** lets it go.
+- **Two buttons can be kept** (since build 282; thanks Sloan Davis N3UPS),
+  for example a small button for a walk and a hand microphone for the car.
+  Tap **Find another** and press the second one's PTT. After that both names
+  are on a row of their own: the one in use is lit, and a tap takes the
+  other. Only the one in use is connected and keys the radio. *Forget* leaves
+  the one in use, and the other comes in its place.
 - On a phone or tablet the app has to be in front. On a computer the
   button works also while another program, such as a log, is in front.
 - It needs Bluetooth LE (Bluetooth 4.0 or newer) on the device.
