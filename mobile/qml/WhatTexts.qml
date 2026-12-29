@@ -153,6 +153,7 @@ QtObject {
         "spotsShow": [qsTr("Spots"), qsTr("Shows or hides the spots of this source. The number tells how many there are now.")],
         "spotDxccSwatch": [qsTr("Colour"), qsTr("The colour of a spot you still need.")],
         "spotDxccColour": [qsTr("Colour"), qsTr("The colour of a spot you still need. A tap chooses another one.")],
+        "spotDxccColour_dxccMode": [qsTr("Colour"), qsTr("The colour of a country you have on this band, but still need there in the spot's mode: CW, phone or digital. A tap chooses another one.")],
         "sstvCwId": [qsTr("CW ID"), qsTr("Sends your call in CW after the picture.")],
         "stationStep": [qsTr("Buttons"), qsTr("The buttons it presses, in the order you choose them.")],
         "stationPauseLess": [qsTr("Shorter pause"), qsTr("A shorter pause between the buttons.")],

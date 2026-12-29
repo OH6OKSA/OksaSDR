@@ -4,7 +4,9 @@
 #include "../src/WatchedSpot.h"
 
 #include <QJsonDocument>
+#include <QStringList>
 
+#include <algorithm>
 #include <cstdio>
 
 using namespace AetherSDR::mobile;
@@ -248,6 +250,18 @@ int main()
     check(modeByDigitalFrequency(10.1201).isEmpty() && modeByDigitalFrequency(7.030).isEmpty()
               && modeByDigitalFrequency(14.195).isEmpty() && modeByDigitalFrequency(14.0705).isEmpty(),
           "no digital mode elsewhere");
+
+    // CW, phone or digital; a name not known is none of them.
+    const auto grouped = [](const char* group, const QStringList& modes) {
+        return std::all_of(modes.cbegin(), modes.cend(), [group](const QString& m) { return knownModeGroup(m) == QLatin1String(group); });
+    };
+    check(grouped("CW", {"CW", "cw ", "CWU", "CWL"}), "CW modes");
+    check(grouped("PHONE", {"SSB", "USB", "LSB", "AM", "SAM", "FM", "NFM", "DFM", "PHONE", "DIGITALVOICE", "FREEDV", "FDV", "C4FM", "DSTAR", "DMR"}),
+          "phone modes");
+    check(grouped("DATA", {"DATA", "DIGITAL", "DIGU", "DIGL", "RTTY", "RTTY45", "FT8", "FT4", "FT2", "JS8", "JT65", "JT65B", "JT9", "MFSK", "MFSK16",
+                       "PSK", "PSK31", "BPSK63", "QPSK31", "8PSK125", "PSK125", "OLIVIA", "OLIVIA 8/250", "MSK144", "FST4W", "Q65", "SSTV", "FSKHELL", "DOMINOEX"}),
+          "digital modes");
+    check(grouped("", {"", " ", "SOTA", "UP", "CQ", "FMN", "DATABASE", "FT", "TORONTO"}), "not a mode");
 
     // Wildcards, one call against one entry.
     const auto hit = [](const char* entry, const char* call) {

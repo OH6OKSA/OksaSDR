@@ -36,4 +36,9 @@ QString summitInComment(const QString& comment);
 // a cluster spot there names no mode (10.136 passed for CW).
 QString modeByDigitalFrequency(double mhz);
 
+// The group a mode belongs to, "CW", "PHONE" or "DATA", as a log or a spot
+// names it; "" for one not known. QsoLog::modeGroup() takes every other name
+// for DATA, which is right for a dupe but would make a wrong new DXCC here.
+QString knownModeGroup(const QString& mode);
+
 } // namespace AetherSDR::mobile

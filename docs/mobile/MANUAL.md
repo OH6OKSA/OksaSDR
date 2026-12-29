@@ -2468,9 +2468,9 @@ side), so the row never grows when a slice opens.
   colours for a new country, a new band or a worked station show here too
   (since build 274; by TnxQSO; a park you have not hunted is filled in the
   spot's colour instead). With Setup › Spots › *Spot colours* on *By my
-  log*, a DXCC you need is filled in a colour of its own, before both of
-  these, and the others from the cluster, RBN and PSK Reporter are light
-  grey. Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
+  log*, a DXCC you need, also one new on this band only in the spot's
+  mode, is filled in a colour of its own, before both of these, and the
+  others from the cluster, RBN and PSK Reporter are light grey. Close ones stack in up to four rows; zoom in to see more. In View, *Spots* shows or hides them,
   *DX cluster* connects the app to a cluster of your choice and *Park
   spots* brings in the POTA and WWFF activators.
 - **Notches (TNF)** — **press and hold** on the display where a notch
@@ -5161,13 +5161,21 @@ tab holds.
       dark by itself. A POTA or WWFF spot keeps its own colour as the
       border, and a strip of it at the foot tells that you have not hunted
       the park yet (another spot of such a station gets the strip too).
+    - a DXCC you have on this band, but not in the spot's **mode**, fills
+      the tag light blue (GitHub #43; by TnxQSO). The mode is CW, phone or
+      digital: FT8 and RTTY are both digital. It is the one the spot or its
+      comment names; when they name none, the app takes it from the
+      frequency, which can be wrong, and the box (below) says *Mode taken
+      from the frequency*. A contact whose mode the app does not know
+      counts for all three.
     - **other spots** from the cluster, RBN and PSK Reporter are light
       grey: their DXCC is not needed.
     - a **ring** on the corner: you have worked this very call on this
       band, in any mode. A **dot**: a contact with it on this band is
       confirmed. When its DXCC is not needed the call is fainter too, so
       what is left is easier to see. A needed one with a ring is worked but
-      not confirmed yet. POTA and WWFF spots and those filled for a park
+      not confirmed yet; on a light blue one the ring and the dot can be
+      from another mode. POTA and WWFF spots and those filled for a park
       not hunted yet have no marks, as there the park counts, unless the
       DXCC is needed.
     - POTA and WWFF spots not needed have a colour each, yellow and green
@@ -5180,7 +5188,7 @@ tab holds.
 
     Each row under **By my log** shows a sample of the tag as it looks on
     the display. A tap on a colour opens the same kind of colour list as
-    under FTx, with a few blues more for the two DXCC colours; **Default**
+    under FTx, with a few blues more for the three DXCC colours; **Default**
     there puts the colour back. The ring and the dot share one colour, and
     POTA and WWFF have one each for all three of their rows. Only this
     display changes, not the spots on the radio.
@@ -5204,7 +5212,8 @@ tab holds.
     full band, where not every spot has room, the needed ones get theirs
     first, and after them the parks you have not hunted (since build 276,
     asked by TnxQSO; only when the app knows some of the parks you have
-    hunted, from your log or pota.app).
+    hunted, from your log or pota.app). A DXCC new only in the mode comes
+    after those parks.
     When the app cannot tell, the spot looks as by source: while the log is
     being read, before a logbook you have set up has been read,
     with no contact in the log (*Not confirmed*: no confirmed one), and

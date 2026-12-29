@@ -54,7 +54,8 @@ Item {
     readonly property bool plain: !!spot.plainColor
     readonly property color fullColor: plain ? spot.plainColor : spotColor(spot.color)
     // Roadmap 555 (issue 33): a DXCC needed, 2 a new one, 1 new on the
-    // band; 0 not needed, not known, or coloured by source (Setup › Spots).
+    // band, 3 new there in the spot's mode (issue 43); 0 not needed, not
+    // known, or coloured by source (Setup › Spots).
     readonly property int need: spot.need || 0
     readonly property color tagColor: spot.faint ? fainter(fullColor) : fullColor
     // A spot's own background (a logging program's status colour) over

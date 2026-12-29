@@ -577,8 +577,10 @@ Rectangle {
         }
         // A full band leaves some out: needed DXCC first, then parks not
         // hunted yet (roadmap 569; parkFirst only while the app knows some
-        // of the hunted ones), then the rest by frequency.
-        items.sort((a, b) => (b.spot.need || 0) - (a.spot.need || 0)
+        // of the hunted ones), then a DXCC new on the band in this mode only
+        // (issue 43), then the rest by frequency.
+        const rank = s => s.need === 2 ? 4 : s.need === 1 ? 3 : s.parkFirst ? 2 : s.need === 3 ? 1 : 0
+        items.sort((a, b) => rank(b.spot) - rank(a.spot)
                              || (b.spot.parkFirst ? 1 : 0) - (a.spot.parkFirst ? 1 : 0) || a.x - b.x)
         // The RF GAIN badge at the top right: rows it covers end before it.
         const badgeLeft = rotatorLabel.visible ? rotatorLabel.x - 3 : rfLabel.visible ? rfLabel.x - 3 : 1e9

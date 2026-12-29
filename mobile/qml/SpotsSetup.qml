@@ -285,6 +285,7 @@ ColumnLayout {
         Repeater {
             model: [{ k: "dxcc", n: qsTr("New DXCC"), spot: { need: 2, needColor: sampleRows.c.dxcc } },
                     { k: "dxccBand", n: qsTr("New DXCC on this band"), spot: { need: 1, needColor: sampleRows.c.dxccBand } },
+                    { k: "dxccMode", n: qsTr("New DXCC on this band and mode"), spot: { need: 3, needColor: sampleRows.c.dxccMode } },
                     { k: "other", n: qsTr("Other spots"), spot: { plainColor: sampleRows.c.other } }]
             delegate: RowLayout {
                 id: needRow
@@ -340,7 +341,7 @@ ColumnLayout {
     Label {
         Layout.fillWidth: true
         text: qsTr("By source: the colour tells where a spot came from.") + "\n"
-              + qsTr("By my log: a DXCC you need is filled in a colour of its own. New DXCC in Setup › Logging decides what you need: not worked, or not confirmed. A ring marks a station you have worked on this band, a dot one confirmed, in any mode. POTA and WWFF spots have their own colours. Another spot keeps its source's colour when the app cannot tell its DXCC.")
+              + qsTr("By my log: a DXCC you need is filled in a colour of its own. New DXCC in Setup › Logging decides what you need: not worked, or not confirmed. The mode is CW, phone or digital. A ring marks a station you have worked on this band, a dot one confirmed, in any mode. POTA and WWFF spots have their own colours. Another spot keeps its source's colour when the app cannot tell its DXCC.")
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
