@@ -190,8 +190,9 @@ ColumnLayout {
         rowSpacing: 4
         BarGauge {
             objectName: "ampForward"
+            panel: true
             Layout.fillWidth: true
-            Layout.preferredHeight: 44
+            Layout.preferredHeight: Math.max(50, Theme.px(52))
             kind: qsTr("Forward")
             min: 0
             max: ampTab.kpa500 ? 600 : 1600
@@ -204,8 +205,9 @@ ColumnLayout {
         }
         BarGauge {
             objectName: "ampReflected"
+            panel: true
             Layout.fillWidth: true
-            Layout.preferredHeight: 44
+            Layout.preferredHeight: Math.max(50, Theme.px(52))
             kind: qsTr("Reflected")
             min: 0
             max: ampTab.kpa500 ? 100 : 200
@@ -218,8 +220,9 @@ ColumnLayout {
         }
         BarGauge {
             objectName: "ampSwr"
+            panel: true
             Layout.fillWidth: true
-            Layout.preferredHeight: 44
+            Layout.preferredHeight: Math.max(50, Theme.px(52))
             kind: qsTr("SWR")
             min: 1
             max: 3
