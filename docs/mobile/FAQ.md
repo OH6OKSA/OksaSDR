@@ -1,6 +1,6 @@
 # OksaSDR: questions and answers
 
-Questions that users have asked, with short answers for version 1.1 (280).
+Questions that users have asked, with short answers for version 1.1 (281).
 The [user manual](MANUAL.md) tells every function in full, and the
 [testers' guide](TESTING.md) how to install the app. The
 [AI support](https://oksasdr.oksa.fi/support) reads all three.
@@ -10,6 +10,14 @@ The [user manual](MANUAL.md) tells every function in full, and the
 OksaSDR is free, with every function, on iPhone, iPad, Mac (Apple silicon),
 Android, Windows and Linux. Its source code is open. There is no subscription
 and no advertising.
+
+## Does OksaSDR have its own website? Where do I download it?
+
+Yes: **[oksasdr.com](https://oksasdr.com)**, in English and in Finnish. It has
+one button for each device, iPhone, iPad, Mac (Apple silicon), Android, Windows
+and Linux, with the steps beside it. The same site shows how the app looks and
+what it does, and has the videos, the help and the shop. It is the easiest
+address to give to a friend.
 
 ## How can I support OksaSDR or donate?
 
@@ -321,12 +329,16 @@ space bar and the arrow keys do nothing. It is corrected in 1.1 (281). Until you
 it, close Controls first. In a text field, such as the log's call, the space bar always
 types a space.
 
-## How do I turn on the 3D look, the Maestro or the KX3 front panel?
+## How do I turn on the 3D look, the Maestro, the KX3 or the 3D spectrum?
 
 Setup › **App** › **Radio skin** › **Real 3D** (called *Look* and *Real* before 1.1 (280)) makes the knobs, buttons and meters look like a
 real radio, on every device. The Maestro, KX3 and Radio face layouts are in
 Controls › **View** › **Layout**, on an iPad, Mac (Apple silicon), Android tablet,
-the inner screen of a foldable, Windows and Linux. A phone keeps its own screen.
+the inner screen of a foldable, Windows and Linux; *Classic* there brings the usual
+view back. A phone keeps its own screen, but has the big VFO knob: Controls ›
+**View** › *Tune with* › **VFO knob**, then **Big buttons** at the top of the same
+tab. The band as a 3D landscape is Controls › **View** › **3D**, on every device.
+On a phone, Setup is behind **⋯**.
 
 ## Is there a KX3 layout without the waterfall?
 

@@ -4,7 +4,8 @@ OksaSDR is tested through Apple's **TestFlight** (iPhone, iPad, Mac) by a
 group of amateur radio operators, and as Android, Linux and (preview)
 Windows betas anyone can download (see [Android](#android),
 [Linux](#linux) and [Windows](#windows)). Anyone can join the TestFlight group with its
-public link: **https://testflight.apple.com/join/NevPHEWt**. This page
+public link: **https://testflight.apple.com/join/NevPHEWt**. OksaSDR's own
+site, **[oksasdr.com](https://oksasdr.com)**, has one button for each device. This page
 explains what you need, how to join and what happens after you join.
 
 ## What you need

@@ -8,6 +8,8 @@
 ![Status](https://img.shields.io/badge/status-beta-orange)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
+**The site: [oksasdr.com](https://oksasdr.com)**: one button for each device, how the app looks, the videos, help and the shop.
+
 **Get it:** [iPhone, iPad, Mac: join on TestFlight](https://testflight.apple.com/join/NevPHEWt) ([how](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md)) · [Android, on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr), or the newest as [an APK](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [Linux: the AppImage](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [Windows (preview): the zip](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [User manual](docs/mobile/MANUAL.md) · [OksaSDR Users on Facebook](https://www.facebook.com/groups/1468327561855382)
 
 **Stores:** Google Play (Android) since 29 December 2026; coming soon the App Store (iPhone, iPad, Mac) and the Microsoft Store (Windows); for Linux the AppImage stays here on GitHub.

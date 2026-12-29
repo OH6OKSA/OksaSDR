@@ -8,7 +8,8 @@ SmartLink or VPN remote operation, with no computer alongside.
 This manual describes every function and how it works. Short answers to
 common questions are in [Questions and answers](FAQ.md). The screenshots are
 taken from the app connected to a real FLEX radio. The app's **Manual**
-button (top row) opens this page.
+button (top row) opens this page. OksaSDR's own site is
+[oksasdr.com](https://oksasdr.com).
 
 - [Getting started: what each mode needs](#getting-started-what-each-mode-needs)
 - [Operating by mode](#operating-by-mode): [SSB](#ssb-voice-usb-and-lsb), [CW](#cw), [AM and SAM](#am-and-sam), [FM and repeaters](#fm-nfm-dfm-and-repeaters), [FT8 / FT4](#ft8-and-ft4-digu), [RTTY](#rtty), [PSK31 / PSK63](#psk31-and-psk63-digu), [Olivia](#olivia-digu), [JS8](#js8-digu), [SSTV](#sstv-slow-scan-tv-pictures), [RADE](#rade-digital-voice-freedv), [in every mode](#in-every-mode)
