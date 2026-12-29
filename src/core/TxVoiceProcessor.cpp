@@ -530,7 +530,9 @@ void TxVoiceProcessor::processChannelStrip(QByteArray& float48Stereo) noexcept
                 }
                 break;
             case Stage::Delay:
-                if (m_processors.delay && m_processors.delay->isEnabled()) {
+                // Off too: it passes the audio through untouched, and
+                // starts clean when it is switched on again.
+                if (m_processors.delay) {
                     m_processors.delay->process(samples, frames, kChannels);
                 }
                 break;

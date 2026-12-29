@@ -4830,8 +4830,8 @@ QVariantMap MobileEngine::txChain() const
         map.insert(QStringLiteral("reverbMix"), qRound(reverb->mix() * 100.0f));
         map.insert(QStringLiteral("reverbDecay"), reverb->decayS());
     }
-    // Delay W2IHY EQ plus: delayMode 0 OFF, 1 multiple, 2 single (the
-    // EQplus's 1 / OFF / 2); delayFilter the echo's low-pass in Hz.
+    // The short delay (595): delayMode 0 OFF, 1 a few copies, 2 one;
+    // delayFilter the copies' low-pass in Hz.
     if (ClientDelay* delay = m_audio->clientDelayTx()) {
         map.insert(QStringLiteral("delayOn"), delay->isEnabled());
         map.insert(QStringLiteral("delayTime"), qRound(delay->timeMs()));

@@ -381,7 +381,8 @@ radio interface, with no computer running alongside.
   memory again every few seconds until PTT, Stop or any key.
 - **eSSB**: the processing of the device's microphone, AetherSDR's
   client-side TX chain, on a tab of its own as on the desktop: gate, EQ
-  (low cut, bass, presence), compressor, de-esser, tube, EVO and reverb,
+  (low cut, bass, presence), compressor, de-esser, tube, EVO, a short
+  delay (since build 279, by Ian VK1HF) and reverb,
   with the Mic meter reading the processed audio on the air, and
   Recordings A–D (since build 258; with the radio's own microphone too
   since build 259) to hear and compare what the chain sends without

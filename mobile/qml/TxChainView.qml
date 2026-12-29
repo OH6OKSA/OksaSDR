@@ -43,7 +43,7 @@ Popup {
     readonly property var stageNames: ({
         gate: qsTr("Gate"), eq: qsTr("EQ"), comp: qsTr("Comp"), deess: qsTr("De-ess"),
         tube: qsTr("Tube"), exc: qsTr("EVO"), reverb: qsTr("Reverb"),
-        delay: qsTr("Delay W2IHY EQ plus")
+        delay: qsTr("Delay")
     })
     readonly property var stageOnKeys: ({
         gate: "gateOn", eq: "eqOn", comp: "compOn", deess: "deessOn",

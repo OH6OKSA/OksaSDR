@@ -6,8 +6,8 @@ import AetherMobile
 // eSSB: AetherSDR's client-side TX chain (the desktop's Aetherial TX
 // chain), this device's microphone processed on the phone or tablet before
 // it is sent: gate, EQ (low cut, bass, presence), compressor, de-esser,
-// tube, the EVO exciter, Delay W2IHY EQ plus and reverb, in an order of one's own. A tab of
-// its own, as on the desktop; the radio's own audio settings (its
+// tube, the EVO exciter, a short delay and reverb, in an order of one's
+// own. A tab of its own, as on the desktop; the radio's own audio settings (its
 // equalizer, PROC, the TX filter) stay in Audio and TX.
 // Shared by the tablet side panel and the controls drawer.
 ColumnLayout {
@@ -205,11 +205,11 @@ ColumnLayout {
         tubeMix: [qsTr("Mix (tube)"), qsTr("How much of the saturated sound is heard against the clean one: 100 % is all tube, lower blends it in.")],
         excBass: [qsTr("Bass (EVO)"), qsTr("Low harmonics that make a voice sound fuller on small speakers. On HF keep it low: it takes power from the speech.")],
         excMode: [qsTr("Mode (EVO)"), qsTr("Even harmonics sound smoother, odd ones brighter and more forward.")],
-        "stage:delay": [qsTr("Delay W2IHY EQ plus"), qsTr("A classic short delay, as in the effects section of the W2IHY EQplus: a copy of your voice mixed in a little behind it. At 10 to 40 ms it is not heard as an echo; it makes the voice fuller and adds presence, while the words stay clear (reverb smears them). Setting 2 is one echo, setting 1 a few, each quieter. For a voice: setting 2, 25 ms, Level 25 %. Julius W2IHY advised on it; it is not endorsed or tested by him.")],
-        delayTime: [qsTr("Delay (time)"), qsTr("How far the echo trails your voice. 10 to 30 ms thickens it; longer starts to be heard as a slap.")],
-        delayLevel: [qsTr("Level (delay)"), qsTr("How loud the echo is under your voice: 25 % sits about 12 dB below it. Keep it low: it should add life, not be heard as an echo.")],
-        delayMode: [qsTr("Effect (delay)"), qsTr("The EQplus's 1 / OFF / 2 switch. 2: one echo (single reflection). 1: a few echoes at 1, 2, 3 and 4 times the delay, each quieter (multiple reflections). OFF: no echo.")],
-        delayFilter: [qsTr("Filter (delay)"), qsTr("Softens the echo's top end, as the anti-aliasing filter after the EQplus's delay chip does, so the echo is a little duller than your voice. Only the echo is filtered. Lower is softer.")],
+        "stage:delay": [qsTr("Delay"), qsTr("A quiet copy of your voice a moment behind it. At 10 to 40 ms it is not heard as an echo: it makes the voice fuller, while the words stay clear (reverb smears them). Effect 2 is one copy, Effect 1 a few, each quieter. To start: Effect 2, 25 ms, Level 25 %.")],
+        delayTime: [qsTr("Delay (time)"), qsTr("How far behind your voice the copy comes. 10 to 30 ms makes the voice fuller; a longer one starts to be heard as an echo.")],
+        delayLevel: [qsTr("Level (delay)"), qsTr("How loud the copy is: 25 % is about 12 dB under your voice. Keep it low, so that it is not heard as an echo.")],
+        delayMode: [qsTr("Effect (delay)"), qsTr("2: one copy. 1: a few copies, at 1, 2, 3 and 4 times the delay, each quieter. OFF: none.")],
+        delayFilter: [qsTr("Filter (delay)"), qsTr("Softens the high end of the copy, so that it stays behind your voice. Your voice itself is not filtered. Lower is softer.")],
         reverbDecay: [qsTr("Decay (reverb)"), qsTr("How long the reverb rings after a word. Short, under a second, keeps speech clear.")]
     })
     function shown(key, v) {
@@ -277,7 +277,7 @@ ColumnLayout {
     readonly property var stageNames: ({
         gate: qsTr("Gate"), eq: qsTr("EQ"), comp: qsTr("Comp"), deess: qsTr("De-ess"),
         tube: qsTr("Tube"), exc: qsTr("EVO"), reverb: qsTr("Reverb"),
-        delay: qsTr("Delay W2IHY EQ plus")
+        delay: qsTr("Delay")
     })
 
     // Where it does not act, why (an empty tab said nothing), and since
@@ -721,12 +721,12 @@ ColumnLayout {
             ChainSlider { title: qsTr("Bass"); spokenTitle: qsTr("EVO bass"); key: "excBass"; stageKey: "excOn"; from: 0; to: 24 }
             ChainChoice { title: qsTr("Mode"); key: "excMode"; stageKey: "excOn"; values: [0, 1]; labels: [qsTr("Even"), qsTr("Odd")] }
         }
-        // Delay W2IHY EQ plus (Ian Gilchrist VK1HF): the EQplus's DELAY,
-        // LEVEL and 1 / OFF / 2, and its anti-aliasing filter on the echo.
+        // Roadmap 595 (Ian Gilchrist VK1HF, pull request 42): one or a few
+        // quiet copies of the voice a moment behind it.
         StageBox {
             visible: essb.acts
             name: essb.stageNames.delay
-            ChainSlider { title: qsTr("Delay"); spokenTitle: qsTr("Delay W2IHY EQ plus"); toggleKey: "delayOn"; key: "delayTime"; from: 0; to: 80; unit: " ms" }
+            ChainSlider { title: qsTr("Delay"); toggleKey: "delayOn"; key: "delayTime"; from: 0; to: 80; unit: " ms" }
             ChainSlider { title: qsTr("Level"); spokenTitle: qsTr("Delay level"); key: "delayLevel"; stageKey: "delayOn"; from: 0; to: 100; unit: " %" }
             ChainChoice { title: qsTr("Effect"); key: "delayMode"; stageKey: "delayOn"; values: [1, 0, 2]; labels: ["1", qsTr("OFF"), "2"] }
             ChainSlider { title: qsTr("Filter"); spokenTitle: qsTr("Delay filter"); key: "delayFilter"; stageKey: "delayOn"; from: 1500; to: 8000; step: 100; unit: " Hz" }

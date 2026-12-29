@@ -3084,7 +3084,11 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   stages, each off until turned on: **De-ess** (softens the S sounds:
   threshold and the band, 4–7 kHz), **Tube** (warm saturation: drive,
   model A / B / C and the mix), **EVO** (the exciter: *Air* adds high
-  harmonics, *Bass* the low end; *Even* / *Odd* harmonics) and **Reverb**
+  harmonics, *Bass* the low end; *Even* / *Odd* harmonics), **Delay** (a
+  quiet copy of your voice a moment behind it, for a fuller voice whose
+  words stay clear: how far behind, 0–80 ms, its *Level*, *Effect* **2**
+  one copy or **1** four, each quieter, and a *Filter* that softens only
+  the copy; since build 279, made by Ian Gilchrist VK1HF) and **Reverb**
   (mix and decay). **Order** shows the order the microphone goes through
   them; **Change** moves each stage up or down (a stage that is off is
   passed by). Each stage sits in a box of its own with its settings, its
@@ -3099,8 +3103,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   *Gate* −40 dB, raised until the noise between words goes; *EQ* low cut
   100–150 Hz, Presence +2 to +4 dB; *Comp* −18 dB and 3:1, Makeup until
   the level matches with Comp off; *De-ess* −30 dB at 6k; *Tube* a few dB
-  of Drive at most; *EVO* 3–6 dB of Air, Bass low on HF; *Reverb* small or
-  off on the air. The radio's own audio
+  of Drive at most; *EVO* 3–6 dB of Air, Bass low on HF; *Delay* Effect 2,
+  25 ms, Level 25 %; *Reverb* small or off on the air. The radio's own audio
   settings stay where they are: its 8-band transmit EQ in Audio, PROC and
   the TX filter in TX. When two of a kind would run in a row (since build
   251 / Android and Linux beta 143, asked by Ian Gilchrist VK1HF), the tab's heading says so in
