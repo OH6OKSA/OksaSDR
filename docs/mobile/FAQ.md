@@ -385,7 +385,9 @@ first.
 
 Press and hold the station in Controls › FreeDV › **Stations** and choose
 **Request QSY to** your frequency. *Report to FreeDV Reporter* must be on. The
-request goes over the internet, and the other operator's program shows it.
+request goes over the internet, and the other operator's program shows it. With two
+slices open, builds before 1.1 (280) could ask for the frequency of the wrong slice:
+if the request shows a frequency that is not yours, update.
 
 ## My Bluetooth PTT button is connected but does not key the radio. What should I do?
 
