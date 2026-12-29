@@ -1,6 +1,6 @@
 # OksaSDR: questions and answers
 
-Questions that users have asked, with short answers for version 1.1 (279).
+Questions that users have asked, with short answers for version 1.1 (280).
 The [user manual](MANUAL.md) tells every function in full, and the
 [testers' guide](TESTING.md) how to install the app. The
 [AI support](https://oksasdr.oksa.fi/support) reads all three.
@@ -139,6 +139,19 @@ tunes and asks *Rotate to* that station, by the short or the long path. The ante
 never turns until you press the button, and **STOP** is on the display while it
 turns.
 
+## How do I save a favourite heading for my rotator?
+
+Since 1.1 (280): tap the small compass on the display, choose the direction on the
+large one or type it, tap **★**, write a name such as Japan and tap **Save**. Up to
+eight for each rotator. A tap on a favourite chooses it, and **Rotate to** turns the
+antenna. Press and hold a favourite to rename or remove it.
+
+## Why is a part of the rotator's compass dark?
+
+That is where your controller does not let the antenna turn: it tells its limits to
+the app, and since 1.1 (280) the compass shows them. PstRotator, Hamlib and Green
+Heron do not tell their limits to the app, so there the whole compass is light.
+
 ## Which rotator does OksaSDR support, and what must be on in PstRotator?
 
 In PstRotator turn on *Setup › UDP Control* and write the PC's address in OksaSDR,
@@ -243,7 +256,8 @@ computer an own layout can leave the PTT block out.
 
 Since 1.1 (279) the app tells it itself. With a mouse, let the pointer rest on the
 button for a moment: a small box explains it. With a finger, tap **?** in Controls
-or at the top of Setup and then the button: it is explained and not pressed.
+(the last of the tab buttons; in Controls pinned at the side since 1.1 (280)) or at
+the top of Setup and then the button: it is explained and not pressed.
 **Done** or a second tap on **?** gives the buttons back. Works on iPhone, iPad,
 Mac (Apple silicon), Android, Windows and Linux.
 

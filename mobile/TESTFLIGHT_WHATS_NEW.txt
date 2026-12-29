@@ -1,4 +1,4 @@
-IN SHORT, NEW IN 279
+IN SHORT, NEW IN 280
 - Every button and setting tells what it does. Tap ? in Controls or in Setup, then tap anything: it is explained and nothing is pressed. With a mouse, just rest the pointer on it.
 - Turn your antenna from the app: a compass on the display, and a tap on a spot asks whether to rotate there.
 - Alerts that do not cover the display: as a notification, always or only during a QSO.
@@ -15,11 +15,12 @@ GETTING STARTED
 - [TX] = transmits. Test at low power or into a dummy load first. The app sets the radio's mic input to PC (this device's microphone) when it connects, and puts the radio's own back at Disconnect.
 - The Manual button (top row) opens the user manual.
 
-NEW IN 279
-- What does this do: Controls > ? (the last button of the tabs), or ? beside Close in Setup. Done ends it. The mouse's box: Setup > App > Explain what the mouse rests on.
-- Rotator: Setup > Amp > Rotator > + Add a rotator (PstRotator, Hamlib, Green Heron or a web controller). It turns only when you press, and STOP is on the display while it turns. Not tried with a real rotator yet: watch the antenna the first time.
+NEW IN 280 (279 was not made for the iPhone, iPad and Mac)
+- What does this do: Controls > ? (the last of the tabs), or ? beside Close in Setup. Done ends it. The mouse's box: Setup > App > Explain what the mouse rests on.
+- Rotator: Setup > Amp > Rotator > + Add a rotator (PstRotator, Hamlib, Green Heron or a web controller). It turns only when you press, and STOP is on the display while it turns. The star keeps your favourite headings. Not tried with a real rotator yet: watch the antenna the first time.
 - Alerts: Setup > Alert > While the app is open > Notification, or Notification during a QSO.
 - eSSB: Controls > eSSB > Delay. To start: Effect 2, 25 ms, Level 25 %. [TX]
+- FreeDV: with two slices, Request QSY names the right frequency.
 - PTT buttons: Setup > Transmit tells which row is for which.
 
 RECENT: 278 two radios at once, the spots by your log, the KX3 as the radio is, the last word of an over whole. 277 Tune on an alert connects and goes there.
