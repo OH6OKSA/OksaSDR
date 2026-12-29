@@ -24,12 +24,12 @@ address to give to a friend.
 A donation is welcome and never needed. The ways are
 [Buy Me a Coffee](https://buymeacoffee.com/oh6oksa) with a card, Apple Pay or
 Google Pay, [PayPal](https://www.paypal.me/NikoOksa), and the
-[OksaSDR shop](https://oksa.fi/oksasdr-merch.html) with shirts, mugs and caps
+[OksaSDR shop](https://oksasdr.com/shop) with shirts, mugs and caps
 that carry your own callsign.
 
 ## How do I get a Founding Member number or a supporter plaque?
 
-Both are on the [shop page](https://oksa.fi/oksasdr-merch.html). Press *Ask
+Both are on the [shop page](https://oksasdr.com/shop). Press *Ask
 for my number* there: it opens a mail to oh6oksa@gmail.com, where you write
 your callsign. You get a number of your own and a link to the product with
 your callsign and number filled in. The number is kept for you for 24 hours

@@ -83,7 +83,7 @@ callsign when you join).
 
 ## Support
 
-<h1 align="center"><a href="https://buymeacoffee.com/oh6oksa">☕ Buy me a coffee</a> · <a href="https://www.paypal.me/NikoOksa">🍻 Buy me a beer</a> · <a href="https://oksa.fi/oksasdr-merch.html">👕 OksaSDR shop</a></h1>
+<h1 align="center"><a href="https://buymeacoffee.com/oh6oksa">☕ Buy me a coffee</a> · <a href="https://www.paypal.me/NikoOksa">🍻 Buy me a beer</a> · <a href="https://oksasdr.com/shop">👕 OksaSDR shop</a></h1>
 
 OksaSDR is free. If it is useful to you and you would like to buy
 me a coffee or a beer, you can do it through the links above: by card,
@@ -91,7 +91,7 @@ Apple Pay or Google Pay on Buy Me a Coffee, or through PayPal. The desktop proje
 makes all of this possible takes support through
 [Open Collective](https://opencollective.com/aethersdr).
 
-**[The OksaSDR shop](https://oksa.fi/oksasdr-merch.html)** has T-shirts, hoodies,
+**[The OksaSDR shop](https://oksasdr.com/shop)** has T-shirts, hoodies,
 mugs, caps and more with your own callsign. For supporters there is a plaque
 with your callsign and your own number, and a numbered Founding Member award
 of which only 100 are made. Zazzle prints and ships them worldwide.
