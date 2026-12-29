@@ -15,6 +15,9 @@ checks that
   - no text is off the window or past its side (the shot plan's cuttext),
   - with the knob, the spectrum and waterfall keep at least MIN_SPECTRUM px.
 
+Before that reach-check.py compares every form of the Controls and Setup, so
+that no button is left out of one of them.
+
 One app run on one connection (receive only; the window resized through
 the sizes, as a foldable opens), in a copy of this user's settings so the
 real ones are untouched. A run with no failure on a committed tree leaves
@@ -83,6 +86,10 @@ def main() -> int:
         return 0
 
     app = ROOT / "build-mobile/mobile/OksaSDR"
+    # First, on the demo radio: every control in every form of the panel.
+    if subprocess.run([sys.executable, str(ROOT / "mobile/tools/reach-check.py"), str(app)]).returncode:
+        print("fit-check: stopped: a control is missing in some form of the panel (reach-check above)")
+        return 1
     out = Path(args.out)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
