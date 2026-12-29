@@ -84,7 +84,31 @@ if [ -n "$ONLY" ] && ! want "${all_shots[@]}"; then
     exit 0
 fi
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+# This machine's own alerts are put aside for the run and come back after it:
+# an alert's banner would lie over the pictures, and one that a run left
+# behind (its delete button under a banner) must not reach the next run.
+alerts() { # keep | back
+    [ "${DRY:-0}" = 0 ] && [ -f "$HOME/.config/OksaSDR/AetherSDR.db" ] || return 0
+    python3 - "$1" "$HOME/.config/OksaSDR/AetherSDR.db" "$TMP/alerts.kept" <<'PY'
+import os, sqlite3, sys
+what, path, kept = sys.argv[1:]
+db = sqlite3.connect(path)
+key = 'MobileAlertRules'
+if what == 'keep':
+    row = db.execute('select value from app_settings where key=?', (key,)).fetchone()
+    with open(kept, 'w', encoding='utf-8') as f:
+        f.write(row[0] if row else '')
+db.execute('delete from app_settings where key=?', (key,))
+if what == 'back' and os.path.exists(kept):
+    with open(kept, encoding='utf-8') as f:
+        value = f.read()
+    if value:
+        db.execute('insert into app_settings(key, value) values(?, ?)', (key, value))
+db.commit()
+PY
+}
+trap 'alerts back; rm -rf "$TMP"' EXIT
+alerts keep
 
 if [ "$DRY" = 0 ]; then
     cmake --build "$BUILD" --target aether-mobile --parallel "$(nproc)" >/dev/null
@@ -435,9 +459,10 @@ if want "${theme_shots[@]}"; then
         # Decode colours (roadmap 389) at the tab's end, WSJT-X's defaults.
         if want setup-ftx-colours; then printf 'scroll -1\nwait 800\nshot setup-ftx-colours\nscroll 0\nwait 500\n'; fi
         # Setup › Alert (roadmap 563): two alerts of its own made and one
-        # open, both deleted after.
+        # open, both deleted after. The needed one last and at once in the
+        # picture: its first spots come in seconds, and their banner with them.
         if want setup-alert; then
-            printf 'click setupTab14\nwait 1200\ntapname alertNew\nwait 700\ntapname alertWhat_needed\nwait 300\ntapname alertNeededBand\nwait 300\ntapname alertFrom_continent\nwait 300\ntapname alertNew\nwait 700\ntapname alertText1\nkeys 3Y0*,VK9XY\nkeys <Enter>\nwait 700\nshot setup-alert\ntapname alertDelete\nwait 500\ntapname alertRule0\nwait 500\ntapname alertDelete\nwait 500\n'
+            printf 'click setupTab14\nwait 1200\ntapname alertNew\nwait 700\ntapname alertText0\nkeys 3Y0*,VK9XY\nkeys <Enter>\nwait 500\ntapname alertNew\nwait 500\ntapname alertWhat_needed\nwait 200\ntapname alertNeededBand\nwait 200\ntapname alertFrom_continent\nwait 400\nshot setup-alert\ntapname alertDelete\nwait 500\ntapname alertRule0\nwait 500\ntapname alertDelete\nwait 500\n'
         fi
         if want setup-phonecw; then printf 'click setupTab2\nwait 1500\nshot setup-phonecw\n'; fi
         if want setup-transmit; then printf 'click setupTab1\nwait 1500\nshot setup-transmit\n'; fi
