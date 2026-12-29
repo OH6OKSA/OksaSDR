@@ -640,6 +640,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                                                      QPoint(0, parts.at(2).toInt()));
             QWindowSystemInterface::flushWindowSystemEvents();
         }
+    } else if (command == QLatin1String("hintsseen")) {
+        // hintsseen: not a new user: the hints after the first connect do not
+        // open in the middle of the plan.
+        m_engine.setHintsShown(true);
     } else if (command == QLatin1String("popupsopen")) {
         // popupsopen [TAG]: the popups that a press outside closes and that
         // are open now, by name, and the active slice's frequency

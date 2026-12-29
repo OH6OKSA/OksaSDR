@@ -292,6 +292,14 @@ the radio. It is corrected in 1.1 (281). Until you have it, choose something fro
 menu to close it (**Log**, for example, and then its **Close**); on a keyboard Esc
 closes it.
 
+## The space bar does not transmit while Controls is open
+
+This is a fault in 1.1 (279) and (280), on every device with a keyboard: iPhone, iPad,
+Mac (Apple silicon), Android, Windows and Linux. While the Controls panel is open, the
+space bar and the arrow keys do nothing. It is corrected in 1.1 (281). Until you have
+it, close Controls first. In a text field, such as the log's call, the space bar always
+types a space.
+
 ## How do I turn on the 3D look, the Maestro or the KX3 front panel?
 
 Setup › **App** › **Radio skin** › **Real 3D** (called *Look* and *Real* before 1.1 (280)) makes the knobs, buttons and meters look like a

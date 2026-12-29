@@ -15,6 +15,10 @@ Item {
     parent: Overlay.overlay
     anchors.fill: parent
     z: 1001
+    // Only while it shows something: whoever looks for an open panel over the
+    // page (the hints after the first connect, OperateKeys) would find this
+    // layer there all the time (found by TnxQSO, issue 44).
+    visible: Theme.asking || target !== null
     // Not a control itself (Engine.itemAt, the text fields' keyboard).
     property bool passesPresses: true
     property Item target: null

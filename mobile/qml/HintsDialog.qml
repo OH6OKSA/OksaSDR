@@ -48,7 +48,7 @@ Dialog {
         onTriggered: {
             if (Engine.hintsShown) {
                 stop()
-            } else if (!hints.visible && hints.parent && !hints.parent.children.some(c => c.visible)) {
+            } else if (!hints.visible && hints.parent && !hints.parent.children.some(c => c.visible && (c.objectName !== "whatLayer" || Theme.asking))) {
                 stop()
                 hints.start()
             }

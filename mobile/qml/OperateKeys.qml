@@ -149,6 +149,8 @@ Item {
             // A popup being closed can leave an empty place for a moment.
             if (!kids[i] || !kids[i].visible) continue
             if (alert && keys.within(alert, kids[i])) continue
+            // Nor is the box that tells what a control does.
+            if (kids[i].objectName === "whatLayer") continue
             if (!keys.within(keys.drawer, kids[i]) && !keys.within(keys.macros, kids[i])) return true
         }
         return false
