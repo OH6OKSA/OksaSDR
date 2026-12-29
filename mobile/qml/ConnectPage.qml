@@ -260,18 +260,18 @@ Page {
                     verticalAlignment: versionUnder.visible ? Text.AlignTop : Text.AlignVCenter
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignBaseline
-                    // A tap on the name opens the project's page (roadmap 276 A,
+                    // A tap on the name opens the app's own site (roadmap 276 A,
                     // Ian Gilchrist VK1HF): what OksaSDR is, the manual, the
                     // downloads. Only the name is the target, not the free room
                     // beside it.
                     Accessible.role: Accessible.Link
                     objectName: "connectTitleLink"
-                    Accessible.name: qsTr("OksaSDR, the project's page")
-                    Accessible.onPressAction: Qt.openUrlExternally("https://github.com/OH6OKSA/OksaSDR#readme")
+                    Accessible.name: qsTr("OksaSDR, the app's own site")
+                    Accessible.onPressAction: Qt.openUrlExternally("https://oksasdr.com")
                     Item {
                         width: parent.contentWidth
                         height: parent.height
-                        TapHandler { onTapped: Qt.openUrlExternally("https://github.com/OH6OKSA/OksaSDR#readme") }
+                        TapHandler { onTapped: Qt.openUrlExternally("https://oksasdr.com") }
                     }
                     // The narrowest phones: under the name, as beside it the
                     // name ran over it.
