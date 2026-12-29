@@ -279,7 +279,9 @@ qt_add_qml_module(aether-mobile
         qml/AllScalesGauge.qml
         qml/AnalogGauge.qml
         qml/BarGauge.qml
+        qml/AlertMuteChoices.qml
         qml/BackspaceIcon.qml
+        qml/BellOffIcon.qml
         qml/PasswordField.qml
         qml/OperateKeys.qml
         qml/MeterMarks.js

@@ -5331,6 +5331,15 @@ tab holds.
   tune to the station you pressed; opened again the newest is first. **Clear
   all** ends them all. Each call alerts once per band in 30 minutes.
 
+  **Mute all alerts for a while** (since build 281, asked by Ian Gilchrist
+  VK1HF): tap the bell with a line on the alert, or **Mute for…** at the top
+  of Setup › Alert, and choose 10 or 30 minutes or 1, 2, 6, 12 or 24 hours.
+  No alert then comes on the display, as a notification or while OksaSDR is
+  closed. The page says *Muted until 16:19*, and **End the mute** there ends
+  it sooner. The alerts come back by themselves, and a station that is still
+  spotted then alerts. Your alerts stay as you made them, and each device is
+  muted on its own.
+
   **While the app is open** (since build 279) you choose how an alert comes
   when OksaSDR is in front of you. *On the display* is the pop-up above.
   *Notification*: the device's own notification comes over the app

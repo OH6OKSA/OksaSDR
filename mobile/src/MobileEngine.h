@@ -2826,6 +2826,9 @@ public:
     Q_INVOKABLE void setAlertRule(const QString& id, const QString& key, const QVariant& value);
     Q_INVOKABLE void removeAlertRule(const QString& id);
     Q_INVOKABLE void testAlert();
+    // Roadmap 563 e: no alert at all for so many minutes, in the app, behind
+    // others and closed; 0 ends it.
+    Q_INVOKABLE void muteAlerts(int minutes);
     // Whether the radio tunes there, its transverters counted (583, 584).
     Q_INVOKABLE bool radioReaches(double mhz) const;
     // The tests: an alert on that station (ShotPlan, "alert CALL MHZ MODE WHY").
@@ -5224,6 +5227,10 @@ private:
     QHash<QString, qint64> m_spotAlertSeen;
     QList<SpotRule> m_alertRules;
     QuietHours m_alertQuiet;
+    bool alertsMuted() const;
+    void showMuteEnd();
+    qint64 m_alertMutedUntilMs{0};
+    QTimer m_alertMuteTimer;
     QVariantMap m_lastAlert;
     SpotWatch* m_alertWatch{nullptr};
     QTimer m_alertWatchTimer;

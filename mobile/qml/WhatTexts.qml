@@ -352,6 +352,8 @@ QtObject {
             "heard in": qsTr("Only stations that someone in your own continent or country hears now."),
             "quiet hours": qsTr("During these hours an alert only shows on the screen, with no sound and no notification."),
             "sound": qsTr("What you hear when an alert comes."),
+            "mute for…": qsTr("No alerts at all for the time you choose, on the screen, as a notification or while OksaSDR is closed. They come back by themselves."),
+            "end the mute": qsTr("Alerts come again from now on."),
             "in the background": qsTr("A notification while OksaSDR is behind another app."),
             "also when closed": qsTr("Alerts while OksaSDR is closed. On a phone OksaSDR's own server watches for you and gets only your rules and the phone's push address."),
             "tune connects to": qsTr("Which radio Tune on an alert opens when you are not connected."),
@@ -1137,7 +1139,8 @@ QtObject {
         },
         "SpotAlertBanner": {
             "tune": qsTr("Goes to the station's frequency and mode. It never transmits."),
-            "clear all": qsTr("Closes every alert that waits.")
+            "clear all": qsTr("Closes every alert that waits."),
+            "mute all alerts for a while": qsTr("No alerts at all for the time you choose, also while OksaSDR is closed. Setup › Alert ends it sooner.")
         },
         "SpotsControls": {
             "cluster": qsTr("Spots from the DX cluster."),

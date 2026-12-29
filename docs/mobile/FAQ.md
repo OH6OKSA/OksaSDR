@@ -200,8 +200,17 @@ Yes, since 1.1 (279): in Setup › **Alert** choose **While the app is open** �
 *Notification during a QSO*. While you transmit and for five minutes after, an
 alert then comes as a small notification without a sound, and nothing pops up over
 the display. In an older version turn **Sound** off on the same page, or turn the
-alert itself off for a while. **Quiet hours** silence the sound and the
+alert itself off for a while. Since 1.1 (281) **Mute for…** there silences every
+alert for the time you choose. **Quiet hours** silence the sound and the
 notifications by the clock.
+
+## How do I mute all alerts for an hour or for the night?
+
+Since 1.1 (281): tap the bell with a line on an alert, or open Setup › **Alert** ›
+**Mute for…**, and choose 10 or 30 minutes or 1, 2, 6, 12 or 24 hours. Nothing then
+comes on the display, as a notification or while the app is closed, and the alerts
+come back by themselves. **End the mute** on the same page ends it sooner. Each
+device is muted on its own. For every night use **Quiet hours** there.
 
 ## Can an alert come as a notification instead of the pop-up while I use the app?
 

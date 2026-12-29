@@ -1,6 +1,7 @@
 #include "DeviceBook.h"
 
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
@@ -8,6 +9,8 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QUuid>
+
+#include <algorithm>
 
 namespace AetherSDR::alertd {
 
@@ -85,6 +88,9 @@ bool readWishes(const QJsonObject& json, Device* d, QString* why)
     if (d->quiet.fromMinute < 0 || d->quiet.fromMinute >= 1440 || d->quiet.toMinute < 0 || d->quiet.toMinute >= 1440) {
         return fail("quiet");
     }
+    // At most a day on: a device's wrong clock must not silence it for good.
+    d->mutedUntilMs = std::clamp<qint64>(json.value(QStringLiteral("mutedUntil")).toInteger(0) * 1000, 0,
+                                         QDateTime::currentMSecsSinceEpoch() + 24 * 3600 * 1000LL);
     // The zone by its name, so that summer time is kept without the device;
     // the offset for a name this machine does not know.
     const QByteArray zone = json.value(QStringLiteral("zone")).toString().left(64).toLatin1();
@@ -169,6 +175,7 @@ QJsonObject deviceToJson(const Device& d)
             {QStringLiteral("quiet"), QJsonObject{{QStringLiteral("on"), d.quiet.on},
                                                   {QStringLiteral("from"), d.quiet.fromMinute},
                                                   {QStringLiteral("to"), d.quiet.toMinute}}},
+            {QStringLiteral("mutedUntil"), d.mutedUntilMs / 1000},
             {QStringLiteral("zone"), named ? QString::fromLatin1(d.zone.id()) : QString()},
             {QStringLiteral("offset"), d.zone.offsetFromUtc(QDateTime::currentDateTimeUtc())},
             {QStringLiteral("place"), QJsonObject{{QStringLiteral("country"), d.ownCountry},

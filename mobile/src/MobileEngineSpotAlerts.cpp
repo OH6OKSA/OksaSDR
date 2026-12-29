@@ -59,6 +59,8 @@ const QString kOwnCallKey = QStringLiteral("MobileAlertOwnCall");
 const QString kQuietKey = QStringLiteral("MobileAlertQuiet");        // "True"
 const QString kQuietFromKey = QStringLiteral("MobileAlertQuietFrom");  // minutes
 const QString kQuietToKey = QStringLiteral("MobileAlertQuietTo");
+const QString kMutedKey = QStringLiteral("MobileAlertMutedUntil");   // ms since 1970
+constexpr int kMuteMaxMin = 24 * 60;
 constexpr int kWatchStartMs = 15 * 1000;
 constexpr int kReachMs = 4 * 1000;   // the radio tells its transverters after it has connected
 constexpr qint64 kAlertAgainMs = 30LL * 60 * 1000;
@@ -286,6 +288,13 @@ static QString alertFront()
     const QString how = AppSettings::instance().value(QStringLiteral("MobileSpotAlertFront"), QStringLiteral("display")).toString();
     return how == QLatin1String("notification") || how == QLatin1String("qso") ? how : QStringLiteral("display");
 }
+// "17:40", with the day when it is not today.
+static QString mutedUntilText(qint64 ms)
+{
+    const QDateTime end = QDateTime::fromMSecsSinceEpoch(ms);
+    return end.date() == QDate::currentDate() ? end.toString(QStringLiteral("HH:mm"))
+                                              : QLocale(QLocale::English).toString(end, QStringLiteral("ddd HH:mm"));
+}
 // A QSO goes on for this long after the last transmission.
 static constexpr qint64 kQsoMs = 5 * 60 * 1000;
 
@@ -297,6 +306,7 @@ QVariantMap MobileEngine::spotAlertSettings() const
                                            : alertClosed()    ? QStringLiteral("closed")
                                                               : QStringLiteral("background")},
             {QStringLiteral("front"), alertFront()},
+            {QStringLiteral("mutedUntil"), alertsMuted() ? mutedUntilText(m_alertMutedUntilMs) : QString()},
             {QStringLiteral("quiet"), m_alertQuiet.on},
             {QStringLiteral("quietFrom"), clock(m_alertQuiet.fromMinute)},
             {QStringLiteral("quietTo"), clock(m_alertQuiet.toMinute)},
@@ -348,6 +358,10 @@ void MobileEngine::loadAlertRules()
     };
     connect(&m_session.radioModel(), &RadioModel::infoChanged, this, readSoon);
     connect(this, &MobileEngine::connectionStateChanged, this, readSoon);
+    m_alertMutedUntilMs = settings.value(kMutedKey).toString().toLongLong();
+    m_alertMuteTimer.setSingleShot(true);
+    connect(&m_alertMuteTimer, &QTimer::timeout, this, &MobileEngine::showMuteEnd);
+    showMuteEnd();
     m_alertQuiet.on = on(kQuietKey, false);
     m_alertQuiet.fromMinute = std::clamp(settings.value(kQuietFromKey, 22 * 60).toInt(), 0, 1439);
     m_alertQuiet.toMinute = std::clamp(settings.value(kQuietToKey, 7 * 60).toInt(), 0, 1439);
@@ -560,6 +574,9 @@ QString MobileEngine::alertStatus() const
     for (const SpotRule& r : m_alertRules) {
         active += r.on && spotRuleComplete(r) ? 1 : 0;
     }
+    if (alertsMuted()) {
+        line << tr("All alerts are muted until %1.").arg(mutedUntilText(m_alertMutedUntilMs));
+    }
     if (active == 0) {
         line << tr("No alert is on.");
     } else {
@@ -712,8 +729,46 @@ void MobileEngine::checkSpotAlert(const SpotData& s)
     }
 }
 
+bool MobileEngine::alertsMuted() const
+{
+    return QDateTime::currentMSecsSinceEpoch() < m_alertMutedUntilMs;
+}
+
+// Setup and the start page say when it ends; a timer late by the device's
+// sleep only leaves the words standing, alertsMuted() goes by the clock.
+void MobileEngine::showMuteEnd()
+{
+    if (alertsMuted()) {
+        m_alertMuteTimer.start(static_cast<int>(m_alertMutedUntilMs - QDateTime::currentMSecsSinceEpoch()) + 50);
+    }
+    emit spotAlertSettingsChanged();
+    emit alertStatusChanged();
+}
+
+void MobileEngine::muteAlerts(int minutes)
+{
+    minutes = std::clamp(minutes, 0, kMuteMaxMin);
+    m_alertMutedUntilMs = minutes > 0 ? QDateTime::currentMSecsSinceEpoch() + minutes * 60000LL : 0;
+    m_alertMuteTimer.stop();
+    AppSettings& settings = AppSettings::instance();
+    settings.setValue(kMutedKey, QString::number(m_alertMutedUntilMs));
+    settings.save();
+    qCInfo(lcMobile) << "alerts: muted for" << minutes << "min";
+    if (minutes > 0) {
+        dismissAllSpotAlerts();
+        if (m_connected) {
+            setLastError(tr("Alerts muted until %1. Setup › Alert ends it sooner.").arg(mutedUntilText(m_alertMutedUntilMs)));
+        }
+    }
+    showMuteEnd();
+}
+
 void MobileEngine::considerAlert(const WatchedSpot& spot, int index)
 {
+    // Not marked as seen: a station still there alerts when the mute ends.
+    if (alertsMuted()) {
+        return;
+    }
     const QString why = spotAlertReason(spot);
     if (why.isEmpty()) {
         return;

@@ -270,12 +270,21 @@ one.spot("SM5ABC", 10105.0, "VK9XY", "CW")
 wait(lambda: len(to(A)) == 4)
 check(not to(C), "and keeps quiet")
 ask("POST", "/v1/device/%s/snooze" % cat, {"minutes": 0}, S1)
-check(ask("POST", "/v1/device/%s/test" % cat, None, S1)[0] == 200 and wait(lambda: len(to(C)) == 1), "the test alert comes")
+
+# All alerts muted in the app (roadmap 563 e): told with the wishes.
+check(ask("PUT", "/v1/device/" + cat, device(C, rules=[calls], mutedUntil=int(time.time()) + 3), S1)[0] == 200, "a mute is taken")
+one.spot("SM5ABC", 24905.0, "VK9XY", "CW")
+wait(lambda: len(to(A)) == 5)
+check(not to(C), "and keeps quiet")
+time.sleep(3.2)
+one.spot("SM5ABC", 24905.5, "VK9XY", "CW")
+check(wait(lambda: len(to(C)) == 1), "over by itself: the station still there calls")
+check(ask("POST", "/v1/device/%s/test" % cat, None, S1)[0] == 200 and wait(lambda: len(to(C)) == 2), "the test alert comes")
 check(ask("POST", "/v1/device/%s/test" % cat, None, S1)[0] == 429, "a second one at once does not")
 
 answers[C] = (410, {"reason": "Unregistered"})
 one.spot("SM5ABC", 18075.0, "VK9XY", "CW")
-wait(lambda: len(to(C)) == 2)
+wait(lambda: len(to(C)) == 3)
 check(wait(lambda: ask("GET", "/v1/device/%s/recent" % cat, None, S1)[0] == 401), "an app that is gone is forgotten")
 check(not os.path.exists(work + "/data/devices/%s.json" % cat), "its file too")
 
