@@ -110,6 +110,18 @@ Page {
         ? infoFit - infoShort / (freqMetrics.advanceWidth + infoPerScale) : infoFit
     readonly property bool infoUnder: infoFit < 0.66
     readonly property real infoScale: infoUnder ? 1 : Math.max(0.66, infoFitted)
+    // Under the frequency the panel is one line over the column's width, its
+    // type shrunk where it would not fit, and VOX, TUNE, ATU and MEM take
+    // the room left beside the mode (475: a 13" iPad upright with the
+    // controls pinned had, in the voice modes, TUNE cut and ATU and MEM out
+    // of sight). Two probes again, there only while it is used.
+    readonly property real infoLineScale: {
+        const probes = lineProbes.item
+        if (!probes || !(leftWidth > 0)) return 1
+        const per = (probes.full - probes.small) / 0.3
+        if (!(per > 0) || probes.full <= leftWidth) return 1
+        return Math.max(0.6, (leftWidth - (probes.full - per)) / per * 0.97)
+    }
     // The probes, measured and never seen: shown (opacity 0, no input, no
     // screen reader, no room) rather than hidden. In a hidden item a part
     // that appears later (the TX tag, the TX antenna, SPLIT, as the radio's
@@ -149,6 +161,16 @@ Page {
             // iPad). Below 0.66 the panel goes under the frequency and this
             // measure is not used.
             fontScale: Math.max(0.5, page.infoFit)
+        }
+        Loader {
+            id: lineProbes
+            active: page.infoUnder
+            sourceComponent: Item {
+                readonly property real full: lineFull.implicitWidth
+                readonly property real small: line70.implicitWidth
+                InfoPanel { id: lineFull; singleLine: true; measureOnly: true; showStep: false }
+                InfoPanel { id: line70; singleLine: true; measureOnly: true; showStep: false; fontScale: 0.7 }
+            }
         }
     }
     // PTT height, shared with the drawer's copy of the button.
@@ -881,6 +903,16 @@ Page {
                     // has room for them here (as on a phone), else below.
                     flagsRoom: Layout.maximumWidth
                 }
+                InfoPanel {
+                    visible: page.infoUnder
+                    showStep: false
+                    showIdentity: false
+                    showCore: false
+                    showControls: false
+                    showOptions: false
+                    showTune: true
+                    Layout.leftMargin: Theme.spacing
+                }
                 // The calls pad's chip (CallChip.qml) in the room at the row's
                 // end, on a voice mode, when Setup › App turns it on.
                 Item {
@@ -910,10 +942,10 @@ Page {
             // out of room.
             InfoPanel {
                 id: infoUnderPanel
-                showTune: true
                 visible: page.infoUnder
                 showStep: false
                 singleLine: true
+                fontScale: page.infoLineScale
                 clip: true
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
