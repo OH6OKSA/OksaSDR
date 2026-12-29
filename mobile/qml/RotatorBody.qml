@@ -261,7 +261,12 @@ ColumnLayout {
                     text: stopButton.text; font: stopButton.font; color: "white"
                     horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                 }
-                background: Rectangle { radius: Theme.radius; color: stopButton.down ? "#7a1018" : body.turning ? "#c62828" : "#7a2024" }
+                background: Rectangle {
+                    radius: Theme.radius
+                    color: stopButton.down ? "#7a1018" : body.turning ? "#c62828" : "#7a2024"
+                    // Raised as the other keys in the Real 3D skin.
+                    Loader { anchors.fill: parent; active: Theme.real; source: "RealButtonLight.qml" }
+                }
                 onPressed: Engine.stopRotator()
             }
             Label {
