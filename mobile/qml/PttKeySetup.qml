@@ -43,7 +43,7 @@ ColumnLayout {
     }
     Label {
         Layout.fillWidth: true
-        text: qsTr("For a button that sends a key (a handset's side PTT key, a Bluetooth button or foot switch): tap Learn, then press it. A combination works too: hold the modifiers, such as Option, then press a key, or let go of the modifiers alone. Held, it keys as PTT; it no longer does what the key did before. Space is PTT beside it (below).")
+        text: qsTr("For a button that types a key, as a keyboard does (a phone's side key, a foot switch, some Bluetooth buttons): tap Learn, then press it. Nothing happens? It may belong to PTT button below. A combination works too: hold the modifiers, such as Option, then press a key, or let go of the modifiers alone. Held, it keys as PTT; it no longer does what the key did before. Space is PTT beside it (below).")
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
@@ -92,7 +92,7 @@ ColumnLayout {
     Label {
         visible: Engine.pttButtonAvailable
         Layout.fillWidth: true
-        text: qsTr("For a Bluetooth push-to-talk button that is not a keyboard: PTT-Z, Focket PTT-Z01, PRYME BT-PTT-Z. Hold it to transmit. If its link is lost, the transmission ends at once.")
+        text: qsTr("For a Bluetooth push-to-talk button or a hand microphone with a PTT: PTT-Z, Focket PTT-Z01, PRYME BT-PTT-Z and others. Tap Find, then press its PTT. After that hold it to transmit. If its link is lost, the transmission ends at once.")
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
