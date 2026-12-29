@@ -1,11 +1,11 @@
-IN SHORT, NEW IN 278
-- Two FlexRadios of yours open at the same time.
-- The spots show the stations you have worked, and a press and hold on a spot tells who it is and its bearing.
-- The KX3 layout looks and works as the radio, with or without the waterfall.
-- Fixed: the last word of an over is no longer cut off.
+IN SHORT, NEW IN 279
+- Every button and setting tells what it does. Tap ? in Controls or in Setup, then tap anything: it is explained and nothing is pressed. With a mouse, just rest the pointer on it.
+- Turn your antenna from the app: a compass on the display, and a tap on a spot asks whether to rotate there.
+- Alerts that do not cover the display: as a notification, always or only during a QSO.
+- eSSB has a Delay for a fuller voice.
 
 QUESTIONS OR IDEAS? Our support page first, day and night, in your own language: https://oksasdr.oksa.fi/support
-Try it: type How do I open a second radio?
+Try it: type What does AGC-T do?
 
 Welcome, and thank you for testing! OksaSDR is one app for the whole station: the FlexRadio, FT8/FT4, JS8, RTTY, PSK, CW, a voice keyer, RADE, the log, spots and DX alerts, with no other programs beside it. Built on the AetherSDR engine, it talks to your radio directly: on your home network, over SmartLink, or over your own VPN.
 
@@ -15,17 +15,14 @@ GETTING STARTED
 - [TX] = transmits. Test at low power or into a dummy load first. The app sets the radio's mic input to PC (this device's microphone) when it connects, and puts the radio's own back at Disconnect.
 - The Manual button (top row) opens the user manual.
 
-NEW IN 278
-- Two radios: Setup > Radio > Second radio > Open a second radio.
-- Spots worked and confirmed on the band: Setup > Spots > Spot colours > By my log, where the colours are yours too.
-- KX3: Controls > View > Layout > KX3 or KX3, no waterfall (tablets and computers). If you used KX3 before: Edit > Reset.
-- FreeDV: Controls > FreeDV > Now lists only the active stations, arrows tell where the others are, and ? explains them.
-- Ask the support opens our AI support page and tells it how your app is set (behind the three dots, on the Log page, or Support in the top row).
-- Alerts: Olivia and JS8 in Modes, and All in Bands now means the bands your radio reaches.
-- Bluetooth: more PTT buttons, and hand microphones with a PTT of their own (Setup > Transmit > PTT button > Find). [TX]
-- Apple Pencil: a drag beside the passband moves the view, and a tap closes a menu.
+NEW IN 279
+- What does this do: Controls > ? (the last button of the tabs), or ? beside Close in Setup. Done ends it. The mouse's box: Setup > App > Explain what the mouse rests on.
+- Rotator: Setup > Amp > Rotator > + Add a rotator (PstRotator, Hamlib, Green Heron or a web controller). It turns only when you press, and STOP is on the display while it turns. Not tried with a real rotator yet: watch the antenna the first time.
+- Alerts: Setup > Alert > While the app is open > Notification, or Notification during a QSO.
+- eSSB: Controls > eSSB > Delay. To start: Effect 2, 25 ms, Level 25 %. [TX]
+- PTT buttons: Setup > Transmit tells which row is for which.
 
-RECENT: 277 Tune on an alert connects and goes there, another FLEX as the receive antenna. 276 a Real look (Setup > App > Look > Real), station buttons, a CW tuning indicator.
+RECENT: 278 two radios at once, the spots by your log, the KX3 as the radio is, the last word of an over whole. 277 Tune on an alert connects and goes there.
 
 PLEASE TRY
 - Your connection type: home network, SmartLink or VPN. Disconnect and reconnect.
@@ -34,7 +31,8 @@ PLEASE TRY
 - The FreeDV tab: pick a RADE V2 station (14.236 MHz is busy), Report to FreeDV Reporter, make a contact and see if Heard by comes. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
 - SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- An alert of your own with Also when closed: close the app, wait for one, tap it, and see that OksaSDR goes to the station.
+- An alert of your own, with the app open as a Notification and with Also when closed: tap it and see that OksaSDR goes to the station.
+- A rotator, if you have one, with the antenna in sight.
 - A Bluetooth PTT button or hand microphone, if you have one. [TX]
 - Two radios, if you have them: receive on both, transmit on one, change over. [TX]
 
