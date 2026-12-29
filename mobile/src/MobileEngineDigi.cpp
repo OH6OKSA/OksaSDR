@@ -9,6 +9,7 @@
 #include "NtpClock.h"
 #include "PskReporterUpload.h"
 #include "QsoLog.h"
+#include "WatchedSpot.h"
 
 #include "core/AppSettings.h"
 #include "core/AudioEngine.h"
@@ -618,6 +619,10 @@ void MobileEngine::rebuildWorked()
     m_wkDxccBand.clear();
     m_cfmDxcc.clear();
     m_cfmDxccBand.clear();
+    m_wkCallGroup.clear();
+    m_wkDxccGroup.clear();
+    m_cfmCallGroup.clear();
+    m_cfmDxccGroup.clear();
     m_cfmCallBandMode.clear();
     m_cfmCall.clear();
     m_wkCont.clear();
@@ -650,6 +655,26 @@ void MobileEngine::rebuildWorked()
         // QSO has one (LoTW gives it for every confirmation), else by the
         // callsign.
         const QString dxcc = q.dxcc > 0 ? QString::number(q.dxcc) : dxccKey(e);
+        // Issue 43: by CW, phone and digital. A contact whose mode is not
+        // known counts for all three, so that it never makes a DXCC look new.
+        QString group = knownModeGroup(q.mode);
+        if (group.isEmpty()) {
+            group = knownModeGroup(q.submode);
+        }
+        static const QStringList kGroups = {QStringLiteral("CW"), QStringLiteral("PHONE"), QStringLiteral("DATA")};
+        for (const QString& g : group.isEmpty() ? kGroups : QStringList{group}) {
+            const QString rest = QLatin1Char('|') + band + QLatin1Char('|') + g;
+            m_wkCallGroup.insert(call + rest);
+            if (q.confirmed) {
+                m_cfmCallGroup.insert(call + rest);
+            }
+            if (!dxcc.isEmpty()) {
+                m_wkDxccGroup.insert(dxcc + rest);
+                if (q.confirmed) {
+                    m_cfmDxccGroup.insert(dxcc + rest);
+                }
+            }
+        }
         if (!dxcc.isEmpty()) {
             m_wkDxcc.insert(dxcc);
             m_wkDxccBand.insert(dxcc + QLatin1Char('|') + band);
