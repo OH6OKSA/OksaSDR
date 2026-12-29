@@ -115,7 +115,7 @@ QString spotDigitalMode(const QString& mode)
     if (psk.match(m).hasMatch()) {
         return QStringLiteral("PSK");
     }
-    for (const QLatin1String family : {QLatin1String("RTTY"), QLatin1String("MFSK"), QLatin1String("OLIVIA"), QLatin1String("JT65"), QLatin1String("JT9")}) {
+    for (const QLatin1String family : {QLatin1String("RTTY"), QLatin1String("MFSK"), QLatin1String("OLIVIA"), QLatin1String("JS8"), QLatin1String("JT65"), QLatin1String("JT9")}) {
         if (m.startsWith(family)) {
             return family;
         }
@@ -199,7 +199,7 @@ bool spotRuleMatches(const SpotRule& rule, const SpotFacts& spot)
         break;
     }
     }
-    if (!rule.bands.isEmpty() && !rule.bands.contains(spot.band, Qt::CaseInsensitive)) {
+    if (rule.bands.isEmpty() ? !spot.reached : !rule.bands.contains(spot.band, Qt::CaseInsensitive)) {
         return false;
     }
     if (!modeMatches(rule.modes, spot.mode)) {
@@ -237,6 +237,15 @@ QStringList spotRuleCalls(const QString& typed)
 QStringList spotRulePlaces(const QString& typed)
 {
     return spotRuleCalls(typed);   // the same gaps, upper case, each once
+}
+
+QStringList spotRuleAllBands(const QStringList& above)
+{
+    static const QStringList kUpTo6m{
+        QStringLiteral("2190m"), QStringLiteral("630m"), QStringLiteral("160m"), QStringLiteral("80m"), QStringLiteral("60m"),
+        QStringLiteral("40m"), QStringLiteral("30m"), QStringLiteral("20m"), QStringLiteral("17m"), QStringLiteral("15m"),
+        QStringLiteral("12m"), QStringLiteral("10m"), QStringLiteral("8m"), QStringLiteral("6m")};
+    return kUpTo6m + above;
 }
 
 QJsonArray spotRulesToJson(const QList<SpotRule>& rules)

@@ -11,6 +11,10 @@ Item {
     property int fontSize: 16
     // Target height as a share of a touch target (compact beside the frequency).
     property real heightScale: 0.8
+    // Without the word STEP where the row is too narrow for it (roadmap
+    // 475 c: a 320 pt screen in DIGU); fullWidth is the width with it.
+    property bool showTitle: true
+    readonly property real fullWidth: title.implicitWidth + row.spacing + value.implicitWidth + 12
     implicitWidth: row.implicitWidth + 12
     implicitHeight: Math.max(row.implicitHeight, Theme.touchTarget * heightScale)
     Accessible.role: Accessible.Button
@@ -32,6 +36,8 @@ Item {
         anchors.centerIn: parent
         spacing: 6
         Label {
+            id: title
+            visible: stepButton.showTitle
             Accessible.ignored: true
             text: qsTr("STEP")
             color: Theme.textDim
@@ -39,6 +45,7 @@ Item {
             font.bold: true
         }
         Label {
+            id: value
             Accessible.ignored: true
             text: stepButton.label(Engine.stepHz)
             color: Theme.accent

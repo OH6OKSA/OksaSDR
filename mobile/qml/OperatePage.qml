@@ -32,7 +32,7 @@ Page {
         maestroRx: qsTr("Slice knobs"), maestroTx: qsTr("Transmit keys"), maestroKeys: qsTr("A / B keys"),
         maestroStep: qsTr("Step / Lock keys"),
         kx3Band: qsTr("KX3 band keys"), kx3Tx: qsTr("KX3 transmit keys"), kx3Mode: qsTr("KX3 mode keys"),
-        kx3Knobs: qsTr("KX3 knobs"), kx3B: qsTr("KX3 B knob"),
+        kx3Knobs: qsTr("KX3 knobs"), kx3B: qsTr("KX3 B knob"), kx3Lcd: qsTr("KX3 display"),
         knobB: qsTr("VFO knob B")
     })
     readonly property var closedBlocks: {
@@ -66,7 +66,7 @@ Page {
     onActiveFocusChanged: operateKeys.pageFocusChanged(activeFocus)
     // Roadmap 566: the ready-made layout in use, by its name in the list.
     readonly property string face: !ws.canvas ? "" : ws.activeLabel === "Maestro" ? "maestro"
-                                 : ws.activeLabel === "KX3" ? "kx3" : ws.activeLabel === "Radio face" ? "radioface" : ""
+                                 : ws.activeLabel.startsWith("KX3") ? "kx3" : ws.activeLabel === "Radio face" ? "radioface" : ""
     Binding { target: Theme; property: "face"; value: page.face }
     background: Rectangle { color: Theme.background; RealPaint { plate: false } }
 
@@ -339,16 +339,24 @@ Page {
                 // radio's name (given on the Connect page, else its own); a
                 // tap shows the address it was reached at, and back.
                 objectName: "radioTitle"
-                text: Engine.radioTitle + (page.ws.canvas ? "  ·  " + page.ws.activeLabel : "")
+                // With two radios (413 a) the other's name follows and a tap
+                // turns to its page, in every layout.
+                text: Engine.radioTitle + (Engine.other ? "  \u21c4  " + Engine.other.radioLabel : "")
+                      + (page.ws.canvas ? "  ·  " + page.ws.activeLabel : "")
+                function act() {
+                    if (Engine.other) Engine.other.showRadio()
+                    else Engine.topRowAddress = !Engine.topRowAddress
+                }
                 color: Theme.textDim
                 font.pixelSize: 18
                 elide: Text.ElideRight
                 Layout.fillWidth: true
                 Accessible.role: Accessible.Button
-                Accessible.name: Engine.topRowAddress ? qsTr("%1: show the radio's name").arg(Engine.radioTitle)
+                Accessible.name: Engine.other ? qsTr("%1: turn to %2").arg(Engine.radioTitle).arg(Engine.other.radioLabel)
+                               : Engine.topRowAddress ? qsTr("%1: show the radio's name").arg(Engine.radioTitle)
                                                       : qsTr("%1: show the address").arg(Engine.radioTitle)
-                Accessible.onPressAction: Engine.topRowAddress = !Engine.topRowAddress
-                TapHandler { onTapped: Engine.topRowAddress = !Engine.topRowAddress }
+                Accessible.onPressAction: act()
+                TapHandler { onTapped: parent.act() }
             }
             // Network quality; tap for the details.
             NetworkBadge {
@@ -399,6 +407,13 @@ Page {
                 onClicked: Qt.openUrlExternally(Engine.manualUrl)
             }
             TopButton {
+                objectName: "topSupport"
+                visible: !page.narrowTop
+                text: qsTr("Support")
+                focusPolicy: Qt.NoFocus
+                onClicked: logPage.support()
+            }
+            TopButton {
                 visible: !page.narrowTop
                 text: qsTr("Log")
                 focusPolicy: Qt.NoFocus
@@ -423,6 +438,7 @@ Page {
                     dim: false
                     MenuItem { text: qsTr("Radio Setup"); onTriggered: radioSetup.open() }
                     MenuItem { text: qsTr("Manual"); onTriggered: Qt.openUrlExternally(Engine.manualUrl) }
+                    MenuItem { objectName: "moreSupport"; text: qsTr("Ask the support"); onTriggered: logPage.support() }
                     MenuItem { text: qsTr("Log"); onTriggered: logPage.open() }
                     MenuItem {
                         // Already there, it leaves (roadmap 161).
@@ -499,7 +515,7 @@ Page {
             TopButton {
                 objectName: "layoutReset"
                 text: qsTr("Reset")
-                Accessible.name: qsTr("Reset to Classic's arrangement")
+                Accessible.name: { page.ws.revision; return page.ws.activeIsPreset() ? qsTr("Reset to the layout's own arrangement") : qsTr("Reset to Classic's arrangement") }
                 focusPolicy: Qt.NoFocus
                 // KX3, Maestro and Radio face come back as they were made
                 // (Ian Gilchrist VK1HF: his KX3 became Classic; 558 b).
@@ -749,7 +765,7 @@ Page {
         add("maestroKeys", null)
         add("maestroStep", null)
         // Roadmap 558: the KX3's front panel, likewise.
-        for (const b of ["kx3Band", "kx3Tx", "kx3Mode", "kx3Knobs", "kx3B"]) add(b, null)
+        for (const b of ["kx3Band", "kx3Tx", "kx3Mode", "kx3Knobs", "kx3B", "kx3Lcd"]) add(b, null)
         add("knobB", null)
         return list
     }
@@ -1284,7 +1300,12 @@ Page {
                 // The Maestro's large knob is slice A's, whichever slice is
                 // in use (its user guide, chapter 11; roadmap 566).
                 sliceLetter: page.face === "maestro" ? "A" : ""
-                label: page.face === "maestro" ? "A" : "VFO"
+                label: page.face === "maestro" ? "A" : Theme.lcd ? "" : "VFO"
+            }
+            Loader {
+                anchors.fill: parent
+                active: Theme.lcd
+                sourceComponent: Kx3VfoMarks { st: page.kx3Keys }
             }
         }
         // Roadmap 455 (the user's Maestro C layout): the Maestro's controls
@@ -1333,7 +1354,7 @@ Page {
             repeat: true
             triggeredOnStart: true
             running: page.canvasOn && (blockKx3Band.visible || blockKx3Tx.visible || blockKx3Mode.visible
-                                       || blockKx3Knobs.visible || blockKx3B.visible)
+                                       || blockKx3Knobs.visible || blockKx3B.visible || blockKx3Lcd.visible)
             onTriggered: {
                 const keys = Engine.kx3State()
                 if (JSON.stringify(keys) !== JSON.stringify(page.kx3Keys)) page.kx3Keys = keys
@@ -1349,7 +1370,12 @@ Page {
             title: page.blockTitles.kx3Band
             minW: 64
             minH: 60
-            Kx3Keys { anchors.fill: parent; group: "band"; st: page.kx3Keys }
+            Kx3Keys { anchors.fill: parent; group: "band"; st: page.kx3Keys; adjust: kx3Adjust }
+        }
+        Kx3Adjust {
+            id: kx3Adjust
+            on: page.canvasOn && blockKx3Lcd.visible && blockKx3Knobs.visible
+            st: page.kx3Keys
         }
         CanvasBlock {
             id: blockKx3Tx
@@ -1362,6 +1388,7 @@ Page {
                 anchors.fill: parent
                 group: "tx"
                 st: page.kx3Keys
+                adjust: kx3Adjust
                 onMessages: {
                     if (!macrosPanel.available) Engine.kx3Key("rec", false)
                     else if (macrosPanel.opened) macrosPanel.close()
@@ -1376,7 +1403,7 @@ Page {
             title: page.blockTitles.kx3Mode
             minW: 120
             minH: 60
-            Kx3Keys { anchors.fill: parent; group: "mode"; st: page.kx3Keys }
+            Kx3Keys { anchors.fill: parent; group: "mode"; st: page.kx3Keys; adjust: kx3Adjust }
         }
         CanvasBlock {
             id: blockKx3Knobs
@@ -1385,7 +1412,33 @@ Page {
             title: page.blockTitles.kx3Knobs
             minW: 240
             minH: 110
-            Kx3Knobs { anchors.fill: parent; st: page.kx3KnobState; keysSt: page.kx3Keys }
+            Kx3Knobs {
+                id: kx3Trio
+                anchors.fill: parent
+                st: page.kx3KnobState
+                keysSt: page.kx3Keys
+                adjust: kx3Adjust
+                // As large as the B knob where both are on the page.
+                d: blockKx3B.visible ? Math.min(fitD, kxB.fitD) : fitD
+            }
+        }
+        CanvasBlock {
+            id: blockKx3Lcd
+            block: "kx3Lcd"
+            canvas: canvasArea
+            title: page.blockTitles.kx3Lcd
+            minW: 300
+            minH: 110
+            Kx3Lcd {
+                anchors.fill: parent
+                st: page.kx3Keys
+                adjust: kx3Adjust
+                formatMhz: page.formatMhz
+                onFrequencyTapped: freqDialog.open()
+                onModeTapped: lcdMode.openChooser()
+                // The mode's own chooser, opened from the display's sign.
+                ModeButton { id: lcdMode; opacity: 0; x: parent.width - width; y: 0; z: -1; fontSize: 14; Accessible.ignored: true }
+            }
         }
         CanvasBlock {
             id: blockKx3B
@@ -1400,22 +1453,36 @@ Page {
                 anchors.margins: 3
                 // The knob left and RATE / DISP right of it; under it in a
                 // block taller than wide.
-                readonly property bool side: width > height * 1.15
+                readonly property bool side: !Theme.lcd && width > height * 1.15
+                readonly property real keysH: Theme.lcd ? height * 0.285 : 60
+                readonly property real fitD: kx3Ofs.item ? kx3Ofs.item.fitD : 200
+                Loader {
+                    id: kx3Ofs
+                    active: Theme.lcd
+                    width: parent.width
+                    height: parent.height - parent.keysH
+                    sourceComponent: Kx3BKnob { adjust: kx3Adjust; d: blockKx3Knobs.visible ? Math.min(fitD, kx3Trio.fitD) : fitD }
+                }
                 VfoKnob {
+                    visible: !Theme.lcd
                     x: 0
                     y: 0
                     width: kxB.side ? kxB.width * 0.54 : kxB.width
-                    height: kxB.side ? kxB.height : kxB.height - 64
+                    height: kxB.side ? kxB.height : kxB.height - kxB.keysH - 4
                     label: "B"
                     sliceLetter: "B"
+                    // DISP: B's knob goes through what the display shows.
+                    own: kx3Adjust.page >= 0
+                    onStepped: (steps) => kx3Adjust.scroll(steps)
                 }
                 Kx3Keys {
                     group: "disp"
                     st: page.kx3Keys
+                    adjust: kx3Adjust
                     x: kxB.side ? kxB.width * 0.54 + 5 : 0
-                    y: kxB.side ? 0 : kxB.height - 60
+                    y: kxB.side ? 0 : kxB.height - kxB.keysH
                     width: kxB.width - x
-                    height: kxB.side ? kxB.height : 60
+                    height: kxB.side ? kxB.height : kxB.keysH
                 }
             }
         }
@@ -1775,7 +1842,7 @@ Page {
     }
     Connections {
         target: Engine
-        function onTuneRowsChanged() { if (!page.tuneRowsFollowing) page.applyTuneRows(true) }
+        function onTuneRowsChanged() { if (!page.tuneRowsFollowing) page.applyTuneRows(!Engine.refreshing()) }
     }
     Connections {
         target: page.ws
@@ -1842,7 +1909,7 @@ Page {
     function migrateMaestro() {
         if (!canvasOn) return
         for (const b of ["maestroRx", "maestroTx", "maestroKeys", "maestroStep", "knobB",
-                         "kx3Band", "kx3Tx", "kx3Mode", "kx3Knobs", "kx3B"]) {
+                         "kx3Band", "kx3Tx", "kx3Mode", "kx3Knobs", "kx3B", "kx3Lcd"]) {
             if (!canvasArea.itemFor(b)) page.ws.addClosedBlock(page.orientation, b)
         }
     }
@@ -1997,11 +2064,43 @@ Page {
     // a phone keeps one view): each pan in a view of its own, arranged by
     // PanLayout.js; the pan in focus (the active slice's) is the full
     // display, outlined, the others PanMiniView (a tap puts one in focus).
+    // Roadmap 413 (a): with two radios both have their display here where both
+    // fit (the same rule as two panadapters), the first radio's first; else,
+    // and in the Maestro's face, whose two are one radio's, this one's alone.
+    Item {
+        id: radioHost
+        parent: page.canvasOn ? blockDisplay.contentArea : panSlot
+        anchors.fill: parent
+        readonly property real gap: Math.round(Theme.spacing / 2)
+        readonly property var other: Engine.other
+        readonly property bool both: !!other && other.connectionState === "connected" && !panHost.perBlock && !panHost.maestro
+                                     && PanLayout.viewCount(2, width, height, gap, Engine.panSideBySide) === 2
+        readonly property var rects: both ? PanLayout.rects(2, width, height, gap, Engine.panSideBySide)
+                                          : [{ x: 0, y: 0, w: width, h: height }]
+        readonly property var own: both && Engine.second ? rects[1] : rects[0]
+        readonly property var theirs: both ? rects[Engine.second ? 0 : 1] : own
+        function place() { if (other) other.placeDisplay(both ? otherSlot : null) }
+        onBothChanged: place()
+        Component.onCompleted: place()
+        Component.onDestruction: if (other && both) other.placeDisplay(null)
+        Item {
+            id: otherSlot
+            objectName: "otherRadioSlot"
+            visible: radioHost.both
+            x: radioHost.theirs.x
+            y: radioHost.theirs.y
+            width: radioHost.theirs.w
+            height: radioHost.theirs.h
+        }
+    }
     Item {
         id: panHost
         objectName: "panHost"
-        parent: page.canvasOn ? blockDisplay.contentArea : panSlot
-        anchors.fill: parent
+        parent: radioHost.parent
+        x: radioHost.own.x
+        y: radioHost.own.y
+        width: radioHost.own.w
+        height: radioHost.own.h
         readonly property real gap: Math.round(Theme.spacing / 2)
         // An own layout with Display 2-4 shown: a view in each shown display
         // block (sized by the user, so no least height), else the views
@@ -2084,7 +2183,7 @@ Page {
         // The view in focus, outlined.
         Rectangle {
             objectName: "panFocusOutline"
-            visible: panHost.several
+            visible: panHost.several || radioHost.both
             parent: panHost.holder(panHost.focusIndex)
             z: 20
             x: panHost.perBlock ? 0 : panHost.focusRect.x
@@ -2610,7 +2709,7 @@ Page {
             }
         }
     }
-    LogPage { id: logPage }
+    LogPage { id: logPage; view: Engine.workspace.canvas ? "own" : "classic" }
     // Roadmap 353 (Larry Averbeck W9FLA: "Several times I've inadvertently
     // touched the Close button with an instant response", it was Disconnect;
     // the user chose a question over a hold, 2026-12-12): Disconnect ends the

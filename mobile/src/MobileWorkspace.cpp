@@ -386,6 +386,9 @@ QString presetLabel(const QString& name)
     if (name == QLatin1String("kx3")) {
         return QStringLiteral("KX3");  // roadmap 558
     }
+    if (name == QLatin1String("kx3plain")) {
+        return QStringLiteral("KX3, no waterfall");  // roadmap 566 b
+    }
     return name == QLatin1String("radioface") ? QStringLiteral("Radio face") : QString();
 }
 } // namespace
@@ -423,7 +426,7 @@ bool MobileWorkspace::activeIsPreset() const
 {
     const Workspace* w = m_doc.workspace(m_doc.activeWorkspace);
     return w && (w->label == presetLabel(QStringLiteral("radioface")) || w->label == presetLabel(QStringLiteral("maestro"))
-                 || w->label == presetLabel(QStringLiteral("kx3")));
+                 || w->label == presetLabel(QStringLiteral("kx3")) || w->label == presetLabel(QStringLiteral("kx3plain")));
 }
 
 bool MobileWorkspace::resetPreset()
@@ -433,7 +436,7 @@ bool MobileWorkspace::resetPreset()
     if (w == m_doc.workspaces.end()) {
         return false;
     }
-    for (const char* name : {"radioface", "maestro", "kx3"}) {
+    for (const char* name : {"radioface", "maestro", "kx3", "kx3plain"}) {
         if (w->label != presetLabel(QLatin1String(name))) {
             continue;
         }

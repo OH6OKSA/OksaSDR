@@ -123,6 +123,16 @@ ColumnLayout {
                 if (r.ok !== true && r.error) layoutNote.show(r.error)
             }
         }
+        AppButton {
+            objectName: "layoutKx3Plain"
+            visible: { ws.revision; return !ws.hasPreset("kx3plain") }
+            text: qsTr("KX3, no waterfall")
+            focusPolicy: Qt.NoFocus
+            onClicked: {
+                const r = ws.usePreset("kx3plain")
+                if (r.ok !== true && r.error) layoutNote.show(r.error)
+            }
+        }
         Repeater {
             model: ws.layouts
             delegate: AppButton {

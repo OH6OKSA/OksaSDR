@@ -8,7 +8,7 @@ no PC, `aetherd` or SmartSDR in between. It is configured only when
 Status: beta, on TestFlight (iPhone, iPad, Mac) and in GitHub Releases
 (Android, Linux and a Windows preview). What it does is in the [README](../README.md) and the
 [user manual](../docs/mobile/MANUAL.md); what changed and what comes next is
-in the [roadmap](ROADMAP.md). Privacy policy: [PRIVACY.md](PRIVACY.md).
+in the [roadmap](ROADMAP.md) (what is done: [ROADMAP-DONE.md](ROADMAP-DONE.md)). Privacy policy: [PRIVACY.md](PRIVACY.md).
 
 The code: `src/MobileEngine*.cpp` composes the engine for the QML pages
 (radio, slices, audio, transmit, FT8 / FT4, RADE, the log, FreeDV

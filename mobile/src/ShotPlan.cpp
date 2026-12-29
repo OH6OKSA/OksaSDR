@@ -30,6 +30,7 @@
 #include <QThread>
 #include <QTimer>
 #include <qpa/qwindowsysteminterface.h>
+#include <qpa/qwindowsysteminterface_p.h>
 
 #include <algorithm>
 #include <functional>
@@ -495,6 +496,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                 if (host && !seen(host)) {
                     continue;
                 }
+                // Two radios (413 a) share the overlay: only the page in view.
+                if ((qmlEngine(chooser) == qmlEngine(roots().constFirst())) != (m_engine.radioInView() == &m_engine)) {
+                    continue;
+                }
                 if (only > 0 && ++visibleIndex != only) {
                     continue;
                 }
@@ -745,6 +750,58 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // client on the active slice (MobileEngine::kiwiTrial).
         m_engine.kiwiTrial(arg);
         *delayMs = 500;
+    } else if (command == QLatin1String("radio1") || command == QLatin1String("radio2")) {
+        // Two radios (roadmap 413 a), the first's or the second's engine:
+        // freq MHZ, mode NAME, page (into view), tx (its slice the TX slice),
+        // ptt on|off, state, disconnect; "radio1 open NAME ADDRESS" and
+        // "radio1 close" for the second one.
+        MobileEngine* const e = command == QLatin1String("radio1") ? &m_engine : qobject_cast<MobileEngine*>(m_engine.other());
+        const QString what = arg;
+        const QString value = args.mid(1).join(QLatin1Char(' '));
+        *delayMs = 1500;
+        const auto say = [this](const char* which, MobileEngine* r) {
+            QStringList slices;
+            for (const QVariant& v : r->slices()) {
+                const QVariantMap m = v.toMap();
+                slices << QStringLiteral("%1 %2 %3%4").arg(m.value(QStringLiteral("letter")).toString())
+                              .arg(m.value(QStringLiteral("frequency")).toDouble(), 0, 'f', 3)
+                              .arg(m.value(QStringLiteral("mode")).toString(), m.value(QStringLiteral("tx")).toBool() ? QStringLiteral(" TX") : QString());
+            }
+            qInfo().noquote() << "shot-plan:" << which << r->radioLabel() << r->connectionState() << "slices" << slices.join(QStringLiteral(", "))
+                              << "tx here" << r->txHere() << "transmitting" << r->transmitting()
+                              << "notice" << r->lastError();
+        };
+        if (!e) {
+            qWarning().noquote() << "shot-plan: no second radio";
+        } else if (what == QLatin1String("freq")) {
+            e->tuneToCentred(value.toDouble());
+        } else if (what == QLatin1String("mode")) {
+            e->setMode(value);
+        } else if (what == QLatin1String("page")) {
+            e->showRadio();
+        } else if (what == QLatin1String("tx")) {
+            for (const QVariant& v : e->slices()) {
+                if (v.toMap().value(QStringLiteral("active")).toBool()) {
+                    e->makeTxSlice(v.toMap().value(QStringLiteral("id")).toInt());
+                }
+            }
+        } else if (what == QLatin1String("ptt")) {
+            e->setPtt(value == QLatin1String("on"), QStringLiteral("shot plan"));
+        } else if (what == QLatin1String("open")) {
+            e->openSecondRadio(value.section(QLatin1Char(' '), 0, 0), value.section(QLatin1Char(' '), 1));
+            *delayMs = 9000;
+        } else if (what == QLatin1String("close")) {
+            e->closeSecondRadio();
+        } else if (what == QLatin1String("disconnect")) {
+            e->disconnectRadio();
+        }
+        if (what == QLatin1String("state")) {
+            say("radio 1", &m_engine);
+            if (auto* two = qobject_cast<MobileEngine*>(m_engine.other())) {
+                say("radio 2", two);
+            }
+            *delayMs = 100;
+        }
     } else if (command == QLatin1String("freq")) {
         // As the frequency entry: the slice centred in the view (tuneTo is
         // the drag's follow, which left a far jump at the display's edge).
@@ -1014,6 +1071,11 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         QWindowSystemInterface::handleApplicationStateChanged<QWindowSystemInterface::SynchronousDelivery>(state, true);
         qInfo().noquote() << "shot-plan: app state" << arg << QGuiApplication::applicationState();
         *delayMs = 500;
+    } else if (command == QLatin1String("smartlinkgone")) {
+        // SmartLink's server ending the connection: whether the sign-in is
+        // tried again by the clock or waits for the app (roadmap 590).
+        qInfo().noquote() << "shot-plan: SmartLink gone:" << m_engine.testSmartLinkGone(arg == QLatin1String("now"));
+        *delayMs = 100;
     } else if (command == QLatin1String("batterylost")) {
         // The radio lost now, as Android's linkLost says it: with the app in
         // the background, BatteryNotice opens when it is in front again.
@@ -1074,6 +1136,17 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             }
         }
         *delayMs = 500;
+    } else if (command == QLatin1String("freedvtest")) {
+        // `freedvtest CALL,MHZ,tx|hears|idle|MINUTES[,MODE] ...` or `clear`:
+        // made-up stations on the FreeDV list instead of the real ones (589).
+        m_engine.freedvTestStation(QString(), 0.0, QString(), QString());
+        for (const QString& one : std::as_const(args)) {
+            const QStringList f = one.split(QLatin1Char(','));
+            if (f.size() >= 3) {
+                m_engine.freedvTestStation(f.at(0), f.at(1).toDouble(), f.at(2), f.value(3, QStringLiteral("RADEV2")));
+            }
+        }
+        *delayMs = 600;
     } else if (command == QLatin1String("freedvlist")) {
         // FreeDV Reporter's stations on all bands, one line each, for a plan
         // that goes where someone is on the air (the list is public).
@@ -1468,7 +1541,43 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
     if (handled) {
         return;
     }
-    if (command == QLatin1String("losttest")) {
+    if (command == QLatin1String("alert")) {
+        // alert CALL MHZ MODE WHY...: an alert on that station comes up.
+        m_engine.testAlertOn(arg, args.value(1).toDouble(), args.value(2), args.mid(3).join(QLatin1Char(' ')));
+        *delayMs = 800;
+    } else if (command == QLatin1String("pencil")) {
+        // pencil X,Y[,DX]: an Apple Pencil's tap at X,Y (fractions of the
+        // window), or its drag from there by DX, as iOS gives them: the
+        // stylus's own events, no mouse's beside them (roadmap 587).
+        static QPointingDevice* const pen = [] {
+            auto* d = new QPointingDevice(QStringLiteral("test pencil"), 587, QInputDevice::DeviceType::Stylus,
+                                          QPointingDevice::PointerType::Pen,
+                                          QInputDevice::Capability::Position | QInputDevice::Capability::Pressure, 1, 0,
+                                          QString(), QPointingDeviceUniqueId(), qApp);
+            QWindowSystemInterface::registerInputDevice(d);
+            return d;
+        }();
+        QWindowSystemInterfacePrivate::TabletEvent::setPlatformSynthesizesMouse(false);
+        const QStringList parts = arg.split(QLatin1Char(','));
+        if (window && parts.size() >= 2) {
+            const QPointF from(parts.at(0).toDouble() * window->width(), parts.at(1).toDouble() * window->height());
+            const double dx = parts.value(2).toDouble() * window->width();
+            const int steps = dx == 0.0 ? 0 : 12;
+            const auto send = [window](QPointF p, bool down) {
+                const qreal dpr = window->devicePixelRatio();
+                QWindowSystemInterface::handleTabletEvent(window, pen, p * dpr, QPointF(window->mapToGlobal(p)) * dpr,
+                                                          down ? Qt::LeftButton : Qt::NoButton, down ? 0.5 : 0.0, 0, 0, 0, 0, 0);
+                QWindowSystemInterface::flushWindowSystemEvents();
+            };
+            send(from, true);
+            for (int i = 1; i <= steps; ++i) {
+                QTimer::singleShot(i * 40, this, [send, from, dx, i] { send(from + QPointF(dx * i / 12.0, 0), true); });
+            }
+            QTimer::singleShot(steps * 40 + 60, this, [send, from, dx] { send(from + QPointF(dx, 0), false); });
+            qInfo().noquote() << "shot-plan: pencil" << arg << "view" << m_engine.panCenterMhz() << "dial" << m_engine.frequencyMhz();
+            *delayMs = steps * 40 + 1200;
+        }
+    } else if (command == QLatin1String("losttest")) {
         // losttest MHZ MODE: the slice the session has when it is lost next
         // (roadmap 235: a loss after which the radio's memory gives another).
         m_engine.testLostSlice(arg.toDouble(), args.value(1));

@@ -10,6 +10,13 @@ AppButton {
     id: chip
     // The slice (Engine.slices' entry).
     required property var slice
+    // Its radio's engine: this page's, or with two radios the other one's
+    // (roadmap 413 a), whose page a tap brings into view.
+    property var radio: Engine
+    readonly property bool here: radio === Engine
+    // The radio's name while there are two: in the line where it fits, else
+    // under the frequency.
+    readonly property string radioText: Engine.other ? chip.radio.radioLabel : ""
     // A phone's row: the mode is beside the frequency already.
     property bool compact: false
 
@@ -18,14 +25,19 @@ AppButton {
     // or comes (a band change), its entry is missing and the chip holds an
     // empty stand-in: every read below copes with that (beta 137's logs
     // showed "Unable to assign [undefined] to bool" and a TypeError here).
-    checked: !!chip.slice.active
+    checked: chip.here && !!chip.slice.active
     leftPadding: 4
     rightPadding: 4
     font.pixelSize: chip.compact ? Math.round(Theme.buttonFont * 0.9) : Theme.buttonFont
     focusPolicy: Qt.NoFocus
-    onClicked: Engine.chooseSlice(chip.slice.id)
+    function choose() {
+        if (chip.here) Engine.chooseSlice(chip.slice.id)
+        else chip.radio.showRadio(chip.slice.id)
+    }
+    onClicked: choose()
     // The label is drawn below (no text of its own): named here.
-    Accessible.name: qsTr("Slice %1, %2 kHz, %3%4%5").arg(chip.slice.letter)
+    Accessible.name: (chip.radioText ? chip.radioText + ": " : "")
+                     + qsTr("Slice %1, %2 kHz, %3%4%5").arg(chip.slice.letter)
                      .arg(((chip.slice.frequency || 0) * 1000).toFixed(3)).arg(chip.slice.mode || "")
                      .arg(chip.slice.tx ? qsTr(", the transmit slice") : "")
                      .arg(chip.slice.offBand ? qsTr(", on another band than its panadapter: not received") : "")
@@ -45,10 +57,9 @@ AppButton {
     // Make TX slice and Close slice are on the hold only, which TalkBack
     // and a keyboard cannot give: a screen reader's double tap on the
     // active chip (where a tap selects nothing new) opens them instead.
-    Accessible.description: chip.slice.active ? qsTr("Opens Make TX slice and Close slice")
-                                              : qsTr("Makes it the active slice")
-    Accessible.onPressAction: chip.slice.active ? sliceMenu.popup(chip, 0, chip.height)
-                                                : Engine.chooseSlice(chip.slice.id)
+    Accessible.description: chip.checked ? qsTr("Opens Make TX slice and Close slice")
+                                         : qsTr("Makes it the active slice")
+    Accessible.onPressAction: chip.checked ? sliceMenu.popup(chip, 0, chip.height) : chip.choose()
     // Under the pressed chip, not at the last pointer position.
     onPressAndHold: sliceMenu.popup(chip, 0, chip.height)
     // The set power in the TX tag (Evgeny R0ACS, roadmap 36): watts on
@@ -58,13 +69,13 @@ AppButton {
     // "TX" over the power in small type (two bars at both meters
     // leave a phone's chips about 90 px: the user's OnePlus), only
     // "TX" last. A tap on the tag opens the power slider.
-    readonly property bool ampOperating: Engine.ampOperating
+    readonly property bool ampOperating: chip.radio.ampOperating
     // Roadmap 406 (Ian Gilchrist VK1HF, AU-510: "I actually like seeing the
     // wattage ... 93 percent of 500 watts"; the user chose B): on an Aurora
     // the watts in place of the percentage (both do not fit a chip), 5 W a
     // percent of its 500 W as the log counts them; the TX power popup shows
     // both.
-    readonly property string powerText: (Engine.rfPowerIsPercent ? Math.round(Engine.rfPower * 5) : Engine.rfPower) + " W"
+    readonly property string powerText: (chip.radio.rfPowerIsPercent ? Math.round(chip.radio.rfPower * 5) : chip.radio.rfPower) + " W"
                                         + (ampOperating ? " AMP" : "")
     // Roadmap 281: Keep TX on the TX slice draws a lock in the tag; roadmap
     // 282: the slice this one follows, "←B". With either the chip takes two
@@ -77,18 +88,39 @@ AppButton {
     readonly property string followText: chip.slice.follows ? "←" + chip.slice.follows : ""
     readonly property int smallPx: Math.max(9, Math.round(chip.font.pixelSize * 0.68))
     TextMetrics { id: followBig; font.pixelSize: chip.smallPx; font.bold: true; text: chip.followText }
-    readonly property bool twoLines: chip.kept || chip.followText.length > 0
+    TextMetrics { id: radioBig; font: chip.font; text: chip.radioText + " " }
+    TextMetrics { id: radioSmall; font.pixelSize: chip.smallPx; font.bold: true; text: chip.radioText }
+    TextMetrics {
+        id: plainLabel
+        font: chip.font
+        text: (chip.slice.letter || "") + " " + Theme.shortMhz(chip.slice.frequency) + (chip.compact ? "" : " " + (chip.slice.mode || ""))
+    }
+    TextMetrics { id: plainPower; font.pixelSize: chip.font.pixelSize; font.bold: true; text: chip.powerText }
+    readonly property bool radioUnder: chip.radioText.length > 0
+        && (chip.kept || chip.followText.length > 0
+            || radioBig.advanceWidth + plainLabel.advanceWidth + (chip.slice.tx ? chip.gap + 8 + plainPower.advanceWidth : 0) > chip.availableWidth)
+    readonly property bool twoLines: chip.kept || chip.followText.length > 0 || chip.radioUnder
+    // Under the frequency it leaves the tag at least "TX".
+    readonly property real radioUnderWidth: !chip.radioUnder ? 0
+        : Math.min(radioSmall.advanceWidth + 1, chip.availableWidth - (chip.followText ? followBig.advanceWidth + chip.gap : 0)
+                                                - (chip.slice.tx ? chip.smallPx * 1.8 + 8 + chip.lockW + chip.gap : 0))
     readonly property int tagPx: chip.twoLines ? chip.smallPx + 1 : chip.font.pixelSize
+    // A low button with the radio's name on a second line: the frequency's
+    // letters go as small as both lines need, so they never lie over each
+    // other.
+    readonly property int linePx: !chip.radioUnder ? chip.font.pixelSize
+        : Math.max(chip.smallPx, Math.min(chip.font.pixelSize, Math.floor((chip.height - tagFull.height - 2) / 1.18)))
     readonly property int lockW: chip.kept ? Math.round(chip.tagPx * 0.6) + 3 : 0
     readonly property int gap: 5
     // The tag's room: beside the frequency, or the whole second line.
     readonly property real tagRoom: chip.twoLines
         ? chip.availableWidth - (chip.followText ? followBig.advanceWidth + chip.gap : 0) - 8 - chip.lockW
+          - (chip.radioUnder ? chip.radioUnderWidth + chip.gap : 0)
         : chip.availableWidth - chipLabel.implicitWidth - chip.gap - 8 - chip.lockW
           - (chip.followText ? followBig.advanceWidth + chip.gap : 0)
     TextMetrics { id: tagFull; font.pixelSize: chip.tagPx; font.bold: true; text: "TX " + chip.powerText }
     TextMetrics { id: tagPower; font.pixelSize: chip.tagPx; font.bold: true; text: chip.powerText }
-    readonly property string shortPower: (Engine.rfPowerIsPercent ? Math.round(Engine.rfPower * 5) : Engine.rfPower) + " W"
+    readonly property string shortPower: (chip.radio.rfPowerIsPercent ? Math.round(chip.radio.rfPower * 5) : chip.radio.rfPower) + " W"
     TextMetrics { id: tagSmall; font.pixelSize: chip.smallPx; font.bold: true; text: chip.shortPower }
     readonly property string tagStyle: !chip.slice.tx ? ""
         : tagFull.advanceWidth <= chip.tagRoom ? "full"
@@ -109,7 +141,7 @@ AppButton {
             Accessible.name: qsTr("Transmit power %1").arg(chip.powerText)
                              + (chip.kept ? qsTr(", TX kept on this slice") : "")
             Accessible.description: qsTr("Opens the power slider")
-            Accessible.onPressAction: powerPopup.open()
+            Accessible.onPressAction: chip.here ? powerPopup.open() : chip.choose()
             // The lock (roadmap 281): a shackle over a body, drawn.
             Item {
                 visible: chip.kept
@@ -180,7 +212,7 @@ AppButton {
                 anchors.fill: parent
                 anchors.margins: -6
                 anchors.topMargin: chip.twoLines ? 0 : -6
-                onClicked: chip.twoLines && !chip.slice.active ? Engine.chooseSlice(chip.slice.id) : powerPopup.open()
+                onClicked: !chip.here || (chip.twoLines && !chip.slice.active) ? chip.choose() : powerPopup.open()
                 onPressAndHold: sliceMenu.popup(chip, 0, chip.height)
             }
         }
@@ -188,7 +220,10 @@ AppButton {
     contentItem: Item {
         Column {
             anchors.centerIn: parent
-            spacing: 2
+            // Two chips over each other on a phone are too low for two whole
+            // lines with a radio's name: the lines move closer (their boxes
+            // hold empty room), so neither touches the edge.
+            spacing: chip.radioUnder ? Math.max(-3, Math.min(2, chip.height - 8 - chip.linePx * 1.18 - tagFull.height - 2)) : 2
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: chip.gap
@@ -197,9 +232,12 @@ AppButton {
                     Accessible.ignored: true
                     anchors.verticalCenter: parent.verticalCenter
                     // Compact (phone): the mode is beside the frequency already.
-                    text: (chip.slice.letter || "") + " " + Theme.shortMhz(chip.slice.frequency)
+                    text: (chip.slice.letter || "") + (chip.radioText && !chip.radioUnder ? " " + chip.radioText : "")
+                          + " " + Theme.shortMhz(chip.slice.frequency)
                           + (chip.compact ? "" : " " + (chip.slice.mode || ""))
-                    font: chip.font
+                    font.family: chip.font.family
+                    font.bold: chip.font.bold
+                    font.pixelSize: chip.linePx
                     color: chip.checked ? Theme.buttonTextOn : Theme.buttonText
                 }
                 Text {
@@ -223,6 +261,18 @@ AppButton {
                 visible: chip.twoLines
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: chip.gap
+                Text {
+                    objectName: "sliceRadio" + chip.slice.letter
+                    Accessible.ignored: true
+                    visible: chip.radioUnder
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: chip.radioUnderWidth
+                    elide: Text.ElideRight
+                    text: chip.radioText
+                    font.pixelSize: chip.smallPx
+                    font.bold: true
+                    color: chip.checked ? Theme.buttonTextOn : Theme.buttonText
+                }
                 Text {
                     Accessible.ignored: true
                     visible: chip.followText.length > 0
@@ -250,5 +300,6 @@ AppButton {
     SliceMenu {
         id: sliceMenu
         slice: chip.slice
+        radio: chip.radio
     }
 }

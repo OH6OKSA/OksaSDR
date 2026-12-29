@@ -609,6 +609,8 @@ int MobileEngine::confirmedDxccCount(int* notCurrent) const
 
 void MobileEngine::rebuildWorked()
 {
+    // The logs read back are the first radio's engine's (413 a).
+    const MobileEngine& logs = m_first ? *m_first : *this;
     m_wkCallBandMode.clear();
     m_wkCall.clear();
     m_wkCallBand.clear();
@@ -669,21 +671,21 @@ void MobileEngine::rebuildWorked()
     for (const QsoEntry& q : m_qsoLog->entries()) {
         add(q);
     }
-    for (const QsoEntry& q : m_knownQsos) {
+    for (const QsoEntry& q : logs.m_knownQsos) {
         add(q);
     }
-    for (const QsoEntry& q : m_qrzKnown) {
+    for (const QsoEntry& q : logs.m_qrzKnown) {
         add(q);
     }
-    for (const QsoEntry& q : m_fileKnown) {
+    for (const QsoEntry& q : logs.m_fileKnown) {
         add(q);
     }
     // The logs filed away by New log (roadmap 244): worked before still.
-    for (const QsoEntry& q : m_pastKnown) {
+    for (const QsoEntry& q : logs.m_pastKnown) {
         add(q);
     }
     // Roadmap 5: LoTW's confirmations (worked as well).
-    for (const QsoEntry& q : m_lotwKnown) {
+    for (const QsoEntry& q : logs.m_lotwKnown) {
         add(q);
     }
     m_wkLogParks = int(m_wkParks.size());
@@ -1330,6 +1332,9 @@ void MobileEngine::setDigiHoundAllHz(bool on)
 void MobileEngine::noteOperator()
 {
     m_operatorMs = QDateTime::currentMSecsSinceEpoch();
+    if (!m_first && m_peer) {   // the presses come to the first radio's engine (413 a)
+        m_peer->m_operatorMs = m_operatorMs;
+    }
 }
 
 bool MobileEngine::digiOperatorAway() const
@@ -1375,6 +1380,10 @@ void MobileEngine::digiAutoAnswerPick(const QVariantList& decodes)
     };
     if (digiOperatorAway()) {
         stop(tr("no touch on the app for %n min (the presence limit)", nullptr, m_digiPresenceMin));
+        return;
+    }
+    if (const QString other = txElsewhere(); !other.isEmpty()) {
+        stop(other);
         return;
     }
     if (txLocked()) {
@@ -2526,6 +2535,10 @@ bool MobileEngine::digiWaitTry(int newRows)
         }
         return false;
     }
+    if (const QString other = txElsewhere(); !other.isEmpty()) {
+        digiEndWait(tr("%1 heard, not called: %2").arg(call, other));
+        return false;
+    }
     if (txLocked() && !m_txBlocked) {
         digiEndWait(tr("%1 heard, not called: transmit is locked (SB)").arg(call));
         return false;
@@ -2748,6 +2761,10 @@ void MobileEngine::startDigiTx(qint64 slotMs)
 {
     if (!transmitAvailable()) {
         digiEnd(transmitUnavailableReason());
+        return;
+    }
+    if (const QString other = txElsewhere(); !other.isEmpty()) {
+        digiEnd(other);
         return;
     }
     if (txLocked()) {

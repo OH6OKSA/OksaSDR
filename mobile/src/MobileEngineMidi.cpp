@@ -24,6 +24,7 @@
 #include "core/MidiSettings.h"
 #endif
 
+#include <QScopedValueRollback>
 #include <QDateTime>
 #include <QLoggingCategory>
 #include <QUrl>
@@ -289,6 +290,9 @@ void MobileEngine::setupMidi()
             midiWatch();
         }
     });
+    if (m_first) {
+        return;   // one MIDI port, the first engine's (413 a)
+    }
     m_midiWatchTimer.start();
     qCInfo(lcMobile).noquote() << "MIDI:" << m_midi->bindings().size() << "bindings kept, auto-connect"
                                << MidiSettings::instance().autoConnect() << "to"
@@ -673,6 +677,17 @@ void MobileEngine::registerMidiFunctions()
 
 void MobileEngine::midiAction(const QString& paramId, float value)
 {
+    // With two radios (413 a): what transmits goes to the radio with TX, all
+    // else to the one in view.
+    MobileEngine* const target = m_midiTxFunctions.contains(paramId) ? (!m_first && m_peer && !m_txHere ? m_peer.data() : this)
+                                                                     : radioInView();
+    if (target != this) {
+        const QScopedValueRollback<bool> ownKey(target->m_keyActionRunning, m_keyActionRunning);
+        target->midiAction(paramId, value);
+        // What the controller keyed ends here when it goes (midiEndTransmit).
+        m_midiKeyed = std::exchange(target->m_midiKeyed, false) || m_midiKeyed;
+        return;
+    }
     const auto it = m_midiActions.constFind(paramId);
     if (it != m_midiActions.cend() && *it) {
         (*it)(value);
@@ -681,6 +696,10 @@ void MobileEngine::midiAction(const QString& paramId, float value)
 
 void MobileEngine::midiTune(int steps)
 {
+    if (MobileEngine* shown = radioInView(); shown != this) {
+        shown->midiTune(steps);
+        return;
+    }
     if (!m_slice || steps == 0) {
         return;
     }
@@ -702,6 +721,10 @@ void MobileEngine::midiTune(int steps)
 
 void MobileEngine::midiTuneSlice(const QString& letter, int steps)
 {
+    if (MobileEngine* shown = radioInView(); shown != this) {
+        shown->midiTuneSlice(letter, steps);
+        return;
+    }
     if (steps == 0) {
         return;
     }
@@ -842,7 +865,7 @@ void MobileEngine::midiEndTransmit(const QString& why)
     m_midiKeyed = false;
     setCwPaddleState(false, false);
     setCwKey(false, why);
-    if (transmitting()) {
+    if (transmitting() || (m_peer && m_peer->transmitting())) {
         stopTransmit(why);
     }
 }

@@ -163,10 +163,11 @@ void MobileEngine::kx3Key(const QString& key, bool hold)
             }
             return;
         }
-        // The KX3's round: CW, SSB, data, AM, FM.
-        const QStringList round{QStringLiteral("CW"), low ? QStringLiteral("LSB") : QStringLiteral("USB"),
-                                QStringLiteral("DIGU"), QStringLiteral("AM"), QStringLiteral("FM")};
-        int at = isCw(mode) ? 0 : isSsb(mode) ? 1 : isData(mode) ? 2 : isAm(mode) ? 3 : isFm(mode) ? 4 : -1;
+        // The KX3's round: SSB, CW, AM, FM (its manual, page 10); data has a
+        // key of its own.
+        const QStringList round{low ? QStringLiteral("LSB") : QStringLiteral("USB"), QStringLiteral("CW"),
+                                QStringLiteral("AM"), QStringLiteral("FM")};
+        int at = isSsb(mode) ? 0 : isCw(mode) ? 1 : isAm(mode) ? 2 : isFm(mode) ? 3 : -1;
         for (int i = 0; i < round.size(); ++i) {
             at = (at + 1) % int(round.size());
             if (offered.contains(round.at(at))) {
@@ -223,7 +224,20 @@ void MobileEngine::kx3Key(const QString& key, bool hold)
                 toggleSplit();
             }
         } else {
-            const bool newB = !sliceByLetter(QStringLiteral("B"));
+            const SliceModel* from = sliceByLetter(QStringLiteral("A"));
+            SliceModel* to = sliceByLetter(QStringLiteral("B"));
+            // Tapped again: A's mode and filter too (its manual, page 11).
+            if (from && to && std::abs(from->frequency() - to->frequency()) < 1e-6) {
+                const int lo = from->filterLow(), hi = from->filterHigh();
+                const bool other = to->mode() != from->mode();
+                if (other) to->setMode(from->mode());
+                const QPointer<SliceModel> keep(to);
+                QTimer::singleShot(other ? 400 : 0, this, [keep, lo, hi] {
+                    if (keep) keep->setFilterWidth(lo, hi);
+                });
+                return;
+            }
+            const bool newB = !to;
             maestroKey(QStringLiteral("ab"), QString(), false);
             // On the KX3 A>B copies the frequency as it is and the large knob
             // stays on A: a B made now comes above A and becomes the slice in
@@ -323,10 +337,20 @@ void MobileEngine::kx3Key(const QString& key, bool hold)
         if (widths.isEmpty()) {
             return;
         }
+        // Held again: the filter it had before (its manual, page 12).
+        const int lo = m_slice->filterLow(), hi = m_slice->filterHigh();
+        if (m_kx3Norm.slice == m_slice->sliceId() && m_kx3Norm.mode == mode && lo == m_kx3Norm.setLo && hi == m_kx3Norm.setHi) {
+            m_slice->setFilterWidth(m_kx3Norm.lo, m_kx3Norm.hi);
+            m_kx3Norm = {};
+            return;
+        }
+        m_kx3Norm = {m_slice->sliceId(), mode, lo, hi, 0, 0};
         const int nominal = normalWidthHz(mode);
         setFilterWidth(*std::min_element(widths.cbegin(), widths.cend(), [nominal](int a, int b) {
             return std::abs(a - nominal) < std::abs(b - nominal);
         }));
+        m_kx3Norm.setLo = m_slice->filterLow();
+        m_kx3Norm.setHi = m_slice->filterHigh();
     }
 }
 

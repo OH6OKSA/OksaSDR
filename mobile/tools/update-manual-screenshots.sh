@@ -57,10 +57,10 @@ kpa_shots=(tab-kpa kpa-controls)
 elecraft_shots=(tab-kpa500 kpa500-controls kat500-controls setup-elecraft)
 layout_shots=(layout-edit layout-own)
 new_layout_shots=(layout-kx3 controls-detached background-picture)
-look_shots=(look-real look-real-maestro look-real-kx3)
+look_shots=(look-real look-real-maestro look-real-kx3 look-real-kx3plain)
 theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit spot-alert)
 spot_colour_shots=(spots-by-log setup-spot-colours)
-all_shots=(connect station-buttons setup-otherflex meter-all "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
+all_shots=(connect station-buttons setup-otherflex meter-all freedv-stations "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
            "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet ft8-card)
 if [ "$LIST" = 1 ]; then
     printf '%s\n' "${all_shots[@]}" | sort -u
@@ -320,7 +320,7 @@ if want layout-kx3; then
     # The first choice adds it as an own layout, so it is deleted at the end
     # (Classic again), or the next run would find no KX3 to add.
     {
-        printf 'ready\nwait 4000\nspan 60\nwait 1500\ndrawer View\nwait 1500\ntaptext KX3\nwait 2000\nclose\nwait %s\nshot layout-kx3\n' "$FILL"
+        printf 'ready\nwait 4000\nspan 60\nwait 1500\ndrawer View\nwait 1500\ntapname layoutKx3\nwait 2000\nclose\nwait %s\nshot layout-kx3\n' "$FILL"
         printf 'drawer View\nwait 1500\nshowname layoutEdit\ntapname layoutEdit\nwait 1500\ntapname layoutDelete\nwait 800\ntapname layoutDeleteYes\nwait 1500\nclose\nwait 500\n'
     } | plan layout-kx3 1366x1024 "${src[@]}" --controls hidden
 fi
@@ -336,14 +336,21 @@ if want meter-all; then
     printf 'ready\nwait %s\nshot meter-all\n' "$FILL" | HOME="$MH" XDG_CONFIG_HOME="$MH/.config" XDG_DATA_HOME="$MH/.local/share" \
         plan meter-all 1366x1024 "${src[@]}" --controls hidden --meter-style all,all --meters "S,S"
 fi
+# The FreeDV stations and the arrows (roadmap 589): made-up stations, so no
+# operator's callsign is in a public picture.
+if want freedv-stations; then
+    t=TEST
+    printf 'ready\nwait 4000\nfreq 14.236\ndrawer FreeDV\nwait 4000\nfreedvtest G4%s,14.236,tx DL1%s,14.236,hears F5%s,14.2365,2 OH1%s,14.240,1 W1%s,14.225,3 I2%s,14.240,40 SP1%s,14.236,95 JA1%s,21.313,tx VK2%s,21.313,1 ZL1%s,28.330,3 K1%s,18.118,2 DL5%s,7.177,tx DL6%s,7.177,hears PA1%s,7.177,1 ON4%s,3.643,1 HB9%s,3.643,4\nwait 1500\nshot freedv-stations\nfreedvtest clear\nclose\nmode USB\nfreq 14.250\nwait 1500\n' $t $t $t $t $t $t $t $t $t $t $t $t $t $t $t $t \
+        | plan freedv-stations 1366x1024 "${src[@]}" --controls hidden
+fi
 # The Real look (roadmaps 566 and 574): the ordinary page with the TX tab
-# open, and the Maestro and KX3 layouts, in SSB so that PTT shows; Simple,
+# open, and the Maestro and both KX3 layouts, in SSB so that PTT shows; Simple,
 # Classic and the slice's frequency put back after.
 if want look-real; then
     printf 'ready\nwait 4000\nfreq 7.145\nmode LSB\nspan 120\nlook real\nwait %s\ndrawer TX\nwait 1500\nshot look-real\nclose\nlook simple\nmode USB\nfreq 14.250\nwait 1500\n' "$FILL" \
         | plan look-real 1366x1024 "${src[@]}" --controls hidden
 fi
-for layout in maestro:layoutMaestro kx3:layoutKx3; do
+for layout in maestro:layoutMaestro kx3:layoutKx3 kx3plain:layoutKx3Plain; do
     if want "look-real-${layout%%:*}"; then
         {
             printf 'ready\nwait 4000\nfreq 7.145\nmode LSB\nspan 120\nlook real\ndrawer View\nwait 1500\ntapname %s\nwait 2000\nclose\nwait %s\nshot look-real-%s\n' "${layout#*:}" "$FILL" "${layout%%:*}"
@@ -801,15 +808,14 @@ if want app-setups; then
     printf 'ready\ndrawer Profiles\nwait 1500\nscroll 2000\nwait 1000\nshot app-setups\nclose\nwait 600\n' \
         | plan app-setups 440x956 "${src[@]}"
 fi
-# The tests end their runs: RADE on 10 s after the start, the picture at
-# 40 s, RADE off with the slice and the TX slice back at 42 s; FT8 put back
-# at 53 s (not 40 s: the test reads a "40" as 40 m). Each run's log says
-# what it restored.
-shot rade-on 440x956 "${src[@]}" --rade-test 32,14.236
-if want rade-on && [ "$DRY" = 0 ]; then
-    command grep -h "rade-test: restored" "$TMP/rade-on.log" | sed 's/^/  /' \
-        || echo "  rade-on: no restore line in its log: check the TX slice" >&2
+# RADE on 14.236, receive only (nothing is keyed), and off again: RADE off puts
+# the slice back as it was.
+if want rade-on; then
+    printf 'ready\nwait 4000\nfreq 14.236\nmode USB\nwait 2000\nrade on\nwait %s\nshot rade-on\nrade off\nwait 2000\nmode USB\nfreq 14.250\nwait 1500\n' "$FILL" \
+        | plan rade-on 440x956 "${src[@]}"
 fi
+# The test ends its run: FT8 put back at 53 s (not 40 s: the test reads a "40"
+# as 40 m). The run's log says what it restored.
 shot ft8-running 440x956 "${src[@]}" --ft8-test 45
 if want ft8-running && [ "$DRY" = 0 ]; then
     command grep -h "ft8-test: restored" "$TMP/ft8-running.log" | sed 's/^/  /' \
@@ -892,10 +898,12 @@ jpg meter-all 1366x146+0+150 1100x
 jpg overview "" 1100x
 jpg layout-edit "" 1100x
 jpg layout-own "" 1100x
+jpg freedv-stations 525x904+841+0
 jpg layout-kx3 "" 1100x
 jpg look-real "" 1100x
 jpg look-real-maestro "" 1100x
 jpg look-real-kx3 "" 1100x
+jpg look-real-kx3plain "" 1100x
 jpg controls-detached "" 1100x
 jpg background-picture "" 1100x
 jpg theme-light "" 1100x

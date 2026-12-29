@@ -45,12 +45,18 @@ QVariantList MobileEngine::flexReceivers() const
 
 QVariantList MobileEngine::flexCandidates() const
 {
+    return otherRadios(flexReceivers());
+}
+
+// The operator's radios but the one in use here and the TAKEN ones.
+QVariantList MobileEngine::otherRadios(const QVariantList& taken) const
+{
     QStringList known{m_session.radioModel().radioAddress().toString()};
     if (!m_savedRadioAddress.isEmpty()) {
         known << m_savedRadioAddress;
     }
     QStringList names;
-    for (const QVariant& v : flexReceivers()) {
+    for (const QVariant& v : taken) {
         known << v.toMap().value(QStringLiteral("address")).toString();
         names << v.toMap().value(QStringLiteral("name")).toString();
     }

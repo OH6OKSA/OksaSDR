@@ -268,7 +268,7 @@ void MobileEngine::updateKpaLink()
     const bool on = AppSettings::instance().value(kKpaOnKey).toString() == QLatin1String("1");
     const Qt::ApplicationState app = qApp->applicationState();
     const bool onScreen = app == Qt::ApplicationActive || app == Qt::ApplicationInactive;
-    const bool want = on && splitKpaAddress(spec, &host, &port) && m_connected && onScreen;
+    const bool want = on && !m_first && splitKpaAddress(spec, &host, &port) && m_connected && onScreen;
     const bool wantCtl = want && kpaControlOn();
     const QString target = QStringLiteral("%1:%2").arg(host).arg(port);
     if (want != m_kpaWanted || (want && target != m_kpaTarget)) {
@@ -579,6 +579,8 @@ void MobileEngine::kpaTune()
         why = tr("The radio cannot send a tune carrier now.");
     } else if (watts < kKpaTuneMinWatts || watts > kKpaTuneMaxWatts) {
         why = tr("Tune power is %1 W: the KPA1500 tunes with 10 to 50 W (over 20 W tunes more exactly). Set Tune power on the TX tab.").arg(watts);
+    } else if (const QString other = txElsewhere(); !other.isEmpty()) {
+        why = other;
     } else if (txLocked()) {
         why = tr("Transmit is locked (SB): hold PTT, KEY, TUNE or CQ for a second to unlock it.");
     }

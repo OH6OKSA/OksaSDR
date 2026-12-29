@@ -672,6 +672,12 @@ class MobileEngine : public QObject {
     // air first), "call" or "near" (the shortest distance first).
     Q_PROPERTY(QString freedvShow READ freedvShow WRITE setFreedvShow NOTIFY freedvStationsChanged)
     Q_PROPERTY(QString freedvOrder READ freedvOrder WRITE setFreedvOrder NOTIFY freedvStationsChanged)
+    // Only those active now (roadmap 589): on the air, hearing someone, or
+    // on the air within five minutes. And where they are from the slice's
+    // frequency: lower, higher (this band), up, down (the bands above and
+    // below): {count, mhz, mode, call} of the nearest; and here, a count.
+    Q_PROPERTY(bool freedvNow READ freedvNow WRITE setFreedvNow NOTIFY freedvStationsChanged)
+    Q_PROPERTY(QVariantMap freedvActivity READ freedvActivity NOTIFY freedvStationsChanged)
     // Who hears this station's RADE and how well (roadmap 547), the newest
     // first, at most two: {call, snr, agoMin}. From their own reports.
     Q_PROPERTY(QVariantList freedvHeardBy READ freedvHeardBy NOTIFY freedvHeardByChanged)
@@ -820,7 +826,11 @@ class MobileEngine : public QObject {
     // newPark, need (a needed DXCC with spotDxcc on: 2 a new one, 1 new on
     // needBand, 0 not needed or not known), needColor, plainColor (By my log,
     // in place of a source's colour; else empty), parkOutline (a needed one
-    // keeps the park's colour around it)}; empty while showSpots is off.
+    // keeps the park's colour around it), parkColor (a needed one in a park
+    // not hunted: the strip at its foot), mark (issue 39: 1 worked, 2
+    // confirmed on the band) with markColor, faint (its text and outline),
+    // worked (as mark, for the words: 0 not worked, -1 say nothing), kind
+    // (spotSourceKind)}; empty while showSpots is off.
     Q_PROPERTY(QVariantList spots READ spots NOTIFY spotsChanged)
     Q_PROPERTY(bool showSpots READ showSpots WRITE setShowSpots NOTIFY spotsChanged)
     // Spot filters (remembered): modes "all", "cw", "phone" or "digital"
@@ -833,9 +843,9 @@ class MobileEngine : public QObject {
     // "other" (SmartSDR's, another program's). showSpots is any of them.
     Q_PROPERTY(QStringList spotSources READ spotSources NOTIFY spotsChanged)
     // Roadmap 555 (issue 33): what the spots' colours tell: {on (By my log;
-    // else By source), dxcc, dxccBand and other (their colours, #rrggbb),
-    // wait (why the app cannot tell a
-    // needed DXCC now, empty when it can)}.
+    // else By source), dxcc, dxccBand, other, worked, pota and wwff (their
+    // colours, #rrggbb), potaOwn and wwffOwn (chosen, not the default), wait
+    // (why the app cannot tell a needed DXCC now, empty when it can)}.
     Q_PROPERTY(QVariantMap spotDxcc READ spotDxcc NOTIFY spotDxccChanged)
     // How many of the radio's spots each source has now (cluster, pota,
     // wwff, other), whatever is shown: a 0 tells a chosen source brings
@@ -914,6 +924,16 @@ class MobileEngine : public QObject {
     // Roadmap 413 (d): the operator's other FlexRadios ({name, address}),
     // offered as FLEX:<name> in the same list.
     Q_PROPERTY(QVariantList flexReceivers READ flexReceivers NOTIFY kiwiChanged)
+    // Roadmap 413 (a), two radios at once (MobileEngineTwo.cpp): the other
+    // radio's engine (null with one radio), the engine whose radio has TX
+    // (this one with one radio), whether this is the second radio's, the
+    // radio's name on slice buttons and displays, and the radios to choose from.
+    Q_PROPERTY(QObject* other READ other NOTIFY otherChanged)
+    Q_PROPERTY(QObject* txRadio READ txRadio NOTIFY txRadioChanged)
+    Q_PROPERTY(bool txHere READ txHere NOTIFY txRadioChanged)
+    Q_PROPERTY(bool second READ second CONSTANT)
+    Q_PROPERTY(QString radioLabel READ radioLabel NOTIFY radioTitleChanged)
+    Q_PROPERTY(QString radioModelText READ radioModelText NOTIFY radioTitleChanged)
     // The receiver playing on a slice now ("" none) and its state in words.
     Q_PROPERTY(QString kiwiActive READ kiwiActive NOTIFY kiwiChanged)
     Q_PROPERTY(QString kiwiStatus READ kiwiStatus NOTIFY kiwiChanged)
@@ -1395,6 +1415,11 @@ class MobileEngine : public QObject {
 
 public:
     explicit MobileEngine(QObject* parent = nullptr);
+    // Roadmap 413 (a): the engine of a second radio, beside the first one's
+    // (MobileEngineTwo.cpp). What belongs to the app and not to a radio (the
+    // log, the controllers, the alerts, the cluster) stays with the first.
+    MobileEngine(MobileEngine* first, QObject* parent);
+    void setPeer(MobileEngine* peer);
     ~MobileEngine() override;
 
     // The instance main() constructed; QML's Engine singleton resolves to it.
@@ -1575,6 +1600,8 @@ public:
     // reference); the park an activator on the lists is in, empty if none.
     bool parkHunted(const QString& ref) const;
     QString activatorPark(const QString& call) const;
+    // The program ("POTA" or "WWFF") of that park, empty if none.
+    QString activatorProgram(const QString& call) const;
     QString huntedParksStatus() const;
     // (Roadmap 314: the Hunter Log paste of 274 / 297 and its ADIF share
     // removed, the CSV below reads every park; a Hunter Log pasted before
@@ -2013,6 +2040,31 @@ public:
     Q_INVOKABLE bool addKiwiReceiver(const QString& name, const QString& address);
     Q_INVOKABLE void removeKiwiReceiver(int index);
     QVariantList flexReceivers() const;
+    QObject* other() const;
+    QObject* txRadio() const;
+    bool txHere() const { return m_txHere; }
+    bool second() const { return m_first != nullptr; }
+    QString radioLabel() const;
+    QString radioModelText() const;
+    Q_INVOKABLE QVariantList secondCandidates() const;
+    QVariantList otherRadios(const QVariantList& taken) const;
+    Q_INVOKABLE void openSecondRadio(const QString& name, const QString& address);
+    Q_INVOKABLE void closeSecondRadio();
+    // Of the radio whose page is to come into view: its slice SLICEID chosen
+    // (-1: the one it has).
+    Q_INVOKABLE void showRadio(int sliceId = -1);
+    // SLOT, an item of the other radio's page, holds this radio's display.
+    Q_INVOKABLE void placeDisplay(QQuickItem* slot);
+    // This engine's radio connected by its place in secondCandidates.
+    void connectAsSecond(const QString& name, const QString& address);
+    void setOutOfView(bool on);
+    // The operator ended this radio's session (not a lost link).
+    bool disconnectAsked() const { return !m_connected && m_disconnectAsked; }
+    // Why the second radio did not come or went, on the first one's page.
+    void noteFromOther(const QString& text) { setLastError(text); }
+    void refreshAll();
+    // True while refreshAll tells the page of everything: no press was made.
+    Q_INVOKABLE bool refreshing() const { return m_refreshing; }
     Q_INVOKABLE bool addFlexReceiver(const QString& name, const QString& address);
     Q_INVOKABLE void removeFlexReceiver(int index);
     // The radios that can still be added: My radios and those on this
@@ -2459,6 +2511,11 @@ public:
     QVariantList freedvStations() const { return m_freedvStations; }
     QString freedvShow() const { return m_freedvShow; }
     QString freedvOrder() const { return m_freedvOrder; }
+    bool freedvNow() const { return m_freedvNow; }
+    void setFreedvNow(bool now);
+    QVariantMap freedvActivity() const { return m_freedvActivity; }
+    // For the test plans: a made-up station; an empty call takes them away.
+    void freedvTestStation(const QString& call, double mhz, const QString& state, const QString& mode);
     QVariantList freedvHeardBy() const { return m_freedvHeardBy; }
     QVariantMap freedvQsy() const { return m_freedvQsy; }
     void setFreedvShow(const QString& show);
@@ -2733,6 +2790,11 @@ public:
     Q_INVOKABLE void setAlertRule(const QString& id, const QString& key, const QVariant& value);
     Q_INVOKABLE void removeAlertRule(const QString& id);
     Q_INVOKABLE void testAlert();
+    // Whether the radio tunes there, its transverters counted (583, 584).
+    Q_INVOKABLE bool radioReaches(double mhz) const;
+    // The tests: an alert on that station (ShotPlan, "alert CALL MHZ MODE WHY").
+    QString testSmartLinkGone(bool onlyAsk);   // the shot plan's smartlinkgone
+    void testAlertOn(const QString& call, double mhz, const QString& mode, const QString& why);
     QVariantMap spotAlert() const;
     QVariantList spotAlertQueue() const;
     // Roadmap 172: the waiting alert I becomes the one shown (the shown one waits
@@ -2823,7 +2885,7 @@ public:
     // forwards one), empty for a call that is not one; and sending it.
     Q_INVOKABLE QString dxSpotLine(const QString& call, const QString& remark) const;
     Q_INVOKABLE bool sendDxSpot(const QString& call, const QString& remark);
-    QString dxSpotStatus() const { return m_dxSpotStatus; }
+    QString dxSpotStatus() const { return m_first ? m_first->m_dxSpotStatus : m_dxSpotStatus; }
     QString mySig() const;
     void setMySig(const QString& sig);
     QString myRef() const;
@@ -2847,6 +2909,10 @@ public:
     // Tunes the active slice to a spot (and its mode, as the desktop), and
     // tells the radio it was chosen (for loggers).
     Q_INVOKABLE void tuneToSpot(int index);
+    // Roadmap 184: the bearing (short path, degrees) from this station's grid
+    // square to the middle of that call's country; -1 without a grid, for a
+    // country not certain and for the own one.
+    Q_INVOKABLE int bearingToCall(const QString& call) const;
     // Roadmap 559: oksasdr://tune?freq=14.044&mode=CW&call=VK3PF, from another
     // program: the slice in use to that frequency and mode, now or after the
     // next connect. Never transmits (MobileEngineLink.cpp).
@@ -3475,6 +3541,9 @@ public:
     void setMicDefaultEnabled(bool enabled) { m_micDefaultEnabled = enabled; }
     // Screenshots for public pages: the radio's serial number reads "(hidden)".
     void setRedactIdentity(bool on) { m_redactIdentity = on; }
+    // Knobs, MIDI and mapped keys come to the first engine: they turn the
+    // radio whose page is in view (413 a).
+    MobileEngine* radioInView() { return !m_first && m_peer && m_outOfView ? m_peer.data() : this; }
     // Tune, recentring the pan when the target lies outside it.
     Q_INVOKABLE void tuneTo(double mhz);
     // A typed frequency: tuned, and the view centred on the passband (the
@@ -3524,7 +3593,10 @@ public:
     Q_INVOKABLE void setAudioOutputId(const QString& id);
     // Setup at a tab, from a control that is not on the page holding it
     // (the Log tab's Logbooks…, roadmap 95).
-    Q_INVOKABLE void openSetup(int section) { emit setupRequested(section); }
+    Q_INVOKABLE void openSetup(int section);
+    // A Radio Setup section that is the app's, not a radio's: with two radios
+    // it opens on the first one's page (413 a).
+    Q_INVOKABLE bool setupIsFirsts(int section) const;
     Q_INVOKABLE void setAudioInputId(const QString& id);
     bool audioDevicesChoosable() const;
     QVariantList audioOutputs() const;
@@ -3825,6 +3897,13 @@ signals:
     // A pan's geometry or RF gain changed (any pan's: the views not in focus).
     void panViewChanged(const QString& panId);
     void panViewsChanged();
+    void otherChanged();
+    void txRadioChanged();
+    // To TwoRadios, which makes and ends the second radio's page.
+    void secondRadioWanted(const QString& name, const QString& address);
+    void secondRadioEndWanted();
+    void pageWanted();
+    void displayWanted(QQuickItem* slot);
     void panIdsChanged();
     void shownPanChanged();
     // A profile load reshaping the radio: the GUI thread busy for a while.
@@ -3899,6 +3978,10 @@ private:
     // Roadmap 404: a link lost early with the headset's call link up.
     void callLinkLossCheck();
     void releasePtt(const QString& reason);
+    // Roadmap 591: PTT let go by the operator, but the radio stays on the
+    // air until the end of the voice has come out of it.
+    bool startPttTail(const QString& reason);
+    int pttTailMs() const;
     void duckReceive(bool on, const char* why);
     void wireSmartLink();
     void wireCw();
@@ -4222,7 +4305,21 @@ private:
     std::shared_ptr<std::atomic<quint64>> m_micStopSeq{std::make_shared<std::atomic<quint64>>(0)};
     bool m_micCheckOpen{false};          // the microphone is held open: for them or for VOX
     bool m_voxMicOpen{false};            // ... and it is VOX that holds it (roadmap 19)
-    std::unique_ptr<QsoLog> m_qsoLog;
+    std::shared_ptr<QsoLog> m_qsoLog;  // one log for both radios (413 a)
+    void shareLogOf(MobileEngine* first);
+    void audioSessionBack();
+    void audioSessionHeld(bool held);
+    void takeTx(const char* why);
+    bool sendDxSpotLine(const QString& call, const QString& line);
+    SmartLinkClient& smartLink() { return m_first ? m_first->m_smartLink : m_smartLink; }
+    MobileEngine* const m_first{nullptr};  // the first radio's engine, in the second's
+    QPointer<MobileEngine> m_peer;         // the other radio's, while there are two
+    QList<QMetaObject::Connection> m_peerConns;
+    bool m_txHere{true};
+    bool m_refreshing{false};
+    bool m_disconnectAsked{false};
+    bool m_outOfView{false};
+    QString m_secondName;
     // Roadmap 244: the logs filed away (Logs beside the log file): their
     // contacts for worked before, and the list for Setup › Logging.
     QList<QsoEntry> m_pastKnown;
@@ -4864,6 +4961,8 @@ private:
     bool logReading() const;
     QString spotDxccWait() const;
     int spotDxccNeed(const QString& rawCall, const QString& band) const;
+    bool spotIsOwnCall(const QString& rawCall) const;
+    int spotWorked(const QString& rawCall, const QString& band) const;
     static bool spotColourIsSources(const QString& kind, const QString& colour);
     void spotDxccLogMoved();
     bool spotAlertsActive() const;
@@ -5069,6 +5168,11 @@ private:
     QTimer m_alertWatchTimer;
     AlertPush* m_alertPush{nullptr};
     QTimer m_alertPushTimer;
+    // The bands above 6 m the radio reaches, the last one's while none is
+    // connected (583): an alert on *All* takes these and the bands below.
+    void readAlertReach();
+    QStringList m_alertReach;
+    QTimer m_alertReachTimer;
     // The spot alert's sound (roadmap 237): a player of its own for each
     // sound, let go once it has played (null between sounds).
     QPointer<QSoundEffect> m_alertSound;
@@ -5194,6 +5298,9 @@ private:
     QString m_freedvLastStatus;      // freedvChanged only when the words change
     QString m_freedvShow{QStringLiteral("band")};
     QString m_freedvOrder{QStringLiteral("air")};
+    bool m_freedvNow{false};
+    QVariantMap m_freedvActivity;
+    QList<QVariantMap> m_freedvTest;
     QVariantMap m_uiColours;
     std::unique_ptr<TuningIndicatorModel> m_cwTune;
     QVariantMap m_cwTuneNow;
@@ -5270,6 +5377,8 @@ private:
     QTimer m_txChainSaveTimer;
     bool m_pttLatched{false};
     QTimer m_pttToggleLimit;
+    QTimer m_pttTail;
+    QString m_pttTailReason;
     // Transmit lock: armed until (ms since the epoch; 0 = standby), the
     // second's hold that arms, and the countdown's tick.
     qint64 m_txArmedUntilMs{0};
@@ -5277,6 +5386,8 @@ private:
     QTimer m_txArmTick;
     bool m_txStartArmed{false};  // txArmAtStart: armed once in this run
     bool txLockRefuses(const char* what);
+    // Two radios (413 a) and TX on the other one: what to say; else empty.
+    QString txElsewhere() const;
     bool m_txBlocked{false};
     // Roadmap 225: a spot tapped in CW / RTTY / PSK answers the station.
     void answerSpot(const QString& call, bool cw, int delayMs, double dialMhz);
@@ -5284,7 +5395,6 @@ private:
     // bands or a transverter's; and a spot not tuned to, said why (out of
     // reach, or the slice locked elsewhere): its call is then never sent on
     // the frequency the slice stayed on.
-    bool radioReaches(double mhz) const;
     bool spotTuneRefused(const SpotData& spot, double mhz, double slackMhz);
     int m_spotAnswerSeq{0};
     // DX cluster: its spots go to the radio ("spot add", as the desktop),
@@ -5470,6 +5580,8 @@ private:
     bool m_kx3RevMuteA{false};
     bool m_kx3RevMuteB{false};
     double m_kx3SpanBefore{0.0};
+    // NORM: the filter before it, and the one it set (roadmap 566 b).
+    struct Kx3Norm { int slice{-1}; QString mode; int lo{0}, hi{0}, setLo{0}, setHi{0}; } m_kx3Norm;
     int m_kx3StepBefore{0};
     QString m_maestroSoloOther;  // the slice a solo muted, to unmute it again
         QObject m_essbHolder;
@@ -5784,6 +5896,10 @@ private:
     // app comes back.
     QTimer m_smartLinkRetryTimer;
     int m_smartLinkRetryMs{0};
+    // In the background with no radio it waits for the app instead (590).
+    bool m_smartLinkRetryWaits{false};
+    bool smartLinkUnusedInBackground() const;
+    void startSmartLinkRetry();
     void retrySmartLinkSignIn(const QString& why);
     QTimer m_wanReconnectTimer;
     // Roadmap 537: runs while Android's foreground service is kept through

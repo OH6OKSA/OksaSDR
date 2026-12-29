@@ -233,6 +233,9 @@ void MobileEngine::setupParkSpots()
 // WWFF 1."), one for a list not read.
 QVariantMap MobileEngine::parkSpots() const
 {
+    if (m_first) {   // one for both radios (413 a)
+        return m_first->parkSpots();
+    }
     QStringList listed;
     QStringList failed;
     for (const QString& program : {QStringLiteral("POTA"), QStringLiteral("WWFF")}) {
@@ -289,7 +292,7 @@ void MobileEngine::setParkSpots(const QString& program, bool on)
 // at once.
 void MobileEngine::updateParkSpotPolling()
 {
-    const bool want = m_connected && (parkSpotsOn(QStringLiteral("POTA")) || parkSpotsOn(QStringLiteral("WWFF")));
+    const bool want = m_connected && !m_first && (parkSpotsOn(QStringLiteral("POTA")) || parkSpotsOn(QStringLiteral("WWFF")));
     if (want && !m_parkSpotTimer.isActive()) {
         m_parkSpotTimer.start();
         pollParkSpots();
@@ -614,6 +617,11 @@ QString MobileEngine::activatorPark(const QString& call) const
         return {};
     }
     return park->ref;
+}
+
+QString MobileEngine::activatorProgram(const QString& call) const
+{
+    return activatorPark(call).isEmpty() ? QString() : m_parkSpots.value(call.trimmed().toUpper()).sig;
 }
 
 QString MobileEngine::huntedParksStatus() const

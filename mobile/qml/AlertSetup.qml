@@ -13,13 +13,14 @@ ColumnLayout {
     readonly property var settings: Engine.spotAlertSettings
     // The rule open for changing.
     property string openRule: ""
-    readonly property var bands: ["160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m"]
+    readonly property var bands: ["160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m",
+                                  "4m", "2m", "70cm", "23cm"]
     readonly property var kinds: [{ key: "calls", name: qsTr("Calls") }, { key: "needed", name: qsTr("Needed DXCC") },
                                   { key: "countries", name: qsTr("Countries") }, { key: "newPark", name: qsTr("New park") },
                                   { key: "places", name: qsTr("Parks and summits") }]
     readonly property var modeKinds: [{ key: "CW", name: "CW" }, { key: "PHONE", name: qsTr("Phone") }, { key: "DIGITAL", name: qsTr("Digital") },
                                       { key: "FT8", name: "FT8" }, { key: "FT4", name: "FT4" }, { key: "RTTY", name: "RTTY" },
-                                      { key: "PSK", name: "PSK" }]
+                                      { key: "PSK", name: "PSK" }, { key: "OLIVIA", name: "Olivia" }, { key: "JS8", name: "JS8" }]
 
     component Caption: Label {
         color: Theme.textDim
@@ -178,6 +179,13 @@ ColumnLayout {
                             }
                         }
                     }
+                    Caption {
+                        Layout.fillWidth: true
+                        visible: (ruleBox.rule.bands || []).length === 0
+                        text: qsTr("All: every band your radio reaches. Tap a band to choose it, 2m too.")
+                        font.pixelSize: Theme.px(13)
+                        wrapMode: Text.WordWrap
+                    }
                     Caption { text: qsTr("Modes") }
                     Flow {
                         Layout.fillWidth: true
@@ -199,6 +207,18 @@ ColumnLayout {
                                 onClicked: Engine.setAlertRule(ruleBox.rule.id, "mode", modelData.key)
                             }
                         }
+                    }
+                    // All or Digital lit, FT8's own button is not: Ian Gilchrist
+                    // VK1HF got FT8 alerts "with FT8 clearly unchecked".
+                    Caption {
+                        objectName: "alertModeNote"
+                        readonly property var modes: ruleBox.rule.modes || []
+                        Layout.fillWidth: true
+                        visible: modes.length === 0 || modes.indexOf("DIGITAL") >= 0
+                        text: modes.length === 0 ? qsTr("All: every mode, FT8 too. For less, tap the ones you want.")
+                                                 : qsTr("Digital: every digital mode, FT8 too.")
+                        font.pixelSize: Theme.px(13)
+                        wrapMode: Text.WordWrap
                     }
                     Caption { text: qsTr("Heard in") }
                     RowLayout {

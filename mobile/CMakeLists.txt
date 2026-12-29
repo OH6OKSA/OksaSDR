@@ -33,8 +33,10 @@ qt_add_executable(aether-mobile
     src/LogBuffer.cpp
     src/DevLink.cpp
     src/ShotPlan.cpp
+    src/PencilMenus.cpp
     src/StallWatch.cpp
     src/ShotPlan.h
+    src/PencilMenus.h
     src/StallWatch.h
     src/EchoAudit.cpp
     src/TrackpadScrollPhases.cpp
@@ -94,6 +96,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineSpotAlerts.cpp
     src/RenewedNet.h
     src/FlexReceiver.h src/FlexReceiver.cpp src/ReceiveOnlyCommands.h src/MobileEngineFlexRx.cpp
+    src/MobileEngineTwo.cpp src/TwoRadios.h src/TwoRadios.cpp
     src/SpotRules.h
     src/SpotRules.cpp
     src/WatchedSpot.h
@@ -250,8 +253,11 @@ qt_add_qml_module(aether-mobile
         qml/FrequencyDialog.qml
         qml/LogPage.qml
         qml/PanadapterView.qml
+        qml/SpotTag.qml
+        qml/SpotBox.qml
         qml/PanMiniView.qml
         qml/PanLayout.js
+        qml/RadioSlices.js
         qml/AppButton.qml
         qml/BandMarks.qml
         qml/RouteIcon.qml
@@ -270,6 +276,7 @@ qt_add_qml_module(aether-mobile
         qml/OperateKeys.qml
         qml/MeterMarks.js
         qml/AntennaNames.js
+        qml/SupportLink.js
         qml/CallsModes.js
         qml/TxControls.qml
         qml/EssbControls.qml
@@ -297,6 +304,7 @@ qt_add_qml_module(aether-mobile
         qml/RealDualFace.qml
         qml/RealFrame.qml
         qml/RealFrequency.qml
+        qml/RealKx3Key.qml
         qml/RealKeyFace.qml
         qml/RealKnob.qml
         qml/RealButtonLight.qml
@@ -362,6 +370,12 @@ qt_add_qml_module(aether-mobile
         qml/MaestroStepLock.qml
         qml/Kx3Keys.qml
         qml/Kx3Knobs.qml
+        qml/Kx3Lcd.qml
+        qml/Kx3Adjust.qml
+        qml/Kx3Plate.qml
+        qml/Kx3Lamp.qml
+        qml/Kx3BKnob.qml
+        qml/Kx3VfoMarks.qml
         qml/PasteHit.qml
         qml/ButtonGridBlock.qml
         qml/SliceChip.qml
@@ -395,6 +409,8 @@ qt_add_qml_module(aether-mobile
         qml/ChainTag.qml
         qml/DigiControls.qml
         qml/FreeDvControls.qml
+        qml/FreeDvWhere.qml
+        qml/GuideBox.qml
         qml/RttyControls.qml
         qml/SstvControls.qml
         qml/AmpControls.qml
@@ -404,6 +420,11 @@ qt_add_qml_module(aether-mobile
         qml/AppScrollBar.qml
         qml/AppComboBox.qml
         qml/PhoneOperatePage.qml
+        qml/SecondRadio.qml
+        qml/RadioDisplay.qml
+        qml/RadioNameTag.qml
+        qml/CertificateDialog.qml
+        qml/StationConflictDialog.qml
         qml/StationsDialog.qml
         qml/StepButton.qml
         qml/SectionTab.qml
@@ -525,7 +546,7 @@ qt_add_resources(aether-mobile "real_look" PREFIX "/" BASE . FILES
     look/thumb.png
     look/well.png
 )
-qt_add_resources(aether-mobile "layout_presets" PREFIX "/" BASE . FILES layouts/radioface.json layouts/maestro.json layouts/kx3.json)
+qt_add_resources(aether-mobile "layout_presets" PREFIX "/" BASE . FILES layouts/radioface.json layouts/maestro.json layouts/kx3.json layouts/kx3plain.json)
 # Roadmap 433: MIDI maps the app carries for controllers it knows by name.
 qt_add_resources(aether-mobile "midi_maps" PREFIX "/" BASE . FILES "midi/Hercules DJControl Starlight.xml")
 # The DFNR model (roadmap 381), when ENABLE_DFNR found the library: in the

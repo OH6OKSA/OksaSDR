@@ -24,9 +24,11 @@ Item {
     signal pressed()
     signal held()
 
-    readonly property real labelH: 13
+    // The panel prints them (the KX3's, Kx3Plate).
+    property bool printed: false
+    readonly property real labelH: printed ? -2 : 13
     // The names as printed on the panel (real look).
-    readonly property color realText: Theme.light ? "#26303a" : Theme.lcd ? "#ffffff" : "#b9c4ce"
+    readonly property color realText: Theme.lcd ? "#ffffff" : Theme.light ? "#26303a" : "#b9c4ce"
     readonly property real size: Math.max(20, Math.min(width, height - 2 * labelH - 4))
     readonly property real detentDeg: 15
     property real innerAngle: 0
@@ -50,6 +52,7 @@ Item {
 
     Text {
         id: topLine
+        visible: !dk.printed
         anchors.horizontalCenter: parent.horizontalCenter
         y: 0
         width: parent.width
@@ -126,6 +129,7 @@ Item {
         }
     }
     Text {
+        visible: !dk.printed
         anchors.horizontalCenter: parent.horizontalCenter
         y: face.y + face.height + 2
         width: parent.width

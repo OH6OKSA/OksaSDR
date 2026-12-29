@@ -232,38 +232,122 @@ ColumnLayout {
         font.pixelSize: Theme.px(13)
         wrapMode: Text.WordWrap
     }
-    Repeater {
-        model: [{ k: "dxcc", n: qsTr("New DXCC") }, { k: "dxccBand", n: qsTr("New DXCC on this band") },
-                { k: "other", n: qsTr("Other spots") }]
-        delegate: RowLayout {
-            id: needRow
-            required property var modelData
-            readonly property string shown: Engine.spotDxcc[modelData.k] || ""
-            visible: !!Engine.spotDxcc.on
-            Layout.fillWidth: true
-            Label { text: needRow.modelData.n; color: Theme.text; font.pixelSize: Theme.px(15); Layout.fillWidth: true; wrapMode: Text.Wrap }
-            AppButton {
-                objectName: "spotDxccColour_" + needRow.modelData.k
-                Layout.preferredWidth: 72
-                Layout.preferredHeight: 34
-                text: ""
-                Accessible.name: qsTr("%1 colour: %2").arg(needRow.modelData.n).arg(needRow.shown)
-                background: Rectangle { radius: 4; color: needRow.shown; border.color: Theme.textDim; border.width: 1 }
-                focusPolicy: Qt.NoFocus
-                onClicked: needPalette.openFor(needRow.modelData.k, needRow.modelData.n)
+    // Each row with a sample of the tag, drawn as on the display in the
+    // user's colours (issue 39), so that the marks need no guessing.
+    component SampleRow: RowLayout {
+        id: sampleRow
+        property string label: ""
+        property var spots: []
+        spacing: Theme.spacing
+        Layout.fillWidth: true
+        // One width for all: that of the park rows' two samples.
+        Item {
+            Layout.preferredWidth: 90
+            Layout.preferredHeight: 34
+            Row {
+                // The ring and the dot reach a little over the tag's corner,
+                // and the page cuts at its edge.
+                x: 2
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+                Repeater {
+                    model: sampleRow.spots
+                    delegate: SpotTag { required property var modelData; spot: modelData; solid: true; pointer: false; height: 20 }
+                }
             }
+        }
+        Label { text: sampleRow.label; color: Theme.text; font.pixelSize: Theme.px(15); Layout.fillWidth: true; wrapMode: Text.Wrap }
+    }
+    component ColourButton: AppButton {
+        property string key: ""
+        property string label: ""
+        readonly property string shown: Engine.spotDxcc[key] || ""
+        objectName: "spotDxccColour_" + key
+        Layout.preferredWidth: 72
+        Layout.preferredHeight: 34
+        text: ""
+        Accessible.name: qsTr("%1 colour: %2").arg(label).arg(shown)
+        background: Rectangle { radius: 4; color: shown; border.color: Theme.textDim; border.width: 1 }
+        focusPolicy: Qt.NoFocus
+        onClicked: needPalette.openFor(key, label)
+    }
+    ColumnLayout {
+        id: sampleRows
+        readonly property var c: Engine.spotDxcc
+        // A park's spot in its program's colour; more: what it has besides.
+        function park(program, more) {
+            return Object.assign({ call: program, plainColor: program === "POTA" ? c.pota : c.wwff }, more)
+        }
+        function parks(more) { return [park("POTA", more), park("WWFF", more)] }
+        visible: !!Engine.spotDxcc.on
+        Layout.fillWidth: true
+        spacing: Theme.spacing / 2
+        Repeater {
+            model: [{ k: "dxcc", n: qsTr("New DXCC"), spot: { need: 2, needColor: sampleRows.c.dxcc } },
+                    { k: "dxccBand", n: qsTr("New DXCC on this band"), spot: { need: 1, needColor: sampleRows.c.dxccBand } },
+                    { k: "other", n: qsTr("Other spots"), spot: { plainColor: sampleRows.c.other } }]
+            delegate: RowLayout {
+                id: needRow
+                required property var modelData
+                Layout.fillWidth: true
+                SampleRow { label: needRow.modelData.n; spots: [Object.assign({ call: "CALL" }, needRow.modelData.spot)] }
+                ColourButton { key: needRow.modelData.k; label: needRow.modelData.n }
+            }
+        }
+        // The ring and the dot share one colour, so one button as high as both.
+        RowLayout {
+            Layout.fillWidth: true
+            ColumnLayout {
+                id: markRows
+                Layout.fillWidth: true
+                spacing: sampleRows.spacing
+                Repeater {
+                    model: [{ n: qsTr("Worked on this band"), mark: 1 }, { n: qsTr("Confirmed on this band"), mark: 2 }]
+                    delegate: SampleRow {
+                        required property var modelData
+                        label: modelData.n
+                        spots: [{ call: "CALL", plainColor: sampleRows.c.other, faint: true, mark: modelData.mark, markColor: sampleRows.c.worked }]
+                    }
+                }
+            }
+            ColourButton { key: "worked"; label: qsTr("Worked and confirmed"); Layout.preferredHeight: markRows.implicitHeight }
+        }
+        Repeater {
+            model: [{ k: "pota", n: qsTr("POTA spots") }, { k: "wwff", n: qsTr("WWFF spots") }]
+            delegate: RowLayout {
+                id: parkRow
+                required property var modelData
+                Layout.fillWidth: true
+                Label { text: parkRow.modelData.n; color: Theme.text; font.pixelSize: Theme.px(15); Layout.fillWidth: true; wrapMode: Text.Wrap }
+                ColourButton { key: parkRow.modelData.k; label: parkRow.modelData.n }
+            }
+        }
+        SampleRow { label: qsTr("Park not hunted yet"); spots: sampleRows.parks({ newPark: true }) }
+        SampleRow { label: qsTr("Park hunted"); spots: sampleRows.parks({}) }
+        SampleRow {
+            label: qsTr("New DXCC, park not hunted yet")
+            spots: [sampleRows.park("POTA", { need: 2, needColor: sampleRows.c.dxcc, newPark: true, parkOutline: true, parkColor: sampleRows.c.pota }),
+                    sampleRows.park("WWFF", { need: 2, needColor: sampleRows.c.dxcc, newPark: true, parkOutline: true, parkColor: sampleRows.c.wwff })]
         }
     }
     Label {
         Layout.fillWidth: true
+        text: qsTr("Hold a spot on the display, or rest the mouse on it, to read what it is.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
+    }
+    Label {
+        Layout.fillWidth: true
         text: qsTr("By source: the colour tells where a spot came from.") + "\n"
-              + qsTr("By my log: a DXCC you need is filled in a colour of its own. New DXCC in Setup › Logging decides what you need: not worked, or not confirmed. POTA and WWFF spots keep their yellow and green. A spot keeps its source's colour when the app cannot tell its DXCC.")
+              + qsTr("By my log: a DXCC you need is filled in a colour of its own. New DXCC in Setup › Logging decides what you need: not worked, or not confirmed. A ring marks a station you have worked on this band, a dot one confirmed, in any mode. POTA and WWFF spots have their own colours. Another spot keeps its source's colour when the app cannot tell its DXCC.")
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
     }
     // The chooser of Setup › FTx's decode colours, with four blues more for
-    // the fills (Other spots is text on the dark tag, where they are not read).
+    // the fills (not for Other spots and the parks, whose colour is text on the
+    // dark tag too, nor for the small marks: there they are hardly seen).
     Popup {
         id: needPalette
         property string key: ""
@@ -283,7 +367,7 @@ ColumnLayout {
                 columnSpacing: 6
                 rowSpacing: 6
                 Repeater {
-                    model: (needPalette.key === "other" ? [] : ["#030f6d", "#0000fe", "#1e5bd6", "#005f9e"]).concat([
+                    model: (needPalette.key.startsWith("dxcc") ? ["#030f6d", "#0000fe", "#1e5bd6", "#005f9e"] : []).concat([
                             "#ff6666", "#ff0063", "#ff99c2", "#ff9933", "#ffbf00", "#ffe499", "#ffff00", "#66ff66",
                             "#2e9d6a", "#00ffff", "#99ffff", "#4d9fff", "#b9a6ff", "#ff00ff", "#ffaaff", "#c0c4ca"])
                     delegate: AppButton {

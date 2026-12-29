@@ -403,6 +403,9 @@ bool MobileEngine::sstvSend(const QString& file, const QString& modeId, const QS
     if (!transmitAvailable()) {
         return refuse(transmitUnavailableReason());
     }
+    if (const QString other = txElsewhere(); !other.isEmpty()) {
+        return refuse(other);
+    }
     if (txLocked()) {
         return refuse(tr("Transmit is locked (SB): hold PTT for a second to unlock it."));
     }

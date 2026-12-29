@@ -217,7 +217,7 @@ void MobileEngine::js8StartTx()
         emit js8Changed();
         return;
     }
-    if (!m_slice->isTxSlice() || txLocked() || (m_pttHeld && !m_textTransmitting) || m_digiTransmitting) {
+    if (!m_slice->isTxSlice() || txLocked() || !txElsewhere().isEmpty() || (m_pttHeld && !m_textTransmitting) || m_digiTransmitting) {
         setLastError(tr("JS8 not sent: transmit is not free now."));
         emit js8Changed();
         return;

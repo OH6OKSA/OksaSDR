@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import AetherMobile
+import "RadioSlices.js" as RadioSlices
 
 // The slice row: the two selectable meters at its ends and the slice chips
 // between them, two side by side (four slices make 2 x 2, also on an
@@ -12,6 +13,8 @@ RowLayout {
     id: bar
     spacing: Theme.spacing / 2
     property bool compact: false
+    // This radio's slices, and the other's with two radios (413 a).
+    readonly property var entries: RadioSlices.list(Engine)
     // The right meter's width: the RF GAIN label under it matches it.
     readonly property real rightMeterWidth: rightMeters.width
     // Its three parts, for an own layout's Meter 1, Slices and Meter 2
@@ -34,7 +37,9 @@ RowLayout {
                                      : Theme.touchTarget * 2.3
     // The chips' column keeps room for two chips side by side.
     readonly property real chipMinWidth: Theme.phoneLayout ? 96 : 150
-    readonly property real chipMaxWidth: Theme.phoneLayout ? 140 : 210
+    // With two radios (413 a) a button holds its radio's name too: wider,
+    // where the room between the meters stands empty.
+    readonly property real chipMaxWidth: Theme.phoneLayout ? 140 : Engine.other ? 300 : 210
     // Room for each meter, analog or bars: what the chip columns in use
     // leave. From the column the row sits in: the row's own width is the
     // layout's output.
@@ -42,7 +47,7 @@ RowLayout {
     // them (the user, 2026-12-04): one chip column for one or two slices,
     // so the meters keep their width when a second slice opens; upright and
     // on its side alike.
-    readonly property int chipColumns: Engine.slices.length > 2 ? 2 : 1
+    readonly property int chipColumns: entries.length > 2 ? 2 : 1
     // The row's height is the meters' with one slice (the user, 2026-12-04:
     // "mittareiden suhde ja koko on oikea"): from the second slice on the
     // chips are lower, two in that height ("slice-painikkeen korkeutta
@@ -66,7 +71,7 @@ RowLayout {
     }
     readonly property real meterRowHeight: Math.max(naturalHeight(Engine.meterStyleLeft),
                                                     naturalHeight(Engine.meterStyleRight))
-    readonly property int chipRows: Math.max(1, Math.min(2, Engine.slices.length))
+    readonly property int chipRows: Math.max(1, Math.min(2, entries.length))
     // On a phone on its side the row is one chip high: two fit in it at
     // 20 px, so the waterfall and PTT keep their room.
     readonly property real chipMinHeight: Theme.compactHeight ? 20 : 32
@@ -197,10 +202,11 @@ RowLayout {
             // updates the chips in place instead of making them again (the
             // Ulanzi Dial on Linux stood still ~0.1 s a step, 2026-12-07).
             Repeater {
-                model: Engine.sliceIds
+                model: bar.entries
                 delegate: SliceChip {
                     required property var modelData
-                    slice: Engine.slices.find(s => s.id === modelData) || ({})
+                    radio: modelData.radio
+                    slice: RadioSlices.slice(modelData)
                     compact: bar.compact
                     Layout.preferredWidth: chips.cell
                     Layout.preferredHeight: bar.chipCellHeight

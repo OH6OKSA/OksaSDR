@@ -212,6 +212,9 @@ void MobileEngine::setupSpotFeeds()
 
 QVariantMap MobileEngine::spotFeeds() const
 {
+    if (m_first) {   // one for both radios (413 a)
+        return m_first->spotFeeds();
+    }
     const QString mqtt = m_pskMqtt ? m_pskMqtt->state() : QStringLiteral("off");
     return {{QStringLiteral("rbn"), flag(kRbnKey, false)},
             {QStringLiteral("psk"), flag(kPskKey, false)},
@@ -384,7 +387,7 @@ void MobileEngine::updatePskFeed()
 {
     // 463 MUF: the same moments (a radio connected, the setting changed).
     updateBandMuf();
-    if (!m_pskMqtt) {
+    if (!m_pskMqtt || m_first) {   // the first radio's engine reads the feed (413 a)
         return;
     }
     seedHeardMe();
@@ -580,6 +583,9 @@ void MobileEngine::noteHeard(const HeardReport& report)
 // farthest and the best report, and when last.
 QVariantList MobileEngine::heardMe() const
 {
+    if (m_first) {   // one for both radios (413 a)
+        return m_first->heardMe();
+    }
     struct Row {
         QString band;
         QStringList receivers;

@@ -93,6 +93,10 @@ mugs, caps and more with your own callsign. For supporters there is a plaque
 with your callsign and your own number, and a numbered Founding Member award
 of which only 100 are made. Zazzle prints and ships them worldwide.
 
+**Questions?** Ask the [AI support](https://oksasdr.oksa.fi/support), day and
+night, in your own language. It answers from the user manual; an AI can be
+wrong. Ideas are welcome there too, with its **Feedback** button.
+
 ## About the author
 
 I'm Niko Oksa, OH6OKSA, a licensed radio amateur since 18 July 1994, from
@@ -198,6 +202,9 @@ radio interface, with no computer running alongside.
   Maestro's front panel beside the display: concentric AF / AGC-T and
   filter knobs for slices A and B, MOX, TUNE, ATU, F1–F6 you program,
   RX / TX A / B with RIT and XIT, A·B, Step, Lock and two VFO knobs.
+  **KX3** and **KX3, no waterfall** (build 278) are the front panel of an
+  Elecraft KX3, thanks Ian VK1HF: one display, and the keys and knobs in the
+  radio's places doing what its owner's manual says.
 - **Real look** (Setup › App › Look): the same controls drawn as a radio's
   front panel, with raised keys that light up, machined knobs and sunken
   meters, and faces of their own for the Maestro, KX3 and Radio face
@@ -500,9 +507,9 @@ radio interface, with no computer running alongside.
 - A tablet layout and a phone layout. They switch live on rotation, Split
   View, Stage Manager and folding (iPhone Duo).
 - The waterfall gets the screen. On iPhone, the controls (DSP, Audio, TX,
-  eSSB, CW, View, Spots, Prof, Mem, Log, FTx, FreeDV, Digi) live in a drawer that slides in over it when needed. On iPad the side
-  panel can be hidden into the same drawer. PTT/KEY always stays on screen:
-  the drawer carries it at the bottom, never covering it.
+  eSSB, CW, View, Spots, Prof, Mem, Log, FTx, FreeDV, Digi) live in a panel that slides in over it when needed. On iPad the side
+  panel can be hidden the same way. PTT/KEY always stays on screen:
+  the panel carries it at the bottom, never covering it.
 - Apple Pencil drags tune 10× finer, for zero-beating.
 - Magic Keyboard and trackpad: arrows tune, Space is PTT, +/− zoom, F opens
   frequency entry, scroll tunes and ⌘-scroll zooms; a slider, switch or
@@ -540,6 +547,8 @@ radio interface, with no computer running alongside.
 - App version and build in the top row; **Manual** opens the
   [user manual](docs/mobile/MANUAL.md).
 - Built-in demo radio, so you can try it without a radio.
+- **Ask the support** (build 278) opens the AI support page with how the app
+  is set, so that you need not explain it; you can take that line away.
 - In-app **Log** with Send to the developer and Share, so testers can report exactly what happened.
 
 <p align="center">
@@ -548,7 +557,7 @@ radio interface, with no computer running alongside.
   <img src="docs/mobile/ipad-mini-portrait.jpg" width="25%" alt="iPad mini portrait layout"/>
 </p>
 <p align="center">
-  <img src="docs/mobile/iphone-landscape-drawer.jpg" width="56%" alt="iPhone landscape with the controls drawer slid in over the waterfall"/>
+  <img src="docs/mobile/iphone-landscape-drawer.jpg" width="56%" alt="iPhone landscape with the controls slid in over the waterfall"/>
   &nbsp;
   <img src="docs/mobile/passband-lsb.jpg" width="38%" alt="LSB filter passband: fill over the spectrum, edge lines through the waterfall"/>
 </p>
@@ -556,7 +565,7 @@ radio interface, with no computer running alongside.
 <p align="center">
   <img src="docs/mobile/android-foldable.jpg" width="40%" alt="OksaSDR on Android (beta 29): a OnePlus Open's inner screen, 80 m in the 3D spectrum and waterfall"/>
   &nbsp;
-  <img src="docs/mobile/android-foldable-controls.jpg" width="40%" alt="OksaSDR on Android (beta 29) with the controls drawer open on the CW tab: memories, CW text, speed and pitch"/>
+  <img src="docs/mobile/android-foldable-controls.jpg" width="40%" alt="OksaSDR on Android (beta 29) with the controls open on the CW tab: memories, CW text, speed and pitch"/>
   &nbsp;
   <img src="docs/mobile/android-phone.jpg" width="16%" alt="OksaSDR on Android (beta 29): the OnePlus Open's outer screen in portrait, with bar meters"/>
 </p>
@@ -653,6 +662,7 @@ goes its own way, taking upstream engine changes when they are useful.
 
 ## Privacy, license, contact
 
-- Privacy: the app collects no data. See [mobile/PRIVACY.md](mobile/PRIVACY.md).
+- Privacy: the app collects no personal data. See [mobile/PRIVACY.md](mobile/PRIVACY.md).
 - License: GPLv3, like AetherSDR ([LICENSE](LICENSE), [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES)).
+- Questions and ideas: the [support page](https://oksasdr.oksa.fi/support) first.
 - Contact: Niko Oksa, OH6OKSA, oh6oksa@gmail.com. 73!

@@ -99,6 +99,18 @@ int main()
     check(!spotRuleMatches(both, spot("VK9XY", "40m", "CW")), "the wrong band");
     check(!spotRuleMatches(both, spot("VK9XY", "20m", "FT8")), "the wrong mode");
     check(spotRuleMatches(both, spot("VK9XY", "20m", "")), "a mode not known passes");
+
+    // All bands: only those the radio reaches; a band chosen by name always.
+    SpotRule every = calls("VK*");
+    SpotFacts two = spot("VK3ABC", "2m", "CW");
+    check(spotRuleMatches(every, two), "All takes 2 m of a radio that reaches it");
+    two.reached = false;
+    check(!spotRuleMatches(every, two), "All leaves out a band the radio does not reach");
+    every.bands = {QStringLiteral("2m")};
+    check(spotRuleMatches(every, two), "2 m chosen by name alerts anyway");
+    const QStringList named = spotRuleAllBands({QStringLiteral("2m")});
+    check(named.contains(QStringLiteral("6m")) && named.contains(QStringLiteral("2m")) && !named.contains(QStringLiteral("70cm")),
+          "All by name for the alert server");
     check(spotModeKind(QStringLiteral("usb")) == QLatin1String("PHONE"), "USB is phone");
     check(spotModeKind(QStringLiteral("RTTY")) == QLatin1String("DIGITAL"), "RTTY is digital");
 
@@ -112,6 +124,14 @@ int main()
     check(spotRuleMatches(psk, spot("VK3ABC", "20m", "DIGU")) && spotRuleMatches(psk, spot("VK3ABC", "20m", "")), "only digital, or not known, passes");
     psk.modes << QStringLiteral("CW");
     check(spotRuleMatches(psk, spot("VK3ABC", "20m", "CW")) && !spotRuleMatches(psk, spot("VK3ABC", "20m", "FT4")), "PSK and CW");
+    // Olivia hunted, never FT8 (Ian Gilchrist VK1HF, 2026-12-28).
+    SpotRule olivia = calls("VK*");
+    olivia.modes = {QStringLiteral("OLIVIA"), QStringLiteral("JS8")};
+    check(spotDigitalMode(QStringLiteral("Olivia 8/250")) == QLatin1String("OLIVIA")
+              && spotDigitalMode(QStringLiteral("JS8Call")) == QLatin1String("JS8"), "Olivia's and JS8's names");
+    check(spotRuleMatches(olivia, spot("VK3ABC", "20m", "OLIVIA")) && spotRuleMatches(olivia, spot("VK3ABC", "20m", "JS8"))
+              && !spotRuleMatches(olivia, spot("VK3ABC", "20m", "FT8")) && !spotRuleMatches(olivia, spot("VK3ABC", "20m", "CW")),
+          "Olivia and JS8, no FT8");
     psk.modes = {QStringLiteral("CW")};
     check(!spotRuleMatches(psk, spot("VK3ABC", "20m", "DIGU")), "digital is not CW");
     psk.modes = {QStringLiteral("DIGITAL")};

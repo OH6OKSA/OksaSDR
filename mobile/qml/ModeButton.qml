@@ -22,6 +22,8 @@ Item {
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Mode %1").arg(Engine.mode)
     Accessible.onPressAction: chooser.open()
+    // The KX3's display opens it from its own mode sign (566 b).
+    function openChooser() { chooser.open() }
 
     Row {
         id: row

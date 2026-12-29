@@ -5,10 +5,12 @@
 #include "DeskWatch.h"
 #include "LinkOpener.h"
 #include "ShotPlan.h"
+#include "PencilMenus.h"
 #include "StallWatch.h"
 #include "EchoAudit.h"
 #include "LogBuffer.h"
 #include "MobileEngine.h"
+#include "TwoRadios.h"
 #include "Ft8Engine.h"
 #include "core/AudioEngine.h"
 #include "models/BandSettings.h"
@@ -888,6 +890,11 @@ int main(int argc, char* argv[])
     QObject::connect(&qml, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     qml.loadFromModule("AetherMobile", "Main");
+    // Roadmap 413 (a): a second radio, when the operator opens one.
+    AetherSDR::mobile::TwoRadios twoRadios(&engine, &qml, [](QQmlEngine* page, AetherSDR::mobile::MobileEngine* radio) {
+        page->addImageProvider(QStringLiteral("sstv"), new SstvImageProvider(radio));
+        page->setProperty("oksaEngine", QVariant::fromValue<QObject*>(radio));
+    });
     // iOS trackpad scrolling (Magic Keyboard, an iPad app on a Mac) gets the
     // phases Flickable needs to follow the fingers (TrackpadScrollPhases.h).
 #ifdef Q_OS_IOS
@@ -898,6 +905,12 @@ int main(int argc, char* argv[])
     if (trackpadPhases && !qml.rootObjects().isEmpty()) {
         if (auto* window = qobject_cast<QQuickWindow*>(qml.rootObjects().constFirst())) {
             new AetherSDR::mobile::TrackpadScrollPhases(window);
+        }
+    }
+    // A stylus's tap beside an open menu closes it, as a finger's (587).
+    if (!qml.rootObjects().isEmpty()) {
+        if (auto* window = qobject_cast<QQuickWindow*>(qml.rootObjects().constFirst())) {
+            new AetherSDR::mobile::PencilMenus(window);
         }
     }
     if (parser.isSet(devLinkOption)) {

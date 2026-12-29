@@ -5,7 +5,8 @@ Windows computer into a complete FlexRadio client: panadapter and waterfall, all
 transmit (voice, CW, tune), FT8 / FT4 and RADE digital voice, a log, and
 SmartLink or VPN remote operation, with no computer alongside.
 
-This manual describes every function and how it works. The screenshots are
+This manual describes every function and how it works. Short answers to
+common questions are in [Questions and answers](FAQ.md). The screenshots are
 taken from the app connected to a real FLEX radio. The app's **Manual**
 button (top row) opens this page.
 
@@ -22,7 +23,7 @@ button (top row) opens this page.
 - [9. Radio Setup](#9-radio-setup)
 - [10. Notices and problems](#10-notices-and-problems)
 - [11. Keyboard and Apple Pencil](#11-keyboard-and-apple-pencil)
-- [12. Reporting a problem](#12-reporting-a-problem)
+- [12. Asking for help and reporting a problem](#12-asking-for-help-and-reporting-a-problem)
 - [13. Android](#13-android)
 - [14. Windows](#14-windows)
 
@@ -954,7 +955,7 @@ radio is changed: the check reads and closes without connecting a station.
 Each step also goes into the log.
 
 The top row shows the app version, **Manual** and **Log** (see
-[Reporting a problem](#12-reporting-a-problem)). **Privacy policy** is at the
+[Reporting a problem](#12-asking-for-help-and-reporting-a-problem)). **Privacy policy** is at the
 end of the list, and in **⋯** on the simple start page: what the app stores
 and what it sends.
 
@@ -980,20 +981,20 @@ mode, a DSP that runs, the shown tab) is **lit blue**; the others are dark.
 | PTT / KEY | [Transmit](#7-transmitting-ptt-key-and-tune), with **Macros** beside it (the mode's memories or macros) |
 
 On an iPad or tablet the controls can stay pinned at the side (as above) or
-open as a drawer. On a phone they open as a drawer from the **Controls**
-button beside PTT (three bars in landscape); the drawer carries its own PTT
-in the same place. Upright, **▲** beside **Close** gives the drawer the whole
+open as a panel over the page. On a phone they open the same way from the **Controls**
+button beside PTT (three bars in landscape); the panel carries its own PTT
+in the same place. Upright, **▲** beside **Close** gives the panel the whole
 screen (FTx then lists about twice as many decodes) and **▼** takes it back
-to half; the choice holds while the app runs. A tablet's drawer from the
+to half; the choice holds while the app runs. A tablet's panel from the
 bottom (upright on a screen lower than an iPad's, such as the iPhone Duo's
-inner screen) has the same **Close** and **▲**. A swipe inside the open drawer
+inner screen) has the same **Close** and **▲**. A swipe inside the open panel
 never tunes; the part of the display still in view tunes as usual. The
-drawer's **Close** and PTT stand where the page's bottom row does, just
+panel's **Close** and PTT stand where the page's bottom row does, just
 above the device's navigation bar or home indicator, and with the on-screen
 keyboard up both end right above the keyboard (since build 214 / Android
 beta 119: the status bar and the navigation bar had been counted as a
 keyboard, which lifted them by a status bar's height). A foldable that is
-opened or closed keeps the drawer open on the tab it had.
+opened or closed keeps the panel open on the tab it had.
 
 | iPhone, portrait | iPhone, landscape |
 |---|---|
@@ -1011,9 +1012,9 @@ the OnePlus Open's) looks the same in both orientations: where the row is short 
 info panel beside it shrink a little, and only in a narrow window does the
 panel go under the frequency. Upright, where the controls fit beside the
 display (a 13" iPad, a Mac window; since build 211) they stay at the right
-as in landscape, pinned or as the drawer from the right; on a narrower
+as in landscape, pinned or as the panel from the right; on a narrower
 screen (an 11" iPad, a mini) they pin under the display, on a screen about
-1050 points tall, and open as the drawer from the bottom on a lower one. On a very low screen in landscape (a phone's outer
+1050 points tall, and open as the panel from the bottom on a lower one. On a very low screen in landscape (a phone's outer
 screen, the smaller iPhones) the band buttons give way to the display;
 there the **Band** button on the waterfall opens the bands, with *Whole
 band* (the band zoom) and *Close* at the top. **B/S** (bands / steps) beside it hides the
@@ -1035,14 +1036,14 @@ of it and PTT the rest, so on a wide Linux or Mac window PTT grows with
 the window, not the small buttons. While FT8 / FT4 runs and hides PTT and
 Macros, what is hidden gives its room away (since build 214 / Android
 beta 119): the row is only as high as a button, the pinned controls run
-beside it to the bottom of the window, and a drawer opened at the side
+beside it to the bottom of the window, and a panel opened at the side
 runs to the bottom too, with the six buttons gathered left of it (a little
 smaller where the room is short, as on an opened foldable held upright).
 An own layout has them as two blocks of its own (since build 228 / Android
 beta 128, see [Own layouts](#own-layouts)), and on a phone they stay on the
 waterfall.
 
-![An iPad with FT8 running and the Controls drawer at the side: the drawer runs to the bottom, the row's buttons sit left of it](manual/ft8-tablet.jpg)
+![An iPad with FT8 running and the Controls panel at the side: the panel runs to the bottom, the row's buttons sit left of it](manual/ft8-tablet.jpg)
 
 ![Landscape with B/S hiding the band and step rows: the waterfall's buttons in the row under it](manual/phone-landscape-bs.jpg)
 
@@ -1077,7 +1078,7 @@ kHz, the mode, the step, the antennas, filter width, AGC, volume, the
 lock, the meters with their reading, each slice, PTT, the sliders and
 fields. A double tap acts as a tap (hold PTT with a double tap and hold);
 a swipe up or down on a slider moves it one step, sent at once.
-A list, a panel, a dialog or the Controls drawer keeps the screen
+A list, a panel, a dialog or the Controls panel keeps the screen
 reader inside it while it is open (since build 228 / Android beta 128;
 thanks Justin Mann AI5OS): what lies under it is left out until it
 closes, so a swipe goes through its own choices only, and the band
@@ -1183,45 +1184,75 @@ in any layout (*Slice knobs*, *Transmit keys*, *A / B keys*, *Step /
 Lock keys*, *VFO knob B*).
 
 **KX3** (since build 275, Ian Gilchrist VK1HF's idea) is a ready-made layout with the
-front panel of an Elecraft KX3: its knobs and keys in their places, and the
-waterfall over the whole width where the radio has its small display. The
-name in white is what a tap does, the one in yellow what a press and hold
-does, as on the radio; a key lights when its tap's function is on, and its
-yellow name when the hold's is. The keys work on the slice in use.
+front panel of an Elecraft KX3: one display, and the keys and knobs in their
+places. There are two (since build 278): **KX3** has the waterfall above the
+panel, and in **KX3, no waterfall** the panel fills the screen, as on the
+radio. If you took KX3 into use before build 278, it stays as you have it;
+**Reset** brings the new one. The name in white is what a tap does, the one in
+yellow what a press and hold does, as on the radio; a key lights when its
+tap's function is on, and its yellow name when the hold's is. The keys work on
+the slice in use.
 
 ![The KX3 layout on an iPad](manual/layout-kx3.jpg)
+
+![KX3, no waterfall, in the Real look](manual/look-real-kx3plain.jpg)
+
+The **display** shows the signal (while you transmit SWR and power), the
+filter's shape and edges, the frequency of A and under it that of B, or the
+time in UTC while there is no B. Its small signs light when something is on:
+the antenna, ATU, RIT, XIT, SPLIT, CMP, VOX, the AGC, PRE, ATT, NB, NR, APF,
+NTCH and LOCK. A tap on the frequency lets you enter one, a tap on the mode
+opens the modes.
 
 | Key | Tap | Press and hold |
 |---|---|---|
 | **BAND +** / **BAND −** | the next band up or down | **RCL** / **STORE**: the *Mem* tab |
 | **FREQ ENT** | enter a frequency | |
 | **MSG** | the macros (in a data mode the *Digi* tab) | **REC**: where they are written or recorded (*CW*, *Digi* or *TX* tab) |
-| **ATU TUNE** | an ATU tune (green when tuned) | the next antenna, ANT1 / ANT2; the one in use is shown |
+| **ATU TUNE** | an ATU tune (green when tuned) | **ANT**: the next antenna, ANT1 / ANT2 |
 | **XMIT** | transmit until tapped again; ends TUNE | **TUNE** |
-| **MODE** | CW, SSB, data, AM, FM in turn | **ALT**: USB / LSB, DIGU / DIGL, AM / SAM, FM / NFM |
+| **MODE** | SSB, CW, AM, FM in turn | **ALT**: USB / LSB, DIGU / DIGL, AM / SAM, FM / NFM |
 | **A/B** | A and B swapped | **REV**: only slice B heard while held |
 | **DATA** | DIGU, then RTTY | **TEXT**: decoded text on or off (CW, RTTY), else the *Digi* tab |
-| **A▸B** | A copied to B (made when there is none) | **SPLIT**: B transmits, or A again |
+| **A▸B** | A's frequency to B (made when there is none); a second tap A's mode and filter too | **SPLIT**: B transmits, or A again |
 | **RIT** / **XIT** | on or off | **PF1** / **PF2**: a function of your own |
-| **PRE** / **ATTN** | RF gain a step up in turn / a step down | **NR** / **NB** |
-| **APF** | the audio peak filter (CW) | **NTCH**: the automatic notch |
-| **SPOT** | tunes onto the signal (CW, RTTY) | **CWT**: the display close in on the filter, again back |
-| **CMP** | the speech processor | **PITCH**: the *CW* tab |
-| **DLY** | the delay's settings (*CW* or *TX* tab) | **VOX**, in CW break-in |
-| **RATE** | the next tuning step | **KHZ**: 1 kHz, again back |
-| **DISP** | the *View* tab | **MENU**: Radio Setup |
+| **PRE** / **ATTN** | RF gain a step up in turn / a step down | **NR** / **NB**, set with the knob |
+| **APF** | the audio peak filter (CW) | **NTCH**: the automatic notch, set with the knob |
+| **SPOT** | tunes onto the signal (CW, RTTY) | **CWT**: how far off a CW signal is, on the upper half of the S meter |
+| **CMP** | the speech processor, set with the knob | **PITCH**: the CW pitch, set with the knob |
+| **DLY** | the delay of VOX or break-in, set with the knob | **VOX**, in CW break-in |
+| **RATE** | the next tuning step | **KHZ**: 1 kHz, again back; held three seconds it locks the tuning, and a tap on RATE unlocks it |
+| **DISP** | the supply voltage in B's place, again back | **MENU**: Radio Setup |
 
-The knobs are two in one, as the Maestro's below: **AF** with **RF · SQL**
-(AGC-T, the squelch in FM; a tap **MON**, the monitor or the CW sidetone),
-**PBT I** and **PBT II** (the filter's low and high edge; a press and hold
-turns them to shift and width; a tap **NORM**, the mode's normal width) and
-**KEYER · MIC** with **PWR**. The large knob tunes the slice in use, the
-small **B** knob slice B, or the RIT / XIT offset while either is on. What
-**PF1** and **PF2** do is chosen in **Radio Setup › MIDI/Keys › KX3 keys**.
-The KX3's *SCAN* is not there, as the app has no scan. Its blocks are under
-**+ Add** in any layout (*KX3 band keys*, *KX3 transmit keys*, *KX3 mode
-keys*, *KX3 knobs*, *KX3 B knob*). As every own layout it is for an iPad, a
-Mac (Apple silicon), an Android tablet, Windows and Linux.
+*Set with the knob* is as on the radio: the knob above the key sets the value,
+and the display shows it. Any key ends it, and so do eight seconds without a
+turn. With **DISP** on, the small **B** knob goes through the clock, the supply
+voltage, the PA's temperature and the signal.
+
+The knobs are two in one, as the Maestro's below:
+
+- **AF** is the volume and its outer ring **RF - SQL** the AGC-T (the squelch
+  in FM). A tap turns the monitor on or off, and a press and hold is **MON**:
+  the knob sets how loud it is.
+- **PBT I** and **PBT II**, the outer ring: in CW and data the filter's shift
+  and width, in voice its low and high edge; a tap takes the other pair. A
+  press and hold is **NORM**: the mode's normal filter, and once more the one
+  you had. (In the *Simple* look a tap is NORM and a hold the other pair.)
+- **KEYER / MIC** is the CW speed, or the microphone level in voice, and its
+  outer ring the power. A tap opens the *TX* tab, and a press and hold is
+  **PWR**: the knob sets the power, and the display shows it.
+- The large knob tunes the slice in use. The small **B** knob tunes slice B,
+  or with a tap (the light **OFS**) moves the RIT / XIT offset, and with both
+  off tunes A in 1 kHz steps. A press and hold is **CLR**: the offset to zero.
+
+The light **TX** is on while you transmit, and **Δf** when you transmit on
+another frequency than you listen to. What **PF1** and **PF2** do is chosen in
+**Radio Setup › MIDI/Keys › KX3 keys**. The KX3's *SCAN* is not there, as the
+app has no scan. Its blocks are under **+ Add** in any layout (*KX3 display*,
+*KX3 band keys*, *KX3 transmit keys*, *KX3 mode keys*, *KX3 knobs*, *KX3 B
+knob*); without the display the keys open the tabs instead of using the knobs.
+As every own layout it is for an iPad, a Mac (Apple silicon), an Android
+tablet, Windows and Linux.
 
 A **press and hold** on a layout's button opens its menu (since build
 251, asked by Larry Averbeck W9FLA): **Rename…**, **Duplicate** (a copy
@@ -1232,6 +1263,11 @@ app says its name) and **Delete…** (asked first; it cannot be undone). **Impor
 beside **Edit** and **New** takes such a file back in, from this device
 or another, under a name of its own (*Contest (2)* when *Contest* is
 there); a line under the buttons says what was done.
+
+A block you have placed can still give way for a while: *PTT* and *Macros* are
+not shown while the transmit slice is in DIGU or DIGL and nothing there keys by
+PTT (RADE does), nor while FT8 or FT4 decodes. **Edit** shows them all the
+time. They come back to their places in USB or LSB, or when you turn RADE on.
 
 The screen is made of blocks: *Frequency*, *Mode*, *Step size*, *Antennas
 and AGC* (the antennas, filter width and AGC), *SPLIT and DSP*, *Slice and
@@ -1312,7 +1348,7 @@ keyboard is not PTT until **Done**.
 *Controls* block goes and the blocks beside it take its room (with the
 controls at the right, the rows beside them widen; with them under the
 display, the display grows and the steps move down under it). **Controls**
-then opens them as a drawer, and its **Pin Controls** brings the block back
+then opens them as a panel, and its **Pin Controls** brings the block back
 with the others as they were. A block you changed in the editor meanwhile
 keeps your size; if the controls' place is taken, the editor opens with
 them selected so you can place them. Each orientation keeps its own.
@@ -1372,7 +1408,8 @@ The three [ready-made layouts](#own-layouts) get a face of their own in it:
 - **Maestro**: black keys with a lit rim, round RX, TX, Step and Lock keys
   with what a press and hold does on a tag under them, and the frequency in
   segments, one line for each slice while A and B are both open.
-- **KX3**: grey keys and an amber display with dark segments.
+- **KX3** and **KX3, no waterfall**: the black panel with its grey and black
+  keys, white and yellow printing and one amber display with dark segments.
 - **Radio face**: warm lit meters and frequency.
 
 On the two-in-one knobs the inner knob is drawn smaller than on the radio,
@@ -1540,8 +1577,8 @@ you put it.
 ![Mode list](manual/mode.jpg)
 
 **STEP** (under the mode, e.g. *STEP 100 Hz*) is the tuning step: tap it to
-choose from the radio's list. Tap-tune and the arrow keys use it; Apple
-Pencil drags tune exactly, off the step's grid.
+choose from the radio's list. Tap-tune and the arrow keys use it; an Apple
+Pencil's drag from the passband tunes exactly, off the step's grid.
 
 ![Tuning step list](manual/step.jpg)
 
@@ -1570,8 +1607,8 @@ sporadic E on 6 m shows in the receivers while the MUF would close it), and
 a band dims fully only with no stations heard and the MUF below it. With
 **Both** each band also says in a word what to expect, in place of the MUF
 number, with a thin line in its colour at the button's foot (since the
-Christmas build; thanks Vesa Laulumaa OH6HPS): *good*, *fair*, *poor*,
-*closed* or *aurora*. 20 m and up go by the MUF over you (up to the band
+Christmas build; thanks Vesa Laulumaa OH6HPS): *good* (green), *fair*
+(yellow), *poor* (orange), *closed* (grey) or *aurora* (violet). 20 m and up go by the MUF over you (up to the band
 good, up to 1.15x fair, up to 1.3x poor); 160 to 60 m by the local K index
 (the Kiruna magnetometer near it, else Kp; the same K the space-weather
 line goes by, see FTx › More › Space weather):
@@ -1955,6 +1992,59 @@ While another FLEX is the slice's antenna:
   Reporter reports what this radio's antenna hears.
 - After a lost connection the slice listens through it again by itself.
   After your own Disconnect it starts on its own antenna.
+
+### Two radios at once
+
+Two FlexRadios of yours can be open in OksaSDR at the same time, each with
+its own slices, controls and sound (asked by Ian Gilchrist VK1HF; since
+build 278). One of the two transmits at a time.
+
+**To open the second radio**: connect to the first one as usual, then Setup ›
+Radio › **Second radio** › **Open a second radio…** and choose it. The list
+has the radios saved on the start page, those on this network, and those of
+your SmartLink account while you are signed in.
+
+**To close it**: Setup › Radio › **Second radio** › **Close** and the radio's
+name. *Disconnect* on the second radio's page closes it too; on the first
+radio's page it ends both. If the link to the first radio is lost, the second
+one stays on the screen while the app connects to the first again.
+
+![Two radios on a large screen](manual/two-radios.jpg)
+
+What you see:
+
+- **The slice row** has the slices of both radios, each with its radio's name:
+  *A Home 7.100 LSB*, *A Cabin 14.200 USB*.
+- **A tap on a slice chooses its radio too.** The controls, Setup, the meters
+  and the frequency are then that radio's; its name is at the top of the page
+  and of Controls and Setup. On a phone the page turns to the other radio.
+- **On a tablet, a computer or an open foldable** both radios' displays are on
+  the page, each with its radio's name in the corner. The Maestro, KX3 and
+  Radio face layouts, Big buttons and phones show the chosen radio's display.
+
+Transmitting:
+
+- **The red mark on a slice button shows which radio transmits.** PTT, KEY,
+  the paddles, the Space key and a PTT button always key that radio, whichever
+  page you look at.
+- **To transmit with the other radio**, hold its slice button and choose
+  *Make TX slice*. The first radio has it back when the second one is closed.
+- **CQ and FT8 / FT4 answers, RTTY, PSK, SSTV and JS8, the macros, TUNE, ATU
+  and the SWR sweep** belong to the page you are on. On the radio without
+  transmit they send nothing and say which radio has it.
+- While one radio transmits, the other one is silent, so its sound does not go
+  out through your microphone.
+
+Good to know:
+
+- The log, the online logbooks, spots, alerts, controllers and network
+  amplifiers are the app's, one of each: contacts from both radios go into the
+  same log.
+- The settings of the app (layouts, colours, meters) are the same for both
+  radios. What the radio keeps itself, such as the filters, the RF power and
+  the antennas, is each radio's own.
+- Two radios take about twice the network traffic of one, and more memory and
+  battery.
 
 ### Links that tune
 
@@ -2364,7 +2454,7 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
 - **Trace colour** (since build 236; asked by Larry Averbeck W9FLA) — the
   2D trace's colour, its fill under it too: blue (the desktop's, the
   default), cyan, green, yellow, orange, white or magenta, a tap on a
-  round swatch (the chosen one ringed). Hidden in 3D, where no trace is
+  round colour button (the chosen one ringed). Hidden in 3D, where no trace is
   drawn; Big buttons' spectrum with the knob takes it too.
 - **Background picture** (since build 275; Larry Averbeck W9FLA and Leon
   Singh 9Z4BM) — a picture of your own behind the 2D spectrum, on every
@@ -2490,6 +2580,8 @@ the value types it); SPLIT again (or XIT off there) ends it.
 ## 7. Transmitting: PTT, KEY and TUNE
 
 - **PTT** — hold to transmit from the device's microphone; release to stop.
+  The radio stays on the air 0.2 seconds more, so that your last word gets
+  out whole (since build 278, thanks Ian Gilchrist VK1HF).
   PTT is for voice: with the TX slice in DIGU or DIGL it says so and does
   not key (the radio refuses voice there); switch to USB / LSB, or use the
   FTx tab for FT8 / FT4 and the FreeDV tab for RADE. When the radio refuses transmit, its own reason
@@ -2532,10 +2624,11 @@ the value types it); SPLIT again (or XIT off there) ends it.
   took badly.
 - **PTT's place on a phone** (since build 215 / Android beta 120; asked by
   Antonio Ferrulli IZ7LDG, for a big phone held in the left hand) — Setup ›
-  App › **PTT**: *Left*, *Wide*, *Right* or *Hidden*. *Right* is where PTT has always
+  App › **PTT**: *Left*, *Wide*, *Right* or *Hidden* (hides the big red PTT
+  button, below). *Right* is where PTT has always
   been. *Left* mirrors the bottom row: PTT at the left, then Macros and
-  Controls, and the Controls drawer's own row the same way, so PTT stays
-  under the same thumb while the drawer is open; with the phone on its
+  Controls, and the Controls panel's own row the same way, so PTT stays
+  under the same thumb while the panel is open; with the phone on its
   side they start the step row instead of ending it. *Wide* gives PTT the
   whole width of the page upright, with Controls and Macros in a row of
   their own above it (the waterfall gives up that row's height); on its
@@ -2645,15 +2738,15 @@ the value types it); SPLIT again (or XIT off there) ends it.
 
   ![The Macros panel in CW](manual/macros.jpg)
 
-The button is always on top. On a phone an open controls drawer carries its
-own copy at the bottom, beside **Close** (which closes the drawer) and **▲**
-(full screen), and so does a tablet's drawer from the bottom; on a
-tablet on its side the drawer stops above the page's PTT, so nothing ever covers it
+The button is always on top. On a phone an open controls panel carries its
+own copy at the bottom, beside **Close** (which closes the panel) and **▲**
+(full screen), and so does a tablet's panel from the bottom; on a
+tablet on its side the panel stops above the page's PTT, so nothing ever covers it
 (while FT8 / FT4 hides PTT it runs to the bottom),
-and PTT works while the drawer is open (since build 212 / Android beta 118: until
-then a press on it only closed the drawer; every other tap outside the drawer
+and PTT works while the panel is open (since build 212 / Android beta 118: until
+then a press on it only closed the panel; every other tap outside the panel
 still closes it and does nothing more). In an own layout this holds where the
-drawer does not lie over the PTT block.
+panel does not lie over the PTT block.
 When transmit is not possible (no TX slice, a refusal), the reason shows
 above PTT and under the controls; with the radio's own microphone input in
 use the same line says so, as PTT then keys the radio and sends nothing
@@ -2673,11 +2766,11 @@ assigned* or *The selected TX antenna cannot transmit on this frequency*).
 them in the page (at the right in landscape and upright on a 13" iPad or a
 Mac window, under the display upright on a narrower iPad),
 with toggle buttons to show several sections at once; *Hide controls* puts
-them back into the drawer. On a tablet in landscape **×** beside *Pin
-Controls* closes the drawer (upright, *Close* is at its foot; a tap outside
+them back into the panel. On a tablet in landscape **×** beside *Pin
+Controls* closes the panel (upright, *Close* is at its foot; a tap outside
 it closes it too; thanks Larry Averbeck W9FLA). Where the window has no
 room to pin them (a foldable's inner screen, Split View), the **×** sits
-at the end of the first row of buttons and the drawer is a little wider,
+at the end of the first row of buttons and the panel is a little wider,
 so no row is spent on it. The buttons are all one size, in rows of seven
 (7 + 6; one row on a wide panel, 5 + 5 + 3 in an iPad's pinned side
 column): **DSP**, **Audio**, **TX**, **eSSB** (this device's microphone
@@ -2690,14 +2783,14 @@ PSK63, Olivia and SSTV).
 idea), lifts the controls off the edge: they become a panel over the
 display. Drag it by its top bar to any place and size it from its lower
 right corner. The display, the band buttons and PTT around it keep working
-while it is open, which they do not beside the drawer. Its place and size
+while it is open, which they do not beside the panel. Its place and size
 are kept, one for each orientation, and it is there again the next time
 the app starts. **×** or *Hide controls* closes it and *Controls* opens it
-again where it was; **Dock** puts the controls back into the drawer. In
+again where it was; **Dock** puts the controls back into the panel. In
 Classic it never covers the PTT row. It is there wherever *Pin Controls*
 is: on an iPad, a Mac (Apple silicon), an Android tablet, Windows and
 Linux; a phone, a foldable's inner screen and a narrow window have no room
-for it and keep the drawer.
+for it and keep the panel.
 
 On Windows and Linux the panel's **Window** button puts the controls into a
 window of their own, beside the main one or on another screen; its place and
@@ -2921,7 +3014,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
 - **SWR sweep** (beside ATU pre-tune; since the Christmas build, thanks
   Pentti Pärnänen OH6PP): the SWR across the band the transmit slice is
   on, drawn in a dark strip at the waterfall's foot, over its oldest rows
-  (in the next build; on a phone above the zoom and + Slice buttons, and
+  (on a phone above the zoom and + Slice buttons, and
   over the spectrum where the panadapter is too low for the strip, as a
   phone on its side), while the display zooms to the band. **Sweep** steps a
   1 W TUNE carrier over 15 points of the band plan's part of the band,
@@ -3611,7 +3704,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   only* means the list: while decoding runs, only the slot bar, the row
   CQ, Keep CQ, Answer CQ, Halt TX and **More**, and the QSO's state stay
   at the top, and the decode list takes all the rest with its own scroll
-  bar (on a phone with the drawer at full screen about twelve rows). The
+  bar (on a phone with the panel at full screen about twelve rows). The
   rest opens in place with **More**: Decode, FT8 / FT4 and Clear, the bands,
   Show, DXpedition, CQ slot, the time line, TX Hz and TX level, the
   colours, and the button to Setup › FTx, which names the settings it
@@ -3619,7 +3712,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   limit, Answer CQ's calls to a station and PSK Reporter, in the FTx tab
   until build 200). Until decoding is started, Decode, FT8 / FT4 and the
   bands show without More, as they start it. The choice is offered in the
-  drawer and, when FTx is the only section shown, in the pinned controls
+  panel and, when FTx is the only section shown, in the pinned controls
   of an iPad, a Mac or a tablet. Where the tab's view is lower than about
   260 px (a phone on its side), the whole tab scrolls anyway. (Michael
   Whaley's request; since build 214 / Android beta 119 the list has the
@@ -3630,7 +3723,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   full screen of decodes and the way to it was hard to find); your choice
   under **More** › Scroll stays.
 
-  ![List only on a phone with the drawer at full height: the slot bar, the CQ row with More, then the decodes](manual/ft8-list-only.jpg)
+  ![List only on a phone with the panel at full height: the slot bar, the CQ row with More, then the decodes](manual/ft8-list-only.jpg)
 
   **Every slice in DIGU / DIGL decodes at once** (say 40 m on slice A and
   20 m on slice B, each band on a panadapter of its own: see *Slices on
@@ -3695,8 +3788,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   **Space weather** (under More, off by default; thanks Vesa Laulumaa
   OH6HPS) puts a line under the band buttons, e.g. *K 1 · Kp 0.3 ·
   MUF 9.6/10.7 · 16 min*: **K** the local K index of the current 3-hour
-  block, and the block before it when that was worse (*K 4, 6 earlier*;
-  in the next build, before it *K 4/6*); during a new block's first hour
+  block, and the block before it when that was worse (*K 4, 6 earlier*); during a new block's first hour
   of data the worse of the two counts, after that the current one, for
   the line's words and the band buttons alike (a block just begun reads
   low). It is estimated from the Kiruna magnetometer (IRF, CC BY 4.0) by the
@@ -3959,8 +4051,10 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   other station must have its reporting to FreeDV Reporter on.
 
   **Stations** lists who is on FreeDV Reporter now: **My freq** (only the
-  stations on your frequency), **This band** or **All bands**. The last
-  button is their order, and a tap changes it: **On air** has those
+  stations on your frequency), **This band** or **All bands**. **Now** (since
+  build 278) leaves only the active ones on the list: those that transmit,
+  hear someone or were on the air within the last five minutes. The button
+  under it is their order, and a tap changes it: **On air** has those
   transmitting now first (*TX now* in red), then the most recently heard
   (*TX 3 min ago*), then the others by frequency; **A–Z** keeps the order of
   the callsigns, so a station stays in its place; **Nearest** has the
@@ -3970,12 +4064,24 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   the station does (since build 276, asked by Stefan DF6VI): **red**
   *Transmits now*, **green** *Hears someone now* (it has reported a
   callsign within the last 20 seconds, or a signal without one within the
-  last 5, as FreeDV's own list does). The two buttons above the
+  last 5, as FreeDV's own list does). The buttons above the
   list show the colours; tap one to choose another colour, and **Default**
   there takes it back. Your own station is outlined. A tap tunes there; for a RADE station (mode RADEV1) RADE comes
   on too, and for an SSB station (LSB / USB) RADE goes off and the slice
   takes the station's sideband, so you hear it. The list is fetched only while the tab
   is open.
+
+  **The four arrows** (since build 278, drawn by Larry Averbeck W9FLA) tell
+  where the active stations are: **Lower** and **Higher** on this band, below
+  and above your frequency, and **Lower bands** and **Higher bands** on the
+  others. The number is how many, and the colour says the same at a glance:
+  green 1 to 4, yellow 5 to 9, red 10 or more; an empty frame has nobody. The
+  colours are yours to change under the arrows. A tap on an arrow tunes to the
+  nearest active station that way, as a tap on the station itself would. It
+  never transmits. The **?** beside *Stations* opens a box that explains the
+  arrows, the colours and the buttons.
+
+  ![The FreeDV stations and the arrows](manual/freedv-stations.jpg)
 
   **Ask a station to your frequency:** press and hold it on the list (or
   click it with the right mouse button). A card shows who it is, with
@@ -4367,7 +4473,9 @@ tab holds.
   muting the radio's own audio while remote, whether **multiFLEX** is on
   (several stations at once), **Connected stations** (every program on the
   radio; *Disconnect* ends another station's session after asking, which
-  frees its slices), and the model, serial, firmware, region, address and
+  frees its slices), **Second radio** (since build 278: another FLEX of yours
+  open beside this one, see [Two radios at once](#two-radios-at-once)), and
+  the model, serial, firmware, region, address and
   options. **License**: the subscription, when it expires, the highest
   licensed SmartSDR version and the radio ID. **GPS** (a radio with GPS
   fitted): its status, satellites tracked and visible, grid, position,
@@ -4795,8 +4903,8 @@ tab holds.
       only one of them can have it at a time.
     - On a **Mac** use Ulanzi Studio to give the dial the app's keys
       (below); the switch is not shown there.
-  - **FlexControl** (the FlexRadio knob on USB; Windows and Linux, in the
-    next build; asked by Vel Tins DJ3CW): it is a USB serial device, not
+  - **FlexControl** (the FlexRadio knob on USB; Windows and Linux, since
+    build 271; asked by Vel Tins DJ3CW): it is a USB serial device, not
     MIDI, so it has its own place under the Ulanzi Dial. Tap its port among
     the ones found (Windows: a COM port; Linux: */dev/ttyACM0* or
     */dev/ttyUSB0*; **Look again** after plugging it in); the chosen one
@@ -4926,20 +5034,43 @@ tab holds.
     look at the band tells where to tune first:
     - a **new DXCC** fills the tag dark blue, one **new on this band**
       bright blue, with a light border; the call's text turns light or
-      dark by itself. A POTA or WWFF spot keeps its yellow or green as the
-      border.
+      dark by itself. A POTA or WWFF spot keeps its own colour as the
+      border, and a strip of it at the foot tells that you have not hunted
+      the park yet (another spot of such a station gets the strip too).
     - **other spots** from the cluster, RBN and PSK Reporter are light
       grey: their DXCC is not needed.
-    - POTA and WWFF spots not needed keep their yellow and green, and a
-      colour another program gave a spot stays.
+    - a **ring** on the corner: you have worked this very call on this
+      band, in any mode. A **dot**: a contact with it on this band is
+      confirmed. When its DXCC is not needed the call is fainter too, so
+      what is left is easier to see. A needed one with a ring is worked but
+      not confirmed yet. POTA and WWFF spots and those filled for a park
+      not hunted yet have no marks, as there the park counts, unless the
+      DXCC is needed.
+    - POTA and WWFF spots not needed have a colour each, yellow and green
+      until you choose others: filled for a park not hunted yet, an outline
+      for a hunted one. A colour another program gave a spot stays.
 
     ![Spots coloured by my log](manual/spots-by-log.jpg)
 
     ![Setup › Spots › Spot colours](manual/setup-spot-colours.jpg)
 
-    A tap on one of the three colours opens the same kind of colour list as
-    under FTx, with a few blues more; **Default** there puts the colour
-    back. Only this display changes, not the spots on the radio.
+    Each row under **By my log** shows a sample of the tag as it looks on
+    the display. A tap on a colour opens the same kind of colour list as
+    under FTx, with a few blues more for the two DXCC colours; **Default**
+    there puts the colour back. The ring and the dot share one colour, and
+    POTA and WWFF have one each for all three of their rows. Only this
+    display changes, not the spots on the radio.
+
+    To read what a spot is, **hold** it, or rest the mouse on it (the right
+    button does the same as a hold): a box tells its call and frequency,
+    what your log knows of it on this band, its park, who spotted it and
+    where, and the comment. With your own grid square in the app it tells the
+    **bearing** too, the short and the long path (since build 278): *Bearing
+    about 226°, long path 46°*. It is to the middle of the country, so
+    *about*. After a hold the box stays until you tap beside
+    it or the spot leaves the view, as on a change of band. A tap on the
+    spot tunes as before. With **By source** the box leaves out what the log
+    knows. "No confirmation" means in the logs the app has read.
     *Needed* follows **New DXCC** in Setup › Logging, *Not worked* or *Not
     confirmed*, and the spots change when that or your log does. The
     colours are as fresh as the log the app has read: contacts it does
@@ -5080,7 +5211,13 @@ tab holds.
     (*FI*, *OHFF*, *VK1*) or an area's (*OH/JS*). A summit is read from the
     spot's comment (*SOTA VK1/AC-040*).
   - on which **Bands** and **Modes**: *All*, or any of them together; of the
-    digital modes all (*Digital*) or FT8, FT4, RTTY and PSK by name.
+    digital modes all (*Digital*, FT8 too) or FT8, FT4, RTTY, PSK, Olivia
+    and JS8 by name (Olivia and JS8 since build 278, thanks Ian Gilchrist
+    VK1HF). *All*
+    bands are the ones your radio reaches, its transverters counted (since
+    build 278, thanks Manoj Ramawarrier VU2CPL): an HF station gets no 2 m
+    alerts. With no radio connected, the last one's bands count. To hear of
+    *4m*, *2m*, *70cm* or *23cm* all the same, tap them.
   - **Heard in**: a spot given anywhere, on your continent or in your
     country, by the spotter's call. Each alert has its own; the Spots tab's
     *From* decides only what the display shows.
@@ -5088,7 +5225,9 @@ tab holds.
   A spot that fits a rule shows in the middle of the
   screen, above everything else (also above the open Controls, Radio Setup
   and a dialog): the call, frequency, mode and country, why, the spotter and
-  the time. **Tune** goes to it as a tap on the spot does (*Spots* above),
+  the time. **Tune** goes to it as a tap on the spot does (*Spots* above);
+  where your radio does not reach, it is grey and the alert says so
+  (*Your radio does not reach 2m.*).
   **×** shows the next (held, clears them all). **▼ 5** opens the list of the
   other alerts, here five of them: each row has its own **Tune ›**, and a tap
   anywhere on the row does the same. While the list is open the rows stay
@@ -5241,14 +5380,14 @@ came in screen pixels and no room was made, so an opened OnePlus Open had
 PTT under the keyboard upright; and since build 211 the layout no longer
 turns to the phone's under the keyboard, which on an iPad in landscape and
 an opened OnePlus Open rebuilt the page and sent the keyboard away): the display, **Macros** and **PTT** move up above the
-keyboard (the waterfall gets lower), the controls drawer and Setup end at
+keyboard (the waterfall gets lower), the controls panel and Setup end at
 its top, and the field you type in is scrolled into sight. So that the waterfall
 keeps some height on a tablet (since build 211), in landscape the band
 row and the step buttons step aside while the keyboard is up, and upright
-the controls drawer above the keyboard is only as high as its tabs, three
+the controls panel above the keyboard is only as high as its tabs, three
 rows of fields and PTT, the display above it, where that leaves room (an
 11" iPad, an iPad mini; on a narrower screen, such as an opened OnePlus
-Open upright, the drawer takes the page above the keyboard). They come
+Open upright, the panel takes the page above the keyboard). They come
 back when the keyboard goes. On Android the keyboard never takes the
 whole screen in landscape (since beta 118: on a phone's low screen it hid
 the app). **PTT keeps
@@ -5261,7 +5400,7 @@ full size and slides up with the field, as there is too little room
 above the keyboard.) A tap anywhere outside the text
 field does the same. Either way the open controls or Setup stay open, and
 with a hardware keyboard Space keys PTT again, also when the field was in
-the Controls drawer (since build 227; before it Space keyed nothing there
+the Controls panel (since build 227; before it Space keyed nothing there
 until a control of the page was pressed).
 
 With a Magic Keyboard, trackpad or any hardware keyboard (also a
@@ -5280,7 +5419,7 @@ Bluetooth keyboard on a phone, or Android's DeX):
 | A | An ATU tune cycle (the ATU button bypasses the ATU when it is tuned on this frequency; A always tunes) |
 | F1–F12 | CW memories (CW modes), the Digi tab's macros (F1–F8, RTTY and PSK) or voice macros (voice modes); a held key starts it once (since build 200; before, the key's repeat started it again and again) |
 | ⌘1–⌘9, ⌘0 | As F1–F10, for a keyboard without F-keys (an iPad's Magic Keyboard); Ctrl with the digit on Android and a PC keyboard (not while Ctrl keys the CW paddles) |
-| Esc | Stop CW text, RTTY or PSK text, or a voice macro; it also closes what was opened last: a list (antenna, step, filter), Radio Setup, the Log, a dialog or the Controls drawer (not a spot alert or the macros panel). A question Setup asks is cancelled first and Setup stays open |
+| Esc | Stop CW text, RTTY or PSK text, or a voice macro; it also closes what was opened last: a list (antenna, step, filter), Radio Setup, the Log, a dialog or the Controls panel (not a spot alert or the macros panel). A question Setup asks is cancelled first and Setup stays open |
 | Scroll | Tune; ⌘- or Ctrl-scroll zooms |
 
 T, Shift + T and A transmit, so the transmit lock (TX tab › Lock) holds
@@ -5379,7 +5518,7 @@ device's volume; its side keys work there through Radio Setup › MIDI/Keys ›
 **Ulanzi Dial**, as on Android every control of it.
 
 Sliders, switches and lists do not keep the keyboard: after one is used
-(on a tablet's side panel or in the drawer), Space and the arrows work on
+(on a tablet's pinned controls or in the panel over the page), Space and the arrows work on
 the page again at once. A text field keeps it until you tap outside it.
 In the Log tab's fields (the call, reports, comment, name, the parks and
 the spot comments) F1–F12, ⌘1–⌘0 and Esc still do what they do on the
@@ -5390,9 +5529,22 @@ CW tab's text and the Digi tab's *Text to send* take them the same way.
 While you edit an [own layout](#own-layouts) the keys do nothing on the
 page (Space is not PTT); **Done** gives them back.
 
-**Apple Pencil** drags tune ten times finer, for zero-beating.
+**Apple Pencil:** a drag that starts on the slice's passband tunes ten times
+finer than a finger, for zero-beating. A drag that starts elsewhere moves
+the view, as a finger's does, and a tap outside an open menu closes it
+(both since build 278, thanks Vesa Laulumaa OH6HPS).
 
-## 12. Reporting a problem
+## 12. Asking for help and reporting a problem
+
+**Ask the support** (since build 278) opens our AI support page
+<https://oksasdr.oksa.fi/support> in your browser: on a phone behind **⋯**, on
+the start page under **Help**, on the **Log** page, and as **Support** in the
+top row of a wide screen. It answers from this manual, day and night, in your
+language, and it can be wrong. So that you need not explain how the app is set,
+a line above the question box tells it, for example *Your app: build 278,
+Windows, FLEX-6600M, DIGU, RADE off, own layout*. The line goes along with your
+question; **Remove** takes it away. It never holds your call, a frequency, a
+serial number or an address.
 
 Open **Log** right after the problem (on an iPhone behind **⋯**) and tap
 **Send to the developer**: a mail to oh6oksa@gmail.com opens with the
@@ -5437,7 +5589,7 @@ Android.
 
 | Inner screen | Controls open | Outer screen |
 |---|---|---|
-| ![OksaSDR on Android](android-foldable.jpg) | ![Controls drawer on Android](android-foldable-controls.jpg) | ![OksaSDR on an Android phone screen](android-phone.jpg) |
+| ![OksaSDR on Android](android-foldable.jpg) | ![Controls panel on Android](android-foldable-controls.jpg) | ![OksaSDR on an Android phone screen](android-phone.jpg) |
 
 **Installing.** Download the newest APK from
 [the latest release](https://github.com/OH6OKSA/OksaSDR/releases/latest) on the phone, open

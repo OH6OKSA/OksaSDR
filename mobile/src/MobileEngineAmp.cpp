@@ -219,7 +219,7 @@ void MobileEngine::updateAmpLink()
     // Kept while the tune carrier runs with the app away: the amplifier's
     // readback is what stops it once tuned.
     const bool onScreen = app == Qt::ApplicationActive || app == Qt::ApplicationInactive || !m_ampTune.isEmpty();
-    const bool want = on && splitAmpAddress(spec, &host, &port) && m_connected && onScreen;
+    const bool want = on && !m_first && splitAmpAddress(spec, &host, &port) && m_connected && onScreen;
     const QString target = QStringLiteral("%1:%2").arg(host).arg(port);
     if (want == m_ampWanted && (!want || target == m_ampTarget)) {
         return;
@@ -387,6 +387,8 @@ void MobileEngine::ampTune()
         why = tr("The radio cannot send a tune carrier now.");
     } else if (watts < kTuneMinWatts || watts > kTuneMaxWatts) {
         why = tr("Tune power is %1 W: the RF2K-S tunes with 4 to 39 W (10 W or more is best). Set Tune power on the TX tab.").arg(watts);
+    } else if (const QString other = txElsewhere(); !other.isEmpty()) {
+        why = other;
     } else if (txLocked()) {
         why = tr("Transmit is locked (SB): hold PTT, KEY, TUNE or CQ for a second to unlock it.");
     }

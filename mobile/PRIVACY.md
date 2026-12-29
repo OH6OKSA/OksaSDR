@@ -20,7 +20,8 @@ own computer does that work, without the server). The app connects to a third-pa
 that needs it (SmartLink, QRZ.com, a DX cluster, POTA, WWFF, PSK Reporter, your
 own Wavelog or Cloudlog logbook, Logger32 on your PC, your amplifier, a time
 server for FT8 / FT4, a KiwiSDR, FreeDV Reporter, LoTW, the QRZ Logbook, KC2G's
-MUF map, the space-weather line's sources (IRF Kiruna, NOAA SWPC, KC2G), and on
+MUF map, the space-weather line's sources (IRF Kiruna, NOAA SWPC, KC2G), the
+developer's AI support page when you open it, and on
 Android, Linux and Windows GitHub for new versions), as listed
 below.
 
@@ -52,6 +53,17 @@ these services:
   address; the app handles no password in it and keeps nothing of it.
 - **QRZ.com**, if you save a QRZ.com account in Radio Setup › Logging: the callsign
   you type is looked up there with your account.
+- **The support page** (oksasdr.oksa.fi/support, since build 278), only when
+  you tap **Ask the support** or **Support**: it opens in your browser, and
+  the address carries how the app is set after its # sign: the build, the kind
+  of device, the radio's model, home network or SmartLink, the mode, and which
+  of a few functions are on or off (RADE, FT8 / FT4, the decoders, the page
+  and look, the PTT button's place, the microphone, VOX, sound, lock, spots,
+  alerts). A browser does not send that part when it opens a page. The page
+  shows it above the question box, where you can remove it, and sends it only
+  together with a question you ask. It never holds your call, a frequency, the
+  radio's name or serial number, or an address. What happens to a question is
+  told on the page itself, under *Privacy*.
 - **PSK Reporter's spot feed**, if you turn on *PSK Reporter spots* in
   Radio Setup › Spots: the app subscribes to PSK Reporter's live reports
   (mqtt.pskreporter.info) for the bands you watch and receives them; it

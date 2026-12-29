@@ -12,6 +12,9 @@ import AetherMobile
 Rectangle {
     id: view
     required property string panId
+    // Roadmap 413 (a): the display of the other of two radios, whose page a tap
+    // brings into view.
+    property bool otherRadio: false
     // Width of the right meter above (from the page), as the main display's
     // RF GAIN label.
     property real rfLabelWidth: 0
@@ -37,13 +40,14 @@ Rectangle {
                            .arg((centerMhz - spanMhz / 2).toFixed(3)).arg((centerMhz + spanMhz / 2).toFixed(3))
                      : qsTr("Panadapter %1").arg(letters)
     Accessible.description: qsTr("Not in focus; tap to tune it")
-    Accessible.onPressAction: Engine.focusPan(panId)
+    Accessible.onPressAction: otherRadio ? Engine.showRadio() : Engine.focusPan(panId)
 
     SpectrumItem {
         id: spectrum
         anchors.fill: parent
         engine: Engine
-        panId: view.panId
+        // That radio's own shown one: the whole engine's frames, not a side pan's.
+        panId: view.otherRadio ? "" : view.panId
         // The main display's 2D split (PanadapterView), so the views'
         // spectrum and waterfall meet at the same height.
         readonly property real minFraction: Math.min(0.5, (bandPlanHeight + 40) / Math.max(1, height))
@@ -125,7 +129,8 @@ Rectangle {
                 visible: mark.placed
                 readonly property int sliceId: mark.modelData.id
                 x: Math.max(scaleStrip.width, Math.min(view.width - width, mark.lineX - width / 2))
-                y: 4
+                // Under the radio's name where the two would lie on each other.
+                y: nameTag.visible && x < nameTag.x + nameTag.width + 4 ? nameTag.y + nameTag.height + 4 : 4
                 text: (mark.modelData.letter || "") + (mark.modelData.tx ? " TX" : "") + "  "
                       + Theme.shortMhz(mark.modelData.frequency)
                 color: Theme.dark.text
@@ -168,6 +173,14 @@ Rectangle {
         }
     }
 
+    RadioNameTag {
+        id: nameTag
+        visible: view.otherRadio && Engine.radioLabel.length > 0
+        x: scaleStrip.width + 6
+        y: 8
+        z: 6
+    }
+
     // The slice whose flag is at (x, y), or -1.
     function flagAt(x, y) {
         for (let i = 0; i < flags.count; ++i) {
@@ -183,7 +196,8 @@ Rectangle {
         onTapped: (eventPoint) => {
             const id = view.flagAt(eventPoint.position.x, eventPoint.position.y)
             Engine.logUi("pan view " + view.panId + " tapped" + (id >= 0 ? ": slice flag" : ""))
-            if (id >= 0) Engine.chooseSlice(id)
+            if (view.otherRadio) Engine.showRadio(id)
+            else if (id >= 0) Engine.chooseSlice(id)
             else Engine.focusPan(view.panId)
         }
     }

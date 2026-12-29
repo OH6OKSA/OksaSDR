@@ -41,6 +41,9 @@ Item {
     readonly property string estimate: mode === 3 && Engine.bandEstimates[band] !== undefined ? Engine.bandEstimates[band] : ""
     readonly property color estColour: ({ "good": "#3fb950", "fair": "#e3b341", "poor": "#f0883e", "closed": "#8b949e",
                                           "aurora": "#c678dd" })[estimate] || Theme.textDim
+    // A low button (a narrow phone's): the word a little higher and the line
+    // thinner, or the line ran through the word.
+    readonly property bool low: height > 0 && height < 50
     readonly property real dim: {
         if (heardFrom && count > 0)
             return count <= 5 ? 0.82 : 1
@@ -84,7 +87,7 @@ Item {
         visible: bm.estimate.length > 0
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: Math.round(parent.height * 0.3)
+        anchors.verticalCenterOffset: Math.round(parent.height * (bm.low ? 0.27 : 0.3))
         text: bm.estimate === "good" ? qsTr("good") : bm.estimate === "fair" ? qsTr("fair") : bm.estimate === "poor" ? qsTr("poor")
             : bm.estimate === "closed" ? qsTr("closed") : qsTr("aurora")
         color: bm.lit ? Theme.buttonTextOn : bm.estColour
@@ -95,9 +98,9 @@ Item {
         visible: bm.estimate.length > 0
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 2
+        anchors.bottomMargin: bm.low ? 1 : 2
         width: parent.width * 0.6
-        height: 3
+        height: bm.low ? 2 : 3
         radius: 1
         color: bm.estColour
     }

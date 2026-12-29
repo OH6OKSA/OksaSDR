@@ -17,7 +17,16 @@ Item {
     // the active slice, as before.
     property string sliceLetter: ""
     property bool turned: false
+    // The KX3's OFS / B (566 b): the caller does the turning, a tap and a hold.
+    property bool own: false
+    property bool didHold: false
+    signal stepped(int steps)
+    signal tapped()
+    signal heldDown()
+    Timer { id: ownHold; interval: 600; onTriggered: if (!knob.turned) { knob.didHold = true; knob.heldDown(); Engine.haptic("step") } }
     function tune(steps) {
+        ownHold.stop()
+        if (own) { stepped(steps); return }
         if (sliceLetter.length > 0) Engine.tuneSliceSteps(sliceLetter, steps)
         else Engine.tuneBySteps(steps)
     }
@@ -99,8 +108,16 @@ Item {
     MouseArea {
         anchors.fill: parent
         preventStealing: true
-        onPressed: (m) => { knob.lastDeg = knob.degAt(m.x, m.y); knob.pending = 0; knob.turned = false }
-        onReleased: if (!knob.turned && knob.sliceLetter.length > 0) Engine.maestroPress(knob.sliceLetter, "vfo", false)
+        onPressed: (m) => {
+            knob.lastDeg = knob.degAt(m.x, m.y); knob.pending = 0; knob.turned = false; knob.didHold = false
+            if (knob.own) ownHold.start()
+        }
+        onCanceled: ownHold.stop()
+        onReleased: {
+            ownHold.stop()
+            if (knob.own) { if (!knob.turned && !knob.didHold) knob.tapped() }
+            else if (!knob.turned && knob.sliceLetter.length > 0) Engine.maestroPress(knob.sliceLetter, "vfo", false)
+        }
         onPositionChanged: (m) => {
             const d = knob.degAt(m.x, m.y)
             let delta = d - knob.lastDeg

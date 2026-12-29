@@ -140,6 +140,10 @@ QJsonObject MobileEngine::alertPushBody()
             continue;
         }
         rules.append(r);
+        // The sender does not know the radio: All goes to it by name (583).
+        if (r.bands.isEmpty()) {
+            rules.last().bands = spotRuleAllBands(m_alertReach);
+        }
         worked = worked || r.what == SpotRule::What::Needed;
         parks = parks || r.what == SpotRule::What::NewPark;
     }

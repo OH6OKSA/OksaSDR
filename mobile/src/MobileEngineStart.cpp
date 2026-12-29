@@ -118,7 +118,7 @@ void MobileEngine::setSimpleStart(bool on)
 
 void MobileEngine::beginStartConnect()
 {
-    if (connectAtStart()) {
+    if (connectAtStart() && !m_first) {
         connectToLastRadio(QStringLiteral("connect at start"));
     }
 }

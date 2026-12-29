@@ -262,6 +262,9 @@ void MobileEngine::applyLink()
 
 void MobileEngine::tuneLink(const LinkTune& link, bool again)
 {
+    if (m_peer) {
+        showRadio();   // a link tunes the first of two radios (413 a)
+    }
     const double was = m_slice->frequency();
     {
         // As a tapped spot that only tunes: nothing is answered or called.

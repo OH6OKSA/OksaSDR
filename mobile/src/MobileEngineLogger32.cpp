@@ -68,6 +68,9 @@ static bool splitHostPort(const QString& spec, QString* host, quint16* port)
 
 QVariantMap MobileEngine::logger32() const
 {
+    if (m_first) {   // one for both radios (413 a)
+        return m_first->logger32();
+    }
     return {{QStringLiteral("host"), logger32Host()},
             {QStringLiteral("enabled"), !logger32Host().isEmpty()},
             {QStringLiteral("pending"), m_logger32Pending.size()},

@@ -140,16 +140,23 @@ Page {
                 // Roadmap 383: the radio's name (given on the Connect page,
                 // else its own); a tap shows the address, and back.
                 objectName: "radioTitle"
-                text: Engine.radioTitle
+                // With two radios (413 a) the other's name follows and a tap
+                // turns to its page, in every layout.
+                text: Engine.radioTitle + (Engine.other ? "  \u21c4  " + Engine.other.radioLabel : "")
+                function act() {
+                    if (Engine.other) Engine.other.showRadio()
+                    else Engine.topRowAddress = !Engine.topRowAddress
+                }
                 color: Theme.textDim
                 font.pixelSize: 15
                 elide: Text.ElideRight
                 Layout.fillWidth: true
                 Accessible.role: Accessible.Button
-                Accessible.name: Engine.topRowAddress ? qsTr("%1: show the radio's name").arg(Engine.radioTitle)
+                Accessible.name: Engine.other ? qsTr("%1: turn to %2").arg(Engine.radioTitle).arg(Engine.other.radioLabel)
+                               : Engine.topRowAddress ? qsTr("%1: show the radio's name").arg(Engine.radioTitle)
                                                       : qsTr("%1: show the address").arg(Engine.radioTitle)
-                Accessible.onPressAction: Engine.topRowAddress = !Engine.topRowAddress
-                TapHandler { onTapped: Engine.topRowAddress = !Engine.topRowAddress }
+                Accessible.onPressAction: act()
+                TapHandler { onTapped: parent.act() }
             }
             // Network quality (dot and ms); tap for the details.
             NetworkBadge {
@@ -179,6 +186,7 @@ Page {
                     dim: false
                     MenuItem { text: qsTr("Radio Setup"); onTriggered: radioSetup.open() }
                     MenuItem { text: qsTr("Manual"); onTriggered: Qt.openUrlExternally(Engine.manualUrl) }
+                    MenuItem { objectName: "moreSupport"; text: qsTr("Ask the support"); onTriggered: logPage.support() }
                     MenuItem { text: qsTr("Log"); onTriggered: logPage.open() }
                     MenuItem {
                         // Already there, it leaves (roadmap 161).
@@ -229,6 +237,7 @@ Page {
             // on a tablet; else under it. The groups are never mixed into one
             // line.
             RowLayout {
+                id: topRow
                 Layout.fillWidth: true
                 // Its own height, as before the calls pad: the chip's room
                 // fills the row's height, and a layout fills in a direction
@@ -238,6 +247,7 @@ Page {
                 Layout.fillHeight: false
                 spacing: Theme.spacing / 2
                 Label {
+                    id: topFrequency
                     text: page.formatMhz(Engine.frequencyMhz)
                     color: Theme.text
                     font.pixelSize: Math.round(30 * page.headerScale)
@@ -252,12 +262,17 @@ Page {
                 // big enough to hit, so the mode and the step need no
                 // finger margin of their own.
                 ModeButton {
+                    id: topMode
                     fontSize: Math.round(18 * page.headerScale)
                     minHeight: 0
                 }
                 StepButton {
                     fontSize: Math.round(13 * page.headerScale)
                     heightScale: 0
+                    // Wider than the screen, the row pushed the whole page out
+                    // at the right (475 c).
+                    showTitle: page.infoBeside || topFrequency.implicitWidth + topMode.implicitWidth + fullWidth
+                                                  + 2 * topRow.spacing + Theme.spacing / 2 <= grid.width
                     Layout.leftMargin: Theme.spacing / 2
                 }
                 ColumnLayout {
@@ -1076,7 +1091,7 @@ Page {
             page.forceActiveFocus()
         }
     }
-    LogPage { id: logPage }
+    LogPage { id: logPage; view: "phone" }
     // Roadmap 353 (Larry Averbeck W9FLA: "Several times I've inadvertently
     // touched the Close button with an instant response", it was Disconnect;
     // the user chose a question over a hold, 2026-12-12): Disconnect ends the
