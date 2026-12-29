@@ -42,11 +42,12 @@ Popup {
     }
     readonly property var stageNames: ({
         gate: qsTr("Gate"), eq: qsTr("EQ"), comp: qsTr("Comp"), deess: qsTr("De-ess"),
-        tube: qsTr("Tube"), exc: qsTr("EVO"), reverb: qsTr("Reverb")
+        tube: qsTr("Tube"), exc: qsTr("EVO"), reverb: qsTr("Reverb"),
+        delay: qsTr("Delay")
     })
     readonly property var stageOnKeys: ({
         gate: "gateOn", eq: "eqOn", comp: "compOn", deess: "deessOn",
-        tube: "tubeOn", exc: "excOn", reverb: "reverbOn"
+        tube: "tubeOn", exc: "excOn", reverb: "reverbOn", delay: "delayOn"
     })
     function stageDetail(k) {
         const c = chain
@@ -57,6 +58,10 @@ Popup {
         if (k === "deess") return qsTr("%1 · %2k").arg(db(c.deessThreshold)).arg((c.deessFreq || 0) / 1000)
         if (k === "tube") return qsTr("drive %1 · %2 · mix %3 %").arg(db(c.tubeDrive)).arg(["A", "B", "C"][c.tubeModel] || "").arg(Math.round(c.tubeMix || 0))
         if (k === "exc") return qsTr("air %1 · bass %2 · %3").arg(db(c.excAir)).arg(db(c.excBass)).arg(c.excMode ? qsTr("odd") : qsTr("even"))
+        if (k === "delay") return qsTr("%1 · %2 ms · %3 % · %4 kHz")
+                                  .arg(c.delayMode === 1 ? "1" : c.delayMode === 2 ? "2" : qsTr("OFF"))
+                                  .arg(Math.round(c.delayTime || 0)).arg(Math.round(c.delayLevel || 0))
+                                  .arg(((c.delayFilter || 0) / 1000).toFixed(1))
         if (k === "reverb") return qsTr("mix %1 % · %2 s").arg(Math.round(c.reverbMix || 0)).arg((c.reverbDecay || 0).toFixed(1))
         return ""
     }

@@ -235,7 +235,7 @@ public class AlertReceiver extends BroadcastReceiver {
         if (appUp && OksaActivity.inFront() && !link.isEmpty()) {
             arrived(title, body, link);
         } else {
-            Platform.postNotification(context, title, body, link);
+            Platform.postNotification(context, title, body, link, false);
         }
     }
 

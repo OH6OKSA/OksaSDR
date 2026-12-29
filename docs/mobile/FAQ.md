@@ -1,6 +1,6 @@
 # OksaSDR: questions and answers
 
-Questions that users have asked, with short answers for version 1.1 (277).
+Questions that users have asked, with short answers for version 1.1 (280).
 The [user manual](MANUAL.md) tells every function in full, and the
 [testers' guide](TESTING.md) how to install the app. The
 [AI support](https://oksasdr.oksa.fi/support) reads all three.
@@ -131,11 +131,35 @@ that acts when its web address is opened.
 
 ## Can OksaSDR turn my antenna rotator?
 
-Not today: there is no rotator control in the app. It shows the bearing of a
-station in the FT8 and FT4 list, on the card that a press and hold on a
-decode opens and, since 1.1 (278), in the box that a press and hold on a spot
-opens. If your rotator controller has a web address for a fixed
-direction, a **Station button** can open it, on the start page.
+Yes, since 1.1 (279). Setup › **Amp** › **Rotator** › **+ Add a rotator**, choose how
+it is reached and write its address. It works with PstRotator on a PC, Hamlib's
+rotctld, Green Heron's server and web controllers with the interface of LU7YS. A
+compass with the heading is then on the display. When you tap a spot, the app
+tunes and asks *Rotate to* that station, by the short or the long path. The antenna
+never turns until you press the button, and **STOP** is on the display while it
+turns.
+
+## How do I save a favourite heading for my rotator?
+
+Since 1.1 (280): tap the small compass on the display, choose the direction on the
+large one or type it, tap **★**, write a name such as Japan and tap **Save**. Up to
+eight for each rotator. A tap on a favourite chooses it, and **Rotate to** turns the
+antenna. Press and hold a favourite to rename or remove it.
+
+## Why is a part of the rotator's compass dark?
+
+That is where your controller does not let the antenna turn: it tells its limits to
+the app, and since 1.1 (280) the compass shows them. PstRotator, Hamlib and Green
+Heron do not tell their limits to the app, so there the whole compass is light.
+
+## Which rotator does OksaSDR support, and what must be on in PstRotator?
+
+In PstRotator turn on *Setup › UDP Control* and write the PC's address in OksaSDR,
+Setup › **Amp** › **Rotator** (port 12000 when you give none). For Hamlib run
+rotctld on a computer or a Raspberry Pi (port 4533). Green Heron needs its
+Everyware server (port 10000) and has no stop from the app. A web controller must
+have the rotor interface of LU7YS (port 80). Another controller usually works
+through PstRotator or Hamlib, which know many makes.
 
 ## Which amplifiers and tuners can OksaSDR control?
 
@@ -159,16 +183,38 @@ transverter for example. In 1.1 (277) and older *All* means every band: there
 open Setup › **Alert**, tap the alert and choose the bands you want one by one, in
 every alert that is on.
 
+## How do I make my HamAlert triggers in OksaSDR?
+
+In Setup › **Alert** › **New alert**. One alert takes many calls or countries,
+separated by commas, so you need fewer of them. A trigger with a prefix and a
+mode, for example ZL and PSK, is **Countries** ZL, VK with **Modes** PSK. One with
+calls and CW is **Calls** with **Modes** CW. Parks are **Parks and summits**, for
+example AU, VKFF, with the **Bands** you want. A summit is found only when the
+spot's comment names it, because OksaSDR does not read SOTAwatch. The same call
+alerts once in 30 minutes on a band. OksaSDR does not import the triggers from
+HamAlert: you make them by hand once.
+
 ## Can alerts be muted while I transmit or during a QSO?
 
-There is no automatic mute during a QSO today. For peace, turn **Sound** off in
-Setup › **Alert**, or turn the alert itself off for a while. **Quiet hours** on the
-same page silence the sound and the notifications by the clock.
+Yes, since 1.1 (279): in Setup › **Alert** choose **While the app is open** ›
+*Notification during a QSO*. While you transmit and for five minutes after, an
+alert then comes as a small notification without a sound, and nothing pops up over
+the display. In an older version turn **Sound** off on the same page, or turn the
+alert itself off for a while. **Quiet hours** silence the sound and the
+notifications by the clock.
+
+## Can an alert come as a notification instead of the pop-up while I use the app?
+
+Yes, since 1.1 (279). In Setup › **Alert** choose **While the app is open** ›
+*Notification*. The alert then comes as your device's own notification, which goes
+away by itself, and a tap on it tunes to the station. If the device does not allow
+OksaSDR's notifications, the alert pops up on the display as before.
 
 ## Alerts do not come when the app is closed. What should I check?
 
 Open Setup › **Alert** on that very device, as each device has its own alerts.
-**Notifications** must be on *Also when closed*, and the green line must say
+**While it is behind others or closed** (*Notifications* before 1.1 (279)) must be
+on *Also when closed*, and the green line must say
 *With the app closed: on*. Allow notifications for OksaSDR in the device's
 settings. Then tap **Send a test alert** and close the app at once. On Android
 Google Play services are needed, and build 277 or newer.
@@ -184,7 +230,8 @@ stays where it is.
 
 There is no watch app today. A watch shows the phone's notifications, so
 OksaSDR's alerts come to it as well when the watch is set to show them. On the
-phone, choose Setup › Alert › **Notifications** › *Also when closed*.
+phone, choose Setup › Alert › **While it is behind others or closed** › *Also when
+closed*.
 
 ## Spots do not show on the panadapter. What should I check?
 
@@ -216,9 +263,18 @@ Setup › **App** › **PTT**: choose *Hidden*. The same row can also put the bu
 the *Left*, at the *Right* or make it *Wide*. This is for phones; on a tablet or a
 computer an own layout can leave the PTT block out.
 
+## How do I find out what a button or a setting does?
+
+Since 1.1 (279) the app tells it itself. With a mouse, let the pointer rest on the
+button for a moment: a small box explains it. With a finger, tap **?** in Controls
+(the last of the tab buttons; in Controls pinned at the side since 1.1 (280)) or at
+the top of Setup and then the button: it is explained and not pressed.
+**Done** or a second tap on **?** gives the buttons back. Works on iPhone, iPad,
+Mac (Apple silicon), Android, Windows and Linux.
+
 ## How do I turn on the 3D look, the Maestro or the KX3 front panel?
 
-Setup › **App** › **Look** › **Real** makes the knobs, buttons and meters look like a
+Setup › **App** › **Radio skin** › **Real 3D** (called *Look* and *Real* before 1.1 (280)) makes the knobs, buttons and meters look like a
 real radio, on every device. The Maestro, KX3 and Radio face layouts are in
 Controls › **View** › **Layout**, on an iPad, Mac (Apple silicon), Android tablet,
 the inner screen of a foldable, Windows and Linux. A phone keeps its own screen.
@@ -242,7 +298,8 @@ three seconds, and tap RATE to unlock it.
 
 Since 1.1 (278) press and hold the spot, or rest the mouse on it: the box tells
 the bearing from your grid square, the short and the long path. It is to the
-middle of the station's country. The app does not turn a rotator yet.
+middle of the station's country. Since 1.1 (279) the app can turn your rotator
+there too: Setup › **Amp** › **Rotator**.
 
 ## My KX3 or Maestro layout looks like Classic. How do I get it back?
 
@@ -269,7 +326,17 @@ and *Off* leaves the buttons plain.
 
 Yes, since build 275: Setup › **RX** › **Antenna names**. The name shows in place of
 ANT1 and the other ports, cut to six characters on the main screen. The names
-are kept on the device, for each radio.
+are kept on the device, for each radio: write them on every device you use.
+
+## A feature or a setting is on my iPhone but not on my iPad. Why?
+
+Most often the two devices have different versions of the app. The top of the
+main screen shows the version, for example v1.1 (278): compare it on both. Update
+the older one: TestFlight › OksaSDR › **Update** on iPhone, iPad and Mac, the
+[release page](https://github.com/OH6OKSA/OksaSDR/releases/latest) on Android,
+Windows and Linux. The app's own settings are kept on each device, so a name or a
+choice made on one is not on the other. Settings that are in the radio are the
+same everywhere.
 
 ## Where are the radio's profiles?
 
@@ -331,11 +398,13 @@ the log tells what the button sent.
 
 ## Does the PTT of a Bluetooth hand microphone work?
 
-It may, since 1.1 (278): the app listens to a hand microphone's Bluetooth button,
-such as a TIDRADIO's, when its name has *MIC* or *PTT* in it. Open Setup ›
-**Transmit** › **PTT button** › **Find** and press the microphone's PTT. This is new
-and not yet proven on every microphone: if it does not key the radio, send the
-log. A keyboard's key goes in Setup › Transmit › **PTT key**.
+Yes for the TIDRADIO TID-MIC-Q2L, since 1.1 (278): a user has it working on an
+iPhone. Open Setup › **Transmit** › **PTT button** › **Find** and press the
+microphone's PTT. The other row, **PTT key** with **Learn**, does not find it: that
+one is for buttons that type a key, as a keyboard does. Other hand microphones may
+work the same way when their name has *MIC* or *PTT* in it. If yours does not key
+the radio, press it a few times and send the log. The app keeps one button at a
+time: tap **Forget** before you find another.
 
 ## Can I use my CW paddle or straight key?
 

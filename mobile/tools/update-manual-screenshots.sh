@@ -49,7 +49,7 @@ ipad_shots=(overview infopanel slicerow spectrum filter agc antenna mode frequen
 phone_shots=(phone-portrait phone-menu memory-edit log-page ft8-hound big-buttons big-buttons-log big-buttons-knob park-spots)
 for t in "${tabs[@]}"; do phone_shots+=("tab-$t"); done
 sstv_shots=(mode-sstv sstv-send)
-modes_shots=(mode-usb mode-cw mode-am mode-fm fm-tx tx-lock mode-rtty rtty-panel tab-rtty digi-operating mode-psk tab-js8)
+modes_shots=(mode-usb mode-cw mode-am mode-fm fm-tx tx-lock what-does-this-do mode-rtty rtty-panel tab-rtty digi-operating mode-psk tab-js8)
 amp_shots=(tab-amp amp-controls amp-confirm amp-tune setup-amp setup-txband setup-rx setup-kiwi setup-usb meter-amp)
 midi_shots=(setup-midi)
 logging_shots=(setup-logging setup-contest)
@@ -60,7 +60,7 @@ new_layout_shots=(layout-kx3 controls-detached background-picture)
 look_shots=(look-real look-real-maestro look-real-kx3 look-real-kx3plain)
 theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit spot-alert)
 spot_colour_shots=(spots-by-log setup-spot-colours)
-all_shots=(connect station-buttons setup-otherflex meter-all freedv-stations "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
+all_shots=(connect station-buttons setup-otherflex rotator meter-all freedv-stations "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
            "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet ft8-card)
 if [ "$LIST" = 1 ]; then
     printf '%s\n' "${all_shots[@]}" | sort -u
@@ -84,7 +84,31 @@ if [ -n "$ONLY" ] && ! want "${all_shots[@]}"; then
     exit 0
 fi
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+# This machine's own alerts are put aside for the run and come back after it:
+# an alert's banner would lie over the pictures, and one that a run left
+# behind (its delete button under a banner) must not reach the next run.
+alerts() { # keep | back
+    [ "${DRY:-0}" = 0 ] && [ -f "$HOME/.config/OksaSDR/AetherSDR.db" ] || return 0
+    python3 - "$1" "$HOME/.config/OksaSDR/AetherSDR.db" "$TMP/alerts.kept" <<'PY'
+import os, sqlite3, sys
+what, path, kept = sys.argv[1:]
+db = sqlite3.connect(path)
+key = 'MobileAlertRules'
+if what == 'keep':
+    row = db.execute('select value from app_settings where key=?', (key,)).fetchone()
+    with open(kept, 'w', encoding='utf-8') as f:
+        f.write(row[0] if row else '')
+db.execute('delete from app_settings where key=?', (key,))
+if what == 'back' and os.path.exists(kept):
+    with open(kept, encoding='utf-8') as f:
+        value = f.read()
+    if value:
+        db.execute('insert into app_settings(key, value) values(?, ?)', (key, value))
+db.commit()
+PY
+}
+trap 'alerts back; rm -rf "$TMP"' EXIT
+alerts keep
 
 if [ "$DRY" = 0 ]; then
     cmake --build "$BUILD" --target aether-mobile --parallel "$(nproc)" >/dev/null
@@ -224,6 +248,44 @@ STATION_SETTINGS
     fi
     printf 'wait 3000\nshot station-buttons\n' | HOME="$SH" XDG_CONFIG_HOME="$SH/.config" XDG_DATA_HOME="$SH/.local/share" \
         DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus" plan station-buttons 440x956
+fi
+
+# The rotator's panel (roadmap 184) against a stand-in (rotator-mock.py): in a
+# home of its own with that rotator and a made-up locator. With a radio, a
+# made-up spot is tapped first, so the panel has the station's bearing.
+if want rotator; then
+    RH="$TMP/rotator-home"
+    mkdir -p "$RH/.config/OksaSDR" "$RH/.local/share"
+    if [ "$DRY" = 0 ] && [ -f "$HOME/.config/OksaSDR/AetherSDR.db" ]; then
+        cp "$HOME/.config/OksaSDR/AetherSDR.db" "$RH/.config/OksaSDR/"
+        python3 - "$RH/.config/OksaSDR/AetherSDR.db" <<'ROTATOR_SETTINGS'
+import json
+import sqlite3
+import sys
+
+db = sqlite3.connect(sys.argv[1])
+rotators = [{'kind': 'web', 'name': 'Tower', 'address': '127.0.0.1:9471', 'device': '',
+              'favourites': [{'name': 'Europe', 'az': 135}, {'name': 'Japan', 'az': 45}, {'name': 'USA', 'az': 330}]}]
+for key, value in (('MobileRotators', json.dumps(rotators)), ('MobileMyGrid', 'KP20'), ('MobileSpotModes', '')):
+    db.execute('insert or replace into app_settings(key, value) values(?, ?)', (key, value))
+db.commit()
+ROTATOR_SETTINGS
+        python3 "$ROOT/mobile/tools/rotator-mock.py" web 9471 60 >"$TMP/rotator-mock.log" 2>&1 </dev/null &
+        romock=$!
+    fi
+    {
+        printf 'ready\nwait 3000\n'
+        if [ -n "$RADIO" ]; then
+            printf 'freq 14.250\nmode USB\nwait %s\nspottest spot=VK9XY,14.256,OH2BH,DXCluster,SSB\nwait 2500\ntapname spot:VK9XY\nwait 1500\ntapname rotatorOfferNo\nwait 800\n' "$FILL"
+        fi
+        printf 'tapname rotatorLabel\nwait 1500\nshot rotator\nclose\nwait 500\n'
+        if [ -n "$RADIO" ]; then printf 'spottest clear\nfreq 14.250\nmode USB\nwait 1500\n'; fi
+    } | HOME="$RH" XDG_CONFIG_HOME="$RH/.config" XDG_DATA_HOME="$RH/.local/share" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus" plan rotator 440x956 "${src[@]}"
+    if [ "$DRY" = 0 ]; then
+        kill "$romock" 2>/dev/null || true
+        wait "$romock" 2>/dev/null || true
+    fi
 fi
 
 # Another FLEX as a slice's receive antenna (roadmap 413 d): one made-up radio
@@ -398,9 +460,10 @@ if want "${theme_shots[@]}"; then
         # Decode colours (roadmap 389) at the tab's end, WSJT-X's defaults.
         if want setup-ftx-colours; then printf 'scroll -1\nwait 800\nshot setup-ftx-colours\nscroll 0\nwait 500\n'; fi
         # Setup › Alert (roadmap 563): two alerts of its own made and one
-        # open, both deleted after.
+        # open, both deleted after. The needed one last and at once in the
+        # picture: its first spots come in seconds, and their banner with them.
         if want setup-alert; then
-            printf 'click setupTab14\nwait 1200\ntapname alertNew\nwait 700\ntapname alertWhat_needed\nwait 300\ntapname alertNeededBand\nwait 300\ntapname alertFrom_continent\nwait 300\ntapname alertNew\nwait 700\ntapname alertText1\nkeys 3Y0*,VK9XY\nkeys <Enter>\nwait 700\nshot setup-alert\ntapname alertDelete\nwait 500\ntapname alertRule0\nwait 500\ntapname alertDelete\nwait 500\n'
+            printf 'click setupTab14\nwait 1200\ntapname alertNew\nwait 700\ntapname alertText0\nkeys 3Y0*,VK9XY\nkeys <Enter>\nwait 500\ntapname alertNew\nwait 500\ntapname alertWhat_needed\nwait 200\ntapname alertNeededBand\nwait 200\ntapname alertFrom_continent\nwait 400\nshot setup-alert\ntapname alertDelete\nwait 500\ntapname alertRule0\nwait 500\ntapname alertDelete\nwait 500\n'
         fi
         if want setup-phonecw; then printf 'click setupTab2\nwait 1500\nshot setup-phonecw\n'; fi
         if want setup-transmit; then printf 'click setupTab1\nwait 1500\nshot setup-transmit\n'; fi
@@ -508,6 +571,10 @@ if want "${modes_shots[@]}"; then
             printf 'freq 29.600\nmode FM\nwait 20000\n'
             if want mode-fm; then echo "shot mode-fm"; fi
             printf 'drawer TX\nwait 1500\nscroll 0\nwait 800\nshot fm-tx\nscroll 650\nwait 800\nshot tx-lock\nclose\n'
+        fi
+        # ? in Controls: a tap on TUNE tells and does not transmit (roadmap 593).
+        if want what-does-this-do; then
+            printf 'freq 14.250\nmode USB\nwait 20000\ndrawer TX\nwait 1500\nscroll 0\ntapname whatIsThis\nwait 800\ntapname tuneGroupTune\nwait 1200\nshot what-does-this-do\ntapname whatDone\nwait 500\nclose\n'
         fi
         if want mode-rtty rtty-panel tab-rtty digi-operating; then
             printf 'freq 14.085\nmode RTTY\nwait 15000\n'
@@ -893,6 +960,7 @@ jpg cw-tuning "" 1000x
 jpg setup-ptt-button 440x560+0+60
 jpg connect "" 900x
 jpg station-buttons 440x480+0+0
+jpg rotator 440x760+0+0 520x
 jpg setup-otherflex 418x196+11+714 330x
 jpg meter-all 1366x146+0+150 1100x
 jpg overview "" 1100x
@@ -995,6 +1063,7 @@ jpg digi-operating 440x332+0+536
 jpg sstv-send 440x288+0+590
 jpg fm-tx 440x160+0+532
 jpg tx-lock 440x110+0+596
+jpg what-does-this-do "" 330x
 if [ "$missing" = 1 ]; then
     echo "Some pictures are missing (above): their old files are kept." >&2
     exit 1

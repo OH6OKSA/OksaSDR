@@ -582,6 +582,7 @@ ApplicationWindow {
         }
     }
 
+    WhatIsThis {}
     CertificateDialog { id: certDialog }
     StationConflictDialog { id: conflictDialog }
 

@@ -61,7 +61,7 @@ ColumnLayout {
     // Amp tab rows of seven (7 + 6) where the widest label still fits at
     // 12 px, else 5 + 5 + 3 (a low side drawer, 667 x 375, cut "FreeDV").
     readonly property int buttonColumns: {
-        if (panel.gridWidth >= 700) return sections.length
+        if (panel.gridWidth >= 700) return sections.length + 1  // the ? too
         if (sections.length <= 12) return 6
         // The label at 12 px and the buttons' 2 + 2 px padding.
         const need = widestButton * 12 / Theme.buttonFont + 4
@@ -230,6 +230,20 @@ ColumnLayout {
                     }
                 }
             }
+            // What does this do: a tap on anything tells (WhatIsThis.qml).
+            AppButton {
+                objectName: "whatIsThis"
+                text: "?"
+                Accessible.name: qsTr("What does this do")
+                checked: Theme.asking
+                font.pixelSize: panel.sectionButtonFont
+                font.bold: true
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 40
+                focusPolicy: Qt.NoFocus
+                onClicked: Theme.asking = !Theme.asking
+            }
         }
     }
     StackLayout {
@@ -301,6 +315,21 @@ ColumnLayout {
                         Engine.screenReaderFocus(pinnedSectionItems.itemAt(index), false)
                 }
             }
+        }
+        // The drawer's ? here too (593: a pinned panel had none in 279).
+        AppButton {
+            objectName: "whatIsThis"
+            text: "?"
+            Accessible.name: qsTr("What does this do")
+            checked: Theme.asking
+            font.pixelSize: panel.sectionButtonFont
+            font.bold: true
+            leftPadding: 2
+            rightPadding: 2
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            focusPolicy: Qt.NoFocus
+            onClicked: Theme.asking = !Theme.asking
         }
     }
     PageScroll {

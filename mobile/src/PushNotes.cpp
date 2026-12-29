@@ -93,18 +93,31 @@ void askPushAddress()
 #endif
 }
 
-void postNotification(const QString& title, const QString& body, const QUrl& link)
+void notificationsAllowed(std::function<void(bool)> then)
+{
+#ifdef Q_OS_ANDROID
+    const bool on = QJniObject::callStaticMethod<jboolean>("fi/oh6oksa/oksasdr/Platform", "notificationsShown", "(Landroid/content/Context;)Z",
+                                                           QNativeInterface::QAndroidApplication::context().object());
+    QJniEnvironment().checkAndClearExceptions();
+    then(on);
+#else
+    DeskNotes::instance()->canShow(std::move(then));
+#endif
+}
+
+void postNotification(const QString& title, const QString& body, const QUrl& link, bool front)
 {
 #ifdef Q_OS_ANDROID
     QJniObject::callStaticMethod<void>("fi/oh6oksa/oksasdr/Platform", "postNotification",
-                                       "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
+                                       "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V",
                                        QNativeInterface::QAndroidApplication::context().object(),
                                        QJniObject::fromString(title).object<jstring>(),
                                        QJniObject::fromString(body).object<jstring>(),
-                                       QJniObject::fromString(link.toString(QUrl::FullyEncoded)).object<jstring>());
+                                       QJniObject::fromString(link.toString(QUrl::FullyEncoded)).object<jstring>(),
+                                       jboolean(front));
     QJniEnvironment().checkAndClearExceptions();
 #else
-    DeskNotes::instance()->show(title, body, link);
+    DeskNotes::instance()->show(title, body, link, front);
 #endif
 }
 

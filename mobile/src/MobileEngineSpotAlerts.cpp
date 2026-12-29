@@ -34,6 +34,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLoggingCategory>
+#include <QPointer>
 #include <QRegularExpression>
 #include <QSoundEffect>
 #include <QTimer>
@@ -277,6 +278,17 @@ bool MobileEngine::spotFromOk(const QString& spotter) const
                                              : theirs->continent == mine->continent;
 }
 
+// How an alert shows while the app is in front (roadmap 563, four wishes of
+// Ian Gilchrist VK1HF in one setting): on the display, as the system's
+// notification, or as a notification only during a QSO.
+static QString alertFront()
+{
+    const QString how = AppSettings::instance().value(QStringLiteral("MobileSpotAlertFront"), QStringLiteral("display")).toString();
+    return how == QLatin1String("notification") || how == QLatin1String("qso") ? how : QStringLiteral("display");
+}
+// A QSO goes on for this long after the last transmission.
+static constexpr qint64 kQsoMs = 5 * 60 * 1000;
+
 QVariantMap MobileEngine::spotAlertSettings() const
 {
     const QVariantMap own = ownPlace();
@@ -284,6 +296,7 @@ QVariantMap MobileEngine::spotAlertSettings() const
             {QStringLiteral("notify"), !on(kNotifyKey, false) ? QStringLiteral("off")
                                            : alertClosed()    ? QStringLiteral("closed")
                                                               : QStringLiteral("background")},
+            {QStringLiteral("front"), alertFront()},
             {QStringLiteral("quiet"), m_alertQuiet.on},
             {QStringLiteral("quietFrom"), clock(m_alertQuiet.fromMinute)},
             {QStringLiteral("quietTo"), clock(m_alertQuiet.toMinute)},
@@ -596,6 +609,11 @@ void MobileEngine::setSpotAlertSetting(const QString& key, const QVariant& value
         if (any) {
             requestNotifications();
         }
+    } else if (key == QLatin1String("front")) {
+        settings.setValue(QStringLiteral("MobileSpotAlertFront"), value.toString());
+        if (value.toString() != QLatin1String("display")) {
+            requestNotifications();
+        }
     } else if (key == QLatin1String("radio")) {
         setLinkAsksRadio(value.toString() == QLatin1String("list"));
     } else if (key == QLatin1String("quiet")) {
@@ -718,6 +736,25 @@ bool MobileEngine::spotAlertNews(const QString& call, double mhz)
     return true;
 }
 
+// Transmitting, or just now: a QSO is going on.
+bool MobileEngine::inQso() const
+{
+    return transmitting() || (m_lastTxEndMs > 0 && QDateTime::currentMSecsSinceEpoch() - m_lastTxEndMs < kQsoMs);
+}
+
+// Over the display; the one shown before goes to the list under it.
+void MobileEngine::showSpotAlert(const QVariantMap& alert)
+{
+    if (!m_spotAlert.isEmpty()) {
+        m_spotAlertQueue.prepend(m_spotAlert);
+        while (m_spotAlertQueue.size() > kQueueMax) {
+            m_spotAlertQueue.removeLast();
+        }
+    }
+    m_spotAlert = alert;
+    emit spotAlertChanged();
+}
+
 void MobileEngine::raiseAlert(const WatchedSpot& spot, const QString& why, int index)
 {
     const QString call = spot.call.trimmed().toUpper();
@@ -735,37 +772,54 @@ void MobileEngine::raiseAlert(const WatchedSpot& spot, const QString& why, int i
                             {QStringLiteral("spotter"), spotter},
                             {QStringLiteral("index"), index},
                             {QStringLiteral("time"), QDateTime::currentDateTimeUtc().toString(QStringLiteral("HH:mm"))}};
-    if (!m_spotAlert.isEmpty()) {
-        m_spotAlertQueue.prepend(m_spotAlert);
-        while (m_spotAlertQueue.size() > kQueueMax) {
-            m_spotAlertQueue.removeLast();
-        }
-    }
-    m_spotAlert = alert;
-    m_lastAlert = alert;
     const bool quiet = m_alertQuiet.covers(QTime::currentTime());
+    // In front, as a notification by choice or during a QSO (roadmap 563):
+    // nothing comes over the display then. In the quiet hours there are no
+    // notifications, so the display has them.
+    const bool front = QGuiApplication::applicationState() == Qt::ApplicationActive;
+    const QString how = alertFront();
+    const bool asNote = front && !quiet
+        && (how == QLatin1String("notification") || (how == QLatin1String("qso") && (inQso() || (m_peer && m_peer->inQso()))));
+    if (!asNote) {
+        showSpotAlert(alert);
+    }
+    m_lastAlert = alert;
     const QString line = QStringLiteral("%1 %2 MHz %3%4: %5").arg(call, QString::number(mhz, 'f', 3), mode,
                                                                  e ? QStringLiteral(" (%1)").arg(e->name) : QString(), why);
     qCInfo(lcMobile).noquote() << "spot alert:" << line << "spotted by" << spotter << (quiet ? "(quiet hours)" : "");
-    emit spotAlertChanged();
     emit alertStatusChanged();
     if (quiet) {
         return;
     }
-    if (on(kSoundKey, true)) {
+    // The notification over the app itself is silent, so the sound is always
+    // the app's; none during a QSO.
+    if (on(kSoundKey, true) && !(asNote && how == QLatin1String("qso"))) {
         playSpotAlertSound();
     }
-    if (on(kNotifyKey, false) && QGuiApplication::applicationState() != Qt::ApplicationActive) {
+    if (asNote || (on(kNotifyKey, false) && !front)) {
         QUrlQuery q;
         q.addQueryItem(QStringLiteral("freq"), QString::number(mhz, 'f', 6));
         q.addQueryItem(QStringLiteral("mode"), mode);
         q.addQueryItem(QStringLiteral("call"), call);
         QUrl link(QStringLiteral("oksasdr://tune"));
         link.setQuery(q);
-        notifyAlert(tr("Spot: %1").arg(call),
-                    tr("%1 MHz %2%3, %4. Spotted by %5.")
-                        .arg(QString::number(mhz, 'f', 3), mode,
-                             e ? QStringLiteral(", ") + e->name : QString(), why, spotter), link);
+        const QString title = tr("Spot: %1").arg(call);
+        const QString text = tr("%1 MHz %2%3, %4. Spotted by %5.")
+                                 .arg(QString::number(mhz, 'f', 3), mode, e ? QStringLiteral(", ") + e->name : QString(), why, spotter);
+        // In front it is the app's own always: the sender's push shows
+        // nothing over the app, only comes here (pushArrived).
+        if (asNote) {
+            notificationsAllowed([self = QPointer<MobileEngine>(this), alert, title, text, link](bool allowed) {
+                if (allowed) {
+                    postNotification(title, text, link, true);
+                } else if (self) {
+                    qCInfo(lcMobile) << "spot alert: this device shows no notification of ours: on the display";
+                    self->showSpotAlert(alert);
+                }
+            });
+        } else {
+            notifyAlert(title, text, link);
+        }
     }
 }
 

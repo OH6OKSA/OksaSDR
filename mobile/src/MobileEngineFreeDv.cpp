@@ -120,9 +120,10 @@ void MobileEngine::setupFreeDv()
     // sync on this frequency hears this one (2 s for the last over's report).
     connect(m_freedv, &FreeDvClient::stationUpdated, this, [this](const QString&, const FreeDvClient::StationInfo& st) {
         const QString me = digiMyCall();
-        if (!radeActive() || !m_slice || me.isEmpty() || !st.rxReportTime.isValid() || st.snr <= -99.0f
+        const SliceModel* mySlice = freedvSlice();
+        if (!radeActive() || !mySlice || me.isEmpty() || !st.rxReportTime.isValid() || st.snr <= -99.0f
             || st.callsign.isEmpty() || st.callsign.compare(me, Qt::CaseInsensitive) == 0
-            || std::abs(st.freqMhz - m_slice->frequency()) >= 0.0005) {
+            || std::abs(st.freqMhz - mySlice->frequency()) >= 0.0005) {
             return;
         }
         const bool named = st.rxCallsign.compare(me, Qt::CaseInsensitive) == 0;
@@ -162,14 +163,9 @@ void MobileEngine::setupFreeDv()
     });
 #endif
     // This band's stations follow the slice; RADE's state drives reporting.
-    connect(this, &MobileEngine::frequencyChanged, this, [this] {
-        rebuildFreedvHeardBy();
-        if (m_freedvStarted && !m_freedvRebuildTimer.isActive()) {
-            m_freedvRebuildTimer.start();
-        }
-    });
+    connect(this, &MobileEngine::frequencyChanged, this, &MobileEngine::freedvMoved);
     connect(this, &MobileEngine::radeChanged, this, &MobileEngine::updateFreeDv);
-    connect(this, &MobileEngine::radeChanged, this, &MobileEngine::rebuildFreedvHeardBy);
+    connect(this, &MobileEngine::radeChanged, this, &MobileEngine::freedvMoved);
 #ifdef HAVE_WEBSOCKETS
     // The SNR between them, for the rx_report.
     connect(this, &MobileEngine::radeStatusChanged, this, [this] {
@@ -179,6 +175,44 @@ void MobileEngine::setupFreeDv()
     });
 #endif
     connect(this, &MobileEngine::connectionStateChanged, this, &MobileEngine::updateFreeDv);
+}
+
+// Roadmap 543 (d), Stefan Netzer DF6VI: with two slices the request named the
+// selected slice's frequency, while FreeDV Reporter shows, and RADE works on,
+// RADE's own. The list, the request and Heard by all go by RADE's slice while
+// RADE is on, otherwise by the selected one.
+SliceModel* MobileEngine::freedvSlice() const
+{
+    if (radeActive()) {
+        if (SliceModel* s = m_session.radioModel().slice(m_radeSliceId)) {
+            return s;
+        }
+    }
+    return m_slice;
+}
+
+double MobileEngine::freedvMhz() const
+{
+    const SliceModel* s = freedvSlice();
+    return s ? s->frequency() : 0.0;
+}
+
+// A tap on a station and a request accepted move RADE's slice, not another
+// one that happens to be selected.
+void MobileEngine::selectFreedvSlice()
+{
+    if (SliceModel* s = freedvSlice(); s && s != m_slice) {
+        selectSlice(s->sliceId());
+    }
+}
+
+void MobileEngine::freedvMoved()
+{
+    rebuildFreedvHeardBy();
+    if (m_freedvStarted && !m_freedvRebuildTimer.isActive()) {
+        m_freedvRebuildTimer.start();
+    }
+    emit freedvMhzChanged();
 }
 
 void MobileEngine::setFreedvReporter(bool on)
@@ -248,7 +282,7 @@ void MobileEngine::freedvTestStation(const QString& call, double mhz, const QStr
 
 void MobileEngine::freedvHeard(const QString& call, int snr, const QDateTime& at)
 {
-    m_freedvHeardMhz = m_slice ? m_slice->frequency() : 0.0;
+    m_freedvHeardMhz = freedvMhz();
     m_freedvHeard.insert(call, {snr, at});
     rebuildFreedvHeardBy();
 }
@@ -256,7 +290,7 @@ void MobileEngine::freedvHeard(const QString& call, int snr, const QDateTime& at
 void MobileEngine::rebuildFreedvHeardBy()
 {
     // Another frequency or RADE off: those reports are no longer of use.
-    if (!m_freedvHeard.isEmpty() && (!radeActive() || !m_slice || std::abs(m_slice->frequency() - m_freedvHeardMhz) >= 0.0005)) {
+    if (!m_freedvHeard.isEmpty() && (!radeActive() || std::abs(freedvMhz() - m_freedvHeardMhz) >= 0.0005)) {
         m_freedvHeard.clear();
     }
     const QDateTime now = QDateTime::currentDateTimeUtc();
@@ -301,7 +335,7 @@ void MobileEngine::setFreedvOrder(const QString& order)
 QString MobileEngine::freedvAskBlocked(const QString& sid) const
 {
 #ifdef HAVE_WEBSOCKETS
-    if (!m_freedv || !m_slice) {
+    if (!m_freedv || !freedvSlice()) {
         return tr("Not connected.");
     }
     if (!freedvLive()) {
@@ -312,7 +346,7 @@ QString MobileEngine::freedvAskBlocked(const QString& sid) const
     if (it == stations.cend()) {
         return tr("Left FreeDV Reporter.");
     }
-    if (std::abs(it->freqMhz - m_slice->frequency()) < 0.0005) {
+    if (std::abs(it->freqMhz - freedvMhz()) < 0.0005) {
         return tr("Already on your frequency.");
     }
     return {};
@@ -328,8 +362,9 @@ void MobileEngine::freedvAsk(const QString& sid)
     if (!freedvAskBlocked(sid).isEmpty()) {
         return;
     }
-    const double mhz = m_slice->frequency();
-    m_freedv->requestQsy(sid, mhz, m_slice->mode() == QLatin1String("DIGL") ? QStringLiteral("LSB") : QStringLiteral("USB"), QString());
+    const SliceModel* s = freedvSlice();
+    const double mhz = s->frequency();
+    m_freedv->requestQsy(sid, mhz, s->mode() == QLatin1String("DIGL") ? QStringLiteral("LSB") : QStringLiteral("USB"), QString());
     m_freedvAsked.insert(sid, tr("asked to %1 at %2").arg(shortMhz(mhz),
                                                           QDateTime::currentDateTime().toString(QStringLiteral("HH:mm"))));
     qCInfo(lcMobile) << "FreeDV Reporter: asked a station to" << mhz;
@@ -356,6 +391,7 @@ void MobileEngine::freedvQsyDone(bool tune)
     m_freedvQsy.clear();
     emit freedvQsyChanged();
     if (tune && m_slice && m_connected) {
+        selectFreedvSlice();
         tuneTo(mhz);  // RADE stays on as it is
         centreWhenSettled();
     }
@@ -438,7 +474,10 @@ void MobileEngine::updateFreeDv()
                 }
                 m_freedv->reportTxState(tx);
             });
-            m_freedvFreqConnection = connect(radeSlice, &SliceModel::frequencyChanged, this, [this] { m_freedvFreqTimer.start(); });
+            m_freedvFreqConnection = connect(radeSlice, &SliceModel::frequencyChanged, this, [this] {
+                m_freedvFreqTimer.start();
+                freedvMoved();  // it need not be the selected slice (543 d)
+            });
             qCInfo(lcMobile).noquote() << "FreeDV Reporter: reporting as" << call << grid;
         } else {
             m_freedvFreqTimer.stop();
@@ -485,7 +524,8 @@ void MobileEngine::rebuildFreedvStations()
     QVariantMap activity;
 #ifdef HAVE_WEBSOCKETS
     if (m_freedv && m_freedvStarted) {
-        const QString band = m_slice ? BandSettings::bandForFrequency(m_slice->frequency()) : QString();
+        const SliceModel* mySlice = freedvSlice();
+        const QString band = mySlice ? BandSettings::bandForFrequency(mySlice->frequency()) : QString();
         double myLat = 0.0;
         double myLon = 0.0;
         const bool located = MaidenheadLocator::toLatLon(myGrid(), myLat, myLon);
@@ -521,7 +561,7 @@ void MobileEngine::rebuildFreedvStations()
                 stations.insert(st.callsign, st);
             }
         }
-        const double mine = m_slice ? m_slice->frequency() : 0.0;
+        const double mine = freedvMhz();
         // Where the active ones are, and the nearest each way (589).
         struct Way {
             int count{0};
@@ -579,7 +619,7 @@ void MobileEngine::rebuildFreedvStations()
                 continue;
             }
             if (m_freedvShow == QLatin1String("freq")
-                    ? m_slice && std::abs(st.freqMhz - m_slice->frequency()) >= 0.0005
+                    ? mySlice && std::abs(st.freqMhz - mine) >= 0.0005
                     : m_freedvShow != QLatin1String("all") && !band.isEmpty() && BandSettings::bandForFrequency(st.freqMhz) != band) {
                 continue;
             }
@@ -673,6 +713,7 @@ void MobileEngine::freedvTune(double mhz, const QString& mode)
         return;
     }
     qCInfo(lcMobile) << "FreeDV Reporter: tune to" << mhz << mode;
+    selectFreedvSlice();
     tuneTo(mhz);
     // Centred once RADE or the station's sideband has set mode and filter.
     centreWhenSettled();

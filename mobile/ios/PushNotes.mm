@@ -31,6 +31,7 @@ QUrl s_early;   // tapped before the app was up
 NSString* s_lastTap = nil;   // the notification whose tap was used
 
 NSString* const kLinkKey = @"link";
+NSString* const kFrontKey = @"front";
 
 // The sender's "spot", or the link of the app's own notification.
 QUrl linkOf(NSDictionary* info)
@@ -154,6 +155,12 @@ void notRegistered(id, SEL, UIApplication*, NSError* error)
     Q_UNUSED(center)
     UNNotificationContent* content = notification.request.content;
     const QUrl link = linkOf(content.userInfo);
+    // The app's own, posted to be seen over the app (postNotification).
+    id front = content.userInfo[kFrontKey];
+    if ([front isKindOfClass:[NSNumber class]] && [front boolValue]) {
+        done(UNNotificationPresentationOptionBanner | UNNotificationPresentationOptionList);
+        return;
+    }
     // A test is shown also over the app: it is asked for to see it.
     if (link.isEmpty()) {
         done(UNNotificationPresentationOptionBanner | UNNotificationPresentationOptionSound);
@@ -197,6 +204,15 @@ void requestNotifications()
     });
 }
 
+void notificationsAllowed(std::function<void(bool)> then)
+{
+    [[UNUserNotificationCenter currentNotificationCenter] getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings* settings) {
+        const bool on = settings.authorizationStatus == UNAuthorizationStatusAuthorized
+            && settings.alertSetting == UNNotificationSettingEnabled;
+        dispatch_async(dispatch_get_main_queue(), ^{ then(on); });
+    }];
+}
+
 void askPushAddress()
 {
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -204,7 +220,7 @@ void askPushAddress()
     });
 }
 
-void postNotification(const QString& title, const QString& body, const QUrl& link)
+void postNotification(const QString& title, const QString& body, const QUrl& link, bool front)
 {
     NSString* t = title.toNSString();
     NSString* b = body.toNSString();
@@ -213,10 +229,10 @@ void postNotification(const QString& title, const QString& body, const QUrl& lin
         UNMutableNotificationContent* content = [[UNMutableNotificationContent alloc] init];
         content.title = t;
         content.body = b;
-        content.sound = [UNNotificationSound defaultSound];
+        content.sound = front ? nil : [UNNotificationSound defaultSound];
         content.threadIdentifier = @"spotalert";
         if (l.length > 0) {
-            content.userInfo = @{kLinkKey : l};
+            content.userInfo = @{kLinkKey : l, kFrontKey : @(front)};
         }
         UNNotificationRequest* request = [UNNotificationRequest requestWithIdentifier:[[NSUUID UUID] UUIDString]
                                                                               content:content

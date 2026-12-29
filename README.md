@@ -41,6 +41,7 @@ only way to have it all.
 | **Log** | Its own log with QRZ.com lookups, contest mode for every mode with the exchange, dupes and a Cabrillo file, the QRZ Logbook, Wavelog / Cloudlog, LoTW confirmations and the confirmed DXCC count, ADIF, a shared ADIF file for a desktop logger, entry by voice | a logging program |
 | **Find stations** | DX cluster, POTA and WWFF, the Reverse Beacon Network and PSK Reporter, alerts for the calls and DXCC you need; a tap on a spot tunes and answers | a cluster client, the POTA site |
 | **Amplifier and tuner** | Elecraft KPA1500, KPA500 / KAT500, RF-KIT RF2K-S, 4O3A Power Genius XL and Tuner Genius XL: readings on the meters, control and tune | each device's own app |
+| **Antenna rotator** | PstRotator, Hamlib, Green Heron and web controllers: a compass on the display, and a tap on a spot asks whether to turn there (since build 279) | the rotator's own window |
 | **Voice** | The device's microphone or a Bluetooth or USB-C headset, a voice keyer, eSSB processing with recordings to compare microphones, the radio's recording played on the air | |
 | **Your way to operate** | Touch, a keyboard (Space is PTT), MIDI controllers (a ready map for the Hercules DJControl Starlight), a Bluetooth dial, FlexRadio's FlexControl knob, Big buttons for the car, your own screen layouts (ready-made: Radio face and a Maestro-style panel), light and dark themes, VoiceOver and TalkBack | |
 | **Special stations** | QO-100 and transverters: TX kept on its slice, a slice that follows another | |
@@ -205,7 +206,7 @@ radio interface, with no computer running alongside.
   **KX3** and **KX3, no waterfall** (build 278) are the front panel of an
   Elecraft KX3, thanks Ian VK1HF: one display, and the keys and knobs in the
   radio's places doing what its owner's manual says.
-- **Real look** (Setup › App › Look): the same controls drawn as a radio's
+- **Real 3D radio skin** (Setup › App › Radio skin): the same controls drawn as a radio's
   front panel, with raised keys that light up, machined knobs and sunken
   meters, and faces of their own for the Maestro, KX3 and Radio face
   layouts. *Simple* stays the default and is the lighter one.
@@ -381,7 +382,8 @@ radio interface, with no computer running alongside.
   memory again every few seconds until PTT, Stop or any key.
 - **eSSB**: the processing of the device's microphone, AetherSDR's
   client-side TX chain, on a tab of its own as on the desktop: gate, EQ
-  (low cut, bass, presence), compressor, de-esser, tube, EVO and reverb,
+  (low cut, bass, presence), compressor, de-esser, tube, EVO, a short
+  delay (since build 279, by Ian VK1HF) and reverb,
   with the Mic meter reading the processed audio on the air, and
   Recordings A–D (since build 258; with the radio's own microphone too
   since build 259) to hear and compare what the chain sends without
@@ -549,6 +551,9 @@ radio interface, with no computer running alongside.
 - Built-in demo radio, so you can try it without a radio.
 - **Ask the support** (build 278) opens the AI support page with how the app
   is set, so that you need not explain it; you can take that line away.
+- **What does this do?** (build 279) Every button and setting explains itself in
+  a sentence or two: rest the mouse on it, or tap **?** in Controls or Setup and
+  then the button, which is then explained and not pressed.
 - In-app **Log** with Send to the developer and Share, so testers can report exactly what happened.
 
 <p align="center">

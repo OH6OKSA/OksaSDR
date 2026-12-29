@@ -628,6 +628,73 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                                                      QPoint(0, parts.at(2).toInt()));
             QWindowSystemInterface::flushWindowSystemEvents();
         }
+    } else if (command == QLatin1String("whatall")) {
+        // whatall [NAME]: every control shown now and its explanation (roadmap
+        // 593); one line each, "NONE" for one that has none. NAME marks the
+        // lines.
+        QObject* layer = nullptr;
+        for (QObject* root : roots()) {
+            for (QObject* o : allObjects(root)) {
+                if (o->objectName() == QLatin1String("whatLayer")) {
+                    layer = o;
+                }
+            }
+        }
+        QSet<QObject*> told;
+        int none = 0;
+        for (QObject* root : roots()) {
+            for (QObject* o : allObjects(root)) {
+                auto* item = qobject_cast<QQuickItem*>(o);
+                if (!layer || !item || told.contains(o) || !item->isVisible() || item->width() <= 0
+                    || o->metaObject()->indexOfSignal("clicked()") < 0) {
+                    continue;
+                }
+                told.insert(o);
+                QVariant words;
+                QMetaObject::invokeMethod(layer, "explained", Q_RETURN_ARG(QVariant, words), Q_ARG(QVariant, QVariant::fromValue(item)));
+                none += words.toString().isEmpty();
+                if (words.toString().isEmpty()) {
+                    // Where it is: the files and names round it.
+                    QStringList round;
+                    for (QQuickItem* i = item; i && round.size() < 6; i = i->parentItem()) {
+                        const QVariantMap says = m_engine.itemSays(i);
+                        round << says.value(QStringLiteral("file")).toString() + QLatin1Char('#') + i->objectName() + QLatin1Char('=')
+                                + i->property("label").toString().simplified() + i->property("title").toString().simplified();
+                    }
+                    words = QStringLiteral("NONE ") + round.join(QStringLiteral(" < "));
+                }
+                qInfo().noquote() << QStringLiteral("shot-plan: what %1 | %2 | %3 | %4").arg(arg, o->objectName(),
+                                         o->property("text").toString().simplified(), words.toString());
+            }
+        }
+        qInfo().noquote() << QStringLiteral("shot-plan: whatall %1: %2 controls, %3 without").arg(arg).arg(told.size()).arg(none);
+    } else if (command == QLatin1String("hover")) {
+        // hover NAME: the mouse rests over the control of that objectName, or
+        // hover X,Y (fractions of the window).
+        const QStringList parts = arg.split(QLatin1Char(','));
+        QPointF p(-1, -1);
+        if (window && parts.size() == 2) {
+            p = QPointF(parts.at(0).toDouble() * window->width(), parts.at(1).toDouble() * window->height());
+        } else if (window) {
+            for (QObject* root : roots()) {
+                for (QObject* o : allObjects(root)) {
+                    auto* item = qobject_cast<QQuickItem*>(o);
+                    if (item && o->objectName() == arg && seen(item)) {
+                        p = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
+                    }
+                }
+            }
+        }
+        if (window && p.x() >= 0) {
+            const qreal dpr = window->devicePixelRatio();
+            for (const QPointF& at : {p - QPointF(3, 0), p}) {
+                QWindowSystemInterface::handleMouseEvent(window, at * dpr, window->mapToGlobal(at) * dpr, Qt::NoButton,
+                                                         Qt::NoButton, QEvent::MouseMove);
+                QWindowSystemInterface::flushWindowSystemEvents();
+            }
+        } else {
+            qWarning() << "shot-plan: hover: nothing named" << arg;
+        }
     } else if (command == QLatin1String("tapmhz") || command == QLatin1String("holdmhz")) {
         // On the spectrum at that frequency, a quarter down its height: a tap
         // at a known distance from a signal (CW autotune), wherever the view

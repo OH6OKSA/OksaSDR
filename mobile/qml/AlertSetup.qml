@@ -318,7 +318,39 @@ ColumnLayout {
             onClicked: Engine.setSpotAlertSetting("sound", !alertSetup.settings.sound)
         }
     }
-    Caption { text: qsTr("Notifications"); Layout.fillWidth: true }
+    // The app in front (roadmap 563): one setting for four wishes.
+    Caption { text: qsTr("While the app is open"); Layout.fillWidth: true }
+    Flow {
+        Layout.fillWidth: true
+        spacing: Theme.spacing / 2
+        Repeater {
+            model: [{ v: "display", t: qsTr("On the display") }, { v: "notification", t: qsTr("Notification") },
+                    { v: "qso", t: qsTr("Notification during a QSO") }]
+            delegate: AppButton {
+                required property var modelData
+                objectName: "alertFront_" + modelData.v
+                Accessible.name: qsTr("%1: %2").arg(qsTr("While the app is open")).arg(text)
+                text: modelData.t
+                checked: alertSetup.settings.front === modelData.v
+                focusPolicy: Qt.NoFocus
+                width: implicitContentWidth + 24
+                onClicked: Engine.setSpotAlertSetting("front", modelData.v)
+            }
+        }
+    }
+    Label {
+        objectName: "alertFrontNote"
+        Layout.fillWidth: true
+        text: alertSetup.settings.front === "notification"
+              ? qsTr("An alert comes as this device's own notification, which goes away by itself. A tap on it tunes to the station.")
+              : alertSetup.settings.front === "qso"
+                ? qsTr("An alert pops up on the display. While you transmit and for 5 minutes after, it comes as a notification without a sound instead.")
+                : qsTr("An alert pops up on the display and stays until you tap Tune or ×.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(13)
+        wrapMode: Text.WordWrap
+    }
+    Caption { text: qsTr("While it is behind others or closed"); Layout.fillWidth: true }
     Flow {
         Layout.fillWidth: true
         spacing: Theme.spacing / 2
@@ -328,7 +360,7 @@ ColumnLayout {
             delegate: AppButton {
                 required property var modelData
                 objectName: "alertNotify_" + modelData.v
-                Accessible.name: qsTr("%1: %2").arg(qsTr("Notifications")).arg(text)
+                Accessible.name: qsTr("%1: %2").arg(qsTr("While it is behind others or closed")).arg(text)
                 text: modelData.t
                 checked: alertSetup.settings.notify === modelData.v
                 focusPolicy: Qt.NoFocus

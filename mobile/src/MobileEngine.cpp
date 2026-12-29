@@ -13,6 +13,8 @@
 #endif
 #include "TextScale.h"
 #include "core/PgxlConnection.h"
+#include <QAccessible>
+#include <QQmlContext>
 #include <QQmlEngine>
 #include <QFile>
 #include <QDir>
@@ -63,6 +65,7 @@
 #include "core/ClientGate.h"
 #include "core/ClientPudu.h"
 #include "core/ClientReverb.h"
+#include "core/ClientDelay.h"
 #include "core/ClientTube.h"
 #include "core/RadioDiscovery.h"
 #include "core/backends/IRadioBackend.h"
@@ -911,6 +914,28 @@ AndroidAudioDevices androidAudioDevices()
 } // namespace
 #endif
 
+QVariantMap MobileEngine::itemSays(QQuickItem* item) const
+{
+    QVariantMap says{{QStringLiteral("file"), QString()}, {QStringLiteral("name"), QString()}, {QStringLiteral("description"), QString()}};
+    if (!item) {
+        return says;
+    }
+    if (const QQmlContext* context = QQmlEngine::contextForObject(item)) {
+        says[QStringLiteral("file")] = QFileInfo(context->baseUrl().path()).completeBaseName();
+    }
+    if (QAccessibleInterface* reader = QAccessible::queryAccessibleInterface(item)) {
+        says[QStringLiteral("name")] = reader->text(QAccessible::Name);
+        says[QStringLiteral("description")] = reader->text(QAccessible::Description);
+    }
+    return says;
+}
+
+QQuickItem* MobileEngine::itemAt(QQuickItem* item, qreal x, qreal y) const
+{
+    QQuickWindow* window = item ? item->window() : nullptr;
+    return window ? TextFocusRelease::deepestAt(window->contentItem(), QPointF(x, y)) : nullptr;
+}
+
 MobileEngine::MobileEngine(QObject* parent)
     : MobileEngine(nullptr, parent)
 {
@@ -1126,6 +1151,7 @@ MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
         m_audio->saveClientTubeSettings();
         m_audio->saveClientPuduSettings();
         m_audio->saveClientReverbSettings();
+        m_audio->saveClientDelaySettings();
         AppSettings::instance().save();
     });
     // This device's microphone: the radio's MIC meter only sees its own
@@ -1455,6 +1481,7 @@ MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
     setupAmp();
     setupKpa();
     setupElecraft();
+    setupRotator();
     setup4o3a();
     m_cty = std::make_unique<CtyDatParser>();
     m_cty->loadFromResource(QStringLiteral(":/cty.dat"));
@@ -4741,6 +4768,7 @@ QString txStageKey(AudioEngine::TxChainStage stage)
     case AudioEngine::TxChainStage::Tube: return QStringLiteral("tube");
     case AudioEngine::TxChainStage::Enh: return QStringLiteral("exc");
     case AudioEngine::TxChainStage::Reverb: return QStringLiteral("reverb");
+    case AudioEngine::TxChainStage::Delay: return QStringLiteral("delay");
     case AudioEngine::TxChainStage::None: break;
     }
     return {};
@@ -4751,7 +4779,7 @@ AudioEngine::TxChainStage txStageFromKey(const QString& key)
     for (AudioEngine::TxChainStage stage :
          {AudioEngine::TxChainStage::Gate, AudioEngine::TxChainStage::Eq, AudioEngine::TxChainStage::DeEss,
           AudioEngine::TxChainStage::Comp, AudioEngine::TxChainStage::Tube, AudioEngine::TxChainStage::Enh,
-          AudioEngine::TxChainStage::Reverb}) {
+          AudioEngine::TxChainStage::Reverb, AudioEngine::TxChainStage::Delay}) {
         if (txStageKey(stage) == key) {
             return stage;
         }
@@ -4803,6 +4831,15 @@ QVariantMap MobileEngine::txChain() const
         map.insert(QStringLiteral("reverbOn"), reverb->isEnabled());
         map.insert(QStringLiteral("reverbMix"), qRound(reverb->mix() * 100.0f));
         map.insert(QStringLiteral("reverbDecay"), reverb->decayS());
+    }
+    // The short delay (595): delayMode 0 OFF, 1 a few copies, 2 one;
+    // delayFilter the copies' low-pass in Hz.
+    if (ClientDelay* delay = m_audio->clientDelayTx()) {
+        map.insert(QStringLiteral("delayOn"), delay->isEnabled());
+        map.insert(QStringLiteral("delayTime"), qRound(delay->timeMs()));
+        map.insert(QStringLiteral("delayLevel"), qRound(delay->mix() * 100.0f));
+        map.insert(QStringLiteral("delayMode"), static_cast<int>(delay->mode()));
+        map.insert(QStringLiteral("delayFilter"), qRound(delay->filterHz()));
     }
     QStringList order;
     for (AudioEngine::TxChainStage stage : m_audio->txChainStages()) {
@@ -4862,6 +4899,14 @@ void MobileEngine::setTxChain(const QString& key, const QVariant& value)
         if (key == QLatin1String("reverbOn")) reverb->setEnabled(value.toBool());
         else if (key == QLatin1String("reverbMix")) reverb->setMix(std::clamp(v, 0.0f, 100.0f) / 100.0f);
         else if (key == QLatin1String("reverbDecay")) reverb->setDecayS(std::clamp(v, 0.3f, 5.0f));
+        else return;
+    } else if (key.startsWith(QLatin1String("delay")) && m_audio->clientDelayTx()) {
+        ClientDelay* delay = m_audio->clientDelayTx();
+        if (key == QLatin1String("delayOn")) delay->setEnabled(value.toBool());
+        else if (key == QLatin1String("delayTime")) delay->setTimeMs(std::clamp(v, 0.0f, ClientDelay::kMaxTimeMs));
+        else if (key == QLatin1String("delayLevel")) delay->setMix(std::clamp(v, 0.0f, 100.0f) / 100.0f);
+        else if (key == QLatin1String("delayMode")) delay->setMode(static_cast<ClientDelay::Mode>(std::clamp(value.toInt(), 0, 2)));
+        else if (key == QLatin1String("delayFilter")) delay->setFilterHz(std::clamp(v, ClientDelay::kMinFilterHz, ClientDelay::kMaxFilterHz));
         else return;
     } else if (key == QLatin1String("order")) {
         // The stages in the order given; any left out keep their place at
@@ -5273,6 +5318,10 @@ QStringList MobileEngine::meterKindsFor(const QString& side, bool tx) const
         // 2026-12-03): the amplifier's SWR, the only one it reports, under
         // Tuner, so the name can carry the ATU's state.
         kinds << QStringLiteral("Tuner SWR");
+    }
+    // Where the antenna points, with a rotator set up (roadmap 184).
+    if (!rotators().isEmpty()) {
+        kinds << QStringLiteral("Heading");
     }
     return kinds;
 }
@@ -11486,6 +11535,22 @@ void MobileEngine::setMeterStateColourOnly(bool on)
     emit meterStateColourOnlyChanged();
 }
 
+bool MobileEngine::mouseHints() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileMouseHints"), QStringLiteral("True")).toString() == QLatin1String("True");
+}
+
+void MobileEngine::setMouseHints(bool on)
+{
+    if (on == mouseHints()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileMouseHints"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "explanations by a resting mouse:" << (on ? "on" : "off");
+    emit mouseHintsChanged();
+}
+
 bool MobileEngine::hapticsOn() const
 {
     return AppSettings::instance().value(kHapticsKey, QStringLiteral("True")).toString() == QLatin1String("True");
@@ -13681,6 +13746,7 @@ void MobileEngine::tuneToSpot(int index)
         rm.sendCommand(QStringLiteral("spot trigger %1 pan=%2").arg(index).arg(m_pan->panId()));
     }
     tuneToSpotData(spot);
+    offerRotator(spot.callsign);   // roadmap 184: only an offer
 }
 
 // HF and 6 m every FLEX has, 4 m and 2 m some models, the rest a transverter

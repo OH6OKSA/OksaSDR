@@ -390,6 +390,7 @@ Page {
                     Layout.fillWidth: true
                     spacing: Theme.spacing / 2
                     RadioRow {
+                        objectName: (lanRow.transport === "sim" ? "demoRadio" : "lanRadio") + lanRow.index
                         Layout.fillWidth: true
                         stacked: page.stackCards
                         title: (lanRow.nickname.length > 0 ? lanRow.nickname + " — " : "") + (lanRow.model.length > 0 ? lanRow.model : lanRow.name)

@@ -68,7 +68,24 @@ DeskNotes::~DeskNotes() = default;
 
 void DeskNotes::keepIcon() {}
 
-void DeskNotes::show(const QString& title, const QString& body, const QUrl& link)
+void DeskNotes::canShow(std::function<void(bool)> then)
+{
+#ifdef OKSASDR_DBUS_NOTES
+    // Asked of the service itself: it may be one that starts when it is needed.
+    const QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"),
+                                                             QStringLiteral("/org/freedesktop/Notifications"),
+                                                             QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("GetCapabilities"));
+    auto* wait = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(call, 3000), this);
+    connect(wait, &QDBusPendingCallWatcher::finished, this, [then = std::move(then)](QDBusPendingCallWatcher* w) {
+        w->deleteLater();
+        then(!w->isError());
+    });
+#else
+    then(false);
+#endif
+}
+
+void DeskNotes::show(const QString& title, const QString& body, const QUrl& link, bool silent)
 {
 #ifdef OKSASDR_DBUS_NOTES
     // The service takes the picture as a file: the AppImage's own is gone
@@ -85,7 +102,8 @@ void DeskNotes::show(const QString& title, const QString& body, const QUrl& link
     // The body is markup to most desktops.
     call.setArguments({QStringLiteral("OksaSDR"), 0u, QUrl::fromLocalFile(icon).toString(), title, body.toHtmlEscaped(),
                        link.isEmpty() ? QStringList() : QStringList{QStringLiteral("default"), tr("Tune")},
-                       QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("oksasdr")}}, -1});
+                       QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("oksasdr")},
+                                   {QStringLiteral("suppress-sound"), silent}}, -1});
     auto* wait = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(call), this);
     connect(wait, &QDBusPendingCallWatcher::finished, this, [this, link](QDBusPendingCallWatcher* w) {
         const QDBusPendingReply<uint> reply = *w;
@@ -100,6 +118,7 @@ void DeskNotes::show(const QString& title, const QString& body, const QUrl& link
     Q_UNUSED(title)
     Q_UNUSED(body)
     Q_UNUSED(link)
+    Q_UNUSED(silent)
 #endif
 }
 
@@ -198,13 +217,18 @@ void DeskNotes::icon(bool on)
     }
 }
 
+void DeskNotes::canShow(std::function<void(bool)> then)
+{
+    then(true);
+}
+
 void DeskNotes::keepIcon()
 {
     m_keep = true;
     icon(true);
 }
 
-void DeskNotes::show(const QString& title, const QString& body, const QUrl& link)
+void DeskNotes::show(const QString& title, const QString& body, const QUrl& link, bool silent)
 {
     icon(true);
     if (!m_iconOn) {
@@ -220,7 +244,7 @@ void DeskNotes::show(const QString& title, const QString& body, const QUrl& link
     put(n.szInfo, body);
     // The app plays its own sound; the watch without a window has none, and
     // lets Windows play the notification's.
-    n.dwInfoFlags = m_keep ? NIIF_USER : (NIIF_USER | NIIF_NOSOUND);
+    n.dwInfoFlags = m_keep && !silent ? NIIF_USER : (NIIF_USER | NIIF_NOSOUND);
     if (!Shell_NotifyIconW(NIM_MODIFY, &n)) {
         qCWarning(lcMobile) << "alert: Windows showed no notification";
     }

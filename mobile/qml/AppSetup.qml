@@ -45,27 +45,28 @@ ColumnLayout {
             onClicked: Engine.theme = "auto"
         }
     }
-    // Look (roadmap 566, 574): Simple, the app as it has been, or Real, the
+    // Radio skin (roadmap 566, 574; "Look" until build 280): Simple, the app
+    // as it has been, or Real 3D, the
     // controls drawn as a radio's panel with light and shade. Switched at
     // once and remembered.
     RowLayout {
         Layout.fillWidth: true
-        Label { text: qsTr("Look"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+        Label { text: qsTr("Radio skin"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
         AppButton {
             objectName: "lookSimple"
-            Accessible.name: qsTr("%1: %2").arg(qsTr("Look")).arg(text)
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Radio skin")).arg(text)
             text: qsTr("Simple")
             checked: !Engine.realLook
-            Layout.preferredWidth: Theme.buttonWidth
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
             focusPolicy: Qt.NoFocus
             onClicked: Engine.realLook = false
         }
         AppButton {
             objectName: "lookReal"
-            Accessible.name: qsTr("%1: %2").arg(qsTr("Look")).arg(text)
-            text: qsTr("Real")
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Radio skin")).arg(text)
+            text: qsTr("Real 3D")
             checked: Engine.realLook
-            Layout.preferredWidth: Theme.buttonWidth
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
             focusPolicy: Qt.NoFocus
             onClicked: Engine.realLook = true
         }
@@ -529,6 +530,21 @@ ColumnLayout {
             Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
             focusPolicy: Qt.NoFocus
             onClicked: Engine.showHints()
+        }
+    }
+    // Roadmap 593: only where a mouse is (or was, when this is off).
+    RowLayout {
+        visible: Theme.mouseSeen || !Engine.mouseHints
+        Layout.fillWidth: true
+        Label { text: qsTr("Explain what the mouse rests on"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true; wrapMode: Text.Wrap }
+        AppButton {
+            objectName: "mouseHints"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Explain what the mouse rests on")).arg(text)
+            text: Engine.mouseHints ? qsTr("On") : qsTr("Off")
+            checked: Engine.mouseHints
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.mouseHints = !Engine.mouseHints
         }
     }
     // Battery optimization on Android (roadmap 98 / 333): Google Play allows

@@ -98,6 +98,7 @@ class AlertPush;
 class BlePttButton;
 class NtpClock;
 class Kpa1500Reader;
+class Rotator;
 class MiniMqtt;
 
 class QsoLog;
@@ -678,6 +679,9 @@ class MobileEngine : public QObject {
     // below): {count, mhz, mode, call} of the nearest; and here, a count.
     Q_PROPERTY(bool freedvNow READ freedvNow WRITE setFreedvNow NOTIFY freedvStationsChanged)
     Q_PROPERTY(QVariantMap freedvActivity READ freedvActivity NOTIFY freedvStationsChanged)
+    // The frequency the FreeDV tab goes by: RADE's slice while RADE is on,
+    // else the selected one.
+    Q_PROPERTY(double freedvMhz READ freedvMhz NOTIFY freedvMhzChanged)
     // Who hears this station's RADE and how well (roadmap 547), the newest
     // first, at most two: {call, snr, agoMin}. From their own reports.
     Q_PROPERTY(QVariantList freedvHeardBy READ freedvHeardBy NOTIFY freedvHeardByChanged)
@@ -2514,6 +2518,7 @@ public:
     bool freedvNow() const { return m_freedvNow; }
     void setFreedvNow(bool now);
     QVariantMap freedvActivity() const { return m_freedvActivity; }
+    double freedvMhz() const;
     // For the test plans: a made-up station; an empty call takes them away.
     void freedvTestStation(const QString& call, double mhz, const QString& state, const QString& mode);
     QVariantList freedvHeardBy() const { return m_freedvHeardBy; }
@@ -2692,6 +2697,35 @@ public:
     // Felt taps on or off in this app (View), on by default; the system's own
     // setting still applies when on.
     Q_PROPERTY(bool hapticsOn READ hapticsOn WRITE setHapticsOn NOTIFY hapticsChanged)
+    // Roadmap 184: the antenna rotator (MobileEngineRotator.cpp). rotator:
+    // set, name, kind, link, known, heading, moving, target, fault, blocked,
+    // canStop, note, noteBad (Rotator::state). rotators: the ones set up
+    // ({kind, name, address, device}), rotatorNow the chosen one.
+    // rotatorOffer: the station a tapped spot offers to turn to ({call,
+    // short, long}), empty when none; rotatorStation: the last one, for the
+    // panel. An antenna turns only by turnRotator, the operator's own press.
+    Q_PROPERTY(QVariantMap rotator READ rotator NOTIFY rotatorChanged)
+    Q_PROPERTY(QVariantList rotators READ rotators NOTIFY rotatorsChanged)
+    Q_PROPERTY(int rotatorNow READ rotatorNow NOTIFY rotatorsChanged)
+    Q_PROPERTY(QVariantMap rotatorOffer READ rotatorOffer NOTIFY rotatorOfferChanged)
+    Q_PROPERTY(QVariantMap rotatorStation READ rotatorStation NOTIFY rotatorOfferChanged)
+    QVariantMap rotator() const;
+    QVariantList rotators() const;
+    int rotatorNow() const;
+    QVariantMap rotatorOffer() const;
+    QVariantMap rotatorStation() const;
+    Q_INVOKABLE void setRotator(int index, const QVariantMap& changes);
+    Q_INVOKABLE void removeRotator(int index);
+    Q_INVOKABLE void chooseRotator(int index);
+    // Its favourite headings: {name, az}, eight at most.
+    Q_INVOKABLE void setRotatorFavourites(int index, const QVariantList& favourites);
+    Q_INVOKABLE bool turnRotator(double azimuth);
+    Q_INVOKABLE void stopRotator();
+    Q_INVOKABLE void offerRotator(const QString& call);
+    Q_INVOKABLE void forgetRotatorOffer();
+    // Roadmap 593: a resting mouse shows what a control does (WhatIsThis),
+    // on by default.
+    Q_PROPERTY(bool mouseHints READ mouseHints WRITE setMouseHints NOTIFY mouseHintsChanged)
     // Roadmap 495 (Larry Averbeck): an amplifier's and a tuner's state on a
     // meter's name by colour alone (on at first), or with OPER / STBY too.
     Q_PROPERTY(bool meterStateColourOnly READ meterStateColourOnly WRITE setMeterStateColourOnly NOTIFY meterStateColourOnlyChanged)
@@ -2703,6 +2737,8 @@ public:
     bool essbRecZeroW() const;
     void setEssbRecZeroW(bool on);
     bool hapticsOn() const;
+    bool mouseHints() const;
+    void setMouseHints(bool on);
     bool meterStateColourOnly() const;
     void setMeterStateColourOnly(bool on);
     void setHapticsOn(bool on);
@@ -3322,6 +3358,14 @@ public:
     // to its screenReaderStart item when it has one, else as above with
     // preferSelected. Main.qml calls it once with Overlay.overlay.
     Q_INVOKABLE void followPopups(QQuickItem* overlay);
+    // The item a press at this point of ITEM's window would meet, topmost
+    // first; null when there is none (WhatIsThis.qml).
+    Q_INVOKABLE QQuickItem* itemAt(QQuickItem* item, qreal x, qreal y) const;
+    // What the item is, for its explanation (WhatTexts): the QML file it is
+    // written in, without .qml ("TxControls"), and the name and the
+    // description a screen reader has of it. Read only: asking an item for
+    // its Accessible in QML would make it one.
+    Q_INVOKABLE QVariantMap itemSays(QQuickItem* item) const;
     // Esc on the page (OperateKeys): the popup opened last of those still
     // open whose closePolicy has CloseOnEscape closes (a chooser, a dialog,
     // Radio Setup, the Controls drawer). True if one did.
@@ -3655,6 +3699,10 @@ signals:
     void bandPlanChanged();
     void meterStateColourOnlyChanged();
     void hapticsChanged();
+    void mouseHintsChanged();
+    void rotatorChanged();
+    void rotatorsChanged();
+    void rotatorOfferChanged();
     void usageChanged();
     void ampMakersChanged();
     void kpaChanged();
@@ -3808,6 +3856,7 @@ signals:
     void radeStatusChanged();
     void freedvChanged();
     void freedvStationsChanged();
+    void freedvMhzChanged();
     void freedvHeardByChanged();
     void freedvQsyChanged();
     void digiDecodesChanged();
@@ -4519,6 +4568,16 @@ private:
     // cancel: ^FE for a search not seen done (by default when not ok).
     void endKpaTune(const QString& result, bool ok, int cancel = -1);
     void logKpaTune(qint64 ms, bool radioTuning) const;
+    void setupRotator();
+    void openRotator();
+    void readRotator();
+    void saveRotators();
+    Rotator* m_rotator{nullptr};
+    QTimer* m_rotatorOfferTimer{nullptr};
+    QVariantList m_rotators;
+    int m_rotatorNow{0};
+    QVariantMap m_rotatorOffer;
+    QVariantMap m_rotatorStation;
     Kpa1500Reader* m_kpa{nullptr};
     Kpa1500Connection* m_kpaCtl{nullptr};
     bool m_kpaCtlWanted{false};
@@ -4939,6 +4998,8 @@ private:
     // not on the radio.
     void considerAlert(const WatchedSpot& spot, int index);
     void raiseAlert(const WatchedSpot& spot, const QString& why, int index);
+    void showSpotAlert(const QVariantMap& alert);
+    bool inQso() const;
     // The public sources read by the app itself while an alert is on (563).
     void updateAlertWatch();
     SpotWatch::Feeds alertFeeds() const;
@@ -5300,6 +5361,9 @@ private:
     QString m_freedvOrder{QStringLiteral("air")};
     bool m_freedvNow{false};
     QVariantMap m_freedvActivity;
+    SliceModel* freedvSlice() const;
+    void selectFreedvSlice();
+    void freedvMoved();
     QList<QVariantMap> m_freedvTest;
     QVariantMap m_uiColours;
     std::unique_ptr<TuningIndicatorModel> m_cwTune;

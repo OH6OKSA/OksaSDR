@@ -168,16 +168,36 @@ public final class Platform {
     }
 
     private static final String ALERT_CHANNEL = "spot_alerts";
+    // An alert as a notification while the app itself is in front (Setup ›
+    // Alert › While the app is open): over the app, and silent, as the app
+    // plays the alert's sound.
+    private static final String FRONT_CHANNEL = "spot_alerts_front";
+
+    // Whether an alert's notification over the open app would be seen: not
+    // when the user has turned OksaSDR's notifications or that kind off.
+    public static boolean notificationsShown(Context context) {
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null || !nm.areNotificationsEnabled()) {
+            return false;
+        }
+        NotificationChannel channel = nm.getNotificationChannel(FRONT_CHANNEL);
+        return channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
+    }
 
     // Roadmaps 132 and 563. link: tunes when the notification is tapped
     // (LinkActivity), "" only opens the app.
-    public static void postNotification(Context context, String title, String text, String link) {
+    public static void postNotification(Context context, String title, String text, String link, boolean front) {
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) {
             return;
         }
-        nm.createNotificationChannel(new NotificationChannel(ALERT_CHANNEL, "Spot alerts",
-                NotificationManager.IMPORTANCE_HIGH));
+        NotificationChannel channel = new NotificationChannel(front ? FRONT_CHANNEL : ALERT_CHANNEL,
+                front ? "Spot alerts while OksaSDR is open" : "Spot alerts", NotificationManager.IMPORTANCE_HIGH);
+        if (front) {
+            channel.setSound(null, null);
+            channel.enableVibration(false);
+        }
+        nm.createNotificationChannel(channel);
         Intent open = link != null && !link.isEmpty()
                 ? new Intent(Intent.ACTION_VIEW, Uri.parse(link), context, LinkActivity.class)
                 : context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
@@ -186,7 +206,7 @@ public final class Platform {
         int id = 2000 + (int) (System.currentTimeMillis() / 100 % 1000000);
         PendingIntent tap = PendingIntent.getActivity(context, id, open,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification notification = new Notification.Builder(context, ALERT_CHANNEL)
+        Notification notification = new Notification.Builder(context, front ? FRONT_CHANNEL : ALERT_CHANNEL)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))

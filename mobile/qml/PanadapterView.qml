@@ -20,6 +20,10 @@ Rectangle {
     // The CW tuning indicator (roadmap 238) in the same corner, where the
     // page has no place for it either.
     property bool tuneFallback: false
+    // The rotator has a block of its own in the layout: its label is not
+    // needed on the display.
+    property bool rotatorElsewhere: false
+    function openRotator() { rotatorPanel.open() }
     property real callsBoxWidth: 130
     property real callsBoxHeight: 40
     // Items over the display (from the page: the controls drawer). Qt passes
@@ -575,7 +579,7 @@ Rectangle {
         items.sort((a, b) => (b.spot.need || 0) - (a.spot.need || 0)
                              || (b.spot.parkFirst ? 1 : 0) - (a.spot.parkFirst ? 1 : 0) || a.x - b.x)
         // The RF GAIN badge at the top right: rows it covers end before it.
-        const badgeLeft = rfLabel.visible ? rfLabel.x - 3 : 1e9
+        const badgeLeft = rotatorLabel.visible ? rotatorLabel.x - 3 : rfLabel.visible ? rfLabel.x - 3 : 1e9
         const badgeBottom = rfLabel.y + rfLabel.height
         for (let i = 0; i < items.length && out.length < 80; ++i) {
             const it = items[i]
@@ -1354,6 +1358,29 @@ Rectangle {
             x: rfLabel.width - width
             y: rfLabel.height + 4
         }
+    }
+    // Roadmap 184: the antenna's heading left of RF GAIN, the rotator's panel
+    // and the question after a tapped spot. Nothing without a rotator.
+    RotatorLabel {
+        id: rotatorLabel
+        elsewhere: panArea.rotatorElsewhere
+        anchors.top: rfLabel.top
+        anchors.right: rfLabel.visible ? rfLabel.left : parent.right
+        anchors.rightMargin: 4
+        itemHeight: rfLabel.height
+        z: rfLabel.z
+        onOpened: rotatorPanel.open()
+    }
+    RotatorPanel { id: rotatorPanel }
+    RotatorOffer {
+        anchors.top: rfLabel.bottom
+        anchors.topMargin: 6
+        anchors.right: parent.right
+        anchors.rightMargin: 6
+        width: Math.min(parent.width - 12, Theme.px(520))
+        // Over the bar that shares the room with the waterfall: on a phone
+        // on its side it lies under these buttons.
+        z: 9
     }
 
     // "+ Slice" / "+ Pan", bottom right of the waterfall, the size of the
