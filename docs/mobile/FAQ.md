@@ -183,6 +183,17 @@ transverter for example. In 1.1 (277) and older *All* means every band: there
 open Setup › **Alert**, tap the alert and choose the bands you want one by one, in
 every alert that is on.
 
+## How do I make my HamAlert triggers in OksaSDR?
+
+In Setup › **Alert** › **New alert**. One alert takes many calls or countries,
+separated by commas, so you need fewer of them. A trigger with a prefix and a
+mode, for example ZL and PSK, is **Countries** ZL, VK with **Modes** PSK. One with
+calls and CW is **Calls** with **Modes** CW. Parks are **Parks and summits**, for
+example AU, VKFF, with the **Bands** you want. A summit is found only when the
+spot's comment names it, because OksaSDR does not read SOTAwatch. The same call
+alerts once in 30 minutes on a band. OksaSDR does not import the triggers from
+HamAlert: you make them by hand once.
+
 ## Can alerts be muted while I transmit or during a QSO?
 
 Yes, since 1.1 (279): in Setup › **Alert** choose **While the app is open** ›
