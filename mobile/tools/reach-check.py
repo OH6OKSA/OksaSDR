@@ -46,6 +46,10 @@ NOT_PHONE = re.compile(r"layout[A-Z]\w*$|wheel(Normal|Reversed)$")
 ONLY_PHONE = re.compile(r"pttPlace_\w+$")
 
 
+# --real: the same in the Real 3D skin.
+REAL = "--real" in sys.argv
+
+
 def run(app, name, size, steps):
     """One app run; the steps' controls by mark: {mark: {name or word}}."""
     with tempfile.TemporaryDirectory(prefix="reach-") as home:
@@ -54,10 +58,15 @@ def run(app, name, size, steps):
         # A new home is a new user: without hintsseen the first hints open over
         # the panel some seconds after the connect and take the taps
         # (2026-12-29: false faults on the Audio and FreeDV tabs).
-        plan.write_text("hintsseen\nwait 9000\ncontrols hidden\nwhatall base\n" + "\n".join(steps) + "\n", encoding="utf-8")
+        plan.write_text("hintsseen\nwait 9000\n" + ("look real\n" if REAL else "") + "controls hidden\nwhatall base\n" + "\n".join(steps) + "\n", encoding="utf-8")
         env = dict(os.environ, HOME=home, XDG_CONFIG_HOME=home + "/.config", XDG_DATA_HOME=home + "/.local/share",
-                   QT_QPA_PLATFORM="offscreen")
-        out = subprocess.run(["dbus-run-session", "--", "timeout", "170", app, "--size", size, "--font-px", "17", "--demo",
+                   QT_QPA_PLATFORM="offscreen",
+                   # No session bus: a keyring started by dbus-run-session
+                   # stays behind with our pipe open, and the check waits for
+                   # ever (KDE's ksecretd; TnxQSO, GitHub #48). And a test
+                   # must not reach the real keyring either.
+                   DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus")
+        out = subprocess.run(["timeout", "170", app, "--size", size, "--font-px", "17", "--demo",
                               "--shot-plan", str(plan), "--shot-dir", home], env=env, capture_output=True, text=True,
                              errors="replace")
         log = out.stdout + out.stderr
@@ -74,7 +83,7 @@ def run(app, name, size, steps):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a != "-v"]
+    args = [a for a in sys.argv[1:] if not a.startswith("-")]
     app = args[0] if args else str(ROOT / "build-mobile/mobile/OksaSDR")
     tabs = range(len(TABS))
     drawer = [x for i in tabs for x in (f"drawer {i}", f"whatall c{i}")]
