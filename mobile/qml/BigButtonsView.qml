@@ -1308,6 +1308,7 @@ Rectangle {
         anchors.right: parent.right
         anchors.rightMargin: Theme.spacing + big.marginRight
         itemHeight: 40
+        cover: 1
         onOpened: bigRotatorPanel.open()
     }
     RotatorPanel { id: bigRotatorPanel }

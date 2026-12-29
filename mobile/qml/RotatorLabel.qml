@@ -9,6 +9,7 @@ Row {
     readonly property var r: Engine.rotator
     readonly property bool turning: !!r.moving || (r.target !== undefined && r.target >= 0)
     property real itemHeight: 32
+    property real cover: 0.9   // 1 where it lies over other text
     signal opened()
     function deg(v) { return (Math.round(v) % 360) + "°" }
     property bool elsewhere: false
@@ -21,7 +22,7 @@ Row {
         height: tag.itemHeight
         radius: 4
         color: area.pressed ? Theme.dark.surfaceRaised : Theme.dark.surface
-        opacity: 0.9
+        opacity: tag.cover
         RotatorCompass {
             id: dial
             x: 5
