@@ -696,6 +696,7 @@ QtObject {
             "freedv reporter message": qsTr("A short message beside your call in FreeDV's station list."),
             "tune there": qsTr("Goes to the station's frequency. It never transmits."),
             "request qsy to": qsTr("Asks the station, over FreeDV Reporter, to come to your frequency."),
+            "log": qsTr("Writes the contact into your log as FREEDV, with the time, the frequency and what is known of the station."),
             "stations": qsTr("Which stations are in the list.")
         },
         "FrequencyDialog": {
