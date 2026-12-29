@@ -105,11 +105,40 @@ Popup {
                 objectName: "spotBoxBearing"
                 readonly property int bearing: box.visible ? Engine.bearingToCall(box.spot.call || "") : -1
                 Layout.fillWidth: true
-                visible: bearing >= 0
+                visible: bearing >= 0 && !turnRow.visible
                 text: qsTr("Bearing about %1°, long path %2°").arg(bearing).arg((bearing + 180) % 360)
                 color: Theme.text
                 font.pixelSize: Theme.px(14)
                 wrapMode: Text.Wrap
+            }
+            // With a rotator that answers: the same as buttons. The press is
+            // the operator's yes; nothing turns without it.
+            RowLayout {
+                id: turnRow
+                readonly property int bearing: box.visible ? Engine.bearingToCall(box.spot.call || "") : -1
+                visible: box.held && bearing >= 0 && Engine.rotator.link === "on" && !!Engine.rotator.known
+                Layout.fillWidth: true
+                Layout.topMargin: 4
+                Layout.bottomMargin: 4
+                spacing: 6
+                AppButton {
+                    objectName: "spotBoxRotate"
+                    text: qsTr("Rotate %1°").arg(turnRow.bearing)
+                    fitText: true
+                    focusPolicy: Qt.NoFocus
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    onClicked: { Engine.turnRotator(turnRow.bearing); box.close() }
+                }
+                AppButton {
+                    objectName: "spotBoxRotateLong"
+                    text: qsTr("Long path %1°").arg((turnRow.bearing + 180) % 360)
+                    fitText: true
+                    focusPolicy: Qt.NoFocus
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    onClicked: { Engine.turnRotator((turnRow.bearing + 180) % 360); box.close() }
+                }
             }
             Repeater {
                 model: box.wordsOf(box.spot)

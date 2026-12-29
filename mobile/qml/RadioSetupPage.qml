@@ -1922,6 +1922,8 @@ Popup {
                         font.pixelSize: Theme.px(12)
                         wrapMode: Text.WordWrap
                     }
+                    Heading { text: qsTr("Rotator") }
+                    RotatorSetup { Layout.fillWidth: true; textSetting: Component { TextSetting {} } }
                     Heading { text: qsTr("Manufacturer") }
                     Flow {
                         Layout.fillWidth: true

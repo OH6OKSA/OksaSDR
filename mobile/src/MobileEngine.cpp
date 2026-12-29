@@ -1481,6 +1481,7 @@ MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
     setupAmp();
     setupKpa();
     setupElecraft();
+    setupRotator();
     setup4o3a();
     m_cty = std::make_unique<CtyDatParser>();
     m_cty->loadFromResource(QStringLiteral(":/cty.dat"));
@@ -5316,6 +5317,10 @@ QStringList MobileEngine::meterKindsFor(const QString& side, bool tx) const
         // 2026-12-03): the amplifier's SWR, the only one it reports, under
         // Tuner, so the name can carry the ATU's state.
         kinds << QStringLiteral("Tuner SWR");
+    }
+    // Where the antenna points, with a rotator set up (roadmap 184).
+    if (!rotators().isEmpty()) {
+        kinds << QStringLiteral("Heading");
     }
     return kinds;
 }
@@ -13740,6 +13745,7 @@ void MobileEngine::tuneToSpot(int index)
         rm.sendCommand(QStringLiteral("spot trigger %1 pan=%2").arg(index).arg(m_pan->panId()));
     }
     tuneToSpotData(spot);
+    offerRotator(spot.callsign);   // roadmap 184: only an offer
 }
 
 // HF and 6 m every FLEX has, 4 m and 2 m some models, the rest a transverter

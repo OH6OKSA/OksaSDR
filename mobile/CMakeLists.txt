@@ -111,6 +111,7 @@ qt_add_executable(aether-mobile
     src/MobileEngineSwrSweep.cpp
     src/MobileEngineRxRec.cpp
     src/MobileEngineLux.cpp
+    src/MobileEngineRotator.cpp src/Rotator.h src/Rotator.cpp
     src/SerialLink.cpp
     src/MiniMqtt.cpp
     src/MiniMqtt.h
@@ -255,6 +256,13 @@ qt_add_qml_module(aether-mobile
         qml/PanadapterView.qml
         qml/SpotTag.qml
         qml/SpotBox.qml
+        qml/RotatorCompass.qml
+        qml/RotatorLabel.qml
+        qml/RotatorBlock.qml
+        qml/RotatorBody.qml
+        qml/RotatorPanel.qml
+        qml/RotatorOffer.qml
+        qml/RotatorSetup.qml
         qml/PanMiniView.qml
         qml/PanLayout.js
         qml/RadioSlices.js

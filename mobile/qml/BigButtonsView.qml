@@ -1288,4 +1288,34 @@ Rectangle {
             fontPx: Math.round(Math.max(Math.min(40, big.height * 0.1), Math.min(80, big.height * 0.06)))
         }
     }
+
+    // Roadmap 184: this view covers the display, where the antenna's STOP and
+    // the question after a tuned spot are: here only while there is a turn to
+    // stop or a question to answer, under the top row.
+    RotatorLabel {
+        id: bigRotator
+        elsewhere: !turning
+        z: 9
+        // Upright over the two meters, so that the frequency stays readable.
+        y: {
+            const m = bigMetersPort
+            const under = Theme.spacing + big.marginTop + bigTopRow.height + 6
+            if (!m.visible) return under
+            let at = 0
+            for (let p = m; p && p !== big; p = p.parent) at += p.y
+            return Math.max(under, at)
+        }
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.spacing + big.marginRight
+        itemHeight: 40
+        onOpened: bigRotatorPanel.open()
+    }
+    RotatorPanel { id: bigRotatorPanel }
+    RotatorOffer {
+        z: 9
+        y: bigRotator.y + (bigRotator.visible ? bigRotator.height + 6 : 0)
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.spacing + big.marginRight
+        width: Math.min(parent.width - 2 * anchors.rightMargin, Theme.px(520))
+    }
 }

@@ -41,6 +41,7 @@ only way to have it all.
 | **Log** | Its own log with QRZ.com lookups, contest mode for every mode with the exchange, dupes and a Cabrillo file, the QRZ Logbook, Wavelog / Cloudlog, LoTW confirmations and the confirmed DXCC count, ADIF, a shared ADIF file for a desktop logger, entry by voice | a logging program |
 | **Find stations** | DX cluster, POTA and WWFF, the Reverse Beacon Network and PSK Reporter, alerts for the calls and DXCC you need; a tap on a spot tunes and answers | a cluster client, the POTA site |
 | **Amplifier and tuner** | Elecraft KPA1500, KPA500 / KAT500, RF-KIT RF2K-S, 4O3A Power Genius XL and Tuner Genius XL: readings on the meters, control and tune | each device's own app |
+| **Antenna rotator** | PstRotator, Hamlib, Green Heron and web controllers: a compass on the display, and a tap on a spot asks whether to turn there (since build 279) | the rotator's own window |
 | **Voice** | The device's microphone or a Bluetooth or USB-C headset, a voice keyer, eSSB processing with recordings to compare microphones, the radio's recording played on the air | |
 | **Your way to operate** | Touch, a keyboard (Space is PTT), MIDI controllers (a ready map for the Hercules DJControl Starlight), a Bluetooth dial, FlexRadio's FlexControl knob, Big buttons for the car, your own screen layouts (ready-made: Radio face and a Maestro-style panel), light and dark themes, VoiceOver and TalkBack | |
 | **Special stations** | QO-100 and transverters: TX kept on its slice, a slice that follows another | |

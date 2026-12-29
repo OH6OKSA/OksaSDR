@@ -233,6 +233,11 @@ these services:
   Android Keystore, the desktop's keyring on Linux, the Credential Manager
   on Windows) once the device has
   accepted it.
+- **An antenna rotator** (since build 279), only if you set one up in Setup
+  › Amp › Rotator: the app reads its heading from the address you gave,
+  on your own network or through your VPN, while a radio is connected and
+  the app is on the screen, and sends it a heading or a stop when you press
+  the button. Nothing of it comes to the developer.
 - **Station buttons** (since build 276), only if you make one for a radio on
   the start page: when you press it, the app opens the web address you gave
   it (HTTPS, or plain HTTP inside your own network or VPN only).

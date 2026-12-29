@@ -244,6 +244,14 @@ Item {
         case "Volts":
             return { v: Engine.supplyVolts, min: 10, max: 16, live: Engine.hasSupplyVolts,
                      text: Engine.supplyVolts.toFixed(1) + " V", red: 15 }
+        // Where the antenna points (roadmap 184): north at both ends of the
+        // scale; no alarm level.
+        case "Heading": {
+            const rot = Engine.rotator
+            const on = rot.link === "on" && !!rot.known
+            return { v: on ? rot.heading : 0, min: 0, max: 360, live: on,
+                     text: "Az " + (on ? (Math.round(rot.heading) % 360) + "°" : "–"), red: 1e9 }
+        }
         // The radio's main fan (John N1JM): its speed, on a scale to 2000 RPM
         // that grows when the fan runs faster (the engine's); no alarm level
         // known.
@@ -267,7 +275,8 @@ Item {
     // their span as the S meter's 114 dB. It starts over whenever the meter
     // shows another quantity (receive/transmit switch, a new choice) or stops
     // reading, so one scale's peak never lands on another's.
-    readonly property bool peakOn: Engine.meterPeakHold > 0
+    // A heading has no peak.
+    readonly property bool peakOn: Engine.meterPeakHold > 0 && kind !== "Heading"
     readonly property int peakHoldMs: [0, 200, 500, 1000][Engine.meterPeakHold]
     readonly property real peakFallDbPerSec: [0, 20, 10, 5][Engine.meterPeakHold]
     property real peak: reading.min
@@ -370,7 +379,7 @@ Item {
                                          "PA temp": "Te", "Amp temp": "Ta", "Volts": "Ve", "Amp volts": "Va",
                                          "SWR": "Se", "Tuner SWR": "St", "Amp SWR": "Sa", "Amp refl": "Ra",
                                          "Fan": "Fe", "Amp fan": "Fa", "Amp current": "Ia",
-                                         "ALC": "Alc", "Mic": "Mic", "Comp": "Comp", "S": "S", "SNR": "Snr" })
+                                         "Heading": "Az", "ALC": "Alc", "Mic": "Mic", "Comp": "Comp", "S": "S", "SNR": "Snr" })
     readonly property string txShort: shortNames[txKind]
                                       || (txKind.indexOf("Amp ") === 0 ? txKind.charAt(4).toUpperCase() + "a" : txKind)
     readonly property bool txTagShown: !txView && txKind.length > 0 && txKind !== rxKind
@@ -586,11 +595,13 @@ Item {
                         Engine.hasKat500
                         Engine.rade
                         Engine.hasMainFan
+                        Engine.rotators.length
                         return Engine.meterKindsFor(meter.side, section.modelData.tx)
                     }
-                    readonly property var radioKinds: kinds.filter(k => k.indexOf("Amp ") !== 0 && k.indexOf("Tuner ") !== 0)
+                    readonly property var radioKinds: kinds.filter(k => k.indexOf("Amp ") !== 0 && k.indexOf("Tuner ") !== 0 && k !== "Heading")
                     readonly property var ampKinds: kinds.filter(k => k.indexOf("Amp ") === 0)
                     readonly property var tunerKinds: kinds.filter(k => k.indexOf("Tuner ") === 0)
+                    readonly property var rotatorKinds: kinds.filter(k => k === "Heading")
                     ColumnLayout {
                         id: sectionColumn
                         x: 6
@@ -697,6 +708,25 @@ Item {
                                     Layout.preferredHeight: Theme.touchTarget
                                     onClicked: Engine.setMeter(meter.side, section.modelData.tx, modelData)
                                 }
+                            }
+                        }
+                        Label {
+                            visible: section.rotatorKinds.length > 0
+                            text: qsTr("Rotator")
+                            color: Theme.textDim
+                            font.pixelSize: Math.round(Theme.buttonFont * 0.8)
+                        }
+                        Repeater {
+                            model: section.rotatorKinds
+                            delegate: AppButton {
+                                required property string modelData
+                                objectName: "meterKind" + modelData + (section.modelData.tx ? "Tx" : "Rx")
+                                text: qsTr("Heading")
+                                checked: (section.modelData.tx ? meter.txKind : meter.rxKind) === modelData
+                                focusPolicy: Qt.NoFocus
+                                Layout.preferredWidth: chooser.cellWidth
+                                Layout.preferredHeight: Theme.touchTarget
+                                onClicked: Engine.setMeter(meter.side, section.modelData.tx, modelData)
                             }
                         }
                     }

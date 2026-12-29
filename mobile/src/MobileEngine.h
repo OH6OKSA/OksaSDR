@@ -98,6 +98,7 @@ class AlertPush;
 class BlePttButton;
 class NtpClock;
 class Kpa1500Reader;
+class Rotator;
 class MiniMqtt;
 
 class QsoLog;
@@ -2692,6 +2693,30 @@ public:
     // Felt taps on or off in this app (View), on by default; the system's own
     // setting still applies when on.
     Q_PROPERTY(bool hapticsOn READ hapticsOn WRITE setHapticsOn NOTIFY hapticsChanged)
+    // Roadmap 184: the antenna rotator (MobileEngineRotator.cpp). rotator:
+    // set, name, kind, link, known, heading, moving, target, fault, blocked,
+    // canStop, note, noteBad (Rotator::state). rotators: the ones set up
+    // ({kind, name, address, device}), rotatorNow the chosen one.
+    // rotatorOffer: the station a tapped spot offers to turn to ({call,
+    // short, long}), empty when none; rotatorStation: the last one, for the
+    // panel. An antenna turns only by turnRotator, the operator's own press.
+    Q_PROPERTY(QVariantMap rotator READ rotator NOTIFY rotatorChanged)
+    Q_PROPERTY(QVariantList rotators READ rotators NOTIFY rotatorsChanged)
+    Q_PROPERTY(int rotatorNow READ rotatorNow NOTIFY rotatorsChanged)
+    Q_PROPERTY(QVariantMap rotatorOffer READ rotatorOffer NOTIFY rotatorOfferChanged)
+    Q_PROPERTY(QVariantMap rotatorStation READ rotatorStation NOTIFY rotatorOfferChanged)
+    QVariantMap rotator() const;
+    QVariantList rotators() const;
+    int rotatorNow() const;
+    QVariantMap rotatorOffer() const;
+    QVariantMap rotatorStation() const;
+    Q_INVOKABLE void setRotator(int index, const QVariantMap& changes);
+    Q_INVOKABLE void removeRotator(int index);
+    Q_INVOKABLE void chooseRotator(int index);
+    Q_INVOKABLE bool turnRotator(double azimuth);
+    Q_INVOKABLE void stopRotator();
+    Q_INVOKABLE void offerRotator(const QString& call);
+    Q_INVOKABLE void forgetRotatorOffer();
     // Roadmap 593: a resting mouse shows what a control does (WhatIsThis),
     // on by default.
     Q_PROPERTY(bool mouseHints READ mouseHints WRITE setMouseHints NOTIFY mouseHintsChanged)
@@ -3669,6 +3694,9 @@ signals:
     void meterStateColourOnlyChanged();
     void hapticsChanged();
     void mouseHintsChanged();
+    void rotatorChanged();
+    void rotatorsChanged();
+    void rotatorOfferChanged();
     void usageChanged();
     void ampMakersChanged();
     void kpaChanged();
@@ -4533,6 +4561,16 @@ private:
     // cancel: ^FE for a search not seen done (by default when not ok).
     void endKpaTune(const QString& result, bool ok, int cancel = -1);
     void logKpaTune(qint64 ms, bool radioTuning) const;
+    void setupRotator();
+    void openRotator();
+    void readRotator();
+    void saveRotators();
+    Rotator* m_rotator{nullptr};
+    QTimer* m_rotatorOfferTimer{nullptr};
+    QVariantList m_rotators;
+    int m_rotatorNow{0};
+    QVariantMap m_rotatorOffer;
+    QVariantMap m_rotatorStation;
     Kpa1500Reader* m_kpa{nullptr};
     Kpa1500Connection* m_kpaCtl{nullptr};
     bool m_kpaCtlWanted{false};

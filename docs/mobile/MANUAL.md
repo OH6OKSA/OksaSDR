@@ -2087,6 +2087,54 @@ In Apple's Shortcuts app the action is *Open URLs*. On Windows and on Linux
 (the AppImage) OksaSDR takes these links to itself when it starts, and a
 link goes to the copy that already runs.
 
+### Turning the antenna: a rotator
+
+OksaSDR turns your antenna to the station you want to work (since build
+279; asked by Sergio Landoni LU7YS, Mohammed Alkhayarin A71AT and Dave
+Marcus KM7BVA). It never turns the antenna by itself: it asks, and you
+press.
+
+**Set it up** in Setup › **Amp** › **Rotator** › **+ Add a rotator**, up to
+four of them. **Reached through** is how the app talks to it:
+
+| Reached through | What it is |
+|---|---|
+| **Web controller** | a controller with its own web page and the rotor interface of LU7YS: the address of that page |
+| **PstRotator** | PstRotator or PstRotatorAz on a PC, with *Setup › UDP Control* on in it: the PC's address |
+| **Hamlib** | Hamlib's `rotctld` on a computer or a Raspberry Pi: its address |
+| **Green Heron** | Green Heron's Everyware server: its address. It takes headings but has no stop |
+
+Write the **Address**, and a **Name** such as *Tower 1*. The line below tells
+whether the rotator answers and where the antenna points. The device must be
+in the same network, or reached through your VPN. The bearings need your own
+place: your callsign gives it roughly, your locator (Setup › **Logging** ›
+**Station**) exactly.
+
+**On the display** a small compass with the heading then stands beside *RF
+GAIN*. A tap on it opens the **rotator's panel**: a compass where you tap the
+direction, a field for the heading in degrees, buttons for the station you
+last tuned to (short and long path), **Rotate to 278°** and **STOP**. With
+more than one rotator their names are at the top.
+
+**A tap on a spot** tunes to it as before, and the app asks **Rotate to
+CALL?** with the short path, the long path and **✕**. Leave it, and it goes
+away in half a minute; nothing turns. It does not ask when the antenna
+already points there. A press and hold on a spot shows its details with the
+same buttons.
+
+**While the antenna turns**, a red **STOP** is on the display, in *Big
+buttons* too.
+
+**As a meter:** any meter can show **Heading**, 0 to 360 degrees (tap the
+meter, group *Rotator*). **In a layout of your own:** **+ Add › Rotator** puts
+the compass on the page; made large, it has the whole panel in it.
+
+> Stop the antenna at the controller itself if something is in its way: a
+> network can fail at the wrong moment. The rotator's own limits stay in its
+> controller.
+
+![The rotator's panel](manual/rotator.jpg)
+
 ## 4. Meters and slices
 
 ![Slice row](manual/slicerow.jpg)
@@ -4716,6 +4764,9 @@ tab holds.
   or a VPN), with its state, name and version; **Control the antenna
   switch** (off until turned on: the Amp tab's antenna buttons) and its
   **Remote code** when it asks, as for the PGXL and TGXL.
+  **Rotator** (since build 279): how each of up to four antenna rotators is
+  reached, and its address and name ([Turning the
+  antenna](#turning-the-antenna-a-rotator)).
 
   ![Radio Setup › Amp](manual/setup-amp.jpg)
 - **USB** — USB-serial (FTDI) cables in the radio's USB ports, as

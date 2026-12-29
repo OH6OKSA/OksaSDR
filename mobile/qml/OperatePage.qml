@@ -33,11 +33,13 @@ Page {
         maestroStep: qsTr("Step / Lock keys"),
         kx3Band: qsTr("KX3 band keys"), kx3Tx: qsTr("KX3 transmit keys"), kx3Mode: qsTr("KX3 mode keys"),
         kx3Knobs: qsTr("KX3 knobs"), kx3B: qsTr("KX3 B knob"), kx3Lcd: qsTr("KX3 display"),
-        knobB: qsTr("VFO knob B")
+        knobB: qsTr("VFO knob B"), rotator: qsTr("Rotator")
     })
     readonly property var closedBlocks: {
         const out = []
         for (const it of canvasArea.items) {
+            // Offered while a rotator is set up (Setup › Amp › Rotator).
+            if (it.block === "rotator" && Engine.rotators.length === 0) continue
             if (it.closed) out.push({ block: it.block, title: blockTitles[it.block] || it.block })
         }
         return out
@@ -767,6 +769,8 @@ Page {
         // Roadmap 558: the KX3's front panel, likewise.
         for (const b of ["kx3Band", "kx3Tx", "kx3Mode", "kx3Knobs", "kx3B", "kx3Lcd"]) add(b, null)
         add("knobB", null)
+        // Roadmap 184: the rotator, not on Classic: offered under + Add.
+        add("rotator", null)
         return list
     }
 
@@ -1500,6 +1504,18 @@ Page {
                 sliceLetter: "B"
             }
         }
+        CanvasBlock {
+            id: blockRotator
+            block: "rotator"
+            canvas: canvasArea
+            title: page.blockTitles.rotator
+            minW: 80
+            minH: 36
+            RotatorBlock {
+                anchors.fill: parent
+                onOpened: panView.openRotator()
+            }
+        }
         // Roadmap 335 (Larry Averbeck W9FLA): the Global profile in reach
         // without the Prof tab: the block names the profile loaded, a tap
         // opens the Prof tab's Global profile part on its own.
@@ -1905,11 +1921,12 @@ Page {
         page.ws.addClosedBlock(page.orientation, "knob")
     }
     // Roadmap 269: Display 2-4 in every arrangement, closed (+ Add).
-    // Roadmap 455: the Maestro blocks in every arrangement, closed (+ Add).
+    // Roadmap 455: the Maestro blocks in every arrangement, closed (+ Add);
+    // 184: the rotator's.
     function migrateMaestro() {
         if (!canvasOn) return
         for (const b of ["maestroRx", "maestroTx", "maestroKeys", "maestroStep", "knobB",
-                         "kx3Band", "kx3Tx", "kx3Mode", "kx3Knobs", "kx3B", "kx3Lcd"]) {
+                         "kx3Band", "kx3Tx", "kx3Mode", "kx3Knobs", "kx3B", "kx3Lcd", "rotator"]) {
             if (!canvasArea.itemFor(b)) page.ws.addClosedBlock(page.orientation, b)
         }
     }
@@ -2222,6 +2239,7 @@ Page {
         // spectrum's top left corner. An own layout has it as a block.
         callsFallback: !page.canvasOn && !classicCalls.visible
         tuneFallback: page.canvasOn ? !blockCalls.visible : !classicTune.visible
+        rotatorElsewhere: page.canvasOn && blockRotator.visible
         // A swipe in the open drawer must not tune.
         covers: [controlsDrawer.background, floatPanel.item]
         // B/S hides the band row and the step buttons: Band then picks the

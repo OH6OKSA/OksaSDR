@@ -48,6 +48,8 @@ function meterName(kind, narrow) {
     // the Exciter"): the radio's own temperature is Temp (the amplifier's
     // is Amp Temp); the stored kind stays "PA temp".
     if (kind === "PA temp") return "Temp"
+    // The rotator's: its scale runs 0-360 degrees.
+    if (kind === "Heading") return narrow ? "Az" : "Heading"
     // A fan speed has no unit to tell it from the other "Amp" readings.
     if (kind === "Amp fan") return narrow ? "Fan" : "Amp Fan"
     if (kind.indexOf("Amp ") === 0) return narrow ? "Amp" : "Amp " + ampLabel(kind)

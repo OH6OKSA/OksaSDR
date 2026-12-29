@@ -131,11 +131,22 @@ that acts when its web address is opened.
 
 ## Can OksaSDR turn my antenna rotator?
 
-Not today: there is no rotator control in the app. It shows the bearing of a
-station in the FT8 and FT4 list, on the card that a press and hold on a
-decode opens and, since 1.1 (278), in the box that a press and hold on a spot
-opens. If your rotator controller has a web address for a fixed
-direction, a **Station button** can open it, on the start page.
+Yes, since 1.1 (279). Setup › **Amp** › **Rotator** › **+ Add a rotator**, choose how
+it is reached and write its address. It works with PstRotator on a PC, Hamlib's
+rotctld, Green Heron's server and web controllers with the interface of LU7YS. A
+compass with the heading is then on the display. When you tap a spot, the app
+tunes and asks *Rotate to* that station, by the short or the long path. The antenna
+never turns until you press the button, and **STOP** is on the display while it
+turns.
+
+## Which rotator does OksaSDR support, and what must be on in PstRotator?
+
+In PstRotator turn on *Setup › UDP Control* and write the PC's address in OksaSDR,
+Setup › **Amp** › **Rotator** (port 12000 when you give none). For Hamlib run
+rotctld on a computer or a Raspberry Pi (port 4533). Green Heron needs its
+Everyware server (port 10000) and has no stop from the app. A web controller must
+have the rotor interface of LU7YS (port 80). Another controller usually works
+through PstRotator or Hamlib, which know many makes.
 
 ## Which amplifiers and tuners can OksaSDR control?
 
@@ -262,7 +273,8 @@ three seconds, and tap RATE to unlock it.
 
 Since 1.1 (278) press and hold the spot, or rest the mouse on it: the box tells
 the bearing from your grid square, the short and the long path. It is to the
-middle of the station's country. The app does not turn a rotator yet.
+middle of the station's country. Since 1.1 (279) the app can turn your rotator
+there too: Setup › **Amp** › **Rotator**.
 
 ## My KX3 or Maestro layout looks like Classic. How do I get it back?
 
