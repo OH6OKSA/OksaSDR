@@ -87,7 +87,8 @@ void BlePttButton::setKept(const QString& kept)
     m_name = kept.section(QLatin1Char('|'), 1);
 }
 
-void BlePttButton::find() {}
+void BlePttButton::use(const QString& kept) { setKept(kept); }
+void BlePttButton::find(const QStringList&) {}
 void BlePttButton::cancelFind() {}
 void BlePttButton::forget() {}
 void BlePttButton::setInFront(bool inFront)
@@ -173,6 +174,10 @@ void BlePttButton::setKept(const QString& kept)
         setState(State::None);
         return;
     }
+    if (!m_inFront) {
+        setState(State::Waiting); // setInFront connects it
+        return;
+    }
     withPermission([this] { connectKept(); });
 }
 
@@ -211,13 +216,30 @@ void BlePttButton::withPermission(const std::function<void()>& then)
     then();
 }
 
-void BlePttButton::find()
+void BlePttButton::use(const QString& kept)
+{
+    m_finding = false;
+    m_findTimer.stop();
+    m_retryTimer.stop();
+    m_retries = 0;
+    m_sinceKept.invalidate();
+    stopSearch();
+    dropLink();
+    if (!kept.isEmpty()) {
+        m_name = kept.section(QLatin1Char('|'), 1);
+        setState(State::Connecting); // not the state of the one let go
+    }
+    setKept(kept);
+}
+
+void BlePttButton::find(const QStringList& skip)
 {
     if (m_finding || found()) {
         return;
     }
     m_finding = true;
     m_tried.clear();
+    m_skip = skip;
     withPermission([this] {
         qCInfo(lcMobile) << "PTT button: looking for one";
         m_findTimer.start(kFindMs);
@@ -334,7 +356,7 @@ void BlePttButton::onDevice(const QBluetoothDeviceInfo& info)
         }
         return;
     }
-    if (!looksLikeButton(info) || m_tried.value(idOf(info)) >= kTries) {
+    if (!looksLikeButton(info) || m_skip.contains(idOf(info)) || m_tried.value(idOf(info)) >= kTries) {
         return;
     }
     connectTo(info);

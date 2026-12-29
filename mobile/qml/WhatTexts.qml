@@ -297,6 +297,7 @@ QtObject {
         "digiPresenceUp": [qsTr("Auto stops"), qsTr("The automatic answers stop when you have not touched the app for this long.")],
         "digiAnswerCallsDown": [qsTr("Calls to one station"), qsTr("How many times Answer CQ calls the same station before it goes on to the next.")],
         "digiAnswerCallsUp": [qsTr("Calls to one station"), qsTr("How many times Answer CQ calls the same station before it goes on to the next.")],
+        "pttButtonUse": [qsTr("PTT button"), qsTr("A tap takes this button into use as your PTT. The other one stays kept.")],
         "alertMode": [qsTr("Modes"), qsTr("The modes this alert looks at. All and Digital take FT8 too. For Olivia or JS8 without FT8, choose only those.")],
         "alertDelete": [qsTr("Delete"), qsTr("Removes this alert from the list.")],
         "alertRule": [qsTr("Alert"), qsTr("A tap opens this alert for changing. A tap again closes it.")]
@@ -962,7 +963,8 @@ QtObject {
             "ptt button": qsTr("A Bluetooth button made for push-to-talk programs, or a hand microphone with such a PTT."),
             "learn": qsTr("Press the key you want, and it is your PTT."),
             "find": qsTr("Looks for a Bluetooth button. Press the button while it looks."),
-            "forget": qsTr("Leaves the button, so that you can take another one.")
+            "forget": qsTr("Leaves the button in use. If you keep two, the other one comes into use."),
+            "find another": qsTr("Keeps a second button too, a hand microphone for example. Press it while the app looks.")
         },
         "QsoEditDialog": {
             "send again": qsTr("Sends this contact once more to the logbooks.")

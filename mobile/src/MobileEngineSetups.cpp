@@ -77,7 +77,7 @@ bool deviceBound(const QString& key)
         QStringLiteral("MobileLastRadio"),
         // The Bluetooth PTT button is one device's (roadmap 567): another
         // knows it by another identifier, or is not to key with it.
-        QStringLiteral("MobilePttButton"),
+        QStringLiteral("MobilePttButton"), QStringLiteral("MobilePttButtons"),
         // The station buttons' addresses hold keys and stay in this device's
         // secure store (roadmap 413): buttons without them would do nothing.
         QStringLiteral("MobileStationButtons"),

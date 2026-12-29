@@ -1515,12 +1515,14 @@ public:
     Q_INVOKABLE void cancelPttKeyLearn();
     Q_INVOKABLE void clearPttKey();
     // The Bluetooth button (MobileEnginePttButton.cpp): {state, name,
-    // battery (-1 not told), found, pressed}.
+    // battery (-1 not told), found, pressed, note, kept: [{name, used}]}.
     bool pttButtonAvailable() const;
     QVariantMap pttButton() const;
     Q_INVOKABLE void findPttButton();
     Q_INVOKABLE void cancelPttButton();
     Q_INVOKABLE void forgetPttButton();
+    // One of the two kept buttons into use, by its place in kept.
+    Q_INVOKABLE void usePttButton(int index);
     bool layoutEditing() const { return m_layoutEditing; }
     void setLayoutEditing(bool editing);
     // The learned key's press or release (PttKeyFilter, every window): true = taken.
@@ -5259,6 +5261,7 @@ private:
     void releasePttKey(const QString& why);
     void setupPttButton();
     BlePttButton* pttButtonObject();
+    void onPttButtonChanged();
     void pttButtonPressed(bool pressed);
     void releasePttButton(const QString& why);
     bool ulanziOn() const;
@@ -5931,6 +5934,8 @@ private:
     // The combination's own key went down with PTT: its release is taken.
     bool m_pttKeyMainDown{false};
     BlePttButton* m_pttButton{nullptr}; // made when one is looked for or kept
+    QString m_pttButtonBefore;          // in use before another one was looked for
+    QString m_pttButtonNote;            // how that search ended, for a moment
     bool m_pttButtonHeld{false};
     bool m_layoutEditing{false};
     int m_testSystemScheme{0};
