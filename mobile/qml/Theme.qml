@@ -16,6 +16,10 @@ QtObject {
     // Which radio's layout is on the screen (roadmap 566), set by the page:
     // "maestro", "kx3", "radioface" or "" (Classic, an own layout).
     property string face: ""
+    // The ? button: a tap tells what a control does and does not press it (WhatIsThis.qml).
+    property bool asking: false
+    // A mouse has been over the window (its setting shows, AppSetup).
+    property bool mouseSeen: false
     // ---- The look (Setup › App › Look, roadmap 566, 574) ----
     // Simple is the default and the app as it has been. Real draws the
     // controls as a radio's panel: light and shade over the same colours,

@@ -2692,6 +2692,9 @@ public:
     // Felt taps on or off in this app (View), on by default; the system's own
     // setting still applies when on.
     Q_PROPERTY(bool hapticsOn READ hapticsOn WRITE setHapticsOn NOTIFY hapticsChanged)
+    // Roadmap 593: a resting mouse shows what a control does (WhatIsThis),
+    // on by default.
+    Q_PROPERTY(bool mouseHints READ mouseHints WRITE setMouseHints NOTIFY mouseHintsChanged)
     // Roadmap 495 (Larry Averbeck): an amplifier's and a tuner's state on a
     // meter's name by colour alone (on at first), or with OPER / STBY too.
     Q_PROPERTY(bool meterStateColourOnly READ meterStateColourOnly WRITE setMeterStateColourOnly NOTIFY meterStateColourOnlyChanged)
@@ -2703,6 +2706,8 @@ public:
     bool essbRecZeroW() const;
     void setEssbRecZeroW(bool on);
     bool hapticsOn() const;
+    bool mouseHints() const;
+    void setMouseHints(bool on);
     bool meterStateColourOnly() const;
     void setMeterStateColourOnly(bool on);
     void setHapticsOn(bool on);
@@ -3322,6 +3327,14 @@ public:
     // to its screenReaderStart item when it has one, else as above with
     // preferSelected. Main.qml calls it once with Overlay.overlay.
     Q_INVOKABLE void followPopups(QQuickItem* overlay);
+    // The item a press at this point of ITEM's window would meet, topmost
+    // first; null when there is none (WhatIsThis.qml).
+    Q_INVOKABLE QQuickItem* itemAt(QQuickItem* item, qreal x, qreal y) const;
+    // What the item is, for its explanation (WhatTexts): the QML file it is
+    // written in, without .qml ("TxControls"), and the name and the
+    // description a screen reader has of it. Read only: asking an item for
+    // its Accessible in QML would make it one.
+    Q_INVOKABLE QVariantMap itemSays(QQuickItem* item) const;
     // Esc on the page (OperateKeys): the popup opened last of those still
     // open whose closePolicy has CloseOnEscape closes (a chooser, a dialog,
     // Radio Setup, the Controls drawer). True if one did.
@@ -3655,6 +3668,7 @@ signals:
     void bandPlanChanged();
     void meterStateColourOnlyChanged();
     void hapticsChanged();
+    void mouseHintsChanged();
     void usageChanged();
     void ampMakersChanged();
     void kpaChanged();

@@ -1064,6 +1064,9 @@ and SPLIT holds, the frequency tap and the memory holds. **Next** steps
 through them, **Skip** closes them; they show once. **Setup › App →
 Hints → Show again** brings them back.
 
+**What does this button do?** Every button and setting tells it itself: see
+[What does this do](#what-does-this-do).
+
 **Felt taps.** On an iPhone or an Android phone, PTT's press and release,
 the step buttons and − / + are felt as a light tap, as the phone's own
 controls give, and a slider's drag as ticks (each step on a short scale,
@@ -2761,6 +2764,30 @@ refuses to transmit, its reason pops up (for example *No transmit slice is
 assigned* or *The selected TX antenna cannot transmit on this frequency*).
 
 ## 8. Controls
+
+### What does this do
+
+Since build 279 every button, setting and sign tells what it does, in a
+sentence or two, without the manual.
+
+- **With a mouse** (Mac (Apple silicon), Windows and Linux, and an iPad or an
+  Android tablet with a mouse): let the pointer rest on it for a moment. A
+  small box tells what it does, and goes away when the pointer moves on or you
+  press. **Setup › App → Explain what the mouse rests on** turns the boxes off.
+- **With a finger** (iPhone, iPad, Android, and a touch screen on Windows and
+  Linux): tap **?** in Controls or at the top of Setup. While it is on, a tap
+  tells what a button does and does not press it: a tap on TUNE or PTT does not
+  transmit. A drag scrolls the page as usual. **Done** in the bar at the top
+  or a second tap on **?** gives the buttons back (on a keyboard also Esc), and
+  so does the start of a transmission.
+
+The explanations are in the app, so they are there without a network too. What
+they do not tell, [the support page](https://oksasdr.oksa.fi/support) or this
+manual does.
+
+![What does this do](manual/what-does-this-do.jpg)
+
+### The panel
 
 **Controls** (top row) opens the controls; on an iPad, *Pin Controls* keeps
 them in the page (at the right in landscape and upright on a 13" iPad or a
@@ -4952,7 +4979,9 @@ tab holds.
   with its centres of activity as spots, since build 255, asked by Ian
   Gilchrist VK1HF; the licence classes are not marked yet), **Band plan lock (mode)**
   (see [Band plan lock](#band-plan-lock)), **Felt taps (phones)** (see
-  *Felt taps*), **Hints** (*Show again*), on Android, Linux and Windows
+  *Felt taps*), **Hints** (*Show again*), where there is a mouse **Explain
+  what the mouse rests on** (since build 279, see [What does this
+  do](#what-does-this-do)), on Android, Linux and Windows
   **New versions** (see [Android](#13-android)) and **Usage summary** (since build 249,
   asked by Ian Gilchrist VK1HF): *Off* by default; *On*, the app counts on
   this device how you use it (app starts, connections over the home

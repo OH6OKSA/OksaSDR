@@ -230,6 +230,20 @@ ColumnLayout {
                     }
                 }
             }
+            // What does this do: a tap on anything tells (WhatIsThis.qml).
+            AppButton {
+                objectName: "whatIsThis"
+                text: "?"
+                Accessible.name: qsTr("What does this do")
+                checked: Theme.asking
+                font.pixelSize: panel.sectionButtonFont
+                font.bold: true
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 40
+                focusPolicy: Qt.NoFocus
+                onClicked: Theme.asking = !Theme.asking
+            }
         }
     }
     StackLayout {

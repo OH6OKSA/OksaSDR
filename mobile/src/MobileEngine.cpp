@@ -13,6 +13,8 @@
 #endif
 #include "TextScale.h"
 #include "core/PgxlConnection.h"
+#include <QAccessible>
+#include <QQmlContext>
 #include <QQmlEngine>
 #include <QFile>
 #include <QDir>
@@ -910,6 +912,28 @@ AndroidAudioDevices androidAudioDevices()
 }
 } // namespace
 #endif
+
+QVariantMap MobileEngine::itemSays(QQuickItem* item) const
+{
+    QVariantMap says{{QStringLiteral("file"), QString()}, {QStringLiteral("name"), QString()}, {QStringLiteral("description"), QString()}};
+    if (!item) {
+        return says;
+    }
+    if (const QQmlContext* context = QQmlEngine::contextForObject(item)) {
+        says[QStringLiteral("file")] = QFileInfo(context->baseUrl().path()).completeBaseName();
+    }
+    if (QAccessibleInterface* reader = QAccessible::queryAccessibleInterface(item)) {
+        says[QStringLiteral("name")] = reader->text(QAccessible::Name);
+        says[QStringLiteral("description")] = reader->text(QAccessible::Description);
+    }
+    return says;
+}
+
+QQuickItem* MobileEngine::itemAt(QQuickItem* item, qreal x, qreal y) const
+{
+    QQuickWindow* window = item ? item->window() : nullptr;
+    return window ? TextFocusRelease::deepestAt(window->contentItem(), QPointF(x, y)) : nullptr;
+}
 
 MobileEngine::MobileEngine(QObject* parent)
     : MobileEngine(nullptr, parent)
@@ -11483,6 +11507,22 @@ void MobileEngine::setMeterStateColourOnly(bool on)
     AppSettings::instance().save();
     qCInfo(lcMobile) << "meter state words:" << (on ? "colour only" : "with OPER / STBY");
     emit meterStateColourOnlyChanged();
+}
+
+bool MobileEngine::mouseHints() const
+{
+    return AppSettings::instance().value(QStringLiteral("MobileMouseHints"), QStringLiteral("True")).toString() == QLatin1String("True");
+}
+
+void MobileEngine::setMouseHints(bool on)
+{
+    if (on == mouseHints()) {
+        return;
+    }
+    AppSettings::instance().setValue(QStringLiteral("MobileMouseHints"), on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+    qCInfo(lcMobile) << "explanations by a resting mouse:" << (on ? "on" : "off");
+    emit mouseHintsChanged();
 }
 
 bool MobileEngine::hapticsOn() const

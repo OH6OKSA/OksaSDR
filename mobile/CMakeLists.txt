@@ -411,6 +411,8 @@ qt_add_qml_module(aether-mobile
         qml/FreeDvControls.qml
         qml/FreeDvWhere.qml
         qml/GuideBox.qml
+        qml/WhatIsThis.qml
+        qml/WhatTexts.qml
         qml/RttyControls.qml
         qml/SstvControls.qml
         qml/AmpControls.qml

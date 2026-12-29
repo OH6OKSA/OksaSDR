@@ -389,6 +389,16 @@ Popup {
         RowLayout {
             Layout.fillWidth: true
             Label { text: qsTr("Radio Setup"); Accessible.role: Accessible.Heading; color: Theme.text; font.pixelSize: Theme.px(22); font.bold: true; Layout.fillWidth: true }
+            // What does this do, for a finger (WhatIsThis.qml).
+            AppButton {
+                objectName: "whatIsThisSetup"
+                text: "?"
+                Accessible.name: qsTr("What does this do")
+                checked: Theme.asking
+                font.bold: true
+                focusPolicy: Qt.NoFocus
+                onClicked: Theme.asking = !Theme.asking
+            }
             AppButton { text: qsTr("Close"); focusPolicy: Qt.NoFocus; onClicked: setup.close() }
         }
         // Fifteen in a row where each gets 88 px with the spacing ("Phone/CW"

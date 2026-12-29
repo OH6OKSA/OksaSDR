@@ -531,6 +531,21 @@ ColumnLayout {
             onClicked: Engine.showHints()
         }
     }
+    // Roadmap 593: only where a mouse is (or was, when this is off).
+    RowLayout {
+        visible: Theme.mouseSeen || !Engine.mouseHints
+        Layout.fillWidth: true
+        Label { text: qsTr("Explain what the mouse rests on"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true; wrapMode: Text.Wrap }
+        AppButton {
+            objectName: "mouseHints"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Explain what the mouse rests on")).arg(text)
+            text: Engine.mouseHints ? qsTr("On") : qsTr("Off")
+            checked: Engine.mouseHints
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.mouseHints = !Engine.mouseHints
+        }
+    }
     // Battery optimization on Android (roadmap 98 / 333): Google Play allows
     // a ham radio app no dialog asking the exemption, so Settings opens
     // OksaSDR's App info page, where the operator sets Unrestricted.

@@ -65,6 +65,7 @@ Window {
         Keys.onReleased: (event) => { if (windowKeys.release(event)) event.accepted = true }
         onActiveFocusChanged: windowKeys.pageFocusChanged(activeFocus)
 
+        WhatIsThis {}   // the main window's is not over this one
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 8

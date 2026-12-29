@@ -43,7 +43,11 @@ Item {
         // keyboard while they are open), and still stops the keyers below
         // (Engine.operateKey): it is the key that ends a transmission, so a
         // popup open does not take that from it.
-        if (event.key === Qt.Key_Escape && !event.isAutoRepeat) Engine.closeTopPopup()
+        if (event.key === Qt.Key_Escape && !event.isAutoRepeat) {
+            // Asking what the controls do (WhatIsThis) ends first.
+            if (Theme.asking) Theme.asking = false
+            else Engine.closeTopPopup()
+        }
         if (paddles.handlePress(event)) {
             return true
         }

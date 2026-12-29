@@ -49,7 +49,7 @@ ipad_shots=(overview infopanel slicerow spectrum filter agc antenna mode frequen
 phone_shots=(phone-portrait phone-menu memory-edit log-page ft8-hound big-buttons big-buttons-log big-buttons-knob park-spots)
 for t in "${tabs[@]}"; do phone_shots+=("tab-$t"); done
 sstv_shots=(mode-sstv sstv-send)
-modes_shots=(mode-usb mode-cw mode-am mode-fm fm-tx tx-lock mode-rtty rtty-panel tab-rtty digi-operating mode-psk tab-js8)
+modes_shots=(mode-usb mode-cw mode-am mode-fm fm-tx tx-lock what-does-this-do mode-rtty rtty-panel tab-rtty digi-operating mode-psk tab-js8)
 amp_shots=(tab-amp amp-controls amp-confirm amp-tune setup-amp setup-txband setup-rx setup-kiwi setup-usb meter-amp)
 midi_shots=(setup-midi)
 logging_shots=(setup-logging setup-contest)
@@ -508,6 +508,10 @@ if want "${modes_shots[@]}"; then
             printf 'freq 29.600\nmode FM\nwait 20000\n'
             if want mode-fm; then echo "shot mode-fm"; fi
             printf 'drawer TX\nwait 1500\nscroll 0\nwait 800\nshot fm-tx\nscroll 650\nwait 800\nshot tx-lock\nclose\n'
+        fi
+        # ? in Controls: a tap on TUNE tells and does not transmit (roadmap 593).
+        if want what-does-this-do; then
+            printf 'freq 14.250\nmode USB\nwait 20000\ndrawer TX\nwait 1500\nscroll 0\ntapname whatIsThis\nwait 800\ntapname tuneGroupTune\nwait 1200\nshot what-does-this-do\ntapname whatDone\nwait 500\nclose\n'
         fi
         if want mode-rtty rtty-panel tab-rtty digi-operating; then
             printf 'freq 14.085\nmode RTTY\nwait 15000\n'
@@ -995,6 +999,7 @@ jpg digi-operating 440x332+0+536
 jpg sstv-send 440x288+0+590
 jpg fm-tx 440x160+0+532
 jpg tx-lock 440x110+0+596
+jpg what-does-this-do "" 330x
 if [ "$missing" = 1 ]; then
     echo "Some pictures are missing (above): their old files are kept." >&2
     exit 1

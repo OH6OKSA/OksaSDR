@@ -216,6 +216,14 @@ Setup › **App** › **PTT**: choose *Hidden*. The same row can also put the bu
 the *Left*, at the *Right* or make it *Wide*. This is for phones; on a tablet or a
 computer an own layout can leave the PTT block out.
 
+## How do I find out what a button or a setting does?
+
+Since 1.1 (279) the app tells it itself. With a mouse, let the pointer rest on the
+button for a moment: a small box explains it. With a finger, tap **?** in Controls
+or at the top of Setup and then the button: it is explained and not pressed.
+**Done** or a second tap on **?** gives the buttons back. Works on iPhone, iPad,
+Mac (Apple silicon), Android, Windows and Linux.
+
 ## How do I turn on the 3D look, the Maestro or the KX3 front panel?
 
 Setup › **App** › **Look** › **Real** makes the knobs, buttons and meters look like a
