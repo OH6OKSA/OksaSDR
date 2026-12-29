@@ -65,6 +65,7 @@
 #include "core/ClientGate.h"
 #include "core/ClientPudu.h"
 #include "core/ClientReverb.h"
+#include "core/ClientDelay.h"
 #include "core/ClientTube.h"
 #include "core/RadioDiscovery.h"
 #include "core/backends/IRadioBackend.h"
@@ -1150,6 +1151,7 @@ MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
         m_audio->saveClientTubeSettings();
         m_audio->saveClientPuduSettings();
         m_audio->saveClientReverbSettings();
+        m_audio->saveClientDelaySettings();
         AppSettings::instance().save();
     });
     // This device's microphone: the radio's MIC meter only sees its own
@@ -4764,6 +4766,7 @@ QString txStageKey(AudioEngine::TxChainStage stage)
     case AudioEngine::TxChainStage::Tube: return QStringLiteral("tube");
     case AudioEngine::TxChainStage::Enh: return QStringLiteral("exc");
     case AudioEngine::TxChainStage::Reverb: return QStringLiteral("reverb");
+    case AudioEngine::TxChainStage::Delay: return QStringLiteral("delay");
     case AudioEngine::TxChainStage::None: break;
     }
     return {};
@@ -4774,7 +4777,7 @@ AudioEngine::TxChainStage txStageFromKey(const QString& key)
     for (AudioEngine::TxChainStage stage :
          {AudioEngine::TxChainStage::Gate, AudioEngine::TxChainStage::Eq, AudioEngine::TxChainStage::DeEss,
           AudioEngine::TxChainStage::Comp, AudioEngine::TxChainStage::Tube, AudioEngine::TxChainStage::Enh,
-          AudioEngine::TxChainStage::Reverb}) {
+          AudioEngine::TxChainStage::Reverb, AudioEngine::TxChainStage::Delay}) {
         if (txStageKey(stage) == key) {
             return stage;
         }
@@ -4826,6 +4829,15 @@ QVariantMap MobileEngine::txChain() const
         map.insert(QStringLiteral("reverbOn"), reverb->isEnabled());
         map.insert(QStringLiteral("reverbMix"), qRound(reverb->mix() * 100.0f));
         map.insert(QStringLiteral("reverbDecay"), reverb->decayS());
+    }
+    // Delay W2IHY EQ plus: delayMode 0 OFF, 1 multiple, 2 single (the
+    // EQplus's 1 / OFF / 2); delayFilter the echo's low-pass in Hz.
+    if (ClientDelay* delay = m_audio->clientDelayTx()) {
+        map.insert(QStringLiteral("delayOn"), delay->isEnabled());
+        map.insert(QStringLiteral("delayTime"), qRound(delay->timeMs()));
+        map.insert(QStringLiteral("delayLevel"), qRound(delay->mix() * 100.0f));
+        map.insert(QStringLiteral("delayMode"), static_cast<int>(delay->mode()));
+        map.insert(QStringLiteral("delayFilter"), qRound(delay->filterHz()));
     }
     QStringList order;
     for (AudioEngine::TxChainStage stage : m_audio->txChainStages()) {
@@ -4885,6 +4897,14 @@ void MobileEngine::setTxChain(const QString& key, const QVariant& value)
         if (key == QLatin1String("reverbOn")) reverb->setEnabled(value.toBool());
         else if (key == QLatin1String("reverbMix")) reverb->setMix(std::clamp(v, 0.0f, 100.0f) / 100.0f);
         else if (key == QLatin1String("reverbDecay")) reverb->setDecayS(std::clamp(v, 0.3f, 5.0f));
+        else return;
+    } else if (key.startsWith(QLatin1String("delay")) && m_audio->clientDelayTx()) {
+        ClientDelay* delay = m_audio->clientDelayTx();
+        if (key == QLatin1String("delayOn")) delay->setEnabled(value.toBool());
+        else if (key == QLatin1String("delayTime")) delay->setTimeMs(std::clamp(v, 0.0f, ClientDelay::kMaxTimeMs));
+        else if (key == QLatin1String("delayLevel")) delay->setMix(std::clamp(v, 0.0f, 100.0f) / 100.0f);
+        else if (key == QLatin1String("delayMode")) delay->setMode(static_cast<ClientDelay::Mode>(std::clamp(value.toInt(), 0, 2)));
+        else if (key == QLatin1String("delayFilter")) delay->setFilterHz(std::clamp(v, ClientDelay::kMinFilterHz, ClientDelay::kMaxFilterHz));
         else return;
     } else if (key == QLatin1String("order")) {
         // The stages in the order given; any left out keep their place at
