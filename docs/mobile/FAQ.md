@@ -272,6 +272,15 @@ the top of Setup and then the button: it is explained and not pressed.
 **Done** or a second tap on **?** gives the buttons back. Works on iPhone, iPad,
 Mac (Apple silicon), Android, Windows and Linux.
 
+## A menu does not close when I tap beside it, and the radio changes frequency
+
+This is a fault in 1.1 (279) and (280), on iPhone, iPad, Mac (Apple silicon),
+Android, Windows and Linux: with the **⋯** menu, or a list such as the mode's or the
+filter's, open, a tap beside it does not close it but goes to the waterfall and tunes
+the radio. The correction is made and comes in the next version. Until then, choose
+something from the menu to close it (**Log**, for example, and then its **Close**),
+or press **Close** in a list that has it; on a keyboard Esc closes it.
+
 ## How do I turn on the 3D look, the Maestro or the KX3 front panel?
 
 Setup › **App** › **Radio skin** › **Real 3D** (called *Look* and *Real* before 1.1 (280)) makes the knobs, buttons and meters look like a
