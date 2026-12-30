@@ -73,16 +73,19 @@ Open [OksaSDR on Google Play](https://play.google.com/store/apps/details?id=fi.o
 on the device and tap **Update** or **Install**. Do not remove the old one first:
 Google Play's version carries the same signature, so it should install over it
 and keep your settings and your log. 1.1 (282) of December 2026 is the last one
-that is also an APK file. From 1.1 (283) on the Android versions come only from
+that is also an APK file. From the next version on the Android versions come only from
 Google Play.
 
 ## On my Android tablet the top of OksaSDR is hidden behind the status bar
 
-One 13 inch tablet with Android 16 does this: the whole picture sits too high, and
-taps miss the buttons. It is a fault, and its cause is being looked for. If yours
-does the same, please send the log: tap Android's square button, tap the OksaSDR
-icon, choose *Split screen* and put OksaSDR in the lower half, where its top row
-shows. Then tap **Log** › **Send to the developer**, and write the tablet's model.
+It is a fault of OksaSDR 1.1 (282) and older on some tablets with Android 15 or 16:
+the whole picture sits too high, its top row is behind the status bar, and taps miss
+the buttons. The cause is found, and the next version, which is not out yet, should
+correct it. Until then tap a little below what you see, by about the height of the
+status bar and the navigation buttons together: on a 13 inch tablet that is nearly
+2 cm. On the start page a tap on the blue **Demo** button opens **Log**. If yours does
+the same, please tell the tablet's maker and model with the support page's **Feedback**
+button.
 
 ## How do I join the TestFlight test on iPhone, iPad or Mac?
 
@@ -211,7 +214,7 @@ Heron do not tell their limits to the app, so there the whole compass is light.
 
 In 1.1 (282) and older this can be a fault of OksaSDR: a controller with a web
 interface that answers 1 and 0, and not true and false, was read as one that
-refuses every turn. It is corrected in 1.1 (283). If your controller does refuse,
+refuses every turn. It will be corrected in the next version, which is not out yet. If your controller does refuse,
 for example because its power is off or it stands at a limit, the panel tells why
 when the controller gives the reason.
 
@@ -514,6 +517,16 @@ into its encoder: **Mic level** on the TX tab, and **Low cut**, **Bass** and
 **Treble** in Controls › FreeDV › Microphone › **Change**. A microphone that is
 too loud is the first thing to check.
 
+## How wide a receive filter does RADE need, and how do I change it?
+
+RADE V2 needs about 820 Hz and V1 about 1500 Hz, both in the middle of 1500 Hz.
+**RADE** sets 750 to 2250 Hz each time you turn it on, which is right for both.
+For a narrower one with V2 tap the filter width by the frequency and choose
+**1k**: that gives 1000 to 2000 Hz. 800 Hz would cut a little from the signal's
+edges. Any other width: drag an edge of the shaded filter band in the
+panadapter. That works only when the band is wide enough on the screen, so zoom
+in with **+** first.
+
 ## My FreeDV RADE audio is too low. How do I raise it?
 
 Controls › **TX** › **Mic level** sets it, up to +30 dB since build 275. Choose *Mic*
@@ -548,7 +561,7 @@ go through to the station under it and move the radio. That is corrected in
 
 ## A right click on a FreeDV station does nothing on my Mac
 
-That is a fault in 1.1 (282) and older, corrected in 1.1 (283). Until you have it,
+That is a fault in 1.1 (282) and older, and will be corrected in the next version, which is not out yet. Until then,
 press and hold the mouse button on the station: the same box opens, with **Tune
 there**, **Request QSY to** and, for a station on your frequency, **Log**. On
 Windows and Linux the right click works.
@@ -574,7 +587,8 @@ the log tells what the button sent.
 ## Does the PTT of a Bluetooth hand microphone work?
 
 Yes for the TIDRADIO TID-MIC-Q2L, since 1.1 (278): a user has it working on an
-iPhone. Open Setup › **Transmit** › **PTT button** › **Find** and press the
+iPhone and on a Windows computer. On Windows pair the microphone first in the
+computer's own Bluetooth settings: OksaSDR finds it only after that. Then open Setup › **Transmit** › **PTT button** › **Find** and press the
 microphone's PTT. The other row, **PTT key** with **Learn**, does not find it: that
 one is for buttons that type a key, as a keyboard does. Other hand microphones may
 work the same way when their name has *MIC* or *PTT* in it, and 1.1 (282) also
@@ -587,7 +601,10 @@ the radio, press it a few times and send the log.
 Yes, from 1.1 (282). Find the first one in Setup › **Transmit** › **PTT button** ›
 **Find**. Then tap **Find another** and press the second one's PTT. Both names stay
 on the page: a tap on a name takes that one into use. Only the one in use keys the
-radio. Older versions keep one: tap **Forget** before you find another.
+radio. A user has a PTT-Z button and a
+TID-MIC-Q2L microphone kept side by side on a Windows computer; there the microphone
+had to be paired in the computer's Bluetooth settings first. Older versions keep
+one: tap **Forget** before you find another.
 
 ## Can I use my CW paddle or straight key?
 

@@ -5634,7 +5634,9 @@ by Sloan Davis N3UPS): a small Bluetooth button made for push-to-talk
 programs, which is not a keyboard and does not show in the phone's own
 Bluetooth list: **PTT-Z**, **Focket PTT-Z01** and **PRYME BT-PTT-Z**; since
 build 278 also the PTT of a Bluetooth hand microphone, such as the TIDRADIO
-**TID-MIC-Q2L**. A PTT-Z and a TID-MIC-Q2L are in use on an iPhone. Build 282
+**TID-MIC-Q2L**. A PTT-Z and a TID-MIC-Q2L are in use on an iPhone and on a
+Windows computer. On Windows pair a hand microphone first in the computer's own
+Bluetooth settings: *Find* sees it only after that (thanks Sloan Davis N3UPS). Build 282
 also tries the **Uniwa BM008** and the **Inrico B01** and **B02** (thanks Tim
 Vite K9RZL); nobody has told yet whether their PTT comes over Bluetooth LE,
 which is the only way the app reads. Tap
