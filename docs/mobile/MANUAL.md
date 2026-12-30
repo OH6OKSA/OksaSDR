@@ -5762,8 +5762,14 @@ not:
 | | The screen dimmed (wrist down) | The screen dark (always-on display off) |
 |---|---|---|
 | Wear OS | goes on | ends |
-| Apple Watch, *Talk into: Watch* | goes on | ends |
+| Apple Watch, *Talk into: Watch* | goes on, but usually two minutes at most: then the watch goes back to its clock | ends |
 | Apple Watch, the phone's or the radio's microphone | may end at any moment: the watch puts apps to sleep that do not record | ends |
+
+A palm on the screen dims a Wear OS watch, and the transmission goes on. On an
+Apple Watch it closes the app, and the transmission ends.
+
+On a dimmed screen the first tap may only light it. If the watch still says
+*On air*, tap again.
 
 With the wrist down an Apple Watch may not vibrate before the time limit; the
 phone ends the transmission all the same.
