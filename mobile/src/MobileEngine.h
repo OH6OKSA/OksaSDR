@@ -293,6 +293,9 @@ class MobileEngine : public QObject {
     // app's beta, updateBeta a newer one found (0: none), updateOffered while
     // it is not dismissed, updateStatus the last read in a line.
     Q_PROPERTY(bool updateCheckBuilt READ updateCheckBuilt CONSTANT)
+    // Windows from the Microsoft Store (roadmap 526): its page there, which
+    // Check now opens instead of asking GitHub. Empty in every other copy.
+    Q_PROPERTY(QString updateStorePage READ updateStorePage CONSTANT)
     // Android: whether battery optimization leaves OksaSDR alone
     // (Unrestricted); read at start and each time the app comes back, as it
     // is set in the system's App info page (openBatterySettings, Setup › App
@@ -1802,6 +1805,7 @@ public:
     Q_INVOKABLE void dismissSetupSuggestion();
     QString appVersion() const;
     bool updateCheckBuilt() const;
+    QString updateStorePage() const;
     QObject* workspace() const;
     bool updateCheck() const;
     void setUpdateCheck(bool on);

@@ -1,0 +1,1 @@
+Copyright (C) 2026 the OksaSDR and AetherSDR contributors. FlexRadio, SmartLink, SmartSDR and Aurora are trademarks of FlexRadio, Inc.

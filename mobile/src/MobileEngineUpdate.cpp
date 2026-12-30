@@ -20,6 +20,7 @@
 
 #include "MobileEngine.h"
 #include "MobileWorkspace.h"
+#include "StoreCopy.h"
 
 #include "core/AppSettings.h"
 
@@ -71,6 +72,15 @@ bool installedFromPlay()
     }
     return play;
 }
+
+// Windows (roadmap 526): the Microsoft Store updates its own copy.
+bool installedFromMicrosoft()
+{
+    if (storeCopy()) {
+        qCInfo(lcMobile) << "updates: installed from the Microsoft Store, which updates the app";
+    }
+    return storeCopy();
+}
 #endif
 
 // Where Android's new versions come from; the page knows them by it.
@@ -100,11 +110,16 @@ QObject* MobileEngine::workspace() const
 bool MobileEngine::updateCheckBuilt() const
 {
 #if defined(AETHER_MOBILE_UPDATE_CHECK)
-    static const bool fromPlay = installedFromPlay();
-    return !fromPlay;
+    static const bool fromStore = installedFromPlay() || installedFromMicrosoft();
+    return !fromStore;
 #else
     return qEnvironmentVariableIntValue("OKSASDR_UPDATE_CHECK") == 1;
 #endif
+}
+
+QString MobileEngine::updateStorePage() const
+{
+    return storePage();
 }
 
 int MobileEngine::ownBeta() const

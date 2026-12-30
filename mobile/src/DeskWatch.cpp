@@ -9,6 +9,7 @@
 #include "DeskNotes.h"
 #include "LinkOpener.h"
 #include "SpotWatch.h"
+#include "StoreCopy.h"
 #include "core/CtyDatParser.h"
 #include "core/SettingsPaths.h"
 
@@ -100,6 +101,10 @@ QString program()
 void atSignIn(bool on)
 {
 #ifdef Q_OS_WIN
+    if (storeCopy()) {
+        storeStartAtSignIn(on);
+        return;
+    }
     QSettings run(QStringLiteral("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"), QSettings::NativeFormat);
     const QString key = QStringLiteral("OksaSDR Alert");
     const QString command = QStringLiteral("\"%1\" %2").arg(QDir::toNativeSeparators(program()), QLatin1String(kArgument));

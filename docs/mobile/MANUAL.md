@@ -5788,7 +5788,8 @@ daily check off, and on a touch screen a **pull down on the radio list**
 (the full list and My radios) does the same before connecting: a line at
 the list's top says *Let go to check for a new version*, then the result.
 On the iPhone, iPad and Mac TestFlight updates the app, and an app installed
-from Google Play is updated by Play: neither has *New versions*.
+from Google Play is updated by Play: neither has *New versions*. On Windows
+the Microsoft Store updates the OksaSDR it has installed.
 The Linux AppImage asks the same since build 236 (*Linux build N is out*):
 **Download** gets the new AppImage, which you make executable and start
 in place of the old one (your settings stay).
@@ -5888,7 +5889,22 @@ or the radio keys but your voice does not reach it.
 OksaSDR for Windows is a preview since build 257: the same app as on the
 other devices, from the same code, for 64-bit Windows 10 and 11 (x64).
 
-**Installing.** Download `OksaSDR-windows-….zip` from
+**From the Microsoft Store.** Open
+[OksaSDR in the Microsoft Store](https://apps.microsoft.com/detail/9N8DQQSZ952B)
+and press *Install*: the icon comes to the Start menu, Windows asks nothing
+about an unknown program or the firewall, and the Store updates OksaSDR.
+At the first connection Windows asks *Let OksaSDR access your microphone?*:
+choose **Yes**, it is your voice to your own radio (later: Windows'
+Settings › Privacy & security › Microphone › OksaSDR). **Setup › App → New
+versions → Check now** opens the Store's page, which offers a newer version
+when the Store has one. If you have used the zip, your settings, sign-ins
+and log go on in the Store's OksaSDR; close the zip's OksaSDR first, and
+delete its folder when you no longer need it. *Uninstall* in the Start menu
+removes OksaSDR; your log in Documents\OksaSDR stays, and so do the saved
+sign-ins in the Windows Credential Manager. The rest of this chapter is
+about the zip.
+
+**Installing the zip.** Download `OksaSDR-windows-….zip` from
 [the latest release](https://github.com/OH6OKSA/OksaSDR/releases/latest),
 unpack it (right-click › *Extract All*) and start **OksaSDR.exe** in the
 unpacked folder. Nothing is installed: to remove it, delete the folder.
@@ -5917,7 +5933,7 @@ file in your **Downloads** folder on Windows and Linux, and the app says
 so: *Saved in Downloads: OksaSDR-setup-Home.json*. A name already there
 gets (2), (3) and so on: nothing is written over.
 
-**New versions.** As on Android and Linux the app asks GitHub about once a
+**New versions.** As on Android and Linux the zip's app asks GitHub about once a
 day whether a newer version is out (*Windows build N is out*): **Download**
 gets the new zip; unpack it and start its OksaSDR.exe in place of the old
 one. Your settings stay: they are kept apart from the desktop AetherSDR's,

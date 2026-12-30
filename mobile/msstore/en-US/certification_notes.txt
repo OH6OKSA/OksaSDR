@@ -1,0 +1,16 @@
+OksaSDR controls FlexRadio amateur radio transceivers (FLEX-6000, FLEX-8000 and Aurora). We do not expect you to have one: a demo radio is built in. No account or sign-in is needed.
+
+TO TEST WITHOUT A RADIO
+1. Start OksaSDR. The start page lists "OksaSDR Demo" under "On this network" (the "Demo" button on that page shows or hides it).
+2. Press "Connect" on it. The program connects to the built-in receive-only demo radio.
+3. The panadapter and waterfall, tuning with the mouse, the band and mode buttons, the filters and the Controls panel (DSP, Audio, View, Log and the others) work with it. The demo radio cannot transmit.
+
+SmartLink on the start page is FlexRadio's own account service for reaching the user's radio over the internet; it needs a FlexRadio account with a registered radio.
+
+PERMISSIONS
+- Microphone: only to send the operator's voice to their own radio.
+- Bluetooth: only for a push-to-talk button the user chooses (Setup, Transmit).
+- Firewall rule: incoming UDP, the radio's own announcements, display and audio.
+- Start at sign-in ("OksaSDR Alert"): off. It is turned on only when the user makes a spot alert and chooses "Also when closed" (start page, Alerts).
+
+Free, no in-app purchases, no advertising, no analytics. The Store updates the program; it does not update itself. Open source under the GPL version 3: https://github.com/OH6OKSA/OksaSDR

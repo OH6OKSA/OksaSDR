@@ -1,0 +1,17 @@
+Panadapter and waterfall in 2D or 3D
+Several slices and panadapters at once
+SmartLink: your own radio from anywhere
+FT8 and FT4 on several slices at once
+JS8, RTTY, PSK, Olivia and SSTV in the same program
+RADE digital voice with FreeDV Reporter
+CW keyer, paddles, memories and a decoder
+Voice keyer, VOX and an eSSB audio chain
+Log with callsign lookups, ADIF, POTA and contests
+Each QSO also to Wavelog, Cloudlog, QRZ.com or Logger32
+DX cluster and POTA spots on the display
+Alerts for the calls, countries and parks you want
+Space weather and band conditions on the band buttons
+Amplifiers, tuners and antenna switches with their readings
+MIDI controllers and keyboard shortcuts
+Your own screen layouts
+Built-in receive-only demo radio

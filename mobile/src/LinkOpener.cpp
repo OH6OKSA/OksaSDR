@@ -1,4 +1,5 @@
 #include "LinkOpener.h"
+#include "StoreCopy.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -229,6 +230,10 @@ void LinkOpener::stop()
 void LinkOpener::registerScheme()
 {
 #if defined(Q_OS_WIN)
+    // The Store's package has the link in its manifest.
+    if (storeCopy()) {
+        return;
+    }
     const QString command = QStringLiteral("\"%1\" \"%2\"").arg(QDir::toNativeSeparators(QCoreApplication::applicationFilePath()),
                                                                QStringLiteral("%1"));
     QSettings key(QStringLiteral("HKEY_CURRENT_USER\\Software\\Classes\\oksasdr"), QSettings::NativeFormat);
