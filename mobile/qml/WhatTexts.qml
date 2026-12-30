@@ -1286,7 +1286,7 @@ QtObject {
             "repeater shift": qsTr("How far the repeater's input is from its output.")
         },
         "UpdateOffer": {
-            "what's new": qsTr("Opens the page that tells what has changed."),
+            "what's new": qsTr("Opens OksaSDR's own site, oksasdr.com."),
             "later": qsTr("Asks again after some days.")
         },
         "VoiceButton": {

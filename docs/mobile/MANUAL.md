@@ -5777,7 +5777,8 @@ settings. 1.1 (282) is the last one that is also an APK file.
 APK file asks GitHub about once a day (and at start) whether a newer version is
 out. When one is, it says *Android build N is out*
 (the same build number as on the iPhone and iPad, in brackets in the top row):
-**Google Play** opens OksaSDR there (since build 282; tap *Update*), **What's new** the release page, **Later** asks no more about that
+**Google Play** opens OksaSDR there (since build 282; tap *Update*), **What's new**
+OksaSDR's own site, [oksasdr.com](https://oksasdr.com), **Later** asks no more about that
 build. A preview has the coming release's number, so its release is offered
 too (*The released Android build N is out*). **Setup › App
 → New versions** shows the last check and *Get build N from Google Play*, and turns the
