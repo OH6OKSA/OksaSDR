@@ -326,8 +326,8 @@ void MobileEngine::takeWatchOrder(WatchPtt::Order order)
             setPtt(true, QStringLiteral("PTT on the watch"));
             if (!m_pttHeld) {
                 why = tr("The radio did not accept it: see the phone.");
-            } else if (!m_watchDeadman.armed()) {
-                armWatchDeadman();  // within the end of the last over
+            } else {
+                armWatchDeadman();  // anew: the first may have fired before the radio was keyed
             }
         }
         if (!why.isEmpty()) {
@@ -391,6 +391,8 @@ void MobileEngine::takeWatchOrder(WatchPtt::Order order)
 void MobileEngine::armWatchDeadman()
 {
     RadioConnection* const radio = m_session.radioModel().connection();
+    m_watchDeadman.disarm();
+    m_txSendStats->shut = false;
     m_watchDeadman.arm(WatchPtt::kSilentMs + kLateMs, [radio, stats = m_txSendStats] {
         stats->shut = true;
         if (radio) {
