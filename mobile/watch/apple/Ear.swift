@@ -14,10 +14,11 @@ final class Ear: @unchecked Sendable {
     private static let rate = 8_000.0, most = 5     // pieces of a tenth of a second in line: more would only be late
 
     private let work = VoiceSender.work             // everything below is touched only here; the microphone waits its turn
-    private let engine = AVAudioEngine(), player = AVAudioPlayerNode()
+    private var engine = AVAudioEngine(), player = AVAudioPlayerNode()     // new ones for each start, as the microphone's
     private let format = AVAudioFormat(standardFormatWithSampleRate: Ear.rate, channels: 1)
     private var want = Want.off
-    private var ready = false, starting = false, attached = false
+    private var ready = false, starting = false
+    private var attempt = 0                         // an answer to an older one means nothing: the microphone has been there
     private var ordinary = false                    // the long-form kind was refused
     private var triedAt = Date.distantPast
     private var waiting = 0, round = 0              // pieces given to the player and not yet used; since the last stop
@@ -57,7 +58,9 @@ final class Ear: @unchecked Sendable {
     }
 
     private func begin() {
-        guard !ready, !starting else { return }
+        // The microphone may still have the session, when the iPhone ended the
+        // over: the next ask, a quarter of a second later, comes here again.
+        guard !ready, !starting, !VoiceSender.recording else { return }
         triedAt = Date()
         let session = AVAudioSession.sharedInstance()
         do {
@@ -73,10 +76,12 @@ final class Ear: @unchecked Sendable {
             return
         }
         starting = true
+        attempt += 1
+        let mine = attempt
         session.activate(options: []) { ok, _ in
             self.work.async {
+                guard mine == self.attempt else { return }
                 self.starting = false
-                guard self.want != .off else { return }
                 if ok, (try? self.run()) != nil { return }
                 self.ordinary = true
                 self.begin()
@@ -85,11 +90,10 @@ final class Ear: @unchecked Sendable {
     }
 
     private func run() throws {
-        if !attached {
-            engine.attach(player)
-            engine.connect(player, to: engine.mainMixerNode, format: format)
-            attached = true
-        }
+        engine = AVAudioEngine()
+        player = AVAudioPlayerNode()
+        engine.attach(player)
+        engine.connect(player, to: engine.mainMixerNode, format: format)
         engine.prepare()
         try engine.start()
         came = 1
@@ -119,6 +123,9 @@ final class Ear: @unchecked Sendable {
     }
 
     private func end() {
+        starting = false
+        attempt += 1
+        triedAt = .distantPast              // wanted again, it need not wait
         guard ready else { return }
         ready = false
         round += 1
