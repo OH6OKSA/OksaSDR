@@ -14,7 +14,8 @@ namespace AetherSDR::mobile {
 
 // The languages of the live translation (roadmap 585): what each needs, its
 // download with the size said before and a checksum after, and its removal.
-// Nothing is downloaded unasked. A recogniser may serve several languages
+// Nothing is downloaded unasked, and no file is taken into use before its
+// checksum is right: a half or damaged one is removed and told. A recogniser may serve several languages
 // (Spanish, Portuguese and Italian share one): it comes with the first and
 // goes with the last of them.
 class SpeechPacks : public QObject {
@@ -25,10 +26,12 @@ public:
     explicit SpeechPacks(const QString& dir, QObject* parent = nullptr);
     ~SpeechPacks() override;
 
-    // Every language: code, name, bytes (its whole download), missing (what
-    // a download would fetch now), used (on the disk), have, busy, progress
-    // (0 ... 1), error; by name.
+    // Every language, by name: code, name, bytes (its whole download),
+    // missing (what a download would fetch now), used (on the disk), have,
+    // busy, progress (0 ... 1), error, shares (a language on the device that
+    // has a part of it already).
     QVariantList languages() const;
+    QVariantMap info(const QString& code) const;
     bool has(const QString& code) const;
     // Bytes all the kept files take.
     qint64 used() const;
@@ -61,6 +64,7 @@ private:
     void next(const QString& code);
     void unpack(const QString& code, const QString& file, int serial);
     void fail(const QString& code, const QString& reason);
+    void mark(const QString& code, bool loading);
     void sweep();
     QString path(const QString& file) const;
     bool whole(const QString& file) const;

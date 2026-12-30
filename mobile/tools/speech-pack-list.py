@@ -67,10 +67,12 @@ def main():
                 f = e["files"][part]
                 mine.append(add(f"mt-{mt}.{end}", listing["baseUrl"] + "/" + f["path"], f.get("uncompressedHash")))
         rows.append((code, name, mine + [None] * (4 - len(mine))))
-    print("// Written by mobile/tools/speech-pack-list.py; not edited by hand.")
+    print("// Written by mobile/tools/speech-pack-list.py; not edited by hand. Above each\n"
+          "// file, where its maker has it: the app fetches it from its own address\n"
+          "// (SpeechPacks.cpp), under the name here and .gz.")
     print("constexpr PackFile kFiles[] = {")
     for n, (url, packed, psha, size, sha) in files.items():
-        print(f'    {{"{n}",\n     "{url}",\n     {packed}, "{psha}",\n     {size}, "{sha}"}},')
+        print(f'    // {url}\n    {{"{n}",\n     {packed}, "{psha}",\n     {size}, "{sha}"}},')
     print("};\n\nconstexpr Language kLanguages[] = {")
     for code, name, mine in rows:
         print(f'    {{"{code}", "{name}", {{{", ".join("nullptr" if m is None else chr(34) + m + chr(34) for m in mine)}}}}},')

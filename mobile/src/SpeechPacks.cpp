@@ -24,8 +24,7 @@ namespace {
 
 struct PackFile {
     const char* name;      // as kept, unpacked
-    const char* url;       // the makers' .gz, a fixed version
-    qint64 packed;         // its size
+    qint64 packed;         // the size of its .gz
     const char* packedSha;
     qint64 size;           // unpacked
     const char* sha;
@@ -38,6 +37,33 @@ struct Language {
 };
 
 constexpr const char* kVoice = "vad.onnx";
+
+// The one address all the files come from, each as NAME.gz. It points nowhere:
+// where the files are kept is not decided (roadmap 585), and until it is, a
+// download says so. A trial build gets its own from CMake.
+#ifndef OKSASDR_SPEECH_ADDRESS
+#define OKSASDR_SPEECH_ADDRESS ""
+#endif
+constexpr const char* kAddress = OKSASDR_SPEECH_ADDRESS;
+
+const QString kCut = QStringLiteral("The download was cut off. Try again.");
+const QString kDamaged = QStringLiteral("The downloaded file is damaged. Download it again.");
+const QString kNoRoom = QStringLiteral("There is not enough free space on this device.");
+const QString kNotSaved = QStringLiteral("The language could not be saved on this device.");
+
+// OKSASDR_SPEECH_URL in the environment, for trials: a folder of this
+// computer or a server on it, nothing else. Else the address above.
+QUrl address(const QString& name)
+{
+    const QString own = qEnvironmentVariable("OKSASDR_SPEECH_URL");
+    if (own.startsWith(QLatin1Char('/'))) {
+        return QUrl::fromLocalFile(own + QLatin1Char('/') + name + QStringLiteral(".gz"));
+    }
+    const QUrl url(own);
+    const bool here = url.scheme() == QLatin1String("http") && url.host() == QLatin1String("127.0.0.1");
+    const QString from = here ? own : QString::fromLatin1(kAddress);
+    return from.isEmpty() ? QUrl() : QUrl(from + QLatin1Char('/') + name + QStringLiteral(".gz"));
+}
 
 #include "SpeechPackList.inc"
 
@@ -79,7 +105,7 @@ QString unpackFile(const QString& from, const QString& to, const PackFile& f)
     const QString part = from + QStringLiteral(".new");   // from has the download's number
     QFile out(part);
     if (!in.open(QIODevice::ReadOnly) || !out.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        return QStringLiteral("The language could not be saved on this device.");
+        return kNotSaved;
     }
     z_stream z{};
     if (inflateInit2(&z, 15 + 16) != Z_OK) {
@@ -95,7 +121,7 @@ QString unpackFile(const QString& from, const QString& to, const PackFile& f)
         if (z.avail_in == 0) {
             data = in.read(256 * 1024);
             if (data.isEmpty()) {
-                why = QStringLiteral("The downloaded file is damaged. Download it again.");
+                why = kDamaged;
                 break;
             }
             z.next_in = reinterpret_cast<Bytef*>(data.data());
@@ -105,30 +131,30 @@ QString unpackFile(const QString& from, const QString& to, const PackFile& f)
         z.avail_out = uInt(buf.size());
         state = inflate(&z, Z_NO_FLUSH);
         if (state != Z_OK && state != Z_STREAM_END) {
-            why = QStringLiteral("The downloaded file is damaged. Download it again.");
+            why = kDamaged;
             break;
         }
         const qsizetype n = buf.size() - qsizetype(z.avail_out);
         size += n;
         hash.addData(QByteArrayView(buf.constData(), n));
         if (size > f.size) {
-            why = QStringLiteral("The downloaded file is damaged. Download it again.");
+            why = kDamaged;
         } else if (out.write(buf.constData(), n) != n) {
-            why = QStringLiteral("There is not enough free space on this device.");
+            why = kNoRoom;
         }
     }
     inflateEnd(&z);
     if (why.isEmpty() && (size != f.size || hash.result().toHex() != f.sha)) {
-        why = QStringLiteral("The downloaded file is damaged. Download it again.");
+        why = kDamaged;
     }
     if (why.isEmpty() && !out.flush()) {
-        why = QStringLiteral("There is not enough free space on this device.");
+        why = kNoRoom;
     }
     out.close();
     if (why.isEmpty()) {
         QFile::remove(to);
         if (!QFile::rename(part, to)) {
-            why = QStringLiteral("The language could not be saved on this device.");
+            why = kNotSaved;
         }
     }
     if (!why.isEmpty()) {
@@ -143,10 +169,23 @@ SpeechPacks::SpeechPacks(const QString& dir, QObject* parent)
     : QObject(parent)
     , m_dir(dir)
 {
-    // What a stopped download left.
-    const QStringList left = QDir(m_dir).entryList({QStringLiteral("*.gz"), QStringLiteral("*.new")}, QDir::Files);
+    const QDir d(m_dir);
+    if (!d.exists()) {
+        return;
+    }
+    // What a download left that was going on when the app ended (a phone ends
+    // an app it no longer shows): away, and told where the language is.
+    const QStringList left = d.entryList({QStringLiteral("*.gz"), QStringLiteral("*.new")}, QDir::Files);
     for (const QString& f : left) {
         QFile::remove(path(f));
+    }
+    const QStringList cut = d.entryList({QStringLiteral("*.loading")}, QDir::Files);
+    for (const QString& f : cut) {
+        QFile::remove(path(f));
+        const QString code = f.section(QLatin1Char('.'), 0, 0);
+        if (language(code) && !has(code)) {
+            m_errors.insert(code, kCut);
+        }
     }
     sweep();
 }
@@ -187,34 +226,51 @@ QVariantList SpeechPacks::languages() const
 {
     QVariantList out;
     for (const Language& l : kLanguages) {
-        const QString code = QLatin1String(l.code);
-        qint64 bytes = 0;
-        qint64 missing = 0;
-        qint64 used = 0;
-        const QStringList files = filesOf(l);
-        for (const QString& name : files) {
-            const PackFile* f = file(name);
-            bytes += f->packed;
-            if (whole(name)) {
-                used += f->size;
-            } else {
-                missing += f->packed;
-            }
-        }
-        const auto job = m_jobs.constFind(code);
-        const bool busy = job != m_jobs.constEnd();
-        out.append(QVariantMap{{QStringLiteral("code"), code},
-                               {QStringLiteral("name"), QString::fromUtf8(l.name)},
-                               {QStringLiteral("bytes"), bytes},
-                               {QStringLiteral("missing"), missing},
-                               {QStringLiteral("used"), used},
-                               {QStringLiteral("have"), missing == 0},
-                               {QStringLiteral("busy"), busy},
-                               {QStringLiteral("progress"),
-                                busy && job->total > 0 ? double(job->before + job->now) / double(job->total) : 0.0},
-                               {QStringLiteral("error"), m_errors.value(code)}});
+        out.append(info(QLatin1String(l.code)));
     }
     return out;
+}
+
+QVariantMap SpeechPacks::info(const QString& code) const
+{
+    const Language* l = language(code);
+    if (!l) {
+        return {};
+    }
+    qint64 bytes = 0;
+    qint64 missing = 0;
+    qint64 used = 0;
+    const QStringList files = filesOf(*l);
+    for (const QString& name : files) {
+        const PackFile* f = file(name);
+        bytes += f->packed;
+        if (whole(name)) {
+            used += f->size;
+        } else {
+            missing += f->packed;
+        }
+    }
+    QString shares;
+    if (missing > 0 && whole(QLatin1String(l->files[0]))) {
+        for (const Language& other : kLanguages) {
+            if (shares.isEmpty() && qstrcmp(other.files[0], l->files[0]) == 0 && has(QLatin1String(other.code))) {
+                shares = QString::fromUtf8(other.name);
+            }
+        }
+    }
+    const auto job = m_jobs.constFind(code);
+    const bool busy = job != m_jobs.constEnd();
+    return {{QStringLiteral("code"), code},
+            {QStringLiteral("name"), QString::fromUtf8(l->name)},
+            {QStringLiteral("bytes"), bytes},
+            {QStringLiteral("missing"), missing},
+            {QStringLiteral("used"), used},
+            {QStringLiteral("have"), missing == 0},
+            {QStringLiteral("busy"), busy},
+            {QStringLiteral("total"), busy ? job->total : missing},
+            {QStringLiteral("progress"), busy && job->total > 0 ? double(job->before + job->now) / double(job->total) : 0.0},
+            {QStringLiteral("shares"), shares},
+            {QStringLiteral("error"), m_errors.value(code)}};
 }
 
 qint64 SpeechPacks::used() const
@@ -249,14 +305,19 @@ void SpeechPacks::download(const QString& code)
         emit done(code);
         return;
     }
+    if (address(QString()).isEmpty()) {
+        fail(code, QStringLiteral("There is no place to download it from yet."));
+        return;
+    }
     QDir().mkpath(m_dir);
     const QStorageInfo disk(m_dir);
     if (disk.isValid() && disk.bytesAvailable() < room + 50'000'000) {
-        fail(code, QStringLiteral("There is not enough free space on this device."));
+        fail(code, kNoRoom);
         return;
     }
     job.serial = ++m_serial;
     m_jobs.insert(code, job);
+    mark(code, true);
     next(code);
     emit changed();
 }
@@ -270,18 +331,17 @@ void SpeechPacks::next(const QString& code)
     }
     if (job.files.isEmpty()) {
         m_jobs.remove(code);
+        mark(code, false);
         emit changed();
         emit done(code);
         return;
     }
     const QString name = job.files.first();
     const PackFile* f = file(name);
-    // Our own copy of the files (or a test's), else the makers' address.
-    const QString own = qEnvironmentVariable("OKSASDR_SPEECH_URL");
-    const QUrl url(own.isEmpty() ? QLatin1String(f->url) : own + QLatin1Char('/') + name + QStringLiteral(".gz"));
     if (!m_net) {
         m_net = new QNetworkAccessManager(this);
     }
+    const QUrl url = address(name);
     QNetworkRequest request(url);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     request.setTransferTimeout(30000);
@@ -291,15 +351,16 @@ void SpeechPacks::next(const QString& code)
     const QString part = path(name + QStringLiteral(".%1.gz").arg(serial));
     auto out = std::make_shared<QFile>(part);
     if (!out->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        fail(code, QStringLiteral("The language could not be saved on this device."));
+        fail(code, kNotSaved);
         return;
     }
     auto hash = std::make_shared<QCryptographicHash>(QCryptographicHash::Sha256);
     QNetworkReply* reply = m_net->get(request);
     job.reply = reply;
     job.now = 0;
-    connect(reply, &QNetworkReply::readyRead, this, [this, code, reply, out, hash, f] {
-        if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 200) {
+    const bool folder = url.isLocalFile();   // a trial's: no server's answer to look at
+    connect(reply, &QNetworkReply::readyRead, this, [this, code, reply, out, hash, f, folder] {
+        if (!folder && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 200) {
             return;
         }
         const QByteArray d = reply->readAll();
@@ -315,7 +376,7 @@ void SpeechPacks::next(const QString& code)
             emit changed();
         }
     });
-    connect(reply, &QNetworkReply::finished, this, [this, code, reply, out, hash, f, name, part, serial] {
+    connect(reply, &QNetworkReply::finished, this, [this, code, reply, out, hash, f, name, part, serial, folder] {
         reply->deleteLater();
         const bool wrote = out->error() == QFileDevice::NoError && out->flush();
         out->close();
@@ -324,14 +385,14 @@ void SpeechPacks::next(const QString& code)
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         QString why;
         if (!wrote) {
-            why = QStringLiteral("There is not enough free space on this device.");
+            why = kNoRoom;
         } else if (j.now > f->packed) {
-            why = QStringLiteral("The downloaded file is damaged. Download it again.");
-        } else if (reply->error() != QNetworkReply::NoError || status != 200) {
+            why = kDamaged;
+        } else if (reply->error() != QNetworkReply::NoError || (!folder && status != 200)) {
             why = status >= 400 ? QStringLiteral("The server does not have the file (error %1).").arg(status)
-                                : QStringLiteral("The download was cut off. Try again.");
+                                : kCut;
         } else if (j.now != f->packed || hash->result().toHex() != f->packedSha) {
-            why = QStringLiteral("The downloaded file is damaged. Download it again.");
+            why = kDamaged;
         }
         if (!why.isEmpty()) {
             QFile::remove(part);
@@ -376,6 +437,7 @@ void SpeechPacks::unpack(const QString& code, const QString& name, int serial)
 void SpeechPacks::fail(const QString& code, const QString& reason)
 {
     m_jobs.remove(code);
+    mark(code, false);
     m_errors.insert(code, reason);
     // The files that came whole stay: a new try fetches only the rest.
     emit changed();
@@ -395,6 +457,7 @@ void SpeechPacks::cancel(const QString& code)
         QFile::remove(path(j->files.first() + QStringLiteral(".%1.gz").arg(j->serial)));
     }
     m_jobs.erase(j);
+    mark(code, false);
     sweep();
     emit changed();
 }
@@ -410,6 +473,17 @@ void SpeechPacks::remove(const QString& code)
         sweep();
     }
     emit changed();
+}
+
+// A download going on is marked in the folder: the app may end before it does.
+void SpeechPacks::mark(const QString& code, bool loading)
+{
+    QFile f(path(code + QStringLiteral(".loading")));
+    if (!loading) {
+        f.remove();
+    } else if (f.open(QIODevice::WriteOnly)) {
+        f.close();
+    }
 }
 
 // Files of no downloaded language, and of none being downloaded, away.

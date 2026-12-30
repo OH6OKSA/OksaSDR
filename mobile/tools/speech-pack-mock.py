@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """speech-pack-mock.py CACHE [PORT]: a server for the language downloads of the live translation (roadmap 585), good and bad.
+speech-pack-mock.py CACHE --fetch CODE...: only fills CACHE with these languages' files from their makers (all: every
+language): what the app's own address must have. OKSASDR_SPEECH_URL=CACHE then makes the app read that folder.
 
 OKSASDR_SPEECH_URL=http://127.0.0.1:47585/CASE makes the app fetch from here. CASE:
   ok       the makers' file as it is (fetched once into CACHE)
@@ -10,22 +12,26 @@ OKSASDR_SPEECH_URL=http://127.0.0.1:47585/CASE makes the app fetch from here. CA
   long     more bytes than there should be
   page     a sign-in page of a hotel's network instead of the file
 """
-import http.server, os, re, sys, time, urllib.request
+import hashlib, http.server, os, re, sys, time, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LIST = open(os.path.join(ROOT, "mobile/src/SpeechPackList.inc"), encoding="utf-8").read()
-URLS = dict(re.findall(r'\{"([\w.\-]+)",\s*"(https://[^"]+)"', LIST))
+FILES = {n: (url, int(size), sha) for url, n, size, sha in
+         re.findall(r'// (https://\S+)\n\s*\{"([\w.\-]+)",\s*(\d+), "(\w{64})"', LIST)}
 CACHE = sys.argv[1]
-PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 47585
 
 
 def original(name):
     kept = os.path.join(CACHE, name + ".gz")
     if not os.path.exists(kept):
+        url, size, sha = FILES[name]
         os.makedirs(CACHE, exist_ok=True)
-        with urllib.request.urlopen(URLS[name]) as r, open(kept + ".part", "wb") as f:
-            while d := r.read(1 << 20):
-                f.write(d)
+        with urllib.request.urlopen(url) as r:
+            d = r.read(size + 1)
+        if len(d) != size or hashlib.sha256(d).hexdigest() != sha:
+            raise SystemExit(f"{name}: not the file of the list")
+        with open(kept + ".part", "wb") as f:
+            f.write(d)
         os.rename(kept + ".part", kept)
     return open(kept, "rb").read()
 
@@ -36,7 +42,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         m = re.fullmatch(r"/(\w+)/([\w.\-]+)\.gz", self.path)
-        if not m or m[2] not in URLS or m[1] == "missing":
+        if not m or m[2] not in FILES or m[1] == "missing":
             self.send_error(404)
             return
         case, d = m[1], original(m[2])
@@ -61,4 +67,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.close_connection = True
 
 
+if sys.argv[2:3] == ["--fetch"]:
+    for code, files in re.findall(r'\{"(\w\w)", "[^"]+", \{([^}]*)\}\}', LIST):
+        if code in sys.argv[3:] or "all" in sys.argv[3:]:
+            for name in ["vad.onnx"] + re.findall(r'"([^"]+)"', files):
+                print(code, name, len(original(name)))
+    raise SystemExit
+PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 47585
 http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
