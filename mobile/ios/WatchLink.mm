@@ -30,6 +30,11 @@ static std::function<void(bool)> s_there;
 }
 - (void)session:(WCSession*)session didReceiveMessage:(NSDictionary<NSString*, id>*)message
 {
+    if ([message[@"voice"] isKindOfClass:NSData.class]) {     // as it is over the air, base64 here
+        NSMutableDictionary* m = [message mutableCopy];
+        m[@"voice"] = [static_cast<NSData*>(message[@"voice"]) base64EncodedStringWithOptions:0];
+        message = m;
+    }
     if (![NSJSONSerialization isValidJSONObject:message]) {
         return;
     }
@@ -73,6 +78,13 @@ void tellWatch(const QByteArray& line)
     }
     NSDictionary* o = [NSJSONSerialization JSONObjectWithData:line.toNSData() options:0 error:nil];
     if ([o isKindOfClass:NSDictionary.class]) {
+        if ([o[@"sound"] isKindOfClass:NSString.class]) {    // as it is over the air
+            NSData* piece = [[NSData alloc] initWithBase64EncodedString:static_cast<NSString*>(o[@"sound"]) options:0];
+            if (!piece) {
+                return;
+            }
+            o = @{@"k" : o[@"k"], @"sound" : piece};
+        }
         [WCSession.defaultSession sendMessage:o replyHandler:nil errorHandler:nil];
     }
 }

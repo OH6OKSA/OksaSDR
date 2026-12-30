@@ -15,6 +15,8 @@ QtObject {
         "watchPttOff": [qsTr("PTT on the watch: Off"), qsTr("The watch cannot transmit.")],
         "watchPttHold": [qsTr("PTT on the watch: Hold to talk"), qsTr("The radio transmits as long as you hold PTT on the watch. If the watch is no longer heard, the transmission ends by itself.")],
         "watchPttTap": [qsTr("PTT on the watch: Tap on / off"), qsTr("A tap on PTT on the watch starts the transmission and another ends it. If the watch is no longer heard, the transmission ends by itself.")],
+        "watchEarPhone": [qsTr("Listen on: Phone"), qsTr("The radio's sound comes from this device, or from the headphones connected to it.")],
+        "watchEarWatch": [qsTr("Listen on: Watch"), qsTr("The radio's sound comes from the watch while OksaSDR is open on it, and this device is silent. When the watch cannot play, the sound comes back here within about two seconds. The watch is silent while you transmit, and Mute on the watch mutes it. It uses more of the watch's battery.")],
         "watchMicPhone": [qsTr("Talk into: Phone"), qsTr("With PTT on the watch you talk into the microphone this device uses now.")],
         "watchMicWatch": [qsTr("Talk into: Watch"), qsTr("With PTT on the watch you talk into the watch. The voice comes through the phone, so it goes out a little later.")],
         "freedvNow": [qsTr("Now"), qsTr("Lists only the stations that are active: transmitting, hearing someone, or on the air within five minutes.")],

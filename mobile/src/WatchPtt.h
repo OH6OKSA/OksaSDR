@@ -13,7 +13,8 @@
 //          its own clock: a heap of heartbeats that a stalled link delivers
 //          late proves nothing, and neither does a watch that no longer hears.
 //
-// The watch says "held" every kBeatMs. The radio is let go kSilentMs after
+// The watch says "held" as soon as it has seen a new state, and every kBeatMs;
+// each piece of its voice says it too. The radio is let go kSilentMs after
 // the newest state that a "held" has answered was sent, at once when the watch
 // says "let go", the link drops or the watch's app leaves the front, and at
 // the latest after kLongestMs.
@@ -36,7 +37,10 @@ public:
     enum class End { None, Released, Silent, LinkGone, TooLong, Ended, LateTap };
 
     static constexpr std::int64_t kBeatMs = 200;       // the watch's "held", and the phone's state on the air
-    static constexpr std::int64_t kSilentMs = 1000;    // four beats may be lost, a fifth may not
+    // Overs with real Apple Watches had words up to 849 ms old, and one was cut
+    // at 1000 (30 Dec 2026). The watch itself gives up at the same 1.5 s.
+    static constexpr std::int64_t kSilentMs = 1500;
+    static constexpr std::int64_t kPressMs = 1000;     // an older press keys nothing
     static constexpr std::int64_t kLongestMs = 180000; // as the app's PTT with Tap on / off
     static constexpr std::int64_t kWarnMs = 30000;     // the watch is told this long before it
     static constexpr std::int64_t kTapMs = 1500;       // an older tap begins nothing
@@ -51,6 +55,8 @@ public:
 
     // TAP: the state the watch showed when PTT was tapped on; 0 = a finger holds it.
     Order heard(bool held, std::int64_t over, std::int64_t seen, std::int64_t nowMs, std::int64_t tap = 0);
+    // Said with a piece of the watch's voice: holds the over that is on, never begins one.
+    Order heardVoice(std::int64_t over, std::int64_t seen, std::int64_t nowMs);
     Order tick(std::int64_t nowMs);           // often while keyed
     Order linkGone();
     void ended();                             // the radio refused it, or it was ended on the phone
@@ -58,6 +64,7 @@ public:
     End lastEnd() const { return m_end; }
     std::int64_t longestGapMs() const { return m_gap; }   // of the over now or last: for the log
     std::int64_t keyedAt() const { return m_keyedAt; }
+    std::int64_t proofAgeMs(std::int64_t nowMs) const { return m_keyed ? nowMs - m_proof : 0; }
     bool tapped() const { return m_tapped; }              // the over now or last was tapped on, not held
     // How long it may go on if nothing more is heard (negative: it is over).
     std::int64_t goodForMs(std::int64_t nowMs) const { return std::min(m_proof + kSilentMs, m_keyedAt + kLongestMs) - nowMs; }

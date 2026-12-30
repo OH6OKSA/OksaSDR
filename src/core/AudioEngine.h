@@ -303,6 +303,11 @@ public:
     // the band noise out at the start of every transmission. Apart from the
     // operator's mute, so it never shows as one.
     void setRxDucked(bool ducked);
+    // OksaSDR's watch plays the receive audio: the tap gets every mixed chunk
+    // that goes to the output device (stereo float32 at the device's rate, on
+    // this object's thread), and the device itself is silent, but keeps
+    // running, or a phone would put the app to sleep. An empty tap ends both.
+    void setRxAway(std::function<void(const QByteArray& chunk, int sampleRate)> tap);
     bool isRxDucked() const    { return m_rxDucked.load(); }
     // A local playback heard alone (OksaSDR, roadmap 450: the eSSB
     // recordings): the receive sources keep draining at their real-time
@@ -1395,6 +1400,8 @@ private:
     std::atomic<int>   m_rxBufferCapMs{100}; // RX buffer cap in ms (#1505; default lowered 200->100 for #3193)
     std::atomic<bool>  m_muted{false};
     std::atomic<bool>  m_rxDucked{false};
+    std::atomic<bool>  m_rxAway{false};
+    std::function<void(const QByteArray&, int)> m_rxAwayTap;
     // RX sink device rate (negotiated via AudioFormatNegotiator). Audio is
     // resampled from the 24k canonical rate up to this when they differ (#3306).
     // Atomic: written from startRxStream() (GUI thread) and read from the RX

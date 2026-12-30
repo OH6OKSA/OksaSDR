@@ -95,6 +95,8 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
     private boolean dim;            // the screen dimmed while an over tapped on goes on
     private boolean ending;         // this touch has ended an over: nothing else comes of it
     private PowerManager.WakeLock awake;
+    private Ear ear;                // the radio's sound from this watch, when Setup on the phone says so
+    private PowerManager.WakeLock hearing;
     private long darkSince;
     private int left = -1;          // seconds before the time limit, when it is near
     private String note = "";   // the watch's own words in the PTT area
@@ -112,6 +114,9 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
         setContentView(root);
         link = new PhoneLink(this, this);
         talk = new Talk(link::ptt);
+        ear = new Ear(this);
+        hearing = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OksaSDR:sound");
+        hearing.setReferenceCounted(false);
         awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OksaSDR:over");
         awake.setReferenceCounted(false);
         if (getIntent().getBooleanExtra("demo", false)) {
@@ -181,10 +186,10 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
     // dimmed only an over tapped on: On air has to be seen. Otherwise the link
     // rests: it would keep the watch awake.
     private void follow() {
-        final boolean on = screenOn(), now = front && (on || talk.locked() && !dark(on));
+        final boolean on = screenOn(), now = front && (on || (talk.locked() || ear.on() && !talk.held()) && !dark(on));
         if (dim != (now && !on)) {
             dim = now && !on;
-            Log.i("OksaWatch", dim ? "dimmed, the over goes on" : "not dimmed");
+            Log.i("OksaWatch", dim ? talk.locked() ? "dimmed, the over goes on" : "dimmed, the sound goes on" : "not dimmed");
             showState();
         }
         if (now == live) {
@@ -197,6 +202,7 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
             if (talk.held()) {
                 up();
             }
+            hear();
             link.stop();
             talk.linkGone(SystemClock.elapsedRealtime());
             quiet = false;
@@ -210,6 +216,44 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
             askBluetooth();
         }
         showState();
+    }
+
+    // The speaker as the phone's Setup wants it: on in view, silent while transmitting.
+    private void hear() {
+        final boolean on = live && !quiet && state.optBoolean("ear");
+        if (on != ear.on()) {
+            handler.removeCallbacks(says);
+            if (on) {
+                hearing.acquire();
+                ear.start();
+                handler.post(says);
+            } else {
+                ear.stop();
+                hearing.release();
+            }
+            Log.i("OksaWatch", on ? "the sound on the watch" : "the sound not on the watch");
+            follow();
+        }
+        ear.silent(talk.held() || state.optBoolean("tx"));
+    }
+
+    private final Runnable says = new Runnable() {
+        @Override
+        public void run() {
+            follow();               // the screen may have gone dark without a word
+            final long came = ear.playing();
+            if (came > 0 && !talk.held()) {
+                link.ear(came);
+            }
+            if (ear.on()) {
+                handler.postDelayed(this, 300);
+            }
+        }
+    };
+
+    @Override
+    public void onSound(long k, byte[] piece) {
+        ear.take(k, piece);
     }
 
     private void heardNothing() {
@@ -449,7 +493,8 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
     }
 
     private boolean mayTalk() {
-        if (quiet || !state.has("over") || state.optBoolean("tx") && !state.optBoolean("mine")) {
+        // Dimmed, it may be a sleeve: the page is there only for the sound then.
+        if (dim || quiet || !state.has("over") || state.optBoolean("tx") && !state.optBoolean("mine")) {
             return false;
         }
         if ("watch".equals(state.optString("mic")) && !tone && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -710,6 +755,7 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
     }
 
     private void showState() {
+        hear();
         final long now = SystemClock.elapsedRealtime();
         final boolean on = state.optBoolean("connected"), tx = state.optBoolean("tx") && !quiet;
         final boolean allowed = link == null || link.allowed();

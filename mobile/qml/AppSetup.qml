@@ -621,7 +621,7 @@ ColumnLayout {
         text: Engine.watchPtt === 0 ? qsTr("The watch cannot transmit.")
               : (Engine.watchPtt === 1 ? qsTr("The radio transmits while you hold PTT on the watch.")
                                        : qsTr("A tap on PTT on the watch starts the transmission and another ends it. It ends also when you leave OksaSDR on the watch."))
-                + " " + qsTr("It stops by itself about a second after the watch is no longer heard, and after three minutes; the watch warns half a minute before.")
+                + " " + qsTr("It stops by itself about a second and a half after the watch is no longer heard, and after three minutes; the watch warns half a minute before.")
                 + " " + (Engine.watchMic ? qsTr("The phone may be in your pocket.") : qsTr("The phone's microphone works only while OksaSDR is open on the phone."))
         color: Theme.textDim
         font.pixelSize: Theme.px(13)
@@ -657,6 +657,27 @@ ColumnLayout {
         color: Theme.textDim
         font.pixelSize: Theme.px(13)
         wrapMode: Text.WordWrap
+    }
+    RowLayout {
+        visible: Engine.watchOn
+        Layout.fillWidth: true
+        Label { text: qsTr("Listen on"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+        AppButton {
+            objectName: "watchEarPhone"
+            text: qsTr("Phone")
+            checked: !Engine.watchEar
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.watchEar = false
+        }
+        AppButton {
+            objectName: "watchEarWatch"
+            text: qsTr("Watch")
+            checked: Engine.watchEar
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.watchEar = true
+        }
     }
     // Battery optimization on Android (roadmap 98 / 333): Google Play allows
     // a ham radio app no dialog asking the exemption, so Settings opens

@@ -4,6 +4,7 @@
 #include "../../src/core/LiveVoiceBuffer.h"
 #include "../src/TxDeadman.h"
 #include "../src/WatchPtt.h"
+#include "../src/WatchSound.h"
 #include "../src/WatchTalk.h"
 #include "../src/WatchVoice.h"
 
@@ -13,6 +14,7 @@
 #include <cmath>
 #include <cstdio>
 #include <map>
+#include <numbers>
 #include <random>
 #include <thread>
 #include <vector>
@@ -92,25 +94,54 @@ void ptt()
         WatchPtt p(2);
         const qint64 n = p.stamp(0), k = p.over();
         p.heard(true, k, n, 50);
-        is(p.tick(1000) == Order::None && p.tick(1001) == Order::Unkey && p.lastEnd() == End::Silent, "no beat: let go when 1000 ms are full");
-        is(p.heard(true, k, p.stamp(1100), 1110) == Order::None && !p.keyed(), "the link is back, the finger still down: stays off the air");
+        is(p.tick(1500) == Order::None && p.tick(1501) == Order::Unkey && p.lastEnd() == End::Silent, "no beat: let go when 1500 ms are full");
+        is(p.heard(true, k, p.stamp(1600), 1610) == Order::None && !p.keyed(), "the link is back, the finger still down: stays off the air");
     }
     {
         WatchPtt p(3);
         const qint64 n = p.stamp(0), k = p.over();
         p.heard(true, k, n, 50);
-        for (int i = 1; i < 30; ++i) {
+        for (int i = 1; i < 45; ++i) {
             p.heard(true, k, n, 50 + i * 30);
         }
-        is(p.keyed() && p.tick(1001) == Order::Unkey, "beats that show no newer state do not hold (the watch hears nothing)");
+        is(p.keyed() && p.tick(1501) == Order::Unkey, "beats that show no newer state do not hold (the watch hears nothing)");
     }
     {
         WatchPtt p(4);
         const qint64 n = p.stamp(0), k = p.over();
         p.heard(true, k, n, 50);
         const qint64 m = p.stamp(200);
-        is(p.heard(true, k, m, 1500) == Order::Unkey && p.heard(true, k, m, 1500) == Order::None && !p.keyed(),
+        is(p.heard(true, k, m, 2000) == Order::Unkey && p.heard(true, k, m, 2000) == Order::None && !p.keyed(),
            "a heap of beats after a stall: let go, not held");
+    }
+    {
+        // Words this old came from real Apple Watches on 30 Dec 2026, the last one cut its over then.
+        WatchPtt p(6);
+        bool on = true;
+        for (const qint64 gap : {410, 467, 481, 501, 525, 526, 559, 562, 714, 849, 1043}) {
+            const qint64 from = 100000 + gap * 100, k = p.over(), a = p.stamp(from);
+            p.heard(true, k, a, from + 1);
+            p.stamp(from + 200);
+            for (qint64 t = from; t < from + gap; t += 50) {
+                on &= p.tick(t) == Order::None && p.keyed();
+            }
+            on &= p.heard(true, k, a + 1, from + gap) == Order::None && p.keyed() && p.longestGapMs() == gap;
+            on &= p.heard(false, k, 0, from + gap + 10) == Order::Unkey;
+        }
+        is(on, "the gaps of real watches end nothing");
+    }
+    {
+        // The voice says "held" too, but only for the over that is on, and only with news.
+        WatchPtt p(8);
+        const qint64 n = p.stamp(0), k = p.over();
+        is(p.heardVoice(k, n, 10) == Order::None && !p.keyed(), "the voice begins no over");
+        p.heard(true, k, n, 20);
+        is(p.heardVoice(k, p.stamp(1400), 1450) == Order::None && p.tick(2800) == Order::None && p.keyed(), "the voice holds the over");
+        for (qint64 t = 2810; t < 2900; t += 10) {
+            p.heardVoice(k, n + 1, t);
+        }
+        is(p.tick(2901) == Order::Unkey, "a voice that repeats an old state does not");
+        is(p.heardVoice(k, p.stamp(2950), 2960) == Order::None && !p.keyed(), "nor does the voice of an over that has ended begin another");
     }
     {
         WatchPtt p(5);
@@ -197,7 +228,7 @@ void tapped()
         while (o.p.keyed()) {
             o.p.tick(off += 50);
         }
-        is(off - last <= WatchPtt::kSilentMs + 50 && o.p.lastEnd() == End::Silent, "the watch says nothing more (battery, its app stopped): off within 1050 ms");
+        is(off - last <= WatchPtt::kSilentMs + 50 && o.p.lastEnd() == End::Silent, "the watch says nothing more (battery, its app stopped): off within 1550 ms");
         o.t = off;
         is(o.dead(), "the watch is back and still says on: stays off the air");
     }
@@ -271,6 +302,7 @@ struct Watch {
         seen = n;
         over = o;
         taken = taken || (keyed && over == mine);
+        nextBeat = 0;               // a new state is answered at once
         if (mine >= 0 && over != mine) {
             spent = true;
             down = down && !taps;       // no finger to rise
@@ -408,11 +440,78 @@ void trouble(int kind, const char* name, bool taps)
     }
     std::printf("\n");
     is(wrongKeys == 0, "one press keys once");
-    is(tooLong == 0 && worstAfterUp <= WatchPtt::kSilentMs + 55 && worstCut <= WatchPtt::kSilentMs + 55, "never on the air a second after the finger rose or the link was cut");
+    is(tooLong == 0 && worstAfterUp <= WatchPtt::kSilentMs + 55 && worstCut <= WatchPtt::kSilentMs + 55, "never on the air a second and a half after the finger rose or the link was cut");
     is(keys > presses / 4, "and it does transmit");
     if (kind == 0) {
         is(cutShort == 0 && worstAfterUp <= 60, "a good link: nothing cut short, let go at once");
     }
+}
+
+// The Apple Watch's link: one message at a time each way, each takes longer the
+// longer it is, and now and then it stands still for a moment. OLD: as the
+// watch was on 30 Dec, "held" every 200 ms in line with the voice.
+void slowLink()
+{
+    constexpr int kOvers = 4000;
+    int cut[2][2] = {};
+    std::vector<int> gaps[2];
+    for (const bool now : {false, true}) {
+        std::mt19937 r(5310);
+        const auto dice = [&r](int n) { return int(r() % unsigned(n)); };
+        for (int i = 0; i < kOvers; ++i) {
+            std::multimap<qint64, qint64> toWatch;      // when: the state
+            std::multimap<qint64, qint64> toPhone;      // when: the state answered, 0 = none
+            std::map<qint64, qint64> sent;
+            qint64 wire[2] = {0, 0}, seen = 1, proof = 0, late = 0, worst = 0, nextBeat = 0, carried = -1000, n = 1;
+            const int perKb = 15 + dice(45), rest = 20 + dice(50);
+            sent[1] = 0;
+            const auto send = [&](bool phone, qint64 t, int bytes, qint64 what) {
+                qint64& w = wire[phone];
+                w = std::max(w, t) + bytes * perKb / 1000 + 8 + dice(12) + (dice(400) == 0 ? dice(800) : 0);
+                (phone ? toPhone : toWatch).emplace(w + rest, what);
+            };
+            for (qint64 t = 0; t < 8000; t += 5) {
+                if (t % 200 == 0) {
+                    sent[++n] = t;
+                    late = t - proof;
+                    send(false, t, 280, n * 10000 + std::min<qint64>(late, 9999));
+                }
+                static qint64 told;
+                if (t == 0) { told = 0; }
+                while (!toWatch.empty() && toWatch.begin()->first <= t) {
+                    seen = toWatch.begin()->second / 10000;
+                    told = toWatch.begin()->second % 10000;
+                    toWatch.erase(toWatch.begin());
+                    if (now && t - carried > 130) { nextBeat = 0; }
+                }
+                if (t % 100 == 50 && t > 300) {         // the voice
+                    if (!now) {
+                        send(true, t, 1130, 0);
+                    } else if (told < 650) {
+                        send(true, t, 870, seen);
+                        carried = t;
+                        nextBeat = t + 200;
+                    }
+                }
+                if (t >= nextBeat && t % (now ? 5 : 50) == 0) {
+                    send(true, t, 60, seen);
+                    nextBeat = t + 200;
+                }
+                while (!toPhone.empty() && toPhone.begin()->first <= t) {
+                    if (const qint64 what = toPhone.begin()->second; what) { proof = std::max(proof, sent[what]); }
+                    toPhone.erase(toPhone.begin());
+                }
+                worst = std::max(worst, t - proof);
+            }
+            gaps[now].push_back(int(worst));
+            cut[now][0] += worst > 1000;
+            cut[now][1] += worst > WatchPtt::kSilentMs;
+        }
+        std::sort(gaps[now].begin(), gaps[now].end());
+        std::printf("slow link, %s: oldest word of an over %d ms (median), %d (1 of 20); %d overs: cut at 1000 ms %d, at %d ms %d\n", now ? "now" : "30 Dec",
+                    gaps[now][kOvers / 2], gaps[now][kOvers * 19 / 20], kOvers, cut[now][0], int(WatchPtt::kSilentMs), cut[now][1]);
+    }
+    is(gaps[1][kOvers / 2] < gaps[0][kOvers / 2] && cut[1][0] < cut[0][0] * 3 / 4 && cut[1][1] * 50 < cut[0][0], "the word comes sooner than it did");
 }
 
 // The watch's encoder, as in VoiceSender.java.
@@ -505,6 +604,95 @@ void voice()
 }
 
 // The other thread's end of a transmission: real time, with room for a busy computer.
+// The receive sound for the watch's speaker.
+void sound()
+{
+    for (const int rate : {24000, 44100, 48000}) {
+        // 1 kHz has to come through as it is, 5.5 kHz (it would be heard as 2.5) not at all.
+        double level[2] = {};
+        for (const double hz : {1000.0, 5500.0}) {
+            WatchSound s;
+            std::vector<qint16> out;
+            qsizetype bytes = 0;
+            int pieces = 0;
+            for (int i = 0; i < 200; ++i) {             // two seconds in 10 ms chunks
+                std::vector<float> in;
+                for (int k = 0; k < rate / 100; ++k) {
+                    const float v = float(0.3 * std::sin(2 * std::numbers::pi * hz * (i * (rate / 100) + k) / rate));
+                    in.push_back(v);
+                    in.push_back(v);
+                }
+                s.feed(in.data(), rate / 100, rate, [&](const QByteArray& piece) {
+                    const QByteArray pcm = watchVoiceDecode(piece);
+                    const auto* p = reinterpret_cast<const qint16*>(pcm.constData());
+                    out.insert(out.end(), p, p + pcm.size() / 2);
+                    bytes += piece.size();
+                    ++pieces;
+                });
+            }
+            is(pieces >= 19 && pieces <= 20 && bytes == pieces * 404, "a tenth of a second is 404 bytes");
+            double sum = 0, re = 0, im = 0;
+            for (std::size_t i = 4000; i < 12000; ++i) {
+                sum += double(out[i]) * out[i];
+                re += out[i] * std::cos(2 * std::numbers::pi * 1000 * double(i) / 8000);
+                im += out[i] * std::sin(2 * std::numbers::pi * 1000 * double(i) / 8000);
+            }
+            level[hz > 2000] = std::sqrt(sum / 8000) / 32767;
+            if (hz < 2000) {
+                const double tone = 2 * (re * re + im * im) / 8000 / sum;
+                std::printf("the receive sound for the watch at %d: level %.4f of 0.2121, noise %.1f dB under it\n", rate, level[0], -10 * std::log10(1 - tone));
+                is(tone > 0.99 && std::abs(level[0] - 0.2121) < 0.02, "the tone is there, and nothing else to speak of");
+            }
+        }
+        is(level[1] < 0.01, "what is too high for the watch is not folded down");
+    }
+    WatchEar e;
+    qint64 t = 0;
+    const auto run = [&](qint64 ms, bool says, bool arrives) {
+        static qint64 got = 1;
+        for (const qint64 end = t + ms; t < end; t += 100) {
+            if (const qint64 k = e.next(t); k > 0 && arrives) { got = k; }
+            if (says && t % 300 == 0) { e.heard(got, t); }
+            e.tick(t);
+        }
+    };
+    run(900, true, true);
+    is(!e.onWatch(), "the phone plays until the watch has been there for a second");
+    run(600, true, true);
+    is(e.onWatch(), "then the watch");
+    run(1500, false, true);
+    is(e.onWatch(), "a wrist down for a second and a half moves nothing");
+    run(1500, true, true);
+    is(e.onWatch(), "nor does its coming back");
+    const qint64 gone = t;
+    while (e.onWatch()) { run(100, false, true); }
+    is(t - gone <= 2100, "the watch gone: the phone plays within about two seconds");
+    run(600, true, true);
+    is(!e.onWatch(), "a watch back for half a second changes nothing");
+    run(900, true, true);
+    is(e.onWatch(), "back for good: the watch again");
+    for (int i = 0; i < 300; ++i, t += 100) { e.hold(t); e.tick(t); }
+    is(e.onWatch(), "half a minute of transmitting: still the watch");
+    run(2000, true, true);
+    is(e.onWatch(), "and the sound goes on there");
+    const qint64 stuck = t;
+    while (e.onWatch() && t < stuck + 9000) { run(100, true, false); }
+    is(t - stuck <= 3000, "it is there but the sound does not get through: the phone plays");
+    run(5000, true, false);
+    is(!e.onWatch(), "and does not try again every moment");
+    int ahead = 0;
+    WatchEar f;
+    for (qint64 u = 0; u <= 1200; u += 300) { f.heard(1, u); }
+    while (f.next(1200) > 0) { ++ahead; }
+    is(ahead == WatchEar::kMostAhead, "never more than that many pieces on the way");
+    WatchState s;
+    s.connected = true;
+    is(!watchTell(s, false).contains("ear"), "Listen on: Phone");
+    s.ear = true;
+    is(watchTell(s, false).contains("\"ear\":true") && watchSoundTell(5, "abc") == "{\"k\":5,\"sound\":\"YWJj\"}", "Listen on: Watch");
+    is(watchAsk("{\"here\":true,\"ear\":57}")->ear == 57 && watchAsk("{\"here\":true}")->ear == 0, "the watch says what it has heard");
+}
+
 void deadman()
 {
     using Clock = std::chrono::steady_clock;
@@ -543,7 +731,7 @@ void deadman()
     WatchPtt p(7);
     const auto n = p.stamp(1000);
     p.heard(true, p.over(), n, 1100);
-    is(p.goodForMs(1100) == 900 && p.goodForMs(2100) == -100, "good for a second from the state answered");
+    is(p.goodForMs(1100) == 1400 && p.goodForMs(2600) == -100, "good for a second and a half from the state answered");
 }
 } // namespace
 
@@ -559,6 +747,8 @@ int main()
         trouble(2, "25 % lost, late, twice, mixed", taps);
         trouble(3, "cut without a word", taps);
     }
+    slowLink();
+    sound();
     voice();
     std::printf("watch: %d checks, %d failures\n", done, bad);
     return bad ? 1 : 0;

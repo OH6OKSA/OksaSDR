@@ -7,8 +7,11 @@
 import AVFoundation
 
 final class VoiceSender: @unchecked Sendable {
-    private let work = DispatchQueue(label: "voice", qos: .userInitiated)    // everything below is touched only here
-    private let engine = AVAudioEngine()
+    static let work = DispatchQueue(label: "voice", qos: .userInitiated)     // the speaker's too (Ear.swift): one audio session
+    private let work = VoiceSender.work                                      // everything below is touched only here
+    /// The microphone has the audio session: the speaker waits (Ear.swift). Touched only in `work`.
+    private(set) nonisolated(unsafe) static var recording = false
+    private var engine = AVAudioEngine()
     private var voice = Voice()
     private var running = false
 
@@ -25,6 +28,10 @@ final class VoiceSender: @unchecked Sendable {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.record, mode: .default)
             try session.setActive(true)
+            // A new one each time: after the speaker has had the session, an
+            // old one may still know that sound format, and a tap with the
+            // wrong format stops the app.
+            engine = AVAudioEngine()
             let input = engine.inputNode, from = input.outputFormat(forBus: 0)
             guard from.sampleRate > 0,
                   let to = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: Voice.rate, channels: 1, interleaved: true),
@@ -46,6 +53,7 @@ final class VoiceSender: @unchecked Sendable {
             engine.prepare()
             try engine.start()
             running = true
+            VoiceSender.recording = true
         } catch {
             engine.inputNode.removeTap(onBus: 0)
         }
@@ -54,6 +62,7 @@ final class VoiceSender: @unchecked Sendable {
     private func end() {
         guard running else { return }
         running = false
+        VoiceSender.recording = false
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)

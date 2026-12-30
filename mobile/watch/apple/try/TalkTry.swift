@@ -82,11 +82,21 @@ struct TalkTry {
         t.state(n: 50, over: 7, has: false, at: 0); t.press(at: 10)
         check(said == ["held 7 50"], "the press goes at once, with the newest state")
         t.state(n: 51, over: 7, has: false, at: 100); run(&t, 100, 611)
-        check(said == ["held 7 50", "held 7 51", "held 7 51"], "again every 200 ms, with the newest state each time")
+        check(said == ["held 7 50", "held 7 51", "held 7 51", "held 7 51"], "a new state is answered at once, then again every 200 ms, with the newest state each time")
         t.release(at: 620)
-        check(said[3].hasPrefix("up 7") && !t.held && t.busy, "let go at once")
+        check(said[4].hasPrefix("up 7") && !t.held && t.busy, "let go at once")
         run(&t, 650, 5000)
-        check(said.count == 13 && !t.busy, "repeated ten times without an answer, then no more")
+        check(said.count == 14 && !t.busy, "repeated ten times without an answer, then no more")
+
+        t = talk()
+        t.state(n: 50, over: 7, has: false, at: 0); t.press(at: 10)
+        check(t.carried(at: 100) == 50, "a piece of the voice takes the newest state along")
+        t.state(n: 51, over: 7, has: true, at: 150)
+        check(said == ["held 7 50"] && t.carried(at: 200) == 51, "and the next one, so that no message of its own is needed")
+        t.state(n: 52, over: 7, has: true, at: 400)
+        check(said == ["held 7 50", "held 7 52"], "a voice that has stopped is not waited for")
+        t.release(at: 410)
+        check(t.carried(at: 420) == nil, "after the finger the voice holds nothing")
 
         t = talk()
         t.state(n: 50, over: 7, has: false, at: 0); t.press(at: 0); t.release(at: 100); t.press(at: 150); run(&t, 150, 300)
@@ -124,11 +134,17 @@ struct TalkTry {
         // The codec's bytes must be those of Voice.java: printed for a compare.
         var v = Voice()
         var sum: UInt64 = 1469598103934665603
+        var heard: [Float] = [], same = true
         for b in 0..<20 {
             let samples = (0..<640).map { i -> Int16 in Int16(truncatingIfNeeded: ((b * 640 + i) * 7919) % 24001 - 12000) }
-            for byte in v.block(samples[...]) { sum = (sum ^ UInt64(byte)) &* 1099511628211 }
+            let made = v.block(samples[...])
+            if let last = heard.last { same = same && last == Float(Int16(bitPattern: UInt16(made[0]) | UInt16(made[1]) << 8)) / 32768 }
+            heard = Voice.samples(made)
+            same = same && heard.count == 640
+            for byte in made { sum = (sum ^ UInt64(byte)) &* 1099511628211 }
         }
         print("codec \(sum)")
+        check(same, "a piece is decoded to where the next one begins")
         print("the watch's PTT (Swift): \(done) checks, \(bad) failures")
         exit(bad == 0 ? 0 : 1)
     }

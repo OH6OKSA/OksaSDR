@@ -1,5 +1,9 @@
 THIS BUILD IS FOR THE APPLE WATCH TESTERS
-OksaSDR now has an app for the Apple Watch, a remote control of the OksaSDR on your iPhone. The iPhone keeps the connection to the radio. This is the app's first time on a real watch: please begin with receive.
+The second trial of OksaSDR on the Apple Watch. Thank you for the logs of the first one: they showed what to correct.
+
+NEW
+- The radio's sound from the watch's own speaker (asked for by Sebastian DG5CST): on the iPhone Setup > App > Watch > Listen on > Watch. The iPhone is silent meanwhile, and Mute on the watch mutes the sound. When the watch is out of reach the sound comes back to the iPhone in about two seconds. Not every watch model lets an app play on with the wrist down: please tell me what yours does, and how it sounds.
+- "Link lost" should now come much more seldom while you transmit. The transmission still ends by itself when the link really breaks.
 
 GETTING IT ON THE WATCH (watchOS 11 or newer)
 1. Install this build on the iPhone.
@@ -17,7 +21,7 @@ THEN PTT [TX] = transmits. Into a dummy load or at low power, with the iPhone in
 - Setup > App > Watch > PTT on the watch: Hold to talk (the radio transmits while your finger is on the lower part of the watch) or Tap on / off (one tap starts, the next tap anywhere on the watch ends).
 - Talk into: Phone or Watch. The iPhone's microphone works only while OksaSDR is open on the iPhone. With the watch's the iPhone may be in your pocket: how does your voice sound at the other end?
 - On air in red comes from the radio itself. See that the radio goes back to receive when you lift your finger or tap.
-- See that it ends by itself, in about a second: open another app on the watch in the middle, or walk away from the iPhone.
+- See that it ends by itself, within two seconds: open another app on the watch in the middle, or walk away from the iPhone.
 - With Tap on / off lower your wrist while you transmit. With Talk into: Watch it should go on; with the iPhone's or the radio's microphone the watch may end it.
 - Every transmission ends after three minutes. The watch warns from half a minute before.
 If a transmission does not end when you want it to: press PTT on the iPhone, or tap Disconnect. And please tell me.
