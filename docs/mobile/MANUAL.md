@@ -5719,6 +5719,14 @@ Schumann DG5CST). The phone keeps the connection to the radio; the watch
 alone reaches no radio. Turn it on in Setup › App › **Watch**, connect the
 phone to the radio and open OksaSDR on the watch.
 
+- **Apple Watch:** the watch's app comes inside OksaSDR for the iPhone and
+  needs watchOS 11 or newer. With TestFlight, open OksaSDR in TestFlight on
+  the iPhone: the button that installs it on the watch is under *Information*.
+- **Wear OS:** the watch's app is made but not out yet. If you have such a
+  watch and would like to try it, write to oh6oksa@gmail.com.
+
+On the watch:
+
 - **Frequency:** turn the crown. The underlined digit is the one it changes;
   tap the frequency for the next step (10 Hz, 100 Hz, 1 kHz, 10 kHz).
 - **Band, mode, mute:** the three keys under the frequency.
