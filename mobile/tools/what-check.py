@@ -27,6 +27,7 @@ normal|weak|strong|wide|tight|small|large|system|every|none|all|both|speaker|blu
 # Controls that are what they show, by file and objectName (or word): a digit,
 # a colour, a name, the word of the setting beside them. The start page's radios
 # and the tabs of Setup get their names in code: lanRadio, demoRadio, setupTab3.
+# So do the live translation's choices: translateOriginals_true, in the table as translateOriginals.
 PLAIN = {tuple(x.split('|')) for x in '''AddressDialog|addressKey
 AddressDialog|addressAction
 FrequencyDialog|delete
@@ -54,7 +55,8 @@ RxControls|one step down
 RxControls|one step up
 AlertSetup|alertWhat_
 ConnectPage|sim
-RadioSetupPage|setupTab'''.split('\n')}
+RadioSetupPage|setupTab
+TranslationSetup|_'''.split('\n')}
 
 
 def bare(word):

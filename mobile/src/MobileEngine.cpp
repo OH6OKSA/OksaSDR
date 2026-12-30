@@ -1453,6 +1453,9 @@ MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
     setupParkSpots();
     setupPreTune();
     setupRxRec();
+#ifdef OKSASDR_LIVE_TRANSLATION
+    setupTranslation();
+#endif
     if (!m_first) {
         setupUpdateCheck();
     }

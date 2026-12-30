@@ -3,16 +3,21 @@
 // once, so it is not a part of run.sh:
 //   mobile/tools/build-speech.sh linux
 //   python3 mobile/tools/speech-pack-mock.py CACHE &
-//   mobile/tests/live_translation_test.sh DIR SPANISH.wav   (16 kHz, 16 bits, mono)
-#include "../src/SpeechPacks.h"
+//   mobile/tests/live_translation_test.sh DIR SPANISH.wav CACHE   (16 kHz, 16 bits, mono)
+#include "../src/MobileTranslation.h"
 
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
+#include <QFileInfo>
+#include <QHash>
 #include <QRandomGenerator>
 #include <QTimer>
+
+#include <malloc.h>
+#include <time.h>
 
 #include <cstdio>
 #include <functional>
@@ -67,10 +72,10 @@ QVariantMap row(const SpeechPacks& p, const QString& code)
 
 int leftovers(const QString& dir)
 {
-    return int(QDir(dir).entryList({QStringLiteral("*.gz"), QStringLiteral("*.new")}, QDir::Files).size());
+    return int(QDir(dir).entryList({QStringLiteral("*.gz"), QStringLiteral("*.new"), QStringLiteral("*.loading")}, QDir::Files).size());
 }
 
-void downloads(const QString& dir)
+void downloads(const QString& dir, const QString& cache)
 {
     QDir(dir).removeRecursively();
     const QString es = QStringLiteral("es");
@@ -92,7 +97,55 @@ void downloads(const QString& dir)
     qputenv("OKSASDR_SPEECH_URL", "http://127.0.0.1:1/none");
     reason.clear();
     p.download(es);
-    check(until([&] { return !reason.isEmpty(); }) && p.used() == 0, QStringLiteral("download, no server: \"%1\"").arg(reason));
+    const bool toldNone = until([&] { return !reason.isEmpty(); });
+    check(toldNone && p.used() == 0, QStringLiteral("download, no server: \"%1\"").arg(reason));
+
+    // The address points nowhere yet, and the environment may only point to
+    // this computer.
+    for (const char* a : {"", "https://example.com/files", "http://10.0.0.1/files", "http://127.0.0.1.example.com/files", "file:///etc", "etc"}) {
+        qputenv("OKSASDR_SPEECH_URL", a);
+        reason.clear();
+        p.download(es);
+        check(reason == QLatin1String("There is no place to download it from yet.") && p.used() == 0 && leftovers(dir) == 0,
+              QStringLiteral("address \"%1\": \"%2\"").arg(QLatin1String(a), reason));
+    }
+    // A folder of this computer: the test server's own, filled by now.
+    server("ok");
+    p.download(es);
+    until([&] { return p.has(es); });
+    p.remove(es);
+    qputenv("OKSASDR_SPEECH_URL", cache.toLocal8Bit());
+    done = 0;
+    p.download(es);
+    check(until([&] { return done == 1; }) && p.has(es) && leftovers(dir) == 0, QStringLiteral("from a folder"));
+    p.remove(es);
+    qputenv("OKSASDR_SPEECH_URL", QByteArray(cache.toLocal8Bit() + "/none"));
+    reason.clear();
+    p.download(es);
+    check(until([&] { return !reason.isEmpty(); }) && p.used() == 0, QStringLiteral("a folder without the files: \"%1\"").arg(reason));
+
+    // The app ended in the middle of a download: told at the next start.
+    server("slow");
+    p.download(es);
+    until([&] { return row(p, es).value(QStringLiteral("progress")).toDouble() > 0.2; });
+    {
+        const QString copy = dir + QStringLiteral("-killed");
+        QDir(copy).removeRecursively();
+        QDir().mkpath(copy);
+        const QFileInfoList files = QDir(dir).entryInfoList(QDir::Files);
+        for (const QFileInfo& f : files) {
+            QFile::copy(f.filePath(), copy + QLatin1Char('/') + f.fileName());
+        }
+        const int left = leftovers(copy);
+        const SpeechPacks next(copy);
+        check(left >= 2 && leftovers(copy) == 0 && next.used() == 0
+                  && row(next, es).value(QStringLiteral("error")).toString() == QLatin1String("The download was cut off. Try again."),
+              QStringLiteral("ended in the middle (%1 files left): cleaned and told at the next start").arg(left));
+        const SpeechPacks third(copy);
+        check(row(third, es).value(QStringLiteral("error")).toString().isEmpty(), QStringLiteral("told once"));
+        QDir(copy).removeRecursively();
+    }
+    p.cancel(es);
 
     // Cancelled in the middle, then at once again.
     server("slow");
@@ -123,6 +176,11 @@ void downloads(const QString& dir)
           QStringLiteral("Spanish and Italian at the same time"));
     p.remove(es);
     check(!p.has(es) && p.has(it), QStringLiteral("Spanish removed, Italian stays"));
+    check(row(p, es).value(QStringLiteral("shares")).toString() == QLatin1String("Italian")
+              && row(p, es).value(QStringLiteral("missing")).toLongLong() < row(p, es).value(QStringLiteral("bytes")).toLongLong() / 2,
+          QStringLiteral("Spanish then takes %1 MB, not %2: it shares a part with Italian")
+              .arg(row(p, es).value(QStringLiteral("missing")).toLongLong() / 1000000)
+              .arg(row(p, es).value(QStringLiteral("bytes")).toLongLong() / 1000000));
     p.remove(it);
     check(p.used() == 0, QStringLiteral("the last one removed: the disk is empty"));
     done = 0;
@@ -314,18 +372,215 @@ void translation(const QString& dir, const QString& wav)
     }
     QFile::remove(bad);
 }
+
+// How the app uses it: what starts it, what stops it, what is shown.
+int threads()
+{
+    return int(QDir(QStringLiteral("/proc/self/task")).entryList(QDir::Dirs | QDir::NoDotAndDotDot).size());
+}
+
+qint64 memoryMb()
+{
+    QFile f(QStringLiteral("/proc/self/statm"));
+    return f.open(QIODevice::ReadOnly) ? f.readAll().split(' ').value(1).toLongLong() * 4096 / 1000000 : 0;
+}
+
+double cpuSeconds()
+{
+    timespec t{};
+    clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &t);
+    return double(t.tv_sec) + double(t.tv_nsec) * 1e-9;
+}
+
+// In a program run of its own (no CACHE), for its numbers of memory.
+void inTheApp(const QString& dir, const QString& wav)
+{
+    QFile f(wav);
+    if (!f.open(QIODevice::ReadOnly)) {
+        check(false, wav);
+        return;
+    }
+    const QByteArray d = f.readAll().mid(44);
+    std::vector<float> x(size_t(std::min<qsizetype>(d.size() / 2, 16000 * 40)));
+    for (size_t i = 0; i < x.size(); ++i) {
+        x[i] = float(reinterpret_cast<const qint16*>(d.constData())[i]) / 32768.0f;
+    }
+    QHash<QString, QString> kept;
+    const MobileTranslation::Store store{[&](const QString& k) { return kept.value(k); },
+                                         [&](const QString& k, const QString& v) { kept.insert(k, v); }};
+    MobileTranslation::Scene s;
+    s.connected = s.voice = true;
+    s.slice = 0;
+    s.mode = QStringLiteral("USB");
+    s.mhz = 14.236;
+    const QString es = QStringLiteral("es");
+    const int before = threads();
+    const qint64 mb = memoryMb();
+    MobileTranslation t(store, dir);
+    MobileTranslation other(&t);
+    int texts = 0;
+    QStringList said;
+    QObject::connect(&t, &MobileTranslation::log, &t, [&](const QString& w) { said << w; });
+    // Sound in real time, so many seconds from there on.
+    const auto play = [&](MobileTranslation& to, double from, double seconds) {
+        QElapsedTimer clock;
+        clock.start();
+        size_t at = size_t(from * 16000);
+        const size_t end = std::min(x.size(), at + size_t(seconds * 16000));
+        while (at < end) {
+            if (to.wantsAudio()) {
+                to.feed(x.data() + at, 320, 1, 16000);
+            }
+            at += 320;
+            until([&] { return double(clock.elapsed()) >= (double(at) / 16.0 - from * 1000); }, 1);
+        }
+    };
+    const auto finished = [](const MobileTranslation& of) {
+        int n = 0;
+        const QVariantList all = of.lines();
+        for (const QVariant& v : all) {
+            n += v.toMap().value(QStringLiteral("done")).toBool() ? 1 : 0;
+        }
+        return n;
+    };
+
+    check(t.language().isEmpty() && !t.shown() && !t.originals() && t.growing() && t.rows() == 3, QStringLiteral("off at first"));
+    t.setScene(s);
+    t.view(true);
+    double cpu = cpuSeconds();
+    play(t, 0, 12);
+    const double idle = cpuSeconds() - cpu;
+    check(!t.wantsAudio() && threads() == before && memoryMb() - mb < 3,
+          QStringLiteral("off: %1 threads more, %2 MB more; 12 s took %3 s of a processor (this test's own)").arg(threads() - before).arg(memoryMb() - mb).arg(idle, 0, 'f', 2));
+    t.setLanguage(QStringLiteral("xx"));
+    t.setLanguage(QStringLiteral("ja"));
+    check(t.language().isEmpty(), QStringLiteral("a language that is not on the device is not taken"));
+
+    t.setLanguage(es);
+    check(t.shown() && t.wantsAudio() && t.note() == QStringLiteral("Starting…"), QStringLiteral("on: \"%1\"").arg(t.note()));
+    check(until([&] { return t.note() == QStringLiteral("Listening…"); }, 20), QStringLiteral("then \"%1\"").arg(t.note()));
+    cpu = cpuSeconds();
+    play(t, 0, 12);
+    const double busy = cpuSeconds() - cpu;
+    until([&] { return finished(t) > 0; }, 20);
+    texts = finished(t);
+    check(texts > 0 && threads() == before + 1,
+          QStringLiteral("12 s of speech: %1 lines; %2 thread more, %3 MB more; %4 s of a processor").arg(texts).arg(threads() - before).arg(memoryMb() - mb).arg(busy, 0, 'f', 2));
+    check(other.language() == es && other.languageName() == QLatin1String("Spanish") && !other.wantsAudio() && !other.shown(),
+          QStringLiteral("a second radio not connected does not run"));
+
+    // Transmitting.
+    s.transmitting = true;
+    t.setScene(s);
+    const int was = finished(t);
+    play(t, 12, 2);
+    until([] { return false; }, 1.5);
+    check(t.note() == QLatin1String("Paused while transmitting") && t.wantsAudio() && finished(t) >= was,
+          QStringLiteral("transmitting: \"%1\", the lines stay").arg(t.note()));
+    const QVariantList held = t.lines();
+    play(t, 14, 3);
+    check(t.lines() == held, QStringLiteral("nothing is read while transmitting"));
+    s.transmitting = false;
+    t.setScene(s);
+    check(t.note() != QLatin1String("Paused while transmitting"), QStringLiteral("receiving again"));
+
+    // Another station in the middle of a sentence: nothing of the first one's
+    // comes after it.
+    play(t, 0, 5);
+    s.mhz += 0.003;
+    t.setScene(s);
+    check(t.lines().isEmpty() && t.note() == QStringLiteral("Listening…"), QStringLiteral("tuned 3 kHz: \"%1\"").arg(t.note()));
+    until([] { return false; }, 5);
+    check(t.lines().isEmpty(), QStringLiteral("the sentence cut by it does not come later"));
+    for (int i = 0; i < 4; ++i) {
+        play(t, 0, 2.5);
+        s.mhz += 0.0002;
+        t.setScene(s);
+    }
+    check(t.lines().isEmpty(), QStringLiteral("small steps add up to another station"));
+
+    // The mode, the sound on the radio, the app away, no view, disconnected.
+    s.voice = false;
+    s.mode = QStringLiteral("CW");
+    t.setScene(s);
+    check(!t.shown() && !t.wantsAudio(), QStringLiteral("CW: no box, not running"));
+    s.voice = true;
+    s.mode = QStringLiteral("LSB");
+    t.setScene(s);
+    check(t.shown() && t.wantsAudio(), QStringLiteral("LSB: running"));
+    s.here = false;
+    t.setScene(s);
+    check(t.shown() && !t.wantsAudio() && t.note().contains(QLatin1String("on the radio")), QStringLiteral("sound on the radio: \"%1\"").arg(t.note()));
+    s.here = true;
+    s.front = false;
+    t.setScene(s);
+    check(!t.wantsAudio(), QStringLiteral("turned on with the app away: waits"));
+    s.front = true;
+    t.setScene(s);
+    t.view(false);
+    until([] { return false; }, 1);
+    check(t.wantsAudio(), QStringLiteral("out of view for a second: goes on"));
+    check(until([&] { return !t.wantsAudio(); }, 3), QStringLiteral("for two: stops"));
+    t.view(true);
+    check(t.wantsAudio(), QStringLiteral("in view again: runs"));
+
+    // The second radio's page takes the first one's place.
+    MobileTranslation::Scene two = s;
+    two.mhz = 7.150;
+    other.setScene(two);
+    other.view(true);
+    t.view(false);
+    until([] { return false; }, 2.5);
+    check(!t.wantsAudio() && other.wantsAudio(), QStringLiteral("two radios: the one in view runs"));
+    play(other, 0, 12);
+    until([&] { return finished(other) > 0; }, 20);
+    check(finished(other) > 0, QStringLiteral("and writes: %1 lines").arg(finished(other)));
+    other.setRows(5);
+    check(t.rows() == 5 && other.wantsAudio(), QStringLiteral("a setting made on its page is the other's too"));
+    other.setGrowing(false);
+    check(!t.growing() && other.wantsAudio() && finished(other) > 0, QStringLiteral("words while spoken off: the lines stay, it runs"));
+
+    // Off: thread and memory gone.
+    other.setLanguage(QString());
+    check(t.language().isEmpty() && !other.wantsAudio() && !other.shown() && other.lines().isEmpty(), QStringLiteral("off from the second radio's page"));
+    const bool gone = until([&] { return threads() == before; }, 5);
+    malloc_trim(0);   // what the C library keeps for the next one who asks
+    check(gone, QStringLiteral("off again: %1 threads more, %2 MB more").arg(threads() - before).arg(memoryMb() - mb));
+    check(kept.value(QStringLiteral("MobileTranslateLines")) == QLatin1String("5"), QStringLiteral("kept"));
+
+    // Removed while it runs.
+    t.view(true);
+    t.setLanguage(es);
+    until([&] { return t.note() == QStringLiteral("Listening…"); }, 20);
+    t.remove(es);
+    check(t.language().isEmpty() && until([&] { return !t.info(es).value(QStringLiteral("have")).toBool(); }, 10),
+          QStringLiteral("removed while it runs: off, and gone from the disk"));
+    // Chosen, but the files are gone at the next start.
+    kept.insert(QStringLiteral("MobileTranslateLanguage"), es);
+    const MobileTranslation next(store, dir);
+    check(next.language().isEmpty() && kept.value(QStringLiteral("MobileTranslateLanguage")).isEmpty(), QStringLiteral("files gone: off at the next start"));
+    bool words = false;
+    for (const QString& w : std::as_const(said)) {
+        words = words || w.size() > 90;
+    }
+    check(!words && !said.isEmpty(), QStringLiteral("the log: %1").arg(said.mid(0, 4).join(QStringLiteral(" | "))));
+}
 } // namespace
 
 int main(int argc, char** argv)
 {
     QCoreApplication app(argc, argv);
-    if (argc != 3) {
-        std::printf("live_translation_test DIR SPANISH.wav\n");
+    if (argc != 3 && argc != 4) {
+        std::printf("live_translation_test DIR SPANISH.wav [CACHE]\n");
         return 2;
     }
     const QString dir = QString::fromLocal8Bit(argv[1]);
-    downloads(dir);
-    translation(dir, QString::fromLocal8Bit(argv[2]));
+    if (argc == 4) {
+        downloads(dir, QString::fromLocal8Bit(argv[3]));
+        translation(dir, QString::fromLocal8Bit(argv[2]));
+    } else {
+        inTheApp(dir, QString::fromLocal8Bit(argv[2]));
+    }
     std::printf("%d checks, %d failed\n", run, failed);
     return failed ? 1 : 0;
 }

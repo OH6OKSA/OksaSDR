@@ -242,6 +242,14 @@ else()
     endif()
 endif()
 
+# The live translation's pages (roadmap 585), in a build with it only.
+option(OKSASDR_LIVE_TRANSLATION "Live translation of received speech (needs mobile/tools/build-speech.sh)" OFF)
+set(OKSASDR_TRANSLATION_QML)
+if(OKSASDR_LIVE_TRANSLATION)
+    set(OKSASDR_TRANSLATION_QML qml/CaptionBox.qml qml/CaptionText.qml qml/TranslationColours.js
+        qml/TranslationLanguages.qml qml/TranslationQuick.qml qml/TranslationSetup.qml)
+endif()
+
 # Must precede qt_add_qml_module, which reads it when writing the qmldir.
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
@@ -446,6 +454,7 @@ qt_add_qml_module(aether-mobile
         qml/StepButton.qml
         qml/SectionTab.qml
         qml/Js8Panel.qml
+        ${OKSASDR_TRANSLATION_QML}
 )
 
 # The generated QML type registrations include the headers by bare name.
@@ -525,7 +534,6 @@ endif()
 # Roadmap 585: received speech in another language as English text. Off: not a
 # byte of it is in the build. On: the Rust library of third_party/speech is
 # linked in (mobile/tools/build-speech.sh TARGET builds it first).
-option(OKSASDR_LIVE_TRANSLATION "Live translation of received speech (needs mobile/tools/build-speech.sh)" OFF)
 if(OKSASDR_LIVE_TRANSLATION)
     if(IOS)
         set(_speech ios)
@@ -551,9 +559,18 @@ if(OKSASDR_LIVE_TRANSLATION)
     endif()
     target_sources(aether-mobile PRIVATE
         src/LiveTranslation.cpp src/LiveTranslation.h
-        src/SpeechPacks.cpp src/SpeechPacks.h)
+        src/SpeechPacks.cpp src/SpeechPacks.h
+        src/MobileTranslation.cpp src/MobileTranslation.h
+        src/MobileEngineTranslate.cpp)
     target_include_directories(aether-mobile PRIVATE "${OKSASDR_SPEECH_DIR}/include")
     target_compile_definitions(aether-mobile PRIVATE OKSASDR_LIVE_TRANSLATION=1)
+    # Where the languages are downloaded from (SpeechPacks.cpp): a trial
+    # build's own server. Empty: nowhere yet.
+    set(OKSASDR_SPEECH_ADDRESS "" CACHE STRING "Address of the live translation's language files")
+    if(OKSASDR_SPEECH_ADDRESS)
+        set_property(SOURCE src/SpeechPacks.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+            "OKSASDR_SPEECH_ADDRESS=\"${OKSASDR_SPEECH_ADDRESS}\"")
+    endif()
     target_link_libraries(aether-mobile PRIVATE "${OKSASDR_SPEECH_LIB}")
     # The language packs are gzip files: the same zlib the core has.
     if(USE_SYSTEM_ZLIB)

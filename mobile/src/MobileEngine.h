@@ -476,6 +476,11 @@ class MobileEngine : public QObject {
     Q_PROPERTY(bool pttAvailable READ pttAvailable NOTIFY transmitStateChanged)
     Q_PROPERTY(QString pttLine READ pttLine NOTIFY transmitStateChanged)
     Q_PROPERTY(bool canUseDeviceMicrophone READ canUseDeviceMicrophone NOTIFY transmitStateChanged)
+#ifdef OKSASDR_LIVE_TRANSLATION
+    // The live translation of received speech (roadmap 585): MobileTranslation.
+    // In a build without it Engine.translation is undefined.
+    Q_PROPERTY(QObject* translation READ translation CONSTANT)
+#endif
     // Receive audio on the radio's own outputs (speaker, headphones, line out)
     // instead of this device: the desktop's PC audio off (Dennis KM6DF: a
     // headset on the radio). Remembered; applied without reconnecting.
@@ -3585,6 +3590,12 @@ public:
     // The radio's own microphone input: the last one used before PC, else MIC.
     Q_INVOKABLE void useRadioMicrophone();
     bool audioOnRadio() const;
+#ifdef OKSASDR_LIVE_TRANSLATION
+    QObject* translation() const;
+    // The render tool's rxwav: this sound in the place of the received one,
+    // for the live translation only (a WAV file, 16 bits).
+    bool translationTest(const QString& wavFile);
+#endif
     void setAudioOnRadio(bool radio);
     bool audioRouteSelectable() const;
     bool canUseRadioMicrophone() const;
@@ -4319,6 +4330,14 @@ private:
     void setupPreTune();
     // Roadmap 509.
     void setupRxRec();
+#ifdef OKSASDR_LIVE_TRANSLATION
+    void setupTranslation();
+    void updateTranslation();
+    class MobileTranslation* m_translation{nullptr};
+    QMetaObject::Connection m_translationConn;
+    QVector<float> m_translationTest;   // translationTest()'s sound, 24 kHz mono
+    qsizetype m_translationTestAt{0};
+#endif
     void rxRecStart();
     void rxRecStop(const QString& why);
     void rxRecEndPlay();

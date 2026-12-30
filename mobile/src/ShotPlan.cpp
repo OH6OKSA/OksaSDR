@@ -1146,6 +1146,15 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             qInfo().noquote() << "shot-plan: voicewav" << arg;
         }
         *delayMs = 3000;
+    } else if (command == QLatin1String("rxwav")) {
+        // Speech in the place of the received sound, for the live translation
+        // (roadmap 585; a build with it).
+        bool ok = false;
+#ifdef OKSASDR_LIVE_TRANSLATION
+        ok = m_engine.translationTest(arg);
+#endif
+        qInfo().noquote() << "shot-plan: rxwav" << arg << (ok ? "" : "not used");
+        *delayMs = 0;
     } else if (command == QLatin1String("ulanzi")) {
         // A Ulanzi Dial key as the platforms hand it on (roadmap 83): a
         // Linux key code and 0 / 1 / 2 (release, press, repeat), "-1" the
