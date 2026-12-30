@@ -582,7 +582,8 @@ the log tells what the button sent.
 ## Does the PTT of a Bluetooth hand microphone work?
 
 Yes for the TIDRADIO TID-MIC-Q2L, since 1.1 (278): a user has it working on an
-iPhone. Open Setup › **Transmit** › **PTT button** › **Find** and press the
+iPhone and on a Windows computer. On Windows pair the microphone first in the
+computer's own Bluetooth settings: OksaSDR finds it only after that. Then open Setup › **Transmit** › **PTT button** › **Find** and press the
 microphone's PTT. The other row, **PTT key** with **Learn**, does not find it: that
 one is for buttons that type a key, as a keyboard does. Other hand microphones may
 work the same way when their name has *MIC* or *PTT* in it, and 1.1 (282) also
@@ -595,7 +596,10 @@ the radio, press it a few times and send the log.
 Yes, from 1.1 (282). Find the first one in Setup › **Transmit** › **PTT button** ›
 **Find**. Then tap **Find another** and press the second one's PTT. Both names stay
 on the page: a tap on a name takes that one into use. Only the one in use keys the
-radio. Older versions keep one: tap **Forget** before you find another.
+radio. A user has a PTT-Z button and a
+TID-MIC-Q2L microphone kept side by side on a Windows computer; there the microphone
+had to be paired in the computer's Bluetooth settings first. Older versions keep
+one: tap **Forget** before you find another.
 
 ## Can I use my CW paddle or straight key?
 
