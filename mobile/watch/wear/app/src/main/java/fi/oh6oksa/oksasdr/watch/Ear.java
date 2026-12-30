@@ -25,6 +25,7 @@ final class Ear {
     private final AudioFocusRequest focus;
     private volatile Thread thread;
     private volatile boolean mayPlay, silent;
+    private volatile AudioTrack playing;
     private volatile long came = 1;
 
     Ear(Context c) {
@@ -75,10 +76,19 @@ final class Ear {
 
     /** While transmitting: what is on its way is thrown away. */
     void silent(boolean now) {
-        if (now && !silent) {
-            pieces.clear();
-        }
+        final boolean begins = now && !silent;
         silent = now;
+        if (begins) {
+            pieces.clear();
+            final AudioTrack t = playing;
+            if (t != null) {
+                try {
+                    t.pause();          // at once: the microphone would hear the last fifth of a second
+                } catch (IllegalStateException e) {
+                    Log.i("OksaWatch", "speaker: " + e.getMessage());
+                }
+            }
+        }
     }
 
     /** From the link's own thread. */
@@ -98,7 +108,7 @@ final class Ear {
                     .setAudioFormat(new AudioFormat.Builder().setSampleRate(RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                             .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
                     .setBufferSizeInBytes(room).setTransferMode(AudioTrack.MODE_STREAM).build();
-            track.play();
+            playing = track;
             final short[] lead = new short[3 * PIECE / 2];      // this much late may a piece come
             boolean dry = true;
             while (thread == Thread.currentThread()) {
@@ -107,12 +117,12 @@ final class Ear {
                     if (!dry && silent) {
                         track.pause();
                         track.flush();
-                        track.play();
                     }
                     dry = true;
                     continue;
                 }
                 if (dry) {
+                    track.play();
                     track.write(lead, 0, lead.length);
                     dry = false;
                 }
@@ -126,6 +136,7 @@ final class Ear {
         } catch (IllegalStateException | IllegalArgumentException | UnsupportedOperationException e) {
             Log.w("OksaWatch", "speaker: " + e.getMessage());
         } finally {
+            playing = null;
             if (track != null) {
                 track.release();
             }
