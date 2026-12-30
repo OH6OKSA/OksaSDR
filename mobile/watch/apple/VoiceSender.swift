@@ -1,4 +1,6 @@
-// The watch's microphone while PTT is held (roadmap 531). NOT COMPILED YET.
+// The watch's microphone while PTT is held (roadmap 531).
+// Compiled by GitHub's Mac since 2026-12-30 (mobile-watch.yml, run 52751141911);
+// its sound is still to be heard from a real watch.
 // AVAudioEngine gives a block of about 100 ms; it goes out as one message.
 // Starting the microphone may take some hundred ms: on a thread of its own, or
 // the "held" messages would wait for it and the iPhone let the radio go.
