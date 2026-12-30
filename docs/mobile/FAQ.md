@@ -110,11 +110,10 @@ Hermes Lite 2 there is an experimental side version for Android and Linux on
 the [releases list](https://github.com/OH6OKSA/OksaSDR/releases), marked
 Pre-release.
 
-## Will other radios than FlexRadio come to OksaSDR later?
-
-At some point, probably yes, when there is time for it. First the FlexRadio
-version is brought into good shape. The next ones may be mostly SDR radios. No
-model and no date is promised yet.
+Will Icom, Elecraft, Yaesu, Kenwood or other radios come later? At some point,
+probably yes, when there is time for it. First the FlexRadio version is brought
+into good shape. The next ones may be mostly SDR radios. No model and no date
+is promised yet.
 
 ## Do I need a computer or SmartSDR running beside OksaSDR?
 
