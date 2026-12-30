@@ -314,9 +314,11 @@ stays where it is.
 
 Yes: on an Apple Watch and on a Wear OS watch OksaSDR shows the frequency and
 the S meter, the crown tunes, and you can change the band and the mode, mute
-and transmit with *Hold to talk*. It works through the OksaSDR on the phone:
-turn on Setup › App › **Watch** there, and **PTT on the watch** if you want to
-transmit from it.
+and transmit with PTT, by holding it or by a tap on and a tap off. It works
+through the OksaSDR on the phone: turn on Setup › App › **Watch** there, and
+choose *Hold to talk* or *Tap on / off* at **PTT on the watch** if you want to
+transmit from it. The transmission ends by itself when the phone no longer
+hears the watch, when you leave OksaSDR on the watch, and after three minutes.
 
 Alerts: a watch shows the phone's notifications, so
 OksaSDR's alerts come to it as well when the watch is set to show them. On the

@@ -5724,21 +5724,52 @@ phone to the radio and open OksaSDR on the watch.
 - **Band, mode, mute:** the three keys under the frequency.
 - **S meter:** the arc on the watch's rim and the reading above the
   frequency; while the radio transmits, the power and the SWR.
-- **PTT:** off until you turn on **PTT on the watch** in the same place. Then
-  the lower part of the watch reads *Hold to talk*: the radio transmits while
-  your finger is on it. It turns red and says *On air* only when the radio
-  itself says that it transmits.
+- **PTT:** off until you choose it at **PTT on the watch** in the same place,
+  with the same two ways as on the phone (Controls → TX → PTT), but a choice
+  of its own:
+  - *Hold to talk:* the radio transmits while your finger is on the lower part
+    of the watch.
+  - *Tap on / off:* a short tap on the lower part starts the transmission. The
+    next tap, anywhere on the watch, ends it. While it is on the watch shows
+    *On air ■*.
+
+  The lower part turns red and says *On air* only when the radio itself says
+  that it transmits.
 - **Talk into:** *Phone* or *Watch*, which microphone is used. The phone's
   works only while OksaSDR is open on the phone; with the watch's the phone
   may be in your pocket. With the radio's own microphone chosen as the input
   that one is used, and the watch only keys.
 
-**The transmission ends by itself** about a second after the phone no longer
-hears the watch, at once when the connection between them drops or you
-turn your wrist away or open another app on the watch, and after three
-minutes. After that lift your finger and press again. The transmit lock and
-the phone's other limits hold the watch as they hold PTT on the phone, and
-the watch tells why when a press does not transmit.
+**The transmission ends by itself**, whichever way you started it:
+
+- at once when the connection between the watch and the phone drops, or when
+  you open another app or the watch face on the watch;
+- about a second after the phone last heard the watch, for example when the
+  watch's battery runs out;
+- when the microphone gives no sound any more, when the radio stops, and when
+  somebody presses PTT on the phone;
+- after three minutes. The watch shows *Stops in … s* for the last half minute
+  and vibrates at 30 and at 10 seconds.
+
+It never starts again by itself: lift your finger and press again, or tap
+again. A tap within a second of the end does nothing, so a tap meant to end
+the transmission cannot start a new one.
+
+**When you lower your wrist,** *Hold to talk* ends. With *Tap on / off* the
+transmission goes on as long as you can see *On air* on the watch, dimmed or
+not:
+
+| | The screen dimmed (wrist down) | The screen dark (always-on display off) |
+|---|---|---|
+| Wear OS | goes on | ends |
+| Apple Watch, *Talk into: Watch* | goes on | ends |
+| Apple Watch, the phone's or the radio's microphone | may end at any moment: the watch puts apps to sleep that do not record | ends |
+
+With the wrist down an Apple Watch may not vibrate before the time limit; the
+phone ends the transmission all the same.
+
+The transmit lock and the phone's other limits hold the watch as they hold PTT
+on the phone, and the watch tells why when a press does not transmit.
 
 ## 12. Asking for help and reporting a problem
 
