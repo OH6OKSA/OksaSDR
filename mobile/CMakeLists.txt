@@ -95,7 +95,7 @@ qt_add_executable(aether-mobile
     src/MobileEnginePttKey.cpp
     src/MobileEnginePttButton.cpp src/BlePttButton.cpp src/BlePttButton.h
     src/MobileEngineWatch.cpp src/WatchTalk.cpp src/WatchTalk.h src/WatchLink.h
-    src/TxDeadman.cpp src/TxDeadman.h src/WatchPtt.cpp src/WatchPtt.h src/WatchVoice.cpp src/WatchVoice.h
+    src/TxDeadman.cpp src/TxDeadman.h src/WatchPtt.cpp src/WatchPtt.h src/WatchVoice.cpp src/WatchVoice.h src/WatchSound.cpp src/WatchSound.h
     src/MobileEngineKeyMap.cpp
     src/MobileEngineScreenReader.cpp
     src/MobileEnginePicker.cpp

@@ -134,11 +134,17 @@ struct TalkTry {
         // The codec's bytes must be those of Voice.java: printed for a compare.
         var v = Voice()
         var sum: UInt64 = 1469598103934665603
+        var heard: [Float] = [], same = true
         for b in 0..<20 {
             let samples = (0..<640).map { i -> Int16 in Int16(truncatingIfNeeded: ((b * 640 + i) * 7919) % 24001 - 12000) }
-            for byte in v.block(samples[...]) { sum = (sum ^ UInt64(byte)) &* 1099511628211 }
+            let made = v.block(samples[...])
+            if let last = heard.last { same = same && last == Float(Int16(bitPattern: UInt16(made[0]) | UInt16(made[1]) << 8)) / 32768 }
+            heard = Voice.samples(made)
+            same = same && heard.count == 640
+            for byte in made { sum = (sum ^ UInt64(byte)) &* 1099511628211 }
         }
         print("codec \(sum)")
+        check(same, "a piece is decoded to where the next one begins")
         print("the watch's PTT (Swift): \(done) checks, \(bad) failures")
         exit(bad == 0 ? 0 : 1)
     }

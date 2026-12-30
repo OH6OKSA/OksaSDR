@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 
 namespace AetherSDR::mobile {
 
@@ -26,6 +27,34 @@ struct Step {
     }
 };
 } // namespace
+
+QByteArray watchVoiceEncode(const std::int16_t* samples, int count, int& value, int& index)
+{
+    Step s{value, index};
+    QByteArray out;
+    out.reserve(4 + count / 2);
+    out.append(char(value & 255)).append(char(value >> 8 & 255)).append(char(index)).append('\0');
+    int low = 0;
+    for (int i = 0; i < count; ++i) {
+        int step = kSteps[s.index], d = samples[i] - s.value, code = d < 0 ? 8 : 0;
+        d = std::abs(d);
+        for (int bit = 4; bit > 0; bit >>= 1, step >>= 1) {
+            if (d >= step) {
+                code |= bit;
+                d -= step;
+            }
+        }
+        s.take(code);
+        if (i % 2 == 0) {
+            low = code;
+        } else {
+            out.append(char(low | code << 4));
+        }
+    }
+    value = s.value;
+    index = s.index;
+    return out;
+}
 
 QByteArray watchVoiceDecode(const QByteArray& block)
 {

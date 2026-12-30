@@ -4,6 +4,7 @@
 //
 // watch to phone
 //   {"here":true}                       every 2 s while its app is in view
+//              ,"ear":57               and every 300 ms while its speaker plays: the newest piece that came (1 = none yet)
 //   {"hz":14250000} {"band":"20m"} {"mode":"USB"} {"mute":true}
 //   {"ptt":true,"over":7,"seen":812}    PTT is held: every 200 ms and at each new state (WatchPtt.h)
 //                         ,"tap":810    or tapped on, when "n" was this
@@ -19,6 +20,8 @@
 //   / "radio", "txhz":… when TX is on another slice than the one shown, on the air
 //   "w":48 and "swr":1.2, and "why":"…" when a transmission was refused or cut short
 //   "late":700 on the air: the watch's newest word is this old (ms); its voice then waits
+//   "ear":true when Setup says Listen on: Watch; the watch then gets ready to play, and
+//   {"k":57,"sound":"…"}               the receive sound (WatchSound.h), base64, a tenth of a second
 //   "tx" is the radio's own word, never the button's.
 
 #include <QByteArray>
@@ -34,12 +37,12 @@ struct WatchAsk {
     double hz = 0;
     QString word;
     bool on = false;
-    qint64 over = 0, seen = 0, tap = 0;
+    qint64 over = 0, seen = 0, tap = 0, ear = 0;
     QByteArray voice;
 };
 
 struct WatchState {
-    bool connected = false, mute = false, tx = false, ptt = false, tap = false, mine = false;
+    bool connected = false, mute = false, tx = false, ptt = false, tap = false, mine = false, ear = false;
     QString radio, mode, band, s, mic, why;
     double hz = 0, dbm = -127, watts = 0, swr = 0, txHz = 0;
     qint64 n = 0, over = 0;
@@ -52,6 +55,7 @@ struct WatchState {
 // numbers is not one: only WatchPtt says whether it keys.
 std::optional<WatchAsk> watchAsk(const QByteArray& json);
 // The answer; the lists only in the first one and after they have changed.
+QByteArray watchSoundTell(qint64 k, const QByteArray& piece);
 QByteArray watchTell(const WatchState& state, bool withLists);
 
 } // namespace AetherSDR::mobile

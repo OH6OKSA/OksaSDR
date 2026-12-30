@@ -41,6 +41,7 @@ namespace {
 const QString kWatchKey = QStringLiteral("MobileWatch");
 const QString kWatchPttKey = QStringLiteral("MobileWatchPtt");
 const QString kWatchTapKey = QStringLiteral("MobileWatchPttToggle");
+const QString kWatchEarKey = QStringLiteral("MobileWatchSpeaker");
 const QString kWatchMicKey = QStringLiteral("MobileWatchMic");
 constexpr int kTellMs = 250, kGoneMs = 5000;
 constexpr int kGuardMs = 50;         // how often the over is looked after
@@ -77,6 +78,9 @@ void MobileEngine::setupWatch()
     m_watchGuard->setTimerType(Qt::PreciseTimer);
     m_watchGuard->setInterval(kGuardMs);
     connect(m_watchGuard, &QTimer::timeout, this, &MobileEngine::guardWatchPtt);
+    m_watchEarGuard = new QTimer(this);
+    m_watchEarGuard->setInterval(100);
+    connect(m_watchEarGuard, &QTimer::timeout, this, &MobileEngine::lookAfterWatchEar);
     // On the air and off it: told at once, not at the next quarter second.
     connect(&m_session.radioModel(), &RadioModel::radioTransmittingChanged, this, [this] {
         m_watchOnAir = m_watchOnAir || (m_watchPtt->keyed() && m_session.radioModel().isRadioTransmitting());
@@ -128,6 +132,8 @@ void MobileEngine::setWatchOn(bool on)
     watchGone();
     m_watchTell->stop();
     m_watchThere = false;
+    m_watchEar.off();
+    lookAfterWatchEar();
     stopWatchLink();
     emit watchChanged();
 }
@@ -168,6 +174,63 @@ void MobileEngine::setWatchMic(bool on)
     emit watchChanged();
 }
 
+bool MobileEngine::watchEar() const
+{
+    return isOn(kWatchEarKey);
+}
+
+void MobileEngine::setWatchEar(bool on)
+{
+    if (!m_watchEarGuard || on == watchEar()) {
+        return;
+    }
+    setOn(kWatchEarKey, on);
+    qCInfo(lcMobile) << "listen on" << (on ? "the watch" : "this device");
+    if (!on) {
+        m_watchEar.off();
+        lookAfterWatchEar();
+    }
+    emit watchChanged();
+}
+
+// Ten times a second while the watch can play: whose turn it is. With Listen
+// on: Phone nothing is tapped, encoded or sent.
+void MobileEngine::lookAfterWatchEar()
+{
+    const qint64 now = TxCoordinator::monotonicMs();
+    if (m_pttHeld || m_pttTail.isActive() || radioTransmitting()) {
+        m_watchEar.hold(now);
+    }
+    m_watchEar.tick(now);
+    const bool plays = m_watchEar.onWatch() && m_connected && watchEar();
+    if (!m_watchEar.onWatch() && (!m_watchHeard.isValid() || m_watchHeard.elapsed() > kGoneMs || !watchEar())) {
+        m_watchEarGuard->stop();
+    }
+    if (plays == m_watchPlays || !m_audio) {
+        return;
+    }
+    m_watchPlays = plays;
+    qCInfo(lcMobile) << "receive sound:" << (plays ? "on the watch" : "on this device");
+    std::function<void(const QByteArray&, int)> tap;
+    if (plays) {
+        // On the audio's thread; the message goes from this one, where PTT's do.
+        tap = [this, sound = std::make_shared<WatchSound>()](const QByteArray& chunk, int rate) {
+            sound->feed(reinterpret_cast<const float*>(chunk.constData()), chunk.size() / qsizetype(2 * sizeof(float)), rate, [this](const QByteArray& piece) {
+                QMetaObject::invokeMethod(this, [this, piece] {
+                    if (!m_watchPlays || muted() || m_pttHeld || m_pttTail.isActive() || radioTransmitting()) {
+                        return;
+                    }
+                    if (const qint64 k = m_watchEar.next(TxCoordinator::monotonicMs()); k > 0) {
+                        tellWatch(watchSoundTell(k, piece));
+                    }
+                }, Qt::QueuedConnection);
+            });
+        };
+    }
+    QMetaObject::invokeMethod(m_audio, [audio = m_audio, tap] { audio->setRxAway(tap); }, Qt::QueuedConnection);
+    emit watchChanged();
+}
+
 QString MobileEngine::watchStatus() const
 {
     if (!watchOn()) {
@@ -177,7 +240,7 @@ QString MobileEngine::watchStatus() const
     case 1: return tr("Bluetooth is off on this phone.");
     case 2: return tr("OksaSDR may not use Bluetooth yet: allow Nearby devices for it in the phone's settings, then turn this off and on.");
     case 3: return tr("OksaSDR is not on the watch yet: install it from the watch's app store.");
-    default: return m_watchThere ? tr("The watch is connected.") : tr("Waiting for the watch: open OksaSDR on it.");
+    default: return m_watchPlays ? tr("The watch is connected and plays the radio's sound.") : m_watchThere ? tr("The watch is connected.") : tr("Waiting for the watch: open OksaSDR on it.");
     }
 }
 
@@ -207,6 +270,12 @@ void MobileEngine::watchSaid(const QByteArray& line)
         m_watchLists = true;
         m_watchTell->start(kTellMs);
         tellTheWatch();
+    }
+    if (ask->ear > 0 && watchEar() && m_watchThere && m_connected) {
+        m_watchEar.heard(ask->ear, TxCoordinator::monotonicMs());
+        if (!m_watchEarGuard->isActive()) {
+            m_watchEarGuard->start();
+        }
     }
     if (ask->what == WatchAsk::What::Ptt) {
         if (const int how = watchPtt(); how > 0) {
@@ -503,6 +572,7 @@ void MobileEngine::tellTheWatch()
             s.watts = forwardPowerW();
             s.swr = swrValid() ? swr() : 0.0;
         }
+        s.ear = watchEar();
         s.ptt = watchPtt() > 0;
         if (s.ptt) {
             s.tap = watchPtt() == 2;

@@ -35,4 +35,26 @@ struct Voice {
         index = max(0, min(88, index + Voice.moves[c & 7]))
         return c
     }
+
+    /// The other way round: a piece of the iPhone's sound. Nothing when it is not one.
+    static func samples(_ piece: Data) -> [Float] {
+        let b = [UInt8](piece)
+        guard b.count > 4, b[2] <= 88 else { return [] }
+        var value = Int(Int16(bitPattern: UInt16(b[0]) | UInt16(b[1]) << 8)), index = Int(b[2])
+        var out: [Float] = []
+        out.reserveCapacity((b.count - 4) * 2)
+        for byte in b[4...] {
+            for c in [Int(byte & 15), Int(byte >> 4)] {
+                let step = steps[index]
+                var delta = step >> 3
+                if c & 4 != 0 { delta += step }
+                if c & 2 != 0 { delta += step >> 1 }
+                if c & 1 != 0 { delta += step >> 2 }
+                value = max(-32768, min(32767, c & 8 != 0 ? value - delta : value + delta))
+                index = max(0, min(88, index + moves[c & 7]))
+                out.append(Float(value) / 32768)
+            }
+        }
+        return out
+    }
 }

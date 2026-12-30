@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -35,6 +36,7 @@ final class WatchLink {
     private static volatile BluetoothSocket watch;
     private static final ExecutorService WRITER = Executors.newSingleThreadExecutor();
     private static final AtomicInteger WAITING = new AtomicInteger();
+    private static final ConcurrentLinkedQueue<byte[]> FIRST = new ConcurrentLinkedQueue<>(), SOUND = new ConcurrentLinkedQueue<>();
 
     private WatchLink() {}
 
@@ -73,18 +75,28 @@ final class WatchLink {
     // lists go only now and then, so they always wait their turn.
     static void send(String line) {
         final BluetoothSocket s = watch;
-        if (s == null || (WAITING.get() > 2 && !line.contains("\"bands\""))) {
+        final boolean sound = line.startsWith("{\"k\":");      // the receive sound: after everything else
+        if (s == null || (sound ? SOUND.size() > 3 : WAITING.get() > 2 && !line.contains("\"bands\""))) {
             return;
         }
-        final byte[] b = (line + "\n").getBytes(StandardCharsets.UTF_8);
-        WAITING.incrementAndGet();
+        (sound ? SOUND : FIRST).add((line + "\n").getBytes(StandardCharsets.UTF_8));
+        if (!sound) {
+            WAITING.incrementAndGet();
+        }
         WRITER.execute(() -> {
             try {
-                s.getOutputStream().write(b);
+                byte[] b = FIRST.poll();
+                b = b != null ? b : SOUND.poll();
+                final BluetoothSocket to = watch;
+                if (b != null && to != null) {
+                    to.getOutputStream().write(b);
+                }
             } catch (IOException e) {
                 close(s);
             } finally {
-                WAITING.decrementAndGet();
+                if (!sound) {
+                    WAITING.decrementAndGet();
+                }
             }
         });
     }
@@ -105,6 +117,8 @@ final class WatchLink {
             try (BluetoothServerSocket s = a.listenUsingRfcommWithServiceRecord("OksaSDR watch", SERVICE)) {
                 server = s;
                 final BluetoothSocket w = s.accept();
+                FIRST.clear();          // meant for the connection before this
+                SOUND.clear();
                 watch = w;
                 watchThere(true);
                 read(w, mine);

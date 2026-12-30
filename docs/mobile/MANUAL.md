@@ -5749,6 +5749,15 @@ On the watch:
   works only while OksaSDR is open on the phone; with the watch's the phone
   may be in your pocket. With the radio's own microphone chosen as the input
   that one is used, and the watch only keys.
+- **Listen on:** *Phone* or *Watch*, where the radio's sound comes from. With
+  *Watch* it comes from the watch's own speaker, or from headphones connected
+  to the watch, while OksaSDR is open on the watch, and the phone is silent. The
+  watch's **Mute** mutes it there, and the watch is silent while you transmit.
+  The sound comes a little later than on the phone, and it uses more of the
+  watch's battery. When the watch cannot play it, for example when you leave
+  OksaSDR on a Wear OS watch or the watch is too far away, the sound comes back
+  to the phone within about two seconds. An Apple Watch may refuse to play from
+  its speaker while it charges.
 
 **The transmission ends by itself**, whichever way you started it:
 

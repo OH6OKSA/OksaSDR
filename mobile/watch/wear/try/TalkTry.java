@@ -175,16 +175,22 @@ public class TalkTry {
         // The codec's bytes must be those of Voice.swift: printed for a compare.
         final Voice v = new Voice();
         long sum = 1469598103934665603L;
+        short[] heard = null;
+        boolean same = true;
         for (int b = 0; b < 20; ++b) {
             final short[] in = new short[640];
             for (int i = 0; i < 640; ++i) {
                 in[i] = (short) (((b * 640 + i) * 7919) % 24001 - 12000);
             }
-            for (byte x : v.block(in, 640)) {
+            final byte[] made = v.block(in, 640);
+            same &= heard == null || heard.length == 640 && heard[639] == (short) (made[0] & 255 | made[1] << 8);
+            heard = Voice.samples(made);
+            for (byte x : made) {
                 sum = (sum ^ (x & 255)) * 1099511628211L;
             }
         }
         System.out.println("codec " + Long.toUnsignedString(sum));
+        is(same, "a piece is decoded to where the next one begins");
         t = talk();
         t.state(50, 7, false, 0);
         t.press(0);

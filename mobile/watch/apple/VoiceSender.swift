@@ -7,7 +7,8 @@
 import AVFoundation
 
 final class VoiceSender: @unchecked Sendable {
-    private let work = DispatchQueue(label: "voice", qos: .userInitiated)    // everything below is touched only here
+    static let work = DispatchQueue(label: "voice", qos: .userInitiated)     // the speaker's too (Ear.swift): one audio session
+    private let work = VoiceSender.work                                      // everything below is touched only here
     private let engine = AVAudioEngine()
     private var voice = Voice()
     private var running = false

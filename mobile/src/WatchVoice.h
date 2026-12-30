@@ -7,9 +7,13 @@
 
 #include <QByteArray>
 
+#include <cstdint>
+
 namespace AetherSDR::mobile {
 
 constexpr int kWatchVoiceRate = 16000;
+// VALUE and INDEX go on from piece to piece; COUNT is even.
+QByteArray watchVoiceEncode(const std::int16_t* samples, int count, int& value, int& index);
 QByteArray watchVoiceDecode(const QByteArray& block);   // int16 mono; empty when it is not one
 
 } // namespace AetherSDR::mobile

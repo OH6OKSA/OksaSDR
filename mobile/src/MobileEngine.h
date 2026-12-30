@@ -11,6 +11,7 @@
 #include "SpotWatch.h"
 #include "TxDeadman.h"
 #include "WatchPtt.h"
+#include "WatchSound.h"
 
 #include "core/RfkitProtocol.h"
 #include "core/TxCoordinator.h"
@@ -2747,6 +2748,8 @@ public:
     // its own microphone or the one in use here.
     Q_PROPERTY(int watchPtt READ watchPtt WRITE setWatchPtt NOTIFY watchChanged)
     Q_PROPERTY(bool watchMic READ watchMic WRITE setWatchMic NOTIFY watchChanged)
+    Q_PROPERTY(bool watchEar READ watchEar WRITE setWatchEar NOTIFY watchChanged)
+    Q_PROPERTY(bool watchPlays READ watchPlays NOTIFY watchChanged)
     // Roadmap 495 (Larry Averbeck): an amplifier's and a tuner's state on a
     // meter's name by colour alone (on at first), or with OPER / STBY too.
     Q_PROPERTY(bool meterStateColourOnly READ meterStateColourOnly WRITE setMeterStateColourOnly NOTIFY meterStateColourOnlyChanged)
@@ -2767,6 +2770,9 @@ public:
     void setWatchPtt(int how);
     bool watchMic() const;
     void setWatchMic(bool on);
+    bool watchEar() const;          // Listen on: Watch
+    void setWatchEar(bool on);
+    bool watchPlays() const { return m_watchPlays; }    // the receive sound is there now
     void setMouseHints(bool on);
     bool meterStateColourOnly() const;
     void setMeterStateColourOnly(bool on);
@@ -5296,6 +5302,7 @@ private:
     void guardWatchPtt();
     void armWatchDeadman();
     void watchGone();
+    void lookAfterWatchEar();
     void endWatchVoice();
     bool watchTalksWithoutMe() const;
     void tellWatchWhy(const QString& why);
@@ -5980,6 +5987,9 @@ private:
     bool m_watchThere{false}, m_watchLists{true};
     std::unique_ptr<WatchPtt> m_watchPtt;
     TxDeadman m_watchDeadman;            // the same over's end if this thread stands still
+    WatchEar m_watchEar;                // which speaker plays
+    QTimer* m_watchEarGuard{nullptr};   // runs only while the watch says that it can play
+    bool m_watchPlays{false};
     QTimer* m_watchGuard{nullptr};      // runs only while the watch transmits
     bool m_watchOnAir{false};           // the radio has said so in this over
     qint64 m_watchOffAt{0};             // and since when it has said it no more

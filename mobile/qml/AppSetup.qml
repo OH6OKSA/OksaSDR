@@ -658,6 +658,27 @@ ColumnLayout {
         font.pixelSize: Theme.px(13)
         wrapMode: Text.WordWrap
     }
+    RowLayout {
+        visible: Engine.watchOn
+        Layout.fillWidth: true
+        Label { text: qsTr("Listen on"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+        AppButton {
+            objectName: "watchEarPhone"
+            text: qsTr("Phone")
+            checked: !Engine.watchEar
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.watchEar = false
+        }
+        AppButton {
+            objectName: "watchEarWatch"
+            text: qsTr("Watch")
+            checked: Engine.watchEar
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.watchEar = true
+        }
+    }
     // Battery optimization on Android (roadmap 98 / 333): Google Play allows
     // a ham radio app no dialog asking the exemption, so Settings opens
     // OksaSDR's App info page, where the operator sets Unrestricted.

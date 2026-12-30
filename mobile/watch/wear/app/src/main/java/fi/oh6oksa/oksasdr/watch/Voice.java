@@ -49,4 +49,21 @@ final class Voice {
         index = Math.max(0, Math.min(88, index + MOVES[c & 7]));
         return c;
     }
+
+    /** The other way round: a piece of the phone's sound. Nothing when it is not one. */
+    static short[] samples(byte[] piece) {
+        if (piece.length < 5 || piece[2] < 0 || piece[2] > 88) {
+            return new short[0];
+        }
+        int value = (short) (piece[0] & 255 | piece[1] << 8), index = piece[2];
+        final short[] out = new short[(piece.length - 4) * 2];
+        for (int i = 0; i < out.length; ++i) {
+            final int c = (i % 2 == 0 ? piece[4 + i / 2] : piece[4 + i / 2] >> 4) & 15, step = STEPS[index];
+            final int delta = (step >> 3) + ((c & 4) != 0 ? step : 0) + ((c & 2) != 0 ? step >> 1 : 0) + ((c & 1) != 0 ? step >> 2 : 0);
+            value = Math.max(-32768, Math.min(32767, (c & 8) != 0 ? value - delta : value + delta));
+            index = Math.max(0, Math.min(88, index + MOVES[c & 7]));
+            out[i] = (short) value;
+        }
+        return out;
+    }
 }

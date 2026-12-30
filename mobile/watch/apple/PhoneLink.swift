@@ -16,7 +16,7 @@ import WatchKit
 
 struct RadioState {
     var connected = false, radio = "", hz = 0, mode = "", band = "", s = "", dbm = -127.0, mute = false, tx = false
-    var n: Int64 = 0, over: Int64 = 0, mine = false, mic = "", why = "", tap = false, left = -1, late = 0, txHz = 0, watts = 0.0, swr = 0.0
+    var n: Int64 = 0, over: Int64 = 0, mine = false, mic = "", why = "", tap = false, left = -1, late = 0, ear = false, txHz = 0, watts = 0.0, swr = 0.0
     var bands: [String] = [], modes: [String] = []
     init() {}
     init(_ m: [String: Any]) {
@@ -36,6 +36,7 @@ struct RadioState {
         why = m["why"] as? String ?? ""
         tap = m["tap"] as? Bool ?? false
         left = (m["left"] as? NSNumber)?.intValue ?? -1
+        ear = m["ear"] as? Bool ?? false
         late = (m["late"] as? NSNumber)?.intValue ?? 0
         txHz = (m["txhz"] as? NSNumber)?.intValue ?? 0
         watts = (m["w"] as? NSNumber)?.doubleValue ?? 0
@@ -69,6 +70,7 @@ final class PhoneLink: NSObject, ObservableObject {
     private var tuneWaiting = false
     private var beats: Timer?
     private let voice = VoiceSender()
+    private nonisolated let ear = Ear()             // the radio's sound from this watch
     private var voiceRun = 0                        // which press the microphone runs for
     private var ending: Int64 = -1                  // the over whose last words are still on their way
     fileprivate lazy var talk = Talk { [weak self] on, over, seen, tap in
@@ -98,18 +100,30 @@ final class PhoneLink: NSObject, ObservableObject {
     }
 
     private func follow() {
-        dim = reduced && talk.locked
+        dim = reduced && (talk.locked || live && state.ear)
         if active || dim {
-            if !live { start() }
+            if !live { start() } else if active { here() }
+            if !active, talk.held, !talk.locked { release() }       // a finger's PTT ends with the app's turn
         } else if live, talk.locked {
             // The wrist went down, or something else came in front? The system
             // tells of the dimmed screen a moment after the other.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-                if let self, self.live, !self.active, !self.reduced { self.stop() }
+                if let self, self.live, !self.active, !self.reduced { self.leave() }
             }
         } else if live {
-            stop()
+            leave()
         }
+    }
+
+    // Behind another app the radio's sound may go on, as a music app's does; PTT may not.
+    private func leave() {
+        guard state.ear, !quiet else { return stop() }
+        if talk.held { release() }
+    }
+
+    private func hear() {
+        let mic = state.mic == "watch" && (talk.held || state.mine)     // it needs the audio session for itself
+        ear.want(!live || quiet || mic || !state.ear ? .off : talk.held || state.tx ? .silent : .play)
     }
 
     private func start() {
@@ -163,6 +177,15 @@ final class PhoneLink: NSObject, ObservableObject {
         let now = Date(), slept = now.timeIntervalSince(lookedAt) > 1.5
         lookedAt = now
         if now.timeIntervalSince(hereAt) >= 2, !talk.held { here() }     // "held" says it too
+        if state.ear, !talk.held {
+            ear.ask { [weak self] came in
+                PhoneLink.inTurn {
+                    guard let self, self.live, !self.talk.held else { return }
+                    self.hereAt = Date()
+                    self.send(["here": true, "ear": came])
+                }
+            }
+        }
         if slept, talk.locked {         // the system had stopped this app: the iPhone has heard nothing
             WKInterfaceDevice.current().play(.failure)
             talk.release(at: PhoneLink.ms())
@@ -180,6 +203,8 @@ final class PhoneLink: NSObject, ObservableObject {
             self.heardAt = nil
             quiet = false
             state = RadioState()
+            show()
+            if !active { follow() }
         } else if silent > 1.5, !quiet {
             quiet = true
             if talk.held {
@@ -187,6 +212,8 @@ final class PhoneLink: NSObject, ObservableObject {
                 cut("Link lost: the iPhone ended the transmission.")
             } else {
                 talk.linkGone(at: PhoneLink.ms())
+                hear()
+                if !active { follow() }
             }
         }
     }
@@ -203,7 +230,8 @@ final class PhoneLink: NSObject, ObservableObject {
     private func show() {
         held = talk.held
         locked = talk.locked
-        dim = reduced && locked
+        dim = reduced && (locked || live && state.ear)
+        hear()
     }
 
     private func say(_ words: String) {
@@ -249,7 +277,8 @@ final class PhoneLink: NSObject, ObservableObject {
     }
 
     private func mayTalk() -> Bool {
-        guard !quiet, state.over > 0, !state.tx || state.mine else { return false }
+        // Dimmed or behind, the app is there only for the sound: nothing begins then.
+        guard active, !quiet, state.over > 0, !state.tx || state.mine else { return false }
         if state.mic == "watch", !VoiceSender.allowed() {
             say("Allow the microphone, then try again.")
             VoiceSender.ask()
@@ -339,6 +368,7 @@ final class PhoneLink: NSObject, ObservableObject {
         state = now
         talk.state(n: now.n, over: now.over, has: now.mine, at: PhoneLink.ms())
         show()
+        if !active, before.ear, !now.ear, !talk.locked { follow() }     // the sound was all that kept the link
         if talk.held, now.left >= 0, before.left < 0 || (before.left > 10 && now.left <= 10) {
             WKInterfaceDevice.current().play(.notification)     // half a minute and ten seconds before the time limit
         }
@@ -401,6 +431,9 @@ extension PhoneLink: WCSessionDelegate {
         Task { @MainActor in self.here() }
     }
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        if let piece = message["sound"] as? Data {
+            return ear.take((message["k"] as? NSNumber)?.int64Value ?? 1, piece)
+        }
         PhoneLink.inTurn { self.take(message) }
     }
 }

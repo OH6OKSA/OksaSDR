@@ -78,6 +78,13 @@ void tellWatch(const QByteArray& line)
     }
     NSDictionary* o = [NSJSONSerialization JSONObjectWithData:line.toNSData() options:0 error:nil];
     if ([o isKindOfClass:NSDictionary.class]) {
+        if ([o[@"sound"] isKindOfClass:NSString.class]) {    // as it is over the air
+            NSData* piece = [[NSData alloc] initWithBase64EncodedString:static_cast<NSString*>(o[@"sound"]) options:0];
+            if (!piece) {
+                return;
+            }
+            o = @{@"k" : o[@"k"], @"sound" : piece};
+        }
         [WCSession.defaultSession sendMessage:o replyHandler:nil errorHandler:nil];
     }
 }

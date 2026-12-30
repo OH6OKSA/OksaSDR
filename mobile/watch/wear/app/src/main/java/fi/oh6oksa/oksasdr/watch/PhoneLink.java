@@ -40,6 +40,7 @@ final class PhoneLink {
     interface Listener {
         void onState(JSONObject state);
         void onLink(boolean there);     // the connection itself
+        void onSound(long k, byte[] piece);     // on the link's own thread
         void onQuiet(boolean quiet);    // it is there, but nothing has come for a second and a half
     }
 
@@ -120,6 +121,15 @@ final class PhoneLink {
     void send(String key, Object value) {
         try {
             say(new JSONObject().put(key, value), Integer.MAX_VALUE);
+        } catch (JSONException e) {
+            Log.w(TAG, "not sent: " + e.getMessage());
+        }
+    }
+
+    /** The watch's speaker can play; the newest piece that came. */
+    void ear(long came) {
+        try {
+            say(new JSONObject().put("here", true).put("ear", came), MOST_WAITING);
         } catch (JSONException e) {
             Log.w(TAG, "not sent: " + e.getMessage());
         }
@@ -254,6 +264,11 @@ final class PhoneLink {
             }
             try {
                 final JSONObject state = new JSONObject(line.toString());
+                if (state.has("sound")) {       // straight to the speaker
+                    listener.onSound(state.optLong("k"), Base64.decode(state.optString("sound"), Base64.NO_WRAP));
+                    line.setLength(0);
+                    continue;
+                }
                 handler.post(() -> {
                     if (mine != round) {
                         return;
@@ -265,7 +280,7 @@ final class PhoneLink {
                     }
                     listener.onState(state);
                 });
-            } catch (JSONException e) {
+            } catch (JSONException | IllegalArgumentException e) {
                 Log.w(TAG, "not understood: " + e.getMessage());
             }
             line.setLength(0);
