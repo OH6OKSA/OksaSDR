@@ -1,0 +1,9 @@
+With this file in the tree a push builds as a preview: TestFlight gets the
+build and its What to Test, but no group gets it by itself and nothing goes to
+beta review.
+
+The Apple Watch app (roadmap 531, the user 2026-12-30): on the branch
+mobile/watch-preview, for the watch testers' own TestFlight group, which is
+given the build by hand. Not for Mobile release (mobile-release.yml): that
+hands a build to every external group. This commit does not go to
+mobile/oksasdr.

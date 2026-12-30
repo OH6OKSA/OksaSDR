@@ -123,9 +123,10 @@ jobs:
       # APPSTORE_API_KEY_P8 (the .p8 file's contents). The bundle ID comes
       # from the repository variable AETHER_MOBILE_BUNDLE_ID.
       HAS_SIGNING: ${{ secrets.APPLE_TEAM_ID != '' && secrets.APPSTORE_API_KEY_ID != '' && secrets.APPSTORE_API_ISSUER_ID != '' && secrets.APPSTORE_API_KEY_P8 != '' }}
-      # Uploads to TestFlight only from the release branch; other mobile/**
-      # branches (CI experiments) archive unsigned and upload nothing.
-      UPLOAD: ${{ github.ref == 'refs/heads/mobile/oksasdr' && secrets.APPLE_TEAM_ID != '' && secrets.APPSTORE_API_KEY_ID != '' && secrets.APPSTORE_API_ISSUER_ID != '' && secrets.APPSTORE_API_KEY_P8 != '' }}
+      # Uploads to TestFlight only from the release branch and the watch
+      # testers' preview branch (roadmap 531); other mobile/** branches (CI
+      # experiments) archive unsigned and upload nothing.
+      UPLOAD: ${{ (github.ref == 'refs/heads/mobile/oksasdr' || github.ref == 'refs/heads/mobile/watch-preview') && secrets.APPLE_TEAM_ID != '' && secrets.APPSTORE_API_KEY_ID != '' && secrets.APPSTORE_API_ISSUER_ID != '' && secrets.APPSTORE_API_KEY_P8 != '' }}
       BUNDLE_ID: ${{ vars.AETHER_MOBILE_BUNDLE_ID || 'com.aethersdr.mobile' }}
     steps:
       - uses: actions/checkout@v4
@@ -554,9 +555,10 @@ jobs:
   # TestFlight "What to Test" for this build, from mobile/TESTFLIGHT_WHATS_NEW.txt.
   testflight-notes:
     needs: ios-engine
-    if: needs.ios-engine.result == 'success' && github.ref == 'refs/heads/mobile/oksasdr'
+    if: needs.ios-engine.result == 'success' && (github.ref == 'refs/heads/mobile/oksasdr' || github.ref == 'refs/heads/mobile/watch-preview')
     uses: ./.github/workflows/testflight-notes.yml
     with:
       build_number: ${{ github.run_number }}
-      internal_only: ${{ needs.ios-engine.outputs.preview == 'true' }}
+      # Only a build of the release branch goes to the testers' groups by itself.
+      internal_only: ${{ needs.ios-engine.outputs.preview == 'true' || github.ref != 'refs/heads/mobile/oksasdr' }}
     secrets: inherit
