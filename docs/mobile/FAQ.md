@@ -78,11 +78,14 @@ Google Play.
 
 ## On my Android tablet the top of OksaSDR is hidden behind the status bar
 
-One 13 inch tablet with Android 16 does this: the whole picture sits too high, and
-taps miss the buttons. It is a fault, and its cause is being looked for. If yours
-does the same, please send the log: tap Android's square button, tap the OksaSDR
-icon, choose *Split screen* and put OksaSDR in the lower half, where its top row
-shows. Then tap **Log** › **Send to the developer**, and write the tablet's model.
+It is a fault of OksaSDR 1.1 (282) and older on some tablets with Android 15 or 16:
+the whole picture sits too high, its top row is behind the status bar, and taps miss
+the buttons. The cause is found, and the next version, which is not out yet, should
+correct it. Until then tap a little below what you see, by about the height of the
+status bar and the navigation buttons together: on a 13 inch tablet that is nearly
+2 cm. On the start page a tap on the blue **Demo** button opens **Log**. If yours does
+the same, please tell the tablet's maker and model with the support page's **Feedback**
+button.
 
 ## How do I join the TestFlight test on iPhone, iPad or Mac?
 
