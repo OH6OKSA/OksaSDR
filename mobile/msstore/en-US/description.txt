@@ -1,0 +1,41 @@
+OksaSDR works with a FlexRadio FLEX-6000, FLEX-8000 or Aurora series transceiver, which is not included. Transmitting needs an amateur radio licence. Without a radio you can try the program with its built-in receive-only demo radio.
+
+One app for the whole station: the radio, the digital modes, the log, the spots, the amplifier and the tuner in one program, with no other programs beside it. Operate on your home network, from anywhere over SmartLink, or through your own VPN. The app is free and has no ads.
+
+RECEIVE AND TUNE
+• Panadapter and waterfall in 2D or 3D, tuned with the mouse, by touch, a keyboard or a MIDI controller
+• Several slices and panadapters, modes, filters, AGC, noise reduction, notch filters, split, RIT and XIT
+• Band stack, memories, and your own screen layouts (ready-made: Radio face and a Maestro-style panel)
+• Big buttons: a screen of a few large controls, easy to read and press
+
+TRANSMIT
+• Voice with the computer's microphone or a headset, PTT on the screen or the Space bar, VOX
+• eSSB audio chain with equalizer, compressor and saved recordings
+• CW with a keyer, paddles, memories and a decoder
+• A voice keyer with your recorded messages
+• TUNE, the radio's ATU, ATU pre-tune, an SWR sweep across the band, and a transmit lock
+
+DIGITAL MODES IN THE APP
+• FT8 and FT4 decoding and QSOs, on several slices at once, with PSK Reporter
+• JS8, RTTY, PSK, Olivia with RSID, and SSTV pictures received and sent
+• RADE digital voice (V1 and V2) with FreeDV Reporter
+No virtual audio cables, DAX or other digital-mode program needed.
+
+SPOTS AND CONDITIONS
+• DX cluster and POTA spots on the display, with alerts for the calls you watch, new countries and new parks
+• Space weather and an estimate on each band button: good, fair, poor, closed or aurora
+
+LOGGING
+• A log on the computer with callsign lookups, ADIF import and export, POTA and contest logging with Cabrillo
+• Each QSO also to Wavelog, Cloudlog, the QRZ.com Logbook, Logger32 or a logging program on your network
+
+FOR THE STATION
+• Radio Setup for the radio's own settings, TX band settings and accessories
+• 4O3A Power Genius XL, Tuner Genius XL and Antenna Genius, Elecraft KPA1500, KPA500 and KAT500, and RF-KIT RF2K-S, with their readings on the meters
+• MIDI controllers, light and dark themes
+
+The same app is made for iPhone, iPad, Mac (Apple silicon), Android, Windows and Linux.
+
+OksaSDR is an unofficial community app built on the open-source AetherSDR engine. It is not published or endorsed by FlexRadio or by the AetherSDR project. FlexRadio, SmartLink, SmartSDR and Aurora are trademarks of FlexRadio, Inc.
+
+OksaSDR is free software under the GNU General Public License version 3. The licence terms on this page say where its source code is.
