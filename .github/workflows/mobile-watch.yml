@@ -16,7 +16,10 @@ permissions:
 
 jobs:
   apple-watch:
-    runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
+    # A check of the code and pictures, nothing that is released: the ordinary
+    # free Macs (Xcode 26, watchOS 26 with its simulators) do, as the few with
+    # Xcode 27 are needed by the iPhone app and were not to be had (30 Dec 2026).
+    runs-on: macos-26
     timeout-minutes: 45
     env:
       BUNDLE_ID: ${{ vars.AETHER_MOBILE_BUNDLE_ID || 'com.aethersdr.mobile' }}
