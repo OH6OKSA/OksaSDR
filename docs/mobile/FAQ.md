@@ -140,13 +140,15 @@ slice's receive antenna.
 
 ## How do I make a desktop shortcut or icon for OksaSDR on Windows?
 
-On Windows nothing is installed: the app is the folder you unpack. To have one shortcut,
+From the Microsoft Store the icon comes to the Start menu by itself: right-click it there,
+then *Pin to taskbar*, or drag it to the desktop.
+
+With the zip nothing is installed: the app is the folder you unpack. To have one shortcut,
 an icon that always opens the newest version, close the app, right-click the new zip,
 choose *Extract All* and give the same place every time, for example Documents, and
 let Windows replace the files. The app is then always in Documents\OksaSDR. Right-click
 *OksaSDR.exe* there, then *Send to*, *Desktop*, once. The version is in the
-top row of the app, and your settings stay. The version for the Microsoft
-Store, which is on its way, will put its icon in the Start menu by itself.
+top row of the app, and your settings stay.
 
 ## Can I transmit with one FLEX and listen with the antenna of another?
 

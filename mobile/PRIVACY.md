@@ -256,6 +256,8 @@ these services:
   nothing else. Download opens the release in your browser. The iPhone,
   iPad and Mac app does not do this (TestFlight and the App Store update
   it), nor does the app installed from Google Play (Play updates it).
+  The Microsoft Store updates its own copy: that one asks GitHub nothing,
+  and *Check now* opens its page in the Store.
 - **Developer link** (hidden on the Log page, under a press and hold on its
   title), off unless turned on: for the developer's
   own devices; it sends the app's log, and screenshots when asked, to the
