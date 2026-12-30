@@ -98,7 +98,7 @@ void downloads(const QString& dir, const QString& cache)
     reason.clear();
     p.download(es);
     const bool toldNone = until([&] { return !reason.isEmpty(); });
-    check(toldNone && p.used() == 0, QStringLiteral("download, no server: \"%1\"").arg(reason));
+    check(toldNone && p.used() == 0 && reason.startsWith(QLatin1String("No answer")), QStringLiteral("download, no server: \"%1\"").arg(reason));
 
     // The address points nowhere yet, and the environment may only point to
     // this computer.

@@ -47,6 +47,7 @@ constexpr const char* kVoice = "vad.onnx";
 constexpr const char* kAddress = OKSASDR_SPEECH_ADDRESS;
 
 const QString kCut = QStringLiteral("The download was cut off. Try again.");
+const QString kNoAnswer = QStringLiteral("No answer from the server. Check this device's network.");
 const QString kDamaged = QStringLiteral("The downloaded file is damaged. Download it again.");
 const QString kNoRoom = QStringLiteral("There is not enough free space on this device.");
 const QString kNotSaved = QStringLiteral("The language could not be saved on this device.");
@@ -406,7 +407,8 @@ void SpeechPacks::next(const QString& code)
             why = kDamaged;
         } else if (reply->error() != QNetworkReply::NoError || (!folder && status != 200)) {
             why = status >= 400 ? QStringLiteral("The server does not have the file (error %1).").arg(status)
-                                : kCut;
+                : status == 0 && !folder ? kNoAnswer   // it never began
+                                         : kCut;
         } else if (j.now != f->packed || hash->result().toHex() != f->packedSha) {
             why = kDamaged;
         }
