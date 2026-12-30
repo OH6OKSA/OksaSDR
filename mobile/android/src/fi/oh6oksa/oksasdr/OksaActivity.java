@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.hardware.input.InputManager;
 import android.net.Uri;
@@ -16,6 +17,10 @@ import android.system.Os;
 import android.util.Log;
 import android.view.InputDevice;
 import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
 
 import androidx.core.content.FileProvider;
@@ -63,6 +68,101 @@ public class OksaActivity extends QtActivity {
         }
     }
 
+    // Roadmap 597 (a 13 inch tablet, issue 47): the window under the
+    // system bars on Android 15 and later, asked for by the app itself.
+    // Main.qml asks Qt for the whole screen there (Engine.windowUnderBars).
+    // Qt 6.12.1 concludes from the versions alone that Android has laid the
+    // window so (QtWindowInsetsController.isEdgeToEdgeEnforced) and no longer
+    // asks Android for it. But the enforcement is a switch of the system's
+    // (PhoneWindow.isEdgeToEdgeEnforced: a build flag and a compatibility
+    // change). A system with it off lays the window between the bars, Qt
+    // draws for the whole screen into that lower surface, and OpenGL counts
+    // from the bottom: the picture sits both bars' heights too high, its top
+    // rows are gone, and a touch lands on what is drawn that much higher.
+    // Where Android enforces it, setDecorFitsSystemWindows does nothing
+    // (PhoneWindow returns at once), and the bars' colours are left alone:
+    // the window's status bar colour is always transparent there.
+    private static String windowState = "";
+    private boolean askedUnderBars = false;
+
+    @SuppressWarnings("deprecation")
+    private void windowUnderBars() {
+        if (Build.VERSION.SDK_INT < 35) {
+            return;
+        }
+        try {
+            Window window = getWindow();
+            window.getDecorView();
+            int bar = window.getStatusBarColor();
+            window.setDecorFitsSystemWindows(false);
+            if (bar != Color.TRANSPARENT) {
+                askedUnderBars = true;
+                window.setStatusBarColor(Color.TRANSPARENT);
+                window.setNavigationBarColor(Color.TRANSPARENT);
+            }
+            windowState = bar == Color.TRANSPARENT
+                ? "laid under the bars by Android"
+                : String.format(Locale.ROOT, "not laid under the bars by Android (status bar #%08x), asked for by the app", bar);
+        } catch (RuntimeException e) {
+            windowState = "under the bars: " + e;
+            Log.w(TAG, "window " + windowState);
+        }
+    }
+
+    // The same for a camera cutout on the screen's long side: Android that
+    // enforces the layout takes every mode for ALWAYS, Qt asks for the short
+    // sides only. Set here because Qt sets its own after the start.
+    @Override
+    public void onWindowAttributesChanged(WindowManager.LayoutParams params) {
+        if (askedUnderBars) {
+            params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        }
+        super.onWindowAttributesChanged(params);
+    }
+
+    // Where Android has laid Qt's view, next to Main.qml's own "window:" line
+    // in the log: the two must tell the same size, or the picture is out of
+    // its place. Looked at only when a layout has moved or resized the view,
+    // once it has settled; Qt itself moves it at the start.
+    private String placeNoted = "";
+    private final Runnable placeNote = () -> {
+        View view = qtView();
+        if (view == null || !keyLogOn) {
+            return;
+        }
+        View decor = getWindow().getDecorView();
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        String place = view.getWidth() + "x" + view.getHeight() + " px at " + at[0] + "," + at[1] + " of "
+            + decor.getWidth() + "x" + decor.getHeight();
+        if (!place.equals(placeNoted)) {
+            placeNoted = place;
+            note("window: Android laid it " + place + (windowState.isEmpty() ? "" : "; " + windowState));
+        }
+    };
+
+    private View qtView() {
+        ViewGroup content = findViewById(android.R.id.content);
+        return content != null ? content.getChildAt(0) : null;
+    }
+
+    private void notePlace() {
+        View decor = getWindow().getDecorView();
+        decor.removeCallbacks(placeNote);
+        decor.postDelayed(placeNote, 1500);
+    }
+
+    private void watchPlace() {
+        View view = qtView();
+        if (view != null) {
+            view.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+                if (l != oldL || t != oldT || r != oldR || b != oldB) {
+                    notePlace();
+                }
+            });
+        }
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         AccessibilityManager manager =
@@ -76,6 +176,8 @@ public class OksaActivity extends QtActivity {
         }
         super.onCreate(savedInstanceState);
         darkWindow();
+        windowUnderBars();
+        watchPlace();
         current = this;
         InputManager input = (InputManager) getSystemService(Context.INPUT_SERVICE);
         if (input != null) {
@@ -362,6 +464,10 @@ public class OksaActivity extends QtActivity {
         keyLogOn = on;
         if (on) {
             note("key log: on (every key but a keyboard's typing keys); " + pttState);
+            final OksaActivity activity = current;
+            if (activity != null) {
+                activity.runOnUiThread(activity::notePlace);
+            }
         }
     }
 
