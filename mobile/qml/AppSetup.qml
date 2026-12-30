@@ -547,7 +547,7 @@ ColumnLayout {
             onClicked: Engine.mouseHints = !Engine.mouseHints
         }
     }
-    // OksaSDR on the watch (roadmap 531): receive only, the watch never transmits.
+    // OksaSDR on the watch (roadmap 531). PTT on it is off until turned on here.
     RowLayout {
         visible: Engine.watchPossible
         Layout.fillWidth: true
@@ -567,7 +567,63 @@ ColumnLayout {
         visible: Engine.watchPossible
         Layout.fillWidth: true
         text: Engine.watchOn ? Engine.watchStatus
-                             : qsTr("OksaSDR on your watch: the frequency by the crown, the band, the mode, the S meter and mute. It never transmits.")
+                             : qsTr("OksaSDR on your watch: the frequency by the crown, the band, the mode, the S meter, mute and, when you turn it on, PTT.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(13)
+        wrapMode: Text.WordWrap
+    }
+    RowLayout {
+        visible: Engine.watchOn
+        Layout.fillWidth: true
+        Label { text: qsTr("PTT on the watch"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true; wrapMode: Text.Wrap }
+        AppButton {
+            objectName: "watchPtt"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("PTT on the watch")).arg(text)
+            text: Engine.watchPtt ? qsTr("On") : qsTr("Off")
+            checked: Engine.watchPtt
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.watchPtt = !Engine.watchPtt
+        }
+    }
+    Label {
+        objectName: "watchPttNote"
+        visible: Engine.watchOn
+        Layout.fillWidth: true
+        text: Engine.watchPtt ? qsTr("The radio transmits while you hold PTT on the watch. It stops by itself about a second after the watch is no longer heard, and after three minutes.")
+                                + " " + (Engine.watchMic ? qsTr("The phone may be in your pocket.") : qsTr("The phone's microphone works only while OksaSDR is open on the phone."))
+                              : qsTr("The watch cannot transmit.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(13)
+        wrapMode: Text.WordWrap
+    }
+    RowLayout {
+        visible: Engine.watchOn && Engine.watchPtt
+        Layout.fillWidth: true
+        Label { text: qsTr("Talk into"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+        AppButton {
+            objectName: "watchMicPhone"
+            text: qsTr("Phone")
+            checked: !Engine.watchMic
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.watchMic = false
+        }
+        AppButton {
+            objectName: "watchMicWatch"
+            text: qsTr("Watch")
+            checked: Engine.watchMic
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.watchMic = true
+        }
+    }
+    // With the radio's own microphone in use there is nothing to choose between.
+    Label {
+        objectName: "watchMicNote"
+        visible: Engine.watchOn && Engine.watchPtt && text !== ""
+        Layout.fillWidth: true
+        text: Engine.pttLine
         color: Theme.textDim
         font.pixelSize: Theme.px(13)
         wrapMode: Text.WordWrap

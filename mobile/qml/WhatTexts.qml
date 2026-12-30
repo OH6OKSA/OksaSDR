@@ -12,6 +12,9 @@ import QtQuick
 QtObject {
     id: table
     readonly property var byName: ({
+        "watchPtt": [qsTr("PTT on the watch"), qsTr("Lets the watch transmit, for as long as you hold PTT on it. If the watch is no longer heard, the transmission ends by itself.")],
+        "watchMicPhone": [qsTr("Talk into: Phone"), qsTr("With PTT on the watch you talk into the microphone this device uses now.")],
+        "watchMicWatch": [qsTr("Talk into: Watch"), qsTr("With PTT on the watch you talk into the watch. The voice comes through the phone, so it goes out a little later.")],
         "freedvNow": [qsTr("Now"), qsTr("Lists only the stations that are active: transmitting, hearing someone, or on the air within five minutes.")],
         "freedvOrder": [qsTr("Order"), qsTr("Changes the list's order: On air (latest first), A–Z or Nearest.")],
         "freedvWay_lower": [qsTr("Lower"), qsTr("Active stations on this band below your frequency. A tap tunes to the nearest one. It never transmits.")],
@@ -410,7 +413,7 @@ QtObject {
             "band plan lock (mode)": qsTr("Changes the mode by the band plan when you tune from one part to another."),
             "amp and tuner state on meters": qsTr("Shows Operate, Standby and faults as a colour, or with a word too."),
             "felt taps (phones)": qsTr("A short tap you can feel when PTT goes down and up and the tuning passes a step."),
-            "watch": qsTr("Lets OksaSDR on your watch show and turn this radio: the frequency, the band, the mode and mute. It never transmits."),
+            "watch": qsTr("Lets OksaSDR on your watch show and turn this radio: the frequency, the band, the mode and mute. It transmits only if you turn on PTT on the watch below it."),
             "hints": qsTr("The short tips shown after the first connection, once more."),
             "new versions": qsTr("Looks for a newer version of OksaSDR now and then, and tells you."),
             "check now": qsTr("Looks for a newer version now."),
