@@ -5725,6 +5725,8 @@ phone to the radio and open OksaSDR on the watch.
 - **Wear OS:** the watch's app is made but not out yet. If you have such a
   watch and would like to try it, write to oh6oksa@gmail.com.
 
+![Radio Setup › App › Watch](manual/setup-watch.jpg)
+
 On the watch:
 
 - **Frequency:** turn the crown. The underlined digit is the one it changes;

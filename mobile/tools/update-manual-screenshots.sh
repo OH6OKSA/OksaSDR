@@ -60,7 +60,7 @@ new_layout_shots=(layout-kx3 controls-detached background-picture)
 look_shots=(look-real look-real-maestro look-real-kx3 look-real-kx3plain)
 theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit spot-alert)
 spot_colour_shots=(spots-by-log setup-spot-colours)
-all_shots=(connect station-buttons setup-otherflex rotator meter-all freedv-stations "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
+all_shots=(connect station-buttons setup-otherflex setup-watch rotator meter-all freedv-stations "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
            "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet ft8-card)
 if [ "$LIST" = 1 ]; then
     printf '%s\n' "${all_shots[@]}" | sort -u
@@ -292,6 +292,21 @@ OTHERFLEX_SETTINGS
     printf 'ready\nwait 4000\npopup radioSetup:4\nwait 1500\nscroll 6000\nwait 800\nshot setup-otherflex\nclose\n' \
         | HOME="$FH" XDG_CONFIG_HOME="$FH/.config" XDG_DATA_HOME="$FH/.local/share" \
         DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus" plan setup-otherflex 440x956 "${src[@]}"
+fi
+
+# The watch turned on (roadmap 531): settings of its own and the demo radio. The
+# test link stands in for a watch's, which a desktop does not have.
+if want setup-watch; then
+    WH="$TMP/watch-home"
+    mkdir -p "$WH/.config/OksaSDR" "$WH/.local/share"
+    if [ "$DRY" = 0 ] && [ -f "$HOME/.config/OksaSDR/AetherSDR.db" ]; then
+        cp "$HOME/.config/OksaSDR/AetherSDR.db" "$WH/.config/OksaSDR/"
+        sqlite3 "$WH/.config/OksaSDR/AetherSDR.db" "insert or replace into app_settings(key, value) values
+            ('MobileWatch', 'True'), ('MobileWatchPtt', 'True'), ('MobileWatchPttToggle', 'True'), ('MobileWatchMic', 'True')"
+    fi
+    printf 'ready\nwait 4000\npopup radioSetup\nwait 1500\nclick setupTab11\nwait 1500\nshowname watchPttNote\nwait 500\nshowname watchMicWatch\nwait 800\nshot setup-watch\nclose\n' \
+        | HOME="$WH" XDG_CONFIG_HOME="$WH/.config" XDG_DATA_HOME="$WH/.local/share" OKSASDR_WATCH_TEST=9477 \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus" plan setup-watch 440x956 --demo
 fi
 
 # popup_shot NAME POPUP: open a chooser, take it, close it (when wanted)
@@ -1032,6 +1047,7 @@ jpg setup-elecraft 418x825+11+40 330x
 jpg setup-amp 418x700+11+40 330x
 jpg setup-txband 418x700+11+40 330x
 jpg setup-rx 418x825+11+40 330x
+jpg setup-watch 418x262+11+530 330x
 jpg setup-kiwi 418x862+11+40 330x
 jpg setup-usb 418x700+11+40 330x
 jpg setup-midi 418x825+11+40 330x
