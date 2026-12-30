@@ -605,6 +605,18 @@ tries the Uniwa BM008 and the Inrico B01 and B02. A microphone whose PTT comes o
 over the older Bluetooth serial link does not work yet. If yours does not key
 the radio, press it a few times and send the log.
 
+## The PTT of my Bluetooth hand microphone is not found, or stops working after a while. What helps?
+
+Not found: switch the microphone off and on, open Setup › **Transmit** › **PTT
+button** › **Find**, and at once press the PTT about once a second until the
+search ends, up to 45 seconds. A Uniwa BM008 was found this way on an Android
+phone and keys the radio.
+
+Stops after a while: with that microphone the link of the PTT can end by itself
+in 1.1 (282) although its sound goes on. Switch the microphone off and on, and
+the button works again in about ten seconds without a new search. The fault is
+known and is being worked on.
+
 ## Can I keep two Bluetooth PTT buttons, or a button and a hand microphone?
 
 Yes, from 1.1 (282). Find the first one in Setup › **Transmit** › **PTT button** ›
