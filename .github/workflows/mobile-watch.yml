@@ -32,10 +32,13 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks | grep watchos > /dev/null || xcodebuild -downloadPlatform watchOS
       - name: The watch's own part of PTT
-        run: mobile/watch/apple/try/talk.sh "$(dirname "$(xcrun -f swiftc)")"
+        run: SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" mobile/watch/apple/try/talk.sh "$(dirname "$(xcrun -f swiftc)")"
+      # Each of these tells its own faults: one run shows them all.
       - name: For a watch
+        if: ${{ !cancelled() }}
         run: mobile/watch/apple/build.sh device "$RUNNER_TEMP/device"
       - name: Pictures in the simulator
+        if: ${{ !cancelled() }}
         run: |
           mobile/watch/apple/build.sh simulator "$RUNNER_TEMP/simulator"
           xcrun simctl list runtimes | grep watchOS > /dev/null || xcodebuild -downloadPlatform watchOS
