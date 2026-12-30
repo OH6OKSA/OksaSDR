@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The phone's side of the Wear OS watch's link (roadmap 531): waits on the
@@ -33,6 +34,7 @@ final class WatchLink {
     private static volatile BluetoothServerSocket server;
     private static volatile BluetoothSocket watch;
     private static final ExecutorService WRITER = Executors.newSingleThreadExecutor();
+    private static final AtomicInteger WAITING = new AtomicInteger();
 
     private WatchLink() {}
 
@@ -64,17 +66,25 @@ final class WatchLink {
         watch = null;
     }
 
+    // A state is worth sending only fresh: while the link stands still, those
+    // after the second one waiting are dropped, and the next one tells all.
+    // (The watch echoes the number of the newest state it has seen, WatchPtt.h:
+    // a queue of old ones would end a transmission that is being heard.) The
+    // lists go only now and then, so they always wait their turn.
     static void send(String line) {
         final BluetoothSocket s = watch;
-        if (s == null) {
+        if (s == null || (WAITING.get() > 2 && !line.contains("\"bands\""))) {
             return;
         }
         final byte[] b = (line + "\n").getBytes(StandardCharsets.UTF_8);
+        WAITING.incrementAndGet();
         WRITER.execute(() -> {
             try {
                 s.getOutputStream().write(b);
             } catch (IOException e) {
                 close(s);
+            } finally {
+                WAITING.decrementAndGet();
             }
         });
     }

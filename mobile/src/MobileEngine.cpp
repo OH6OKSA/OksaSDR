@@ -1803,7 +1803,9 @@ MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
                 m_ftxMomentTimer.stop();
                 digiHalt();
             }
-            stopTransmit(QStringLiteral("application inactive"), true, true);
+            if (!watchTalksWithoutMe()) {
+                stopTransmit(QStringLiteral("application inactive"), true, true);
+            }
             // Roadmap 242: the system may end the app in the background
             // without a disconnect (Ranjith's iPhone): the slice as it is
             // now is kept for the next start.
@@ -6871,7 +6873,9 @@ void MobileEngine::setPtt(bool down, const QString& reason)
     if (!m_digiKeying) {
         duckReceive(true, "microphone keyed");
     }
-    startDeviceMicrophoneCapture();
+    if (!m_watchVoice) {   // the watch's microphone: this device's is not needed
+        startDeviceMicrophoneCapture();
+    }
     m_pttInput = m_session.radioModel().localTxController()->capture(TxController::Activity::Mox);
     m_pttHeld = true;
     // Roadmap 319 b: the microphone's audio goes to the radio from here on,
@@ -6924,7 +6928,8 @@ int MobileEngine::pttTailMs() const
     if (qEnvironmentVariableIsSet("OKSASDR_TEST_PTT_TAIL")) {
         return forced;
     }
-    return kPttTailMs;
+    // The watch's voice waits longer on its way (roadmap 531).
+    return m_watchVoice ? kPttTailMs + LiveVoiceBuffer::startMs(m_watchPieceMs) + 80 : kPttTailMs;
 }
 
 bool MobileEngine::startPttTail(const QString& reason)
@@ -6959,6 +6964,7 @@ void MobileEngine::releasePtt(const QString& reason)
         return;
     }
     m_pttHeld = false;
+    endWatchVoice();   // the next over may be another microphone's
     // Unkeyed from elsewhere (a release, the transmit lock, a disconnect):
     // TX Playback ends with it.
     if (m_txPlaybackOn) {

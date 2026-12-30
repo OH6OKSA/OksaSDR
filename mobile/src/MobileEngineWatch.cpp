@@ -1,16 +1,30 @@
 // The watch in the engine (roadmap 531): Setup › App › Watch, off by itself.
 // The watch asks for the frequency, a band, a mode and mute; it is told the
 // state four times a second while its app is in view, never otherwise.
+//
+// PTT on the watch is a setting of its own, off by itself too. It keys through
+// setPtt as Space and the Bluetooth PTT button do, so the transmit lock, the
+// link's transmit block and the radio's own interlock hold it the same way, but
+// also with the phone in a pocket: its safety is the watch's word, heard at
+// least once a second (WatchPtt). It is let go when that stops, when the link
+// drops, when the radio has not begun or has stopped by itself, when somebody
+// ends it on the phone, and after three minutes.
 #include "MobileEngine.h"
 #include "WatchLink.h"
+#include "WatchPtt.h"
 #include "WatchTalk.h"
+#include "WatchVoice.h"
 
 #include "core/AppSettings.h"
+#include "core/AudioEngine.h"
+#include "core/TxCoordinator.h"
 #include "models/BandSettings.h"
+#include "models/SliceModel.h"
 
-#include <QLoggingCategory>
-#include <QTimer>
 #include <QGuiApplication>
+#include <QLoggingCategory>
+#include <QRandomGenerator>
+#include <QTimer>
 #ifdef Q_OS_ANDROID
 #include <QPermissions>
 #endif
@@ -21,7 +35,26 @@ namespace AetherSDR::mobile {
 
 namespace {
 const QString kWatchKey = QStringLiteral("MobileWatch");
+const QString kWatchPttKey = QStringLiteral("MobileWatchPtt");
+const QString kWatchMicKey = QStringLiteral("MobileWatchMic");
 constexpr int kTellMs = 250, kGoneMs = 5000;
+constexpr int kGuardMs = 50;         // how often the over is looked after
+constexpr int kStartsMs = 2000;      // the radio transmits within this, or the over ends
+constexpr int kStopsMs = 700;        // and may be off this long: pressed again, it goes off and on
+constexpr int kMicMs = 1500;         // the phone's microphone gives sound within this
+constexpr int kWatchMicMs = 2500;    // the watch's is started by the press, and its sound has the link to cross
+constexpr int kWhyMs = 6000;         // a reason stays this long on the watch
+
+bool isOn(const QString& key)
+{
+    return AppSettings::instance().value(key, QStringLiteral("False")).toString() == QLatin1String("True");
+}
+
+void setOn(const QString& key, bool on)
+{
+    AppSettings::instance().setValue(key, on ? QStringLiteral("True") : QStringLiteral("False"));
+    AppSettings::instance().save();
+}
 } // namespace
 
 void MobileEngine::setupWatch()
@@ -30,8 +63,19 @@ void MobileEngine::setupWatch()
         return;
     }
     m_watchTell = new QTimer(this);
-    m_watchTell->setInterval(kTellMs);
     connect(m_watchTell, &QTimer::timeout, this, &MobileEngine::tellTheWatch);
+    m_watchPtt = std::make_unique<WatchPtt>(QRandomGenerator::global()->generate());
+    m_watchGuard = new QTimer(this);
+    m_watchGuard->setTimerType(Qt::PreciseTimer);
+    m_watchGuard->setInterval(kGuardMs);
+    connect(m_watchGuard, &QTimer::timeout, this, &MobileEngine::guardWatchPtt);
+    // On the air and off it: told at once, not at the next quarter second.
+    connect(&m_session.radioModel(), &RadioModel::radioTransmittingChanged, this, [this] {
+        m_watchOnAir = m_watchOnAir || (m_watchPtt->keyed() && m_session.radioModel().isRadioTransmitting());
+        if (m_watchTell->isActive()) {
+            tellTheWatch();
+        }
+    });
     // The link outlives the engine at closing: its callbacks may not.
     connect(this, &QObject::destroyed, qApp, [] { stopWatchLink(); });
     if (watchOn()) {
@@ -46,8 +90,7 @@ bool MobileEngine::watchPossible() const
 
 bool MobileEngine::watchOn() const
 {
-    return watchLinkAvailable()
-           && AppSettings::instance().value(kWatchKey, QStringLiteral("False")).toString() == QLatin1String("True");
+    return watchLinkAvailable() && isOn(kWatchKey);
 }
 
 void MobileEngine::setWatchOn(bool on)
@@ -55,8 +98,7 @@ void MobileEngine::setWatchOn(bool on)
     if (!m_watchTell || on == watchOn()) {
         return;
     }
-    AppSettings::instance().setValue(kWatchKey, on ? QStringLiteral("True") : QStringLiteral("False"));
-    AppSettings::instance().save();
+    setOn(kWatchKey, on);
     qCInfo(lcMobile) << "watch" << (on ? "on" : "off");
     if (on) {
 #ifdef Q_OS_ANDROID
@@ -75,9 +117,44 @@ void MobileEngine::setWatchOn(bool on)
         openWatchLink();
         return;
     }
+    watchGone();
     m_watchTell->stop();
     m_watchThere = false;
     stopWatchLink();
+    emit watchChanged();
+}
+
+bool MobileEngine::watchPtt() const
+{
+    return isOn(kWatchPttKey);
+}
+
+void MobileEngine::setWatchPtt(bool on)
+{
+    if (!m_watchPtt || on == watchPtt()) {
+        return;
+    }
+    if (!on) {
+        watchGone();
+    }
+    setOn(kWatchPttKey, on);
+    qCInfo(lcMobile) << "PTT on the watch" << (on ? "on" : "off");
+    emit watchChanged();
+}
+
+bool MobileEngine::watchMic() const
+{
+    return isOn(kWatchMicKey);
+}
+
+void MobileEngine::setWatchMic(bool on)
+{
+    if (on == watchMic()) {
+        return;
+    }
+    watchGone();
+    setOn(kWatchMicKey, on);
+    qCInfo(lcMobile) << "the watch's microphone" << (on ? "on" : "off");
     emit watchChanged();
 }
 
@@ -101,6 +178,7 @@ void MobileEngine::openWatchLink()
         qCInfo(lcMobile) << "watch" << (there ? "connected" : "gone");
         m_watchLists = there;      // the lists once to a watch that just came
         if (!there) {
+            watchGone();
             m_watchTell->stop();
         }
         emit watchChanged();
@@ -117,20 +195,238 @@ void MobileEngine::watchSaid(const QByteArray& line)
     m_watchHeard.restart();
     if (!m_watchTell->isActive()) {
         m_watchLists = true;
-        m_watchTell->start();
+        m_watchTell->start(kTellMs);
+        tellTheWatch();
+    }
+    if (ask->what == WatchAsk::What::Ptt) {
+        if (watchPtt()) {
+            takeWatchOrder(m_watchPtt->heard(ask->on, ask->over, ask->seen, TxCoordinator::monotonicMs()));
+        }
+        return;
+    }
+    if (ask->what == WatchAsk::What::Voice) {
+        // Only into this watch's own over, and what was spoken before the finger
+        // rose while the end of that over still goes out.
+        const bool its = m_watchPtt->keyed() ? ask->over == m_watchPtt->over()
+                                             : m_pttTail.isActive() && m_watchPtt->lastEnd() == WatchPtt::End::Released && ask->over == m_watchPtt->over() - 1;
+        if (m_watchVoice && its) {
+            if (const QByteArray sound = watchVoiceDecode(ask->voice); !sound.isEmpty()) {
+                m_watchVoiceAt = TxCoordinator::monotonicMs();
+                m_watchPieceMs = int(sound.size() / 2 * 1000 / kWatchVoiceRate);
+                QMetaObject::invokeMethod(m_audio, [audio = m_audio, sound] { audio->feedTxLiveVoice(sound); }, Qt::QueuedConnection);
+            }
+        }
+        return;
     }
     // Nothing from the watch while transmitting, as from every other remote knob.
     if (!m_connected || transmitting()) {
         return;
     }
     switch (ask->what) {
-    case WatchAsk::What::Here: break;
     case WatchAsk::What::Tune: tuneTo(ask->hz / 1e6); break;
     case WatchAsk::What::Band: if (bands().contains(ask->word)) { selectBand(ask->word); } break;
     case WatchAsk::What::Mode: if (modes().contains(ask->word)) { setMode(ask->word); } break;
     case WatchAsk::What::Mute: setMuted(ask->on); break;
+    default: return;
     }
-    if (ask->what != WatchAsk::What::Here) {
+    tellTheWatch();
+}
+
+// --- PTT -------------------------------------------------------------------
+
+// Why a press on the watch would key nothing, in words that fit a watch; empty
+// when it may. setPtt has its own say after this.
+QString MobileEngine::watchPttRefusal() const
+{
+    if (!m_connected || !m_caps.canTransmit) {
+        return transmitUnavailableReason();
+    }
+    if (const QString other = txElsewhere(); !other.isEmpty()) {
+        return tr("TX is on the other radio.");
+    }
+    if (m_txBlocked) {
+        return tr("Transmit is blocked on the phone.");
+    }
+    if (txLocked()) {
+        return tr("Transmit is locked: unlock it on the phone.");
+    }
+    if (m_layoutEditing) {
+        return tr("The layout is being changed on the phone.");
+    }
+    // Pressed again while the end of the last over is still going out: it goes on.
+    const bool again = m_watchReleased.isValid() && m_watchReleased.elapsed() < 1500 && (!m_pttHeld || m_pttTail.isActive());
+    if (!again && (m_pttHeld || radioTransmitting())) {
+        return tr("The radio is transmitting already.");
+    }
+    const SliceModel* tx = txSlice();
+    if (!tx) {
+        return tr("No slice has TX on the phone.");
+    }
+    static const QStringList notVoice{QStringLiteral("CW"), QStringLiteral("CWL"), QStringLiteral("DIGU"), QStringLiteral("DIGL"), QStringLiteral("RTTY")};
+    if (!radeActive() && notVoice.contains(tx->mode())) {
+        return tr("PTT is for voice: the radio is in %1.").arg(tx->mode());
+    }
+    if (!pttAvailable()) {
+        return tr("No microphone is chosen on the phone.");
+    }
+#if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
+    // Android gives a microphone only to an app in front (its service would
+    // have to be a microphone one, started there), and iOS lets none begin
+    // to record behind others: a carrier without a voice.
+    if (transmitAvailable() && !watchMic() && qGuiApp->applicationState() != Qt::ApplicationActive) {
+        return tr("Open OksaSDR on the phone, or choose Talk into: Watch in its Setup.");
+    }
+#endif
+    return {};
+}
+
+SliceModel* MobileEngine::txSlice() const
+{
+    for (SliceModel* s : m_session.radioModel().slices()) {
+        if (s && s->isTxSlice()) {
+            return s;
+        }
+    }
+    return nullptr;
+}
+
+void MobileEngine::takeWatchOrder(WatchPtt::Order order)
+{
+    if (order == WatchPtt::Order::None) {
+        return;
+    }
+    const qint64 now = TxCoordinator::monotonicMs();
+    if (order == WatchPtt::Order::Key) {
+        m_watchWhy.clear();
+        QString why = watchPttRefusal();
+        if (why.isEmpty()) {
+            m_watchOnAir = false;
+            m_watchOffAt = 0;
+            m_watchVoice = watchMic() && transmitAvailable();
+            if (m_watchVoice) {
+                QMetaObject::invokeMethod(m_audio, [audio = m_audio] { audio->setTxLiveVoice(kWatchVoiceRate); }, Qt::QueuedConnection);
+            }
+            setPtt(true, QStringLiteral("PTT on the watch"));
+            if (!m_pttHeld) {
+                why = tr("The radio did not accept it: see the phone.");
+            }
+        }
+        if (!why.isEmpty()) {
+            endWatchVoice();
+            m_watchPtt->ended();
+            qCInfo(lcMobile).noquote() << "PTT on the watch: refused," << why;
+            tellWatchWhy(why);
+            return;
+        }
+        qCInfo(lcMobile).noquote() << "PTT on the watch: down," << (m_watchVoice ? "the watch's microphone" : "the microphone in use here");
+        m_watchGuard->start();
+        m_watchTell->start(int(WatchPtt::kBeatMs));
+        tellTheWatch();
+        return;
+    }
+    m_watchGuard->stop();
+    if (m_watchTell->isActive()) {
+        m_watchTell->start(kTellMs);
+    }
+    QString why;
+    // "released" gives the end of the voice its time; anything else stops at once.
+    QString reason = QStringLiteral("PTT on the watch: released");
+    switch (m_watchPtt->lastEnd()) {
+    case WatchPtt::End::Released:
+        m_watchReleased.start();
+        break;
+    case WatchPtt::End::Silent:
+        reason = QStringLiteral("PTT on the watch: nothing heard from it");
+        why = tr("The link to the watch was too slow: the transmission ended.");
+        break;
+    case WatchPtt::End::LinkGone:
+        reason = QStringLiteral("PTT on the watch: its link is gone");
+        break;
+    case WatchPtt::End::TooLong:
+        reason = QStringLiteral("PTT on the watch: time limit");
+        why = tr("The transmission ended after %1 minutes.").arg(WatchPtt::kLongestMs / 60000);
+        break;
+    default: break;
+    }
+    qCInfo(lcMobile).noquote() << QStringLiteral("%1; %2 s, the watch's longest silence %3 ms")
+                                      .arg(reason).arg((now - m_watchPtt->keyedAt()) / 1000.0, 0, 'f', 1).arg(m_watchPtt->longestGapMs());
+    setPtt(false, reason);
+    if (m_watchPtt->lastEnd() == WatchPtt::End::Silent || m_watchPtt->lastEnd() == WatchPtt::End::LinkGone) {
+        setLastError(tr("The watch's link was lost: the transmission ended."));
+    }
+    if (!why.isEmpty()) {
+        tellWatchWhy(why);
+    } else if (m_watchTell->isActive()) {
+        tellTheWatch();
+    }
+}
+
+// Every 50 ms while the watch holds the transmitter.
+void MobileEngine::guardWatchPtt()
+{
+    takeWatchOrder(m_watchPtt->tick(TxCoordinator::monotonicMs()));
+    if (!m_watchPtt->keyed()) {
+        m_watchGuard->stop();
+        return;
+    }
+    const qint64 now = TxCoordinator::monotonicMs(), since = now - m_watchPtt->keyedAt();
+    const bool onAir = m_session.radioModel().isRadioTransmitting();
+    m_watchOnAir = m_watchOnAir || onAir;
+    m_watchOffAt = onAir || !m_watchOnAir ? 0 : m_watchOffAt ? m_watchOffAt : now;
+    QString why;
+    if (!m_pttHeld) {
+        why = tr("The transmission was ended on the phone.");
+    } else if (m_watchOffAt && now - m_watchOffAt > kStopsMs) {
+        why = tr("The radio stopped transmitting.");
+    } else if (!m_watchOnAir && since > kStartsMs) {
+        why = tr("The radio did not begin to transmit.");
+    } else if (m_watchVoice ? since > kWatchMicMs && m_watchVoiceAt < m_watchPtt->keyedAt()
+                            : since > kMicMs && transmitAvailable() && m_audio->txMicLastMs() < m_watchPtt->keyedAt()) {
+        // The phone may give an app behind others no microphone, and the watch's
+        // may be taken: a transmitter without a voice is not left on.
+        why = m_watchVoice ? tr("The watch's microphone gives no sound.") : tr("The phone's microphone gives no sound.");
+    }
+    if (why.isEmpty()) {
+        return;
+    }
+    m_watchPtt->ended();
+    m_watchGuard->stop();
+    m_watchTell->start(kTellMs);
+    if (m_pttHeld) {
+        setPtt(false, QStringLiteral("PTT on the watch: ") + why);
+    }
+    qCInfo(lcMobile).noquote() << "PTT on the watch: ended," << why;
+    tellWatchWhy(why);
+}
+
+// The link dropped, the watch's app left the front or a setting changed.
+void MobileEngine::watchGone()
+{
+    if (m_watchPtt) {
+        takeWatchOrder(m_watchPtt->linkGone());
+    }
+}
+
+// The phone put away in the middle of the watch's over: with the watch's or the
+// radio's own microphone nothing of it is missed, and the heartbeat goes on.
+bool MobileEngine::watchTalksWithoutMe() const
+{
+    return m_watchPtt && m_watchPtt->keyed() && (m_watchVoice || !transmitAvailable());
+}
+
+void MobileEngine::endWatchVoice()
+{
+    if (m_watchVoice) {
+        m_watchVoice = false;
+        QMetaObject::invokeMethod(m_audio, [audio = m_audio] { audio->setTxLiveVoice(0); }, Qt::QueuedConnection);
+    }
+}
+
+void MobileEngine::tellWatchWhy(const QString& why)
+{
+    m_watchWhy = why;
+    m_watchWhyAt.start();
+    if (m_watchTell->isActive()) {
         tellTheWatch();
     }
 }
@@ -142,6 +438,7 @@ void MobileEngine::tellTheWatch()
         return;
     }
     WatchState s;
+    s.n = m_watchPtt->stamp(TxCoordinator::monotonicMs());
     s.connected = m_connected;
     if (s.connected) {
         s.radio = radioName();
@@ -151,7 +448,27 @@ void MobileEngine::tellTheWatch()
         s.s = sMeterText();
         s.dbm = sMeterDbm();
         s.mute = muted();
-        s.tx = transmitting();
+        // The radio's own word, not the button's: transmitting() turns true at
+        // the press already.
+        s.tx = transmitting() && m_session.radioModel().isRadioTransmitting();
+        if (s.tx) {
+            s.watts = forwardPowerW();
+            s.swr = swrValid() ? swr() : 0.0;
+        }
+        s.ptt = watchPtt();
+        if (s.ptt) {
+            s.over = m_watchPtt->over();
+            // Let go, the end of the voice still goes out: that is the watch's too.
+            s.mine = m_watchPtt->keyed() || (s.tx && m_watchReleased.isValid() && m_watchReleased.elapsed() < 1500);
+            s.mic = m_caps.canTransmit && !transmitAvailable() ? QStringLiteral("radio") : watchMic() ? QStringLiteral("watch") : QStringLiteral("phone");
+            if (const SliceModel* tx = txSlice(); tx && tx != m_slice) {
+                s.txHz = tx->frequency() * 1e6;     // split: it is not the frequency shown
+            }
+            if (!m_watchWhy.isEmpty() && m_watchWhyAt.elapsed() > kWhyMs) {
+                m_watchWhy.clear();
+            }
+            s.why = m_watchWhy;
+        }
         s.bands = bands();
         s.modes = modes();
         if (s.bands != m_watchBands || s.modes != m_watchModes) {

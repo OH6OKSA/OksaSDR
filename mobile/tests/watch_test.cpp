@@ -1,0 +1,406 @@
+// The watch (roadmap 531): its messages, its microphone and, above all, its
+// PTT: a message lost, late, repeated or out of order must never key the radio
+// again nor hold it on the air.
+#include "../../src/core/LiveVoiceBuffer.h"
+#include "../src/WatchPtt.h"
+#include "../src/WatchTalk.h"
+#include "../src/WatchVoice.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <map>
+#include <random>
+#include <vector>
+
+using namespace AetherSDR::mobile;
+using Order = WatchPtt::Order;
+using End = WatchPtt::End;
+
+namespace {
+int bad = 0, done = 0;
+void is(bool ok, const char* what)
+{
+    ++done;
+    if (!ok) {
+        ++bad;
+        std::printf("FAIL %s\n", what);
+    }
+}
+
+void messages()
+{
+    is(watchAsk("{\"here\":true}")->what == WatchAsk::What::Here, "here");
+    is(watchAsk("{\"hz\":14250300}")->hz == 14250300, "a frequency");
+    is(watchAsk("{\"band\":\"40m\"}")->word == "40m", "a band");
+    is(watchAsk("{\"mode\":\"CW\"}")->what == WatchAsk::What::Mode, "a mode");
+    is(!watchAsk("{\"mute\":false}")->on, "mute off");
+    is(!watchAsk("{\"hz\":-1}") && !watchAsk("{\"hz\":1e300}") && !watchAsk("{\"hz\":\"14\"}"), "wrong frequencies");
+    is(!watchAsk("") && !watchAsk("garbage") && !watchAsk("[1]") && !watchAsk(QByteArray(5000, '{')), "garbage");
+    is(!watchAsk("{\"band\":\"" + QByteArray(400, 'x') + "\"}"), "a word too long");
+    is(!watchAsk("{\"tx\":true}") && !watchAsk("{\"ptt\":true}") && !watchAsk("{\"ptt\":true,\"over\":4}") && !watchAsk("{\"ptt\":1,\"over\":4,\"seen\":9}")
+           && !watchAsk("{\"ptt\":true,\"over\":4.5,\"seen\":9}") && !watchAsk("{\"ptt\":true,\"over\":-4,\"seen\":9}")
+           && !watchAsk("{\"ptt\":true,\"over\":1e19,\"seen\":9}"),
+       "PTT without good numbers is no PTT");
+    const auto held = watchAsk("{\"ptt\":true,\"over\":4,\"seen\":9}");
+    is(held && held->what == WatchAsk::What::Ptt && held->on && held->over == 4 && held->seen == 9, "PTT held");
+    const auto up = watchAsk("{\"ptt\":false,\"over\":4}");
+    is(up && !up->on && up->over == 4, "PTT let go needs no newest state");
+    WatchState s;
+    s.n = 5;
+    is(watchTell(s, true) == "{\"connected\":false,\"n\":5}", "not connected");
+    s.connected = true;
+    s.hz = 14250000;
+    s.band = "20m";
+    s.bands = QStringList{"20m"};
+    s.dbm = -85.04;
+    is(watchTell(s, false).contains("\"hz\":14250000") && !watchTell(s, false).contains("bands"), "a state, no lists");
+    is(watchTell(s, true).contains("\"bands\":[\"20m\"]"), "a state with lists");
+    is(!watchTell(s, false).contains("over") && !watchTell(s, false).contains("mine"), "PTT off in Setup: the watch hears nothing of it");
+    s.ptt = true;
+    s.over = 77;
+    is(watchTell(s, false).contains("\"over\":77") && watchTell(s, false).contains("\"mine\":false") && !watchTell(s, false).contains("why"), "PTT on");
+}
+
+// Every way by hand, times in ms.
+void ptt()
+{
+    {
+        WatchPtt p(1);
+        const qint64 n = p.stamp(0), k = p.over();
+        is(p.heard(true, k, n, 100) == Order::Key && p.keyed(), "a press keys");
+        is(p.heard(true, k, n, 110) == Order::None && p.keyed(), "the same press again changes nothing");
+        is(p.heard(true, k, p.stamp(200), 300) == Order::None && p.tick(1190) == Order::None, "held");
+        is(p.heard(false, k, 0, 1195) == Order::Unkey && !p.keyed() && p.lastEnd() == End::Released, "let go");
+        is(p.heard(false, k, 0, 1196) == Order::None, "let go again: nothing");
+        is(p.heard(true, k, p.stamp(1200), 1210) == Order::None && !p.keyed(), "a late beat of the ended over keys nothing");
+        is(p.heard(true, p.over(), p.stamp(1220), 1230) == Order::Key, "the next press has the next number");
+    }
+    {
+        WatchPtt p(2);
+        const qint64 n = p.stamp(0), k = p.over();
+        p.heard(true, k, n, 50);
+        is(p.tick(1000) == Order::None && p.tick(1001) == Order::Unkey && p.lastEnd() == End::Silent, "no beat: let go when 1000 ms are full");
+        is(p.heard(true, k, p.stamp(1100), 1110) == Order::None && !p.keyed(), "the link is back, the finger still down: stays off the air");
+    }
+    {
+        WatchPtt p(3);
+        const qint64 n = p.stamp(0), k = p.over();
+        p.heard(true, k, n, 50);
+        for (int i = 1; i < 30; ++i) {
+            p.heard(true, k, n, 50 + i * 30);
+        }
+        is(p.keyed() && p.tick(1001) == Order::Unkey, "beats that show no newer state do not hold (the watch hears nothing)");
+    }
+    {
+        WatchPtt p(4);
+        const qint64 n = p.stamp(0), k = p.over();
+        p.heard(true, k, n, 50);
+        const qint64 m = p.stamp(200);
+        is(p.heard(true, k, m, 1500) == Order::Unkey && p.heard(true, k, m, 1500) == Order::None && !p.keyed(),
+           "a heap of beats after a stall: let go, not held");
+    }
+    {
+        WatchPtt p(5);
+        const qint64 n = p.stamp(0), k = p.over();
+        is(p.heard(true, k, n, 1001) == Order::None && !p.keyed(), "a press more than 1000 ms late keys nothing");
+        is(p.heard(false, k, 0, 1002) == Order::None && p.over() == k + 1, "its let go uses the number up");
+    }
+    {
+        WatchPtt p(6);
+        const qint64 n = p.stamp(0), k = p.over();
+        p.heard(false, k, 0, 10);
+        is(p.heard(true, k, n, 11) == Order::None && !p.keyed(), "let go before its press (out of order): never keys");
+    }
+    {
+        WatchPtt p(7);
+        const qint64 n = p.stamp(0), k = p.over();
+        is(p.heard(true, k + 1, n, 10) == Order::None && p.heard(true, k, n + 1, 10) == Order::None && p.heard(true, k, n - 1, 10) == Order::None
+               && p.heard(true, 0, 0, 10) == Order::None && !p.keyed(),
+           "numbers the phone never gave");
+        p.heard(true, k, n, 10);
+        is(p.linkGone() == Order::Unkey && p.lastEnd() == End::LinkGone && p.linkGone() == Order::None, "the link drops: let go at once");
+        is(p.heard(true, k, p.stamp(20), 30) == Order::None, "and nothing of it keys on the new link");
+        p.heard(true, p.over(), p.stamp(40), 50);
+        const qint64 k2 = p.over();
+        p.ended();
+        is(!p.keyed() && p.heard(true, k2, p.stamp(60), 70) == Order::None && !p.keyed(), "ended on the phone or refused: the held finger does not key again");
+    }
+    {
+        WatchPtt p(8);
+        const qint64 k = p.over();
+        qint64 t = 0;
+        p.heard(true, k, p.stamp(t), t);
+        while (p.keyed() && t < 400000) {
+            t += 200;
+            if (p.heard(true, k, p.stamp(t), t) == Order::Unkey) {
+                break;
+            }
+        }
+        is(t > WatchPtt::kLongestMs && t <= WatchPtt::kLongestMs + 200 && p.lastEnd() == End::TooLong, "the longest over: three minutes");
+        is(p.heard(true, k, p.stamp(t), t) == Order::None && !p.keyed(), "and the finger still down keys no more");
+    }
+    is(WatchPtt(11).over() != WatchPtt(12).over(), "another run of the app, other numbers");
+}
+
+// The watch's part, as in Talk.java and Talk.swift.
+struct Watch {
+    qint64 seen = 0, over = 0, used = -1, mine = -1;
+    bool down = false, spent = false;
+    qint64 nextBeat = 0;
+    int ups = 0;
+    void press(qint64 now)
+    {
+        down = true;
+        spent = false;
+        mine = -1;
+        nextBeat = now;
+        take();
+    }
+    void take()
+    {
+        if (down && !spent && mine < 0 && over > 0 && over != used) {
+            mine = used = over;
+        }
+    }
+    void state(qint64 n, qint64 o)
+    {
+        if (n <= seen) {
+            return;
+        }
+        seen = n;
+        over = o;
+        if (mine >= 0 && over != mine) {
+            spent = true;
+            ups = 0;
+            mine = -1;
+        }
+        take();
+    }
+    void release(qint64 now)
+    {
+        down = false;
+        nextBeat = now;
+        ups = mine >= 0 && !spent ? 10 : 0;
+    }
+};
+
+struct Message {
+    qint64 at;
+    bool toPhone, held;
+    qint64 a, b;
+};
+
+// Random fingers and links, a thousand hours of trouble in a few seconds.
+void trouble(int kind, const char* name)
+{
+    std::mt19937 r(531U + unsigned(kind));
+    const auto dice = [&r](int n) { return int(r() % unsigned(n)); };
+    qint64 worstAfterUp = 0, worstCut = 0;
+    qint64 keys = 0, presses = 0, wrongKeys = 0, held = 0, tooLong = 0, cutShort = 0;
+    for (int run = 0; run < 400; ++run) {
+        WatchPtt phone(r());
+        Watch watch;
+        std::multimap<qint64, Message> air;
+        qint64 lastUp = 0, stallUntil = 0, cutAt = -1, cutUntil = 0, wire[2] = {0, 0}, nextState = 0;
+        std::map<qint64, int> keyedWith;           // the over's number: how many times it has keyed
+        std::map<qint64, qint64> pressOf;          // and which press used it
+        bool link = true;
+        const auto send = [&](qint64 now, Message m) {
+            if (!link) {
+                return;
+            }
+            qint64 at = now + 15 + dice(40);
+            if (kind == 1) {                       // Bluetooth serial: in order, sometimes stuck, then all at once
+                at = std::max({at, stallUntil, wire[m.toPhone]});
+                wire[m.toPhone] = at;
+            } else if (kind == 2) {                // anything: lost, late, twice, in any order
+                if (dice(100) < 25) {
+                    return;
+                }
+                at += dice(100) < 20 ? dice(3000) : 0;
+                if (dice(100) < 20) {
+                    air.emplace(at + dice(4000), m);
+                }
+            }
+            air.emplace(at, m);
+        };
+        for (qint64 now = 1; now < 90000; now += 5) {
+            if (kind == 1 && dice(1200) == 0) {
+                stallUntil = now + dice(5000);
+            }
+            if (kind == 3) {                       // the link cut and back again
+                if (link && dice(1600) == 0) {
+                    link = false;
+                    cutAt = now;
+                    cutUntil = now + 500 + dice(4000);
+                    air.clear();                   // the phone is not told: the hardest case
+                } else if (!link && now >= cutUntil) {
+                    link = true;
+                }
+            }
+            if (watch.down ? dice(500) == 0 : dice(300) == 0) {
+                if (watch.down) {
+                    watch.release(now);
+                    lastUp = now;
+                } else {
+                    watch.press(now);
+                    ++presses;
+                }
+            }
+            if (watch.mine >= 0) {
+                wrongKeys += pressOf.emplace(watch.mine, presses).first->second != presses && watch.down;
+            }
+            if (now >= watch.nextBeat && (watch.down ? watch.mine >= 0 && !watch.spent : watch.ups > 0)) {
+                send(now, {0, true, watch.down, watch.mine, watch.seen});
+                watch.ups -= !watch.down;
+                watch.nextBeat = now + WatchPtt::kBeatMs;
+            }
+            if (now >= nextState) {
+                send(now, {0, false, false, phone.stamp(now), phone.over()});
+                nextState = now + (phone.keyed() ? 200 : 250);
+            }
+            const bool was = phone.keyed();
+            if (now % 50 < 5) {
+                phone.tick(now);
+            }
+            while (!air.empty() && air.begin()->first <= now) {
+                const Message m = air.begin()->second;
+                air.erase(air.begin());
+                if (!m.toPhone) {
+                    watch.state(m.a, m.b);
+                } else if (phone.heard(m.held, m.a, m.b, now) == Order::Key) {
+                    ++keys;
+                    wrongKeys += ++keyedWith[m.a] > 1 || !pressOf.contains(m.a);
+                }
+            }
+            if (was && !phone.keyed()) {
+                if (!watch.down) {
+                    worstAfterUp = std::max(worstAfterUp, now - lastUp);
+                }
+                cutShort += phone.lastEnd() != End::Released;
+                if (!link) {
+                    worstCut = std::max(worstCut, now - cutAt);
+                }
+            }
+            if (phone.keyed()) {
+                held += 5;
+                tooLong += !watch.down && now - lastUp > WatchPtt::kSilentMs + 55;
+            }
+        }
+    }
+    std::printf("%-34s %6lld presses, %6lld keyed, %5.1f h on the air, cut short %5lld; after the finger rose at most %4lld ms%s", name,
+                (long long)presses, (long long)keys, double(held) / 3.6e6, (long long)cutShort, (long long)worstAfterUp, kind == 3 ? "" : "\n");
+    if (kind == 3) {
+        std::printf(", after the cut %lld ms\n", (long long)worstCut);
+    }
+    is(wrongKeys == 0, "one press keys once");
+    is(tooLong == 0 && worstAfterUp <= WatchPtt::kSilentMs + 55 && worstCut <= WatchPtt::kSilentMs + 55, "never on the air a second after the finger rose or the link was cut");
+    is(keys > presses / 4, "and it does transmit");
+    if (kind == 0) {
+        is(cutShort == 0 && worstAfterUp <= 60, "a good link: nothing cut short, let go at once");
+    }
+}
+
+// The watch's encoder, as in VoiceSender.java.
+QByteArray encode(const std::vector<qint16>& in, int& value, int& index)
+{
+    static constexpr int steps[89] = {7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107,
+                                      118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963,
+                                      1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894,
+                                      6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767};
+    static constexpr int moves[8] = {-1, -1, -1, -1, 2, 4, 6, 8};
+    QByteArray out;
+    out.append(char(value & 255)).append(char(value >> 8 & 255)).append(char(index)).append('\0');
+    int low = 0;
+    for (std::size_t i = 0; i < in.size(); ++i) {
+        const int step = steps[index];
+        int d = in[i] - value, c = d < 0 ? 8 : 0, delta = step >> 3;
+        d = std::abs(d);
+        if (d >= step) { c |= 4; d -= step; delta += step; }
+        if (d >= step >> 1) { c |= 2; d -= step >> 1; delta += step >> 1; }
+        if (d >= step >> 2) { c |= 1; delta += step >> 2; }
+        value = std::clamp(c & 8 ? value - delta : value + delta, -32768, 32767);
+        index = std::clamp(index + moves[c & 7], 0, 88);
+        if (i % 2 == 0) {
+            low = c;
+        } else {
+            out.append(char(low | c << 4));
+        }
+    }
+    return out;
+}
+
+void voice()
+{
+    int value = 0, index = 0;
+    double signal = 0, noise = 0;
+    AetherSDR::LiveVoiceBuffer buffer;
+    buffer.start(kWatchVoiceRate);
+    int silentFirst = 0, ringing = 0;
+    for (int b = 0; b < 50; ++b) {      // 40 ms blocks of two tones
+        std::vector<qint16> in(640);
+        for (int i = 0; i < 640; ++i) {
+            const double t = (b * 640 + i) / 16000.0;
+            in[std::size_t(i)] = qint16(9000 * std::sin(2 * M_PI * 700 * t) + 9000 * std::sin(2 * M_PI * 1900 * t));
+        }
+        const QByteArray block = encode(in, value, index);
+        is(block.size() == 324, "40 ms are 324 bytes");
+        const QByteArray out = watchVoiceDecode(block);
+        is(out.size() == 1280, "a block comes back whole");
+        const auto* s = reinterpret_cast<const qint16*>(out.constData());
+        for (int i = 0; i < 640 && b > 1; ++i) {
+            signal += double(in[std::size_t(i)]) * in[std::size_t(i)];
+            noise += double(in[std::size_t(i)] - s[i]) * (in[std::size_t(i)] - s[i]);
+        }
+        buffer.feed(s, 640);
+        for (int i = 0; i < 1920; ++i) {   // 40 ms at 48 kHz
+            const float v = buffer.next(48000);
+            if (std::abs(v) > 0.01f) {
+                ++ringing;
+            } else if (!ringing) {
+                ++silentFirst;
+            }
+        }
+    }
+    const double db = 10 * std::log10(signal / noise);
+    std::printf("the watch's voice: noise %.0f dB under it, first sound after %d ms, %d gaps\n", db, silentFirst / 48, buffer.gaps());
+    is(db > 20, "the voice comes through");
+    is(buffer.gaps() == 0 && silentFirst / 48 <= 125, "even pace: no gaps");
+    std::vector<qint16> piece(1600);
+    for (int i = 0; i < 25; ++i) {
+        buffer.feed(piece.data(), 640);
+    }
+    is(buffer.waitingMs() <= 120 + AetherSDR::LiveVoiceBuffer::kSpareMs, "a second at once after a stall does not become a second's delay");
+    for (int i = 0; i < 48000; ++i) {
+        buffer.next(48000);
+    }
+    is(buffer.gaps() == 1 && buffer.next(48000) == 0.0f, "the link behind: silence");
+    // The Apple Watch's pieces are 100 ms long.
+    buffer.start(kWatchVoiceRate);
+    int early = 0;
+    for (int b = 0; b < 50; ++b) {
+        std::fill(piece.begin(), piece.end(), qint16(8000));
+        buffer.feed(piece.data(), piece.size());
+        for (int i = 0; i < 4800; ++i) {
+            early += buffer.next(48000) == 0.0f;
+        }
+    }
+    is(buffer.gaps() == 0 && early / 48 <= 200, "pieces of 100 ms: no gaps");
+    is(AetherSDR::LiveVoiceBuffer::startMs(5000) == 320, "however long a piece, the wait has its limit");
+    is(watchVoiceDecode("ab").isEmpty() && watchVoiceDecode(QByteArray(9000, 'x')).isEmpty() && watchVoiceDecode(QByteArray("\0\0\x60\0abc", 7)).isEmpty(), "not a block");
+}
+} // namespace
+
+int main()
+{
+    messages();
+    ptt();
+    trouble(0, "a good link");
+    trouble(1, "in order, stuck up to 5 s");
+    trouble(2, "25 % lost, late, twice, mixed");
+    trouble(3, "cut without a word");
+    voice();
+    std::printf("watch: %d checks, %d failures\n", done, bad);
+    return bad ? 1 : 0;
+}

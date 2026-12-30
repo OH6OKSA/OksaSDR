@@ -95,6 +95,7 @@ qt_add_executable(aether-mobile
     src/MobileEnginePttKey.cpp
     src/MobileEnginePttButton.cpp src/BlePttButton.cpp src/BlePttButton.h
     src/MobileEngineWatch.cpp src/WatchTalk.cpp src/WatchTalk.h src/WatchLink.h
+    src/WatchPtt.cpp src/WatchPtt.h src/WatchVoice.cpp src/WatchVoice.h
     src/MobileEngineKeyMap.cpp
     src/MobileEngineScreenReader.cpp
     src/MobileEnginePicker.cpp
@@ -179,7 +180,7 @@ if(IOS)
                                          src/SignedEntitlements.h src/SignedEntitlements.cpp)
     target_link_libraries(aether-mobile PRIVATE "-framework Security" "-framework AVFAudio" "-framework GameController" "-framework MediaPlayer"
                                                 "-framework MessageUI" "-framework CoreAudioKit" "-framework Speech"
-                                                "-framework UserNotifications" "-framework PhotosUI")
+                                                "-framework UserNotifications" "-framework PhotosUI" "-framework WatchConnectivity")
     # Vosk for logging by voice (roadmap 81): Alphacephei's iOS libvosk
     # (static, arm64; BLAS and LAPACK from Accelerate) and the English model
     # in the bundle (vosk/en-us), as the iOS workflow unpacks them. Without

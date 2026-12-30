@@ -26,6 +26,24 @@ std::optional<WatchAsk> watchAsk(const QByteArray& json)
         a.on = v.toBool();
         return a;
     }
+    // Whole numbers that a double holds exactly.
+    const auto number = [&o](QLatin1String key) {
+        const double v = o.value(key).toDouble(-1);
+        return v > 0 && v < 9e15 && v == std::floor(v) ? qint64(v) : qint64(0);
+    };
+    if (const QJsonValue v = o.value(QLatin1String("ptt")); v.isBool()) {
+        a.what = WatchAsk::What::Ptt;
+        a.on = v.toBool();
+        a.over = number(QLatin1String("over"));
+        a.seen = number(QLatin1String("seen"));
+        return a.over && (a.seen || !a.on) ? std::optional(a) : std::nullopt;
+    }
+    if (const QJsonValue v = o.value(QLatin1String("voice")); v.isString()) {
+        a.what = WatchAsk::What::Voice;
+        a.over = number(QLatin1String("over"));
+        a.voice = QByteArray::fromBase64(v.toString().toLatin1());
+        return a.over && !a.voice.isEmpty() ? std::optional(a) : std::nullopt;
+    }
     for (const auto& [key, what] : {std::pair(QLatin1String("band"), WatchAsk::What::Band), std::pair(QLatin1String("mode"), WatchAsk::What::Mode)}) {
         const QString word = o.value(key).toString();
         if (!word.isEmpty() && word.size() <= 16) {
@@ -39,7 +57,7 @@ std::optional<WatchAsk> watchAsk(const QByteArray& json)
 
 QByteArray watchTell(const WatchState& s, bool withLists)
 {
-    QJsonObject o{{QStringLiteral("connected"), s.connected}};
+    QJsonObject o{{QStringLiteral("connected"), s.connected}, {QStringLiteral("n"), s.n}};
     if (s.connected) {
         o.insert(QStringLiteral("radio"), s.radio);
         o.insert(QStringLiteral("hz"), s.hz);
@@ -49,6 +67,23 @@ QByteArray watchTell(const WatchState& s, bool withLists)
         o.insert(QStringLiteral("dbm"), std::isfinite(s.dbm) ? std::round(s.dbm * 10) / 10 : -127);
         o.insert(QStringLiteral("mute"), s.mute);
         o.insert(QStringLiteral("tx"), s.tx);
+        if (s.ptt) {
+            o.insert(QStringLiteral("over"), s.over);
+            o.insert(QStringLiteral("mine"), s.mine);
+            o.insert(QStringLiteral("mic"), s.mic);
+            if (s.txHz > 0) {
+                o.insert(QStringLiteral("txhz"), s.txHz);
+            }
+            if (!s.why.isEmpty()) {
+                o.insert(QStringLiteral("why"), s.why);
+            }
+        }
+        if (s.tx) {
+            o.insert(QStringLiteral("w"), std::isfinite(s.watts) ? std::round(s.watts * 10) / 10 : 0);
+            if (std::isfinite(s.swr) && s.swr >= 1) {
+                o.insert(QStringLiteral("swr"), std::round(s.swr * 10) / 10);
+            }
+        }
         if (withLists) {
             o.insert(QStringLiteral("bands"), QJsonArray::fromStringList(s.bands));
             o.insert(QStringLiteral("modes"), QJsonArray::fromStringList(s.modes));

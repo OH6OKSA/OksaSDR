@@ -9,6 +9,7 @@
 #include "RadioListModel.h"
 #include "SpotRules.h"
 #include "SpotWatch.h"
+#include "WatchPtt.h"
 
 #include "core/RfkitProtocol.h"
 #include "core/TxCoordinator.h"
@@ -2741,6 +2742,9 @@ public:
     Q_PROPERTY(bool watchPossible READ watchPossible CONSTANT)
     Q_PROPERTY(bool watchOn READ watchOn WRITE setWatchOn NOTIFY watchChanged)
     Q_PROPERTY(QString watchStatus READ watchStatus NOTIFY watchChanged)
+    // PTT on it, with its own microphone or the one in use here; both off at first.
+    Q_PROPERTY(bool watchPtt READ watchPtt WRITE setWatchPtt NOTIFY watchChanged)
+    Q_PROPERTY(bool watchMic READ watchMic WRITE setWatchMic NOTIFY watchChanged)
     // Roadmap 495 (Larry Averbeck): an amplifier's and a tuner's state on a
     // meter's name by colour alone (on at first), or with OPER / STBY too.
     Q_PROPERTY(bool meterStateColourOnly READ meterStateColourOnly WRITE setMeterStateColourOnly NOTIFY meterStateColourOnlyChanged)
@@ -2757,6 +2761,10 @@ public:
     bool watchOn() const;
     void setWatchOn(bool on);
     QString watchStatus() const;
+    bool watchPtt() const;
+    void setWatchPtt(bool on);
+    bool watchMic() const;
+    void setWatchMic(bool on);
     void setMouseHints(bool on);
     bool meterStateColourOnly() const;
     void setMeterStateColourOnly(bool on);
@@ -5278,6 +5286,14 @@ private:
     void setupWatch();
     void openWatchLink();
     void watchSaid(const QByteArray& line);
+    QString watchPttRefusal() const;
+    SliceModel* txSlice() const;
+    void takeWatchOrder(WatchPtt::Order order);
+    void guardWatchPtt();
+    void watchGone();
+    void endWatchVoice();
+    bool watchTalksWithoutMe() const;
+    void tellWatchWhy(const QString& why);
     void tellTheWatch();
     BlePttButton* pttButtonObject();
     void onPttButtonChanged();
@@ -5957,6 +5973,16 @@ private:
     QStringList m_watchBands, m_watchModes;
     int m_watchFault{0};
     bool m_watchThere{false}, m_watchLists{true};
+    std::unique_ptr<WatchPtt> m_watchPtt;
+    QTimer* m_watchGuard{nullptr};      // runs only while the watch transmits
+    bool m_watchOnAir{false};           // the radio has said so in this over
+    qint64 m_watchOffAt{0};             // and since when it has said it no more
+    QElapsedTimer m_watchReleased;
+    bool m_watchVoice{false};           // the watch's microphone in place of this device's
+    int m_watchPieceMs{40};             // and how long its pieces are
+    qint64 m_watchVoiceAt{0};           // and when the newest one came
+    QString m_watchWhy;                 // told to the watch for a while
+    QElapsedTimer m_watchWhyAt;
     BlePttButton* m_pttButton{nullptr}; // made when one is looked for or kept
     QString m_pttButtonBefore;          // in use before another one was looked for
     QString m_pttButtonNote;            // how that search ended, for a moment
