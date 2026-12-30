@@ -17,6 +17,7 @@ case "$where" in
     *) echo "device or simulator"; exit 2 ;;
 esac
 mkdir -p "$out"
+rm -rf "$out/xcode-$sdk"      # a second try may be with another Xcode
 cmake -S "$here" -B "$out/xcode-$sdk" -G Xcode \
     -DCMAKE_SYSTEM_NAME=watchOS \
     -DCMAKE_OSX_SYSROOT="$sdk" \

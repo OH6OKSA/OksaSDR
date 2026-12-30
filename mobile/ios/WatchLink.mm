@@ -1,4 +1,4 @@
-// The iPhone's side of the Apple Watch link (roadmap 531). NOT COMPILED YET.
+// The iPhone's side of the Apple Watch link (roadmap 531).
 #include "WatchLink.h"
 
 #import <Foundation/Foundation.h>

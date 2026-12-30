@@ -20,6 +20,8 @@
     <string>${OKSASDR_VERSION}</string>
     <key>CFBundleVersion</key>
     <string>${AETHER_MOBILE_BUILD_NUMBER}</string>
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
     <!-- One target, an app of its own kind (watchOS 7 on), shown as the
          iPhone app's companion and installed with it. -->
     <key>WKApplication</key>

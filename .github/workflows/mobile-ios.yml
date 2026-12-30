@@ -338,7 +338,17 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -showsdks | grep watchos > /dev/null || xcodebuild -downloadPlatform watchOS
-          mobile/watch/apple/build.sh device "$RUNNER_TEMP/watch"
+          # Xcode makes the watch's icon with the simulator of its own watchOS.
+          # A release candidate stands on the runner without one (Xcode 27.3,
+          # 30 Dec 2026): get it, or build with the newest finished Xcode.
+          if ! mobile/watch/apple/build.sh device "$RUNNER_TEMP/watch"; then
+            echo "::warning::The Apple Watch app did not build as it is: once more with the simulator of this watchOS"
+            if ! { xcodebuild -downloadPlatform watchOS && mobile/watch/apple/build.sh device "$RUNNER_TEMP/watch"; }; then
+              xc="$(ls -d /Applications/Xcode_27*.app | grep -viE 'beta|candidate' | sort -V | tail -1)"
+              echo "::warning::The Apple Watch app is built with $(basename "$xc")"
+              DEVELOPER_DIR="$xc/Contents/Developer" mobile/watch/apple/build.sh device "$RUNNER_TEMP/watch"
+            fi
+          fi
       - name: Archive (unsigned check, no upload)
         if: env.UPLOAD != 'true'
         run: |
