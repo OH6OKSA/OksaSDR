@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OksaSDR</string>
+    <string name="mute">Mute</string>
+    <string name="muted">Muted</string>
+    <string name="step_hz">Step %1$d Hz</string>
+    <string name="step_khz">Step %1$d kHz</string>
+    <string name="no_radio">Connect to a radio on the phone</string>
+    <string name="allow">Tap to allow Bluetooth to the phone</string>
+    <string name="open_phone">Open OksaSDR on the phone</string>
+    <string name="open_phone_help">Its Setup › App › Watch has to be on.</string>
+    <string name="hold">Hold to talk</string>
+    <string name="mic_phone">Phone microphone</string>
+    <string name="mic_watch">Watch microphone</string>
+    <string name="mic_radio">Radio microphone</string>
+    <string name="keying">Keying</string>
+    <string name="keying_help">waiting for the radio</string>
+    <string name="on_air">On air</string>
+    <string name="on_air_mine">%1$s · lift to stop</string>
+    <string name="on_air_phone">from the phone</string>
+    <string name="tx_on">TX %1$s</string>
+    <string name="lost">Link lost</string>
+    <string name="lost_help">The phone stops transmitting by itself.</string>
+    <string name="lost_ended">Link lost: the phone ended the transmission.</string>
+    <string name="allow_mic">Allow the microphone, then hold again.</string>
+    <string name="power">%1$s W</string>
+    <string name="power_swr">%1$s W · SWR %2$s</string>
+</resources>

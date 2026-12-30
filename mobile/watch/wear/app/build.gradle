@@ -1,0 +1,24 @@
+// OksaSDR on a Wear OS watch (roadmap 531): a remote control of the OksaSDR on
+// the phone, over Bluetooth. No library: only Android's own classes.
+plugins { id "com.android.application" version "9.5.1" }
+
+android {
+    namespace = "fi.oh6oksa.oksasdr.watch"
+    compileSdk = 36
+    defaultConfig {
+        applicationId = "fi.oh6oksa.oksasdr"
+        minSdk = 30
+        targetSdk = 36
+        // Play wants every bundle of one listing to have a number of its own:
+        // the phone's build number and a million. gradle -PbuildNumber=282 -PversionText=1.1
+        versionCode = 1000000 + ((findProperty("buildNumber") ?: "0") as String).toInteger()
+        versionName = (findProperty("versionText") ?: "1.1") as String
+    }
+    buildTypes { release { minifyEnabled = false } }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildFeatures { buildConfig = true }
+    lint { abortOnError = false }
+}
