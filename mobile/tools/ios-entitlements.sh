@@ -28,6 +28,8 @@ if [ -n "$keep" ]; then
     rm -rf "$keep"
     mkdir -p "$keep"
     cp -R "$app" "$keep/"
+    # A free Apple ID signs one app, not a watch app beside it.
+    rm -rf "$keep/OksaSDR.app/Watch"
 fi
 
 # Nested code first: codesign refuses a bundle whose nested code is unsigned.
@@ -36,6 +38,11 @@ find "$app" -depth \( -name '*.framework' -o -name '*.dylib' -o -name '*.appex' 
     while IFS= read -r -d '' nested; do
         codesign --force --sign - "$nested"
     done
+# The watch app (roadmap 531) is an app of its own inside: signed without
+# entitlements; the export gives it its own profile.
+if [ -d "$app/Watch/OksaWatch.app" ]; then
+    codesign --force --sign - "$app/Watch/OksaWatch.app"
+fi
 codesign --force --sign - --entitlements "$entitlements" --generate-entitlement-der "$app"
 
 # What the signature now carries, read back: every key of the file must be in it.
