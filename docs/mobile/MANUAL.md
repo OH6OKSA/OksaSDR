@@ -5760,27 +5760,27 @@ own devices: leave it off.
 
 ## 13. Android
 
-OksaSDR for Android is in beta. It is the same app as on the iPhone and
-iPad, built from the same code; this section covers what is particular to
+OksaSDR for Android is the same app as on the iPhone and iPad, built from the same code; this section covers what is particular to
 Android.
 
 | Inner screen | Controls open | Outer screen |
 |---|---|---|
 | ![OksaSDR on Android](android-foldable.jpg) | ![Controls panel on Android](android-foldable-controls.jpg) | ![OksaSDR on an Android phone screen](android-phone.jpg) |
 
-**Installing.** Download the newest APK from
-[the latest release](https://github.com/OH6OKSA/OksaSDR/releases/latest) on the phone, open
-it, and allow installing from your browser or file manager when Android
-asks. A newer version installs over the old one and keeps your settings.
+**Installing.** Open [OksaSDR on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr)
+on the device and tap **Install**. If you have OksaSDR from the APK file, tap
+**Update** or **Install** there without removing the old one first: Play's
+version carries the same signature, so it should install over it and keep your
+settings. 1.1 (282) is the last one that is also an APK file.
 
-**New versions.** The app asks GitHub about once a day (and at start)
-whether a newer version is out. When one is, it says *Android build N is out*
+**New versions.** Google Play updates the app it installed. A copy from the
+APK file asks GitHub about once a day (and at start) whether a newer version is
+out. When one is, it says *Android build N is out*
 (the same build number as on the iPhone and iPad, in brackets in the top row):
-**Download** opens the APK in the browser (open it to install over this
-one), **What's new** the release page, **Later** asks no more about that
+**Google Play** opens OksaSDR there (since build 282; tap *Update*), **What's new** the release page, **Later** asks no more about that
 build. A preview has the coming release's number, so its release is offered
 too (*The released Android build N is out*). **Setup › App
-→ New versions** shows the last check and *Download build N*, and turns the
+→ New versions** shows the last check and *Get build N from Google Play*, and turns the
 check off (GitHub then sees nothing from the app). Since build 255 (asked
 by Ian Gilchrist VK1HF) **Check now** beside it asks at once, also with the
 daily check off, and on a touch screen a **pull down on the radio list**

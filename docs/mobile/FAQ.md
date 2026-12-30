@@ -1,6 +1,6 @@
 # OksaSDR: questions and answers
 
-Questions that users have asked, with short answers for version 1.1 (281).
+Questions that users have asked, with short answers for version 1.1 (282).
 The [user manual](MANUAL.md) tells every function in full, and the
 [testers' guide](TESTING.md) how to install the app. The
 [AI support](https://oksasdr.oksa.fi/support) reads all three.
@@ -58,19 +58,31 @@ and Windows and Linux from the [release page](https://github.com/OH6OKSA/OksaSDR
 Open [OksaSDR on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr)
 on the device and tap **Install**. It is free, needs no invitation, and Google
 Play brings the new versions. The device needs Android 9 or newer in its 64-bit
-form. The same app is also a file, the APK, on the
-[release page](https://github.com/OH6OKSA/OksaSDR/releases/latest): that one
-is always the newest.
+form.
 
-## Google Play has an older version than GitHub. Which one do I take?
+## Google Play does not show the newest version yet. What do I do?
 
-Google checks every version before it lets it out, so Google Play can be some
-days behind: at the end of December 2026 it has 1.1 (274), and GitHub has
-1.1 (281). For the newest functions take the APK from the
-[release page](https://github.com/OH6OKSA/OksaSDR/releases/latest). It installs
-over the one from Google Play and keeps your settings and your log. If you
-already have the newer one from GitHub, keep it: Google Play does not put an
-older version over it.
+Wait a little: Google checks every version before it lets it out, so Google
+Play can be some hours or days behind the news in the group. The new version
+then comes by itself, or at once with **Update** on
+[the page in Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr).
+
+## I have OksaSDR from the APK file. How do I change to Google Play?
+
+Open [OksaSDR on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr)
+on the device and tap **Update** or **Install**. Do not remove the old one first:
+Google Play's version carries the same signature, so it should install over it
+and keep your settings and your log. 1.1 (282) of December 2026 is the last one
+that is also an APK file. From 1.1 (283) on the Android versions come only from
+Google Play.
+
+## On my Android tablet the top of OksaSDR is hidden behind the status bar
+
+One 13 inch tablet with Android 16 does this: the whole picture sits too high, and
+taps miss the buttons. It is a fault, and its cause is being looked for. If yours
+does the same, please send the log: tap Android's square button, tap the OksaSDR
+icon, choose *Split screen* and put OksaSDR in the lower half, where its top row
+shows. Then tap **Log** › **Send to the developer**, and write the tablet's model.
 
 ## How do I join the TestFlight test on iPhone, iPad or Mac?
 
@@ -89,12 +101,11 @@ first, so that your settings stay.
 
 ## Android says App not installed. What can I do?
 
-Usually the downloaded file is incomplete. Delete it, download the APK again
-from the [release page](https://github.com/OH6OKSA/OksaSDR/releases/latest)
-and open it. The device must have Android 9 or newer in its 64-bit form, so a
-tablet with a 32-bit Android cannot run it. If it still refuses, removing the
-old OksaSDR first helps, but that also removes its settings and its log, so
-first share the log in Setup › Logging › **Share the log (ADIF)**.
+Install OksaSDR from [Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr)
+instead of a downloaded file. The device must have Android 9 or newer in its
+64-bit form, so a tablet with a 32-bit Android cannot run it. If an old OksaSDR
+stands in the way, removing it helps, but that also removes its settings and its
+log, so first share the log in Setup › Logging › **Share the log (ADIF)**.
 
 ## Does OksaSDR work on an Intel Mac?
 
@@ -193,6 +204,14 @@ antenna. Press and hold a favourite to rename or remove it.
 That is where your controller does not let the antenna turn: it tells its limits to
 the app, and since 1.1 (280) the compass shows them. PstRotator, Hamlib and Green
 Heron do not tell their limits to the app, so there the whole compass is light.
+
+## The rotator's Rotate button is grey and says the controller does not take a turn now
+
+In 1.1 (282) and older this can be a fault of OksaSDR: a controller with a web
+interface that answers 1 and 0, and not true and false, was read as one that
+refuses every turn. It is corrected in 1.1 (283). If your controller does refuse,
+for example because its power is off or it stands at a limit, the panel tells why
+when the controller gives the reason.
 
 ## Which rotator does OksaSDR support, and what must be on in PstRotator?
 
@@ -346,6 +365,14 @@ the radio. It is corrected in 1.1 (281). Until you have it, choose something fro
 menu to close it (**Log**, for example, and then its **Close**); on a keyboard Esc
 closes it.
 
+## Opening Controls ends my transmission. How do I change settings while I transmit?
+
+Pin the panel before you transmit: **Controls** › **Pin Controls**. It then stays
+beside the display on a tablet and a computer, PTT stays on, and you can change
+the tabs and the settings while you talk. When Controls opens over the page, the
+transmission ends on purpose, so that the panel never hides a PTT that is on. On
+a phone the panel always opens over the page.
+
 ## The space bar does not transmit while Controls is open
 
 This is a fault in 1.1 (279) and (280), on every device with a keyboard: iPhone, iPad,
@@ -476,6 +503,15 @@ and back to *This device*: from build 281 the app opens a silent
 microphone again by itself. If it still happens, open **Log** right after the over
 and press **Send to the developer**.
 
+## Do the equalizer and the compressor disturb RADE?
+
+No. RADE goes to the radio as a digital signal, past the radio's TX equalizer and
+PROC, and the equalizer and the compressor of the eSSB tab do not touch it either:
+there is nothing to switch off. What changes a RADE signal is the sound that goes
+into its encoder: **Mic level** on the TX tab, and **Low cut**, **Bass** and
+**Treble** in Controls › FreeDV › Microphone › **Change**. A microphone that is
+too loud is the first thing to check.
+
 ## My FreeDV RADE audio is too low. How do I raise it?
 
 Controls › **TX** › **Mic level** sets it, up to +30 dB since build 275. Choose *Mic*
@@ -507,6 +543,13 @@ it with the right button of a mouse: a card opens with *Request QSY*, and your
 own frequency stays as it is. In 1.1 (279) and (280) a click on that card could
 go through to the station under it and move the radio. That is corrected in
 1.1 (281), so take the newest version.
+
+## A right click on a FreeDV station does nothing on my Mac
+
+That is a fault in 1.1 (282) and older, corrected in 1.1 (283). Until you have it,
+press and hold the mouse button on the station: the same box opens, with **Tune
+there**, **Request QSY to** and, for a station on your frequency, **Log**. On
+Windows and Linux the right click works.
 
 ## How do I ask another FreeDV station to come to my frequency?
 
