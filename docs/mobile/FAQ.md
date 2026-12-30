@@ -36,6 +36,14 @@ your callsign and number filled in. The number is kept for you for 24 hours
 for the Founding Member award, of which 100 are made, and for 72 hours for
 the supporter plaque. Your callsign and number are shown on that page.
 
+## What does the Founding Member award cost? Where do I see its price?
+
+Zazzle makes and sells the award, and the price is on its page there, in your
+own currency. Ask for a number first, as above: the mail you get back has a link
+to your own award, and its button opens it on Zazzle with the price. Nothing is
+bought until you order it there. If it is not for you, do nothing: the
+reservation ends by itself after 24 hours. OksaSDR stays free either way.
+
 ## When will OksaSDR be in the App Store, Google Play and the Microsoft Store?
 
 **Google Play** has it since 29 December 2026:
@@ -101,6 +109,12 @@ and Maestro layouts only look like those panels and work your FLEX. For the
 Hermes Lite 2 there is an experimental side version for Android and Linux on
 the [releases list](https://github.com/OH6OKSA/OksaSDR/releases), marked
 Pre-release.
+
+## Will other radios than FlexRadio come to OksaSDR later?
+
+At some point, probably yes, when there is time for it. First the FlexRadio
+version is brought into good shape. The next ones may be mostly SDR radios. No
+model and no date is promised yet.
 
 ## Do I need a computer or SmartSDR running beside OksaSDR?
 
