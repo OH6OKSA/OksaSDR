@@ -73,7 +73,7 @@ Open [OksaSDR on Google Play](https://play.google.com/store/apps/details?id=fi.o
 on the device and tap **Update** or **Install**. Do not remove the old one first:
 Google Play's version carries the same signature, so it should install over it
 and keep your settings and your log. 1.1 (282) of December 2026 is the last one
-that is also an APK file. From 1.1 (283) on the Android versions come only from
+that is also an APK file. From the next version on the Android versions come only from
 Google Play.
 
 ## On my Android tablet the top of OksaSDR is hidden behind the status bar
@@ -209,7 +209,7 @@ Heron do not tell their limits to the app, so there the whole compass is light.
 
 In 1.1 (282) and older this can be a fault of OksaSDR: a controller with a web
 interface that answers 1 and 0, and not true and false, was read as one that
-refuses every turn. It is corrected in 1.1 (283). If your controller does refuse,
+refuses every turn. It will be corrected in the next version, which is not out yet. If your controller does refuse,
 for example because its power is off or it stands at a limit, the panel tells why
 when the controller gives the reason.
 
@@ -556,7 +556,7 @@ go through to the station under it and move the radio. That is corrected in
 
 ## A right click on a FreeDV station does nothing on my Mac
 
-That is a fault in 1.1 (282) and older, corrected in 1.1 (283). Until you have it,
+That is a fault in 1.1 (282) and older, and will be corrected in the next version, which is not out yet. Until then,
 press and hold the mouse button on the station: the same box opens, with **Tune
 there**, **Request QSY to** and, for a station on your frequency, **Log**. On
 Windows and Linux the right click works.
