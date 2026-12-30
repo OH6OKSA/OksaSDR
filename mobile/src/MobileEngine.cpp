@@ -8224,7 +8224,7 @@ QVariantList MobileEngine::slices() const
             {QStringLiteral("filterHigh"), s->filterHigh()},
             {QStringLiteral("gain"), static_cast<double>(s->audioGain())},
             {QStringLiteral("pan"), s->audioPan()},
-            {QStringLiteral("mute"), s->audioMute()},
+            {QStringLiteral("mute"), sliceMuted(s)},
         });
     }
     return list;
@@ -8244,7 +8244,7 @@ void MobileEngine::setSliceAudio(int sliceId, const QString& what, double value)
     } else if (what == QLatin1String("pan")) {
         s->setAudioPan(std::clamp(qRound(value), 0, 100));
     } else if (what == QLatin1String("mute")) {
-        s->setAudioMute(value != 0.0);
+        muteSlice(s, value != 0.0);
     }
 }
 
@@ -16869,7 +16869,33 @@ void MobileEngine::setAfGain(double gain)
 
 bool MobileEngine::muted() const
 {
-    return m_slice && m_slice->audioMute();
+    return m_slice && sliceMuted(m_slice);
+}
+
+bool MobileEngine::sliceMuted(const SliceModel* s) const
+{
+    return radeActive() && s->sliceId() == m_radeSliceId ? m_radeSpeechMuted : s->audioMute();
+}
+
+void MobileEngine::muteSlice(SliceModel* s, bool muted)
+{
+    if (!radeActive() || s->sliceId() != m_radeSliceId) {
+        s->setAudioMute(muted);
+        return;
+    }
+    if (muted != m_radeSpeechMuted) {
+        m_radeSpeechMuted = muted;
+        setRadeSpeechLevel();
+        emit mutedChanged();
+        emit slicesChanged();
+    }
+}
+
+// As loud as the slice's own volume would play it.
+void MobileEngine::setRadeSpeechLevel()
+{
+    const SliceModel* s = m_session.radioModel().slice(m_radeSliceId);
+    m_radeSpeechLevel->store(m_radeSpeechMuted ? 0.0f : s ? std::clamp(s->audioGain() / 100.0f, 0.0f, 1.0f) : 1.0f);
 }
 
 bool MobileEngine::showDemoRadio() const
@@ -16930,7 +16956,7 @@ void MobileEngine::setBigKnob(bool on)
 void MobileEngine::setMuted(bool muted)
 {
     if (m_slice) {
-        m_slice->setAudioMute(muted);
+        muteSlice(m_slice, muted);
     }
 }
 

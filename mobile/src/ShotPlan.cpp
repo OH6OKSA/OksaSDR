@@ -3072,6 +3072,9 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             m_recordTimer->start(1000 / std::clamp(arg.toInt(), 1, 60));
             qInfo() << "shot-plan: record" << arg << "fps into" << dir;
         }
+    } else if (command == QLatin1String("volume")) {
+        m_engine.setAfGain(arg.toDouble());
+        *delayMs = 800;
     } else if (command == QLatin1String("mute")) {
         // mute on|off: this app's slice audio. A plan run mutes it at the
         // connect ("change nothing on the radio"); an audio test unmutes it

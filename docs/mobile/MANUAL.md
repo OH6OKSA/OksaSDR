@@ -4118,7 +4118,8 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   **RADE digital voice** (FreeDV's Radio Autoencoder, in the app itself, no
   FreeDV waveform needed): *RADE* puts the slice in DIGU (DIGL where the
   band's voice mode is LSB) with a 750–2250 Hz filter, mutes its ordinary
-  audio and plays the decoded speech instead; the line beside it shows
+  audio and plays the decoded speech instead. The speaker's volume and mute
+  work on that speech (idea: Stephen Mitchell K7CB); the line beside it shows
   *Synced* and the SNR when a RADE signal is heard (a meter can show it
   too: SNR in the meter list), and the callsign each
   station sends at the end of its over. Talk with PTT as usual, with

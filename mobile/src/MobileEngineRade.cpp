@@ -31,6 +31,18 @@ using namespace AetherSDR;
 namespace AetherSDR::mobile {
 
 namespace {
+// Float samples played at LEVEL (1 = as they are).
+[[maybe_unused]] QByteArray atLevel(QByteArray pcm, float level)
+{
+    if (level < 1.0f) {
+        auto* f = reinterpret_cast<float*>(pcm.data());
+        for (qsizetype i = 0, n = pcm.size() / qsizetype(sizeof(float)); i < n; ++i) {
+            f[i] *= level;
+        }
+    }
+    return pcm;
+}
+
 
 // RADE's own filter: 750-2250 Hz from the carrier, on either side.
 bool isRadeFilter(int lo, int hi)
@@ -418,17 +430,27 @@ void MobileEngine::activateRade()
         const int other = m_radeRxOther.exchange(0);
         const double dbfs = peak > 0 ? 20.0 * std::log10(peak / 32768.0) : -999.0;
         qCInfo(lcMobile).noquote() << QStringLiteral("RADE rx: %1 kB from DAX channel %2 in 10 s, peak %3 dBFS, %4; "
-                                                     "%5 frames of other DAX channels")
+                                                     "%5 frames of other DAX channels; speech at %6 %")
                                           .arg(bytes / 1024).arg(m_radeDaxChannel)
                                           .arg(peak > 0 ? QString::number(dbfs, 'f', 1) : QStringLiteral("-inf"))
                                           .arg(m_radeSynced ? QStringLiteral("synced, SNR %1 dB").arg(qRound(m_radeSnr))
                                                             : QStringLiteral("not synced"))
-                                          .arg(other);
+                                          .arg(other).arg(qRound(m_radeSpeechLevel->load() * 100));
     }));
     m_radeDiagTimer.start();
-    connect(engine, &RADEEngine::rxSpeechReady, m_audio, &AudioEngine::feedDecodedSpeech, Qt::QueuedConnection);
+    // The speaker's volume and mute work on the speech (roadmap 589 e).
+    m_radeSpeechMuted = false;
+    setRadeSpeechLevel();
+    m_radeConnections.append(connect(s, &SliceModel::audioGainChanged, this, [this] { setRadeSpeechLevel(); }));
+    emit mutedChanged();
+    emit slicesChanged();
+    connect(engine, &RADEEngine::rxSpeechReady, m_audio, [audio = m_audio, level = m_radeSpeechLevel](const QByteArray& pcm) {
+        audio->feedDecodedSpeech(atLevel(pcm, level->load()));
+    }, Qt::QueuedConnection);
     if (m_rxSpeechTestSink) {
-        connect(engine, &RADEEngine::rxSpeechReady, this, m_rxSpeechTestSink, Qt::QueuedConnection);
+        connect(engine, &RADEEngine::rxSpeechReady, this, [sink = m_rxSpeechTestSink, level = m_radeSpeechLevel](const QByteArray& pcm) {
+            sink(atLevel(pcm, level->load()));
+        }, Qt::QueuedConnection);
     }
     m_radeDaxChannel = s->daxChannel();
     rm.acquireDaxChannel(m_radeDaxChannel, PanadapterStream::DaxConsumer::Rade);

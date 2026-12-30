@@ -1852,6 +1852,10 @@ public:
     void setAfGain(double gain);
     bool muted() const;
     void setMuted(bool muted);
+    // While FreeDV runs its slice is muted (the modem's own sound): mute and
+    // the volume are then the decoded speech's (roadmap 589 e).
+    bool sliceMuted(const SliceModel* s) const;
+    void muteSlice(SliceModel* s, bool muted);
     double sMeterDbm() const { return m_sMeterDbm; }
     QString sMeterText() const;
     double panCenterMhz() const;
@@ -4911,6 +4915,10 @@ private:
     // there, and not the operator's choice (roadmap 529).
     bool m_radeDaxLeftOn{false};
     int m_radeDaxChannel{0};
+    bool m_radeSpeechMuted{false};
+    // How loud the decoded speech plays, 0-1: read by the audio thread.
+    std::shared_ptr<std::atomic<float>> m_radeSpeechLevel{std::make_shared<std::atomic<float>>(1.0f)};
+    void setRadeSpeechLevel();
     TransmitModel::PttRelease m_radePttRelease;
     quint64 m_radeEooRequestId{0};
     bool m_radeEooPending{false};
