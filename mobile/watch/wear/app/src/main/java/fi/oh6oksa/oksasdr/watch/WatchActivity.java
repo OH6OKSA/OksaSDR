@@ -45,9 +45,14 @@ import java.util.Locale;
  * OksaSDR on a Wear OS watch (roadmap 531): a remote control of the OksaSDR
  * that runs on the phone. The frequency, turned with the crown or the bezel (a
  * tap on it moves the step to the next digit), the band, the mode, the S
- * meter, mute, and PTT when the phone's Setup allows it. PTT transmits only
- * while a finger is on it and this page is in front (Talk); that the radio is
- * on the air is shown by the radio's word, never by the finger.
+ * meter, mute, and PTT when the phone's Setup allows it: Hold to talk
+ * transmits while a finger is on it, Tap on / off from one tap to the next one
+ * anywhere on the watch (Talk). Either way only while this page is in front;
+ * that the radio is on the air is shown by the radio's word, never by the
+ * finger. An over tapped on keeps the screen lit, and goes on when the wrist
+ * or a palm dims it all the same: the page is in front then and the watch's
+ * app runs. It ends when another app or the watch face comes in front, and
+ * when the screen goes dark.
  *
  * The phone sends its state only while this page is in view: the watch says
  * every two seconds that it is (PhoneLink), so nothing costs while unused.
@@ -87,6 +92,11 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
     private boolean quiet, wasOnAir, tone;
     private boolean front, live;    // the page is in front; and the screen is on: the link is open
     private boolean resting;        // the screen dimmed, or just on again and nothing heard yet
+    private boolean dim;            // the screen dimmed while an over tapped on goes on
+    private boolean ending;         // this touch has ended an over: nothing else comes of it
+    private PowerManager.WakeLock awake;
+    private long darkSince;
+    private int left = -1;          // seconds before the time limit, when it is near
     private String note = "";   // the watch's own words in the PTT area
     private volatile long voiceOver = -1;
 
@@ -102,6 +112,8 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
         setContentView(root);
         link = new PhoneLink(this, this);
         talk = new Talk(link::ptt);
+        awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OksaSDR:over");
+        awake.setReferenceCounted(false);
         if (getIntent().getBooleanExtra("demo", false)) {
             link.demo(getIntent().getStringExtra("show"));   // pictures and trials without a phone
         } else if (BuildConfig.DEBUG && getIntent().getIntExtra("test", 0) > 0) {
@@ -154,10 +166,27 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
         return d == null || d.getState() == Display.STATE_ON || d.getState() == Display.STATE_UNKNOWN;
     }
 
-    // Behind another app or with the screen dimmed nothing goes on
-    // transmitting, and the link rests: it would keep the watch awake.
+    // Dark altogether: on its way from lit to dimmed the screen may be it for a moment.
+    private boolean dark(boolean on) {
+        final Display d = on ? null : getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
+        if (d == null || d.getState() != Display.STATE_OFF) {
+            darkSince = 0;
+            return false;
+        }
+        darkSince = darkSince > 0 ? darkSince : SystemClock.elapsedRealtime();
+        return SystemClock.elapsedRealtime() - darkSince > 700;
+    }
+
+    // Behind another app nothing goes on transmitting, and with the screen
+    // dimmed only an over tapped on: On air has to be seen. Otherwise the link
+    // rests: it would keep the watch awake.
     private void follow() {
-        final boolean now = front && screenOn();
+        final boolean on = screenOn(), now = front && (on || talk.locked() && !dark(on));
+        if (dim != (now && !on)) {
+            dim = now && !on;
+            Log.i("OksaWatch", dim ? "dimmed, the over goes on" : "not dimmed");
+            showState();
+        }
         if (now == live) {
             return;
         }
@@ -165,11 +194,15 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
         Log.i("OksaWatch", now ? "awake" : "at rest");
         if (!now) {
             ptt.letGo();
+            if (talk.held()) {
+                up();
+            }
             link.stop();
-            talk.linkGone();
+            talk.linkGone(SystemClock.elapsedRealtime());
             quiet = false;
             resting = state.has("hz");
         } else if (link.allowed()) {
+            noteAt = SystemClock.elapsedRealtime();     // why an over ended in the dark is still to be read
             link.start();
             handler.postDelayed(this::heardNothing, 3000);
         } else if (!asked) {
@@ -192,6 +225,15 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
         super.onWindowFocusChanged(has);
         if (!has) {
             ptt.letGo();
+            handler.postDelayed(this::covered, 300);
+        }
+    }
+
+    // Something else has the lit screen: a tap would not reach the over.
+    private void covered() {
+        if (talk.locked() && !hasWindowFocus() && screenOn()) {
+            Log.i("OksaWatch", "covered");
+            up();
         }
     }
 
@@ -378,18 +420,48 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
 
     @Override
     public void down() {
-        if (quiet || !state.has("over") || state.optBoolean("tx") && !state.optBoolean("mine")) {
-            return;
+        if (mayTalk()) {
+            talk.press(SystemClock.elapsedRealtime());
+            begun();
         }
-        if ("watch".equals(state.optString("mic")) && !tone) {
-            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                say(getString(R.string.allow_mic));
-                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 2);
-                return;
+    }
+
+    @Override
+    public void tap() {
+        if (talk.locked()) {
+            up();           // a screen reader's; a finger's has ended it already
+        } else if (mayTalk() && talk.tap(SystemClock.elapsedRealtime())) {
+            begun();
+        }
+    }
+
+    // On the air by a tap: the next touch ends it, wherever it falls.
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            ending = talk.locked();
+            if (ending) {
+                ptt.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                up();
             }
         }
+        return ending || super.dispatchTouchEvent(e);
+    }
+
+    private boolean mayTalk() {
+        if (quiet || !state.has("over") || state.optBoolean("tx") && !state.optBoolean("mine")) {
+            return false;
+        }
+        if ("watch".equals(state.optString("mic")) && !tone && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            say(getString(R.string.allow_mic));
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 2);
+            return false;
+        }
+        return true;
+    }
+
+    private void begun() {
         note = "";
-        talk.press(SystemClock.elapsedRealtime());
         voiceOver = talk.over();
         if ("watch".equals(state.optString("mic"))) {
             voice.start(tone, block -> {
@@ -400,6 +472,9 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
             });
         }
         root.setKeepScreenOn(true);
+        if (talk.locked()) {
+            awake.acquire(200000);      // longer than the longest over
+        }
         ptt.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         handler.removeCallbacks(beat);
         handler.post(beat);
@@ -411,15 +486,38 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
         voice.stop();       // its last block goes before "let go"
         voiceOver = -1;
         talk.release(SystemClock.elapsedRealtime());
+        stopped();
+    }
+
+    private void stopped() {
+        Log.i("OksaWatch", "let go");
         root.setKeepScreenOn(false);
+        awake.release();
         showState();
+        follow();           // in the dark the over was all that kept the link
+    }
+
+    /** Ended by something else than the finger or the tap. */
+    private void cut(String why) {
+        voiceOver = -1;
+        voice.stop();
+        if (!why.isEmpty()) {
+            note = why;
+            noteAt = SystemClock.elapsedRealtime();
+        }
+        stopped();
     }
 
     private final Runnable beat = new Runnable() {
         @Override
         public void run() {
             follow();       // the screen's state, also when nobody has told of it
+            final boolean on = talk.locked();
             talk.beat(SystemClock.elapsedRealtime());
+            if (on && !talk.locked()) {
+                buzz(0, 90, 90, 90);
+                cut(getString(R.string.no_answer));
+            }
             if (talk.busy()) {
                 handler.postDelayed(this, 50);
             }
@@ -524,13 +622,16 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
         state = s;
         final long now = SystemClock.elapsedRealtime();
         final boolean held = talk.held();
-        talk.state(s.optLong("n"), s.optLong("over"), now);
+        talk.state(s.optLong("n"), s.optLong("over"), s.optBoolean("mine"), now);
         voiceOver = talk.over();
-        if (held && !talk.held()) {
-            voice.stop();               // refused or ended: nobody listens
+        final int before = left;
+        left = s.optInt("left", -1);
+        if (talk.held() && left >= 0 && (before < 0 || before > 10 && left <= 10)) {
+            buzz(0, 60, 80, 60);        // half a minute and ten seconds before the time limit
         }
         final boolean tx = s.optBoolean("tx") && s.optBoolean("mine");
         if (tx && !wasTx) {
+            Log.i("OksaWatch", talk.locked() ? "on air, tapped on" : "on air");
             onAirSince = now;
             wasOnAir = true;
             buzz(0, 30);
@@ -545,7 +646,13 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
         if (now - lastTurnAt > 700) {
             shownHz = s.optLong("hz");
         }
-        showState();
+        if (held && !talk.held()) {
+            // Refused or ended: nobody listens. In the dark its reason is kept
+            // for when the watch is looked at.
+            cut(dim ? s.optString("why") : "");
+        } else {
+            showState();
+        }
     }
 
     @Override
@@ -554,10 +661,8 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
         quiet = now;
         if (now && talk.held()) {
             buzz(0, 90, 90, 90);
-            talk.linkGone();
-            voiceOver = -1;
-            voice.stop();
-            note = getString(R.string.lost_ended);
+            talk.linkGone(SystemClock.elapsedRealtime());
+            cut(getString(R.string.lost_ended));
         } else if (!now && !note.isEmpty()) {
             noteAt = SystemClock.elapsedRealtime();
         }
@@ -567,13 +672,13 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
     @Override
     public void onLink(boolean there) {
         if (!there) {
-            if (talk.held()) {
-                buzz(0, 90, 90, 90);
-            }
-            talk.linkGone();
-            voiceOver = -1;
-            voice.stop();
+            final boolean held = talk.held();
+            talk.linkGone(SystemClock.elapsedRealtime());
             state = new JSONObject();
+            if (held) {
+                buzz(0, 90, 90, 90);
+                cut(getString(R.string.lost_ended));
+            }
         }
         quiet = false;
         showState();
@@ -608,8 +713,9 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
         final long now = SystemClock.elapsedRealtime();
         final boolean on = state.optBoolean("connected"), tx = state.optBoolean("tx") && !quiet;
         final boolean allowed = link == null || link.allowed();
-        root.setBackgroundColor(resting ? Color.BLACK : BG);
-        if (resting) {              // the last frequency in grey, nothing to press
+        root.setBackgroundColor(resting || dim ? Color.BLACK : BG);
+        ptt.dim(dim);
+        if (resting || dim && !on) {    // the last frequency in grey, nothing to press
             for (View v : new View[]{band, mode, mute, ptt, advice, help}) {
                 show(v, false);
             }
@@ -663,6 +769,11 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
         for (Button b : new Button[]{band, mode, mute}) {
             b.setEnabled(!tx && !quiet);
             b.setAlpha(tx || quiet ? 0.4f : 1f);
+            show(b, !dim);
+        }
+        if (dim) {                  // few lit points: the frequency and that it transmits
+            frequency.setTextColor(DIM);
+            reading.setTextColor(DIM);
         }
         showPtt(tx, now);
     }
@@ -670,6 +781,9 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
     private void showPtt(boolean tx, long now) {
         final boolean mine = state.optBoolean("mine");
         final String why = state.optString("why");
+        final boolean taps = state.optBoolean("tap");
+        ptt.taps(taps);
+        ptt.soon(tx && mine && talk.held() && left >= 0);
         if (!note.isEmpty() && !quiet && now - noteAt > NOTE_MS) {
             note = "";
         }
@@ -678,7 +792,9 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
             ptt.show(getString(wasTx ? R.string.lost_help : R.string.lost), "", BUTTON, AMBER, wasTx);
         } else if (tx && mine) {
             final long s = (now - onAirSince) / 1000;
-            ptt.show(getString(R.string.on_air), getString(R.string.on_air_mine, String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60)), RED, Color.WHITE, false);
+            final String time = String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60);
+            ptt.show(getString(talk.locked() ? R.string.on_air_tapped : R.string.on_air),
+                    !talk.held() ? time : left >= 0 ? getString(R.string.on_air_left, left) : getString(taps ? R.string.on_air_tap : R.string.on_air_mine, time), RED, Color.WHITE, false);
         } else if (tx) {
             ptt.show(getString(R.string.on_air), getString(R.string.on_air_phone), DARK_RED, Color.WHITE, false);
         } else if (talk.held()) {
@@ -688,7 +804,7 @@ public class WatchActivity extends Activity implements PhoneLink.Listener, PttAr
         } else {
             final String mic = state.optString("mic");
             final long txHz = state.optLong("txhz");
-            ptt.show(getString(R.string.hold), txHz > 0 ? getString(R.string.tx_on, shown(txHz))
+            ptt.show(getString(taps ? R.string.tap : R.string.hold), txHz > 0 ? getString(R.string.tx_on, shown(txHz))
                     : getString("watch".equals(mic) ? R.string.mic_watch : "radio".equals(mic) ? R.string.mic_radio : R.string.mic_phone), BUTTON, Color.WHITE, false);
         }
     }

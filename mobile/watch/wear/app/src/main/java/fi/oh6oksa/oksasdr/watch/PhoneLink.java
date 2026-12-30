@@ -123,11 +123,14 @@ final class PhoneLink {
         }
     }
 
-    void ptt(boolean held, long over, long seen) {
+    void ptt(boolean held, long over, long seen, long tap) {
         try {
             final JSONObject o = new JSONObject().put("ptt", held).put("over", over);
             if (held) {
                 o.put("seen", seen);
+            }
+            if (tap > 0) {
+                o.put("tap", tap);
             }
             // "Held" may be dropped, "let go" may not.
             say(o, held ? MOST_WAITING : Integer.MAX_VALUE);

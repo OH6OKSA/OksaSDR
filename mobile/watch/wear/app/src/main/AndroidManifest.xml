@@ -7,6 +7,8 @@
     <!-- PTT with the watch's own microphone; asked at the first press that wants it. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- While a transmission tapped on goes on with the screen dimmed. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"

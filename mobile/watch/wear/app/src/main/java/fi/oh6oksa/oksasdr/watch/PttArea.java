@@ -3,6 +3,8 @@ package fi.oh6oksa.oksasdr.watch;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Path;
 import android.text.Layout;
 import android.text.StaticLayout;
@@ -10,12 +12,21 @@ import android.text.TextPaint;
 import android.view.MotionEvent;
 import android.view.View;
 
-/** PTT: the whole lower third of the watch, to its edge. It transmits only while a finger is on it. */
+/**
+ * PTT: the whole lower third of the watch, to its edge. Hold to talk: it
+ * transmits while a finger is on it. Tap on / off: a short tap, told when the
+ * finger rises: a palm laid on the watch to darken it is not one. The tap that
+ * ends an over is the page's (WatchActivity.dispatchTouchEvent).
+ */
 final class PttArea extends View {
     interface Hold {
         void down();
         void up();
+        void tap();
     }
+
+    private static final long TAP_MS = 1000;
+    private static final int SOON = Color.rgb(255, 224, 138);
 
     private final TextPaint paint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
     private final Path edge = new Path();
@@ -23,7 +34,7 @@ final class PttArea extends View {
     private final boolean round;
     private String big = "", small = "";
     private int fill, ink;
-    private boolean note, held;
+    private boolean note, held, taps, dim, soon;
 
     PttArea(Context c, Hold h) {
         super(c);
@@ -45,9 +56,54 @@ final class PttArea extends View {
         invalidate();
     }
 
-    @SuppressLint("ClickableViewAccessibility")   // a hold, not a click: a screen reader's double tap and hold holds it
+    /** TAPS: Tap on / off is chosen on the phone. */
+    void taps(boolean on) {
+        if (on == taps) {
+            return;
+        }
+        taps = on;
+        setClickable(on);
+        letGo();
+    }
+
+    /** The time limit is near: the small words say it, larger. */
+    void soon(boolean on) {
+        if (on != soon) {
+            soon = on;
+            invalidate();
+        }
+    }
+
+    /** The screen is dimmed: lines in place of the colour. */
+    void dim(boolean on) {
+        if (on != dim) {
+            dim = on;
+            invalidate();
+        }
+    }
+
+    // A screen reader's double tap; its double tap and hold holds PTT below.
+    @Override
+    public boolean performClick() {
+        super.performClick();
+        if (taps) {
+            hold.tap();
+        }
+        return true;
+    }
+
+    @SuppressLint("ClickableViewAccessibility")   // held, not clicked
     @Override
     public boolean onTouchEvent(MotionEvent e) {
+        if (taps) {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                getParent().requestDisallowInterceptTouchEvent(true);
+            } else if (e.getActionMasked() == MotionEvent.ACTION_UP && e.getEventTime() - e.getDownTime() < TAP_MS
+                    && e.getX() >= 0 && e.getX() < getWidth() && e.getY() >= 0 && e.getY() < getHeight()) {
+                performClick();
+            }
+            return true;
+        }
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 // The finger may slide: that is not the watch's "back".
@@ -89,9 +145,17 @@ final class PttArea extends View {
             canvas.save();
         }
         paint.setColor(fill);
+        if (dim) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(w * 0.012f);
+        }
         canvas.drawPath(edge, paint);
+        paint.setStyle(Paint.Style.FILL);
+        if (dim && round) {
+            canvas.drawRect(0, 0, w, w * 0.006f, paint);    // the circle's cut has no line of its own
+        }
         canvas.restore();
-        paint.setColor(ink);
+        paint.setColor(dim ? fill : ink);
         if (note) {
             paint.setFakeBoldText(false);
             paint.setTextSize(w * 0.062f);
@@ -108,8 +172,11 @@ final class PttArea extends View {
         paint.setFakeBoldText(true);
         paint.setTextSize(w * 0.105f);
         canvas.drawText(big, w / 2, h * 0.43f, paint);
-        paint.setFakeBoldText(false);
-        paint.setTextSize(w * 0.058f);
+        paint.setFakeBoldText(soon);
+        paint.setTextSize(w * (soon ? 0.07f : 0.058f));
+        if (soon && !dim) {
+            paint.setColor(SOON);
+        }
         canvas.drawText(small, w / 2, h * 0.66f, paint);
         paint.setTextAlign(TextPaint.Align.LEFT);
     }

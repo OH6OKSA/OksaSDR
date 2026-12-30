@@ -10,7 +10,8 @@ import org.json.JSONObject;
 /** A made-up radio for pictures and trials without a phone: it answers as the phone does, and transmits nothing. */
 final class Demo {
     private final JSONObject now = new JSONObject();
-    private final String show;          // "" or what a picture needs: receive, pttoff, lost, lostair, phoneair, why, still, split
+    private final String show;          // "" or what a picture needs: receive, pttoff, lost, lostair, phoneair, why, still, split;
+                                        // with Tap on / off tap, tapwarn, taplimit, tapstill
     private long over = 100, n = 1000, keyedAt, quietFrom;
 
     Demo(String what) {
@@ -26,6 +27,9 @@ final class Demo {
             if ("split".equals(show)) {
                 now.put("txhz", 14255000L);
             }
+            if (show.startsWith("tap")) {
+                now.put("tap", true);
+            }
             if ("phoneair".equals(show)) {
                 now.put("tx", true).put("w", 48).put("swr", 1.2);
             }
@@ -37,8 +41,8 @@ final class Demo {
     synchronized void takes(JSONObject m) {
         try {
             if (m.has("ptt")) {
-                if (m.getLong("over") != over) {
-                    return;
+                if (m.getLong("over") != over || "tapstill".equals(show) && m.getBoolean("ptt")) {
+                    return;         // tapstill: the tap is lost on its way
                 }
                 if (m.getBoolean("ptt")) {
                     if ("why".equals(show)) {
@@ -72,7 +76,14 @@ final class Demo {
         try {
             final double dbm = -85 + 9 * Math.sin(t / 900.0);
             now.put("n", ++n).put("dbm", dbm).put("s", "S" + Math.max(0, Math.min(9, Math.round((dbm + 127) / 6))));
-            if (keyedAt > 0 && t - keyedAt > ("still".equals(show) ? 1000000 : 250)) {
+            if (keyedAt > 0 && "tapwarn".equals(show)) {
+                now.put("left", 28 - (t - keyedAt) / 1000);
+            }
+            if (keyedAt > 0 && "taplimit".equals(show) && t - keyedAt > 4000) {
+                keyedAt = 0;
+                now.put("mine", false).put("tx", false).put("over", ++over).put("why", "The transmission ended after 3 minutes.");
+            }
+            if (keyedAt > 0 && t - keyedAt > (show.endsWith("still") ? 1000000 : 250)) {
                 now.put("tx", true).put("w", 30 + 25 * Math.abs(Math.sin(t / 300.0))).put("swr", 1.2);
                 if ("lostair".equals(show) && t - keyedAt > 2500) {
                     return null;
