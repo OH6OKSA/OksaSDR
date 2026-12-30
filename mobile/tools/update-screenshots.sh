@@ -45,7 +45,8 @@ fi
 DELAY="${SCREENSHOT_DELAY_MS:-40000}"
 APP="$BUILD/mobile/OksaSDR"
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+trap 'python3 "$ROOT/mobile/tools/picture-settings.py" back "$TMP/settings.kept"; rm -rf "$TMP"' EXIT
+python3 "$ROOT/mobile/tools/picture-settings.py" keep "$TMP/settings.kept"
 
 cmake --build "$BUILD" --target aether-mobile --parallel "$(nproc)" >/dev/null
 mkdir -p "$OUT"
