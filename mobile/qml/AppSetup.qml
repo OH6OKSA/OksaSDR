@@ -599,7 +599,7 @@ ColumnLayout {
             Accessible.name: qsTr("%1: %2").arg(qsTr("PTT on the watch")).arg(text)
             text: qsTr("Hold to talk")
             checked: Engine.watchPtt === 1
-            Layout.fillWidth: true
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
             focusPolicy: Qt.NoFocus
             onClicked: Engine.watchPtt = 1
         }
@@ -608,10 +608,11 @@ ColumnLayout {
             Accessible.name: qsTr("%1: %2").arg(qsTr("PTT on the watch")).arg(text)
             text: qsTr("Tap on / off")
             checked: Engine.watchPtt === 2
-            Layout.fillWidth: true
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
             focusPolicy: Qt.NoFocus
             onClicked: Engine.watchPtt = 2
         }
+        Item { Layout.fillWidth: true }
     }
     Label {
         objectName: "watchPttNote"
