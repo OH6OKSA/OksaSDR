@@ -16,7 +16,7 @@ for size in 46mm 49mm; do
     fi
     xcrun simctl bootstatus "$udid" -b
     xcrun simctl install "$udid" "$app"
-    for state in main keying onair phoneair refused lost pttoff nophone bands; do
+    for state in main keying onair phoneair refused lost pttoff nophone bands tap taponair tapwarn tapdim; do
         xcrun simctl terminate "$udid" "$id" 2>/dev/null || true
         xcrun simctl launch "$udid" "$id" -demo "$state"
         sleep 5

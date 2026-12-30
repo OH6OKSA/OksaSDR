@@ -26,7 +26,13 @@
     <true/>
     <key>WKCompanionAppBundleIdentifier</key>
     <string>${AETHER_MOBILE_BUNDLE_ID}</string>
+    <!-- A transmission tapped on, spoken into the watch, goes on when the
+         wrist goes down: only an app that records may run then. -->
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>audio</string>
+    </array>
     <key>NSMicrophoneUsageDescription</key>
-    <string>OksaSDR sends the watch's microphone to your iPhone and radio only while you hold PTT, and only when you choose the watch's microphone in OksaSDR's Setup on the iPhone.</string>
+    <string>OksaSDR sends the watch's microphone to your iPhone and radio only while you transmit with PTT on the watch, and only when you choose the watch's microphone in OksaSDR's Setup on the iPhone.</string>
 </dict>
 </plist>

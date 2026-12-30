@@ -12,7 +12,6 @@ struct OksaWatchApp: App {
         WindowGroup {
             RadioView().environmentObject(link)
         }
-        // The wrist turned away or another app in front: nothing goes on transmitting.
-        .onChange(of: phase, initial: true) { _, now in now == .active ? link.start() : link.stop() }
+        .onChange(of: phase, initial: true) { _, now in link.follow(active: now == .active) }
     }
 }

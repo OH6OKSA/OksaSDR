@@ -12,6 +12,7 @@ private extension Color {
     static let onAir = Color(red: 0.827, green: 0.212, blue: 0.212)
     static let otherAir = Color(red: 0.376, green: 0.125, blue: 0.133)
     static let amber = Color(red: 1, green: 0.757, blue: 0.329)
+    static let soon = Color(red: 1, green: 0.878, blue: 0.541)     // on the red: the time limit is near
 }
 
 /// Meant to be close to the glass's own corners; checked on the simulators.
@@ -25,6 +26,7 @@ struct RadioView: View {
     @State private var taken = 0.0
     @State private var choosing: Choice?
     @FocusState private var turning: Bool
+    @Environment(\.isLuminanceReduced) private var reduced     // the wrist is down, the screen dimmed
 
     enum Choice: Identifiable { case band, mode; var id: Self { self } }
 
@@ -36,7 +38,7 @@ struct RadioView: View {
         GeometryReader { room in
             let w = room.size.width, h = room.size.height
             ZStack(alignment: .topLeading) {
-                link.resting ? Color.black : Color.page
+                link.resting || link.dim ? Color.black : Color.page
                 MeterRim(dbm: s.connected && !link.quiet && !link.resting ? s.dbm : nil, tx: tx, lowest: withPtt ? 0.585 : 0.80)
                 if link.resting {           // the last frequency in grey, nothing to press
                     Text("OksaSDR").font(.system(size: w * 0.085, weight: .bold)).foregroundStyle(Color.dim)
@@ -50,9 +52,11 @@ struct RadioView: View {
                 } else {
                     advice(w).frame(width: w, height: h)
                 }
+                if link.locked { stopAnywhere.frame(width: w, height: h) }
             }
         }
         .ignoresSafeArea()
+        .onChange(of: reduced, initial: true) { _, now in link.follow(reduced: now) }
         .focusable(s.connected)
         .focused($turning)
         .digitalCrownRotation($crown, from: -100_000, through: 100_000, by: 1, sensitivity: .medium, isContinuous: false, isHapticFeedbackEnabled: true)
@@ -75,12 +79,23 @@ struct RadioView: View {
         }
     }
 
+    // On the air by a tap: the next touch ends it, wherever it falls: as the
+    // finger comes down, or, from the dimmed screen, as a tap.
+    private var stopAnywhere: some View {
+        Button { link.endTapped() } label: { Color.clear.contentShape(Rectangle()) }
+            .buttonStyle(.plain)
+            .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in link.endTapped() })
+            .accessibilityLabel("Stop transmitting")
+    }
+
     @ViewBuilder private func full(_ w: CGFloat, _ h: CGFloat) -> some View {
         let key = CGSize(width: w * 0.287, height: h * 0.20)
         frequency.font(.system(size: w * 0.20, weight: .bold)).frame(width: w * 0.88, height: h * 0.18).offset(x: w * 0.06, y: h * 0.17)
-        band(w).frame(width: key.width, height: key.height).offset(x: w * 0.05, y: h * 0.375)
-        mode(w).frame(width: key.width, height: key.height).offset(x: w * 0.3565, y: h * 0.375)
-        mute(w).frame(width: key.width, height: key.height).offset(x: w * 0.663, y: h * 0.375)
+        if !link.dim {
+            band(w).frame(width: key.width, height: key.height).offset(x: w * 0.05, y: h * 0.375)
+            mode(w).frame(width: key.width, height: key.height).offset(x: w * 0.3565, y: h * 0.375)
+            mute(w).frame(width: key.width, height: key.height).offset(x: w * 0.663, y: h * 0.375)
+        }
         PttArea(width: w).frame(width: w * 0.97, height: h * 0.393).offset(x: w * 0.015, y: h * 0.595)
     }
 
@@ -97,7 +112,7 @@ struct RadioView: View {
             if link.quiet {
                 Text("Link lost").foregroundStyle(Color.amber)
             } else if tx {
-                Text(s.swr >= 1 ? "\(Int(s.watts.rounded())) W · SWR \(String(format: "%.1f", s.swr))" : "\(Int(s.watts.rounded())) W").foregroundStyle(.white)
+                Text(s.swr >= 1 ? "\(Int(s.watts.rounded())) W · SWR \(String(format: "%.1f", s.swr))" : "\(Int(s.watts.rounded())) W").foregroundStyle(link.dim ? Color.dim : .white)
             } else if stepShown {
                 Text(stepWords).foregroundStyle(.white)
             } else {
@@ -113,7 +128,7 @@ struct RadioView: View {
         let at = all.index(all.endIndex, offsetBy: step >= 10_000 ? -5 : step >= 1000 ? -4 : step >= 100 ? -2 : -1)
         let digit = Text(String(all[at])).foregroundColor(tx || link.quiet ? nil : .meter).underline(!tx && !link.quiet)
         return (Text(String(all[..<at])) + digit + Text(String(all[all.index(after: at)...])))
-            .monospacedDigit().foregroundStyle(link.quiet ? Color.dim : .white).lineLimit(1).minimumScaleFactor(0.5)
+            .monospacedDigit().foregroundStyle(link.quiet || link.dim ? Color.dim : .white).lineLimit(1).minimumScaleFactor(0.5)
             .contentShape(Rectangle())
             .onTapGesture {
                 let steps = [10, 100, 1000, 10_000]
@@ -153,31 +168,41 @@ struct RadioView: View {
 
 func shown(_ hz: Int) -> String { String(format: "%d.%03d.%02d", hz / 1_000_000, hz / 1000 % 1000, hz / 10 % 100) }
 
-/// PTT: the whole lower part of the watch. It transmits only while a finger is on it.
+/// PTT: the whole lower part of the watch. Hold to talk: it transmits while a
+/// finger is on it. Tap on / off: a tap begins the over; its end is the page's (stopAnywhere).
 private struct PttArea: View {
     @EnvironmentObject private var link: PhoneLink
     @GestureState private var finger = false        // false by itself when the system takes the touch away
     let width: CGFloat
 
     var body: some View {
-        let look = words
-        RoundedRectangle(cornerRadius: width * (corner - 0.02))
-            .fill(look.fill)
+        if link.state.tap {
+            area.onTapGesture { link.tap() }.accessibilityAddTraits(.isButton)
+        } else {
+            area.gesture(DragGesture(minimumDistance: 0).updating($finger) { _, down, _ in down = true })
+                .onChange(of: finger) { _, down in down ? link.press() : link.release() }
+                .onDisappear { link.release() }
+        }
+    }
+
+    private var area: some View {
+        let look = words, shape = RoundedRectangle(cornerRadius: width * (corner - 0.02))
+        return shape.fill(link.dim ? Color.black : look.fill)       // dimmed: a line in place of the colour
+            .overlay { if link.dim { shape.strokeBorder(look.fill, lineWidth: 2) } }
             .overlay {
                 VStack(spacing: 2) {
                     if look.note {
                         Text(look.big).font(.system(size: width * 0.075)).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.8)
                     } else {
                         Text(look.big).font(.system(size: width * 0.125, weight: .bold))
-                        Text(look.small).font(.system(size: width * 0.072))
+                        let soon = link.held && link.state.left >= 0
+                        Text(look.small).font(.system(size: width * (soon ? 0.085 : 0.072), weight: soon ? .bold : .regular))
+                            .foregroundStyle(soon && !link.dim ? Color.soon : link.dim ? look.fill : look.ink)
                     }
                 }
-                .foregroundStyle(look.ink).padding(.horizontal, width * 0.08)
+                .foregroundStyle(link.dim ? look.fill : look.ink).padding(.horizontal, width * 0.08)
             }
             .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0).updating($finger) { _, down, _ in down = true })
-            .onChange(of: finger) { _, down in down ? link.press() : link.release() }
-            .onDisappear { link.release() }
             .accessibilityElement().accessibilityLabel(look.big + ". " + look.small)
     }
 
@@ -190,13 +215,15 @@ private struct PttArea: View {
         if s.tx {
             guard s.mine else { return ("On air", "from the iPhone", .otherAir, .white, false) }
             let t = Int(Date().timeIntervalSince(link.onAirSince ?? Date()))
-            return ("On air", String(format: "%d:%02d · lift to stop", t / 60, t % 60), .onAir, .white, false)
+            let time = String(format: "%d:%02d", t / 60, t % 60)
+            let small = !link.held ? time : s.left >= 0 ? "Stops in \(s.left) s" : time + (s.tap ? " · tap to stop" : " · lift to stop")
+            return (link.locked ? "On air ■" : "On air", small, .onAir, .white, false)
         }
         if link.held { return ("Keying", "waiting for the radio", .amber, .page, false) }
         if !link.note.isEmpty { return (link.note, "", .key, .amber, true) }
         if !s.why.isEmpty { return (s.why, "", .key, .amber, true) }
         let mic = s.mic == "watch" ? "Watch microphone" : s.mic == "radio" ? "Radio microphone" : "iPhone microphone"
-        return ("Hold to talk", s.txHz > 0 ? "TX " + shown(s.txHz) : mic, .key, .white, false)
+        return (s.tap ? "Tap to talk" : "Hold to talk", s.txHz > 0 ? "TX " + shown(s.txHz) : mic, .key, .white, false)
     }
 }
 
