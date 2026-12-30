@@ -512,6 +512,16 @@ into its encoder: **Mic level** on the TX tab, and **Low cut**, **Bass** and
 **Treble** in Controls › FreeDV › Microphone › **Change**. A microphone that is
 too loud is the first thing to check.
 
+## How wide a receive filter does RADE need, and how do I change it?
+
+RADE V2 needs about 820 Hz and V1 about 1500 Hz, both in the middle of 1500 Hz.
+**RADE** sets 750 to 2250 Hz each time you turn it on, which is right for both.
+For a narrower one with V2 tap the filter width by the frequency and choose
+**1k**: that gives 1000 to 2000 Hz. 800 Hz would cut a little from the signal's
+edges. Any other width: drag an edge of the shaded filter band in the
+panadapter. That works only when the band is wide enough on the screen, so zoom
+in with **+** first.
+
 ## My FreeDV RADE audio is too low. How do I raise it?
 
 Controls › **TX** › **Mic level** sets it, up to +30 dB since build 275. Choose *Mic*
