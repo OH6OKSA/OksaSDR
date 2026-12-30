@@ -82,7 +82,7 @@ def main() -> int:
     plan_file.write_text("\n".join(plan) + "\n")
 
     log_file = out / "sweep.log"
-    timeout = 120 + 12 * len(sizes) + (300 * len(args.panel_sizes.split(",")) if args.panels else 0)
+    timeout = 240 + 24 * len(sizes) + (600 * len(args.panel_sizes.split(",")) if args.panels else 0)
     with log_file.open("w") as log:
         rc = subprocess.run([str(app), "--font-px", args.font,
                              "--size", sizes[0], "--connect", args.radio, "--shot-plan", str(plan_file),

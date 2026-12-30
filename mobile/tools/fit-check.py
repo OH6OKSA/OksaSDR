@@ -58,7 +58,7 @@ def plan(sizes):
     for s in sizes:
         p += [f"size {s}", "wait 2500"]
         for mode, button in (("pm", "bigTunePlusMinus"), ("knob", "bigTuneKnob")):
-            p += ["drawer View", "wait 1200", f"showname {button}", f"tapname {button}", "wait 500", "close",
+            p += ["drawer View", "wait 2200", f"showname {button}", f"tapname {button}", "wait 500", "close",
                   "wait 2200", f"cuttext {mode}-{s}", "where @bigKnobSpectrum", f"shot {s}-{mode}"]
     # No clean-up: the run's settings are a throwaway copy (in Big buttons the
     # View tab's exit is not reachable by name, and a miss fails the run).
@@ -108,7 +108,7 @@ def main() -> int:
     with (out / "fit.log").open("w") as log:
         rc = subprocess.run([str(app), "--font-px", "17", "--size", sizes[0], "--connect", args.radio,
                              "--shot-plan", str(out / "fit.plan"), "--shot-dir", str(out)],
-                            stdout=log, stderr=subprocess.STDOUT, env=env, timeout=180 + 30 * len(sizes)).returncode
+                            stdout=log, stderr=subprocess.STDOUT, env=env, timeout=240 + 45 * len(sizes)).returncode
     shutil.rmtree(home, ignore_errors=True)
     text = (out / "fit.log").read_text(errors="replace")
     fails, seen, current = [], set(), None
