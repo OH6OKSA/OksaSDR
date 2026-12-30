@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- OksaSDR in the Microsoft Store (roadmap 526). make-msix.ps1 fills in the
+     @...@ values: Name, Publisher and PublisherDisplayName are Partner
+     Center's Product identity, the version is the app's own (1.1 (283) is
+     1.1.283.0; the Store keeps the fourth number, always 0). The Store signs
+     the package. What each part is for: mobile/msstore/README.md. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:desktop2="http://schemas.microsoft.com/appx/manifest/desktop/windows10/2"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 uap10 desktop desktop2 rescap">
+
+  <Identity Name="@IDENTITY_NAME@" Publisher="@PUBLISHER@" Version="@VERSION@" ProcessorArchitecture="x64"/>
+
+  <Properties>
+    <DisplayName>OksaSDR</DisplayName>
+    <PublisherDisplayName>@PUBLISHER_DISPLAY_NAME@</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <!-- Windows 10 2004 and newer: uap10 (the argument of the alert watch below). -->
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/>
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us"/>
+  </Resources>
+
+  <Applications>
+    <Application Id="OksaSDR" Executable="OksaSDR.exe" uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL">
+      <uap:VisualElements
+        DisplayName="OksaSDR"
+        Description="One app for the whole FlexRadio station"
+        BackgroundColor="#FFFFFF"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile
+          Square71x71Logo="Assets\Square71x71Logo.png"
+          Wide310x150Logo="Assets\Wide310x150Logo.png"
+          Square310x310Logo="Assets\Square310x310Logo.png"/>
+      </uap:VisualElements>
+      <Extensions>
+        <!-- oksasdr://tune links (roadmap 559). The zip writes this into the
+             registry; a package's own writes there stay its own. -->
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="oksasdr" Parameters="&quot;%1&quot;">
+            <uap:DisplayName>OksaSDR</uap:DisplayName>
+          </uap3:Protocol>
+        </uap3:Extension>
+        <!-- The alert watch at the sign-in to Windows (roadmap 563): off until
+             the user turns on "Also when closed" (mobile/src/StoreCopy.cpp). -->
+        <desktop:Extension Category="windows.startupTask" Executable="OksaSDR.exe" EntryPoint="Windows.FullTrustApplication" uap10:Parameters="--alert-watch">
+          <desktop:StartupTask TaskId="OksaSDRAlert" Enabled="false" DisplayName="OksaSDR Alert"/>
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Extensions>
+    <!-- What the radio sends to the app (its announcements, the panadapter,
+         the audio) comes over UDP: allowed at the installation, so Windows
+         asks nothing at the first start. The app takes no TCP calls. -->
+    <desktop2:Extension Category="windows.firewallRules">
+      <desktop2:FirewallRules Executable="OksaSDR.exe">
+        <desktop2:Rule Direction="in" IPProtocol="UDP" Profile="all"/>
+      </desktop2:FirewallRules>
+    </desktop2:Extension>
+  </Extensions>
+
+  <!-- The Store shows these to the customer. A full trust program needs none
+       for the network; the microphone and Bluetooth are said so that they are
+       in Windows' own privacy settings under the app's name. -->
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust"/>
+    <DeviceCapability Name="microphone"/>
+    <DeviceCapability Name="bluetooth"/>
+  </Capabilities>
+</Package>
