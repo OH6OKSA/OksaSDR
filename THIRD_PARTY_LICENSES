@@ -779,3 +779,36 @@ third_party/ft8_lib/LICENSE.
              KISS FFT: Copyright (c) 2003-2010 Mark Borgerding
   License:   MIT (ft8_lib), BSD-3-Clause (KISS FFT)
   Source:    https://github.com/kgoba/ft8_lib
+
+
+33. TinyASR and fxtranslate — live translation (OksaSDR mobile app)
+-------------------------------------------------------------------------------
+Bundled at third_party/speech/, changed (every change is marked "OksaSDR" in
+the source), and linked only into a build made with OKSASDR_LIVE_TRANSLATION
+(off by default). tinyasr turns speech into text; fxtranslate, with its copies
+of gemmology and xsimd, turns the text into English. The full license texts
+are in third_party/speech/tinyasr/LICENSE, third_party/speech/fxtranslate/LICENSE
+and third_party/speech/fxtranslate/vendor/*/LICENSE. The build also links the
+Rust crates libc and memmap2 (MIT OR Apache-2.0).
+
+  Copyright: tinyasr: its authors (github.com/dkaraush)
+             fxtranslate: its authors (github.com/gregtatum)
+             gemmology: Copyright (c) 2023 Serge Guelton
+             xsimd: Copyright (c) 2016 Johan Mabille, Sylvain Corlay, Wolf
+             Vollprecht and Martin Renou; 2016 QuantStack; 2018 Serge Guelton
+  License:   Apache-2.0 (tinyasr), MPL-2.0 (fxtranslate), MIT (gemmology),
+             BSD-3-Clause (xsimd)
+  Source:    https://github.com/dkaraush/tinyasr
+             https://github.com/gregtatum/translations
+
+
+34. Models of the live translation (download-on-demand, OksaSDR mobile app)
+-------------------------------------------------------------------------------
+Model weights only; NOT bundled in the app. Downloaded when the user picks a
+language, SHA-256-verified, kept unpacked in the app's own folder. The voice
+detector is Silero VAD (entry 22).
+
+  TinyASR models (speech to text):    Telegram Messenger, Apache-2.0
+             https://huggingface.co/TelegramMessenger/TinyASR
+  Firefox translation models:         Mozilla, MPL-2.0
+             https://github.com/mozilla/translations
