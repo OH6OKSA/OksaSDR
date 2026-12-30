@@ -25,7 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
  * The watch's side of the link to OksaSDR on the phone: a Bluetooth serial
@@ -61,7 +61,9 @@ final class PhoneLink {
     private int testPort;               // trials: the test computer's port instead of Bluetooth
     private volatile boolean running;
     private volatile int round;          // a new start makes the older thread leave
-    private final AtomicInteger waiting = new AtomicInteger();
+    // Two lines to one writer: PTT and the knobs go ahead of the voice.
+    private final ConcurrentLinkedQueue<byte[]> first = new ConcurrentLinkedQueue<>(), sound = new ConcurrentLinkedQueue<>();
+    private volatile long heldOver = -1, heldSeen;      // the last "held", for the voice to take along
     private long heardAt;
     private boolean quiet;
     private Demo demo;
@@ -132,6 +134,8 @@ final class PhoneLink {
             if (tap > 0) {
                 o.put("tap", tap);
             }
+            heldSeen = seen;
+            heldOver = held ? over : -1;
             // "Held" may be dropped, "let go" may not.
             say(o, held ? MOST_WAITING : Integer.MAX_VALUE);
         } catch (JSONException e) {
@@ -142,33 +146,43 @@ final class PhoneLink {
     /** From the voice's own thread. */
     void voice(byte[] block, long over) {
         try {
-            say(new JSONObject().put("voice", Base64.encodeToString(block, Base64.NO_WRAP)).put("over", over), MOST_VOICE);
+            // The state answered last comes from the page's own thread: if that
+            // stands still, the voice alone holds nothing for long.
+            final JSONObject o = new JSONObject().put("voice", Base64.encodeToString(block, Base64.NO_WRAP)).put("over", over);
+            final long seen = heldSeen;
+            if (heldOver == over && seen > 0) {
+                o.put("seen", seen);
+            }
+            say(o, MOST_VOICE, sound);
         } catch (JSONException e) {
             Log.w(TAG, "not sent: " + e.getMessage());
         }
     }
 
     private void say(JSONObject message, int mostWaiting) {
+        say(message, mostWaiting, first);
+    }
+
+    private void say(JSONObject message, int mostWaiting, ConcurrentLinkedQueue<byte[]> queue) {
         final Demo d = demo;
         if (d != null) {
             d.takes(message);
             return;
         }
         final Line s = socket;
-        if (s == null || waiting.get() >= mostWaiting) {
+        if (s == null || queue.size() >= mostWaiting) {
             return;
         }
-        final byte[] line = (message + "\n").getBytes(StandardCharsets.UTF_8);
-        waiting.incrementAndGet();
-        writer.execute(() -> {
+        queue.add((message + "\n").getBytes(StandardCharsets.UTF_8));
+        writer.execute(() -> {          // one run for each line there is
             try {
-                if (socket == s) {
-                    s.out().write(line);
+                final byte[] ahead = first.poll(), line = ahead != null ? ahead : sound.poll();
+                final Line to = socket;
+                if (to != null && line != null) {
+                    to.out().write(line);
                 }
             } catch (IOException e) {
                 close();
-            } finally {
-                waiting.decrementAndGet();
             }
         });
     }
@@ -208,6 +222,8 @@ final class PhoneLink {
 
     /** The connection is open: tells the page, reads to its end, tells again. */
     private void carry(Line s, int mine) throws IOException {
+        first.clear();                  // meant for the connection before this
+        sound.clear();
         socket = s;
         handler.post(() -> listener.onLink(true));
         try {

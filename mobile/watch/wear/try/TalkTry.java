@@ -123,11 +123,11 @@ public class TalkTry {
         is(said.equals(List.of("held 7 50")), "the press goes at once, with the newest state");
         t.state(51, 7, false, 100);
         run(t, 100, 611);
-        is(said.equals(List.of("held 7 50", "held 7 51", "held 7 51")), "again every 200 ms, with the newest state each time");
+        is(said.equals(List.of("held 7 50", "held 7 51", "held 7 51", "held 7 51")), "a new state is answered at once, then again every 200 ms, with the newest state each time");
         t.release(620);
-        is(said.get(3).startsWith("up 7") && !t.held() && t.busy(), "let go at once");
+        is(said.get(4).startsWith("up 7") && !t.held() && t.busy(), "let go at once");
         run(t, 650, 5000);
-        is(said.size() == 13, "repeated ten times without an answer, then no more: " + said.size());
+        is(said.size() == 14, "repeated ten times without an answer, then no more: " + said.size());
         is(!t.busy(), "and then quiet");
 
         t = talk();

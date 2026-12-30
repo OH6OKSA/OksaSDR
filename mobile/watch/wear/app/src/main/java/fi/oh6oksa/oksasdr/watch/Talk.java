@@ -108,6 +108,7 @@ final class Talk {
 
     /** A state from the phone; over 0 = PTT is off in its Setup. HAS: the phone transmits for this over. */
     void state(long n, long newOver, boolean has, long now) {
+        final boolean fresh = n != seen;
         seen = n;
         over = newOver;
         if (mine >= 0 && over != mine) {
@@ -118,6 +119,11 @@ final class Talk {
             letGo = -1;
         }
         take(now);
+        // Only the answer to a new state proves anything: it goes at once.
+        if (fresh && down && mine >= 0) {
+            nextAt = now;
+            beat(now);
+        }
     }
 
     /** Called at least every 50 ms while busy(). */

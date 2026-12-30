@@ -50,7 +50,7 @@ WatchPtt::Order WatchPtt::heard(bool held, std::int64_t over, std::int64_t seen,
         m_proof = std::max(m_proof, sent);
         return Order::None;
     }
-    if (nowMs - sent > kSilentMs) {
+    if (nowMs - sent > kPressMs) {
         return Order::None;   // pressed too long ago: a late message keys nothing
     }
     if (tap) {
@@ -68,6 +68,11 @@ WatchPtt::Order WatchPtt::heard(bool held, std::int64_t over, std::int64_t seen,
     m_proof = sent;
     m_gap = 0;
     return Order::Key;
+}
+
+WatchPtt::Order WatchPtt::heardVoice(std::int64_t over, std::int64_t seen, std::int64_t nowMs)
+{
+    return m_keyed && over == m_over ? heard(true, over, seen, nowMs) : Order::None;
 }
 
 WatchPtt::Order WatchPtt::tick(std::int64_t nowMs)

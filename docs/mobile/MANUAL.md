@@ -5753,7 +5753,7 @@ On the watch:
 **The transmission ends by itself**, whichever way you started it:
 
 - at once when you open another app or the watch face on the watch;
-- within about a second when the connection between the watch and the phone
+- within about a second and a half when the connection between the watch and the phone
   drops, or the phone no longer hears the watch for another reason, for
   example an empty battery in the watch;
 - when the microphone gives no sound any more, when the radio stops, and when

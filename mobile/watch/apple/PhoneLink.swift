@@ -8,7 +8,7 @@
 // the wrist goes down, as long as the dimmed screen still shows it (Always On)
 // and the system lets the app run: it does while the app records, that is when
 // one talks into the watch; with another microphone it may put the app to sleep,
-// and the iPhone lets the radio go when it has heard nothing for a second.
+// and the iPhone lets the radio go when it has heard nothing for a second and a half.
 import Foundation
 import SwiftUI
 import WatchConnectivity
@@ -16,7 +16,7 @@ import WatchKit
 
 struct RadioState {
     var connected = false, radio = "", hz = 0, mode = "", band = "", s = "", dbm = -127.0, mute = false, tx = false
-    var n: Int64 = 0, over: Int64 = 0, mine = false, mic = "", why = "", tap = false, left = -1, txHz = 0, watts = 0.0, swr = 0.0
+    var n: Int64 = 0, over: Int64 = 0, mine = false, mic = "", why = "", tap = false, left = -1, late = 0, txHz = 0, watts = 0.0, swr = 0.0
     var bands: [String] = [], modes: [String] = []
     init() {}
     init(_ m: [String: Any]) {
@@ -36,6 +36,7 @@ struct RadioState {
         why = m["why"] as? String ?? ""
         tap = m["tap"] as? Bool ?? false
         left = (m["left"] as? NSNumber)?.intValue ?? -1
+        late = (m["late"] as? NSNumber)?.intValue ?? 0
         txHz = (m["txhz"] as? NSNumber)?.intValue ?? 0
         watts = (m["w"] as? NSNumber)?.doubleValue ?? 0
         swr = (m["swr"] as? NSNumber)?.doubleValue ?? 0
@@ -159,11 +160,12 @@ final class PhoneLink: NSObject, ObservableObject {
     }
 
     private func look() {
-        let now = Date(), slept = now.timeIntervalSince(lookedAt) > 1.2
+        let now = Date(), slept = now.timeIntervalSince(lookedAt) > 1.5
         lookedAt = now
-        if now.timeIntervalSince(hereAt) >= 2 { here() }
+        if now.timeIntervalSince(hereAt) >= 2, !talk.held { here() }     // "held" says it too
         if slept, talk.locked {         // the system had stopped this app: the iPhone has heard nothing
             WKInterfaceDevice.current().play(.failure)
+            talk.release(at: PhoneLink.ms())
             cut("The watch put OksaSDR to sleep: the transmission ended.")
             return
         }
@@ -267,7 +269,12 @@ final class PhoneLink: NSObject, ObservableObject {
                 PhoneLink.inTurn {
                     guard let self else { return }
                     let over = self.talk.over >= 0 ? self.talk.over : self.ending
-                    if over >= 0 { self.send(["voice": block.base64EncodedString(), "over": over]) }
+                    // One message at a time crosses the link, in order: when it lags,
+                    // the voice makes way for "held" until it has caught up.
+                    guard over >= 0, self.state.late < 650 || !self.talk.held else { return }
+                    var m: [String: Any] = ["voice": block, "over": over]
+                    if let seen = self.talk.carried(at: PhoneLink.ms()) { m["seen"] = seen }
+                    self.send(m)
                 }
             }
         }

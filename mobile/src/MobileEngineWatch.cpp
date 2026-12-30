@@ -6,7 +6,7 @@
 // setPtt as Space and the Bluetooth PTT button do, so the transmit lock, the
 // link's transmit block and the radio's own interlock hold it the same way, but
 // also with the phone in a pocket: its safety is the watch's word, heard at
-// least once a second (WatchPtt). It is let go when that stops, when the link
+// least every second and a half (WatchPtt). It is let go when that stops, when the link
 // drops, when the radio has not begun or has stopped by itself, when no sound
 // comes, when somebody ends it on the phone, and after three minutes. With Tap
 // on / off, as the app's own PTT has it, the same holds: the word is then the
@@ -50,6 +50,7 @@ constexpr int kMicMs = 1500;         // the phone's microphone gives sound withi
 constexpr int kWatchMicMs = 2500;    // the watch's is started by the press, and its sound has the link to cross
 constexpr int kLateMs = 250;         // the main thread may be this late before the other one lets go
 constexpr quint32 kDeadmanSeq = 4000000000u;
+constexpr int kLateWordMs = 600;     // the link lags: the watch is told, and its voice makes way
 constexpr int kWhyMs = 6000;         // a reason stays this long on the watch
 
 bool isOn(const QString& key)
@@ -221,6 +222,9 @@ void MobileEngine::watchSaid(const QByteArray& line)
         return;
     }
     if (ask->what == WatchAsk::What::Voice) {
+        if (ask->seen) {        // spoken with PTT held: as good as "held"
+            takeWatchOrder(m_watchPtt->heardVoice(ask->over, ask->seen, TxCoordinator::monotonicMs()));
+        }
         // Only into this watch's own over, and what was spoken before the finger
         // rose while the end of that over still goes out.
         const bool its = m_watchPtt->keyed() ? ask->over == m_watchPtt->over()
@@ -506,6 +510,9 @@ void MobileEngine::tellTheWatch()
                 s.left = int(std::max<qint64>(0, (left + 999) / 1000));
             }
             s.over = m_watchPtt->over();
+            if (const qint64 age = m_watchPtt->proofAgeMs(TxCoordinator::monotonicMs()); age > kLateWordMs) {
+                s.late = int(age);
+            }
             // Let go, the end of the voice still goes out: that is the watch's too.
             s.mine = m_watchPtt->keyed() || (s.tx && m_watchReleased.isValid() && m_watchReleased.elapsed() < 1500);
             s.mic = m_caps.canTransmit && !transmitAvailable() ? QStringLiteral("radio") : watchMic() ? QStringLiteral("watch") : QStringLiteral("phone");

@@ -30,6 +30,11 @@ static std::function<void(bool)> s_there;
 }
 - (void)session:(WCSession*)session didReceiveMessage:(NSDictionary<NSString*, id>*)message
 {
+    if ([message[@"voice"] isKindOfClass:NSData.class]) {     // as it is over the air, base64 here
+        NSMutableDictionary* m = [message mutableCopy];
+        m[@"voice"] = [static_cast<NSData*>(message[@"voice"]) base64EncodedStringWithOptions:0];
+        message = m;
+    }
     if (![NSJSONSerialization isValidJSONObject:message]) {
         return;
     }

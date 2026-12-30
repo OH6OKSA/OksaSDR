@@ -45,6 +45,7 @@ std::optional<WatchAsk> watchAsk(const QByteArray& json)
     if (const QJsonValue v = o.value(QLatin1String("voice")); v.isString()) {
         a.what = WatchAsk::What::Voice;
         a.over = number(QLatin1String("over"));
+        a.seen = number(QLatin1String("seen"));
         a.voice = QByteArray::fromBase64(v.toString().toLatin1());
         return a.over && !a.voice.isEmpty() ? std::optional(a) : std::nullopt;
     }
@@ -80,6 +81,9 @@ QByteArray watchTell(const WatchState& s, bool withLists)
             }
             if (s.left >= 0) {
                 o.insert(QStringLiteral("left"), s.left);
+            }
+            if (s.late > 0) {
+                o.insert(QStringLiteral("late"), s.late);
             }
             if (s.txHz > 0) {
                 o.insert(QStringLiteral("txhz"), s.txHz);

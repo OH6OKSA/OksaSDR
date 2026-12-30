@@ -5,10 +5,11 @@
 // watch to phone
 //   {"here":true}                       every 2 s while its app is in view
 //   {"hz":14250000} {"band":"20m"} {"mode":"USB"} {"mute":true}
-//   {"ptt":true,"over":7,"seen":812}    PTT is held: every 200 ms (WatchPtt.h)
+//   {"ptt":true,"over":7,"seen":812}    PTT is held: every 200 ms and at each new state (WatchPtt.h)
 //                         ,"tap":810    or tapped on, when "n" was this
 //   {"ptt":false,"over":7}              let go or tapped off: until the phone's "over" is another
 //   {"voice":"…","over":7}              the watch's microphone (WatchVoice.h), base64
+//                         ,"seen":812   and PTT is still held
 // phone to watch, 4 times a second while the watch's app is in view, 5 while its PTT is on
 //   {"connected":true,"radio":"Home","hz":…,"mode":"USB","band":"20m","s":"S7",
 //    "dbm":-85,"mute":false,"tx":false,"n":812, "bands":[…],"modes":[…]}
@@ -17,6 +18,7 @@
 //   the last half minute's seconds before the time limit, "mic":"watch" / "phone"
 //   / "radio", "txhz":… when TX is on another slice than the one shown, on the air
 //   "w":48 and "swr":1.2, and "why":"…" when a transmission was refused or cut short
+//   "late":700 on the air: the watch's newest word is this old (ms); its voice then waits
 //   "tx" is the radio's own word, never the button's.
 
 #include <QByteArray>
@@ -42,6 +44,7 @@ struct WatchState {
     double hz = 0, dbm = -127, watts = 0, swr = 0, txHz = 0;
     qint64 n = 0, over = 0;
     int left = -1;      // seconds, or -1
+    int late = 0;       // ms; told when it matters
     QStringList bands, modes;
 };
 
