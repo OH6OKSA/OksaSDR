@@ -46,6 +46,7 @@ void AlertDesk::judge(const mobile::WatchedSpot& spot, const QDateTime& nowUtc, 
         }
     }
     const quint32 park = spot.park.isEmpty() ? 0 : mobile::parkMark(spot.park);
+    const QString place = mobile::placeName(spot.park, spot.summit);
     const qint64 now = nowUtc.toMSecsSinceEpoch();
     const QString key = spot.call + QLatin1Char('|') + facts.band;
 
@@ -74,6 +75,7 @@ void AlertDesk::judge(const mobile::WatchedSpot& spot, const QDateTime& nowUtc, 
         note.mhz = spot.mhz;
         note.mode = spot.mode;
         note.band = facts.band;
+        note.place = place;
         note.atMs = now;
         const QString country = e ? e->name : QString();
         switch (d.rules.at(hit).what) {
@@ -88,27 +90,25 @@ void AlertDesk::judge(const mobile::WatchedSpot& spot, const QDateTime& nowUtc, 
             note.why = country;
             break;
         case mobile::SpotRule::What::NewPark:
-            note.why = QStringLiteral("A new park: %1").arg(spot.park);
+            note.why = country.isEmpty() ? QStringLiteral("A new park") : QStringLiteral("A new park, %1").arg(country);
             break;
         case mobile::SpotRule::What::Places:
-            note.why = spot.summit.isEmpty() ? QStringLiteral("Park %1").arg(spot.park) : QStringLiteral("Summit %1").arg(spot.summit);
-            if (!country.isEmpty()) {
-                note.why += QStringLiteral(", %1").arg(country);
-            }
+            note.why = country;
             break;
-        }
-        note.title = QStringLiteral("%1 on %2").arg(spot.call, facts.band.isEmpty() ? QStringLiteral("%1 MHz").arg(spot.mhz) : facts.band);
-        if (!spot.mode.isEmpty()) {
-            note.title += QLatin1Char(' ') + spot.mode;
         }
         // Four decimals at most, two at least: 14.0235, 7.074, 28.01.
         QString mhz = QString::number(spot.mhz, 'f', 4);
         while (mhz.endsWith(QLatin1Char('0')) && mhz.size() - mhz.indexOf(QLatin1Char('.')) > 3) {
             mhz.chop(1);
         }
-        note.body = QStringLiteral("%1 MHz. %2.").arg(mhz, note.why);
-        if (!spot.spotter.isEmpty()) {
-            note.body += QStringLiteral(" Spotted by %1.").arg(bareCall(spot.spotter));
+        note.title = (spot.call + QLatin1Char(' ') + mhz + QLatin1Char(' ') + spot.mode).trimmed();
+        // The park or the summit first, whatever rule found the station (Ian
+        // Gilchrist VK1HF, mail 2026-12-30): several alerts at once are cut to
+        // a line each. Who spotted it is left out. The apps up to 1.1 (282)
+        // read the reason between the first two ". ": the form stays.
+        note.body = place.isEmpty() ? facts.band : place;
+        if (!note.why.isEmpty()) {
+            note.body += (note.body.isEmpty() ? QString() : QStringLiteral(". ")) + note.why;
         }
 
         m.recent.prepend(note);
@@ -126,7 +126,7 @@ void AlertDesk::judge(const mobile::WatchedSpot& spot, const QDateTime& nowUtc, 
             continue;
         }
         if (m.inHour == kPerHour) {
-            note.body += QStringLiteral(" That is %1 alerts in an hour: the next ones go to the list only.").arg(kPerHour);
+            note.body += QStringLiteral(". That is %1 alerts in an hour: the next ones go to the list only.").arg(kPerHour);
         }
         send(d, note);
     }
@@ -145,6 +145,7 @@ QJsonArray AlertDesk::recent(const QString& id, qint64 nowMs) const
                                     {QStringLiteral("mhz"), n.mhz},
                                     {QStringLiteral("mode"), n.mode},
                                     {QStringLiteral("band"), n.band},
+                                    {QStringLiteral("place"), n.place},
                                     {QStringLiteral("why"), n.why},
                                     {QStringLiteral("at"), double(n.atMs)}});
         }

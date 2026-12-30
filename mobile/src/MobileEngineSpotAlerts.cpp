@@ -710,9 +710,9 @@ QString MobileEngine::spotAlertReason(const WatchedSpot& spot)
     case SpotRule::What::Countries:
         return tr("a country you hunt");
     case SpotRule::What::NewPark:
-        return tr("a new park, %1").arg(park);
+        return tr("a new park");
     case SpotRule::What::Places:
-        return park.isEmpty() ? tr("on the summit %1").arg(spot.summit) : tr("in the park %1").arg(park);
+        return park.isEmpty() ? tr("a summit you hunt") : tr("a park you hunt");
     }
     return {};
 }
@@ -725,7 +725,7 @@ void MobileEngine::checkSpotAlert(const SpotData& s)
             mode = SpotModeResolver::extractSpotModeFromComment(s.comment);
         }
         considerAlert({.call = s.callsign, .mhz = s.rxFreqMhz, .mode = mode, .spotter = s.spotterCallsign,
-                       .summit = summitInComment(s.comment)}, s.index);
+                       .park = parkInComment(s.comment), .summit = summitInComment(s.comment)}, s.index);
     }
 }
 
@@ -818,12 +818,15 @@ void MobileEngine::raiseAlert(const WatchedSpot& spot, const QString& why, int i
     const QString spotter = spot.spotter;
     const QString band = QsoLog::bandOf(mhz);
     const DxccEntity* e = m_cty ? m_cty->entityForCallsign(call) : nullptr;
+    // "WWFF VKFF-1945", whatever rule found it (Ian Gilchrist VK1HF, 563).
+    const QString place = placeName(spot.park.isEmpty() ? activatorPark(call) : spot.park, spot.summit);
     const QVariantMap alert{{QStringLiteral("call"), call},
                             {QStringLiteral("mhz"), mhz},
                             {QStringLiteral("mode"), mode},
                             {QStringLiteral("band"), band},
                             {QStringLiteral("country"), e ? e->name : QString()},
                             {QStringLiteral("why"), why},
+                            {QStringLiteral("place"), place},
                             {QStringLiteral("spotter"), spotter},
                             {QStringLiteral("index"), index},
                             {QStringLiteral("time"), QDateTime::currentDateTimeUtc().toString(QStringLiteral("HH:mm"))}};
@@ -858,9 +861,12 @@ void MobileEngine::raiseAlert(const WatchedSpot& spot, const QString& why, int i
         q.addQueryItem(QStringLiteral("call"), call);
         QUrl link(QStringLiteral("oksasdr://tune"));
         link.setQuery(q);
-        const QString title = tr("Spot: %1").arg(call);
-        const QString text = tr("%1 MHz %2%3, %4. Spotted by %5.")
-                                 .arg(QString::number(mhz, 'f', 3), mode, e ? QStringLiteral(", ") + e->name : QString(), why, spotter);
+        // As the sender writes it (AlertDesk.cpp).
+        const QString title = QStringLiteral("%1 %2 %3").arg(call, QString::number(mhz, 'f', 3), mode).trimmed();
+        QStringList what{e && !why.contains(e->name) ? e->name : QString(), why};
+        what.removeAll(QString());
+        const QString first = place.isEmpty() ? band : place;
+        const QString text = first + (first.isEmpty() || what.isEmpty() ? QString() : QStringLiteral(". ")) + what.join(QStringLiteral(", "));
         // In front it is the app's own always: the sender's push shows
         // nothing over the app, only comes here (pushArrived).
         if (asNote) {
@@ -880,7 +886,11 @@ void MobileEngine::raiseAlert(const WatchedSpot& spot, const QString& why, int i
 
 void MobileEngine::testAlertOn(const QString& call, double mhz, const QString& mode, const QString& why)
 {
-    raiseAlert({.call = call, .mhz = mhz, .mode = mode, .spotter = QStringLiteral("JA1XYZ")}, why, -1);
+    // "WWFF VKFF-1945. a country you hunt": with its park.
+    const bool wwff = why.startsWith(QLatin1String("WWFF "));
+    const QString park = wwff ? why.section(QStringLiteral(". "), 0, 0).mid(5) : QString();
+    raiseAlert({.call = call, .mhz = mhz, .mode = mode, .spotter = QStringLiteral("JA1XYZ"), .park = park},
+               wwff ? why.section(QStringLiteral(". "), 1) : why, -1);
 }
 
 // Setup › Alert › Send a test alert: the pop-up, the sound and, away from the

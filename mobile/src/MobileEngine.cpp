@@ -13027,7 +13027,7 @@ void MobileEngine::setupDxCluster()
             && stripCallSsid(spot.spotterCall) != stripCallSsid(dxCallsign())) {
             // An alert has its own Heard in (roadmap 563).
             considerAlert({.call = spot.dxCall, .mhz = spot.freqMhz, .spotter = spot.spotterCall,
-                           .summit = summitInComment(spot.comment)}, -1);
+                           .park = parkInComment(spot.comment), .summit = summitInComment(spot.comment)}, -1);
             ++m_dxSpotsFarAway;
             if (!m_spotsNotifyTimer.isActive()) {
                 m_spotsNotifyTimer.start();   // the Spots tab says so (561)
