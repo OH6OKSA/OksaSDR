@@ -48,6 +48,8 @@ constexpr int kStartsMs = 2000;      // the radio transmits within this, or the 
 constexpr int kStopsMs = 700;        // and may be off this long: pressed again, it goes off and on
 constexpr int kMicMs = 1500;         // the phone's microphone gives sound within this, and all the time
 constexpr int kWatchMicMs = 2500;    // the watch's is started by the press, and its sound has the link to cross
+constexpr int kLateMs = 250;         // the main thread may be this late before the other one lets go
+constexpr quint32 kDeadmanSeq = 4000000000u;
 constexpr int kWhyMs = 6000;         // a reason stays this long on the watch
 
 bool isOn(const QString& key)
@@ -320,12 +322,16 @@ void MobileEngine::takeWatchOrder(WatchPtt::Order order)
             if (m_watchVoice) {
                 QMetaObject::invokeMethod(m_audio, [audio = m_audio] { audio->setTxLiveVoice(kWatchVoiceRate); }, Qt::QueuedConnection);
             }
+            armWatchDeadman();      // from before the radio is keyed
             setPtt(true, QStringLiteral("PTT on the watch"));
             if (!m_pttHeld) {
                 why = tr("The radio did not accept it: see the phone.");
+            } else if (!m_watchDeadman.armed()) {
+                armWatchDeadman();  // within the end of the last over
             }
         }
         if (!why.isEmpty()) {
+            m_watchDeadman.disarm();
             endWatchVoice();
             m_watchPtt->ended();
             qCInfo(lcMobile).noquote() << "PTT on the watch: refused," << why;
@@ -366,6 +372,7 @@ void MobileEngine::takeWatchOrder(WatchPtt::Order order)
     qCInfo(lcMobile).noquote() << QStringLiteral("%1; %2 s, the watch's longest silence %3 ms")
                                       .arg(reason).arg((now - m_watchPtt->keyedAt()) / 1000.0, 0, 'f', 1).arg(m_watchPtt->longestGapMs());
     setPtt(false, reason);
+    m_watchDeadman.keep(pttTailMs() + kLateMs);     // until the end of the voice has gone out
     if (m_watchPtt->lastEnd() == WatchPtt::End::Silent || m_watchPtt->lastEnd() == WatchPtt::End::LinkGone) {
         setLastError(tr("The watch's link was lost: the transmission ended."));
     }
@@ -374,6 +381,24 @@ void MobileEngine::takeWatchOrder(WatchPtt::Order order)
     } else if (m_watchTell->isActive()) {
         tellTheWatch();
     }
+}
+
+// Everything above and below runs on the main thread. When that stands still,
+// neither the watch nor the timers are heard, and the radio stayed on the air
+// (36 s in a trial on a busy computer): then another thread lets it go, by the
+// same second. Over SmartLink the connection is the main thread's own: there it
+// can only end the sound.
+void MobileEngine::armWatchDeadman()
+{
+    RadioConnection* const radio = m_session.radioModel().connection();
+    m_watchDeadman.arm(WatchPtt::kSilentMs + kLateMs, [radio, stats = m_txSendStats] {
+        stats->shut = true;
+        if (radio) {
+            // A number of its own: the model waits for no answer to it.
+            QMetaObject::invokeMethod(radio, [radio] { radio->writeCommand(kDeadmanSeq, QStringLiteral("xmit 0")); }, Qt::QueuedConnection);
+        }
+        qCWarning(lcMobile) << "PTT on the watch: the app stands still, the radio let go by the other thread";
+    });
 }
 
 // Every 50 ms while the watch holds the transmitter.
@@ -403,6 +428,7 @@ void MobileEngine::guardWatchPtt()
         why = m_watchVoice ? tr("The watch's microphone gives no sound.") : tr("The phone's microphone gives no sound.");
     }
     if (why.isEmpty()) {
+        m_watchDeadman.keep(m_watchPtt->goodForMs(now) + kLateMs);
         return;
     }
     m_watchPtt->ended();

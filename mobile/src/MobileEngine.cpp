@@ -4339,7 +4339,7 @@ void MobileEngine::wireTxPacketSink()
         [ps, stats = m_txSendStats](const QByteArray& packet, const TxCoordinator::Context& context) {
             const qint64 now = TxCoordinator::monotonicMs();
             const TxCoordinator::Dispatch dispatch = context.beginDispatch(now);
-            if (dispatch) {
+            if (dispatch && !stats->shut) {
                 ps->sendToRadio(packet);
                 const qint64 last = stats->lastMs.exchange(now);
                 if (last > 0) {
@@ -6753,6 +6753,7 @@ void MobileEngine::setPtt(bool down, const QString& reason)
         if (!m_digiKeying && !m_macroKeying) {
             // Pressed again before the last over had ended: it goes on.
             m_pttTail.stop();
+            m_watchDeadman.disarm();   // it may have been the watch's
             qCInfo(lcMobile) << "PTT pressed again within the end of the over: on the air still";
             return;
         }
@@ -6960,6 +6961,8 @@ bool MobileEngine::startPttTail(const QString& reason)
 void MobileEngine::releasePtt(const QString& reason)
 {
     m_pttTail.stop();
+    m_watchDeadman.disarm();
+    m_txSendStats->shut = false;
     if (!m_pttHeld) {
         return;
     }

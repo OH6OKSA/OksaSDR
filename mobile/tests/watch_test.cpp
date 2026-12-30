@@ -2,15 +2,19 @@
 // PTT: a message lost, late, repeated or out of order must never key the radio
 // again nor hold it on the air.
 #include "../../src/core/LiveVoiceBuffer.h"
+#include "../src/TxDeadman.h"
 #include "../src/WatchPtt.h"
 #include "../src/WatchTalk.h"
 #include "../src/WatchVoice.h"
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <map>
 #include <random>
+#include <thread>
 #include <vector>
 
 using namespace AetherSDR::mobile;
@@ -499,10 +503,53 @@ void voice()
     is(AetherSDR::LiveVoiceBuffer::startMs(5000) == 320, "however long a piece, the wait has its limit");
     is(watchVoiceDecode("ab").isEmpty() && watchVoiceDecode(QByteArray(9000, 'x')).isEmpty() && watchVoiceDecode(QByteArray("\0\0\x60\0abc", 7)).isEmpty(), "not a block");
 }
+
+// The other thread's end of a transmission: real time, with room for a busy computer.
+void deadman()
+{
+    using Clock = std::chrono::steady_clock;
+    const auto pause = [](int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); };
+    std::atomic<int> fired{0};
+    std::atomic<Clock::time_point> when{};
+    const auto fire = [&] { ++fired; when = Clock::now(); };
+    TxDeadman d;
+    is(!d.disarm() && !d.armed(), "not armed");
+    const auto t = Clock::now();
+    d.arm(300, fire);
+    pause(150);
+    d.keep(500);
+    pause(300);
+    is(fired == 0, "kept in time");
+    pause(1000);        // the main thread stands still
+    const auto took = std::chrono::duration_cast<std::chrono::milliseconds>(when.load() - t).count();
+    is(fired == 1 && took >= 640 && took < 1100, "ends it in time, once");
+    d.keep(500);
+    pause(50);
+    is(d.disarm() && fired == 1 && !d.armed(), "and tells that it did");
+    d.arm(150, fire);
+    is(!d.disarm(), "let go in time");
+    pause(300);
+    is(fired == 1, "nothing after that");
+    d.arm(5000, fire);
+    d.keep(100);
+    pause(600);
+    is(fired == 2, "a shorter time holds at once");
+    d.arm(100, fire);   // the next transmission
+    is(!d.disarm() && fired == 2, "armed anew");
+    { TxDeadman e; e.arm(100, fire); }
+    pause(250);
+    is(fired == 2, "gone with its owner");
+
+    WatchPtt p(7);
+    const auto n = p.stamp(1000);
+    p.heard(true, p.over(), n, 1100);
+    is(p.goodForMs(1100) == 900 && p.goodForMs(2100) == -100, "good for a second from the state answered");
+}
 } // namespace
 
 int main()
 {
+    deadman();
     messages();
     ptt();
     tapped();

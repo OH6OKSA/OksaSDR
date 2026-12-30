@@ -14,5 +14,5 @@ ${CXX:-g++} -std=c++20 -O1 -Wall -Wextra -Wno-sfinae-incomplete -fPIC $(pkg-conf
     cty_test.cpp ../../src/core/CtyDatParser.cpp -o "$out/cty_test" $(pkg-config --libs Qt6Core)
 "$out/cty_test"
 ${CXX:-g++} -std=c++20 -O1 -Wall -Wextra -Wno-sfinae-incomplete -fPIC $(pkg-config --cflags Qt6Core) \
-    watch_test.cpp ../src/WatchPtt.cpp ../src/WatchTalk.cpp ../src/WatchVoice.cpp -o "$out/watch_test" $(pkg-config --libs Qt6Core)
+    watch_test.cpp ../src/TxDeadman.cpp ../src/WatchPtt.cpp ../src/WatchTalk.cpp ../src/WatchVoice.cpp -pthread -o "$out/watch_test" $(pkg-config --libs Qt6Core)
 "$out/watch_test"

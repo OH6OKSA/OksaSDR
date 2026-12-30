@@ -24,6 +24,7 @@
 // tells which state the watch showed when it was tapped, so that a tap stuck on
 // the way does not key the radio when nobody expects it any more.
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 
@@ -58,6 +59,8 @@ public:
     std::int64_t longestGapMs() const { return m_gap; }   // of the over now or last: for the log
     std::int64_t keyedAt() const { return m_keyedAt; }
     bool tapped() const { return m_tapped; }              // the over now or last was tapped on, not held
+    // How long it may go on if nothing more is heard (negative: it is over).
+    std::int64_t goodForMs(std::int64_t nowMs) const { return std::min(m_proof + kSilentMs, m_keyedAt + kLongestMs) - nowMs; }
     std::int64_t leftMs(std::int64_t nowMs) const { return m_keyed ? m_keyedAt + kLongestMs - nowMs : kLongestMs; }
 
 private:

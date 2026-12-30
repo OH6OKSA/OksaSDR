@@ -9,6 +9,7 @@
 #include "RadioListModel.h"
 #include "SpotRules.h"
 #include "SpotWatch.h"
+#include "TxDeadman.h"
 #include "WatchPtt.h"
 
 #include "core/RfkitProtocol.h"
@@ -4305,8 +4306,10 @@ private:
         std::atomic<qint64> firstMs{0};
         std::atomic<qint64> lastMs{0};
         std::atomic<qint64> maxGapMs{0};
+        std::atomic<bool> shut{false};   // TxDeadman's: no more sound of this over
         void reset()
         {
+            shut = false;
             packets = 0;
             fenced = 0;
             bytes = 0;
@@ -5291,6 +5294,7 @@ private:
     SliceModel* txSlice() const;
     void takeWatchOrder(WatchPtt::Order order);
     void guardWatchPtt();
+    void armWatchDeadman();
     void watchGone();
     void endWatchVoice();
     bool watchTalksWithoutMe() const;
@@ -5975,6 +5979,7 @@ private:
     int m_watchFault{0};
     bool m_watchThere{false}, m_watchLists{true};
     std::unique_ptr<WatchPtt> m_watchPtt;
+    TxDeadman m_watchDeadman;            // the same over's end if this thread stands still
     QTimer* m_watchGuard{nullptr};      // runs only while the watch transmits
     bool m_watchOnAir{false};           // the radio has said so in this over
     qint64 m_watchOffAt{0};             // and since when it has said it no more
