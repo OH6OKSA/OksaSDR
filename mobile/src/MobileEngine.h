@@ -1,5 +1,6 @@
 #pragma once
 
+#include "LotwUsers.h"
 #include "MercuryLux.h"
 
 #include "models/BandPlanManager.h"
@@ -835,7 +836,10 @@ class MobileEngine : public QObject {
     // not hunted: the strip at its foot), mark (issue 39: 1 worked, 2
     // confirmed on the band) with markColor, faint (its text and outline),
     // worked (as mark, for the words: 0 not worked, -1 say nothing), kind
-    // (spotSourceKind)}; empty while showSpots is off.
+    // (spotSourceKind), and with the LoTW mark on (issue 50) lotw ("recent",
+    // "old", "none" or "home", the call's upload to LoTW; else empty) with
+    // lotwDate and lotwHome, lotwMark (the corner) with lotwColor}; empty
+    // while showSpots is off.
     Q_PROPERTY(QVariantList spots READ spots NOTIFY spotsChanged)
     Q_PROPERTY(bool showSpots READ showSpots WRITE setShowSpots NOTIFY spotsChanged)
     // Spot filters (remembered): modes "all", "cw", "phone" or "digital"
@@ -848,10 +852,14 @@ class MobileEngine : public QObject {
     // "other" (SmartSDR's, another program's). showSpots is any of them.
     Q_PROPERTY(QStringList spotSources READ spotSources NOTIFY spotsChanged)
     // Roadmap 555 (issue 33): what the spots' colours tell: {on (By my log;
-    // else By source), dxcc, dxccBand, dxccMode, other, worked, pota and wwff
+    // else By source), dxcc, dxccBand, dxccMode, other, worked, lotw, pota and wwff
     // (their colours, #rrggbb), potaOwn and wwffOwn (chosen, not the default), wait
     // (why the app cannot tell a needed DXCC now, empty when it can)}.
     Q_PROPERTY(QVariantMap spotDxcc READ spotDxcc NOTIFY spotDxccChanged)
+    // Issue 50: the LoTW mark on a needed DXCC: {on (with By my log), days (no
+    // upload for so many: 90, 180, 365 or 730), canUpdate, status (of ARRL's
+    // list, in words)}.
+    Q_PROPERTY(QVariantMap spotLotw READ spotLotw NOTIFY spotLotwChanged)
     // How many of the radio's spots each source has now (cluster, pota,
     // wwff, other), whatever is shown: a 0 tells a chosen source brings
     // nothing (the user, build 201's preview).
@@ -2820,6 +2828,10 @@ public:
     Q_INVOKABLE void setSpotDxccOn(bool on);
     // key dxcc, dxccBand or other; an empty colour puts the default back.
     Q_INVOKABLE void setSpotDxccColour(const QString& key, const QString& colour);
+    QVariantMap spotLotw() const;
+    Q_INVOKABLE void setSpotLotwOn(bool on);
+    Q_INVOKABLE void setSpotLotwDays(int days);
+    Q_INVOKABLE void spotLotwUpdateNow();
     QVariantMap spotAlertSettings() const;
     Q_INVOKABLE void setSpotAlertSetting(const QString& key, const QVariant& value);
     QVariantList alertRules() const;
@@ -3903,6 +3915,7 @@ signals:
     void txChainChanged();
     void spotsChanged();
     void spotDxccChanged();
+    void spotLotwChanged();
     void dxClusterChanged();
     void dxClusterStatusChanged();
     void dxSpotStatusChanged();
@@ -5041,6 +5054,29 @@ private:
     int spotWorked(const QString& rawCall, const QString& band) const;
     static bool spotColourIsSources(const QString& kind, const QString& colour);
     void spotDxccLogMoved();
+    // Issue 50: ARRL's list of LoTW users, the first engine's for both.
+    bool spotLotwOn() const;
+    int spotLotwDays() const;
+    void setupLotwUsers();
+    void updateLotwUsers(bool byUser = false);
+    void readLotwUsersFile();
+    void fetchLotwUsers();
+    void lotwUsersAsked(const LotwListTry& before, LotwListTry::Outcome outcome);
+    void announceLotwUsers();
+    bool lotwUsersUsable() const;
+    bool lotwUsersPause() const;
+    std::shared_ptr<const LotwUsers> lotwUsersForSpots() const;
+    std::shared_ptr<const LotwUsers> m_lotwUsers;
+    QNetworkAccessManager* m_lotwUsersNet{nullptr};
+    QPointer<QNetworkReply> m_lotwUsersReply;
+    QTimer m_lotwUsersTimer;
+    QElapsedTimer m_lotwUsersAsked;
+    int m_lotwUsersGeneration{0};
+    bool m_lotwUsersBusy{false};     // the file, a download or its check
+    bool m_lotwUsersRead{false};     // the file has been tried
+    bool m_lotwUsersMayAsk{false};   // the start is over
+    bool m_lotwUsersAsk{false};      // the user turned it on
+    bool m_lotwUsersShown{false};    // usable, as last announced
     bool spotAlertsActive() const;
     QString spotAlertReason(const WatchedSpot& spot);
     // Roadmap 136: a busy feed's spot onto the radio or not (once a call and

@@ -5205,6 +5205,29 @@ tab holds.
     POTA and WWFF have one each for all three of their rows. Only this
     display changes, not the spots on the radio.
 
+    **LoTW mark** (GitHub #50; by TnxQSO), off until you choose *Needed
+    DXCC*: a red mark in the top right corner of a needed DXCC spot shows that
+    the station has not uploaded to ARRL's Logbook of the World lately.
+    - **No upload for** decides what lately is: 90 days, 180 days, 1 year
+      (the default) or 2 years before the date of ARRL's list. The mark's
+      colour can be changed like the others.
+    - The box (below) says it in words on every spot while the mark is on,
+      also of a station that does upload: *Last LoTW upload 2026-12-20* or
+      *No LoTW upload found for this call*. Your own call has no such line,
+      and no spot has one while the app cannot use your log or has no list
+      from the last 30 days.
+    - For *SM0ABC/P* there is no mark when only SM0ABC uploads; the box
+      tells it.
+    - The app downloads the list from ARRL (lotw.arrl.org) itself, about
+      2.3 MB, only while **By my log** and the mark are on: at once the first
+      time, then about once a week, also over mobile data. An unchanged list
+      is not downloaded again. The lines under the choice tell the list's
+      date and size, when it was checked and when the next check is;
+      **Update now** asks at once, at most once a minute.
+    - Without a list, or with one more than 30 days old, no spot has the
+      mark, and the lines say why. A new list that does not look whole is
+      not taken, and the one before it stays.
+
     To read what a spot is, **hold** it, or rest the mouse on it (the right
     button does the same as a hold): a box tells its call and frequency,
     what your log knows of it on this band, its park, who spotted it and
