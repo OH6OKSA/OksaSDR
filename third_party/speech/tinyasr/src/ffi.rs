@@ -21,6 +21,19 @@ pub struct CFile {
     out: Vec<u8>,
 }
 
+/// OksaSDR: a fault in the recogniser (an index out of range) must not end the whole program, as it would when it
+/// left an `extern "C"` function: None, and the caller hands out null.
+fn guard<R>(f: impl FnOnce() -> R) -> Option<R> {
+    #[cfg(feature = "std")]
+    {
+        std::panic::catch_unwind(core::panic::AssertUnwindSafe(f)).ok()
+    }
+    #[cfg(not(feature = "std"))]
+    {
+        Some(f())
+    }
+}
+
 /// # Safety: p is null or points to n bytes.
 unsafe fn bytes<'a>(p: *const u8, n: usize) -> Option<&'a [u8]> {
     if p.is_null() { None } else { Some(unsafe { core::slice::from_raw_parts(p, n) }) }
@@ -248,7 +261,7 @@ pub unsafe extern "C" fn tinyasr_load_file(
         if vad.is_empty() {
             return Err("no VAD model");
         }
-        Models::load_file(asr, vad)
+        guard(|| Models::load_file(asr, vad)).unwrap_or(Err("the language's files are damaged"))
     })();
     match r {
         Ok(m) => Box::into_raw(Box::new(m)),
@@ -429,7 +442,9 @@ pub unsafe extern "C" fn tinyasr_session_new(
         opt.clock = Some(Box::new(move || c()));
     }
     // SAFETY: lang is null or NUL-terminated; err is null or has err_len bytes.
-    match Session::new(m, unsafe { text(lang) }, opt) {
+    let lang = unsafe { text(lang) };
+    let made = guard(|| Session::new(m, lang, opt)).unwrap_or_else(|| Err("the recogniser stopped".into()));
+    match made {
         Ok(s) => Box::into_raw(Box::new(CSession { m, s, out: Vec::new() })),
         Err(e) => {
             unsafe { put_err(&e, err, err_len) };
@@ -445,8 +460,12 @@ pub unsafe extern "C" fn tinyasr_session_push(s: *mut CSession, pcm: *const f32,
     let Some(s) = (unsafe { s.as_mut() }) else {
         return core::ptr::null();
     };
-    let e = events_json(&s.s.push(unsafe { samples(pcm, n) }));
-    put(&mut s.out, &e)
+    let pcm = unsafe { samples(pcm, n) };
+    // OksaSDR: null after a fault; the session is then only good for tinyasr_session_free.
+    match guard(|| events_json(&s.s.push(pcm))) {
+        Some(e) => put(&mut s.out, &e),
+        None => core::ptr::null(),
+    }
 }
 
 /// End of audio: the last events (everything final).
@@ -456,8 +475,10 @@ pub unsafe extern "C" fn tinyasr_session_finish(s: *mut CSession) -> *const c_ch
     let Some(s) = (unsafe { s.as_mut() }) else {
         return core::ptr::null();
     };
-    let e = events_json(&s.s.finish());
-    put(&mut s.out, &e)
+    match guard(|| events_json(&s.s.finish())) {
+        Some(e) => put(&mut s.out, &e),
+        None => core::ptr::null(),
+    }
 }
 
 /// The session's language code (valid while the models are loaded).

@@ -637,8 +637,10 @@ impl<'a> Pb<'a> {
 
     fn bytes(&mut self) -> &'a [u8] {
         let len = self.varint() as usize;
-        let end = (self.pos + len).min(self.b.len());
-        let slice = &self.b[self.pos..end];
+        // OksaSDR: a length from a damaged file may not wrap around the position.
+        let start = self.pos.min(self.b.len());
+        let end = start.saturating_add(len).min(self.b.len());
+        let slice = &self.b[start..end];
         self.pos = end;
         slice
     }
@@ -660,8 +662,9 @@ impl<'a> Pb<'a> {
             }
             1 => self.pos += 8,
             2 => {
+                // OksaSDR: nor lead back to where the reader has been (an endless loop).
                 let len = self.varint() as usize;
-                self.pos += len;
+                self.pos = self.pos.saturating_add(len);
             }
             5 => self.pos += 4,
             _ => {}
@@ -721,6 +724,19 @@ mod tests {
         assert_eq!(&text[ranges[3].clone()], " world");
         // Ranges tile the output contiguously in order.
         assert_eq!(ranges[3].end, text.len());
+    }
+
+    /// OksaSDR: lengths that would wrap the position around (an endless loop in `skip`, a wrong slice in `bytes`).
+    #[test]
+    fn damaged_lengths_end_the_reading() {
+        let huge = [0xffu8, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01]; // u64::MAX
+        for tag in [0x0au8, 0x12, 0x1a] {
+            // pieces, an unknown field, the normalizer
+            let mut b = vec![0x20, 0x01, tag];
+            b.extend_from_slice(&huge);
+            b.extend_from_slice(b"abc");
+            let _ = SpmVocab::from_bytes(&b);
+        }
     }
 
     #[test]

@@ -19,11 +19,15 @@
 #include "oksaspeech.h"
 
 #if defined(Q_OS_LINUX) || defined(Q_OS_ANDROID)
+#include <malloc.h>
 #include <sys/resource.h>
 #include <sys/syscall.h>
 #include <unistd.h>
 #elif defined(Q_OS_DARWIN)
+#include <malloc/malloc.h>
 #include <pthread/qos.h>
+#elif defined(Q_OS_WIN)
+#include <malloc.h>
 #endif
 
 namespace AetherSDR::mobile {
@@ -37,6 +41,7 @@ constexpr double kKeptThen = 2.0;      // s of it kept then
 constexpr float kGrowS = 1.5f;         // between two looks at a sentence still spoken, when it is shown
 constexpr float kPlainS = 6.0f;        // and when only finished sentences are
 constexpr int kQuietMs = 1200;         // no audio at all (transmitting): the sentence ends
+constexpr int kMostFaults = 3;         // of the recogniser one after another before it is given up
 
 // The words of one event as one text, their mean confidence and their times.
 struct Heard {
@@ -82,6 +87,21 @@ void lowerPriority()
     pthread_set_qos_class_self_np(QOS_CLASS_UTILITY, 0);
 #else
     QThread::currentThread()->setPriority(QThread::LowPriority);
+#endif
+}
+
+// What a language took, back to the system: the C library keeps freed memory
+// for the next one who asks, 120 MB of it here.
+void giveBackMemory()
+{
+#if defined(Q_OS_ANDROID)
+    mallopt(M_PURGE, 0);
+#elif defined(__GLIBC__)
+    malloc_trim(0);
+#elif defined(Q_OS_DARWIN)
+    malloc_zone_pressure_relief(nullptr, 0);
+#elif defined(Q_OS_WIN)
+    _heapmin();
 #endif
 }
 
@@ -162,11 +182,7 @@ protected:
         QString why;
         if (!load(&why)) {
             unload();
-            tell([why](LiveTranslation* o) { emit o->failed(why); });
-            // Audio fed meanwhile goes nowhere.
-            QMutexLocker lock(&m_mutex);
-            m_stop = true;
-            m_room.wakeAll();
+            giveUp(why);
             return;
         }
         const double took = double(clock.nsecsElapsed()) * 1e-9;
@@ -176,6 +192,16 @@ protected:
     }
 
 private:
+    void giveUp(const QString& why)
+    {
+        tell([why](LiveTranslation* o) { emit o->failed(why); });
+        // Audio fed meanwhile goes nowhere.
+        QMutexLocker lock(&m_mutex);
+        m_stop = true;
+        m_in.clear();
+        m_room.wakeAll();
+    }
+
     // A signal of the owner's, in the owner's thread, unless it has stopped
     // or started anew meanwhile: a line of the previous language never comes.
     template <typename F>
@@ -237,6 +263,7 @@ private:
         m_translator = nullptr;
         tinyasr_free(m_models);
         m_models = nullptr;
+        giveBackMemory();
     }
 
     bool newSession(QString* why = nullptr)
@@ -316,6 +343,10 @@ private:
             if (finish || brk) {
                 endSentence();
             }
+            if (m_faults > kMostFaults) {
+                giveUp(QStringLiteral("the recogniser stopped"));
+                return;
+            }
             if (finish) {
                 {
                     QMutexLocker lock(&m_mutex);
@@ -337,7 +368,14 @@ private:
 
     void events(const char* json)
     {
-        if (!json || json[0] != '[' || json[1] == ']') {
+        if (!json) {
+            // A fault inside the recogniser: it goes on with a new sentence,
+            // and is given up when that does not help (work()).
+            ++m_faults;
+            newSession();
+            return;
+        }
+        if (json[0] != '[' || json[1] == ']') {
             return;
         }
         for (const QJsonValue& v : QJsonDocument::fromJson(QByteArray(json)).array()) {
@@ -384,6 +422,7 @@ private:
             c.dropped = done && c.english.isEmpty();
         }
         if (done) {
+            m_faults = 0;
             ++m_id;
             m_last.clear();
             m_heard = false;
@@ -415,6 +454,7 @@ private:
     qint64 m_given = 0;   // samples given to the recogniser since start()
     double m_from = 0.0;  // when the present session began
     bool m_heard = false;
+    int m_faults = 0;     // since the last whole sentence
     int m_id = 1;
     QString m_last;
 };
@@ -456,6 +496,12 @@ void LiveTranslation::stop()
 bool LiveTranslation::isRunning() const
 {
     return m_worker && m_worker->isRunning();
+}
+
+bool LiveTranslation::isEnding()
+{
+    std::erase_if(m_ending, [](const auto& w) { return w->isFinished(); });
+    return !m_ending.empty();
 }
 
 QString LiveTranslation::arithmetic()

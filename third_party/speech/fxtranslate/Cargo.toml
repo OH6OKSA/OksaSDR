@@ -6,8 +6,8 @@ description = "Rust reimplementation of the Firefox Translations inference engin
 license = "MPL-2.0"
 repository = "https://github.com/gregtatum/translations"
 
-# OksaSDR: only the engine. The model discovery, the cache and the HTTP client of the crate are not built (the app
-# downloads its packs itself, SpeechModels.cpp).
+# OksaSDR: only the engine. The model discovery, the cache and the HTTP client of the crate are not in this copy (the app
+# downloads its packs itself, mobile/src/SpeechPacks.cpp).
 [lib]
 path = "src/lib.rs"
 crate-type = ["rlib"]
@@ -25,9 +25,6 @@ threads = []
 gemm-threads = ["gemmology"]
 icu-segmenter = []
 portable = []
-discovery = []
-download = []
-net = []
 
 [build-dependencies]
 cc = "1"

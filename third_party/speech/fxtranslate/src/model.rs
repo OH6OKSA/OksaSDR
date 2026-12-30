@@ -188,6 +188,11 @@ impl Model {
             return Err(TraceError::UnsupportedModelVersion(version));
         }
         let num_items = c.u64()? as usize;
+        // OksaSDR: a count from a damaged file must not ask for more memory than the file could fill (a refused
+        // allocation ends the whole program). Every item has 32 bytes of header.
+        if num_items > bytes.len() / 32 {
+            return Err(TraceError::Truncated);
+        }
 
         let mut headers = Vec::with_capacity(num_items);
         for _ in 0..num_items {
@@ -209,9 +214,21 @@ impl Model {
         // Shapes.
         let mut shapes = Vec::with_capacity(num_items);
         for &(_, _, shape_len, _) in &headers {
+            // OksaSDR: as above, 4 bytes a dimension; and the sizes the unsafe kernels trust (n * k) must be real ones:
+            // none negative, their product within what a file can hold.
+            if shape_len > bytes.len() / 4 {
+                return Err(TraceError::Truncated);
+            }
             let mut shape = Vec::with_capacity(shape_len);
+            let mut elements = 1usize;
             for _ in 0..shape_len {
-                shape.push(c.i32()?);
+                let d = c.i32()?;
+                elements = usize::try_from(d)
+                    .ok()
+                    .and_then(|d| elements.checked_mul(d))
+                    .filter(|&n| n <= bytes.len())
+                    .ok_or(TraceError::Truncated)?;
+                shape.push(d);
             }
             shapes.push(shape);
         }
@@ -386,5 +403,39 @@ mod tests {
             Model::from_bytes(&bytes),
             Err(TraceError::UnsupportedModelVersion(9))
         ));
+    }
+
+    /// OksaSDR: counts and sizes no file of this length can have are refused, without asking for their memory.
+    #[test]
+    fn refuses_a_damaged_header() {
+        let with = |at: usize, v: &[u8]| {
+            let mut b = synthetic_model();
+            b[at..at + v.len()].copy_from_slice(v);
+            matches!(Model::from_bytes(&b), Err(TraceError::Truncated))
+        };
+        assert!(!with(8, &2u64.to_le_bytes())); // as it was: read
+        assert!(with(8, &(1u64 << 50).to_le_bytes())); // number of items
+        assert!(with(8, &u64::MAX.to_le_bytes()));
+        assert!(with(16, &u64::MAX.to_le_bytes())); // length of the first name
+        assert!(with(32, &(1u64 << 50).to_le_bytes())); // dimensions of the first item
+        assert!(with(40, &u64::MAX.to_le_bytes())); // its data
+        let shape = 16 + 2 * 32 + 4 + 1; // of the first item
+        assert!(with(shape, &(-1i32).to_le_bytes()));
+        assert!(with(shape + 4, &i32::MAX.to_le_bytes()));
+        let mut two = (-32i32).to_le_bytes().to_vec(); // -32 * -32 is 1024 when it wraps
+        two.extend_from_slice(&(-32i32).to_le_bytes());
+        assert!(with(shape, &two));
+        // cut short anywhere, and any one byte wrong: an answer, never a stop
+        let whole = synthetic_model();
+        for n in 0..whole.len() {
+            assert!(Model::from_bytes(&whole[..n]).is_err());
+        }
+        for i in 0..whole.len() {
+            for v in [0u8, 0x7f, 0x80, 0xff] {
+                let mut b = whole.clone();
+                b[i] = v;
+                let _ = Model::from_bytes(&b);
+            }
+        }
     }
 }

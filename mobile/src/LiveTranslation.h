@@ -55,6 +55,8 @@ public:
     // spoken is left out.
     void stop();
     bool isRunning() const;
+    // A stopped thread is still finishing what it was at, with its files open.
+    bool isEnding();
     // Which processor instructions the translator uses here, for the log.
     static QString arithmetic();
 
