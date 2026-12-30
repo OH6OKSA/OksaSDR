@@ -70,6 +70,7 @@ struct RadioView: View {
         .onAppear {
             turning = true
             if link.showBands { choosing = .band }
+            if link.showModes { choosing = .mode }
         }
         .sheet(item: $choosing) { what in
             Chooser(words: what == .band ? s.bands : s.modes, now: what == .band ? s.band : s.mode) { picked in
@@ -126,9 +127,10 @@ struct RadioView: View {
     private var frequency: some View {
         let all = shown(link.hz)
         let at = all.index(all.endIndex, offsetBy: step >= 10_000 ? -5 : step >= 1000 ? -4 : step >= 100 ? -2 : -1)
-        let digit = Text(String(all[at])).foregroundColor(tx || link.quiet ? nil : .meter).underline(!tx && !link.quiet)
+        let ink = link.quiet || link.dim ? Color.dim : .white
+        let digit = Text(String(all[at])).foregroundColor(tx || link.quiet ? ink : .meter).underline(!tx && !link.quiet)
         return (Text(String(all[..<at])) + digit + Text(String(all[all.index(after: at)...])))
-            .monospacedDigit().foregroundStyle(link.quiet || link.dim ? Color.dim : .white).lineLimit(1).minimumScaleFactor(0.5)
+            .monospacedDigit().foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.5)
             .contentShape(Rectangle())
             .onTapGesture {
                 let steps = [10, 100, 1000, 10_000]
@@ -247,8 +249,10 @@ private struct Chooser: View {
     }
 }
 
-/// The S meter round the rim, from the left up over the top to the right, down
-/// to the PTT area; S9 a little past the middle; on the air the whole of it red.
+/// The S meter round the rim, from the PTT area up the left side and over the
+/// top; S9 a little past the middle. It ends before the system's clock, whose
+/// last digit it would cross in the corner; on the air it is red, and goes on
+/// under the clock down the right side.
 private struct MeterRim: View {
     let dbm: Double?, tx: Bool, lowest: CGFloat
     var body: some View {
@@ -258,7 +262,7 @@ private struct MeterRim: View {
         } ?? 0
         let line = StrokeStyle(lineWidth: 5, lineCap: .round)
         ZStack {
-            Rim(lowest: lowest).stroke(tx ? Color.onAir : Color(red: 0.137, green: 0.176, blue: 0.224), style: line)
+            Rim(lowest: lowest, right: tx).stroke(tx ? Color.onAir : Color(red: 0.137, green: 0.176, blue: 0.224), style: line)
             if !tx, part > 0 {
                 Rim(lowest: lowest).trim(from: 0, to: min(part, 0.6)).stroke(Color.meter, style: line)
                 if part > 0.6 { Rim(lowest: lowest).trim(from: 0.6, to: part).stroke(Color.onAir, style: line) }
@@ -271,6 +275,7 @@ private struct MeterRim: View {
 
 private struct Rim: Shape {
     let lowest: CGFloat
+    var right = false
     func path(in all: CGRect) -> Path {
         let r = all.insetBy(dx: 4, dy: 4), c = all.width * corner, low = all.height * lowest
         var p = Path()
@@ -278,8 +283,13 @@ private struct Rim: Shape {
         p.addLine(to: CGPoint(x: r.minX, y: r.minY + c))
         p.addArc(center: CGPoint(x: r.minX + c, y: r.minY + c), radius: c, startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
         p.addLine(to: CGPoint(x: r.maxX - c, y: r.minY))
-        p.addArc(center: CGPoint(x: r.maxX - c, y: r.minY + c), radius: c, startAngle: .degrees(270), endAngle: .degrees(0), clockwise: false)
-        p.addLine(to: CGPoint(x: r.maxX, y: low))
+        p.addArc(center: CGPoint(x: r.maxX - c, y: r.minY + c), radius: c, startAngle: .degrees(270), endAngle: .degrees(295), clockwise: false)
+        if right {
+            let on = Angle.degrees(-12)
+            p.move(to: CGPoint(x: r.maxX - c + c * cos(on.radians), y: r.minY + c + c * sin(on.radians)))
+            p.addArc(center: CGPoint(x: r.maxX - c, y: r.minY + c), radius: c, startAngle: on, endAngle: .degrees(0), clockwise: false)
+            p.addLine(to: CGPoint(x: r.maxX, y: low))
+        }
         return p
     }
 }

@@ -55,7 +55,8 @@ final class PhoneLink: NSObject, ObservableObject {
     @Published private(set) var dim = false         // the wrist is down, the over tapped on goes on
     @Published private(set) var note = ""           // the watch's own words in the PTT area
     @Published private(set) var onAirSince: Date?
-    @Published var showBands = false                // a picture of the list, in the simulator
+    @Published var showBands = false                // pictures of the lists, in the simulator
+    @Published var showModes = false
     @Published var hz = 0                           // shown: the crown is ahead of the iPhone
     private var turnedAt = Date.distantPast, noteAt = Date.distantPast
     private var heardAt: Date?
@@ -363,6 +364,8 @@ extension PhoneLink {
         if show == "nophone" { return }
         if show == "onair" || show == "phoneair" { m.merge(["tx": true, "mine": show == "onair", "w": 48.0, "swr": 1.2]) { $1 } }
         if show == "refused" { m["why"] = "This radio is receive-only." }
+        if show == "taplimit" { m["why"] = "The transmission ended after 3 minutes." }
+        if show == "strong" { m.merge(["s": "S9+30", "dbm": -43.0]) { $1 } }
         if show.hasPrefix("tap") { m["tap"] = true }
         if show == "tapwarn" { m["left"] = 28 }
         if show == "taponair" || show == "tapwarn" || show == "tapdim" { m.merge(["tx": true, "mine": true, "w": 48.0, "swr": 1.2]) { $1 } }
@@ -377,6 +380,8 @@ extension PhoneLink {
         }
         if show == "lost" { quiet = true }
         if show == "bands" { showBands = true }
+        if show == "modes" { showModes = true }
+        if show == "tapstill" { cut("The iPhone did not answer. Tap again.") }
     }
 }
 #endif
