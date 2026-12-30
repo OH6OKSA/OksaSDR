@@ -13,7 +13,7 @@ string(REGEX MATCHALL "[0-9]+" _numbers "${_parts}")
 list(JOIN _numbers "." OKSASDR_VERSION)
 
 add_executable(OksaWatch MACOSX_BUNDLE
-    OksaWatchApp.swift PhoneLink.swift RadioView.swift Talk.swift Voice.swift VoiceSender.swift
+    OksaWatchApp.swift Ear.swift PhoneLink.swift RadioView.swift Talk.swift Voice.swift VoiceSender.swift
     Assets.xcassets)
 set_source_files_properties(Assets.xcassets PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 target_link_libraries(OksaWatch PRIVATE "-framework SwiftUI" "-framework WatchKit" "-framework WatchConnectivity" "-framework AVFoundation")
