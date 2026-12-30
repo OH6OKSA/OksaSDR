@@ -5711,6 +5711,35 @@ finer than a finger, for zero-beating. A drag that starts elsewhere moves
 the view, as a finger's does, and a tap outside an open menu closes it
 (both since build 278, thanks Vesa Laulumaa OH6HPS).
 
+### OksaSDR on a watch
+
+An Apple Watch or a Wear OS watch works as a remote control of the OksaSDR
+on the phone it is paired with (asked by Scott Stanford W5SLS and Sebastian
+Schumann DG5CST). The phone keeps the connection to the radio; the watch
+alone reaches no radio. Turn it on in Setup › App › **Watch**, connect the
+phone to the radio and open OksaSDR on the watch.
+
+- **Frequency:** turn the crown. The underlined digit is the one it changes;
+  tap the frequency for the next step (10 Hz, 100 Hz, 1 kHz, 10 kHz).
+- **Band, mode, mute:** the three keys under the frequency.
+- **S meter:** the arc on the watch's rim and the reading above the
+  frequency; while the radio transmits, the power and the SWR.
+- **PTT:** off until you turn on **PTT on the watch** in the same place. Then
+  the lower part of the watch reads *Hold to talk*: the radio transmits while
+  your finger is on it. It turns red and says *On air* only when the radio
+  itself says that it transmits.
+- **Talk into:** *Phone* or *Watch*, which microphone is used. The phone's
+  works only while OksaSDR is open on the phone; with the watch's the phone
+  may be in your pocket. With the radio's own microphone chosen as the input
+  that one is used, and the watch only keys.
+
+**The transmission ends by itself** about a second after the phone no longer
+hears the watch, at once when the connection between them drops or you
+turn your wrist away or open another app on the watch, and after three
+minutes. After that lift your finger and press again. The transmit lock and
+the phone's other limits hold the watch as they hold PTT on the phone, and
+the watch tells why when a press does not transmit.
+
 ## 12. Asking for help and reporting a problem
 
 **Ask the support** (since build 278) opens our AI support page

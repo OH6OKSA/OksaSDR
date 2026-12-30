@@ -312,7 +312,13 @@ stays where it is.
 
 ## Do alerts work on a watch? Is there an Apple Watch or Wear OS app?
 
-There is no watch app today. A watch shows the phone's notifications, so
+Yes: on an Apple Watch and on a Wear OS watch OksaSDR shows the frequency and
+the S meter, the crown tunes, and you can change the band and the mode, mute
+and transmit with *Hold to talk*. It works through the OksaSDR on the phone:
+turn on Setup › App › **Watch** there, and **PTT on the watch** if you want to
+transmit from it.
+
+Alerts: a watch shows the phone's notifications, so
 OksaSDR's alerts come to it as well when the watch is set to show them. On the
 phone, choose Setup › Alert › **While it is behind others or closed** › *Also when
 closed*.
