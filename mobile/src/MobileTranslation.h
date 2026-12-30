@@ -15,6 +15,8 @@
 
 namespace AetherSDR::mobile {
 
+class TranslationTrial;
+
 // The live translation as the app has it (roadmap 585; Engine.translation):
 // what is chosen, the lines on the display, the reason when there are none,
 // and the languages kept on this device. Off at first. The recogniser, its
@@ -41,6 +43,10 @@ class MobileTranslation : public QObject {
     Q_PROPERTY(QVariantList mine READ mine NOTIFY mineChanged)
     // Goes up when anything in info() has changed.
     Q_PROPERTY(int revision READ revision NOTIFY packsChanged)
+    // A trial build (OKSASDR_TRIAL), and there the server at home the
+    // languages come from, "192.168.1.2:9007"; "" takes the build's own back.
+    Q_PROPERTY(bool trial READ trial CONSTANT)
+    Q_PROPERTY(QString address READ address WRITE setAddress NOTIFY changed)
 
 public:
     // The app's settings, by key.
@@ -78,6 +84,13 @@ public:
     QString note() const;
     QVariantList mine() const;
     int revision() const { return m_revision; }
+#ifdef OKSASDR_TRIAL
+    bool trial() const { return true; }
+#else
+    bool trial() const { return false; }
+#endif
+    QString address() const;
+    void setAddress(const QString& typed);
 
     // Every language's code: those on this device first, then by name.
     Q_INVOKABLE QStringList order() const;
@@ -155,6 +168,7 @@ private:
     QElapsedTimer m_clock;
     qint64 m_txEnded = -1;
     int m_revision = 0;
+    TranslationTrial* m_trial = nullptr;    // a trial build's measures
 };
 
 } // namespace AetherSDR::mobile

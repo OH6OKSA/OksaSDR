@@ -22,10 +22,12 @@
 #include <malloc.h>
 #include <sys/resource.h>
 #include <sys/syscall.h>
+#include <time.h>
 #include <unistd.h>
 #elif defined(Q_OS_DARWIN)
 #include <malloc/malloc.h>
 #include <pthread/qos.h>
+#include <time.h>
 #elif defined(Q_OS_WIN)
 #include <malloc.h>
 #endif
@@ -87,6 +89,18 @@ void lowerPriority()
     pthread_set_qos_class_self_np(QOS_CLASS_UTILITY, 0);
 #else
     QThread::currentThread()->setPriority(QThread::LowPriority);
+#endif
+}
+
+// The processor time of this thread so far, s; 0 where it is not told.
+double threadCpu()
+{
+#if defined(Q_OS_LINUX) || defined(Q_OS_ANDROID) || defined(Q_OS_DARWIN)
+    timespec t{};
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t);
+    return double(t.tv_sec) + double(t.tv_nsec) * 1e-9;
+#else
+    return 0.0;
 #endif
 }
 
@@ -187,6 +201,8 @@ protected:
         }
         const double took = double(clock.nsecsElapsed()) * 1e-9;
         tell([took](LiveTranslation* o) { emit o->ready(took); });
+        m_told.start();
+        m_cpuFrom = threadCpu();
         work();
         unload();
     }
@@ -333,6 +349,7 @@ private:
                 }
             }
             size_t at = 0;
+            m_step.start();
             while (!stopping() && (ready.size() - at >= size_t(kStep) || ((finish || brk) && at < ready.size()))) {
                 const size_t n = std::min(size_t(kStep), ready.size() - at);
                 m_given += qint64(n);
@@ -342,6 +359,13 @@ private:
             ready.erase(ready.begin(), ready.begin() + std::ptrdiff_t(at));
             if (finish || brk) {
                 endSentence();
+            }
+            const double step = double(m_step.nsecsElapsed()) * 1e-9;
+            m_step.invalidate();
+            m_work.clock += step;
+            m_work.longest = std::max(m_work.longest, step);
+            if (m_told.elapsed() > 10'000) {
+                tellWork();
             }
             if (m_faults > kMostFaults) {
                 giveUp(QStringLiteral("the recogniser stopped"));
@@ -355,6 +379,20 @@ private:
                 tell([](LiveTranslation* o) { emit o->finished(); });
             }
         }
+    }
+
+    void tellWork()
+    {
+        Work w = m_work;
+        w.cpu = threadCpu() - m_cpuFrom;
+        if (m_step.isValid()) {   // in the middle of a step
+            const double now = double(m_step.nsecsElapsed()) * 1e-9;
+            w.clock += now;
+            w.longest = std::max(w.longest, now);
+        }
+        m_work.longest = 0.0;
+        m_told.restart();
+        tell([w](LiveTranslation* o) { emit o->worked(w); });
     }
 
     // The sentence open now is finished with what was heard of it.
@@ -412,7 +450,12 @@ private:
         c.done = done;
         c.dropped = done && h.confidence < m_setup.limit;
         if (!c.dropped) {
-            if (char* t = oksa_mt_translate(m_translator, h.text.toUtf8().constData())) {
+            QElapsedTimer clock;
+            clock.start();
+            char* t = oksa_mt_translate(m_translator, h.text.toUtf8().constData());
+            m_work.translating += double(clock.nsecsElapsed()) * 1e-9;
+            ++m_work.translated;
+            if (t) {
                 c.english = QString::fromUtf8(t).simplified();
                 // Japanese and Chinese have no spaces between sentences.
                 static const QRegularExpression joined(QStringLiteral("([a-z0-9][.!?])(?=[A-Z])"));
@@ -426,6 +469,7 @@ private:
             ++m_id;
             m_last.clear();
             m_heard = false;
+            tellWork();
         }
         if (!c.english.isEmpty() || c.dropped) {
             tell([c](LiveTranslation* o) { emit o->caption(c); });
@@ -457,6 +501,10 @@ private:
     int m_faults = 0;     // since the last whole sentence
     int m_id = 1;
     QString m_last;
+    Work m_work;
+    QElapsedTimer m_step;   // valid while a step is being worked at
+    QElapsedTimer m_told;
+    double m_cpuFrom = 0.0;
 };
 
 LiveTranslation::LiveTranslation(QObject* parent)

@@ -57,6 +57,14 @@ public:
     bool isRunning() const;
     // A stopped thread is still finishing what it was at, with its files open.
     bool isEnding();
+    // What the thread has done since start().
+    struct Work {
+        double cpu = 0.0;          // s of a processor
+        double clock = 0.0;        // s on the clock, its work alone
+        double longest = 0.0;      // the longest step since the last worked()
+        double translating = 0.0;  // of clock
+        int translated = 0;        // texts
+    };
     // Which processor instructions the translator uses here, for the log.
     static QString arithmetic();
 
@@ -73,6 +81,8 @@ signals:
     void ready(double loadSeconds);
     void failed(const QString& reason);
     void caption(const AetherSDR::mobile::LiveCaption& line);
+    // Before each finished line, and every 10 s.
+    void worked(const AetherSDR::mobile::LiveTranslation::Work& soFar);
     // The device did not keep up: this much audio was left out.
     void skipped(double seconds);
     void finished();

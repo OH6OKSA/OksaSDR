@@ -32,6 +32,7 @@ QtObject {
         "translateDownload": [qsTr("Download"), qsTr("Brings the language to this device. Nothing is downloaded before this button.")],
         "translateCancel": [qsTr("Cancel"), qsTr("Ends the download; nothing of it stays on the device.")],
         "translateRemove": [qsTr("Remove"), qsTr("Takes the language off this device and frees its room. It can be downloaded again.")],
+        "translateAddress": [qsTr("Languages from"), qsTr("Only in the trial: the computer at home the languages are downloaded from. Emptied, the first address comes back.")],
         "whatIsThisMenu": [qsTr("?"), qsTr("Tells what the controls do. A tap on anything then shows its explanation and presses nothing; the tabs and the menus still open.")],
         "bigStep": [qsTr("Step"), qsTr("How far − and + tune. The arrows beside it choose a smaller or a larger step.")],
         "bigStepDown": [qsTr("Smaller step"), qsTr("Takes the next smaller tuning step.")],

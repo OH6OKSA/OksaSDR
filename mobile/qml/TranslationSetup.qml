@@ -58,6 +58,13 @@ ColumnLayout {
         text: qsTr("Writes what a station says in another language as English text over the waterfall. It works on this device, nothing is sent anywhere. For receiving only. Clear signals come out best; what is too unsure is left out.")
     }
     TranslationLanguages { inSetup: true }
+    // Only in a trial build; the file is not in the others.
+    Loader {
+        active: ts.t.trial
+        visible: active
+        source: active ? "TranslationTrial.qml" : ""
+        Layout.fillWidth: true
+    }
     Pick {
         objectName: "translateOriginals"
         label: qsTr("Show the original words too")

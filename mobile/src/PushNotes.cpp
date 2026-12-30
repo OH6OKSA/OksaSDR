@@ -86,7 +86,8 @@ void requestNotifications()
 
 void askPushAddress()
 {
-#ifdef Q_OS_ANDROID
+    // A trial build has another id than the one Google's service knows.
+#if defined(Q_OS_ANDROID) && !defined(OKSASDR_TRIAL)
     QJniObject::callStaticMethod<void>(kReceiver, "askAddress", "(Landroid/content/Context;)V",
                                        QNativeInterface::QAndroidApplication::context().object());
     QJniEnvironment().checkAndClearExceptions();

@@ -43,6 +43,11 @@ public:
     // The files of a downloaded language for LiveTranslation::start().
     LiveTranslation::Setup setup(const QString& code) const;
 
+#ifdef OKSASDR_TRIAL
+    // A trial's own server at home, "http://192.168.1.2:9007"; "" is none.
+    static void setAddress(const QString& url);
+#endif
+
     // The sources and licences, for the app's own licence page.
     static QStringList credits();
 

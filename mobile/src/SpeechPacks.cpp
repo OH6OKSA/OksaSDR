@@ -51,10 +51,19 @@ const QString kDamaged = QStringLiteral("The downloaded file is damaged. Downloa
 const QString kNoRoom = QStringLiteral("There is not enough free space on this device.");
 const QString kNotSaved = QStringLiteral("The language could not be saved on this device.");
 
+#ifdef OKSASDR_TRIAL
+QString s_trial;
+#endif
+
 // OKSASDR_SPEECH_URL in the environment, for trials: a folder of this
 // computer or a server on it, nothing else. Else the address above.
 QUrl address(const QString& name)
 {
+#ifdef OKSASDR_TRIAL
+    if (!s_trial.isEmpty()) {
+        return QUrl(s_trial + QLatin1Char('/') + name + QStringLiteral(".gz"));
+    }
+#endif
     const QString own = qEnvironmentVariable("OKSASDR_SPEECH_URL");
     if (own.startsWith(QLatin1Char('/'))) {
         return QUrl::fromLocalFile(own + QLatin1Char('/') + name + QStringLiteral(".gz"));
@@ -189,6 +198,13 @@ SpeechPacks::SpeechPacks(const QString& dir, QObject* parent)
     }
     sweep();
 }
+
+#ifdef OKSASDR_TRIAL
+void SpeechPacks::setAddress(const QString& url)
+{
+    s_trial = url;
+}
+#endif
 
 SpeechPacks::~SpeechPacks()
 {

@@ -1,5 +1,12 @@
 #include "MobileTranslation.h"
 
+#ifdef OKSASDR_TRIAL
+#include "TranslationTrial.h"
+
+#include <QHostAddress>
+#include <QUrl>
+#endif
+
 #include <algorithm>
 #include <cmath>
 
@@ -13,6 +20,28 @@ const QString kGrowing = QStringLiteral("MobileTranslateGrowing");
 const QString kRows = QStringLiteral("MobileTranslateLines");
 const QString kTrue = QStringLiteral("True");
 const QString kFalse = QStringLiteral("False");
+
+#ifdef OKSASDR_TRIAL
+const QString kAddressKey = QStringLiteral("MobileTranslateAddress");
+#ifndef OKSASDR_SPEECH_ADDRESS
+#define OKSASDR_SPEECH_ADDRESS ""
+#endif
+
+// A server at home or in the VPN as "http://192.168.1.2:9007", else "".
+// Without a port it is the build's own.
+QString homeAddress(const QString& typed)
+{
+    const QString t = typed.trimmed();
+    const QUrl url(t.contains(QLatin1String("://")) ? t : QStringLiteral("http://") + t, QUrl::StrictMode);
+    const QHostAddress host(url.host());
+    const int port = url.port(QUrl(QStringLiteral(OKSASDR_SPEECH_ADDRESS)).port());
+    if (url.scheme() != QLatin1String("http") || port <= 0
+        || host.protocol() != QAbstractSocket::IPv4Protocol || !(host.isPrivateUse() || host.isLoopback())) {
+        return {};
+    }
+    return QStringLiteral("http://%1:%2").arg(url.host()).arg(port);
+}
+#endif
 
 constexpr int kKept = 8;               // finished lines kept
 constexpr qint64 kOldMs = 120'000;     // and how long
@@ -37,6 +66,10 @@ MobileTranslation::MobileTranslation(const Store& store, const QString& dir, QOb
         m_language.clear();
         m_store.write(kLanguage, QString());
     }
+#ifdef OKSASDR_TRIAL
+    SpeechPacks::setAddress(m_store.read(kAddressKey));
+    m_trial = new TranslationTrial([this](const QString& what) { emit log(QStringLiteral("trial: ") + what); }, this);
+#endif
     init();
 }
 
@@ -170,7 +203,7 @@ void MobileTranslation::setLanguage(const QString& code)
     if (code == m_language || (!code.isEmpty() && !packs()->has(code))) {
         return;
     }
-    end("another language");
+    end(code.isEmpty() ? "turned off" : "another language");
     clearLines();
     m_broken.clear();
     m_language = code;
@@ -215,6 +248,42 @@ void MobileTranslation::setRows(int rows)
         m_store.write(kRows, QString::number(rows));
         emit changed();
     }
+}
+
+QString MobileTranslation::address() const
+{
+#ifdef OKSASDR_TRIAL
+    if (m_first) {
+        return m_first->address();
+    }
+    QString url = m_store.read(kAddressKey);
+    if (url.isEmpty()) {
+        url = QStringLiteral(OKSASDR_SPEECH_ADDRESS);
+    }
+    return url.remove(QStringLiteral("http://"));
+#else
+    return {};
+#endif
+}
+
+void MobileTranslation::setAddress(const QString& typed)
+{
+#ifdef OKSASDR_TRIAL
+    if (m_first) {
+        m_first->setAddress(typed);
+        return;
+    }
+    const QString url = homeAddress(typed);
+    if ((url.isEmpty() && !typed.trimmed().isEmpty()) || typed == address()) {
+        return;   // not one at home: the old one stays
+    }
+    m_store.write(kAddressKey, url);
+    SpeechPacks::setAddress(url);
+    emit log(QStringLiteral("trial: the languages come from %1").arg(address()));
+    emit changed();
+#else
+    Q_UNUSED(typed)
+#endif
 }
 
 bool MobileTranslation::shown() const
@@ -329,6 +398,11 @@ void MobileTranslation::view(bool inSight)
 void MobileTranslation::setScene(const Scene& s)
 {
     const Scene was = std::exchange(m_scene, s);
+#ifdef OKSASDR_TRIAL
+    if (m_trial) {
+        m_trial->state(s.connected, m_running);
+    }
+#endif
     const bool shownWas = !language().isEmpty() && was.connected && was.voice;
     if (language().isEmpty()) {
         return;
@@ -394,6 +468,11 @@ void MobileTranslation::begin()
         connect(m_live.get(), &LiveTranslation::ready, this, [this](double s) {
             m_ready = true;
             emit log(QStringLiteral("started in %1 s, %2").arg(s, 0, 'f', 2).arg(LiveTranslation::arithmetic()));
+#ifdef OKSASDR_TRIAL
+            if (m_trial) {
+                m_trial->started();
+            }
+#endif
             emit linesChanged();
         });
         connect(m_live.get(), &LiveTranslation::failed, this, [this](const QString& why) {
@@ -403,6 +482,13 @@ void MobileTranslation::begin()
             emit linesChanged();
         });
         connect(m_live.get(), &LiveTranslation::caption, this, &MobileTranslation::caption);
+#ifdef OKSASDR_TRIAL
+        connect(m_live.get(), &LiveTranslation::worked, this, [this](const LiveTranslation::Work& w) {
+            if (m_trial) {
+                m_trial->worked(w);
+            }
+        });
+#endif
         connect(m_live.get(), &LiveTranslation::skipped, this, [this](double s) {
             emit log(QStringLiteral("this device did not keep up: %1 s left out").arg(s, 0, 'f', 1));
             hint(tr("Device too slow: some speech left out"), 10000);
@@ -411,6 +497,11 @@ void MobileTranslation::begin()
     m_ready = false;
     m_running = true;
     m_fed = m_from = 0.0;
+#ifdef OKSASDR_TRIAL
+    if (m_trial) {
+        m_trial->state(m_scene.connected, true);
+    }
+#endif
     m_live->start(setup);
     emit wantsAudioChanged(true);
 }
@@ -424,6 +515,11 @@ void MobileTranslation::end(const char* why)
     m_running = false;
     m_ready = false;
     emit wantsAudioChanged(false);
+#ifdef OKSASDR_TRIAL
+    if (m_trial) {
+        m_trial->state(m_scene.connected, false);
+    }
+#endif
     m_live->stop();
     m_ending.start();
     // The finished lines stay for their time; the next start counts anew.
@@ -461,6 +557,11 @@ void MobileTranslation::caption(const LiveCaption& c)
     if (!m_running || c.start < m_from - 0.1) {
         return;
     }
+#ifdef OKSASDR_TRIAL
+    if (m_trial) {
+        m_trial->line(c);
+    }
+#endif
     const auto at = std::find_if(m_lines.begin(), m_lines.end(), [&c](const Line& l) { return l.id == c.id; });
     if (c.dropped) {
         if (at != m_lines.end()) {
@@ -492,6 +593,11 @@ void MobileTranslation::feed(const float* samples, int frames, int channels, int
         return;
     }
     m_fed += double(frames) / rate;
+#ifdef OKSASDR_TRIAL
+    if (m_trial) {
+        m_trial->fed(m_fed);
+    }
+#endif
     m_live->feed(samples, frames, channels, rate);
 }
 

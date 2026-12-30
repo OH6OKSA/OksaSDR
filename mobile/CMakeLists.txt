@@ -244,10 +244,21 @@ endif()
 
 # The live translation's pages (roadmap 585), in a build with it only.
 option(OKSASDR_LIVE_TRANSLATION "Live translation of received speech (needs mobile/tools/build-speech.sh)" OFF)
+# A trial of the live translation on a phone of one's own: measures of it in
+# the app's log, its languages from a server at home, and on Android an app
+# of its own beside the released one (mobile/tools/android-trial-dir.py).
+option(OKSASDR_TRIAL "A trial build of the live translation, never released" OFF)
+if(OKSASDR_TRIAL)
+    set(OKSASDR_LIVE_TRANSLATION ON)
+    target_compile_definitions(aether-mobile PRIVATE OKSASDR_TRIAL=1)
+endif()
 set(OKSASDR_TRANSLATION_QML)
 if(OKSASDR_LIVE_TRANSLATION)
     set(OKSASDR_TRANSLATION_QML qml/CaptionBox.qml qml/CaptionText.qml qml/TranslationColours.js
         qml/TranslationLanguages.qml qml/TranslationQuick.qml qml/TranslationSetup.qml)
+    if(OKSASDR_TRIAL)
+        list(APPEND OKSASDR_TRANSLATION_QML qml/TranslationTrial.qml)
+    endif()
 endif()
 
 # Must precede qt_add_qml_module, which reads it when writing the qmldir.
@@ -562,13 +573,16 @@ if(OKSASDR_LIVE_TRANSLATION)
         src/SpeechPacks.cpp src/SpeechPacks.h
         src/MobileTranslation.cpp src/MobileTranslation.h
         src/MobileEngineTranslate.cpp)
+    if(OKSASDR_TRIAL)
+        target_sources(aether-mobile PRIVATE src/TranslationTrial.cpp src/TranslationTrial.h)
+    endif()
     target_include_directories(aether-mobile PRIVATE "${OKSASDR_SPEECH_DIR}/include")
     target_compile_definitions(aether-mobile PRIVATE OKSASDR_LIVE_TRANSLATION=1)
     # Where the languages are downloaded from (SpeechPacks.cpp): a trial
     # build's own server. Empty: nowhere yet.
     set(OKSASDR_SPEECH_ADDRESS "" CACHE STRING "Address of the live translation's language files")
     if(OKSASDR_SPEECH_ADDRESS)
-        set_property(SOURCE src/SpeechPacks.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+        set_property(SOURCE src/SpeechPacks.cpp src/MobileTranslation.cpp APPEND PROPERTY COMPILE_DEFINITIONS
             "OKSASDR_SPEECH_ADDRESS=\"${OKSASDR_SPEECH_ADDRESS}\"")
     endif()
     target_link_libraries(aether-mobile PRIVATE "${OKSASDR_SPEECH_LIB}")
@@ -746,6 +760,17 @@ if(ANDROID)
         QT_ANDROID_VERSION_CODE "${_aether_version_code}"
         QT_ANDROID_VERSION_NAME "${OKSASDR_VERSION}"
     )
+    if(OKSASDR_TRIAL)
+        set(_trial_dir "${CMAKE_CURRENT_BINARY_DIR}/android-trial")
+        execute_process(COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/tools/android-trial-dir.py"
+                                "${CMAKE_CURRENT_SOURCE_DIR}/android" "${_trial_dir}"
+                                fi.oh6oksa.oksasdr.trial "OksaSDR Trial"
+                        COMMAND_ERROR_IS_FATAL ANY)
+        set_target_properties(aether-mobile PROPERTIES
+            QT_ANDROID_PACKAGE_SOURCE_DIR "${_trial_dir}"
+            QT_ANDROID_PACKAGE_NAME "fi.oh6oksa.oksasdr.trial"
+            QT_ANDROID_APP_NAME "OksaSDR Trial")
+    endif()
     # Qt loads OpenSSL at run time for TLS (SmartLink, FlexRadio release
     # checks); Android has none, so the APK carries it. Point this at a
     # checkout of https://github.com/KDAB/android_openssl (Qt's prebuilt libs).

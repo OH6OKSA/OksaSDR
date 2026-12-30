@@ -11467,7 +11467,11 @@ QString MobileEngine::qsoLogLocation() const
 #if defined(Q_OS_IOS)
     return tr("Files › On My iPhone / iPad › OksaSDR › oksasdr-log.adi");
 #elif defined(Q_OS_ANDROID)
+#ifdef OKSASDR_TRIAL
+    return m_qsoLog->mirrorOk() ? QStringLiteral("Files › Documents › OksaSDR Trial › oksasdr-log.adi")
+#else
     return m_qsoLog->mirrorOk() ? tr("Files › Documents › OksaSDR › oksasdr-log.adi")
+#endif
                                 : tr("In the app only; Share the log gives a copy.");
 #else
     return QDir::toNativeSeparators(m_qsoLog->path());
