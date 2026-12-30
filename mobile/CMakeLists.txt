@@ -522,6 +522,52 @@ else()
     message(STATUS "OksaSDR: Bluetooth PTT button: no (Qt Bluetooth not found)")
 endif()
 
+# Roadmap 585: received speech in another language as English text. Off: not a
+# byte of it is in the build. On: the Rust library of third_party/speech is
+# linked in (mobile/tools/build-speech.sh TARGET builds it first).
+option(OKSASDR_LIVE_TRANSLATION "Live translation of received speech (needs mobile/tools/build-speech.sh)" OFF)
+if(OKSASDR_LIVE_TRANSLATION)
+    if(IOS)
+        set(_speech ios)
+        if(CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+            set(_speech ios-sim)
+        endif()
+    elseif(ANDROID)
+        set(_speech android)
+    elseif(APPLE)
+        set(_speech mac)
+    elseif(WIN32)
+        set(_speech windows)
+    else()
+        set(_speech linux)
+    endif()
+    set(OKSASDR_SPEECH_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/speech")
+    set(OKSASDR_SPEECH_LIB "${OKSASDR_SPEECH_DIR}/lib/${_speech}/liboksaspeech.a")
+    if(WIN32)
+        set(OKSASDR_SPEECH_LIB "${OKSASDR_SPEECH_DIR}/lib/${_speech}/oksaspeech.lib")
+    endif()
+    if(NOT EXISTS "${OKSASDR_SPEECH_LIB}")
+        message(FATAL_ERROR "OKSASDR_LIVE_TRANSLATION: ${OKSASDR_SPEECH_LIB} is missing; run mobile/tools/build-speech.sh ${_speech}")
+    endif()
+    target_sources(aether-mobile PRIVATE
+        src/LiveTranslation.cpp src/LiveTranslation.h
+        src/SpeechPacks.cpp src/SpeechPacks.h)
+    target_include_directories(aether-mobile PRIVATE "${OKSASDR_SPEECH_DIR}/include")
+    target_compile_definitions(aether-mobile PRIVATE OKSASDR_LIVE_TRANSLATION=1)
+    target_link_libraries(aether-mobile PRIVATE "${OKSASDR_SPEECH_LIB}")
+    # The language packs are gzip files: the same zlib the core has.
+    if(USE_SYSTEM_ZLIB)
+        target_link_libraries(aether-mobile PRIVATE PkgConfig::zlib)
+    else()
+        target_link_libraries(aether-mobile PRIVATE zlibstatic)
+    endif()
+    if(WIN32)
+        # What the Rust runtime asks of Windows.
+        target_link_libraries(aether-mobile PRIVATE ws2_32 userenv ntdll bcrypt)
+    endif()
+    message(STATUS "OksaSDR: live translation: yes (${_speech})")
+endif()
+
 target_link_libraries(aether-mobile PRIVATE
     aethercore
     Qt6::Quick
