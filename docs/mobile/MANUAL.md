@@ -5742,10 +5742,10 @@ phone to the radio and open OksaSDR on the watch.
 
 **The transmission ends by itself**, whichever way you started it:
 
-- at once when the connection between the watch and the phone drops, or when
-  you open another app or the watch face on the watch;
-- about a second after the phone last heard the watch, for example when the
-  watch's battery runs out;
+- at once when you open another app or the watch face on the watch;
+- within about a second when the connection between the watch and the phone
+  drops, or the phone no longer hears the watch for another reason, for
+  example an empty battery in the watch;
 - when the microphone gives no sound any more, when the radio stops, and when
   somebody presses PTT on the phone;
 - after three minutes. The watch shows *Stops in … s* for the last half minute
