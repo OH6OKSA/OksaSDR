@@ -582,7 +582,11 @@ ColumnLayout {
     // New versions (roadmap 111): only in a copy that no store updates: one
     // installed from an APK, Linux's AppImage (roadmap 280), Windows' zip.
     RowLayout {
-        visible: Engine.updateCheckBuilt
+        id: newVersions
+        // Roadmap 526: from the Microsoft Store, which updates its copy, the
+        // same button opens the app's page there.
+        readonly property bool store: Engine.updateStorePage !== ""
+        visible: Engine.updateCheckBuilt || store
         Layout.fillWidth: true
         Label {
             text: qsTr("New versions")
@@ -599,10 +603,11 @@ ColumnLayout {
             enabled: !Engine.updateChecking
             Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
             focusPolicy: Qt.NoFocus
-            onClicked: Engine.checkForUpdateNow()
+            onClicked: newVersions.store ? Qt.openUrlExternally(Engine.updateStorePage) : Engine.checkForUpdateNow()
         }
         AppButton {
             objectName: "updateCheckOn"
+            visible: !newVersions.store
             Accessible.name: qsTr("%1: %2").arg(qsTr("New versions")).arg(text)
             text: Engine.updateCheck ? qsTr("On") : qsTr("Off")
             checked: Engine.updateCheck
@@ -612,9 +617,11 @@ ColumnLayout {
         }
     }
     Label {
-        visible: Engine.updateCheckBuilt
+        visible: newVersions.visible
         Layout.fillWidth: true
-        text: (Engine.updateCheck
+        text: newVersions.store
+              ? qsTr("The Microsoft Store updates OksaSDR. Check now opens its page there, which offers a newer version when the Store has one.")
+              : (Engine.updateCheck
                ? qsTr("Asks GitHub once a day whether a newer version is out (GitHub sees this device's address). ")
                : qsTr("Off: no new version is looked for. "))
               + Engine.updateStatus

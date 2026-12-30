@@ -59,6 +59,8 @@ qt_add_executable(aether-mobile
     src/DeskNotes.cpp
     src/DeskNotes.h
     src/DeskWatch.cpp
+    src/StoreCopy.cpp
+    src/StoreCopy.h
     src/MobileEngineDisplayPicture.cpp
     src/MobileEngineSstv.cpp
     src/MobileEngineRade.cpp
@@ -658,6 +660,8 @@ if(WIN32)
     target_sources(aether-mobile PRIVATE
         "${CMAKE_CURRENT_BINARY_DIR}/OksaSDR.rc"
         windows/OksaSDR.exe.manifest)
+    # The Store package's start at the sign-in (StoreCopy.cpp).
+    target_link_libraries(aether-mobile PRIVATE runtimeobject)
 endif()
 
 if(ANDROID)
