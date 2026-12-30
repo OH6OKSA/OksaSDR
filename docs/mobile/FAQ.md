@@ -236,6 +236,18 @@ spot's comment names it, because OksaSDR does not read SOTAwatch. The same call
 alerts once in 30 minutes on a band. OksaSDR does not import the triggers from
 HamAlert: you make them by hand once.
 
+## Where do the alerts get their spots, and how fast does an alert come?
+
+From three public sources. The **DX cluster**, with its skimmer spots, is an open
+line: a spot comes the moment it is sent. The **POTA** and **WWFF** park lists are
+read once a minute, so a park alert can come up to a minute after the spot. Each new
+spot is compared with your alerts at once and sent on through Apple or Google,
+usually within a second. If a cluster is silent for three minutes, OksaSDR's server
+changes to the next one by itself. **SOTA** summits are found only when a cluster
+spot names the summit: SOTA's own list, SOTAwatch, needs the approval of its team
+first. The same call alerts once in 30 minutes on a band, and at most 40
+notifications come in an hour, the rest are in the app's list.
+
 ## Can alerts be muted while I transmit or during a QSO?
 
 Yes, since 1.1 (279): in Setup › **Alert** choose **While the app is open** ›
