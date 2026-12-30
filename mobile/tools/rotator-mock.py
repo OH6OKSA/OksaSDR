@@ -24,7 +24,7 @@ import threading
 import time
 
 p=argparse.ArgumentParser(); p.add_argument('kind'); p.add_argument('port',type=int); p.add_argument('az',type=float,nargs='?',default=120)
-p.add_argument('--bind',default='127.0.0.1'); p.add_argument('--fault',default='ninguna'); p.add_argument('--blocked',default=''); p.add_argument('--mute',action='store_true'); p.add_argument('--stuck',action='store_true'); p.add_argument('--manual',action='store_true'); p.add_argument('--speed',type=float,default=6)
+p.add_argument('--bind',default='127.0.0.1'); p.add_argument('--fault',default='ninguna'); p.add_argument('--blocked',default=''); p.add_argument('--mute',action='store_true'); p.add_argument('--stuck',action='store_true'); p.add_argument('--manual',action='store_true'); p.add_argument('--ints',action='store_true',help='yes and no as 1 and 0'); p.add_argument('--speed',type=float,default=6)
 a=p.parse_args()
 class R:
     az=a.az; target=None; until=0; moving=False; direction=''; done=False; log=[]
@@ -44,12 +44,13 @@ def goto(az,ttl=650):
     if R.target!=az: say('goto',az); R.done=False
     R.target=az; R.until=time.time()+ttl/1000
 def stop(): say('STOP at',round(R.az,1)); R.target=None
+def ints(o): return {k:ints(v) for k,v in o.items()} if isinstance(o,dict) else int(o) if isinstance(o,bool) else o
 if a.kind=='web':
     class H(http.server.BaseHTTPRequestHandler):
         protocol_version='HTTP/1.1'
         def log_message(self,*x): pass
         def out(self,o):
-            b=json.dumps(o).encode(); self.send_response(200); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(b))); self.end_headers(); self.wfile.write(b)
+            b=json.dumps(ints(o) if a.ints else o).encode(); self.send_response(200); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(b))); self.end_headers(); self.wfile.write(b)
         def do_GET(self):
             if a.mute: time.sleep(9); return
             self.out({'pos':{'az':round(R.az,1),'lim_ccw_az':320,'lim_cw_az':177},'adc':{'valid':True,'moving':R.moving},'main':{'on':True,'ready':True},
