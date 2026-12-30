@@ -7,8 +7,10 @@
 // link's transmit block and the radio's own interlock hold it the same way, but
 // also with the phone in a pocket: its safety is the watch's word, heard at
 // least once a second (WatchPtt). It is let go when that stops, when the link
-// drops, when the radio has not begun or has stopped by itself, when somebody
-// ends it on the phone, and after three minutes.
+// drops, when the radio has not begun or has stopped by itself, when no sound
+// comes, when somebody ends it on the phone, and after three minutes. With Tap
+// on / off, as the app's own PTT has it, the same holds: the word is then the
+// watch's app's, not a finger's.
 #include "MobileEngine.h"
 #include "WatchLink.h"
 #include "WatchPtt.h"
@@ -25,6 +27,8 @@
 #include <QLoggingCategory>
 #include <QRandomGenerator>
 #include <QTimer>
+
+#include <algorithm>
 #ifdef Q_OS_ANDROID
 #include <QPermissions>
 #endif
@@ -36,12 +40,13 @@ namespace AetherSDR::mobile {
 namespace {
 const QString kWatchKey = QStringLiteral("MobileWatch");
 const QString kWatchPttKey = QStringLiteral("MobileWatchPtt");
+const QString kWatchTapKey = QStringLiteral("MobileWatchPttToggle");
 const QString kWatchMicKey = QStringLiteral("MobileWatchMic");
 constexpr int kTellMs = 250, kGoneMs = 5000;
 constexpr int kGuardMs = 50;         // how often the over is looked after
 constexpr int kStartsMs = 2000;      // the radio transmits within this, or the over ends
 constexpr int kStopsMs = 700;        // and may be off this long: pressed again, it goes off and on
-constexpr int kMicMs = 1500;         // the phone's microphone gives sound within this
+constexpr int kMicMs = 1500;         // the phone's microphone gives sound within this, and all the time
 constexpr int kWatchMicMs = 2500;    // the watch's is started by the press, and its sound has the link to cross
 constexpr int kWhyMs = 6000;         // a reason stays this long on the watch
 
@@ -124,21 +129,23 @@ void MobileEngine::setWatchOn(bool on)
     emit watchChanged();
 }
 
-bool MobileEngine::watchPtt() const
+int MobileEngine::watchPtt() const
 {
-    return isOn(kWatchPttKey);
+    return !isOn(kWatchPttKey) ? 0 : isOn(kWatchTapKey) ? 2 : 1;
 }
 
-void MobileEngine::setWatchPtt(bool on)
+void MobileEngine::setWatchPtt(int how)
 {
-    if (!m_watchPtt || on == watchPtt()) {
+    if (!m_watchPtt || how == watchPtt() || how < 0 || how > 2) {
         return;
     }
-    if (!on) {
-        watchGone();
+    // As the app's own: changing it never leaves a transmission on.
+    watchGone();
+    setOn(kWatchPttKey, how > 0);
+    if (how > 0) {
+        setOn(kWatchTapKey, how == 2);
     }
-    setOn(kWatchPttKey, on);
-    qCInfo(lcMobile) << "PTT on the watch" << (on ? "on" : "off");
+    qCInfo(lcMobile) << "PTT on the watch:" << (how == 0 ? "off" : how == 1 ? "hold to talk" : "tap on / off");
     emit watchChanged();
 }
 
@@ -199,8 +206,15 @@ void MobileEngine::watchSaid(const QByteArray& line)
         tellTheWatch();
     }
     if (ask->what == WatchAsk::What::Ptt) {
-        if (watchPtt()) {
-            takeWatchOrder(m_watchPtt->heard(ask->on, ask->over, ask->seen, TxCoordinator::monotonicMs()));
+        if (const int how = watchPtt(); how > 0) {
+            // A tap from a watch that has not heard yet of Hold to talk begins nothing.
+            const bool on = ask->on && (!ask->tap || how == 2);
+            const qint64 over = m_watchPtt->over();
+            takeWatchOrder(m_watchPtt->heard(on, ask->over, ask->seen, TxCoordinator::monotonicMs(), ask->tap));
+            if (m_watchPtt->over() != over && m_watchPtt->lastEnd() == WatchPtt::End::LateTap) {
+                qCInfo(lcMobile) << "PTT on the watch: a tap that came too late";
+                tellWatchWhy(tr("The tap reached the phone too late: tap again."));
+            }
         }
         return;
     }
@@ -318,7 +332,7 @@ void MobileEngine::takeWatchOrder(WatchPtt::Order order)
             tellWatchWhy(why);
             return;
         }
-        qCInfo(lcMobile).noquote() << "PTT on the watch: down," << (m_watchVoice ? "the watch's microphone" : "the microphone in use here");
+        qCInfo(lcMobile).noquote() << (m_watchPtt->tapped() ? "PTT on the watch: tapped on," : "PTT on the watch: down,") << (m_watchVoice ? "the watch's microphone" : "the microphone in use here");
         m_watchGuard->start();
         m_watchTell->start(int(WatchPtt::kBeatMs));
         tellTheWatch();
@@ -345,6 +359,7 @@ void MobileEngine::takeWatchOrder(WatchPtt::Order order)
     case WatchPtt::End::TooLong:
         reason = QStringLiteral("PTT on the watch: time limit");
         why = tr("The transmission ended after %1 minutes.").arg(WatchPtt::kLongestMs / 60000);
+        setLastError(tr("Transmit stopped after %1 minutes (PTT on the watch).").arg(WatchPtt::kLongestMs / 60000));
         break;
     default: break;
     }
@@ -380,10 +395,11 @@ void MobileEngine::guardWatchPtt()
         why = tr("The radio stopped transmitting.");
     } else if (!m_watchOnAir && since > kStartsMs) {
         why = tr("The radio did not begin to transmit.");
-    } else if (m_watchVoice ? since > kWatchMicMs && m_watchVoiceAt < m_watchPtt->keyedAt()
-                            : since > kMicMs && transmitAvailable() && m_audio->txMicLastMs() < m_watchPtt->keyedAt()) {
+    } else if (m_watchVoice ? now - std::max<qint64>(m_watchVoiceAt, m_watchPtt->keyedAt()) > kWatchMicMs
+                            : transmitAvailable() && now - std::max<qint64>(m_audio->txMicLastMs(), m_watchPtt->keyedAt()) > kMicMs) {
         // The phone may give an app behind others no microphone, and the watch's
-        // may be taken: a transmitter without a voice is not left on.
+        // may be taken, by a call for one, in the middle too: a transmitter
+        // without a voice is not left on.
         why = m_watchVoice ? tr("The watch's microphone gives no sound.") : tr("The phone's microphone gives no sound.");
     }
     if (why.isEmpty()) {
@@ -455,8 +471,12 @@ void MobileEngine::tellTheWatch()
             s.watts = forwardPowerW();
             s.swr = swrValid() ? swr() : 0.0;
         }
-        s.ptt = watchPtt();
+        s.ptt = watchPtt() > 0;
         if (s.ptt) {
+            s.tap = watchPtt() == 2;
+            if (const qint64 left = m_watchPtt->leftMs(TxCoordinator::monotonicMs()); left <= WatchPtt::kWarnMs) {
+                s.left = int(std::max<qint64>(0, (left + 999) / 1000));
+            }
             s.over = m_watchPtt->over();
             // Let go, the end of the voice still goes out: that is the watch's too.
             s.mine = m_watchPtt->keyed() || (s.tx && m_watchReleased.isValid() && m_watchReleased.elapsed() < 1500);

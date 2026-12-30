@@ -28,7 +28,7 @@ WatchPtt::Order WatchPtt::close(End why)
     return was ? Order::Unkey : Order::None;
 }
 
-WatchPtt::Order WatchPtt::heard(bool held, std::int64_t over, std::int64_t seen, std::int64_t nowMs)
+WatchPtt::Order WatchPtt::heard(bool held, std::int64_t over, std::int64_t seen, std::int64_t nowMs, std::int64_t tap)
 {
     // The time may have run out before this came: it is over, then.
     if (const Order o = tick(nowMs); o != Order::None) {
@@ -53,7 +53,16 @@ WatchPtt::Order WatchPtt::heard(bool held, std::int64_t over, std::int64_t seen,
     if (nowMs - sent > kSilentMs) {
         return Order::None;   // pressed too long ago: a late message keys nothing
     }
+    if (tap) {
+        // Its beats go on without a finger: its number is used up, or a link
+        // that comes back would find them fresh again.
+        const std::int64_t tappedAt = sentAt(tap);
+        if (tappedAt < 0 || nowMs - tappedAt > kTapMs) {
+            return close(End::LateTap);
+        }
+    }
     m_keyed = true;
+    m_tapped = tap != 0;
     m_end = End::None;
     m_keyedAt = nowMs;
     m_proof = sent;

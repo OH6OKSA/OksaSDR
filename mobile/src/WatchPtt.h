@@ -17,6 +17,12 @@
 // the newest state that a "held" has answered was sent, at once when the watch
 // says "let go", the link drops or the watch's app leaves the front, and at
 // the latest after kLongestMs.
+//
+// With Tap on / off no finger is down: a tap begins the over and another ends
+// it. Everything above holds for it as it is: the "held" is then the word of
+// the watch's app that it is in view and the over still on. The press also
+// tells which state the watch showed when it was tapped, so that a tap stuck on
+// the way does not key the radio when nobody expects it any more.
 
 #include <array>
 #include <cstdint>
@@ -26,11 +32,13 @@ namespace AetherSDR::mobile {
 class WatchPtt {
 public:
     enum class Order { None, Key, Unkey };
-    enum class End { None, Released, Silent, LinkGone, TooLong, Ended };
+    enum class End { None, Released, Silent, LinkGone, TooLong, Ended, LateTap };
 
     static constexpr std::int64_t kBeatMs = 200;       // the watch's "held", and the phone's state on the air
     static constexpr std::int64_t kSilentMs = 1000;    // four beats may be lost, a fifth may not
     static constexpr std::int64_t kLongestMs = 180000; // as the app's PTT with Tap on / off
+    static constexpr std::int64_t kWarnMs = 30000;     // the watch is told this long before it
+    static constexpr std::int64_t kTapMs = 1500;       // an older tap begins nothing
 
     // SEED: a random start for both numbers, so that nothing said to an
     // earlier run of the app fits this one.
@@ -40,7 +48,8 @@ public:
     std::int64_t over() const { return m_over; }
     bool keyed() const { return m_keyed; }
 
-    Order heard(bool held, std::int64_t over, std::int64_t seen, std::int64_t nowMs);
+    // TAP: the state the watch showed when PTT was tapped on; 0 = a finger holds it.
+    Order heard(bool held, std::int64_t over, std::int64_t seen, std::int64_t nowMs, std::int64_t tap = 0);
     Order tick(std::int64_t nowMs);           // often while keyed
     Order linkGone();
     void ended();                             // the radio refused it, or it was ended on the phone
@@ -48,6 +57,8 @@ public:
     End lastEnd() const { return m_end; }
     std::int64_t longestGapMs() const { return m_gap; }   // of the over now or last: for the log
     std::int64_t keyedAt() const { return m_keyedAt; }
+    bool tapped() const { return m_tapped; }              // the over now or last was tapped on, not held
+    std::int64_t leftMs(std::int64_t nowMs) const { return m_keyed ? m_keyedAt + kLongestMs - nowMs : kLongestMs; }
 
 private:
     Order close(End why);
@@ -56,7 +67,7 @@ private:
     std::int64_t m_over, m_stamp;
     std::array<std::int64_t, 64> m_sent{};
     std::int64_t m_count = 0;
-    bool m_keyed = false;
+    bool m_keyed = false, m_tapped = false;
     End m_end = End::None;
     std::int64_t m_keyedAt = 0, m_proof = 0, m_gap = 0;
 };

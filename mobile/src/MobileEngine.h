@@ -2742,8 +2742,9 @@ public:
     Q_PROPERTY(bool watchPossible READ watchPossible CONSTANT)
     Q_PROPERTY(bool watchOn READ watchOn WRITE setWatchOn NOTIFY watchChanged)
     Q_PROPERTY(QString watchStatus READ watchStatus NOTIFY watchChanged)
-    // PTT on it, with its own microphone or the one in use here; both off at first.
-    Q_PROPERTY(bool watchPtt READ watchPtt WRITE setWatchPtt NOTIFY watchChanged)
+    // PTT on it: 0 off (at first), 1 Hold to talk, 2 Tap on / off, as here; with
+    // its own microphone or the one in use here.
+    Q_PROPERTY(int watchPtt READ watchPtt WRITE setWatchPtt NOTIFY watchChanged)
     Q_PROPERTY(bool watchMic READ watchMic WRITE setWatchMic NOTIFY watchChanged)
     // Roadmap 495 (Larry Averbeck): an amplifier's and a tuner's state on a
     // meter's name by colour alone (on at first), or with OPER / STBY too.
@@ -2761,8 +2762,8 @@ public:
     bool watchOn() const;
     void setWatchOn(bool on);
     QString watchStatus() const;
-    bool watchPtt() const;
-    void setWatchPtt(bool on);
+    int watchPtt() const;
+    void setWatchPtt(int how);
     bool watchMic() const;
     void setWatchMic(bool on);
     void setMouseHints(bool on);

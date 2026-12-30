@@ -14280,6 +14280,12 @@ void MobileEngine::togglePtt()
         return;
     }
     if (m_pttTail.isActive()) {
+        if (!m_pttLatched) {
+            // The last moment of an over that was not tapped on here (the
+            // watch, a key): gone on with, it would have no time limit.
+            releasePtt(m_pttTailReason);
+            return;
+        }
         m_pttTail.stop();
         qCInfo(lcMobile) << "PTT tapped again within the end of the over: on the air still";
         return;

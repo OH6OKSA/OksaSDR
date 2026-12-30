@@ -36,6 +36,10 @@ std::optional<WatchAsk> watchAsk(const QByteArray& json)
         a.on = v.toBool();
         a.over = number(QLatin1String("over"));
         a.seen = number(QLatin1String("seen"));
+        a.tap = number(QLatin1String("tap"));
+        if (o.contains(QLatin1String("tap")) && !a.tap) {
+            return std::nullopt;   // a tap that does not say when is not a hold
+        }
         return a.over && (a.seen || !a.on) ? std::optional(a) : std::nullopt;
     }
     if (const QJsonValue v = o.value(QLatin1String("voice")); v.isString()) {
@@ -71,6 +75,12 @@ QByteArray watchTell(const WatchState& s, bool withLists)
             o.insert(QStringLiteral("over"), s.over);
             o.insert(QStringLiteral("mine"), s.mine);
             o.insert(QStringLiteral("mic"), s.mic);
+            if (s.tap) {
+                o.insert(QStringLiteral("tap"), true);
+            }
+            if (s.left >= 0) {
+                o.insert(QStringLiteral("left"), s.left);
+            }
             if (s.txHz > 0) {
                 o.insert(QStringLiteral("txhz"), s.txHz);
             }

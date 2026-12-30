@@ -46,6 +46,10 @@ void messages()
     is(held && held->what == WatchAsk::What::Ptt && held->on && held->over == 4 && held->seen == 9, "PTT held");
     const auto up = watchAsk("{\"ptt\":false,\"over\":4}");
     is(up && !up->on && up->over == 4, "PTT let go needs no newest state");
+    is(held && held->tap == 0 && watchAsk("{\"ptt\":true,\"over\":4,\"seen\":9,\"tap\":8}")->tap == 8, "PTT tapped on");
+    is(!watchAsk("{\"ptt\":true,\"over\":4,\"seen\":9,\"tap\":true}") && !watchAsk("{\"ptt\":true,\"over\":4,\"seen\":9,\"tap\":0}")
+           && !watchAsk("{\"ptt\":true,\"over\":4,\"seen\":9,\"tap\":-2}"),
+       "a tap that does not say when is nothing, not a hold");
     WatchState s;
     s.n = 5;
     is(watchTell(s, true) == "{\"connected\":false,\"n\":5}", "not connected");
@@ -60,6 +64,10 @@ void messages()
     s.ptt = true;
     s.over = 77;
     is(watchTell(s, false).contains("\"over\":77") && watchTell(s, false).contains("\"mine\":false") && !watchTell(s, false).contains("why"), "PTT on");
+    is(!watchTell(s, false).contains("tap") && !watchTell(s, false).contains("left"), "Hold to talk, and no time limit near");
+    s.tap = true;
+    s.left = 28;
+    is(watchTell(s, false).contains("\"tap\":true") && watchTell(s, false).contains("\"left\":28"), "Tap on / off, 28 s left");
 }
 
 // Every way by hand, times in ms.
@@ -143,35 +151,125 @@ void ptt()
     is(WatchPtt(11).over() != WatchPtt(12).over(), "another run of the app, other numbers");
 }
 
+// Tap on / off: the over goes on without a finger, so each way it can end is
+// here once more, and that nothing but a new tap begins the next.
+void tapped()
+{
+    // An over tapped on at 0 and kept up to UNTIL, a beat every 200 ms.
+    struct Over {
+        WatchPtt p{21};
+        qint64 k = p.over(), tap = p.stamp(0), t = 0;
+        Over(qint64 until)
+        {
+            p.heard(true, k, tap, 0, tap);
+            while (t + 200 <= until) {
+                t += 200;
+                p.heard(true, k, p.stamp(t), t, tap);
+            }
+        }
+        // Whatever is still said of it, for ten seconds: must key nothing.
+        bool dead()
+        {
+            const qint64 end = t + 10000;
+            bool ok = !p.keyed();
+            for (; t < end; t += 200) {
+                ok = ok && p.heard(true, k, p.stamp(t), t, tap) == Order::None && !p.keyed();
+            }
+            return ok;
+        }
+    };
+    {
+        Over o(60000);
+        is(o.p.keyed() && o.p.tapped(), "tapped on: a minute without a finger");
+        is(o.p.heard(false, o.k, 0, 60010) == Order::Unkey && o.p.lastEnd() == End::Released, "one tap ends it");
+        is(o.dead(), "and nothing late of it begins it again");
+        const qint64 n = o.p.stamp(o.t);
+        is(o.p.heard(true, o.p.over(), n, o.t + 10, n) == Order::Key, "the next tap begins the next");
+    }
+    {
+        Over o(20000);
+        const qint64 last = o.t;
+        qint64 off = last;
+        while (o.p.keyed()) {
+            o.p.tick(off += 50);
+        }
+        is(off - last <= WatchPtt::kSilentMs + 50 && o.p.lastEnd() == End::Silent, "the watch says nothing more (battery, its app stopped): off within 1050 ms");
+        o.t = off;
+        is(o.dead(), "the watch is back and still says on: stays off the air");
+    }
+    {
+        Over o(20000);
+        is(o.p.linkGone() == Order::Unkey && o.dead(), "the link drops, or its app left the front: off at once, and stays off");
+    }
+    {
+        Over o(20000);
+        o.p.ended();
+        is(o.dead(), "ended on the phone, or by the radio: stays off");
+    }
+    {
+        Over o(149800);
+        is(o.p.leftMs(o.t) > WatchPtt::kWarnMs && o.p.leftMs(150000) == WatchPtt::kWarnMs, "half a minute before the time limit the watch is told");
+        Over all(200000);
+        is(!all.p.keyed() && all.p.lastEnd() == End::TooLong && all.dead(), "the time limit: ends, and stays off");
+        qint64 off = 0;
+        Over one(0);
+        for (qint64 t = 0; one.p.keyed(); t += 50) {
+            one.p.heard(true, one.k, one.p.stamp(t), t, one.tap);
+            off = t;
+        }
+        is(off > WatchPtt::kLongestMs && off <= WatchPtt::kLongestMs + 50, "three minutes, not a beat more");
+    }
+    {
+        // The tap stuck on the way: its beats are fresh again when the link is.
+        WatchPtt p(22);
+        const qint64 n = p.stamp(0), k = p.over();
+        const qint64 m = p.stamp(1600);
+        is(p.heard(true, k, m, 1601, n) == Order::None && !p.keyed() && p.lastEnd() == End::LateTap, "a tap 1.6 s old begins nothing");
+        is(p.heard(true, k, p.stamp(1700), 1701, n) == Order::None && !p.keyed(), "nor do its next beats");
+        WatchPtt q(23);
+        const qint64 a = q.stamp(0);
+        is(q.heard(true, q.over(), q.stamp(1400), 1500, a) == Order::Key, "one that is 1.5 s old does");
+        WatchPtt r(24);
+        r.stamp(0);
+        is(r.heard(true, r.over(), r.stamp(10), 20, 3) == Order::None && !r.keyed(), "a tap at a state never sent");
+    }
+}
+
 // The watch's part, as in Talk.java and Talk.swift.
 struct Watch {
+    bool taps = false;      // Tap on / off: "down" is then the over that is on
     qint64 seen = 0, over = 0, used = -1, mine = -1;
-    bool down = false, spent = false;
-    qint64 nextBeat = 0;
+    bool down = false, spent = false, taken = false;
+    qint64 nextBeat = 0, tap = 0, tappedAt = 0;
     int ups = 0;
     void press(qint64 now)
     {
         down = true;
-        spent = false;
+        spent = taken = false;
         mine = -1;
-        nextBeat = now;
+        nextBeat = tappedAt = now;
+        tap = taps ? seen : 0;
         take();
     }
+    // The phone has not said that it took the tap: given up.
+    bool late(qint64 now) const { return taps && down && !taken && now - tappedAt > WatchPtt::kTapMs; }
     void take()
     {
         if (down && !spent && mine < 0 && over > 0 && over != used) {
             mine = used = over;
         }
     }
-    void state(qint64 n, qint64 o)
+    void state(qint64 n, qint64 o, bool keyed)
     {
         if (n <= seen) {
             return;
         }
         seen = n;
         over = o;
+        taken = taken || (keyed && over == mine);
         if (mine >= 0 && over != mine) {
             spent = true;
+            down = down && !taps;       // no finger to rise
             ups = 0;
             mine = -1;
         }
@@ -187,24 +285,26 @@ struct Watch {
 
 struct Message {
     qint64 at;
-    bool toPhone, held;
-    qint64 a, b;
+    bool toPhone, held;     // to the watch: keyed
+    qint64 a, b, tap = 0;
 };
 
 // Random fingers and links, a thousand hours of trouble in a few seconds.
-void trouble(int kind, const char* name)
+void trouble(int kind, const char* name, bool taps)
 {
-    std::mt19937 r(531U + unsigned(kind));
+    std::mt19937 r(531U + unsigned(kind) + (taps ? 100U : 0U));
     const auto dice = [&r](int n) { return int(r() % unsigned(n)); };
     qint64 worstAfterUp = 0, worstCut = 0;
-    qint64 keys = 0, presses = 0, wrongKeys = 0, held = 0, tooLong = 0, cutShort = 0;
+    qint64 keys = 0, presses = 0, wrongKeys = 0, held = 0, tooLong = 0, cutShort = 0, worstLate = 0;
     for (int run = 0; run < 400; ++run) {
         WatchPtt phone(r());
         Watch watch;
+        watch.taps = taps;
         std::multimap<qint64, Message> air;
         qint64 lastUp = 0, stallUntil = 0, cutAt = -1, cutUntil = 0, wire[2] = {0, 0}, nextState = 0;
         std::map<qint64, int> keyedWith;           // the over's number: how many times it has keyed
         std::map<qint64, qint64> pressOf;          // and which press used it
+        qint64 pressAt = 0;
         bool link = true;
         const auto send = [&](qint64 now, Message m) {
             if (!link) {
@@ -239,12 +339,14 @@ void trouble(int kind, const char* name)
                     link = true;
                 }
             }
-            if (watch.down ? dice(500) == 0 : dice(300) == 0) {
+            const bool late = watch.late(now);
+            if (late || (watch.down ? dice(500) == 0 : dice(300) == 0)) {
                 if (watch.down) {
                     watch.release(now);
                     lastUp = now;
                 } else {
                     watch.press(now);
+                    pressAt = now;
                     ++presses;
                 }
             }
@@ -252,12 +354,12 @@ void trouble(int kind, const char* name)
                 wrongKeys += pressOf.emplace(watch.mine, presses).first->second != presses && watch.down;
             }
             if (now >= watch.nextBeat && (watch.down ? watch.mine >= 0 && !watch.spent : watch.ups > 0)) {
-                send(now, {0, true, watch.down, watch.mine, watch.seen});
+                send(now, {0, true, watch.down, watch.mine, watch.seen, watch.down ? watch.tap : 0});
                 watch.ups -= !watch.down;
                 watch.nextBeat = now + WatchPtt::kBeatMs;
             }
             if (now >= nextState) {
-                send(now, {0, false, false, phone.stamp(now), phone.over()});
+                send(now, {0, false, phone.keyed(), phone.stamp(now), phone.over()});
                 nextState = now + (phone.keyed() ? 200 : 250);
             }
             const bool was = phone.keyed();
@@ -268,9 +370,12 @@ void trouble(int kind, const char* name)
                 const Message m = air.begin()->second;
                 air.erase(air.begin());
                 if (!m.toPhone) {
-                    watch.state(m.a, m.b);
-                } else if (phone.heard(m.held, m.a, m.b, now) == Order::Key) {
+                    watch.state(m.a, m.b, m.held);
+                } else if (phone.heard(m.held, m.a, m.b, now, m.tap) == Order::Key) {
                     ++keys;
+                    worstLate = std::max(worstLate, now - pressAt);
+                    // A tap not seen to begin anything is given up, and no other finger is down.
+                    wrongKeys += taps && now - pressAt > WatchPtt::kTapMs + 1000;
                     wrongKeys += ++keyedWith[m.a] > 1 || !pressOf.contains(m.a);
                 }
             }
@@ -289,11 +394,15 @@ void trouble(int kind, const char* name)
             }
         }
     }
-    std::printf("%-34s %6lld presses, %6lld keyed, %5.1f h on the air, cut short %5lld; after the finger rose at most %4lld ms%s", name,
-                (long long)presses, (long long)keys, double(held) / 3.6e6, (long long)cutShort, (long long)worstAfterUp, kind == 3 ? "" : "\n");
+    std::printf("%s %-34s %6lld presses, %6lld keyed, %5.1f h on the air, cut short %5lld; after the finger rose at most %4lld ms%s", taps ? "taps  " : "finger", name,
+                (long long)presses, (long long)keys, double(held) / 3.6e6, (long long)cutShort, (long long)worstAfterUp, "");
     if (kind == 3) {
-        std::printf(", after the cut %lld ms\n", (long long)worstCut);
+        std::printf(", after the cut %lld ms", (long long)worstCut);
     }
+    if (taps) {
+        std::printf(", the latest key %lld ms after its tap", (long long)worstLate);
+    }
+    std::printf("\n");
     is(wrongKeys == 0, "one press keys once");
     is(tooLong == 0 && worstAfterUp <= WatchPtt::kSilentMs + 55 && worstCut <= WatchPtt::kSilentMs + 55, "never on the air a second after the finger rose or the link was cut");
     is(keys > presses / 4, "and it does transmit");
@@ -396,10 +505,13 @@ int main()
 {
     messages();
     ptt();
-    trouble(0, "a good link");
-    trouble(1, "in order, stuck up to 5 s");
-    trouble(2, "25 % lost, late, twice, mixed");
-    trouble(3, "cut without a word");
+    tapped();
+    for (const bool taps : {false, true}) {
+        trouble(0, "a good link", taps);
+        trouble(1, "in order, stuck up to 5 s", taps);
+        trouble(2, "25 % lost, late, twice, mixed", taps);
+        trouble(3, "cut without a word", taps);
+    }
     voice();
     std::printf("watch: %d checks, %d failures\n", done, bad);
     return bad ? 1 : 0;
