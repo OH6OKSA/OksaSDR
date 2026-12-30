@@ -37,6 +37,7 @@
 #include "TxCaptureHealthTracker.h"
 #include "SpectralNR.h"
 #include "OpusTxPacer.h"
+#include "LiveVoiceBuffer.h"
 
 class QMediaDevices;
 class QThread;
@@ -194,6 +195,11 @@ public:
     Q_INVOKABLE void stopTxClipRecording();
     Q_INVOKABLE void playTxClip(const QByteArray& floatMono, int sampleRate);
     Q_INVOKABLE void stopTxClip();
+    // Voice from somewhere else in the microphone's place while transmitting
+    // (OksaSDR, roadmap 531: the watch's microphone), int16 mono at RATE;
+    // 0 = this device's microphone again. Audio thread.
+    Q_INVOKABLE void setTxLiveVoice(int rate);
+    Q_INVOKABLE void feedTxLiveVoice(const QByteArray& int16Mono);
     // The eSSB recorder (OksaSDR, roadmap 450). Recording keeps both the
     // canonical mic signal (float mono at the capture rate, as a voice clip)
     // and what the voice chain made of it (float mono, 24 kHz: the audio on
@@ -1048,6 +1054,8 @@ signals:
 
 private slots:
     void onTxAudioReady();
+    void processTxMicBlock(QByteArray data);
+    void tickTxLiveVoice();
     // CW-sidetone record pump tick (#2539): while the radio is keyed for CW,
     // render the local sidetone and feed it to the QSO recorder.
     void onCwRecordPump();
@@ -1480,6 +1488,11 @@ private:
     int        m_txClipMaxFrames{0};
     QByteArray m_txClipRecorded;          // float mono at m_txInputRate
     QByteArray m_txClipPlaying;           // float mono
+    LiveVoiceBuffer m_txLiveVoice;        // audio thread, as the four below
+    QTimer*    m_txLiveTimer{nullptr};    // its own pace, for when no microphone gives one
+    QElapsedTimer m_txLiveClock;
+    qint64     m_txLiveFrames{0};
+    qint64     m_txDeviceLastMs{0};       // the device microphone's last block
     // The eSSB recorder (audio thread).
     bool       m_essbRecording{false};
     int        m_essbMaxRawFrames{0};

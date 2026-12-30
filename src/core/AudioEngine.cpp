@@ -1978,6 +1978,10 @@ AudioEngine::AudioEngine(QObject* parent)
     m_txDigitalTimer->setTimerType(Qt::PreciseTimer);
     m_txDigitalTimer->setInterval(5);
     connect(m_txDigitalTimer, &QTimer::timeout, this, &AudioEngine::pumpTxDigital);
+    m_txLiveTimer = new QTimer(this);
+    m_txLiveTimer->setTimerType(Qt::PreciseTimer);
+    m_txLiveTimer->setInterval(10);
+    connect(m_txLiveTimer, &QTimer::timeout, this, &AudioEngine::tickTxLiveVoice);
     loadClientEqSettings();      // restore persisted bands before first audio
     loadClientCompSettings();    // restore persisted comp params + chain order
     loadClientGateSettings();    // restore persisted gate params
@@ -9875,6 +9879,26 @@ void AudioEngine::playTxClip(const QByteArray& floatMono, int sampleRate)
     m_txClipPos = 0.0;
 }
 
+void AudioEngine::setTxLiveVoice(int rate)
+{
+    if (rate > 0) {
+        m_txLiveVoice.start(rate);
+        m_txLiveClock.invalidate();
+        m_txLiveTimer->start();
+        return;
+    }
+    m_txLiveTimer->stop();
+    if (m_txLiveVoice.on()) {
+        qCInfo(lcAudio) << "live voice: ended," << m_txLiveVoice.gaps() << "gaps," << m_txLiveVoice.droppedMs() << "ms dropped";
+        m_txLiveVoice.stop();
+    }
+}
+
+void AudioEngine::feedTxLiveVoice(const QByteArray& int16Mono)
+{
+    m_txLiveVoice.feed(reinterpret_cast<const std::int16_t*>(int16Mono.constData()), std::size_t(int16Mono.size()) / sizeof(std::int16_t));
+}
+
 void AudioEngine::playTxDigital(const QByteArray& floatMono24k)
 {
     m_txClipRecording = false;
@@ -10121,6 +10145,43 @@ void AudioEngine::onTxAudioReady()
         m_txFadeFrames += frames;
     }
 #endif
+    m_txDeviceLastMs = TxCoordinator::monotonicMs();
+    processTxMicBlock(data);
+}
+
+// The voice from the watch goes out on the microphone's pace while one is
+// open. Without one (the app behind others, where the system may give it no
+// microphone, or the microphone never opened) this clock takes its place.
+void AudioEngine::tickTxLiveVoice()
+{
+    const qint64 now = TxCoordinator::monotonicMs();
+    if (now - m_txDeviceLastMs < 100) {
+        m_txLiveClock.invalidate();
+        return;
+    }
+    if (tciAudioFresh() || (!m_hostModulation && m_txStreamId == 0 && m_remoteTxStreamId == 0)
+        || (!m_txVoiceProcessor->isPrepared() && !m_txVoiceProcessor->prepare(m_txInputRate, 16384))) {
+        return;
+    }
+    if (!m_txLiveClock.isValid()) {
+        m_txLiveClock.start();
+        m_txLiveFrames = 0;
+        return;
+    }
+    const qint64 due = m_txLiveClock.elapsed() * m_txInputRate / 1000 - m_txLiveFrames;
+    if (due <= 0) {
+        return;
+    }
+    m_txLiveFrames += due;
+    // Behind by more than a tenth of a second (a stalled thread): the rest is dropped.
+    processTxMicBlock(QByteArray(std::min<qint64>(due, m_txInputRate / 10) * 2 * txInputBytesPerSample(), '\0'));
+}
+
+// A block of the microphone's (mono carried as stereo, at the capture's rate
+// and format) on its way to the radio.
+void AudioEngine::processTxMicBlock(QByteArray data)
+{
+    const bool capturedFloat32 = txInputIsFloat32();
     {
         // Real delivered capture rate (frames over wall time), for diagnosis.
         const qint64 nowMs = TxCoordinator::monotonicMs();
@@ -10183,6 +10244,21 @@ void AudioEngine::onTxAudioReady()
         if (ended) {
             m_txClipPlaying.clear();
             emit txClipFinished();
+        }
+    }
+
+    // Voice from the watch (roadmap 531) takes the microphone's block over.
+    if (m_txLiveVoice.on() && !clipBlock) {
+        const int frames = data.size() / static_cast<int>(2 * (capturedFloat32 ? sizeof(float) : sizeof(int16_t)));
+        for (int i = 0; i < frames; ++i) {
+            const float v = m_txLiveVoice.next(m_txInputRate);
+            if (capturedFloat32) {
+                auto* f = reinterpret_cast<float*>(data.data());
+                f[i * 2] = f[i * 2 + 1] = v;
+            } else {
+                auto* s = reinterpret_cast<int16_t*>(data.data());
+                s[i * 2] = s[i * 2 + 1] = static_cast<int16_t>(v * 32767.0f);
+            }
         }
     }
 
