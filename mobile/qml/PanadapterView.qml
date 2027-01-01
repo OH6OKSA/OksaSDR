@@ -2136,16 +2136,39 @@ Rectangle {
     }
 
     // Trackpad or mouse wheel: tune by steps; with Ctrl or Cmd, zoom.
+    // TouchPad for mice too: on Linux (Wayland with touchpad gestures, and
+    // X11) Qt can give a mouse's wheel to a touchpad, which a WheelHandler
+    // ignores unless told.
     WheelHandler {
         target: null
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        property real notch: 0          // part notches
+        property bool zooms: false
         onWheel: (event) => {
+            // A trackpad's glide after the fingers have left it does nothing.
+            if (event.phase === Qt.ScrollMomentum) return
             const dy = event.angleDelta.y !== 0 ? event.angleDelta.y : -event.angleDelta.x
+            if (event.phase === Qt.ScrollBegin) notch = 0
             if (dy === 0) return
-            if (event.modifiers & (Qt.ControlModifier | Qt.MetaModifier)) {
-                Engine.zoom(dy > 0 ? 0.8 : 1.25)
+            const zoom = (event.modifiers & (Qt.ControlModifier | Qt.MetaModifier)) !== 0
+            let steps = dy > 0 ? 1 : -1
+            // A mouse: a step an event. What may be a trackpad (it tells
+            // pixels) sends many small ones: a step a whole notch, as on the
+            // knobs (KnobWheel).
+            if (event.device.type !== PointerDevice.Mouse || event.phase !== Qt.NoScrollPhase
+                    || event.pixelDelta.x !== 0 || event.pixelDelta.y !== 0) {
+                if (zoom !== zooms || notch * dy < 0) notch = 0
+                zooms = zoom
+                notch += dy
+                steps = Math.trunc(notch / 120)
+                if (steps === 0) return
+                notch -= steps * 120
+            }
+            if (zoom) {
+                Engine.zoom(Math.pow(steps > 0 ? 0.8 : 1.25, Math.abs(steps)))
             } else {
                 // Setup › App › Mouse wheel (roadmap 360).
-                Engine.tuneBySteps((dy > 0) !== Engine.wheelReversed ? 1 : -1)
+                Engine.tuneBySteps(Engine.wheelReversed ? -steps : steps)
             }
         }
     }
