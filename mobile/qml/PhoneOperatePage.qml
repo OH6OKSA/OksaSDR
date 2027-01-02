@@ -901,7 +901,9 @@ Page {
         if (!f || f.cursorRectangle !== undefined)
             return
         for (let p = f; p; p = p.parent) {
-            if (p === controlsDrawer.contentItem || p === macrosPanel.contentItem) {
+            // The panel's own item around its content too: with a notice over
+            // the display as Controls opens, that is what has the keys.
+            if (p === controlsDrawer.contentItem.parent || p === macrosPanel.contentItem.parent) {
                 page.forceActiveFocus()
                 return
             }

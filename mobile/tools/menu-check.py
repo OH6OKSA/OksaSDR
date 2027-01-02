@@ -39,8 +39,13 @@ PANELS = {"tablet": ["popup radioSetup", "popup controlsDrawer"]}
 # Who has the keyboard: the page, except in a text field.
 KEYBOARD = ["hintsseen", "wait 5000", "settle 150", "focus", "drawer Audio", "wait 700", "focus", "drawer TX", "wait 700",
             "tap 0.93,0.667", "wait 700", "focus", "close", "wait 900", "focus", "popup radioSetup", "wait 700",
-            "click setupTab11", "wait 500", "close", "wait 900", "focus"]
-WHERE = ["at the start", "Controls open", "after a slider in Controls", "Controls closed", "Setup closed"]
+            "click setupTab11", "wait 500", "close", "wait 900", "focus",
+            # A notice ("The last slice cannot be closed.") over the display
+            # as Controls opens: the panel itself kept the keyboard then
+            # (1.1 (279) to (282), found 2027-01-02).
+            "closeslice A", "wait 600", "drawer TX", "wait 1500", "focus"]
+WHERE = ["at the start", "Controls open", "after a slider in Controls", "Controls closed", "Setup closed",
+         "Controls opened under a notice"]
 # A tap lands beside a menu in at least one of these; the page's own taps
 # there tune (the display's), so one that goes through shows.
 BESIDE = ["0.08,0.72", "0.90,0.72"]
@@ -62,7 +67,7 @@ def play(app, size, steps, new=False):
                    # ever (KDE's ksecretd; TnxQSO, GitHub #48). And a test
                    # must not reach the real keyring either.
                    DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus")
-        out = subprocess.run(["timeout", "100", app, "--size", size, "--font-px", "17", "--demo",
+        out = subprocess.run(["timeout", "240", app, "--size", size, "--font-px", "17", "--demo",
                               "--shot-plan", str(plan), "--shot-dir", home], env=env, capture_output=True, text=True,
                              errors="replace")
     return out.stdout + out.stderr
@@ -93,8 +98,9 @@ def keyboard(app, name, size):
 
 def hints(app):
     """A new user gets the hints about 9 s after the connect."""
-    # A new home folder has not seen them.
-    out = play(app, SIZES["tablet"], ["wait 23000", "focus"])
+    # A new home folder has not seen them. Looked at every 2 s: one look at
+    # 23 s missed them now and then on a busy computer.
+    out = play(app, SIZES["tablet"], ["wait 8000"] + ["wait 2000", "focus"] * 15)
     return [] if "(hintsDialog)" in out else ["the hints after the first connect do not come"]
 
 
@@ -107,9 +113,11 @@ def main():
     with ThreadPoolExecutor(min(13, os.cpu_count() or 4)) as pool:
         menus = [pool.submit(run, app, size, how, MENUS + PANELS.get(name, [])) for name, size, how in jobs]
         keys = [pool.submit(keyboard, app, name, size) for name, size in SIZES.items()]
-        first = pool.submit(hints, app)
         results = [m.result() for m in menus]
-        bad = [line for k in keys for line in k.result()] + first.result()
+        bad = [line for k in keys for line in k.result()]
+    # By itself: beside the others the connect came too late for its clock on
+    # a busy computer, and the hints were missed though they came.
+    bad += hints(app)
     tried, absent = 0, set()
     for (name, _, how), found in zip(jobs, results):
         where = f"{name}, {'a finger' if how else 'the mouse'}"

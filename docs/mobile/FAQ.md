@@ -399,8 +399,9 @@ on.
 
 This is a fault in 1.1 (279) and (280), on every device with a keyboard: iPhone, iPad,
 Mac (Apple silicon), Android, Windows and Linux. While the Controls panel is open, the
-space bar and the arrow keys do nothing. It is corrected in 1.1 (281). Until you have
-it, close Controls first. In a text field, such as the log's call, the space bar always
+space bar and the arrow keys do nothing. It is corrected in 1.1 (281). In 1.1 (282)
+and older it still happened when a notice was on the display as you opened Controls;
+1.1 (285) corrects that too. With an older version close Controls first. In a text field, such as the log's call, the space bar always
 types a space.
 
 ## How do I turn on the 3D look, the Maestro, the KX3 or the 3D spectrum?
