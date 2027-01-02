@@ -46,6 +46,7 @@ only way to have it all.
 | **Amplifier and tuner** | Elecraft KPA1500, KPA500 / KAT500, RF-KIT RF2K-S, 4O3A Power Genius XL and Tuner Genius XL: readings on the meters, control and tune | each device's own app |
 | **Antenna rotator** | PstRotator, Hamlib, Green Heron and web controllers: a compass on the display, and a tap on a spot asks whether to turn there (since build 279) | the rotator's own window |
 | **Voice** | The device's microphone or a Bluetooth or USB-C headset, a voice keyer, eSSB processing with recordings to compare microphones, the radio's recording played on the air | |
+| **On your wrist** | An Apple Watch as a remote control of the OksaSDR on your iPhone: the frequency by the crown, band, mode, S meter, mute and PTT (since 1.1 (285)) | |
 | **Your way to operate** | Touch, a keyboard (Space is PTT), MIDI controllers (a ready map for the Hercules DJControl Starlight), a Bluetooth dial, FlexRadio's FlexControl knob, Big buttons for the car, your own screen layouts (ready-made: Radio face and a Maestro-style panel), light and dark themes, VoiceOver and TalkBack | |
 | **Special stations** | QO-100 and transverters: TX kept on its slice, a slice that follows another | |
 
@@ -457,6 +458,11 @@ radio interface, with no computer running alongside.
   speaks. It works on the device itself, without the internet; you download
   only the languages you want. A strong, clear station reads well, a medium one
   gives the subject, a weak one is left out.
+- **OksaSDR on an Apple Watch** (since 1.1 (285), Setup › App › Watch in the
+  iPhone app): tune by the crown, change the band and the mode, read the S
+  meter, mute, and transmit with PTT once you have chosen it. It works through
+  the OksaSDR on the iPhone, which keeps the connection to the radio. The app
+  for Wear OS watches is made and not out yet.
 - **Log** tab: quick QSO logging with QRZ.com lookup (or the country from
   the prefix), worked-before and dupe check, POTA / WWFF references, the
   calls the CW decoder heard offered for the Call field, **Spot** to the DX

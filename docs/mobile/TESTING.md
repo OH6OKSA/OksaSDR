@@ -35,6 +35,11 @@ explains what you need, how to join and what happens after you join.
 (callsign, radio, what you would like to test) is still welcome: it helps
 to know which radios and connections are being tested.
 
+**On an Apple Watch** (watchOS 11 or newer, since 1.1 (285)): open OksaSDR in
+TestFlight on the iPhone the watch is paired with; the button that installs it
+on the watch is under *Information*. Then turn it on in OksaSDR on the iPhone:
+Setup › App › **Watch**.
+
 **Or by email:** send an email to **oh6oksa@gmail.com** with the subject
 **"OksaSDR tester"** and these details, and you get an invitation by email:
 
