@@ -1318,7 +1318,7 @@ tap opens **Global profile**: the profile list (a choice loads it at
 once, as on the Prof tab), **Save as…**, **Save**, **Delete** and
 **Close**, the Prof tab's Global profile part on its own, for an operator
 who changes the radio's whole setup by profile. *Live translation* (since
-1.1 (283)) is not on Classic as a block: there its text comes over the foot of
+1.1 (285)) is not on Classic as a block: there its text comes over the foot of
 the waterfall, and **+ Add › Live translation** gives it a place of its own
 instead ([Live translation](#live-translation)). Nothing else lies over the waterfall: its buttons are
 the last four blocks, each moved or left out on its own (a pinch zooms
@@ -2034,7 +2034,7 @@ While another FLEX is the slice's antenna:
 
 Writes what a station says in another language as English text over the
 waterfall, while it speaks: 36 languages, into English only (since 1.1
-(283)). It is off until you turn it on.
+(285)). It is off until you turn it on.
 
 It works on the device itself. The speech and translation models were kept
 small so that a phone can run them without the internet, and nothing you hear
@@ -3079,7 +3079,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   thanks Sebastian Schumann DG5CST; not in FM), squelch (where the radio has it: not in CW, the digital modes, RTTY or DFM, whose data an audio squelch would cut; − / + and the level beside the slider), and **TNF** (the radio's notch filters on/off, kept when off; *+ TNF*
   opens a new notch in the middle of the passband to set and *Add*; see
   [Panadapter and waterfall](#5-panadapter-and-waterfall)).
-- **Audio** — **Live translation** first (since 1.1 (283)): *Off* and the
+- **Audio** — **Live translation** first (since 1.1 (285)): *Off* and the
   languages on this device; the one you tap is written as English text over
   the waterfall while the station speaks. **Choose a language…** opens its
   settings and the languages to download; all of it in [Live
@@ -4832,7 +4832,7 @@ tab holds.
   microphone follow the desktop's default when it changes while the app
   runs (a Bluetooth speaker switched on later, for example; since build
   245 / Linux beta 137); a device chosen here stays. At the top of
-  the page **Live translation** (since 1.1 (283)): the original words too,
+  the page **Live translation** (since 1.1 (285)): the original words too,
   words while they are spoken, 2, 3 or 5 lines, the text's colours and the
   **Languages** with **Download** and **Remove** ([Live
   translation](#live-translation)).

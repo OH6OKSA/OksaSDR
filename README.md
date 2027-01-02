@@ -40,7 +40,7 @@ only way to have it all.
 | **SSTV pictures** | Every usual mode received and kept, your pictures or a camera photo sent from F1–F8 with your call on them | MMSSTV |
 | **CW** | Keyer for paddles or a straight key, memories, a decoder | a keyer program |
 | **Digital voice** | RADE with FreeDV Reporter | the FreeDV program |
-| **Other languages** | Live translation: received speech in 36 languages as English text over the waterfall, on the device itself without the internet (since 1.1 (283)) | |
+| **Other languages** | Live translation: received speech in 36 languages as English text over the waterfall, on the device itself without the internet (since 1.1 (285)) | |
 | **Log** | Its own log with QRZ.com lookups, contest mode for every mode with the exchange, dupes and a Cabrillo file, the QRZ Logbook, Wavelog / Cloudlog, LoTW confirmations and the confirmed DXCC count, ADIF, a shared ADIF file for a desktop logger, entry by voice | a logging program |
 | **Find stations** | DX cluster, POTA and WWFF, the Reverse Beacon Network and PSK Reporter, alerts for the calls and DXCC you need; a tap on a spot tunes and answers | a cluster client, the POTA site |
 | **Amplifier and tuner** | Elecraft KPA1500, KPA500 / KAT500, RF-KIT RF2K-S, 4O3A Power Genius XL and Tuner Genius XL: readings on the meters, control and tune | each device's own app |
@@ -452,7 +452,7 @@ radio interface, with no computer running alongside.
   transmit with PTT as usual, report to FreeDV Reporter (qso.freedv.org)
   and see who is on it, on this band or all bands, with a tap to tune
   there.
-- **Live translation** (since 1.1 (283), Controls › Audio): what a station
+- **Live translation** (since 1.1 (285), Controls › Audio): what a station
   says in one of 36 languages as English text over the waterfall, while it
   speaks. It works on the device itself, without the internet; you download
   only the languages you want. A strong, clear station reads well, a medium one

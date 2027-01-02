@@ -670,7 +670,7 @@ English: see the next question.
 
 ## Can OksaSDR translate what a station says in another language?
 
-Yes, since 1.1 (283): **Live translation** writes received speech in 36
+Yes, since 1.1 (285): **Live translation** writes received speech in 36
 languages as English text over the waterfall, while the station speaks. Open
 Controls › Audio › **Live translation** › **Choose a language…**, press
 **Download** beside the language, then tap the language in Controls › Audio.
