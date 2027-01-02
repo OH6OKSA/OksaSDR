@@ -2317,8 +2317,11 @@ MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
     // FlexRadios only: the shared source otherwise also sweeps for HL2 and
     // ANAN radios, a broadcast to UDP 1024 every five seconds for as long as
     // the app runs, which this client has no use for (roadmap 167).
+    // 60 s on the list after a radio's last announcement (roadmap 609, Geoff
+    // Newstead's tablet): it heard them 12 to 32 s apart, and the radio came
+    // and went on the start page.
     m_discovery = makeLocalRadioDiscoverySource(
-        {.local = true, .simulator = true, .families = {QStringLiteral("flex")}});
+        {.local = true, .simulator = true, .families = {QStringLiteral("flex")}, .flexStaleMs = 60000});
     // A radio's coming to the list and its going are logged (roadmap 166):
     // "it does not find my radio" and a check at the radio's own network
     // were both read from a log that said nothing of it. The model, the

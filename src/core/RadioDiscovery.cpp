@@ -286,13 +286,18 @@ void RadioDiscovery::upsertRadio(const RadioInfo& info)
     emit radioDiscovered(info);
 }
 
+void RadioDiscovery::setStaleTimeout(int ms)
+{
+    m_staleTimeoutMs = ms;
+}
+
 void RadioDiscovery::onStaleCheck()
 {
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     QStringList lost;
 
     for (auto it = m_lastSeen.cbegin(); it != m_lastSeen.cend(); ++it) {
-        if (now - it.value() > STALE_TIMEOUT_MS)
+        if (now - it.value() > m_staleTimeoutMs)
             lost.append(it.key());
     }
 

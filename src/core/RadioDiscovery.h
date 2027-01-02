@@ -133,6 +133,11 @@ public:
     explicit RadioDiscovery(QObject* parent = nullptr);
     ~RadioDiscovery() override;
 
+    // How long a radio stays on the list after its last announcement. A client
+    // on a device that saves power on Wi-Fi hears only some of them, one a
+    // second or so, and asks for longer than STALE_TIMEOUT_MS.
+    void setStaleTimeout(int ms);
+
     void startListening();
     void stopListening();
 
@@ -164,6 +169,7 @@ private:
 
     QUdpSocket        m_socket;
     QTimer            m_staleTimer;
+    int m_staleTimeoutMs{STALE_TIMEOUT_MS};
     QTimer            m_bindRetryTimer;  // retries bind if first attempt fails (e.g. macOS net consent)
     QTimer            m_rebindTimer;     // periodic re-bind until first packet (handles interface changes)
     int               m_bindRetryCount{0};
