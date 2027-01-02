@@ -7,11 +7,11 @@ queued, waiting on someone, or still to verify follows.
 
 **Next: build 286 (1.1).** First come what the testers find in build 285, above all in what is new there: the Apple Watch app (531), the live translation (585), 3D in several panadapters (602) and the receive filter's edges (603). Then the Wear OS app, first to five testers with such a watch (531), and what waits for a tester's log: the start of the microphone on a Mac (610) and the paste question on an iPad (608).
 
-## Where the versions are (2026-12-30)
+## Where the versions are (2027-01-02)
 
-- **1.1 (282)** is out for everyone since 2026-12-30: iPhone, iPad and Mac (Apple silicon) on TestFlight, Android on Google Play, Windows and Linux on GitHub.
+- **1.1 (285)** goes out to everyone on 2027-01-02: iPhone with the Apple Watch app, iPad and Mac (Apple silicon) on TestFlight, Android on Google Play, Windows and Linux on GitHub. The one before it is 1.1 (282) of 2026-12-30.
 - **App Store:** 1.0 (270) is in Apple's review since 2026-12-25; the newest released build follows as soon as it is approved.
-- **Google Play:** open to everyone since 2026-12-29, 1.1 (282) live since 2026-12-30. From 285 on the APK is no longer on GitHub.
+- **Google Play:** open to everyone since 2026-12-29; each new build goes there on the day of its release, 1.1 (285) on 2027-01-02. From 285 on the APK is no longer on GitHub.
 - **Microsoft Store:** 1.1 (282) is in Microsoft's certification since 2026-12-30 and opens by itself when it passes. Linux stays an AppImage on GitHub.
 
 ## Open items, numbered
