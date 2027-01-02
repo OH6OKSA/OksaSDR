@@ -5508,10 +5508,11 @@ tab holds.
     app says why (since build 276; found from an issue by Manoj Ramawarrier
     VU2CPL): one the radio does not reach (2 m or 70 cm without a
     transverter in Setup › XVTR), or any other while the slice is locked.
-    **A spot of your own call** (the radio's or the DX cluster's callsign,
-    also with /P or a prefix) is only tuned to, whatever *A tap on a spot*
+    **A spot of your own call** is only tuned to, whatever *A tap on a spot*
     says: the tap sends nothing and calls nobody, and the call worked and
-    the Log tab stay as they were.
+    the Log tab stay as they were. Your own call is the radio's or the DX
+    cluster's callsign, also with /P or a prefix: with *CALL/P* on the
+    radio, a spot of *CALL* is yours too.
   - **Spot alerts: Setup › Alert** opens the alerts, which have a tab of
     their own since build 275 (*Alert* below).
 
