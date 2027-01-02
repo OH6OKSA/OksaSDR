@@ -784,25 +784,31 @@ void Spectrum3DRenderer::synchronize(QQuickRhiItem* rhiItem)
                                .count();
         const qint64 waited = item->m_pendingSinceMs > 0 ? now - item->m_pendingSinceMs : 0;
         item->m_pendingSinceMs = 0;
-        // Not judged while warming up: the first frames after the view
-        // starts or the app comes back (shaders, the first data, the
-        // window's surface) are slow on any GPU (an iPad tripped this 6 s
-        // after connecting).
-        constexpr qint64 kWarmUpMs = 10000;
-        if (m_lastFrameMs == 0 || now - m_lastFrameMs > 2000) {
-            m_warmUpUntilMs = now + kWarmUpMs;
-            m_slowFrames = 0;
-        }
-        m_lastFrameMs = now;
         // The frame before this one as the GPU had it (watchFrames).
         // AETHER_3D_DRAW_MS (development): that time given, to test the
         // judgement where every frame is slow (a VM's software GPU) or none.
         const int kSlowDrawMs = several ? 100 : 250;
         static const int forcedDrawMs = qEnvironmentVariableIntValue("AETHER_3D_DRAW_MS");
         const int drew = forcedDrawMs > 0 ? forcedDrawMs : item->m_frameDrawMs.load();
+        // Not judged while warming up: the first frames after the view
+        // starts or the app comes back (shaders, the first data, the
+        // window's surface) are slow on any GPU (an iPad tripped this 6 s
+        // after connecting). A pause is time without a frame being drawn:
+        // one that itself took seconds (three views on a PC without a GPU,
+        // roadmap 602) warmed it up again and again, and it was never judged.
+        constexpr qint64 kWarmUpMs = 10000;
+        if (m_lastFrameMs == 0 || now - m_lastFrameMs > 2000 + drew) {
+            m_warmUpUntilMs = now + kWarmUpMs;
+            m_slowFrames = 0;
+        }
+        m_lastFrameMs = now;
         if (qEnvironmentVariableIsSet("AETHER_3D_WAIT_LOG") && waited > 0) {
             qCInfo(lcSpectrum3D) << "3D row waited" << waited << "ms, the frame before drew in" << drew
-                                 << "ms, slow frames" << m_slowFrames << (now < m_warmUpUntilMs ? "(warm-up)" : "");
+                                 << "ms, slow frames" << m_slowFrames
+                                 << (!item->m_appActive               ? "(app away)"
+                                     : now < item->m_judgeAfterMs ? "(held)"
+                                     : now < m_warmUpUntilMs      ? "(warm-up)"
+                                                                  : "");
         }
         // Not judged either while the app is away from the front or for a
         // while after a profile load or the app's return (holdSlowJudgement):
