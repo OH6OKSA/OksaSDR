@@ -22,6 +22,13 @@ Row {
     // The chips' height: a finger's, a little under the rows above.
     property real chipHeight: Math.round(Theme.touchTarget * 0.6)
     spacing: 4
+    // A 320 pt phone on its side: less room around the words, so that MEM
+    // stays on the screen (475 e). looseWidth is the width without it, from
+    // the words alone, so the choice never swings.
+    property bool tight: false
+    readonly property int chipPad: tight ? 4 : 12
+    readonly property real looseWidth: [voxChip, tuneChip, atuChip, memChip].reduce(
+        (w, c) => c.visible ? w + (w > 0 ? spacing : 0) + c.looseWidth : w, 0)
 
     component Chip: Rectangle {
         id: chip
@@ -34,7 +41,8 @@ Row {
         readonly property bool readyFace: txReady && !lit
         signal tapped()
         signal held()
-        implicitWidth: chipText.implicitWidth + 12
+        readonly property real looseWidth: chipText.implicitWidth + 12
+        implicitWidth: chipText.implicitWidth + tg.chipPad
         implicitHeight: tg.chipHeight
         radius: 4
         color: lit ? litColor
@@ -181,6 +189,7 @@ Row {
         }
     }
     Chip {
+        id: tuneChip
         objectName: "tuneGroupTune"
         anchors.verticalCenter: parent.verticalCenter
         label: Engine.tuning ? qsTr("TUNE ●") : Engine.txLocked ? qsTr("TUNE · SB") : qsTr("TUNE")
@@ -195,6 +204,7 @@ Row {
         onHeld: Engine.txLocked ? Engine.armTransmit() : Engine.toggleTune()
     }
     Chip {
+        id: atuChip
         objectName: "tuneGroupAtu"
         anchors.verticalCenter: parent.verticalCenter
         visible: Engine.hasTuner
@@ -208,6 +218,7 @@ Row {
         onTapped: Engine.atuPressed()
     }
     Chip {
+        id: memChip
         objectName: "tuneGroupMem"
         anchors.verticalCenter: parent.verticalCenter
         visible: Engine.hasTunerMemories
