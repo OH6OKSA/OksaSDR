@@ -38,6 +38,9 @@ public:
     // monotonic clock. Never compare an operation deadline to timer elapsed().
     DrainResult takeDue(qint64 nowMs, qint64 authorityNowMs, quint8& packetCount);
     void clear();
+    // The next packets may go out this much ahead of their time, at most
+    // kMaxPacketsPerDrain a tick: a head start for audio made here.
+    void giveHeadStart(qint64 nowMs, qint64 leadMs);
 
     int queueDepth() const { return static_cast<int>(m_queue.size()); }
     int maxQueueDepth() const { return m_maxQueueDepth; }

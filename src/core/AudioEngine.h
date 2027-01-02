@@ -1497,6 +1497,8 @@ private:
     double     m_txClipPos{0.0};          // in clip frames
     QByteArray m_txDigitalPlaying;        // float mono, 24 kHz
     qint64     m_txDigitalPos{0};         // frames sent
+    int        m_txDigitalLeadMs{0};      // how far ahead of its time it is sent (roadmap 606)
+    static int txDigitalLeadMs();
     QTimer*    m_txDigitalTimer{nullptr};
     QElapsedTimer m_txDigitalClock;
     void pumpTxDigital();

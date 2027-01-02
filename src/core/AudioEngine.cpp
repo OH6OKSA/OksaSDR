@@ -9875,14 +9875,32 @@ void AudioEngine::playTxClip(const QByteArray& floatMono, int sampleRate)
     m_txClipPos = 0.0;
 }
 
+int AudioEngine::txDigitalLeadMs()
+{
+    static const bool set = qEnvironmentVariableIsSet("AETHER_TX_LEAD_MS");   // tests
+    static const int ms = qEnvironmentVariableIntValue("AETHER_TX_LEAD_MS");
+    return set ? std::clamp(ms, 0, 180) : 120;
+}
+
 void AudioEngine::playTxDigital(const QByteArray& floatMono24k)
 {
     m_txClipRecording = false;
     m_txClipPlaying.clear();
     m_txDigitalPlaying = floatMono24k;
     m_txDigitalPos = 0;
+    // The radio plays what it is sent at once and keeps nothing in store: a
+    // packet 30 ms late on a phone's Wi-Fi was a silent gap on the air
+    // (roadmap 606, Ian Gilchrist VK1HF, PSK31). This audio is ready, so it
+    // starts ahead of its time. Not for a radio this app modulates itself.
+    m_txDigitalLeadMs = (m_opusTxEnabled && !m_hostModulation) ? txDigitalLeadMs() : 0;
     m_txDigitalClock.start();
     m_txDigitalTimer->start();
+    if (m_txDigitalLeadMs > 0) {
+        // The first packets into the queue before its next tick: an empty
+        // queue there would take the head start away.
+        pumpTxDigital();
+        m_opusTxPacer.giveHeadStart(m_opusTxPaceClock.elapsed(), m_txDigitalLeadMs);
+    }
 }
 
 QByteArray AudioEngine::spliceTxDigital(const QByteArray& oldClip, const QByteArray& newClip, qint64 pos, int crossfadeFrames)
@@ -10619,29 +10637,28 @@ void AudioEngine::pumpTxDigital()
         m_txDigitalTimer->stop();
         return;
     }
-    const qint64 target = m_txDigitalClock.nsecsElapsed() * DEFAULT_SAMPLE_RATE / 1000000000LL;
+    const auto* src = reinterpret_cast<const float*>(m_txDigitalPlaying.constData());
+    const qint64 srcFrames = m_txDigitalPlaying.size() / static_cast<qint64>(sizeof(float));
+    // Sent ahead of what the radio plays by the head start, to the clip's end
+    // and 20 ms of silence that fills its last packet; nothing after it, so
+    // that the radio has played all it was sent when the end is told and a
+    // clip right after this one starts with a head start of its own.
+    const qint64 played = m_txDigitalClock.nsecsElapsed() * DEFAULT_SAMPLE_RATE / 1000000000LL;
+    const qint64 ahead = static_cast<qint64>(m_txDigitalLeadMs) * DEFAULT_SAMPLE_RATE / 1000;
+    const qint64 target = ahead > 0 ? std::min(played + ahead, srcFrames + DEFAULT_SAMPLE_RATE / 50) : played;
     // A stalled thread catches up in steps of at most 100 ms.
     const int frames = static_cast<int>(std::min<qint64>(target - m_txDigitalPos, DEFAULT_SAMPLE_RATE / 10));
-    if (frames <= 0) {
-        return;
-    }
-    const auto* src = reinterpret_cast<const float*>(m_txDigitalPlaying.constData());
-    const int srcFrames = m_txDigitalPlaying.size() / static_cast<int>(sizeof(float));
-    QByteArray out(frames * 2 * static_cast<int>(sizeof(int16_t)), Qt::Uninitialized);
-    auto* d = reinterpret_cast<int16_t*>(out.data());
-    bool ended = false;
-    for (int i = 0; i < frames; ++i) {
-        float v = 0.0f;
-        if (m_txDigitalPos < srcFrames) {
-            v = src[m_txDigitalPos];
-        } else {
-            ended = true;
+    if (frames > 0) {
+        QByteArray out(frames * 2 * static_cast<int>(sizeof(int16_t)), Qt::Uninitialized);
+        auto* d = reinterpret_cast<int16_t*>(out.data());
+        for (int i = 0; i < frames; ++i) {
+            const float v = m_txDigitalPos < srcFrames ? src[m_txDigitalPos] : 0.0f;
+            ++m_txDigitalPos;
+            d[i * 2] = d[i * 2 + 1] = static_cast<int16_t>(std::clamp(v * 32768.0f, -32768.0f, 32767.0f));
         }
-        ++m_txDigitalPos;
-        d[i * 2] = d[i * 2 + 1] = static_cast<int16_t>(std::clamp(v * 32768.0f, -32768.0f, 32767.0f));
+        deliverTxVoicePcm(out);
     }
-    deliverTxVoicePcm(out);
-    if (ended) {
+    if (played > srcFrames && m_txDigitalPos > srcFrames) {
         m_txDigitalTimer->stop();
         m_txDigitalClock.invalidate();
         m_txDigitalPlaying.clear();
