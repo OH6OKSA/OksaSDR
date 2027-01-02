@@ -2410,6 +2410,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // micinput MIC|BAL|LINE|ACC|PC: the radio's mic input (143's tests).
         m_engine.setTestMicInput(arg);
         *delayMs = 1200;
+    } else if (command == QLatin1String("dvklisten")) {
+        // dvklisten ID: the macro's Listen (roadmap 612); nothing is sent.
+        m_engine.dvkPreview(arg.toInt());
+        *delayMs = 300;
     } else if (command == QLatin1String("dvkplay")) {
         // dvkplay ID: a voice macro as F1-F12 / the Macros panel start it.
         m_engine.dvkPlay(arg.toInt());

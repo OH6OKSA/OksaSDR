@@ -4967,6 +4967,10 @@ private:
     bool m_radeSpeechMuted{false};
     // How loud the decoded speech plays, 0-1: read by the audio thread.
     std::shared_ptr<std::atomic<float>> m_radeSpeechLevel{std::make_shared<std::atomic<float>>(1.0f)};
+    // True while a voice macro is listened to (roadmap 612): it goes to the
+    // output by the decoded speech's way, and RADE's own, or its silence
+    // between stations, cut it to pieces.
+    std::shared_ptr<std::atomic<bool>> m_radeSpeechHeld{std::make_shared<std::atomic<bool>>(false)};
     void setRadeSpeechLevel();
     TransmitModel::PttRelease m_radePttRelease;
     quint64 m_radeEooRequestId{0};

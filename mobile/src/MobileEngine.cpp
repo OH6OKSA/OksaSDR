@@ -5991,6 +5991,7 @@ void MobileEngine::dvkPreview(int id)
             out[2 * i + 1] = v;
         }
         m_voicePreviewPos = 0;
+        m_radeSpeechHeld->store(true);
         m_voiceState = QStringLiteral("preview");
         m_voiceActiveId = id;
         m_voicePreviewClock.start();
@@ -6199,6 +6200,7 @@ void MobileEngine::haltAutoTransmit(const QString& why)
 void MobileEngine::stopVoicePreview()
 {
     m_voicePreviewTimer.stop();
+    m_radeSpeechHeld->store(false);
     m_voicePreviewPcm.clear();
     m_voicePreviewPos = 0;
     if (m_voiceState == QLatin1String("preview")) {

@@ -458,8 +458,10 @@ void MobileEngine::activateRade()
     m_radeConnections.append(connect(s, &SliceModel::audioGainChanged, this, [this] { setRadeSpeechLevel(); }));
     emit mutedChanged();
     emit slicesChanged();
-    connect(engine, &RADEEngine::rxSpeechReady, m_audio, [audio = m_audio, level = m_radeSpeechLevel](const QByteArray& pcm) {
-        audio->feedDecodedSpeech(atLevel(pcm, level->load()));
+    connect(engine, &RADEEngine::rxSpeechReady, m_audio, [audio = m_audio, level = m_radeSpeechLevel, held = m_radeSpeechHeld](const QByteArray& pcm) {
+        if (!held->load() && !audio->ownRecordingPlaying()) {
+            audio->feedDecodedSpeech(atLevel(pcm, level->load()));
+        }
     }, Qt::QueuedConnection);
     if (m_rxSpeechTestSink) {
         connect(engine, &RADEEngine::rxSpeechReady, this, [sink = m_rxSpeechTestSink, level = m_radeSpeechLevel](const QByteArray& pcm) {
