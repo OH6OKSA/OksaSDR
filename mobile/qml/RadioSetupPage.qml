@@ -461,7 +461,7 @@ Popup {
                 width: scroll.availableWidth
                 Label {
                     Layout.fillWidth: true
-                    text: setup.section === 1 || setup.section === 2
+                    text: setup.section === 1 || setup.section === 2 || (setup.section === 3 && !!Engine.translation)
                           ? qsTr("The first part is this device's own and stays on it; the rest are the radio's own settings, as in SmartSDR's Radio Setup: changes are written to the radio.")
                           : setup.section === 11
                           ? qsTr("Not a setting of the radio: how this app looks and behaves on this device.")
@@ -1059,6 +1059,14 @@ Popup {
                 // ---- Audio ----
                 ColumnLayout {
                     spacing: Theme.spacing / 2
+                    // Roadmap 585; nothing in a build without it.
+                    Loader {
+                        active: !!Engine.translation
+                        visible: active
+                        source: "TranslationSetup.qml"
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1   // the page's width, never the texts'
+                    }
                     Heading { text: qsTr("The radio's own audio outputs") }
                     Level { label: qsTr("Line out"); current: setup.d.lineoutGain || 0; onCommitted: (v) => setup.set("lineoutGain", v) }
                     OnOff { label: qsTr("Line out muted"); on: !!setup.d.lineoutMute; onToggled: (v) => setup.set("lineoutMute", v) }

@@ -26,6 +26,7 @@ on:
       - 'mobile/android/**'
       - 'mobile/tools/build-fftw-android.sh'
       - 'mobile/tools/build-dfnr.sh'
+      - 'mobile/tools/build-speech.sh'
       - '.github/workflows/mobile-android.yml'
 
 permissions:
@@ -80,7 +81,7 @@ jobs:
           build=true
           if [ "$EVENT" = push ]; then
             # The same list as on.push.paths.
-            paths=(src resources third_party cmake CMakeLists.txt mobile/CMakeLists.txt mobile/src mobile/qml mobile/sounds mobile/midi mobile/layouts mobile/shaders mobile/android mobile/tools/build-fftw-android.sh .github/workflows/mobile-android.yml)
+            paths=(src resources third_party cmake CMakeLists.txt mobile/CMakeLists.txt mobile/src mobile/qml mobile/sounds mobile/midi mobile/layouts mobile/shaders mobile/android mobile/tools/build-fftw-android.sh mobile/tools/build-speech.sh .github/workflows/mobile-android.yml)
             if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
               commits=$(git rev-list "$BEFORE..$GITHUB_SHA" -- "${paths[@]}")
             else
@@ -198,6 +199,19 @@ jobs:
           fi
           mobile/tools/build-dfnr.sh android "$RUNNER_TEMP/dfnr-build"
 
+      # The live translation (roadmap 585): its library, built with the Rust
+      # version the script names from third_party/speech, cached by its source.
+      - name: Restore the live translation's library (Android)
+        id: cache-speech
+        uses: actions/cache@v4
+        with:
+          path: third_party/speech/lib/android
+          key: speech-${{ hashFiles('third_party/speech/**', 'mobile/tools/build-speech.sh') }}-android-arm64-ndk${{ env.NDK_VERSION }}-v1
+
+      - name: Build the live translation's library (Android)
+        if: steps.cache-speech.outputs.cache-hit != 'true'
+        run: mobile/tools/build-speech.sh android
+
       - name: OpenSSL for the APK (KDAB android_openssl)
         run: |
           set -o pipefail
@@ -302,6 +316,7 @@ jobs:
             -DCMAKE_CXX_COMPILER_LAUNCHER="${CCACHE_LAUNCHER:-}" \
             -DCMAKE_BUILD_TYPE=Release \
             -DOKSASDR_BLUETOOTH=ON \
+            -DOKSASDR_LIVE_TRANSLATION=ON \
             -DQT_HOST_PATH="$QT_HOST" \
             -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" \
             -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" \
@@ -314,6 +329,8 @@ jobs:
             -DAETHER_ANDROID_OPENSSL_DIR="$RUNNER_TEMP/android_openssl" \
             -DAETHER_ANDROID_VOSK_DIR="$RUNNER_TEMP/vosk" \
             2>&1 | tee configure.log
+          grep -q "OksaSDR: live translation: yes" configure.log \
+            || { echo "ERROR: built without the live translation"; exit 1; }
 
       - name: Build APK
         run: |

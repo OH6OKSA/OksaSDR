@@ -33,13 +33,15 @@ Page {
         maestroStep: qsTr("Step / Lock keys"),
         kx3Band: qsTr("KX3 band keys"), kx3Tx: qsTr("KX3 transmit keys"), kx3Mode: qsTr("KX3 mode keys"),
         kx3Knobs: qsTr("KX3 knobs"), kx3B: qsTr("KX3 B knob"), kx3Lcd: qsTr("KX3 display"),
-        knobB: qsTr("VFO knob B"), rotator: qsTr("Rotator")
+        knobB: qsTr("VFO knob B"), rotator: qsTr("Rotator"),
+        captions: qsTr("Live translation")
     })
     readonly property var closedBlocks: {
         const out = []
         for (const it of canvasArea.items) {
             // Offered while a rotator is set up (Setup › Amp › Rotator).
             if (it.block === "rotator" && Engine.rotators.length === 0) continue
+            if (it.block === "captions" && !Engine.translation) continue
             if (it.closed) out.push({ block: it.block, title: blockTitles[it.block] || it.block })
         }
         return out
@@ -830,6 +832,8 @@ Page {
         add("knobB", null)
         // Roadmap 184: the rotator, not on Classic: offered under + Add.
         add("rotator", null)
+        // Roadmap 585: the live translation's text, likewise.
+        if (Engine.translation) add("captions", null)
         return list
     }
 
@@ -1620,6 +1624,20 @@ Page {
                 onOpened: panView.openRotator()
             }
         }
+        CanvasBlock {
+            id: blockCaptions
+            block: "captions"
+            canvas: canvasArea
+            title: page.blockTitles.captions
+            minW: 160
+            minH: 40
+            Loader {
+                active: !!Engine.translation && blockCaptions.shown
+                anchors.fill: parent
+                source: "CaptionBox.qml"
+                onLoaded: item.block = true
+            }
+        }
         // Roadmap 335 (Larry Averbeck W9FLA): the Global profile in reach
         // without the Prof tab: the block names the profile loaded, a tap
         // opens the Prof tab's Global profile part on its own.
@@ -2030,7 +2048,7 @@ Page {
     function migrateMaestro() {
         if (!canvasOn) return
         for (const b of ["maestroRx", "maestroTx", "maestroKeys", "maestroStep", "knobB",
-                         "kx3Band", "kx3Tx", "kx3Mode", "kx3Knobs", "kx3B", "kx3Lcd", "rotator"]) {
+                         "kx3Band", "kx3Tx", "kx3Mode", "kx3Knobs", "kx3B", "kx3Lcd", "rotator"].concat(Engine.translation ? ["captions"] : [])) {
             if (!canvasArea.itemFor(b)) page.ws.addClosedBlock(page.orientation, b)
         }
     }
@@ -2345,6 +2363,7 @@ Page {
         callsFallback: !page.canvasOn && !classicCalls.visible
         tuneFallback: page.canvasOn ? !blockCalls.visible : !classicTune.visible
         rotatorElsewhere: page.canvasOn && blockRotator.visible
+        captionsElsewhere: page.canvasOn && blockCaptions.visible
         // A swipe in the open drawer must not tune.
         covers: [controlsDrawer.background, floatPanel.item]
         // B/S hides the band row and the step buttons: Band then picks the

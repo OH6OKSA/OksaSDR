@@ -249,6 +249,27 @@ else()
     endif()
 endif()
 
+# The live translation's pages (roadmap 585), in a build with it only. The
+# released builds have it (.github/workflows/mobile-*.yml); off here, as it
+# needs Rust to build its library.
+option(OKSASDR_LIVE_TRANSLATION "Live translation of received speech (needs mobile/tools/build-speech.sh)" OFF)
+# A trial of the live translation on a phone of one's own: measures of it in
+# the app's log, its languages from a server at home, and on Android an app
+# of its own beside the released one (mobile/tools/android-trial-dir.py).
+option(OKSASDR_TRIAL "A trial build of the live translation, never released" OFF)
+if(OKSASDR_TRIAL)
+    set(OKSASDR_LIVE_TRANSLATION ON)
+    target_compile_definitions(aether-mobile PRIVATE OKSASDR_TRIAL=1)
+endif()
+set(OKSASDR_TRANSLATION_QML)
+if(OKSASDR_LIVE_TRANSLATION)
+    set(OKSASDR_TRANSLATION_QML qml/CaptionBox.qml qml/CaptionText.qml qml/TranslationColours.js
+        qml/TranslationLanguages.qml qml/TranslationQuick.qml qml/TranslationSetup.qml)
+    if(OKSASDR_TRIAL)
+        list(APPEND OKSASDR_TRANSLATION_QML qml/TranslationTrial.qml)
+    endif()
+endif()
+
 # Must precede qt_add_qml_module, which reads it when writing the qmldir.
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
@@ -453,6 +474,7 @@ qt_add_qml_module(aether-mobile
         qml/StepButton.qml
         qml/SectionTab.qml
         qml/Js8Panel.qml
+        ${OKSASDR_TRANSLATION_QML}
 )
 
 # The generated QML type registrations include the headers by bare name.
@@ -527,6 +549,66 @@ if(TARGET Qt6::Bluetooth)
     message(STATUS "OksaSDR: Bluetooth PTT button: yes")
 else()
     message(STATUS "OksaSDR: Bluetooth PTT button: no (Qt Bluetooth not found)")
+endif()
+
+# Roadmap 585: received speech in another language as English text. Off: not a
+# byte of it is in the build. On: the Rust library of third_party/speech is
+# linked in (mobile/tools/build-speech.sh TARGET builds it first).
+if(OKSASDR_LIVE_TRANSLATION)
+    if(IOS)
+        set(_speech ios)
+        if(CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+            set(_speech ios-sim)
+        endif()
+    elseif(ANDROID)
+        set(_speech android)
+    elseif(APPLE)
+        set(_speech mac)
+    elseif(WIN32)
+        set(_speech windows)
+    else()
+        set(_speech linux)
+    endif()
+    set(OKSASDR_SPEECH_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/speech")
+    set(OKSASDR_SPEECH_LIB "${OKSASDR_SPEECH_DIR}/lib/${_speech}/liboksaspeech.a")
+    if(WIN32)
+        set(OKSASDR_SPEECH_LIB "${OKSASDR_SPEECH_DIR}/lib/${_speech}/oksaspeech.lib")
+    endif()
+    if(NOT EXISTS "${OKSASDR_SPEECH_LIB}")
+        message(FATAL_ERROR "OKSASDR_LIVE_TRANSLATION: ${OKSASDR_SPEECH_LIB} is missing; run mobile/tools/build-speech.sh ${_speech}")
+    endif()
+    target_sources(aether-mobile PRIVATE
+        src/LiveTranslation.cpp src/LiveTranslation.h
+        src/SpeechPacks.cpp src/SpeechPacks.h
+        src/MobileTranslation.cpp src/MobileTranslation.h
+        src/MobileEngineTranslate.cpp)
+    if(OKSASDR_TRIAL)
+        target_sources(aether-mobile PRIVATE src/TranslationTrial.cpp src/TranslationTrial.h)
+    endif()
+    target_include_directories(aether-mobile PRIVATE "${OKSASDR_SPEECH_DIR}/include")
+    target_compile_definitions(aether-mobile PRIVATE OKSASDR_LIVE_TRANSLATION=1)
+    # Where the languages are downloaded from (SpeechPacks.cpp): the files of a
+    # release of ours made for them (mobile/tools/speech-pack-release.py, which
+    # reads the address here). A trial build gives its own.
+    set(OKSASDR_SPEECH_ADDRESS "https://github.com/OH6OKSA/OksaSDR/releases/download/speech-1"
+        CACHE STRING "Address of the live translation's language files")
+    if(NOT OKSASDR_SPEECH_ADDRESS)
+        message(FATAL_ERROR "OKSASDR_LIVE_TRANSLATION: OKSASDR_SPEECH_ADDRESS is empty; no language could be downloaded")
+    endif()
+    set_property(SOURCE src/SpeechPacks.cpp src/MobileTranslation.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+        "OKSASDR_SPEECH_ADDRESS=\"${OKSASDR_SPEECH_ADDRESS}\"")
+    target_link_libraries(aether-mobile PRIVATE "${OKSASDR_SPEECH_LIB}")
+    # The language packs are gzip files: the same zlib the core has.
+    if(USE_SYSTEM_ZLIB)
+        target_link_libraries(aether-mobile PRIVATE PkgConfig::zlib)
+    else()
+        target_link_libraries(aether-mobile PRIVATE zlibstatic)
+    endif()
+    if(WIN32)
+        # What the Rust runtime asks of Windows (rustc --print native-static-libs).
+        target_link_libraries(aether-mobile PRIVATE ntdll userenv ws2_32 dbghelp synchronization)
+    endif()
+    message(STATUS "OksaSDR: live translation: yes (${_speech}), its languages from ${OKSASDR_SPEECH_ADDRESS}")
 endif()
 
 target_link_libraries(aether-mobile PRIVATE
@@ -695,6 +777,17 @@ if(ANDROID)
         # Gilchrist VK1HF, 2026-12-31).
         QT_ANDROID_VERSION_NAME "${OKSASDR_VERSION} (${AETHER_MOBILE_BUILD_NUMBER})"
     )
+    if(OKSASDR_TRIAL)
+        set(_trial_dir "${CMAKE_CURRENT_BINARY_DIR}/android-trial")
+        execute_process(COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/tools/android-trial-dir.py"
+                                "${CMAKE_CURRENT_SOURCE_DIR}/android" "${_trial_dir}"
+                                fi.oh6oksa.oksasdr.trial "OksaSDR Trial"
+                        COMMAND_ERROR_IS_FATAL ANY)
+        set_target_properties(aether-mobile PROPERTIES
+            QT_ANDROID_PACKAGE_SOURCE_DIR "${_trial_dir}"
+            QT_ANDROID_PACKAGE_NAME "fi.oh6oksa.oksasdr.trial"
+            QT_ANDROID_APP_NAME "OksaSDR Trial")
+    endif()
     # Qt loads OpenSSL at run time for TLS (SmartLink, FlexRadio release
     # checks); Android has none, so the APK carries it. Point this at a
     # checkout of https://github.com/KDAB/android_openssl (Qt's prebuilt libs).

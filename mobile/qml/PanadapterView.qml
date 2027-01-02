@@ -23,6 +23,8 @@ Rectangle {
     // The rotator has a block of its own in the layout: its label is not
     // needed on the display.
     property bool rotatorElsewhere: false
+    // The live translation too (roadmap 585).
+    property bool captionsElsewhere: false
     function openRotator() { rotatorPanel.open() }
     property real callsBoxWidth: 130
     property real callsBoxHeight: 40
@@ -1336,6 +1338,33 @@ Rectangle {
                 border.width: 2
             }
         }
+    }
+
+    // Roadmap 585: what a station says in another language, as English text at
+    // the waterfall's foot: over the buttons there on an upright phone, beside
+    // them where there is room between them, alone where they are in a row of
+    // their own. Never over the frequency scale: fewer rows in a low waterfall.
+    // Nothing in a build without it, and nothing while it is off.
+    Loader {
+        id: captions
+        readonly property var t: Engine.translation || null
+        readonly property Item leftRow: Engine.displayButtonsRight ? addRow : zoomRow
+        readonly property Item rightRow: Engine.displayButtonsRight ? zoomRow : addRow
+        readonly property real between: rightRow.x - (leftRow.x + leftRow.width) - 8
+        readonly property bool beside: !panArea.buttonsBelow && between >= 340
+        readonly property real roomX: beside ? leftRow.x + leftRow.width + 4 : 0
+        readonly property real roomWidth: beside ? between : panArea.width
+        readonly property real ceiling: panArea.height * spectrum.spectrumFraction + spectrum.axisHeight + 2
+        readonly property real foot: Math.min(beside || panArea.buttonsBelow ? panArea.height - 5 : zoomRow.y - 4,
+                                              // The SWR sweep's strip keeps its place.
+                                              sweepCanvas.visible && sweepCanvas.inStrip ? sweepCanvas.y - 4 : panArea.height)
+        active: !!t && t.shown && !panArea.captionsElsewhere && !Engine.bigButtons && !panArea.hideSlices
+        source: "CaptionBox.qml"
+        z: 6
+        width: Math.min(roomWidth, Theme.px(780))
+        x: Math.round(roomX + (roomWidth - width) / 2)
+        y: Math.round(foot - height)
+        Binding { target: captions.item; when: captions.item !== null; property: "room"; value: captions.foot - captions.ceiling }
     }
 
     // Set by a page that leaves its band row out (no band could be picked

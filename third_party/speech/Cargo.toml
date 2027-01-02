@@ -1,0 +1,27 @@
+# OksaSDR, roadmap 585: speech to text (tinyasr) and text to English (fxtranslate) as one static library with a C
+# interface (include/oksaspeech.h). One library, because two Rust archives in one program carry the same runtime twice.
+#
+# Where the parts come from; every change of ours is marked "OksaSDR" in the source:
+# tinyasr      github.com/dkaraush/tinyasr, commit c2e03f26442ab2e4b9e14c3919a85eede2f86d84, Apache-2.0 (tinyasr/LICENSE)
+# fxtranslate  github.com/gregtatum/translations, version 0.5.1, MPL-2.0 (fxtranslate/LICENSE), with xsimd (BSD-3-Clause)
+#              and gemmology (MIT) in fxtranslate/vendor
+[package]
+name = "oksaspeech"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+tinyasr = { path = "tinyasr", features = ["c-api"] }
+fxtranslate = { path = "fxtranslate" }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "unwind"
+strip = "debuginfo"

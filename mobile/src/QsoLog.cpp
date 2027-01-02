@@ -65,7 +65,12 @@ QString QsoLog::defaultMirrorPath()
         return {};
     }
     const QString docs = dir.callObjectMethod("getAbsolutePath", "()Ljava/lang/String;").toString();
+#ifdef OKSASDR_TRIAL
+    // The released app beside it has its copy in OksaSDR.
+    return docs.isEmpty() ? QString() : QDir(docs).filePath(QStringLiteral("OksaSDR Trial/oksasdr-log.adi"));
+#else
     return docs.isEmpty() ? QString() : QDir(docs).filePath(QStringLiteral("OksaSDR/oksasdr-log.adi"));
+#endif
 #else
     return {};
 #endif
