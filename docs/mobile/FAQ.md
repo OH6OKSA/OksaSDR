@@ -289,7 +289,7 @@ Since 1.1 (281): tap the bell with a line on an alert, or open Setup › **Alert
 comes on the display, as a notification or while the app is closed, and the alerts
 come back by themselves. **End the mute** on the same page ends it sooner. Each
 device is muted on its own. For every night use **Quiet hours** there. On Android
-the alert's notification has a button **Mute 2 h** of its own since 1.1 (283), so
+the alert's notification has a button **Mute 2 h** of its own since 1.1 (285), so
 OksaSDR need not be opened.
 
 ## Can an alert come as a notification instead of the pop-up while I use the app?
@@ -386,7 +386,7 @@ closes it.
 ## Opening Controls ends my transmission. How do I change settings while I transmit?
 
 Until 1.1 (282) opening Controls over the page ended the transmission on purpose, so
-that the panel never hid a PTT that was on. From 1.1 (283) the transmission goes on:
+that the panel never hid a PTT that was on. From 1.1 (285) the transmission goes on:
 open **Controls** while you talk and change, for example, *Mic level* on the **TX**
 tab. A PTT stays in sight to end it, in the panel itself or beside it.
 
@@ -545,11 +545,11 @@ too loud is the first thing to check.
 ## How wide a receive filter does RADE need, and how do I change it?
 
 RADE V2 needs about 820 Hz and V1 about 1500 Hz, both in the middle of 1500 Hz.
-From 1.1 (283) **RADE** sets the version's own width each time you turn it on: 1000
+From 1.1 (285) **RADE** sets the version's own width each time you turn it on: 1000
 to 2000 Hz for V2 and 750 to 2250 Hz for V1. Until 1.1 (282) it sets 750 to 2250 Hz
 for both; for V2 tap the filter width by the frequency and choose **1k**, which gives
 1000 to 2000 Hz. 800 Hz would cut a little from the signal's edges. Any other width:
-drag an edge of the shaded filter band in the panadapter (from 1.1 (283); before it
+drag an edge of the shaded filter band in the panadapter (from 1.1 (285); before it
 the drag moved the view or tuned instead). Where the band is narrow on the screen,
 drag the small grip beside the edge.
 
@@ -638,12 +638,12 @@ the radio, press it a few times and send the log.
 Not found: switch the microphone off and on, open Setup › **Transmit** › **PTT
 button** › **Find**, and at once press the PTT about once a second until the
 search ends, up to 45 seconds. A Uniwa BM008 was found this way on an Android
-phone and keys the radio. Since 1.1 (283) the app listens to a microphone it has
+phone and keys the radio. Since 1.1 (285) the app listens to a microphone it has
 found for the whole 45 seconds; before, it gave up after 12.
 
 Stops after a while: with that microphone the link of the PTT can end by itself
 although its sound goes on. Switch the microphone off and on, and the button works
-again in about ten seconds without a new search. Since 1.1 (283) the app also
+again in about ten seconds without a new search. Since 1.1 (285) the app also
 looks for the microphone again in another way when the link does not come back at
 once. Nobody has told yet whether that is enough: if it still stops, send the log
 soon after, as it now tells the reason of every try.
@@ -750,7 +750,7 @@ is sent only with a question.
 ## The end of my transmission is cut off. What can I do?
 
 The app sends two tenths of a second more after you let go of PTT (since 1.1 (278)).
-Over the internet that can be too short. From 1.1 (283) you can set the time: Controls ›
+Over the internet that can be too short. From 1.1 (285) you can set the time: Controls ›
 **TX** › **On the air after PTT is let go**, from 0 to 1 second; try 0.4 first. In older
 builds hold PTT a moment longer after your last word.
 

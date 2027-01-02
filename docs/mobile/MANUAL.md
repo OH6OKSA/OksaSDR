@@ -2543,7 +2543,7 @@ side), so the row never grows when a slice opens.
   in tuning steps (STEP), so it stops on a round frequency.
 - **Drag a passband edge** (a finger's width around either edge line) to
   set the filter in 10 Hz steps, for any width; the filter list's eight
-  widths stay as they were. (Since build 283; before it the drag moved the
+  widths stay as they were. (Since build 285; before it the drag moved the
   view or tuned instead.) Where the filter is narrow on the screen, take the
   small grip beside the edge (‹ or ›): it moves the edge slower than the
   finger and shows the width meanwhile.
@@ -2748,7 +2748,7 @@ panadapter gets a view of its own where the display has the room: two
 over each other or side by side, three or four in a 2 × 2 grid. The view
 in focus is the full one: zoom, **Band** and the bottom row
 act on it. The others show their own spectrum and waterfall,
-frequency scale, band plan, slices and RF GAIN. Since build 283 **3D** in
+frequency scale, band plan, slices and RF GAIN. Since build 285 **3D** in
 View puts every one of them in 3D (until 282 only the one alone in view
 could be). Where the device cannot keep up, one view at a time goes back to
 2D, only as many as needed and the one in focus last, and the app says so;
@@ -2806,7 +2806,7 @@ the value types it); SPLIT again (or XIT off there) ends it.
   The radio stays on the air 0.2 seconds more, so that your last word gets
   out whole (since build 278, thanks Ian Gilchrist VK1HF). Is its end still
   cut, as it can be on a phone far from the radio: **On the air after PTT is
-  let go** on the TX tab, from 0 to 1 second (since build 283).
+  let go** on the TX tab, from 0 to 1 second (since build 285).
   PTT is for voice: with the TX slice in DIGU or DIGL it says so and does
   not key (the radio refuses voice there); switch to USB / LSB, or use the
   FTx tab for FT8 / FT4 and the FreeDV tab for RADE. When the radio refuses transmit, its own reason
@@ -3030,7 +3030,7 @@ it closes it too; thanks Larry Averbeck W9FLA). Where the window has no
 room to pin them (a foldable's inner screen, Split View), the **×** sits
 at the end of the first row of buttons and the panel is a little wider,
 so no row is spent on it. A transmission goes on when the controls open
-over the page (since build 283, an idea of Michel Rougié F5GNM), for setting
+over the page (since build 285, an idea of Michel Rougié F5GNM), for setting
 *Mic level* while you talk: a PTT to end it is at the panel's foot or beside
 it. The buttons are all one size, in rows of seven
 (7 + 6; one row on a wide panel, 5 + 5 + 3 in an iPad's pinned side
@@ -4268,7 +4268,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   **RADE digital voice** (FreeDV's Radio Autoencoder, in the app itself, no
   FreeDV waveform needed): *RADE* puts the slice in DIGU (DIGL where the
   band's voice mode is LSB) with a filter of the version's own width
-  (1000–2000 Hz for V2, since build 283; 750–2250 Hz for V1; the radio's own
+  (1000–2000 Hz for V2, since build 285; 750–2250 Hz for V1; the radio's own
   filter comes back when RADE is turned off), mutes its ordinary
   audio and plays the decoded speech instead. The speaker's volume and mute
   work on that speech (idea: Stephen Mitchell K7CB); the line beside it shows
@@ -5568,7 +5568,7 @@ tab holds.
   it sooner. The alerts come back by themselves, and a station that is still
   spotted then alerts. Your alerts stay as you made them, and each device is
   muted on its own. On Android an alert's notification has a button of its own,
-  **Mute 2 h** (since build 283): it mutes every alert for two hours without
+  **Mute 2 h** (since build 285): it mutes every alert for two hours without
   opening OksaSDR, and takes the other alerts' notifications away.
 
   **While the app is open** (since build 279) you choose how an alert comes
@@ -5823,7 +5823,7 @@ also tries the **Uniwa BM008**, which keys the radio on an Android phone, and th
 **Inrico B01** and **B02**, which nobody has told about yet (thanks Tim Vite
 K9RZL). Tap
 **Find** and press the button about once a second until it is found, up to 45
-seconds (since build 283 the app listens to a microphone it has found for all
+seconds (since build 285 the app listens to a microphone it has found for all
 of that time): the app connects to it and keeps it
 (allow Bluetooth, or *Nearby devices* on Android, when the system asks).
 The line shows its name, whether it is connected and its battery, when the

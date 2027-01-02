@@ -61,7 +61,7 @@ jobs:
           # The build in the notes, unseen on the page: the app's update check
           # offers a newer build of the same beta number (roadmap 133).
           { cat mobile/android/RELEASE_NOTES.md; printf '\n<!-- android_run: %s -->\n' "$RUN_NUMBER"; } > notes.md
-          # No APK on the page since 283 (roadmap 525): Google Play has it.
+          # No APK on the page since 285 (roadmap 525): Google Play has it.
           gh release create "$TAG" --latest --target "$sha" --title "$TITLE" \
             --notes-file notes.md
           echo "Published $TAG from run $RUN_NUMBER (${sha::8})." >> "$GITHUB_STEP_SUMMARY"

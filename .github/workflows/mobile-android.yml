@@ -479,7 +479,7 @@ jobs:
           # The build in the notes, unseen on the page: the app's update check
           # offers a newer build of the same beta number (roadmap 133).
           { cat mobile/android/RELEASE_NOTES.md; printf '\n<!-- android_run: %s -->\n' "${{ github.run_number }}"; } > notes.md
-          # No APK on the page since 283 (roadmap 525): Android comes from
+          # No APK on the page since 285 (roadmap 525): Android comes from
           # Google Play. The signed APK stays this run's artifact.
           gh release create "${{ steps.want.outputs.tag }}" \
             --latest --target "$GITHUB_SHA" --title "${{ steps.want.outputs.title }}" \
