@@ -2416,7 +2416,8 @@ side), so the row never grows when a slice opens.
   in tuning steps (STEP), so it stops on a round frequency.
 - **Drag a passband edge** (a finger's width around either edge line) to
   set the filter in 10 Hz steps, for any width; the filter list's eight
-  widths stay as they were.
+  widths stay as they were. (Since build 283; before it the drag moved the
+  view or tuned instead.)
   Holding the finger at either edge keeps tuning, faster nearer the edge.
 - **Drag anywhere else** to move the view; the frequency stays.
 - **Pinch**, or **− / +** (bottom left; in the PTT row on a tablet, a Mac

@@ -379,6 +379,10 @@ Rectangle {
                 target: null
                 xAxis.enabled: true
                 yAxis.enabled: false
+                // Kept from the display's own drag: Qt lets a handler with
+                // properties of its own (that one's "tuning") take the finger
+                // from a plain one, and the edge's drag tuned instead.
+                grabPermissions: PointerHandler.CanTakeOverFromAnything
                 onActiveChanged: {
                     if (active) {
                         edge.startLow = Engine.filterLow
@@ -453,10 +457,14 @@ Rectangle {
     property var previewTnfs: []
     readonly property var shownTnfs: Engine.tnfs.concat(previewTnfs)
     Repeater {
-        model: Engine.panBandwidthMhz > 0 ? panArea.shownTnfs : []
+        // By number, so that a notch's item stays while its settings change: a
+        // new list made new items, and a drag ended at its first step.
+        model: Engine.panBandwidthMhz > 0 ? panArea.shownTnfs.length : 0
         delegate: Item {
             id: notch
-            required property var modelData
+            required property int index
+            readonly property var modelData: panArea.shownTnfs[index]
+                                             || ({ id: -1, freq: 0, width: 0, depth: 1, permanent: false })
             readonly property real pxPerMhz: panArea.width / Engine.panBandwidthMhz
             readonly property real cx: (modelData.freq - Engine.panCenterMhz) * pxPerMhz + panArea.width / 2
             readonly property real bandWidth: Math.max(3, modelData.width / 1e6 * pxPerMhz)
@@ -539,14 +547,20 @@ Rectangle {
                 width: parent.width
                 height: panArea.height * spectrum.spectrumFraction
                 property real startMhz: 0
+                property int dragId: -1
                 DragHandler {
                     target: null
                     xAxis.enabled: true
                     yAxis.enabled: false
                     enabled: notch.modelData.id >= 0
-                    onActiveChanged: if (active) parent.startMhz = notch.modelData.freq
-                    onTranslationChanged: {
+                    grabPermissions: PointerHandler.CanTakeOverFromAnything
+                    onActiveChanged: {
                         if (!active) return
+                        parent.startMhz = notch.modelData.freq
+                        parent.dragId = notch.modelData.id
+                    }
+                    onTranslationChanged: {
+                        if (!active || notch.modelData.id !== parent.dragId) return
                         const hz = Math.round(translation.x / notch.pxPerMhz * 1e6 / 10) * 10
                         Engine.setTnf(notch.modelData.id, "freq", parent.startMhz + hz / 1e6)
                     }
