@@ -688,7 +688,10 @@ if(ANDROID)
         # be ignored), and edge to edge is handled (Engine.windowUnderBars).
         QT_ANDROID_TARGET_SDK_VERSION 36
         QT_ANDROID_VERSION_CODE "${_aether_version_code}"
-        QT_ANDROID_VERSION_NAME "${OKSASDR_VERSION}"
+        # As the app and the releases call it: Google Play shows this, and
+        # "1.1" alone did not tell one build from the next (the user and Ian
+        # Gilchrist VK1HF, 2026-12-31).
+        QT_ANDROID_VERSION_NAME "${OKSASDR_VERSION} (${AETHER_MOBILE_BUILD_NUMBER})"
     )
     # Qt loads OpenSSL at run time for TLS (SmartLink, FlexRadio release
     # checks); Android has none, so the APK carries it. Point this at a
