@@ -853,6 +853,12 @@ int main(int argc, char* argv[])
         qInfo() << "voice-selftest:" << int(std::size(cases)) - failed << "of" << int(std::size(cases)) << "ok";
         return failed;
     }
+#ifdef Q_OS_WIN
+    // The pages ask for "monospace", which Windows does not have: it gave a
+    // font whose letters differ in width, and the columns of the FT8 list
+    // did not line up (roadmap 599). Consolas is on every Windows.
+    QFont::insertSubstitution(QStringLiteral("monospace"), QStringLiteral("Consolas"));
+#endif
     if (parser.isSet(fontPxOption)) {
         QFont font = QGuiApplication::font();
         font.setPixelSize(parser.value(fontPxOption).toInt());

@@ -1,0 +1,30 @@
+[package]
+name = "fxtranslate"
+version = "0.5.1"
+edition = "2021"
+description = "Rust reimplementation of the Firefox Translations inference engine, validated against the C++ translator-cli."
+license = "MPL-2.0"
+repository = "https://github.com/gregtatum/translations"
+
+# OksaSDR: only the engine. The model discovery, the cache and the HTTP client of the crate are not in this copy (the app
+# downloads its packs itself, mobile/src/SpeechPacks.cpp).
+[lib]
+path = "src/lib.rs"
+crate-type = ["rlib"]
+
+[dependencies]
+memmap2 = { version = "0.9", optional = true }
+
+[features]
+default = ["fast"]
+fast = ["lean-embed", "gemmology", "mmap"]
+mmap = ["dep:memmap2"]
+lean-embed = []
+gemmology = []
+threads = []
+gemm-threads = ["gemmology"]
+icu-segmenter = []
+portable = []
+
+[build-dependencies]
+cc = "1"

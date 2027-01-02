@@ -214,6 +214,12 @@ void MobileEngine::shareLogOf(MobileEngine* first)
     connect(first, &MobileEngine::onlineLogChanged, this, &MobileEngine::onlineLogChanged);
     connect(first, &MobileEngine::qrzLogChanged, this, &MobileEngine::qrzLogChanged);
     connect(first, &MobileEngine::sharedAdifChanged, this, &MobileEngine::sharedAdifChanged);
+    connect(first, &MobileEngine::spotLotwChanged, this, [this] {
+        emit spotLotwChanged();
+        if (!m_spotsNotifyTimer.isActive()) {
+            m_spotsNotifyTimer.start();
+        }
+    });
     connect(first, &MobileEngine::logger32Changed, this, &MobileEngine::logger32Changed);
     connect(first, &MobileEngine::loggerUdpChanged, this, &MobileEngine::loggerUdpChanged);
 }

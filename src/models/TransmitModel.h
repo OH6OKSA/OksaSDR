@@ -457,6 +457,8 @@ signals:
     void tuneChanged(bool tuning);
     void tuneAvailabilityChanged(bool available);
     void moxChanged(bool mox);
+    // The radio's own transmit timeout, in ms (0: off).
+    void interlockTimeoutChanged(int ms);
     // Fires whenever m_transmitting changes — from setMox() (optimistic edge)
     // OR from setTransmitting() (interlock-driven: CW break-in, VOX, footswitch).
     // Use this instead of moxChanged() for anything that should track actual TX

@@ -1,6 +1,6 @@
 # OksaSDR: questions and answers
 
-Questions that users have asked, with short answers for version 1.1 (281).
+Questions that users have asked, with short answers for version 1.1 (285).
 The [user manual](MANUAL.md) tells every function in full, and the
 [testers' guide](TESTING.md) how to install the app. The
 [AI support](https://oksasdr.oksa.fi/support) reads all three.
@@ -58,19 +58,35 @@ and Windows and Linux from the [release page](https://github.com/OH6OKSA/OksaSDR
 Open [OksaSDR on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr)
 on the device and tap **Install**. It is free, needs no invitation, and Google
 Play brings the new versions. The device needs Android 9 or newer in its 64-bit
-form. The same app is also a file, the APK, on the
-[release page](https://github.com/OH6OKSA/OksaSDR/releases/latest): that one
-is always the newest.
+form.
 
-## Google Play has an older version than GitHub. Which one do I take?
+## Google Play does not show the newest version yet. What do I do?
 
-Google checks every version before it lets it out, so Google Play can be some
-days behind: at the end of December 2026 it has 1.1 (274), and GitHub has
-1.1 (281). For the newest functions take the APK from the
-[release page](https://github.com/OH6OKSA/OksaSDR/releases/latest). It installs
-over the one from Google Play and keeps your settings and your log. If you
-already have the newer one from GitHub, keep it: Google Play does not put an
-older version over it.
+Wait a little: Google checks every version before it lets it out, so Google
+Play can be some hours or days behind the news in the group. The new version
+then comes by itself, or at once with **Update** on
+[the page in Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr).
+
+## I have OksaSDR from the APK file. How do I change to Google Play?
+
+Open [OksaSDR on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr)
+on the device and tap **Update** or **Install**. Do not remove the old one first:
+Google Play's version carries the same signature, so it should install over it
+and keep your settings and your log. 1.1 (282) of December 2026 is the last one
+that is also an APK file. From 1.1 (285) on the Android versions come only from
+Google Play.
+
+## On my Android tablet the top of OksaSDR is hidden behind the status bar
+
+It is a fault of OksaSDR 1.1 (282) and older on some tablets with Android 15 or 16:
+the whole picture sits too high, its top row is behind the status bar, and taps miss
+the buttons. 1.1 (285) should correct it, so take the newest version from Google Play.
+It was corrected on a simulated tablet and not yet seen on a real one: if yours still
+does it, please tell the tablet's maker and model with the support page's **Feedback**
+button. The same was wrong in Android's desktop mode, and 1.1 (285) corrects it there
+too. With an older version tap a little below what you see, by about the height of the
+status bar and the navigation buttons together: on a 13 inch tablet that is nearly
+2 cm.
 
 ## How do I join the TestFlight test on iPhone, iPad or Mac?
 
@@ -89,12 +105,11 @@ first, so that your settings stay.
 
 ## Android says App not installed. What can I do?
 
-Usually the downloaded file is incomplete. Delete it, download the APK again
-from the [release page](https://github.com/OH6OKSA/OksaSDR/releases/latest)
-and open it. The device must have Android 9 or newer in its 64-bit form, so a
-tablet with a 32-bit Android cannot run it. If it still refuses, removing the
-old OksaSDR first helps, but that also removes its settings and its log, so
-first share the log in Setup › Logging › **Share the log (ADIF)**.
+Install OksaSDR from [Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr)
+instead of a downloaded file. The device must have Android 9 or newer in its
+64-bit form, so a tablet with a 32-bit Android cannot run it. If an old OksaSDR
+stands in the way, removing it helps, but that also removes its settings and its
+log, so first share the log in Setup › Logging › **Share the log (ADIF)**.
 
 ## Does OksaSDR work on an Intel Mac?
 
@@ -140,13 +155,15 @@ slice's receive antenna.
 
 ## How do I make a desktop shortcut or icon for OksaSDR on Windows?
 
-On Windows nothing is installed: the app is the folder you unpack. To have one shortcut,
+From the Microsoft Store the icon comes to the Start menu by itself: right-click it there,
+then *Pin to taskbar*, or drag it to the desktop.
+
+With the zip nothing is installed: the app is the folder you unpack. To have one shortcut,
 an icon that always opens the newest version, close the app, right-click the new zip,
 choose *Extract All* and give the same place every time, for example Documents, and
 let Windows replace the files. The app is then always in Documents\OksaSDR. Right-click
 *OksaSDR.exe* there, then *Send to*, *Desktop*, once. The version is in the
-top row of the app, and your settings stay. The version for the Microsoft
-Store, which is on its way, will put its icon in the Start menu by itself.
+top row of the app, and your settings stay.
 
 ## Can I transmit with one FLEX and listen with the antenna of another?
 
@@ -193,6 +210,14 @@ antenna. Press and hold a favourite to rename or remove it.
 That is where your controller does not let the antenna turn: it tells its limits to
 the app, and since 1.1 (280) the compass shows them. PstRotator, Hamlib and Green
 Heron do not tell their limits to the app, so there the whole compass is light.
+
+## The rotator's Rotate button is grey and says the controller does not take a turn now
+
+In 1.1 (282) and older this can be a fault of OksaSDR: a controller with a web
+interface that answers 1 and 0, and not true and false, was read as one that
+refuses every turn. It is corrected in 1.1 (285), so take the newest version. If your
+controller does refuse, for example because its power is off or it stands at a limit,
+the panel tells why when the controller gives the reason.
 
 ## Which rotator does OksaSDR support, and what must be on in PstRotator?
 
@@ -264,7 +289,9 @@ Since 1.1 (281): tap the bell with a line on an alert, or open Setup › **Alert
 **Mute for…**, and choose 10 or 30 minutes or 1, 2, 6, 12 or 24 hours. Nothing then
 comes on the display, as a notification or while the app is closed, and the alerts
 come back by themselves. **End the mute** on the same page ends it sooner. Each
-device is muted on its own. For every night use **Quiet hours** there.
+device is muted on its own. For every night use **Quiet hours** there. On Android
+the alert's notification has a button **Mute 2 h** of its own since 1.1 (285), so
+OksaSDR need not be opened.
 
 ## Can an alert come as a notification instead of the pop-up while I use the app?
 
@@ -291,7 +318,18 @@ stays where it is.
 
 ## Do alerts work on a watch? Is there an Apple Watch or Wear OS app?
 
-There is no watch app today. A watch shows the phone's notifications, so
+Yes. The Apple Watch app comes inside OksaSDR for the iPhone (watchOS 11 or
+newer); the one for Wear OS is made but not out yet: write to oh6oksa@gmail.com
+if you have such a watch and would like to try it. The watch shows the
+frequency and the S meter, the crown tunes, and you can change the band and the mode, mute
+and transmit with PTT, by holding it or by a tap on and a tap off. The radio's
+sound can come from the watch, too: choose *Watch* at **Listen on**. It works
+through the OksaSDR on the phone: turn on Setup › App › **Watch** there, and
+choose *Hold to talk* or *Tap on / off* at **PTT on the watch** if you want to
+transmit from it. The transmission ends by itself when the phone no longer
+hears the watch, when you leave OksaSDR on the watch, and after three minutes.
+
+Alerts: a watch shows the phone's notifications, so
 OksaSDR's alerts come to it as well when the watch is set to show them. On the
 phone, choose Setup › Alert › **While it is behind others or closed** › *Also when
 closed*.
@@ -346,12 +384,24 @@ the radio. It is corrected in 1.1 (281). Until you have it, choose something fro
 menu to close it (**Log**, for example, and then its **Close**); on a keyboard Esc
 closes it.
 
+## Opening Controls ends my transmission. How do I change settings while I transmit?
+
+Until 1.1 (282) opening Controls over the page ended the transmission on purpose, so
+that the panel never hid a PTT that was on. From 1.1 (285) the transmission goes on:
+open **Controls** while you talk and change, for example, *Mic level* on the **TX**
+tab. A PTT stays in sight to end it, in the panel itself or beside it.
+
+With an older version pin the panel before you transmit: **Controls** › **Pin
+Controls**. It then stays beside the display on a tablet and a computer, and PTT stays
+on.
+
 ## The space bar does not transmit while Controls is open
 
 This is a fault in 1.1 (279) and (280), on every device with a keyboard: iPhone, iPad,
 Mac (Apple silicon), Android, Windows and Linux. While the Controls panel is open, the
-space bar and the arrow keys do nothing. It is corrected in 1.1 (281). Until you have
-it, close Controls first. In a text field, such as the log's call, the space bar always
+space bar and the arrow keys do nothing. It is corrected in 1.1 (281). In 1.1 (282)
+and older it still happened when a notice was on the display as you opened Controls;
+1.1 (285) corrects that too. With an older version close Controls first. In a text field, such as the log's call, the space bar always
 types a space.
 
 ## How do I turn on the 3D look, the Maestro, the KX3 or the 3D spectrum?
@@ -447,6 +497,15 @@ notification keeps the sound alive, and set Setup › App › **Battery** to
 not swipe it away. If headphones are connected to two devices, the other one
 may take the sound. If it still stops, send the log right after it happened.
 
+## FT8 decodes nothing and there is no sound either, although the app is connected. What helps?
+
+When both are missing at the same time, try restarting the radio: Setup › **Radio** ›
+**Restart the radio…**, or the radio's own power button. Then connect again. This has
+brought both back for a user whose display still worked. Restarting ends the connection of every
+program that uses the radio. If only the sound is missing and FT8 still
+decodes, look at the speaker on the info panel: a red one means that the slice
+is muted. If the fault comes back, send the log right after it happened.
+
 ## The panadapter or waterfall is black or very slow after I return to the app. What can I do?
 
 Update first: builds 276 and 277 corrected this. If it still happens, choose
@@ -476,11 +535,42 @@ and back to *This device*: from build 281 the app opens a silent
 microphone again by itself. If it still happens, open **Log** right after the over
 and press **Send to the developer**.
 
+## Do the equalizer and the compressor disturb RADE?
+
+No. RADE goes to the radio as a digital signal, past the radio's TX equalizer and
+PROC, and the equalizer and the compressor of the eSSB tab do not touch it either:
+there is nothing to switch off. What changes a RADE signal is the sound that goes
+into its encoder: **Mic level** on the TX tab, and **Low cut**, **Bass** and
+**Treble** in Controls › FreeDV › Microphone › **Change**. A microphone that is
+too loud is the first thing to check.
+
+## How wide a receive filter does RADE need, and how do I change it?
+
+RADE V2 needs about 820 Hz and V1 about 1500 Hz, both in the middle of 1500 Hz.
+From 1.1 (285) **RADE** sets the version's own width each time you turn it on: 1000
+to 2000 Hz for V2 and 750 to 2250 Hz for V1. Until 1.1 (282) it sets 750 to 2250 Hz
+for both; for V2 tap the filter width by the frequency and choose **1k**, which gives
+1000 to 2000 Hz. 800 Hz would cut a little from the signal's edges. Any other width:
+drag an edge of the shaded filter band in the panadapter (from 1.1 (285); before it
+the drag moved the view or tuned instead). Where the band is narrow on the screen,
+drag the small grip beside the edge.
+
 ## My FreeDV RADE audio is too low. How do I raise it?
 
 Controls › **TX** › **Mic level** sets it, up to +30 dB since build 275. Choose *Mic*
 for the left meter and speak: the peaks should be near −10 dB. *Microphone* on the same
 tab must be *This device* when you speak to the phone, tablet or computer.
+
+## FreeDV is much louder than other modes and the volume does nothing
+
+That is a fault in 1.1 (282) and older: while FreeDV is on, the decoded speech
+always plays at full level, and the volume and mute of OksaSDR do nothing to it.
+It is corrected in 1.1 (285), so take the newest version. With an older one, on a
+Windows computer: with FreeDV on, right-click the speaker icon on the taskbar, open the
+**Volume mixer** and turn down OksaSDR alone until FreeDV is comfortable. Then, in the
+other modes, raise the volume in OksaSDR to match, for example from 25 to 60. Other
+programs stay as they are. On a phone or tablet use the volume keys, on a Mac or
+Linux computer the volume of the system.
 
 ## How do I see only the FreeDV stations that are active now?
 
@@ -508,6 +598,14 @@ own frequency stays as it is. In 1.1 (279) and (280) a click on that card could
 go through to the station under it and move the radio. That is corrected in
 1.1 (281), so take the newest version.
 
+## A right click on a FreeDV station does nothing on my Mac
+
+That is a fault in 1.1 (282) and older, and it is corrected in 1.1 (285), so take the
+newest version. With an older one
+press and hold the mouse button on the station: the same box opens, with **Tune
+there**, **Request QSY to** and, for a station on your frequency, **Log**. On
+Windows and Linux the right click works.
+
 ## How do I ask another FreeDV station to come to my frequency?
 
 Press and hold the station in Controls › FreeDV › **Stations** and choose
@@ -529,7 +627,8 @@ the log tells what the button sent.
 ## Does the PTT of a Bluetooth hand microphone work?
 
 Yes for the TIDRADIO TID-MIC-Q2L, since 1.1 (278): a user has it working on an
-iPhone. Open Setup › **Transmit** › **PTT button** › **Find** and press the
+iPhone and on a Windows computer. On Windows pair the microphone first in the
+computer's own Bluetooth settings: OksaSDR finds it only after that. Then open Setup › **Transmit** › **PTT button** › **Find** and press the
 microphone's PTT. The other row, **PTT key** with **Learn**, does not find it: that
 one is for buttons that type a key, as a keyboard does. Other hand microphones may
 work the same way when their name has *MIC* or *PTT* in it, and 1.1 (282) also
@@ -537,12 +636,30 @@ tries the Uniwa BM008 and the Inrico B01 and B02. A microphone whose PTT comes o
 over the older Bluetooth serial link does not work yet. If yours does not key
 the radio, press it a few times and send the log.
 
+## The PTT of my Bluetooth hand microphone is not found, or stops working after a while. What helps?
+
+Not found: switch the microphone off and on, open Setup › **Transmit** › **PTT
+button** › **Find**, and at once press the PTT about once a second until the
+search ends, up to 45 seconds. A Uniwa BM008 was found this way on an Android
+phone and keys the radio. Since 1.1 (285) the app listens to a microphone it has
+found for the whole 45 seconds; before, it gave up after 12.
+
+Stops after a while: with that microphone the link of the PTT can end by itself
+although its sound goes on. Switch the microphone off and on, and the button works
+again in about ten seconds without a new search. Since 1.1 (285) the app also
+looks for the microphone again in another way when the link does not come back at
+once. Nobody has told yet whether that is enough: if it still stops, send the log
+soon after, as it now tells the reason of every try.
+
 ## Can I keep two Bluetooth PTT buttons, or a button and a hand microphone?
 
 Yes, from 1.1 (282). Find the first one in Setup › **Transmit** › **PTT button** ›
 **Find**. Then tap **Find another** and press the second one's PTT. Both names stay
 on the page: a tap on a name takes that one into use. Only the one in use keys the
-radio. Older versions keep one: tap **Forget** before you find another.
+radio. A user has a PTT-Z button and a
+TID-MIC-Q2L microphone kept side by side on a Windows computer; there the microphone
+had to be paired in the computer's Bluetooth settings first. Older versions keep
+one: tap **Forget** before you find another.
 
 ## Can I use my CW paddle or straight key?
 
@@ -562,7 +679,57 @@ account in the app only reads your confirmations.
 
 The app's buttons and texts are in English only. The
 [AI support](https://oksasdr.oksa.fi/support) understands questions and answers
-in many languages.
+in many languages. What a station says in another language the app can write in
+English: see the next question.
+
+## Can OksaSDR translate what a station says in another language?
+
+Yes, since 1.1 (285): **Live translation** writes received speech in 36
+languages as English text over the waterfall, while the station speaks. Open
+Controls › Audio › **Live translation** › **Choose a language…**, press
+**Download** beside the language, then tap the language in Controls › Audio.
+**Off** or the **×** in the text box ends it. It is into English only, for the
+voice modes, and for receiving only: it does not translate what you say. A strong,
+clear station reads well, a medium one gives the subject, and a weak one is left
+out.
+
+## Which languages can the live translation read, and how much do they take?
+
+Afrikaans, Arabic, Bulgarian, Chinese, Croatian, Czech, Danish, Dutch, Estonian,
+French, German, Greek, Hebrew, Hindi, Hungarian, Indonesian, Italian, Japanese,
+Korean, Latvian, Lithuanian, Norwegian, Persian, Polish, Portuguese, Romanian,
+Russian, Serbian, Slovak, Slovenian, Spanish, Swedish, Thai, Turkish, Ukrainian and
+Vietnamese. The first one is a download of 46 to 74 MB. The next one is 13 to 24 MB
+when it shares a part with one you have, as Italian and Spanish do. **Remove** in
+Radio Setup › Audio frees the room again.
+
+## Does the live translation need the internet, or send what I hear to someone?
+
+No. It works on your own device, without the internet; only the download of a
+language needs it. What the radio receives is not kept and not sent anywhere. The
+speech and translation models were kept small so that a phone can run them.
+
+## Why does the live translation write and not speak?
+
+So that you go on hearing the station itself. A spoken translation would cover
+it, and the next words with it. The text stays beside the sound, and *Show the
+original words too* (Radio Setup › Audio) adds what was heard in the station's own
+language.
+
+## The live translation shows nothing, or wrong words. What should I check?
+
+- The language: it must be the one the station speaks. A wrong one can write
+  sentences that nobody said.
+- The tuning: the right sideband, and the voice at its natural pitch.
+- The signal: *Speech, but too unclear to write* means it hears speech but is too
+  unsure of the words.
+- The mode: it works in USB, LSB, AM, SAM, DSB, FM, NFM and DFM.
+- The sound: Controls › Audio › **Sound from** must be *This device*.
+- Two slices: it reads all the speech this device plays. Mute the other slice. A
+  slice that is muted is not read.
+- Big buttons does not show it; every other view with the waterfall does.
+
+Callsigns and names are its weakest point: take them by ear.
 
 ## What does OksaSDR send about me? Does the developer see my log?
 
@@ -585,9 +752,10 @@ is sent only with a question.
 
 ## The end of my transmission is cut off. What can I do?
 
-Update to 1.1 (278): the app sends two tenths of a second more after you let go of
-PTT, so that the last word gets out whole. In older builds hold PTT a moment longer
-after your last word.
+The app sends two tenths of a second more after you let go of PTT (since 1.1 (278)).
+Over the internet that can be too short. From 1.1 (285) you can set the time: Controls ›
+**TX** › **On the air after PTT is let go**, from 0 to 1 second; try 0.4 first. In older
+builds hold PTT a moment longer after your last word.
 
 ## How do I report a fault or send the log?
 

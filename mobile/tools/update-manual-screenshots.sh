@@ -60,7 +60,7 @@ new_layout_shots=(layout-kx3 controls-detached background-picture)
 look_shots=(look-real look-real-maestro look-real-kx3 look-real-kx3plain)
 theme_shots=(theme-light setup-app setup-spots setup-spot-feeds setup-ftx setup-ftx-colours setup-alert setup-phonecw setup-transmit spot-alert)
 spot_colour_shots=(spots-by-log setup-spot-colours)
-all_shots=(connect station-buttons setup-otherflex rotator meter-all freedv-stations "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
+all_shots=(connect station-buttons setup-otherflex setup-watch rotator meter-all freedv-stations "${ipad_shots[@]}" "${spot_colour_shots[@]}" ipad-portrait pans-several "${layout_shots[@]}" "${new_layout_shots[@]}" "${look_shots[@]}" "${theme_shots[@]}" "${phone_shots[@]}" phone-landscape phone-landscape-bs ptt-place bandchooser calls-pad rade-microphone cw-tuning setup-ptt-button
            "${modes_shots[@]}" "${sstv_shots[@]}" "${amp_shots[@]}" "${midi_shots[@]}" "${logging_shots[@]}" "${kpa_shots[@]}" "${elecraft_shots[@]}" tab-genius cw-paddles macros app-setups rade-on ft8-running ft8-list-only ft8-tablet ft8-card)
 if [ "$LIST" = 1 ]; then
     printf '%s\n' "${all_shots[@]}" | sort -u
@@ -84,31 +84,14 @@ if [ -n "$ONLY" ] && ! want "${all_shots[@]}"; then
     exit 0
 fi
 TMP="$(mktemp -d)"
-# This machine's own alerts are put aside for the run and come back after it:
-# an alert's banner would lie over the pictures, and one that a run left
-# behind (its delete button under a banner) must not reach the next run.
-alerts() { # keep | back
-    [ "${DRY:-0}" = 0 ] && [ -f "$HOME/.config/OksaSDR/AetherSDR.db" ] || return 0
-    python3 - "$1" "$HOME/.config/OksaSDR/AetherSDR.db" "$TMP/alerts.kept" <<'PY'
-import os, sqlite3, sys
-what, path, kept = sys.argv[1:]
-db = sqlite3.connect(path)
-key = 'MobileAlertRules'
-if what == 'keep':
-    row = db.execute('select value from app_settings where key=?', (key,)).fetchone()
-    with open(kept, 'w', encoding='utf-8') as f:
-        f.write(row[0] if row else '')
-db.execute('delete from app_settings where key=?', (key,))
-if what == 'back' and os.path.exists(kept):
-    with open(kept, encoding='utf-8') as f:
-        value = f.read()
-    if value:
-        db.execute('insert into app_settings(key, value) values(?, ?)', (key, value))
-db.commit()
-PY
+# The pictures' settings (picture-settings.py): Classic with the Real 3D skin,
+# and none of this machine's own alerts; its own choices come back at the end.
+own_settings() { # keep | back
+    [ "${DRY:-0}" = 0 ] || return 0
+    python3 "$ROOT/mobile/tools/picture-settings.py" "$1" "$TMP/settings.kept"
 }
-trap 'alerts back; rm -rf "$TMP"' EXIT
-alerts keep
+trap 'own_settings back; rm -rf "$TMP"' EXIT
+own_settings keep
 
 if [ "$DRY" = 0 ]; then
     cmake --build "$BUILD" --target aether-mobile --parallel "$(nproc)" >/dev/null
@@ -311,6 +294,21 @@ OTHERFLEX_SETTINGS
         DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus" plan setup-otherflex 440x956 "${src[@]}"
 fi
 
+# The watch turned on (roadmap 531): settings of its own and the demo radio. The
+# test link stands in for a watch's, which a desktop does not have.
+if want setup-watch; then
+    WH="$TMP/watch-home"
+    mkdir -p "$WH/.config/OksaSDR" "$WH/.local/share"
+    if [ "$DRY" = 0 ] && [ -f "$HOME/.config/OksaSDR/AetherSDR.db" ]; then
+        cp "$HOME/.config/OksaSDR/AetherSDR.db" "$WH/.config/OksaSDR/"
+        sqlite3 "$WH/.config/OksaSDR/AetherSDR.db" "insert or replace into app_settings(key, value) values
+            ('MobileWatch', 'True'), ('MobileWatchPtt', 'True'), ('MobileWatchPttToggle', 'True'), ('MobileWatchMic', 'True')"
+    fi
+    printf 'ready\nwait 4000\npopup radioSetup\nwait 1500\nclick setupTab11\nwait 1500\nshowname watchPttNote\nwait 500\nshowname watchMicWatch\nwait 800\nshot setup-watch\nclose\n' \
+        | HOME="$WH" XDG_CONFIG_HOME="$WH/.config" XDG_DATA_HOME="$WH/.local/share" OKSASDR_WATCH_TEST=9477 \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent/bus" plan setup-watch 440x956 --demo
+fi
+
 # popup_shot NAME POPUP: open a chooser, take it, close it (when wanted)
 popup_shot() {
     want "$1" || return 0
@@ -409,14 +407,14 @@ fi
 # open, and the Maestro and both KX3 layouts, in SSB so that PTT shows; Simple,
 # Classic and the slice's frequency put back after.
 if want look-real; then
-    printf 'ready\nwait 4000\nfreq 7.145\nmode LSB\nspan 120\nlook real\nwait %s\ndrawer TX\nwait 1500\nshot look-real\nclose\nlook simple\nmode USB\nfreq 14.250\nwait 1500\n' "$FILL" \
+    printf 'ready\nwait 4000\nfreq 7.145\nmode LSB\nspan 120\nlook real\nwait %s\ndrawer TX\nwait 1500\nshot look-real\nclose\nmode USB\nfreq 14.250\nwait 1500\n' "$FILL" \
         | plan look-real 1366x1024 "${src[@]}" --controls hidden
 fi
 for layout in maestro:layoutMaestro kx3:layoutKx3 kx3plain:layoutKx3Plain; do
     if want "look-real-${layout%%:*}"; then
         {
             printf 'ready\nwait 4000\nfreq 7.145\nmode LSB\nspan 120\nlook real\ndrawer View\nwait 1500\ntapname %s\nwait 2000\nclose\nwait %s\nshot look-real-%s\n' "${layout#*:}" "$FILL" "${layout%%:*}"
-            printf 'drawer View\nwait 1500\nshowname layoutEdit\ntapname layoutEdit\nwait 1500\ntapname layoutDelete\nwait 800\ntapname layoutDeleteYes\nwait 1500\nclose\nlook simple\nmode USB\nfreq 14.250\nwait 1500\n'
+            printf 'drawer View\nwait 1500\nshowname layoutEdit\ntapname layoutEdit\nwait 1500\ntapname layoutDelete\nwait 800\ntapname layoutDeleteYes\nwait 1500\nclose\nmode USB\nfreq 14.250\nwait 1500\n'
         } | plan "look-real-${layout%%:*}" 1366x1024 "${src[@]}" --controls hidden
     fi
 done
@@ -1049,6 +1047,7 @@ jpg setup-elecraft 418x825+11+40 330x
 jpg setup-amp 418x700+11+40 330x
 jpg setup-txband 418x700+11+40 330x
 jpg setup-rx 418x825+11+40 330x
+jpg setup-watch 418x262+11+530 330x
 jpg setup-kiwi 418x862+11+40 330x
 jpg setup-usb 418x700+11+40 330x
 jpg setup-midi 418x825+11+40 330x

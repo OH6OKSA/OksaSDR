@@ -23,6 +23,8 @@ Rectangle {
     // The rotator has a block of its own in the layout: its label is not
     // needed on the display.
     property bool rotatorElsewhere: false
+    // The live translation too (roadmap 585).
+    property bool captionsElsewhere: false
     function openRotator() { rotatorPanel.open() }
     property real callsBoxWidth: 130
     property real callsBoxHeight: 40
@@ -379,6 +381,10 @@ Rectangle {
                 target: null
                 xAxis.enabled: true
                 yAxis.enabled: false
+                // Kept from the display's own drag: Qt lets a handler with
+                // properties of its own (that one's "tuning") take the finger
+                // from a plain one, and the edge's drag tuned instead.
+                grabPermissions: PointerHandler.CanTakeOverFromAnything
                 onActiveChanged: {
                     if (active) {
                         edge.startLow = Engine.filterLow
@@ -393,8 +399,83 @@ Rectangle {
                 }
             }
         }
-        EdgeHandle { high: false }
-        EdgeHandle { high: true }
+        EdgeHandle { objectName: "filterEdgeLow"; high: false }
+        EdgeHandle { objectName: "filterEdgeHigh"; high: true }
+
+        // Roadmap 603: where the passband is too narrow for its edges to be
+        // taken hold of (a wide span, a phone, several panadapters in view),
+        // a grip beside each edge sets it. A pixel is then hundreds of Hz, so
+        // the edge moves slower than the finger, at most 50 Hz a pixel, and
+        // the width is shown meanwhile.
+        component EdgeGrip: Item {
+            id: grip
+            property bool high: false
+            readonly property bool active: gripDrag.active
+            visible: (passband.width < 60 || active) && Engine.connectionState === "connected"
+                     && !(panArea.digiMode && Engine.digi.sliceActive)
+            containmentMask: CoverMask { owner: grip }
+            width: 34
+            height: 56
+            x: high ? passband.width : -width
+            // In the spectrum's lower part, over the tag of the slice line.
+            y: Math.max(0, panArea.height * spectrum.spectrumFraction - spectrum.bandPlanHeight - 24 - height)
+            z: 6
+            property int startLow: 0
+            property int startHigh: 0
+            Rectangle {
+                x: grip.high ? 4 : parent.width - width - 4
+                anchors.verticalCenter: parent.verticalCenter
+                width: 14
+                height: 30
+                radius: 4
+                color: grip.active ? Theme.passband : Theme.dark.surfaceRaised
+                opacity: 0.92
+                border.width: 1
+                border.color: Theme.passband
+                Text {
+                    anchors.centerIn: parent
+                    text: grip.high ? "\u203a" : "\u2039"
+                    color: grip.active ? Theme.dark.surface : Theme.passband
+                    font.pixelSize: 18
+                    font.bold: true
+                }
+            }
+            Label {
+                visible: grip.active
+                anchors.bottom: parent.top
+                anchors.bottomMargin: 6
+                x: Math.max(4 - passband.x - grip.x,
+                            Math.min(panArea.width - 4 - width - passband.x - grip.x, (parent.width - width) / 2))
+                text: qsTr("%1 Hz (%2 to %3)").arg(Engine.filterHigh - Engine.filterLow).arg(Engine.filterLow).arg(Engine.filterHigh)
+                color: Theme.dark.text
+                font.pixelSize: 15
+                font.bold: true
+                padding: 5
+                background: Rectangle { color: Theme.dark.surfaceRaised; radius: 4; border.color: Theme.passband }
+            }
+            // A tap here tunes nothing (overlayHit).
+            DragHandler {
+                id: gripDrag
+                target: null
+                yAxis.enabled: false
+                grabPermissions: PointerHandler.CanTakeOverFromAnything
+                onActiveChanged: {
+                    if (active) {
+                        grip.startLow = Engine.filterLow
+                        grip.startHigh = Engine.filterHigh
+                    }
+                }
+                onTranslationChanged: {
+                    if (!active) return
+                    const perPixel = Math.min(50, 1e6 / passband.pxPerMhz)
+                    const hz = Math.round(translation.x * perPixel / 10) * 10
+                    if (grip.high) Engine.setFilterEdges(grip.startLow, grip.startHigh + hz)
+                    else Engine.setFilterEdges(grip.startLow + hz, grip.startHigh)
+                }
+            }
+        }
+        EdgeGrip { id: gripLow; objectName: "filterGripLow"; high: false }
+        EdgeGrip { id: gripHigh; objectName: "filterGripHigh"; high: true }
     }
 
     // The other slices on this pan: dim markers with their letter; a tap
@@ -453,10 +534,14 @@ Rectangle {
     property var previewTnfs: []
     readonly property var shownTnfs: Engine.tnfs.concat(previewTnfs)
     Repeater {
-        model: Engine.panBandwidthMhz > 0 ? panArea.shownTnfs : []
+        // By number, so that a notch's item stays while its settings change: a
+        // new list made new items, and a drag ended at its first step.
+        model: Engine.panBandwidthMhz > 0 ? panArea.shownTnfs.length : 0
         delegate: Item {
             id: notch
-            required property var modelData
+            required property int index
+            readonly property var modelData: panArea.shownTnfs[index]
+                                             || ({ id: -1, freq: 0, width: 0, depth: 1, permanent: false })
             readonly property real pxPerMhz: panArea.width / Engine.panBandwidthMhz
             readonly property real cx: (modelData.freq - Engine.panCenterMhz) * pxPerMhz + panArea.width / 2
             readonly property real bandWidth: Math.max(3, modelData.width / 1e6 * pxPerMhz)
@@ -539,14 +624,20 @@ Rectangle {
                 width: parent.width
                 height: panArea.height * spectrum.spectrumFraction
                 property real startMhz: 0
+                property int dragId: -1
                 DragHandler {
                     target: null
                     xAxis.enabled: true
                     yAxis.enabled: false
                     enabled: notch.modelData.id >= 0
-                    onActiveChanged: if (active) parent.startMhz = notch.modelData.freq
-                    onTranslationChanged: {
+                    grabPermissions: PointerHandler.CanTakeOverFromAnything
+                    onActiveChanged: {
                         if (!active) return
+                        parent.startMhz = notch.modelData.freq
+                        parent.dragId = notch.modelData.id
+                    }
+                    onTranslationChanged: {
+                        if (!active || notch.modelData.id !== parent.dragId) return
                         const hz = Math.round(translation.x / notch.pxPerMhz * 1e6 / 10) * 10
                         Engine.setTnf(notch.modelData.id, "freq", parent.startMhz + hz / 1e6)
                     }
@@ -980,7 +1071,16 @@ Rectangle {
         id: sweepCanvas
         objectName: "swrSweepCurves"
         readonly property var sw: Engine.swrSweep
-        visible: !!sw.shown && ((sw.ant || []).length > 0 || (sw.atu || []).length > 0)
+        // The measured part's ends; the strip goes when none of it is in view
+        // (another band, roadmap 604: an empty dark strip stayed there).
+        readonly property var ends: {
+            const f = (sw.ant || []).concat(sw.atu || []).map(p => p[0])
+            return f.length > 0 ? [Math.min.apply(null, f), Math.max.apply(null, f)] : []
+        }
+        readonly property bool inView: ends.length === 2 && Engine.panBandwidthMhz > 0
+                                       && ends[1] >= Engine.panCenterMhz - Engine.panBandwidthMhz / 2
+                                       && ends[0] <= Engine.panCenterMhz + Engine.panBandwidthMhz / 2
+        visible: !!sw.shown && inView
         readonly property real wfTop: parent.height * spectrum.spectrumFraction + spectrum.axisHeight
         readonly property real stripH: Math.round(Math.min(Theme.px(120), Math.max(Theme.px(76), (parent.height - wfTop) * 0.34)))
         readonly property real stripBottom: panArea.buttonsBelow ? parent.height : zoomRow.y - 4
@@ -1024,8 +1124,7 @@ Rectangle {
                 ctx.fillRect(0, 0, width, 1)
             }
             const ant = sw.ant || [], atu = sw.atu || []
-            const all = ant.concat(atu)
-            const lo = Math.min.apply(null, all.map(p => p[0])), hi = Math.max.apply(null, all.map(p => p[0]))
+            const lo = ends[0], hi = ends[1]
             ctx.lineWidth = 1
             ctx.font = Math.round(Theme.px(11)) + "px sans-serif"
             // The strip is low: SWR 2 and the top only.
@@ -1239,6 +1338,33 @@ Rectangle {
                 border.width: 2
             }
         }
+    }
+
+    // Roadmap 585: what a station says in another language, as English text at
+    // the waterfall's foot: over the buttons there on an upright phone, beside
+    // them where there is room between them, alone where they are in a row of
+    // their own. Never over the frequency scale: fewer rows in a low waterfall.
+    // Nothing in a build without it, and nothing while it is off.
+    Loader {
+        id: captions
+        readonly property var t: Engine.translation || null
+        readonly property Item leftRow: Engine.displayButtonsRight ? addRow : zoomRow
+        readonly property Item rightRow: Engine.displayButtonsRight ? zoomRow : addRow
+        readonly property real between: rightRow.x - (leftRow.x + leftRow.width) - 8
+        readonly property bool beside: !panArea.buttonsBelow && between >= 340
+        readonly property real roomX: beside ? leftRow.x + leftRow.width + 4 : 0
+        readonly property real roomWidth: beside ? between : panArea.width
+        readonly property real ceiling: panArea.height * spectrum.spectrumFraction + spectrum.axisHeight + 2
+        readonly property real foot: Math.min(beside || panArea.buttonsBelow ? panArea.height - 5 : zoomRow.y - 4,
+                                              // The SWR sweep's strip keeps its place.
+                                              sweepCanvas.visible && sweepCanvas.inStrip ? sweepCanvas.y - 4 : panArea.height)
+        active: !!t && t.shown && !panArea.captionsElsewhere && !Engine.bigButtons && !panArea.hideSlices
+        source: "CaptionBox.qml"
+        z: 6
+        width: Math.min(roomWidth, Theme.px(780))
+        x: Math.round(roomX + (roomWidth - width) / 2)
+        y: Math.round(foot - height)
+        Binding { target: captions.item; when: captions.item !== null; property: "room"; value: captions.foot - captions.ceiling }
     }
 
     // Set by a page that leaves its band row out (no band could be picked
@@ -1911,12 +2037,15 @@ Rectangle {
         const mid = passband.x + passband.width / 2
         return passband.visible && Math.abs(x - mid) <= half && !(panArea.digiMode && Engine.digi.sliceActive)
     }
-    // Whether (x, y) is on something with its own tap (a spot, a notch,
-    // another slice's marker): the display's tap and hold leave it to that.
+    // Whether (x, y) is on something of its own (a spot, a notch, another
+    // slice's marker, a grip of the filter): the display's tap and hold leave
+    // it to that.
     function overlayHit(x, y) {
         const bw = Engine.panBandwidthMhz
         if (!(bw > 0)) return false
         if (spotAt(x, y)) return true
+        for (const g of [gripLow, gripHigh])
+            if (g.visible && g.contains(panArea.mapToItem(g, x, y))) return true
         for (const n of shownTnfs) {
             const cx = (n.freq - Engine.panCenterMhz) / bw * panArea.width + panArea.width / 2
             if (Math.abs(x - cx) <= Math.max(16, n.width / 1e6 / bw * panArea.width / 2)) return true
@@ -2136,16 +2265,39 @@ Rectangle {
     }
 
     // Trackpad or mouse wheel: tune by steps; with Ctrl or Cmd, zoom.
+    // TouchPad for mice too: on Linux (Wayland with touchpad gestures, and
+    // X11) Qt can give a mouse's wheel to a touchpad, which a WheelHandler
+    // ignores unless told.
     WheelHandler {
         target: null
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        property real notch: 0          // part notches
+        property bool zooms: false
         onWheel: (event) => {
+            // A trackpad's glide after the fingers have left it does nothing.
+            if (event.phase === Qt.ScrollMomentum) return
             const dy = event.angleDelta.y !== 0 ? event.angleDelta.y : -event.angleDelta.x
+            if (event.phase === Qt.ScrollBegin) notch = 0
             if (dy === 0) return
-            if (event.modifiers & (Qt.ControlModifier | Qt.MetaModifier)) {
-                Engine.zoom(dy > 0 ? 0.8 : 1.25)
+            const zoom = (event.modifiers & (Qt.ControlModifier | Qt.MetaModifier)) !== 0
+            let steps = dy > 0 ? 1 : -1
+            // A mouse: a step an event. What may be a trackpad (it tells
+            // pixels) sends many small ones: a step a whole notch, as on the
+            // knobs (KnobWheel).
+            if (event.device.type !== PointerDevice.Mouse || event.phase !== Qt.NoScrollPhase
+                    || event.pixelDelta.x !== 0 || event.pixelDelta.y !== 0) {
+                if (zoom !== zooms || notch * dy < 0) notch = 0
+                zooms = zoom
+                notch += dy
+                steps = Math.trunc(notch / 120)
+                if (steps === 0) return
+                notch -= steps * 120
+            }
+            if (zoom) {
+                Engine.zoom(Math.pow(steps > 0 ? 0.8 : 1.25, Math.abs(steps)))
             } else {
                 // Setup › App › Mouse wheel (roadmap 360).
-                Engine.tuneBySteps((dy > 0) !== Engine.wheelReversed ? 1 : -1)
+                Engine.tuneBySteps(Engine.wheelReversed ? -steps : steps)
             }
         }
     }

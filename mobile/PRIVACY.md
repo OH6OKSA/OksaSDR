@@ -20,9 +20,10 @@ own computer does that work, without the server). The app connects to a third-pa
 that needs it (SmartLink, QRZ.com, a DX cluster, POTA, WWFF, PSK Reporter, your
 own Wavelog or Cloudlog logbook, Logger32 on your PC, your amplifier, a time
 server for FT8 / FT4, a KiwiSDR, FreeDV Reporter, LoTW, the QRZ Logbook, KC2G's
-MUF map, the space-weather line's sources (IRF Kiruna, NOAA SWPC, KC2G), the
+MUF map, ARRL's list of LoTW users, the space-weather line's sources (IRF Kiruna, NOAA SWPC, KC2G), the
 developer's AI support page when you open it, and on
-Android, Linux and Windows GitHub for new versions), as listed
+Android, Linux and Windows GitHub for new versions; on every device GitHub
+for a language of the live translation you download), as listed
 below.
 
 ## Network use
@@ -64,6 +65,14 @@ these services:
   together with a question you ask. It never holds your call, a frequency, the
   radio's name or serial number, or an address. What happens to a question is
   told on the page itself, under *Privacy*.
+- **ARRL's list of LoTW users**, if you turn on *LoTW mark* in Radio Setup ›
+  Spots (off by default, with *By my log* only): the app downloads the whole
+  list of callsigns with their last upload from lotw.arrl.org, about once a
+  week and when you tap Update now, and looks the spots up in it on the
+  device. No callsign and nothing of your log is sent (ARRL's server sees
+  only the device's network address and the app's name and version). The
+  list is kept in the app's cache on the device, also after the mark is
+  turned off, so that it need not be downloaded again.
 - **PSK Reporter's spot feed**, if you turn on *PSK Reporter spots* in
   Radio Setup › Spots: the app subscribes to PSK Reporter's live reports
   (mqtt.pskreporter.info) for the bands you watch and receives them; it
@@ -259,6 +268,13 @@ these services:
   nothing else. Download opens the release in your browser. The iPhone,
   iPad and Mac app does not do this (TestFlight and the App Store update
   it), nor does the app installed from Google Play (Play updates it).
+  The Microsoft Store updates its own copy: that one asks GitHub nothing,
+  and *Check now* opens its page in the Store.
+- **GitHub, for the live translation's languages** (since 1.1 (285)), only
+  when you press **Download** beside a language in Radio Setup › Audio: the
+  app fetches that language's files from OksaSDR's own release on GitHub.
+  GitHub sees your device's address and which files are fetched, nothing
+  else. The translation itself uses no network.
 - **Developer link** (hidden on the Log page, under a press and hold on its
   title), off unless turned on: for the developer's
   own devices; it sends the app's log, and screenshots when asked, to the
@@ -298,11 +314,30 @@ record yourself and the eSSB Recordings A–D (since build 258), which stay
 on the device. iOS and Android ask for
 microphone permission first.
 
+OksaSDR on a watch: with Setup › App › **Watch** on, the phone's app sends the
+frequency, the band, the mode, the meters and the radio's name to the OksaSDR
+on the watch it is paired with, straight over Bluetooth (on an Apple Watch
+through Apple's own connection between the iPhone and the watch). With **Talk
+into** *Watch*, the watch's microphone is open only while you transmit with
+PTT on the watch (while you hold it, or from the tap that turns it on to the
+one that turns it off, also with the watch's screen dimmed), and for a
+fraction of a second after it so that the last word is not cut; its audio goes
+to the phone and from there to your radio. The watch stores none of it, and
+nothing goes to anyone else. The watch asks for the microphone permission
+first.
+
 Receive recordings (since build 267): while the info row's record dot
 records in the radio and *Keep a copy here* is on, the app writes the
 receive audio it plays to a WAV file on this device. The files stay on the
 device until you delete them; one leaves it only when you choose **Send**,
 to the app you pick in the share sheet.
+
+Live translation (since 1.1 (285), off unless you turn it on): the received
+audio is turned into text and the text into English on this device, in the
+app's memory. The audio, the words and the translation are not saved, not
+written into the log and not sent anywhere; the lines are gone within two
+minutes, or when you tune away. It reads received audio only, never your
+microphone.
 
 ## Bluetooth
 
@@ -374,6 +409,11 @@ your device, except as part of the normal connection to your radio.
 - **Your KiwiSDR receivers and other FLEX radios** (Radio Setup › RX): the
   names and addresses you save (for a SmartLink radio its serial number),
   kept with the app's settings.
+- **The live translation's languages** (Radio Setup › Audio): the files of
+  the languages you downloaded, in the app's own folder, on a phone or tablet
+  outside its backup. **Remove** there deletes them. With the app's settings are
+  kept the language in use, the number of lines, the text colours and the two
+  choices beside them.
 - **SSTV pictures** (Digi tab › SSTV): the pictures received and sent,
   kept as PNG files in an SSTV folder beside the log (the newest 100; in
   the app's folder in Files on an iPhone or iPad), and the Send slots'
@@ -470,4 +510,4 @@ children.
 
 Questions about this policy: oh6oksa@gmail.com
 
-Last updated: 2026-12-28 (build 277: another FlexRadio of yours as a receive antenna; build 275: the background picture kept on the device; build 274: the app from Google Play gets its versions from Play, not GitHub; this policy opens in the app; build 258: eSSB Recordings A–D kept on the device; the PSK Reporter spot feed and Heard me listed; the amplifier's Standby at Disconnect and from the drive limit; build 256: Delete all keeps the last emptied log on the device; the drive limit's PIN as a salted hash; 2026-12-15: a check for a new version when you ask for one; 2026-12-07: SSTV: the camera and the photo picker for its Send slots, its pictures kept on the device; a KiwiSDR receiver as a slice's receive antenna; 2026-12-05: the open microphone's audio no longer sent to the radio in receive, only while the radio transmits or with VOX on; 2026-11-26: the microphone open the whole time the app is connected and in front, on every device; Android: the microphone held open for a Bluetooth headset while the app is in front; earlier: Forgot password? on the SmartLink sign-in; the radio used last, kept for At start › Last radio; Android: GitHub for new versions; the microphone with VOX and for the TX tab's meter, speech recognition on the device everywhere, SmartLink accounts and favourites, Bluetooth MIDI search on Android; the Elecraft KPA1500, Bluetooth MIDI controllers, App setups)
+Last updated: 2027-01-02 (1.1 (285): the live translation and its languages; build 277: another FlexRadio of yours as a receive antenna; build 275: the background picture kept on the device; build 274: the app from Google Play gets its versions from Play, not GitHub; this policy opens in the app; build 258: eSSB Recordings A–D kept on the device; the PSK Reporter spot feed and Heard me listed; the amplifier's Standby at Disconnect and from the drive limit; build 256: Delete all keeps the last emptied log on the device; the drive limit's PIN as a salted hash; 2026-12-15: a check for a new version when you ask for one; 2026-12-07: SSTV: the camera and the photo picker for its Send slots, its pictures kept on the device; a KiwiSDR receiver as a slice's receive antenna; 2026-12-05: the open microphone's audio no longer sent to the radio in receive, only while the radio transmits or with VOX on; 2026-11-26: the microphone open the whole time the app is connected and in front, on every device; Android: the microphone held open for a Bluetooth headset while the app is in front; earlier: Forgot password? on the SmartLink sign-in; the radio used last, kept for At start › Last radio; Android: GitHub for new versions; the microphone with VOX and for the TX tab's meter, speech recognition on the device everywhere, SmartLink accounts and favourites, Bluetooth MIDI search on Android; the Elecraft KPA1500, Bluetooth MIDI controllers, App setups)

@@ -1,0 +1,3 @@
+Minimum: A FlexRadio FLEX-6000, FLEX-8000 or Aurora series transceiver (not needed for the built-in demo radio)
+Minimum: A network connection to the radio: the home network, SmartLink or your own VPN
+Recommended: A headset or a microphone and loudspeakers, to talk on the air

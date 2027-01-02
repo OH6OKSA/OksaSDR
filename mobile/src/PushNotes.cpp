@@ -26,7 +26,7 @@ QString text(jstring s)
     return s ? QJniObject(s).toString() : QString();
 }
 
-// Both on Android's own thread.
+// All three on Android's own thread.
 void addressFromJava(JNIEnv*, jclass, jstring token, jstring why)
 {
     const QString t = text(token);
@@ -49,20 +49,46 @@ void arrivedFromJava(JNIEnv*, jclass, jstring title, jstring body, jstring link)
         }
     }, Qt::QueuedConnection);
 }
+
+void mutedFromJava(JNIEnv*, jclass, jlong until)
+{
+    QMetaObject::invokeMethod(QCoreApplication::instance(), [until] {
+        if (s_handlers.muted) {
+            s_handlers.muted(qint64(until));
+        }
+    }, Qt::QueuedConnection);
+}
 } // namespace
+
+void keepAlertsMuted(qint64 untilMs)
+{
+    QJniObject::callStaticMethod<void>("fi/oh6oksa/oksasdr/Platform", "setAlertsMutedUntil", "(Landroid/content/Context;J)V",
+                                       QNativeInterface::QAndroidApplication::context().object(), jlong(untilMs));
+    QJniEnvironment().checkAndClearExceptions();
+}
+
+qint64 keptAlertsMuted()
+{
+    const jlong until = QJniObject::callStaticMethod<jlong>("fi/oh6oksa/oksasdr/Platform", "alertsMutedUntil",
+                                                            "(Landroid/content/Context;)J",
+                                                            QNativeInterface::QAndroidApplication::context().object());
+    QJniEnvironment().checkAndClearExceptions();
+    return until;
+}
 #endif
 
 void setPushHandlers(PushHandlers handlers)
 {
 #ifdef Q_OS_ANDROID
     s_handlers = std::move(handlers);
-    // Java calls the two only once they are registered (an unregistered one
+    // Java calls the three only once they are registered (an unregistered one
     // would throw in the receiver). A tap comes as a link (LinkActivity).
     QJniEnvironment env;
     const JNINativeMethod methods[] = {
         {"address", "(Ljava/lang/String;Ljava/lang/String;)V", reinterpret_cast<void*>(addressFromJava)},
-        {"arrived", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V", reinterpret_cast<void*>(arrivedFromJava)}};
-    if (env.registerNativeMethods(kReceiver, methods, 2)) {
+        {"arrived", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V", reinterpret_cast<void*>(arrivedFromJava)},
+        {"muted", "(J)V", reinterpret_cast<void*>(mutedFromJava)}};
+    if (env.registerNativeMethods(kReceiver, methods, 3)) {
         QJniObject::callStaticMethod<void>(kReceiver, "setAppUp", "(Z)V", jboolean(true));
     } else {
         qCWarning(lcMobile) << "alert push: the bridge to Android did not register";
@@ -86,7 +112,8 @@ void requestNotifications()
 
 void askPushAddress()
 {
-#ifdef Q_OS_ANDROID
+    // A trial build has another id than the one Google's service knows.
+#if defined(Q_OS_ANDROID) && !defined(OKSASDR_TRIAL)
     QJniObject::callStaticMethod<void>(kReceiver, "askAddress", "(Landroid/content/Context;)V",
                                        QNativeInterface::QAndroidApplication::context().object());
     QJniEnvironment().checkAndClearExceptions();

@@ -10,6 +10,7 @@
 
 #include <array>
 #include <atomic>
+#include <vector>
 
 namespace AetherSDR::mobile {
 
@@ -26,6 +27,9 @@ class Spectrum3DItem : public QQuickRhiItem {
     Q_OBJECT
     QML_ELEMENT
     Q_PROPERTY(AetherSDR::mobile::MobileEngine* engine READ engine WRITE setEngine NOTIFY engineChanged)
+    // The panadapter of a view not in focus (roadmap 602); empty: the one in
+    // focus, as SpectrumItem.
+    Q_PROPERTY(QString panId READ panId WRITE setPanId NOTIFY panIdChanged)
     // dBm at the baseline (the 3D zero), and the dB from there to full height.
     Q_PROPERTY(double floorDbm READ floorDbm WRITE setFloorDbm NOTIFY levelsChanged)
     Q_PROPERTY(double rangeDb READ rangeDb WRITE setRangeDb NOTIFY levelsChanged)
@@ -54,9 +58,12 @@ public:
     static constexpr int kShadowSlots = 8;
 
     explicit Spectrum3DItem(QQuickItem* parent = nullptr);
+    ~Spectrum3DItem() override;
 
     MobileEngine* engine() const { return m_engine; }
     void setEngine(MobileEngine* engine);
+    QString panId() const { return m_panId; }
+    void setPanId(const QString& panId);
     double floorDbm() const { return m_floorDbm; }
     void setFloorDbm(double v);
     double rangeDb() const { return m_rangeDb; }
@@ -76,6 +83,7 @@ protected:
 
 signals:
     void engineChanged();
+    void panIdChanged();
     void levelsChanged();
 
 private:
@@ -90,15 +98,40 @@ private:
     // with a waterfall line).
     void pushRow(const QVector<float>& tile, double tileLowMhz, double tileHighMhz);
     void clearHistory();
+    void connectEngine();
+    double viewCenterMhz() const;
+    double viewBandwidthMhz() const;
+    // The columns in use: the device's own with one view, a phone's with
+    // several, each of which is narrower. The rows kept are made over.
+    void chooseColumns();
+    // A panadapter's rows go with it when it moves from one view to another
+    // (the one not in focus tapped), newest first.
+    struct History {
+        QString panId;
+        int cols{0};
+        std::vector<float> rows;
+        std::vector<float> supplemental;
+        std::vector<quint8> coverage;
+        std::vector<std::array<double, 4>> frames; // centre and width, the tile's centre and width
+        qint64 atMs{0};
+    };
+    History history() const;
+    void adoptHistory(const History& h);
+    void moveHistory(const QString& toPanId);
     void tick();
     float scrollProgressRows() const;
     // update(), only while shown (see updatePaintNode).
     void requestFrame();
 
     QPointer<MobileEngine> m_engine;
+    QString m_panId;      // empty: the one in focus
+    QString m_historyOf;  // whose rows these are
+    static QList<Spectrum3DItem*> s_items;
+    static QList<History> s_leftHistories; // for a few seconds
     // Columns in use (kMaxCols or kPhoneCols; the rows' first m_cols hold
     // data). Chosen when the item is made, lowered once by onGpuTooSlow.
     int m_cols{kPhoneCols};
+    int m_deviceCols{kPhoneCols};
     double m_floorDbm{-120.0};
     double m_rangeDb{90.0};
     int m_colorGain{70};

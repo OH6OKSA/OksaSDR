@@ -285,6 +285,11 @@ const QStringList kPlanCommands{
     QStringLiteral("keys"), QStringLiteral("layoutitems"), QStringLiteral("agcstate"), QStringLiteral("tnfs"),
     QStringLiteral("where"), QStringLiteral("setupget"), QStringLiteral("theme"), QStringLiteral("keyhold"),
     QStringLiteral("pressmarks"), QStringLiteral("stall"),
+#ifdef OKSASDR_TRIAL
+    // A speech file in the place of the received sound, for the live
+    // translation alone.
+    QStringLiteral("rxwav"),
+#endif
 };
 } // namespace
 

@@ -16,12 +16,13 @@
 namespace AetherSDR::alertd {
 
 struct AlertNote {
-    QString title;    // "3Y0J on 20m CW"
-    QString body;     // "14.0235 MHz. A new DXCC: Bouvet. Spotted by SM5ABC."
+    QString title;    // "3Y0J 14.0235 CW"
+    QString body;     // "20m. A new DXCC: Bouvet", "WWFF VKFF-1945. Australia"
     QString call;
     double mhz{0.0};
     QString mode;
     QString band;
+    QString place;    // "WWFF VKFF-1945", "" for none
     QString why;
     qint64 atMs{0};
 };

@@ -32,6 +32,14 @@ ParkList readParkList(const QString& program, const QByteArray& body, qint64 now
 // cluster is the only source.
 QString summitInComment(const QString& comment);
 
+// The park a cluster spot's comment names, "" for none: VKFF-1945 anywhere,
+// AU-1234 only beside the word POTA (IC-7300 and TS-2000 look the same).
+QString parkInComment(const QString& comment);
+
+// A place as an alert says it: "WWFF VKFF-1945", "POTA AU-1234", "SOTA
+// VK1/AC-040"; both when the station is on both, "" for none.
+QString placeName(const QString& park, const QString& summit);
+
 // "FT8" or "FT4" for a spot on their own frequencies, "" anywhere else: many
 // a cluster spot there names no mode (10.136 passed for CW).
 QString modeByDigitalFrequency(double mhz);

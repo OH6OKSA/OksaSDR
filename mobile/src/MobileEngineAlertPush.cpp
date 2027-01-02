@@ -71,6 +71,10 @@ void MobileEngine::setupAlertPush()
             qCInfo(lcMobile) << "alert: a notification tapped";
             openLink(link);
         },
+        .muted = [this](qint64 untilMs) {
+            qCInfo(lcMobile) << "alerts: muted from a notification";
+            muteAlertsUntil(untilMs);
+        },
     });
     if (!alertClosedPossible()) {
         return;
@@ -225,10 +229,30 @@ void MobileEngine::pushArrived(const QString& title, const QString& body, const 
     if (call.isEmpty() || mhz <= 0.0 || alertsMuted() || !spotAlertNews(call, mhz)) {
         return;
     }
-    // "14.0235 MHz. On your list, Bouvet. Spotted by OH2BH."
-    const QStringList parts = body.split(QStringLiteral(". "));
-    const QString by = parts.value(2).startsWith(QLatin1String("Spotted by ")) ? parts.value(2).mid(11).chopped(1) : QString();
-    raiseAlert({.call = call, .mhz = mhz, .mode = q.queryItemValue(QStringLiteral("mode"), QUrl::FullyDecoded), .spotter = by}, parts.value(1), -1);
+    // "WWFF VKFF-1945. On your list, Australia" or "20m. A new DXCC: Bouvet";
+    // a sender from before 2026-12-30 had the frequency first and ended with
+    // ". Spotted by OH2BH."
+    // Only the first ". " divides: St. Lucia is a country.
+    const qsizetype cut = body.indexOf(QStringLiteral(". "));
+    const QString first = cut < 0 ? body : body.left(cut);
+    QString why = cut < 0 ? QString() : body.mid(cut + 2);
+    QString by;
+    if (const qsizetype at = why.lastIndexOf(QStringLiteral(". Spotted by ")); at >= 0) {
+        by = why.mid(at + 13).chopped(1);
+        why.truncate(at);
+    }
+    if (const qsizetype at = why.indexOf(QStringLiteral(". That is ")); at >= 0) {
+        why.truncate(at);
+    }
+    WatchedSpot spot{.call = call, .mhz = mhz, .mode = q.queryItemValue(QStringLiteral("mode"), QUrl::FullyDecoded), .spotter = by};
+    for (const QString& item : first.split(QStringLiteral(", "))) {
+        if (item.startsWith(QLatin1String("WWFF ")) || item.startsWith(QLatin1String("POTA "))) {
+            spot.park = item.mid(5);
+        } else if (item.startsWith(QLatin1String("SOTA "))) {
+            spot.summit = item.mid(5);
+        }
+    }
+    raiseAlert(spot, why, -1);
 }
 
 // The one notification for an alert while the app is behind others: the

@@ -35,6 +35,11 @@ explains what you need, how to join and what happens after you join.
 (callsign, radio, what you would like to test) is still welcome: it helps
 to know which radios and connections are being tested.
 
+**On an Apple Watch** (watchOS 11 or newer, since 1.1 (285)): open OksaSDR in
+TestFlight on the iPhone the watch is paired with; the button that installs it
+on the watch is under *Information*. Then turn it on in OksaSDR on the iPhone:
+Setup › App › **Watch**.
+
 **Or by email:** send an email to **oh6oksa@gmail.com** with the subject
 **"OksaSDR tester"** and these details, and you get an invitation by email:
 
@@ -114,34 +119,22 @@ button.
 
 ## Android
 
-**From Google Play** (since 29 December 2026): open
-[OksaSDR on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr)
+Open [OksaSDR on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr)
 on the device and tap **Install**. No invitation is needed, and Google Play
 brings the new versions by itself. Google checks each version first, so Play
-can be some days behind: at the end of December 2026 it has 1.1 (274).
+can be some hours or days behind the news.
 
-**The newest version as a file from GitHub:** needs no invitation either. It
-installs over the one from Google Play, and keeps your settings.
+If you have OksaSDR from the APK file on GitHub, open the same page and tap
+**Update** or **Install**. Do not remove the old one first: Play's version
+carries the same signature, so it should install over it and keep your
+settings. 1.1 (282) is the last one that is also an APK file.
 
-1. On the phone, open
-   **[github.com/OH6OKSA/OksaSDR/releases/latest](https://github.com/OH6OKSA/OksaSDR/releases/latest)**
-   (always the newest version) and tap `OksaSDR-android-….apk` in the
-   **Download** table at the top of the page (about 245 MB; the same file
-   is under *Assets* at the foot of the page).
-2. Open the downloaded file. If Chrome keeps it waiting, open ⋮ →
-   *Downloads* and choose *Keep*.
-3. Android asks to allow installing apps from the browser or file
-   manager: allow it, then *Install*.
-4. Open OksaSDR. On the first connect allow notifications and the
-   microphone, so receive keeps going in the background and PTT can
-   transmit; on phones that stop apps in the background, also set Setup ›
-   App › Battery › Settings › Unrestricted (see the
-   [manual](MANUAL.md#13-android)).
+On the first connect allow notifications and the microphone, so receive keeps
+going in the background and PTT can transmit; on phones that stop apps in the
+background, also set Setup › App › Battery › Settings › Unrestricted (see the
+[manual](MANUAL.md#13-android)).
 
-You need Android 9 or newer on a 64-bit ARM phone or tablet. A newer version
-installs over the old one, and the app tells you when one is out
-(*Android build N is out*, **Download**); Setup › App › New versions
-shows the last check. The number in brackets after the version in the
+You need Android 9 or newer on a 64-bit ARM phone or tablet. The number in brackets after the version in the
 app's top row is the build, the same on every platform from build 271 on
 (before it Android, Linux and Windows showed their own beta number, the
 last one 154). Report problems the same way as on the iPhone
@@ -152,7 +145,7 @@ welcome, but not needed to start.
 ## Linux
 
 The same app for a Linux desktop (x86_64), from build 202 / beta 112 on
-the same release page as the Android APK:
+the release page on GitHub:
 
 1. Open
    **[github.com/OH6OKSA/OksaSDR/releases/latest](https://github.com/OH6OKSA/OksaSDR/releases/latest)**

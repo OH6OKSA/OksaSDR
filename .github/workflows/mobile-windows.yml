@@ -9,6 +9,11 @@ name: Mobile Windows
 # the scripts/setup/*.ps1 scripts, windeployqt, the app-local MSVC runtime and
 # the payload check). Unsigned: Windows shows SmartScreen at the first start.
 #
+# The Microsoft Store's package is made of the same folder (roadmap 526,
+# mobile/windows/store): an artifact of its own, OksaSDR-windows-...-x64-msix,
+# with the .msix that is given to Partner Center. Unsigned too: the Store signs
+# it, and Windows installs it only from there.
+#
 # Runs on mobile/** and windows/** branches when something that goes into
 # the app changes, and on demand, as mobile-linux.yml does; the zip goes on
 # the release by hand.
@@ -41,6 +46,7 @@ on:
       - 'mobile/linux/oksasdr.png'
       - 'mobile/windows/**'
       - 'mobile/android/release.env'
+      - 'mobile/tools/build-speech.sh'
       - '.github/workflows/mobile-windows.yml'
 
 permissions:
@@ -86,7 +92,8 @@ jobs:
                    packaging/windows/check-dpi-awareness.ps1
                    mobile/CMakeLists.txt mobile/src mobile/qml mobile/shaders mobile/fonts
                    mobile/sounds mobile/layouts mobile/midi mobile/linux/oksasdr.png mobile/windows
-                   mobile/android/release.env .github/workflows/mobile-windows.yml)
+                   mobile/android/release.env mobile/tools/build-speech.sh
+                   .github/workflows/mobile-windows.yml)
             if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
               commits=$(git rev-list "$BEFORE..$GITHUB_SHA" -- "${paths[@]}")
             else
@@ -261,6 +268,25 @@ jobs:
           path: third_party/deepfilter
           key: ${{ steps.cache-deepfilter.outputs.cache-primary-key }}
 
+      # The live translation (roadmap 585): its library, built with the Rust
+      # version the script names from third_party/speech, cached by its source.
+      - name: Cache the live translation's library
+        id: cache-speech
+        uses: actions/cache/restore@v4
+        with:
+          path: third_party/speech/lib/windows
+          key: speech-${{ hashFiles('third_party/speech/**', 'mobile/tools/build-speech.sh') }}-windows-x64-v1
+      - name: The live translation's library
+        if: steps.cache-speech.outputs.cache-hit != 'true'
+        shell: bash
+        run: mobile/tools/build-speech.sh windows
+      - name: Save the live translation's library
+        if: steps.cache-speech.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: third_party/speech/lib/windows
+          key: ${{ steps.cache-speech.outputs.cache-primary-key }}
+
       # Restored before sccache first runs; saved at the end of every run,
       # a failed one too, so the next try compiles only what changed.
       - name: Restore sccache objects
@@ -301,6 +327,7 @@ jobs:
           cmake -S . -B build -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
             -DOKSASDR_BLUETOOTH=ON `
+            -DOKSASDR_LIVE_TRANSLATION=ON `
             -DCMAKE_C_COMPILER_LAUNCHER=sccache `
             -DCMAKE_CXX_COMPILER_LAUNCHER=sccache `
             -DAETHER_USE_PINNED_QT=OFF `
@@ -313,6 +340,9 @@ jobs:
           # mobile/CMakeLists.txt prints this only with qtkeychain linked.
           if (-not (Select-String -Path configure.log -Pattern 'OksaSDR: secrets in' -Quiet)) {
             throw "built without qtkeychain: the secrets would go to a file"
+          }
+          if (-not (Select-String -Path configure.log -Pattern 'OksaSDR: live translation: yes' -Quiet)) {
+            throw "built without the live translation"
           }
           foreach ($want in @('NR4 \(libspecbleach\) enabled', 'DFNR \(DeepFilterNet3\) enabled', 'MIDI controller support enabled', 'hidapi found')) {
             if (-not (Select-String -Path configure.log -Pattern $want -Quiet)) { Write-Host "::warning::configure did not say: $want" }
@@ -438,6 +468,19 @@ jobs:
           path: pkg/
           if-no-files-found: error
           compression-level: 9
+
+      - name: The Microsoft Store's package
+        run: |
+          .\mobile\windows\store\make-msix.ps1 -AppDir pkg\OksaSDR -OutDir msix | Tee-Object -FilePath msix.log
+          (Get-Content msix.log -Tail 1) >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload the Store's package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.configure.outputs.name }}-msix
+          path: msix/*.msix
+          if-no-files-found: error
+          compression-level: 0
 
       - name: Upload the logs on failure
         if: failure()

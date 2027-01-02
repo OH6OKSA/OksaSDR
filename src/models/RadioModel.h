@@ -1301,6 +1301,10 @@ signals:
     void txAudioGateChanged(bool transmitting);
     // Raw interlock TX state (regardless of ownership — for DAX passthrough).
     void radioTransmittingChanged(bool transmitting);
+    // The radio ended this client's transmission at its own transmit timeout
+    // (interlock state TIMEOUT, measured on a FLEX-6600M: TRANSMITTING,
+    // TIMEOUT, READY). The key is still down here; the radio needs a new one.
+    void transmitTimedOut();
     // The radio refused a CW key-down edge (its reply to the TCP copy), e.g.
     // "Cannot transmit since another client is transmitting or sending a
     // CW/CWX message". Without it the key just stays silent.

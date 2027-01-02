@@ -102,7 +102,7 @@
     <key>NSCameraUsageDescription</key>
     <string>OksaSDR uses the camera only when you take a picture for an SSTV Send slot (Digi tab › SSTV). The picture stays on this device until you send it over the radio.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>OksaSDR sends your microphone's audio to your radio while the app is connected and in front, so that the level can be set; the radio transmits it only when you press PTT.</string>
+    <string>OksaSDR sends your microphone's audio to your radio while the app is connected and in front, so that the level can be set; the radio transmits it only when you press PTT, on the device or on your Apple Watch.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
     <string>OksaSDR turns a callsign you spell with the voice button into text for the log, on this device where it can.</string>
     <key>NSBluetoothAlwaysUsageDescription</key>

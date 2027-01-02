@@ -131,6 +131,9 @@ protected:
         if ((event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease) && watched->isWindowType()) {
             // The learned PTT key first, then the own keys (roadmap 210).
             auto* key = static_cast<QKeyEvent*>(event);
+            if (key->key() == Qt::Key_Space && event->type() == QEvent::KeyRelease && !key->isAutoRepeat()) {
+                emit m_engine->spaceReleased();   // whatever item has the keyboard (roadmap 600)
+            }
             return m_engine->pttKeyEvent(key) || m_engine->keyMapEvent(key);
         }
         return false;
@@ -164,11 +167,13 @@ void MobileEngine::setupPttKey()
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
         if (state != Qt::ApplicationActive) {
             releasePttKey(QStringLiteral("app not in front"));
+            emit spaceReleased();
         }
     });
     connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, [this](QWindow* window) {
         if (!window) {
             releasePttKey(QStringLiteral("window lost the keyboard"));
+            emit spaceReleased();
         }
     });
     if (pttKey() != 0) {

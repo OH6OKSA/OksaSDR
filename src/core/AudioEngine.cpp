@@ -1978,6 +1978,10 @@ AudioEngine::AudioEngine(QObject* parent)
     m_txDigitalTimer->setTimerType(Qt::PreciseTimer);
     m_txDigitalTimer->setInterval(5);
     connect(m_txDigitalTimer, &QTimer::timeout, this, &AudioEngine::pumpTxDigital);
+    m_txLiveTimer = new QTimer(this);
+    m_txLiveTimer->setTimerType(Qt::PreciseTimer);
+    m_txLiveTimer->setInterval(10);
+    connect(m_txLiveTimer, &QTimer::timeout, this, &AudioEngine::tickTxLiveVoice);
     loadClientEqSettings();      // restore persisted bands before first audio
     loadClientCompSettings();    // restore persisted comp params + chain order
     loadClientGateSettings();    // restore persisted gate params
@@ -2785,6 +2789,9 @@ void AudioEngine::drainRxAudio(qsizetype freeBytes)
                     QStringLiteral("final"), QStringLiteral("mix"),
                     QString(), chunk.left(capturedBytes),
                     sampleRate, 2);
+                if (m_rxAwayTap) {
+                    m_rxAwayTap(chunk.left(capturedBytes), sampleRate);
+                }
             }
         }
 
@@ -4317,7 +4324,7 @@ bool AudioEngine::openRxSinkDevice(int producerRate)
             continue;   // RX drain writes Float PCM; Int16 rungs are for other sinks
         noteRxAttempt(candidate);
         auto* sink = new QAudioSink(dev, candidate, this);
-        sink->setVolume((m_muted.load() || m_rxDucked.load()) ? 0.0f : m_rxVolume.load());
+        sink->setVolume((m_muted.load() || m_rxDucked.load() || m_rxAway.load()) ? 0.0f : m_rxVolume.load());
 #ifdef Q_OS_WIN
         // Constrain the WASAPI shared-mode ring buffer (#3193). Without an explicit
         // size, class-compliant USB interfaces (Scarlett, Focusrite, etc.) inherit
@@ -4627,7 +4634,7 @@ void AudioEngine::setRxVolume(float v)
 {
     m_rxVolume.store(qBound(0.0f, v, 1.0f));
     if (m_audioSink)
-        m_audioSink->setVolume((m_muted.load() || m_rxDucked.load()) ? 0.0f : m_rxVolume.load());
+        m_audioSink->setVolume((m_muted.load() || m_rxDucked.load() || m_rxAway.load()) ? 0.0f : m_rxVolume.load());
 }
 
 void AudioEngine::setMuted(bool muted)
@@ -4635,9 +4642,17 @@ void AudioEngine::setMuted(bool muted)
     const bool prev = m_muted.load();
     m_muted.store(muted);
     if (m_audioSink)
-        m_audioSink->setVolume((muted || m_rxDucked.load()) ? 0.0f : m_rxVolume.load());
+        m_audioSink->setVolume((muted || m_rxDucked.load() || m_rxAway.load()) ? 0.0f : m_rxVolume.load());
     if (prev != muted)
         emit mutedChanged(muted);
+}
+
+void AudioEngine::setRxAway(std::function<void(const QByteArray&, int)> tap)
+{
+    m_rxAwayTap = std::move(tap);
+    m_rxAway.store(bool(m_rxAwayTap));
+    if (m_audioSink)
+        m_audioSink->setVolume((m_muted.load() || m_rxDucked.load() || m_rxAway.load()) ? 0.0f : m_rxVolume.load());
 }
 
 void AudioEngine::setRxDucked(bool ducked)
@@ -4645,7 +4660,7 @@ void AudioEngine::setRxDucked(bool ducked)
     if (m_rxDucked.exchange(ducked) == ducked)
         return;
     if (m_audioSink)
-        m_audioSink->setVolume((m_muted.load() || ducked) ? 0.0f : m_rxVolume.load());
+        m_audioSink->setVolume((m_muted.load() || ducked || m_rxAway.load()) ? 0.0f : m_rxVolume.load());
 }
 
 // Pick the sidetone backend from the build flag, the platform and the
@@ -9875,14 +9890,52 @@ void AudioEngine::playTxClip(const QByteArray& floatMono, int sampleRate)
     m_txClipPos = 0.0;
 }
 
+int AudioEngine::txDigitalLeadMs()
+{
+    static const bool set = qEnvironmentVariableIsSet("AETHER_TX_LEAD_MS");   // tests
+    static const int ms = qEnvironmentVariableIntValue("AETHER_TX_LEAD_MS");
+    return set ? std::clamp(ms, 0, 180) : 120;
+}
+
+void AudioEngine::setTxLiveVoice(int rate)
+{
+    if (rate > 0) {
+        m_txLiveVoice.start(rate);
+        m_txLiveClock.invalidate();
+        m_txLiveTimer->start();
+        return;
+    }
+    m_txLiveTimer->stop();
+    if (m_txLiveVoice.on()) {
+        qCInfo(lcAudio) << "live voice: ended," << m_txLiveVoice.gaps() << "gaps," << m_txLiveVoice.droppedMs() << "ms dropped";
+        m_txLiveVoice.stop();
+    }
+}
+
+void AudioEngine::feedTxLiveVoice(const QByteArray& int16Mono)
+{
+    m_txLiveVoice.feed(reinterpret_cast<const std::int16_t*>(int16Mono.constData()), std::size_t(int16Mono.size()) / sizeof(std::int16_t));
+}
+
 void AudioEngine::playTxDigital(const QByteArray& floatMono24k)
 {
     m_txClipRecording = false;
     m_txClipPlaying.clear();
     m_txDigitalPlaying = floatMono24k;
     m_txDigitalPos = 0;
+    // The radio plays what it is sent at once and keeps nothing in store: a
+    // packet 30 ms late on a phone's Wi-Fi was a silent gap on the air
+    // (roadmap 606, Ian Gilchrist VK1HF, PSK31). This audio is ready, so it
+    // starts ahead of its time. Not for a radio this app modulates itself.
+    m_txDigitalLeadMs = (m_opusTxEnabled && !m_hostModulation) ? txDigitalLeadMs() : 0;
     m_txDigitalClock.start();
     m_txDigitalTimer->start();
+    if (m_txDigitalLeadMs > 0) {
+        // The first packets into the queue before its next tick: an empty
+        // queue there would take the head start away.
+        pumpTxDigital();
+        m_opusTxPacer.giveHeadStart(m_opusTxPaceClock.elapsed(), m_txDigitalLeadMs);
+    }
 }
 
 QByteArray AudioEngine::spliceTxDigital(const QByteArray& oldClip, const QByteArray& newClip, qint64 pos, int crossfadeFrames)
@@ -10121,6 +10174,43 @@ void AudioEngine::onTxAudioReady()
         m_txFadeFrames += frames;
     }
 #endif
+    m_txDeviceLastMs = TxCoordinator::monotonicMs();
+    processTxMicBlock(data);
+}
+
+// The voice from the watch goes out on the microphone's pace while one is
+// open. Without one (the app behind others, where the system may give it no
+// microphone, or the microphone never opened) this clock takes its place.
+void AudioEngine::tickTxLiveVoice()
+{
+    const qint64 now = TxCoordinator::monotonicMs();
+    if (now - m_txDeviceLastMs < 100) {
+        m_txLiveClock.invalidate();
+        return;
+    }
+    if (tciAudioFresh() || (!m_hostModulation && m_txStreamId == 0 && m_remoteTxStreamId == 0)
+        || (!m_txVoiceProcessor->isPrepared() && !m_txVoiceProcessor->prepare(m_txInputRate, 16384))) {
+        return;
+    }
+    if (!m_txLiveClock.isValid()) {
+        m_txLiveClock.start();
+        m_txLiveFrames = 0;
+        return;
+    }
+    const qint64 due = m_txLiveClock.elapsed() * m_txInputRate / 1000 - m_txLiveFrames;
+    if (due <= 0) {
+        return;
+    }
+    m_txLiveFrames += due;
+    // Behind by more than a tenth of a second (a stalled thread): the rest is dropped.
+    processTxMicBlock(QByteArray(std::min<qint64>(due, m_txInputRate / 10) * 2 * txInputBytesPerSample(), '\0'));
+}
+
+// A block of the microphone's (mono carried as stereo, at the capture's rate
+// and format) on its way to the radio.
+void AudioEngine::processTxMicBlock(QByteArray data)
+{
+    const bool capturedFloat32 = txInputIsFloat32();
     {
         // Real delivered capture rate (frames over wall time), for diagnosis.
         const qint64 nowMs = TxCoordinator::monotonicMs();
@@ -10183,6 +10273,21 @@ void AudioEngine::onTxAudioReady()
         if (ended) {
             m_txClipPlaying.clear();
             emit txClipFinished();
+        }
+    }
+
+    // Voice from the watch (roadmap 531) takes the microphone's block over.
+    if (m_txLiveVoice.on() && !clipBlock) {
+        const int frames = data.size() / static_cast<int>(2 * (capturedFloat32 ? sizeof(float) : sizeof(int16_t)));
+        for (int i = 0; i < frames; ++i) {
+            const float v = m_txLiveVoice.next(m_txInputRate);
+            if (capturedFloat32) {
+                auto* f = reinterpret_cast<float*>(data.data());
+                f[i * 2] = f[i * 2 + 1] = v;
+            } else {
+                auto* s = reinterpret_cast<int16_t*>(data.data());
+                s[i * 2] = s[i * 2 + 1] = static_cast<int16_t>(v * 32767.0f);
+            }
         }
     }
 
@@ -10619,29 +10724,28 @@ void AudioEngine::pumpTxDigital()
         m_txDigitalTimer->stop();
         return;
     }
-    const qint64 target = m_txDigitalClock.nsecsElapsed() * DEFAULT_SAMPLE_RATE / 1000000000LL;
+    const auto* src = reinterpret_cast<const float*>(m_txDigitalPlaying.constData());
+    const qint64 srcFrames = m_txDigitalPlaying.size() / static_cast<qint64>(sizeof(float));
+    // Sent ahead of what the radio plays by the head start, to the clip's end
+    // and 20 ms of silence that fills its last packet; nothing after it, so
+    // that the radio has played all it was sent when the end is told and a
+    // clip right after this one starts with a head start of its own.
+    const qint64 played = m_txDigitalClock.nsecsElapsed() * DEFAULT_SAMPLE_RATE / 1000000000LL;
+    const qint64 ahead = static_cast<qint64>(m_txDigitalLeadMs) * DEFAULT_SAMPLE_RATE / 1000;
+    const qint64 target = ahead > 0 ? std::min(played + ahead, srcFrames + DEFAULT_SAMPLE_RATE / 50) : played;
     // A stalled thread catches up in steps of at most 100 ms.
     const int frames = static_cast<int>(std::min<qint64>(target - m_txDigitalPos, DEFAULT_SAMPLE_RATE / 10));
-    if (frames <= 0) {
-        return;
-    }
-    const auto* src = reinterpret_cast<const float*>(m_txDigitalPlaying.constData());
-    const int srcFrames = m_txDigitalPlaying.size() / static_cast<int>(sizeof(float));
-    QByteArray out(frames * 2 * static_cast<int>(sizeof(int16_t)), Qt::Uninitialized);
-    auto* d = reinterpret_cast<int16_t*>(out.data());
-    bool ended = false;
-    for (int i = 0; i < frames; ++i) {
-        float v = 0.0f;
-        if (m_txDigitalPos < srcFrames) {
-            v = src[m_txDigitalPos];
-        } else {
-            ended = true;
+    if (frames > 0) {
+        QByteArray out(frames * 2 * static_cast<int>(sizeof(int16_t)), Qt::Uninitialized);
+        auto* d = reinterpret_cast<int16_t*>(out.data());
+        for (int i = 0; i < frames; ++i) {
+            const float v = m_txDigitalPos < srcFrames ? src[m_txDigitalPos] : 0.0f;
+            ++m_txDigitalPos;
+            d[i * 2] = d[i * 2 + 1] = static_cast<int16_t>(std::clamp(v * 32768.0f, -32768.0f, 32767.0f));
         }
-        ++m_txDigitalPos;
-        d[i * 2] = d[i * 2 + 1] = static_cast<int16_t>(std::clamp(v * 32768.0f, -32768.0f, 32767.0f));
+        deliverTxVoicePcm(out);
     }
-    deliverTxVoicePcm(out);
-    if (ended) {
+    if (played > srcFrames && m_txDigitalPos > srcFrames) {
         m_txDigitalTimer->stop();
         m_txDigitalClock.invalidate();
         m_txDigitalPlaying.clear();

@@ -1,15 +1,15 @@
-IN SHORT, NEW IN 282
-- Log a FreeDV contact straight from the station list.
-- Keep two Bluetooth PTT buttons, and change with a tap.
-- SmartLink at home: a radio on your own network is now connected directly.
-- The scales of amplifiers, tuners and meters are easy to read, with a fire red danger zone.
+IN SHORT, NEW IN 285
+- OksaSDR on your Apple Watch: tune, band, mode, S meter, mute and PTT.
+- Live translation: a station's speech in another language as English text over the waterfall, made on your device.
+- The 3D view in two or more panadapters at once.
+- Set the mic level while you talk: Controls opens during a transmission.
 
 QUESTIONS OR IDEAS? Our support page first, day and night, in your own language: https://oksasdr.com/support
 Try it: type What does AGC-T do?
 
 Our own site is open: https://oksasdr.com
 
-Welcome, and thank you for testing! OksaSDR is one app for the whole station: the FlexRadio, FT8/FT4, JS8, RTTY, PSK, CW, a voice keyer, RADE, the log, spots and DX alerts, with no other programs beside it. Built on the AetherSDR engine, it talks to your radio directly: on your home network, over SmartLink, or over your own VPN.
+Welcome, and thank you for testing! OksaSDR is one app for the whole station: the FlexRadio, FT8/FT4, JS8, RTTY, PSK, CW, a voice keyer, RADE, the log, spots and DX alerts, with no other programs beside it. Built on the AetherSDR engine, it talks to your radio directly.
 
 GETTING STARTED
 - Connect: at home tap your radio under On this network, or enter its IP address, or sign in to SmartLink on the Connect page.
@@ -17,31 +17,35 @@ GETTING STARTED
 - [TX] = transmits. Test at low power or into a dummy load first. The app sets the radio's mic input to PC (this device's microphone) when it connects, and puts the radio's own back at Disconnect.
 - The Manual button (top row) opens the user manual.
 
-NEW IN 282
-- FreeDV: Controls > FreeDV > Stations, press and hold a station on your frequency > Log. The contact is logged as FREEDV.
-- PTT buttons: Setup > Transmit > PTT button > Find, then Find another. The lit name is in use; tap the other to change. Find also tries the Uniwa BM008 and Inrico B01 / B02.
-- SmartLink: a radio in your own home network cannot be reached through the internet by most routers. The app now sees that and uses the radio's own address.
-- Real 3D without looking for it: Controls > View > Radio skin.
-- Spots by your log: a third, lighter blue for a DXCC new on this band and mode. Setup > Spots > Spot colours > By my log.
+NEW IN 285
+- Apple Watch (watchOS 11 or newer): in TestFlight open OksaSDR > Information and install it on the watch. Then Setup > App > Watch on the iPhone. PTT on the watch is off until you turn it on there. [TX]
+- Live translation, 36 languages into English: Controls > Audio > Live translation > Choose a language > Download, then tap the language. A clear station reads well, a weak one is left out.
+- 3D: Controls > View > 3D, with several panadapters too. A device that cannot keep up puts one at a time back to 2D.
+- PTT held or locked: open Controls, the transmission goes on. [TX]
+- Receive filter: drag either edge line in the panadapter; it goes in 10 Hz steps. A notch can be dragged along the spectrum.
+- Last syllable cut? Controls > TX > On the air after PTT is let go, 0 to 1 s.
+- PTT Tap on / off follows the radio's own Transmit timeout (Setup > Transmit).
+- Spot colours > By my log: a marked corner on a needed DXCC that has not uploaded to LoTW lately.
+- RADE sets the filter of its version: V2 1000 to 2000 Hz, V1 750 to 2250 Hz.
 
-RECENT: 281 menus close with a tap beside them, mute all alerts, a real-size KX3. 280 every control explained by the ?, a rotator turned from the app. 278 two radios at once.
+RECENT: 282 a FreeDV contact logged from the station list, two PTT buttons. 281 mute all alerts. 280 every control explained by the ?.
 
 PLEASE TRY
-- Your connection type: home network, SmartLink or VPN. Disconnect and reconnect.
+- The watch: PTT, its own speaker (Listen on: Watch), and your arm down. What works, what does not? [TX]
+- Live translation of a clear station: is the text right, and does your device get warm?
+- 3D with two panadapters on your device: is it smooth?
 - Voice transmit with the device mic or a Bluetooth headset, and tell me how it sounds at the other end. [TX]
 - FT8 / FT4 on the FTx tab: decode, drag the red TX band to a free frequency, answer a CQ at low power and check the log. [TX]
 - The FreeDV tab: pick a RADE V2 station (14.236 MHz is busy), Report to FreeDV Reporter, make a contact and see if Heard by comes. [TX]
 - Controls > Digi > PSK31 around 14.070: tap a station, answer its CQ at low power, then Log. And RTTY the same way. [TX]
-- SmartLink over mobile data as well as Wi-Fi: connect, disconnect and connect again; no error should show after your own Disconnect.
-- An alert of your own, with the app open as a Notification and with Also when closed: tap it and see that OksaSDR goes to the station. Then mute the alerts for 10 min.
-- A rotator, if you have one, with the antenna in sight.
+- SmartLink over mobile data as well as Wi-Fi.
+- An alert of your own, with the app open as a Notification and with Also when closed: tap it and see that OksaSDR goes to the station.
 - A Bluetooth PTT button or hand microphone, if you have one. [TX]
-- Two radios, if you have them: receive on both, transmit on one, change over. [TX]
 
 REPORTING A PROBLEM
-Right after it happens, open Log in the top row and tap Send to the developer: a mail to oh6oksa@gmail.com opens with the log attached. Add your radio model and what you were doing. Screenshots or a screen recording help a lot.
+Right after it happens, open Log in the top row and tap Send to the developer: a mail to oh6oksa@gmail.com opens with the log attached. Add your radio model and what you were doing. Screenshots help a lot.
 
-Questions, tips and news of new builds: the OksaSDR Users group on Facebook, https://www.facebook.com/groups/1468327561855382 (for licensed radio amateurs; give your callsign when you join).
+Questions, tips and news: the OksaSDR Users group on Facebook, https://www.facebook.com/groups/1468327561855382 (for licensed radio amateurs; give your callsign when you join).
 
 The OksaSDR shop, mugs, shirts and caps with your own callsign: https://oksasdr.com/shop
 

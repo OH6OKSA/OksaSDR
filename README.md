@@ -10,7 +10,7 @@
 
 **The site: [oksasdr.com](https://oksasdr.com)**: one button for each device, how the app looks, the videos, help and the shop.
 
-**Get it:** [iPhone, iPad, Mac: join on TestFlight](https://testflight.apple.com/join/NevPHEWt) ([how](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md)) · [Android, on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr), or the newest as [an APK](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [Linux: the AppImage](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [Windows (preview): the zip](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [User manual](docs/mobile/MANUAL.md) · [OksaSDR Users on Facebook](https://www.facebook.com/groups/1468327561855382)
+**Get it:** [iPhone, iPad, Mac: join on TestFlight](https://testflight.apple.com/join/NevPHEWt) ([how](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md)) · [Android, on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr) · [Linux: the AppImage](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [Windows (preview): the zip](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [User manual](docs/mobile/MANUAL.md) · [OksaSDR Users on Facebook](https://www.facebook.com/groups/1468327561855382)
 
 **Stores:** Google Play (Android) since 29 December 2026; coming soon the App Store (iPhone, iPad, Mac) and the Microsoft Store (Windows); for Linux the AppImage stays here on GitHub.
 
@@ -40,11 +40,13 @@ only way to have it all.
 | **SSTV pictures** | Every usual mode received and kept, your pictures or a camera photo sent from F1–F8 with your call on them | MMSSTV |
 | **CW** | Keyer for paddles or a straight key, memories, a decoder | a keyer program |
 | **Digital voice** | RADE with FreeDV Reporter | the FreeDV program |
+| **Other languages** | Live translation: received speech in 36 languages as English text over the waterfall, on the device itself without the internet (since 1.1 (285)) | |
 | **Log** | Its own log with QRZ.com lookups, contest mode for every mode with the exchange, dupes and a Cabrillo file, the QRZ Logbook, Wavelog / Cloudlog, LoTW confirmations and the confirmed DXCC count, ADIF, a shared ADIF file for a desktop logger, entry by voice | a logging program |
 | **Find stations** | DX cluster, POTA and WWFF, the Reverse Beacon Network and PSK Reporter, alerts for the calls and DXCC you need; a tap on a spot tunes and answers | a cluster client, the POTA site |
 | **Amplifier and tuner** | Elecraft KPA1500, KPA500 / KAT500, RF-KIT RF2K-S, 4O3A Power Genius XL and Tuner Genius XL: readings on the meters, control and tune | each device's own app |
 | **Antenna rotator** | PstRotator, Hamlib, Green Heron and web controllers: a compass on the display, and a tap on a spot asks whether to turn there (since build 279) | the rotator's own window |
 | **Voice** | The device's microphone or a Bluetooth or USB-C headset, a voice keyer, eSSB processing with recordings to compare microphones, the radio's recording played on the air | |
+| **On your wrist** | An Apple Watch as a remote control of the OksaSDR on your iPhone: the frequency by the crown, band, mode, S meter, mute and PTT (since 1.1 (285)) | |
 | **Your way to operate** | Touch, a keyboard (Space is PTT), MIDI controllers (a ready map for the Hercules DJControl Starlight), a Bluetooth dial, FlexRadio's FlexControl knob, Big buttons for the car, your own screen layouts (ready-made: Radio face and a Maestro-style panel), light and dark themes, VoiceOver and TalkBack | |
 | **Special stations** | QO-100 and transverters: TX kept on its slice, a slice that follows another | |
 
@@ -66,11 +68,11 @@ SSTV and RADE.
 
 **[Join the TestFlight test group](https://testflight.apple.com/join/NevPHEWt)** (iPhone, iPad, Mac with Apple silicon): anyone can join with this public link; [what you need and how it works](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md).
 
-**[Linux: download the AppImage](https://github.com/OH6OKSA/OksaSDR/releases/latest)** (x86_64, Ubuntu 22.04 / Linux Mint 21 or newer): the same app on a Linux desktop, on the same release page as the Android APK. After downloading, allow it to run (right-click › *Properties* › *Permissions* › *Allow executing file as program*, or `chmod +x`), then double-click it; from build 236 it tells you when a newer beta is out (Setup › App › New versions). See the [tester guide](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md#linux).
+**[Linux: download the AppImage](https://github.com/OH6OKSA/OksaSDR/releases/latest)** (x86_64, Ubuntu 22.04 / Linux Mint 21 or newer): the same app on a Linux desktop, from the release page. After downloading, allow it to run (right-click › *Properties* › *Permissions* › *Allow executing file as program*, or `chmod +x`), then double-click it; from build 236 it tells you when a newer beta is out (Setup › App › New versions). See the [tester guide](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md#linux).
 
 **[Windows preview: download the zip](https://github.com/OH6OKSA/OksaSDR/releases/latest)** (64-bit Windows 10 and 11, since build 257): the same app on a Windows PC, on the same release page. Unpack it (right-click › *Extract All*) and start *OksaSDR.exe* in the folder; nothing is installed. If SmartScreen says *Windows protected your PC*, *More info › Run anyway* starts it; with Smart App Control on (some new Windows 11 installations) Windows does not start it. [Manual: Windows](docs/mobile/MANUAL.md#14-windows)
 
-**[Android beta: download the APK](https://github.com/OH6OKSA/OksaSDR/releases/latest)** (Android 9 or newer, 64-bit ARM): see the
+**[Android: OksaSDR on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr)** (Android 9 or newer, 64-bit ARM): see the
 [tester guide](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md#android) for installing it.
 
 **[User manual](docs/mobile/MANUAL.md)** — every function, with screenshots,
@@ -451,6 +453,16 @@ radio interface, with no computer running alongside.
   transmit with PTT as usual, report to FreeDV Reporter (qso.freedv.org)
   and see who is on it, on this band or all bands, with a tap to tune
   there.
+- **Live translation** (since 1.1 (285), Controls › Audio): what a station
+  says in one of 36 languages as English text over the waterfall, while it
+  speaks. It works on the device itself, without the internet; you download
+  only the languages you want. A strong, clear station reads well, a medium one
+  gives the subject, a weak one is left out.
+- **OksaSDR on an Apple Watch** (since 1.1 (285), Setup › App › Watch in the
+  iPhone app): tune by the crown, change the band and the mode, read the S
+  meter, mute, and transmit with PTT once you have chosen it. It works through
+  the OksaSDR on the iPhone, which keeps the connection to the radio. The app
+  for Wear OS watches is made and not out yet.
 - **Log** tab: quick QSO logging with QRZ.com lookup (or the country from
   the prefix), worked-before and dupe check, POTA / WWFF references, the
   calls the CW decoder heard offered for the Call field, **Spot** to the DX
@@ -597,8 +609,8 @@ Test your first transmissions at low power or into a dummy load.
 | ✅ In daily use by testers | Receive and voice transmit, also with Bluetooth headsets and in the background; the home network, SmartLink and your own VPN (OpenVPN, WireGuard, Tailscale; also over 5G); FT8 / FT4 with QSOs logged on the air, Answer CQ and several slices decoding at once; CW with memories and paddles; the log with QRZ.com, Wavelog / Cloudlog and LoTW; spots, POTA and alerts; the Macros panel and the voice keyer; Big buttons; the iPad app on a Mac; several devices on one radio (multiFLEX) |
 | ✅ Used on the air | RTTY (sent at 10 W and decoded by RBN skimmers across Europe), PSK31 (a QSO at 25 W), SSTV (Martin M2 pictures received from France, Robot 36 sent at 10 W), RADE (on qso.freedv.org), a QO-100 station, a wired USB-C headset on Android |
 | ✅ Confirmed by owners on their own devices | Elecraft KPA1500 (readings, Tune), Elecraft KPA500 and KAT500, RF-KIT RF2K-S (readings), 4O3A Power Genius XL and Tuner Genius XL, a CTR2 MIDI controller, VoiceOver on a Mac (a screen-reader user's own improvements are in the app) |
-| ✅ Checked on the developer's FLEX-6600M and devices | SmartSDR's Radio Setup pages written and read back; amplifier keying and the TX band settings; the transmit lock; PTT keys and held F-keys; eSSB processing measured with a test tone; CW keying on time at 30 WPM; own layouts; the light theme; App setups; LAN discovery on iOS and Android |
-| 🧪 Built in, waiting for an owner's report | RF2K-S control (Operate / Standby, antenna) on a real amplifier; APD on a FLEX-8000 or Aurora; USB cables other than CAT; a self-spot to pota.app and a spot to a public DX cluster sent for real |
+| ✅ Checked on the developer's FLEX-6600M and devices | SmartSDR's Radio Setup pages written and read back; amplifier keying and the TX band settings; the transmit lock; PTT keys and held F-keys; eSSB processing measured with a test tone; CW keying on time at 30 WPM; own layouts; the light theme; App setups; LAN discovery on iOS and Android; live translation of received German on an Android phone |
+| 🧪 Built in, waiting for an owner's report | RF2K-S control (Operate / Standby, antenna) on a real amplifier; APD on a FLEX-8000 or Aurora; USB cables other than CAT; a self-spot to pota.app and a spot to a public DX cluster sent for real; live translation on other devices than an Android phone |
 
 **Next:** see the [roadmap](mobile/ROADMAP.md).
 
@@ -609,12 +621,11 @@ Test your first transmissions at low power or into a dummy load.
   see **[how to join the test group](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md)**.
   You need iPadOS or iOS 18 or newer (or a Mac with Apple silicon) and a FlexRadio: on the same network,
   through SmartLink from anywhere, or over your own VPN.
-- **Android beta.** Download the APK from
-  **[the latest release](https://github.com/OH6OKSA/OksaSDR/releases/latest)** and install it
-  (Android 9 or newer, 64-bit ARM); the
+- **Android.** Install it from
+  **[Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr)**
+  (Android 9 or newer, 64-bit ARM); Google Play brings the new versions. The
   [tester guide](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md#android)
-  has the steps. From beta 107 the app tells you when a newer beta is out
-  (Setup › App › New versions; it asks GitHub once a day).
+  has the steps.
 - **Linux and Windows betas.** The same release has the Linux AppImage
   (x86_64; Ubuntu 22.04, Linux Mint 21 or newer) and, since beta 148, a
   Windows preview zip (64-bit Windows 10 or 11): the

@@ -31,6 +31,8 @@ class MobileEngine;
 //   controls visible|hidden show or hide the tablet's controls
 //   frequency-dialog        open frequency entry
 //   no-slice on|off         the No slice notice's preview
+//   rxwav FILE              speech from a 16-bit WAV in the place of the received
+//                           sound, for the live translation only
 //   preview-tx on|off       the meters as while transmitting
 //   meter-style L,R         analog, bar, two, analog2 ... or all, each side (remembered)
 //   tap FX,FY               tap at this fraction of the window

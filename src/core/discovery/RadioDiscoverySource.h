@@ -52,6 +52,9 @@ struct LocalDiscoveryOptions {
     // every five seconds on every network the device is on, which a
     // FlexRadio-only client has no use for (OksaSDR, roadmap 167).
     QStringList families;
+    // FlexRadios: how long one stays on the list after its last announcement;
+    // 0 is RadioDiscovery's own (5 s).
+    int flexStaleMs{0};
 };
 
 // Implementation lives below the vendor seam. Above-seam consumers see only

@@ -71,7 +71,7 @@ Dialog {
                 objectName: "updateNotes"
                 text: qsTr("What's new")
                 Layout.fillWidth: true
-                onClicked: Qt.openUrlExternally(Engine.updateNotesUrl)
+                onClicked: Qt.openUrlExternally("https://oksasdr.com")
             }
             AppButton {
                 objectName: "updateDownloadNow"

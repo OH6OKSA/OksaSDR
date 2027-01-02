@@ -514,7 +514,7 @@ void MobileEngine::registerMidiFunctions()
         [this](float v) { setCrossfade(v / 100.0); });
     reg("rx.mute", tr("Slice mute"), receive, P::Toggle, 0, 1, [this](float) {
         if (m_slice) {
-            setSliceAudio(activeSliceId(), QStringLiteral("mute"), m_slice->audioMute() ? 0.0 : 1.0);
+            setSliceAudio(activeSliceId(), QStringLiteral("mute"), sliceMuted(m_slice) ? 0.0 : 1.0);
         }
     });
     // SmartSDR's main mute (a CTR2 map's "mainmute"): this app's mute is the

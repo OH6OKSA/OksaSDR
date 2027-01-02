@@ -843,6 +843,10 @@ Item {
     // Counted with the wide slots whatever they are now, so it never swings.
     readonly property real looseControlsW: identityRow.implicitWidth + controlsStart.implicitWidth + 3 * secondRow.spacing
                                            + Math.max(iconW, lockIcon.width + 12) + 2 * Math.max(iconW, recIconW + 12)
+    // And with the slots only as wide as their icons: what the row cannot go under.
+    readonly property real tightControlsW: identityRow.implicitWidth + controlsStart.implicitWidth + 3 * secondRow.spacing
+                                           + lockIcon.width + 6 + 2 * (recIconW + 6)
+                                           + (devicesSlot.visible ? devicesSlot.implicitWidth + secondRow.spacing : 0)
     readonly property bool compactIcons: compactWhenCrowded && !recPlayUp
         && (devicesSlot.visible || (controlsRoom >= 0 && looseControlsW > controlsRoom))
     readonly property real slotMin: compactIcons ? 0 : iconW

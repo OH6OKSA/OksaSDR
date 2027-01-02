@@ -59,6 +59,8 @@ qt_add_executable(aether-mobile
     src/DeskNotes.cpp
     src/DeskNotes.h
     src/DeskWatch.cpp
+    src/StoreCopy.cpp
+    src/StoreCopy.h
     src/MobileEngineDisplayPicture.cpp
     src/MobileEngineSstv.cpp
     src/MobileEngineRade.cpp
@@ -92,6 +94,8 @@ qt_add_executable(aether-mobile
     src/MobileEngineFlexControl.cpp
     src/MobileEnginePttKey.cpp
     src/MobileEnginePttButton.cpp src/BlePttButton.cpp src/BlePttButton.h
+    src/MobileEngineWatch.cpp src/WatchTalk.cpp src/WatchTalk.h src/WatchLink.h
+    src/TxDeadman.cpp src/TxDeadman.h src/WatchPtt.cpp src/WatchPtt.h src/WatchVoice.cpp src/WatchVoice.h src/WatchSound.cpp src/WatchSound.h
     src/MobileEngineKeyMap.cpp
     src/MobileEngineScreenReader.cpp
     src/MobileEnginePicker.cpp
@@ -106,6 +110,9 @@ qt_add_executable(aether-mobile
     src/SpotWatch.h
     src/SpotWatch.cpp
     src/MobileEngineSpotDxcc.cpp
+    src/LotwUsers.h
+    src/LotwUsers.cpp
+    src/MobileEngineLotwUsers.cpp
     src/MobileEngineSpotFeeds.cpp
     src/MobileEngineBandConditions.cpp
     src/MobileEngineSpaceWeather.cpp
@@ -170,13 +177,13 @@ if(UNIX AND NOT APPLE AND NOT ANDROID)
 endif()
 if(IOS)
     target_sources(aether-mobile PRIVATE ios/ScreenAwake.mm ios/SecureStore.mm ios/AudioSession.mm ios/ShareText.mm
-                                         ios/SideKeys.mm ios/Haptics.mm ios/TextScale.mm ios/KeyboardGuard.mm ios/RightClick.mm
+                                         ios/WatchLink.mm ios/SideKeys.mm ios/Haptics.mm ios/TextScale.mm ios/KeyboardGuard.mm ios/RightClick.mm
                                          ios/DeviceId.mm ios/MidiPairing.mm ios/VoiceInput.mm ios/PushNotes.mm ios/PhotoPicker.mm
                                          src/VoskSpeech.h src/VoskSpeech.cpp
                                          src/SignedEntitlements.h src/SignedEntitlements.cpp)
     target_link_libraries(aether-mobile PRIVATE "-framework Security" "-framework AVFAudio" "-framework GameController" "-framework MediaPlayer"
                                                 "-framework MessageUI" "-framework CoreAudioKit" "-framework Speech"
-                                                "-framework UserNotifications" "-framework PhotosUI")
+                                                "-framework UserNotifications" "-framework PhotosUI" "-framework WatchConnectivity")
     # Vosk for logging by voice (roadmap 81): Alphacephei's iOS libvosk
     # (static, arm64; BLAS and LAPACK from Accelerate) and the English model
     # in the bundle (vosk/en-us), as the iOS workflow unpacks them. Without
@@ -204,14 +211,14 @@ if(IOS)
     endif()
 elseif(ANDROID)
     target_sources(aether-mobile PRIVATE android/AndroidJni.h android/ScreenAwake.cpp android/SecureStore.cpp
-                                         src/AudioSession.cpp android/ShareText.cpp src/SideKeys.cpp android/KeyLog.cpp src/PhotoPicker.cpp
+                                         src/WatchLink.cpp src/AudioSession.cpp android/ShareText.cpp src/SideKeys.cpp android/KeyLog.cpp src/PhotoPicker.cpp
                                          android/Haptics.cpp android/TextScale.cpp src/DeviceId.cpp src/KeyboardGuard.cpp src/RightClick.cpp
                                          android/MidiPairing.cpp android/VoiceInput.cpp
                                          src/VoskSpeech.h src/VoskSpeech.cpp)
     target_include_directories(aether-mobile PRIVATE src)
 else()
     target_sources(aether-mobile PRIVATE src/ScreenAwake.cpp src/SecureStore.cpp src/AudioSession.cpp src/ShareText.cpp src/PhotoPicker.cpp
-                                         src/SideKeys.cpp src/Haptics.cpp src/TextScale.cpp src/KeyboardGuard.cpp src/RightClick.cpp
+                                         src/WatchLink.cpp src/SideKeys.cpp src/Haptics.cpp src/TextScale.cpp src/KeyboardGuard.cpp src/RightClick.cpp
                                          src/DeviceId.cpp src/MidiPairing.cpp src/VoiceInput.cpp
                                          src/VoskSpeech.h src/VoskSpeech.cpp)
     target_link_libraries(aether-mobile PRIVATE ${CMAKE_DL_LIBS})
@@ -239,6 +246,27 @@ else()
         if(UNIX)
             target_link_options(aether-mobile PRIVATE -rdynamic)
         endif()
+    endif()
+endif()
+
+# The live translation's pages (roadmap 585), in a build with it only. The
+# released builds have it (.github/workflows/mobile-*.yml); off here, as it
+# needs Rust to build its library.
+option(OKSASDR_LIVE_TRANSLATION "Live translation of received speech (needs mobile/tools/build-speech.sh)" OFF)
+# A trial of the live translation on a phone of one's own: measures of it in
+# the app's log, its languages from a server at home, and on Android an app
+# of its own beside the released one (mobile/tools/android-trial-dir.py).
+option(OKSASDR_TRIAL "A trial build of the live translation, never released" OFF)
+if(OKSASDR_TRIAL)
+    set(OKSASDR_LIVE_TRANSLATION ON)
+    target_compile_definitions(aether-mobile PRIVATE OKSASDR_TRIAL=1)
+endif()
+set(OKSASDR_TRANSLATION_QML)
+if(OKSASDR_LIVE_TRANSLATION)
+    set(OKSASDR_TRANSLATION_QML qml/CaptionBox.qml qml/CaptionText.qml qml/TranslationColours.js
+        qml/TranslationLanguages.qml qml/TranslationQuick.qml qml/TranslationSetup.qml)
+    if(OKSASDR_TRIAL)
+        list(APPEND OKSASDR_TRANSLATION_QML qml/TranslationTrial.qml)
     endif()
 endif()
 
@@ -446,6 +474,7 @@ qt_add_qml_module(aether-mobile
         qml/StepButton.qml
         qml/SectionTab.qml
         qml/Js8Panel.qml
+        ${OKSASDR_TRANSLATION_QML}
 )
 
 # The generated QML type registrations include the headers by bare name.
@@ -520,6 +549,66 @@ if(TARGET Qt6::Bluetooth)
     message(STATUS "OksaSDR: Bluetooth PTT button: yes")
 else()
     message(STATUS "OksaSDR: Bluetooth PTT button: no (Qt Bluetooth not found)")
+endif()
+
+# Roadmap 585: received speech in another language as English text. Off: not a
+# byte of it is in the build. On: the Rust library of third_party/speech is
+# linked in (mobile/tools/build-speech.sh TARGET builds it first).
+if(OKSASDR_LIVE_TRANSLATION)
+    if(IOS)
+        set(_speech ios)
+        if(CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+            set(_speech ios-sim)
+        endif()
+    elseif(ANDROID)
+        set(_speech android)
+    elseif(APPLE)
+        set(_speech mac)
+    elseif(WIN32)
+        set(_speech windows)
+    else()
+        set(_speech linux)
+    endif()
+    set(OKSASDR_SPEECH_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/speech")
+    set(OKSASDR_SPEECH_LIB "${OKSASDR_SPEECH_DIR}/lib/${_speech}/liboksaspeech.a")
+    if(WIN32)
+        set(OKSASDR_SPEECH_LIB "${OKSASDR_SPEECH_DIR}/lib/${_speech}/oksaspeech.lib")
+    endif()
+    if(NOT EXISTS "${OKSASDR_SPEECH_LIB}")
+        message(FATAL_ERROR "OKSASDR_LIVE_TRANSLATION: ${OKSASDR_SPEECH_LIB} is missing; run mobile/tools/build-speech.sh ${_speech}")
+    endif()
+    target_sources(aether-mobile PRIVATE
+        src/LiveTranslation.cpp src/LiveTranslation.h
+        src/SpeechPacks.cpp src/SpeechPacks.h
+        src/MobileTranslation.cpp src/MobileTranslation.h
+        src/MobileEngineTranslate.cpp)
+    if(OKSASDR_TRIAL)
+        target_sources(aether-mobile PRIVATE src/TranslationTrial.cpp src/TranslationTrial.h)
+    endif()
+    target_include_directories(aether-mobile PRIVATE "${OKSASDR_SPEECH_DIR}/include")
+    target_compile_definitions(aether-mobile PRIVATE OKSASDR_LIVE_TRANSLATION=1)
+    # Where the languages are downloaded from (SpeechPacks.cpp): the files of a
+    # release of ours made for them (mobile/tools/speech-pack-release.py, which
+    # reads the address here). A trial build gives its own.
+    set(OKSASDR_SPEECH_ADDRESS "https://github.com/OH6OKSA/OksaSDR/releases/download/speech-1"
+        CACHE STRING "Address of the live translation's language files")
+    if(NOT OKSASDR_SPEECH_ADDRESS)
+        message(FATAL_ERROR "OKSASDR_LIVE_TRANSLATION: OKSASDR_SPEECH_ADDRESS is empty; no language could be downloaded")
+    endif()
+    set_property(SOURCE src/SpeechPacks.cpp src/MobileTranslation.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+        "OKSASDR_SPEECH_ADDRESS=\"${OKSASDR_SPEECH_ADDRESS}\"")
+    target_link_libraries(aether-mobile PRIVATE "${OKSASDR_SPEECH_LIB}")
+    # The language packs are gzip files: the same zlib the core has.
+    if(USE_SYSTEM_ZLIB)
+        target_link_libraries(aether-mobile PRIVATE PkgConfig::zlib)
+    else()
+        target_link_libraries(aether-mobile PRIVATE zlibstatic)
+    endif()
+    if(WIN32)
+        # What the Rust runtime asks of Windows (rustc --print native-static-libs).
+        target_link_libraries(aether-mobile PRIVATE ntdll userenv ws2_32 dbghelp synchronization)
+    endif()
+    message(STATUS "OksaSDR: live translation: yes (${_speech}), its languages from ${OKSASDR_SPEECH_ADDRESS}")
 endif()
 
 target_link_libraries(aether-mobile PRIVATE
@@ -661,6 +750,8 @@ if(WIN32)
     target_sources(aether-mobile PRIVATE
         "${CMAKE_CURRENT_BINARY_DIR}/OksaSDR.rc"
         windows/OksaSDR.exe.manifest)
+    # The Store package's start at the sign-in (StoreCopy.cpp).
+    target_link_libraries(aether-mobile PRIVATE runtimeobject)
 endif()
 
 if(ANDROID)
@@ -684,8 +775,22 @@ if(ANDROID)
         # be ignored), and edge to edge is handled (Engine.windowUnderBars).
         QT_ANDROID_TARGET_SDK_VERSION 36
         QT_ANDROID_VERSION_CODE "${_aether_version_code}"
-        QT_ANDROID_VERSION_NAME "${OKSASDR_VERSION}"
+        # As the app and the releases call it: Google Play shows this, and
+        # "1.1" alone did not tell one build from the next (the user and Ian
+        # Gilchrist VK1HF, 2026-12-31).
+        QT_ANDROID_VERSION_NAME "${OKSASDR_VERSION} (${AETHER_MOBILE_BUILD_NUMBER})"
     )
+    if(OKSASDR_TRIAL)
+        set(_trial_dir "${CMAKE_CURRENT_BINARY_DIR}/android-trial")
+        execute_process(COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/tools/android-trial-dir.py"
+                                "${CMAKE_CURRENT_SOURCE_DIR}/android" "${_trial_dir}"
+                                fi.oh6oksa.oksasdr.trial "OksaSDR Trial"
+                        COMMAND_ERROR_IS_FATAL ANY)
+        set_target_properties(aether-mobile PROPERTIES
+            QT_ANDROID_PACKAGE_SOURCE_DIR "${_trial_dir}"
+            QT_ANDROID_PACKAGE_NAME "fi.oh6oksa.oksasdr.trial"
+            QT_ANDROID_APP_NAME "OksaSDR Trial")
+    endif()
     # Qt loads OpenSSL at run time for TLS (SmartLink, FlexRadio release
     # checks); Android has none, so the APK carries it. Point this at a
     # checkout of https://github.com/KDAB/android_openssl (Qt's prebuilt libs).

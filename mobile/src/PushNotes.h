@@ -25,6 +25,8 @@ struct PushHandlers {
     // does (raiseAlert), as the operator has chosen.
     std::function<void(const QString& title, const QString& body, const QUrl& link)> arrived;
     std::function<void(const QUrl& link)> tapped;
+    // Android: every alert muted from a notification until then, ms since 1970.
+    std::function<void(qint64 untilMs)> muted;
 };
 // Once, on the app's own thread; every handler is called there. What was
 // tapped before this (the tap that started the app) comes right after it.
@@ -41,5 +43,16 @@ void askPushAddress();
 // is in front (Setup › Alert › While the app is open): shown over the app, and
 // without a sound of its own, as the app plays the alert's.
 void postNotification(const QString& title, const QString& body, const QUrl& link, bool front = false);
+
+// Android keeps the end of the operator's mute also outside the app's
+// settings: a notification's Mute 2 h is tapped, and an alert comes, while the
+// app is closed too. ms since 1970; -1 when none has been kept.
+#ifdef Q_OS_ANDROID
+void keepAlertsMuted(qint64 untilMs);
+qint64 keptAlertsMuted();
+#else
+inline void keepAlertsMuted(qint64) {}
+inline qint64 keptAlertsMuted() { return -1; }
+#endif
 
 } // namespace AetherSDR::mobile

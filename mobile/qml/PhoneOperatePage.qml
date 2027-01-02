@@ -125,6 +125,7 @@ Page {
     }
     Component.onDestruction: {
         leaving = true
+        Engine.keyboardInDrawer = false
         Engine.keyboardOnPage = false
         Engine.stopTransmit("layout changed")
     }
@@ -292,11 +293,16 @@ Page {
                     heightScale: 0
                     // Wider than the screen, the row pushed the whole page out
                     // at the right (475 c).
-                    showTitle: page.infoBeside || topFrequency.implicitWidth + topMode.implicitWidth + fullWidth
-                                                  + 2 * topRow.spacing + Theme.spacing / 2 <= grid.width
+                    // On its side the same for the controls and VOX, TUNE, ATU
+                    // and MEM beside it, which ran out at the right (475 e).
+                    showTitle: topFrequency.implicitWidth + topMode.implicitWidth + fullWidth
+                               + 2 * topRow.spacing + Theme.spacing / 2
+                               + (page.infoBeside ? topRow.spacing + Theme.spacing / 2 + sideControls.tightControlsW
+                                                    + 2 * 4 + sideTuneGroup.looseWidth : 0) <= grid.width
                     Layout.leftMargin: Theme.spacing / 2
                 }
                 ColumnLayout {
+                    id: besideColumn
                     visible: page.infoBeside
                     spacing: 0
                     Layout.leftMargin: Theme.spacing / 2
@@ -321,6 +327,7 @@ Page {
                         spacing: 4
                         Layout.fillWidth: true
                         InfoPanel {
+                            id: sideControls
                             showStep: false
                             showCore: false
                             showOptions: false
@@ -329,11 +336,15 @@ Page {
                             iconW: Math.round(Theme.touchTarget * 0.66)
                             recPlayFrom: besideFlags
                             compactWhenCrowded: true
+                            controlsRoom: page.infoBeside ? grid.width - besideColumn.x - sideTuneGroup.looseWidth - 2 * 4 : -1
                         }
                         // At the row's end, as upright.
                         Item { Layout.fillWidth: true }
                         CwTuneMark { id: sideTune; unit: 10; textPx: 11; Layout.rightMargin: 6 }
-                        TuneGroup {}
+                        TuneGroup {
+                            id: sideTuneGroup
+                            tight: page.infoBeside && besideColumn.x + sideControls.tightControlsW + 2 * 4 + looseWidth > grid.width
+                        }
                     }
                 }
                 // Upright: the room at the row's end holds the calls pad's
@@ -900,7 +911,9 @@ Page {
         if (!f || f.cursorRectangle !== undefined)
             return
         for (let p = f; p; p = p.parent) {
-            if (p === controlsDrawer.contentItem || p === macrosPanel.contentItem) {
+            // The panel's own item around its content too: with a notice over
+            // the display as Controls opens, that is what has the keys.
+            if (p === controlsDrawer.contentItem.parent || p === macrosPanel.contentItem.parent) {
                 page.forceActiveFocus()
                 return
             }
@@ -938,10 +951,11 @@ Page {
                                              ? page.keyboardCover : 0
         dim: false
         dragMargin: 0
-        // A drawer opening while PTT is held would hide the button.
+        // The transmission goes on (roadmap 600, Michel Rougié F5GNM): the
+        // drawer has a PTT of its own where the page's was. With PTT put away
+        // what keyed it (Space, a Bluetooth button) ends it.
         onAboutToShow: {
             macrosPanel.close()
-            Engine.setPtt(false, "controls drawer opened")
             Engine.setCwKey(false, "controls drawer opened")
         }
         onOpened: Engine.controlsDrawerOpen = true

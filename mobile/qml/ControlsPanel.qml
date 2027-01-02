@@ -404,6 +404,15 @@ ColumnLayout {
     Component {
         id: audioSection
         ColumnLayout {
+            // Roadmap 585; nothing in a build without it.
+            Loader {
+                active: !!Engine.translation
+                visible: active
+                source: "TranslationQuick.qml"
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1   // the page's width, never the texts'
+                Layout.bottomMargin: Theme.spacing / 2
+            }
             // Receive audio coding: Opus when remote (Auto), or fixed.
             Label { text: qsTr("Receive audio"); color: Theme.textDim }
             RowLayout {

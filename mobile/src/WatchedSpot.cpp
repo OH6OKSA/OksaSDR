@@ -72,6 +72,30 @@ QString summitInComment(const QString& comment)
     return m.hasMatch() ? (m.captured(1) + QLatin1Char('-') + m.captured(2)).toUpper() : QString();
 }
 
+QString parkInComment(const QString& comment)
+{
+    static const QRegularExpression wwff(QStringLiteral("\\b([A-Z0-9]{1,3}FF)-?([0-9]{4})\\b"), QRegularExpression::CaseInsensitiveOption);
+    QRegularExpressionMatch m = wwff.match(comment);
+    if (!m.hasMatch() && comment.contains(QLatin1String("POTA"), Qt::CaseInsensitive)) {
+        static const QRegularExpression pota(QStringLiteral("\\b([A-Z]{2})-([0-9]{4,5})\\b"), QRegularExpression::CaseInsensitiveOption);
+        m = pota.match(comment);
+    }
+    return m.hasMatch() ? (m.captured(1) + QLatin1Char('-') + m.captured(2)).toUpper() : QString();
+}
+
+QString placeName(const QString& park, const QString& summit)
+{
+    QStringList list;
+    if (!park.isEmpty()) {
+        const bool wwff = park.section(QLatin1Char('-'), 0, 0).endsWith(QLatin1String("FF"));
+        list << (wwff ? QStringLiteral("WWFF ") : QStringLiteral("POTA ")) + park;
+    }
+    if (!summit.isEmpty()) {
+        list << QStringLiteral("SOTA ") + summit;
+    }
+    return list.join(QLatin1String(", "));
+}
+
 QString modeByDigitalFrequency(double mhz)
 {
     const auto on = [mhz](double dial) { return mhz >= dial - kRoundingMhz && mhz <= dial + kWindowMhz; };

@@ -1066,6 +1066,7 @@ MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
         setupFlexControl();
         setupPttKey();
         setupPttButton();
+        setupWatch();
         setupKeyMap();
         setupDocumentPicker();
         setupSpotAlerts();
@@ -1453,6 +1454,9 @@ MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
     setupParkSpots();
     setupPreTune();
     setupRxRec();
+#ifdef OKSASDR_LIVE_TRANSLATION
+    setupTranslation();
+#endif
     if (!m_first) {
         setupUpdateCheck();
     }
@@ -1475,6 +1479,7 @@ MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
     if (!m_first) {
         setupQrzLog();
         setupLotw();
+        setupLotwUsers();
         setupSharedAdif();
         setupLogger32();
     }
@@ -1802,7 +1807,9 @@ MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
                 m_ftxMomentTimer.stop();
                 digiHalt();
             }
-            stopTransmit(QStringLiteral("application inactive"), true, true);
+            if (!watchTalksWithoutMe()) {
+                stopTransmit(QStringLiteral("application inactive"), true, true);
+            }
             // Roadmap 242: the system may end the app in the background
             // without a disconnect (Ranjith's iPhone): the slice as it is
             // now is kept for the next start.
@@ -2318,7 +2325,8 @@ MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
     // Hermes-Lite 2 or an ANAN radio is found on the network again. Not
     // supported: OksaSDR is a FlexRadio app, and no HL2 or ANAN is at hand
     // to test with.
-    m_discovery = makeLocalRadioDiscoverySource({.local = true, .simulator = true});
+    // 60 s on the list after a FlexRadio's last announcement (roadmap 609).
+    m_discovery = makeLocalRadioDiscoverySource({.local = true, .simulator = true, .flexStaleMs = 60000});
     // A radio's coming to the list and its going are logged (roadmap 166):
     // "it does not find my radio" and a check at the radio's own network
     // were both read from a log that said nothing of it. The model, the
@@ -4084,6 +4092,8 @@ void MobileEngine::wireTransmit()
     connect(&rm.transmitModel(), &TransmitModel::stateChanged, this, &MobileEngine::checkTxFlags);
     connect(&rm.transmitModel(), &TransmitModel::tuneChanged, this, &MobileEngine::checkTxFlags);
     connect(&rm.transmitModel(), &TransmitModel::moxChanged, this, &MobileEngine::checkTxFlags);
+    connect(&rm.transmitModel(), &TransmitModel::interlockTimeoutChanged, this, &MobileEngine::pttLimitChanged);
+    connect(&rm, &RadioModel::transmitTimedOut, this, &MobileEngine::radioTimedOut);
     connect(&rm.transmitModel(), &TransmitModel::transmittingChanged, this, &MobileEngine::checkTxFlags);
     connect(FramePacer::instance(), &FramePacer::tick, this, &MobileEngine::onFrameTick);
     // Tune, ATU and radio-side TX audio state.
@@ -4337,7 +4347,7 @@ void MobileEngine::wireTxPacketSink()
         [ps, stats = m_txSendStats](const QByteArray& packet, const TxCoordinator::Context& context) {
             const qint64 now = TxCoordinator::monotonicMs();
             const TxCoordinator::Dispatch dispatch = context.beginDispatch(now);
-            if (dispatch) {
+            if (dispatch && !stats->shut) {
                 ps->sendToRadio(packet);
                 const qint64 last = stats->lastMs.exchange(now);
                 if (last > 0) {
@@ -5986,6 +5996,7 @@ void MobileEngine::dvkPreview(int id)
             out[2 * i + 1] = v;
         }
         m_voicePreviewPos = 0;
+        m_radeSpeechHeld->store(true);
         m_voiceState = QStringLiteral("preview");
         m_voiceActiveId = id;
         m_voicePreviewClock.start();
@@ -6194,6 +6205,7 @@ void MobileEngine::haltAutoTransmit(const QString& why)
 void MobileEngine::stopVoicePreview()
 {
     m_voicePreviewTimer.stop();
+    m_radeSpeechHeld->store(false);
     m_voicePreviewPcm.clear();
     m_voicePreviewPos = 0;
     if (m_voiceState == QLatin1String("preview")) {
@@ -6751,6 +6763,7 @@ void MobileEngine::setPtt(bool down, const QString& reason)
         if (!m_digiKeying && !m_macroKeying) {
             // Pressed again before the last over had ended: it goes on.
             m_pttTail.stop();
+            m_watchDeadman.disarm();   // it may have been the watch's
             qCInfo(lcMobile) << "PTT pressed again within the end of the over: on the air still";
             return;
         }
@@ -6871,7 +6884,9 @@ void MobileEngine::setPtt(bool down, const QString& reason)
     if (!m_digiKeying) {
         duckReceive(true, "microphone keyed");
     }
-    startDeviceMicrophoneCapture();
+    if (!m_watchVoice) {   // the watch's microphone: this device's is not needed
+        startDeviceMicrophoneCapture();
+    }
     m_pttInput = m_session.radioModel().localTxController()->capture(TxController::Activity::Mox);
     m_pttHeld = true;
     // Roadmap 319 b: the microphone's audio goes to the radio from here on,
@@ -6907,24 +6922,35 @@ void MobileEngine::duckReceive(bool on, const char* why)
     QMetaObject::invokeMethod(m_audio, [audio = m_audio, on] { audio->setRxDucked(on); }, Qt::QueuedConnection);
 }
 
-namespace {
-// How long an over goes on after PTT is let go (OH6OKSA's choice, 2026-12-28).
-constexpr int kPttTailMs = 200;
-} // namespace
-
 // The end of the voice is on its way for a while after it is spoken: the
 // microphone's buffer, the Opus packets, the radio's own buffer. "xmit 0"
 // passes it, and the last syllable was missing on the air (roadmap 591, Ian
 // Gilchrist VK1HF, heard on a web receiver) and came out at the start of the
 // next over. Measured: 0.25 s from the microphone to the transmitter, 0.18 s
-// from the release to its stop.
+// from the release to its stop. A phone far from the radio needs more
+// (591 b: a tester's Android over the internet), so the time is a setting.
 int MobileEngine::pttTailMs() const
 {
     static const int forced = qEnvironmentVariableIntValue("OKSASDR_TEST_PTT_TAIL");
     if (qEnvironmentVariableIsSet("OKSASDR_TEST_PTT_TAIL")) {
         return forced;
     }
-    return kPttTailMs;
+    return std::clamp(displayInt("MobilePttTailMs", kPttTailMs), 0, kPttTailMaxMs);
+}
+
+void MobileEngine::setPttTailMs(int ms)
+{
+    ms = std::clamp(ms, 0, kPttTailMaxMs);
+    if (ms != pttTailMs()) {
+        setDisplayInt("MobilePttTailMs", ms);
+        emit pttToggleChanged();
+    }
+}
+
+// This over's: the watch's voice waits longer on its way (roadmap 531).
+int MobileEngine::pttTailNowMs() const
+{
+    return pttTailMs() + (m_watchVoice ? LiveVoiceBuffer::startMs(m_watchPieceMs) + 80 : 0);
 }
 
 bool MobileEngine::startPttTail(const QString& reason)
@@ -6937,7 +6963,7 @@ bool MobileEngine::startPttTail(const QString& reason)
     // lock, a time limit) stops at once. RADE has an end of its own.
     const bool operatorEnds = reason == QLatin1String("operator release") || reason == QLatin1String("toggled off")
         || reason == QLatin1String("MOX off") || reason == QLatin1String("shot plan") || reason.endsWith(QLatin1String("released"));
-    if (!m_pttHeld || !operatorEnds || pttTailMs() <= 0 || m_digiKeying || m_macroKeying || m_txPlaybackOn || radeActive()
+    if (!m_pttHeld || !operatorEnds || pttTailNowMs() <= 0 || m_digiKeying || m_macroKeying || m_txPlaybackOn || radeActive()
         || m_voiceState == QLatin1String("playback") || !m_connected || !radioTransmitting() || cwMode()
         || m_session.radioModel().transmitModel().micSelection() != kDeviceMicSelection) {
         return false;
@@ -6947,18 +6973,21 @@ bool MobileEngine::startPttTail(const QString& reason)
         m_pttTail.setSingleShot(true);
         connect(&m_pttTail, &QTimer::timeout, this, [this] { releasePtt(m_pttTailReason); });
     }
-    m_pttTail.start(pttTailMs());
-    qCInfo(lcMobile).noquote() << QStringLiteral("PTT let go (%1): on the air %2 ms more for the end of the voice").arg(reason).arg(pttTailMs());
+    m_pttTail.start(pttTailNowMs());
+    qCInfo(lcMobile).noquote() << QStringLiteral("PTT let go (%1): on the air %2 ms more for the end of the voice").arg(reason).arg(pttTailNowMs());
     return true;
 }
 
 void MobileEngine::releasePtt(const QString& reason)
 {
     m_pttTail.stop();
+    m_watchDeadman.disarm();
+    m_txSendStats->shut = false;
     if (!m_pttHeld) {
         return;
     }
     m_pttHeld = false;
+    endWatchVoice();   // the next over may be another microphone's
     // Unkeyed from elsewhere (a release, the transmit lock, a disconnect):
     // TX Playback ends with it.
     if (m_txPlaybackOn) {
@@ -6976,6 +7005,7 @@ void MobileEngine::releasePtt(const QString& reason)
     if (m_pttLatched) {
         m_pttLatched = false;
         m_pttToggleLimit.stop();
+        m_pttToggleWarning.stop();
         emit pttToggleChanged();
     }
     m_pttInput.stop();
@@ -8225,7 +8255,7 @@ QVariantList MobileEngine::slices() const
             {QStringLiteral("filterHigh"), s->filterHigh()},
             {QStringLiteral("gain"), static_cast<double>(s->audioGain())},
             {QStringLiteral("pan"), s->audioPan()},
-            {QStringLiteral("mute"), s->audioMute()},
+            {QStringLiteral("mute"), sliceMuted(s)},
         });
     }
     return list;
@@ -8245,7 +8275,7 @@ void MobileEngine::setSliceAudio(int sliceId, const QString& what, double value)
     } else if (what == QLatin1String("pan")) {
         s->setAudioPan(std::clamp(qRound(value), 0, 100));
     } else if (what == QLatin1String("mute")) {
-        s->setAudioMute(value != 0.0);
+        muteSlice(s, value != 0.0);
     }
 }
 
@@ -8924,7 +8954,7 @@ void MobileEngine::setSeveralPanViews(bool on)
         return;
     }
     m_severalPanViews = on;
-    qCInfo(lcMobile) << "pan views:" << (on ? "several (2D in each)" : "one");
+    qCInfo(lcMobile) << "pan views:" << (on ? "several" : "one") << (spectrum3D() ? "3D" : "2D");
     emit displayLevelsChanged();
 }
 
@@ -11441,7 +11471,6 @@ QVariantMap MobileEngine::callInfoMap(const CallsignInfo& info) const
 
 void MobileEngine::update3DGuard()
 {
-    // Not while several pan views show (roadmap 269: 2D in each then).
     const int running = spectrum3DShown() && qApp->applicationState() == Qt::ApplicationActive ? 1 : 0;
     AppSettings& settings = AppSettings::instance();
     if (settings.value(QStringLiteral("Mobile3DRunning"), 0).toInt() != running) {
@@ -11455,6 +11484,23 @@ void MobileEngine::disable3DTooSlow()
     if (!spectrum3D()) {
         return;
     }
+    // Every view reports the same slow frames: one step for them together.
+    if (m_3DDropped.isValid() && m_3DDropped.elapsed() < 10000) {
+        return;
+    }
+    m_3DDropped.start();
+    // Several panadapters in view (roadmap 602): one of them to 2D at a
+    // time, only as many as needed, the chosen one last. Kept over a start,
+    // until 3D is turned on again in View.
+    const int side3D = m_severalPanViews ? std::min<int>(sideViews3D(), int(m_panViewWidths.size())) : 0;
+    if (side3D > 0) {
+        qCInfo(lcMobile) << "3D view too slow in" << side3D + 1 << "panadapters: 3D in" << side3D;
+        setDisplayInt("Mobile3DSideViews", side3D - 1);
+        emit views3DChanged();
+        setLastError(tr("The 3D view was too slow in %1 panadapters on this device: one of them shows 2D now. "
+                        "Turn 3D on again in View to try it in all.").arg(side3D + 1));
+        return;
+    }
     setSpectrum3D(false);
     setLastError(tr("The 3D view was too slow on this device and was switched off; "
                     "the 2D waterfall is shown. It can be turned on again in View."));
@@ -11465,7 +11511,11 @@ QString MobileEngine::qsoLogLocation() const
 #if defined(Q_OS_IOS)
     return tr("Files › On My iPhone / iPad › OksaSDR › oksasdr-log.adi");
 #elif defined(Q_OS_ANDROID)
+#ifdef OKSASDR_TRIAL
+    return m_qsoLog->mirrorOk() ? QStringLiteral("Files › Documents › OksaSDR Trial › oksasdr-log.adi")
+#else
     return m_qsoLog->mirrorOk() ? tr("Files › Documents › OksaSDR › oksasdr-log.adi")
+#endif
                                 : tr("In the app only; Share the log gives a copy.");
 #else
     return QDir::toNativeSeparators(m_qsoLog->path());
@@ -13028,7 +13078,7 @@ void MobileEngine::setupDxCluster()
             && stripCallSsid(spot.spotterCall) != stripCallSsid(dxCallsign())) {
             // An alert has its own Heard in (roadmap 563).
             considerAlert({.call = spot.dxCall, .mhz = spot.freqMhz, .spotter = spot.spotterCall,
-                           .summit = summitInComment(spot.comment)}, -1);
+                           .park = parkInComment(spot.comment), .summit = summitInComment(spot.comment)}, -1);
             ++m_dxSpotsFarAway;
             if (!m_spotsNotifyTimer.isActive()) {
                 m_spotsNotifyTimer.start();   // the Spots tab says so (561)
@@ -13270,6 +13320,8 @@ QVariantList MobileEngine::spots() const
     // Roadmap 555: asked once, not for each spot.
     const QVariantMap dxcc = spotDxcc();
     const bool showNeed = dxcc.value(QStringLiteral("on")).toBool() && dxcc.value(QStringLiteral("wait")).toString().isEmpty();
+    const std::shared_ptr<const LotwUsers> lotwUsers = showNeed ? lotwUsersForSpots() : nullptr;
+    const int lotwDays = spotLotwDays();
     for (const SpotData& s : m_session.radioModel().spotModel().spots()) {
         if (maxAgeMs > 0 && s.addedMs > 0 && now - s.addedMs > maxAgeMs) {
             continue;
@@ -13375,6 +13427,17 @@ QVariantList MobileEngine::spots() const
         // have it: worked, but not confirmed yet.
         const int worked = showNeed ? spotWorked(s.callsign, band) : -1;
         const int mark = worked > 0 && (need > 0 || (ofSource && !hasBackground && !parkKind && !newPark)) ? worked : 0;
+        // Issue 50: how likely LoTW is to confirm a contact, told of every
+        // station but this one, marked only on a DXCC needed.
+        QString lotw;
+        LotwUsers::Answer upload;
+        if (lotwUsers && !spotIsOwnCall(s.callsign)) {
+            upload = lotwUsers->judge(s.callsign, lotwDays);
+            lotw = upload.upload == LotwUsers::Upload::Recent ? QStringLiteral("recent")
+                : upload.upload == LotwUsers::Upload::Old ? QStringLiteral("old")
+                : upload.upload == LotwUsers::Upload::Home ? QStringLiteral("home") : QStringLiteral("none");
+        }
+        const bool lotwMark = need > 0 && (lotw == QLatin1String("old") || lotw == QLatin1String("none"));
         out << QVariantMap{{QStringLiteral("index"), s.index}, {QStringLiteral("call"), s.callsign},
                            {QStringLiteral("freq"), s.rxFreqMhz}, {QStringLiteral("mode"), s.mode},
                            {QStringLiteral("comment"), s.comment}, {QStringLiteral("spotter"), s.spotterCallsign},
@@ -13397,6 +13460,9 @@ QVariantList MobileEngine::spots() const
                            {QStringLiteral("faint"), mark > 0 && status == 0},
                            // In words: a park's spot tells it only with its mark.
                            {QStringLiteral("worked"), parkKind && mark == 0 ? -1 : worked},
+                           {QStringLiteral("lotw"), lotw}, {QStringLiteral("lotwDate"), upload.last.toString(Qt::ISODate)},
+                           {QStringLiteral("lotwHome"), upload.home}, {QStringLiteral("lotwMark"), lotwMark},
+                           {QStringLiteral("lotwColor"), lotwMark ? dxcc.value(QStringLiteral("lotw")).toString() : QString()},
                            {QStringLiteral("kind"), kind}};
     }
     return out;
@@ -14244,7 +14310,9 @@ void MobileEngine::applyColorScheme()
 }
 
 namespace {
+// Without a timeout of the radio's own (roadmap 601).
 constexpr int kPttToggleLimitS = 180;
+constexpr int kPttLimitWarnS = 30;
 }
 
 bool MobileEngine::pttToggle() const
@@ -14274,6 +14342,12 @@ void MobileEngine::togglePtt()
         return;
     }
     if (m_pttTail.isActive()) {
+        if (!m_pttLatched) {
+            // The last moment of an over that was not tapped on here (the
+            // watch, a key): gone on with, it would have no time limit.
+            releasePtt(m_pttTailReason);
+            return;
+        }
         m_pttTail.stop();
         qCInfo(lcMobile) << "PTT tapped again within the end of the over: on the air still";
         return;
@@ -14294,22 +14368,60 @@ void MobileEngine::togglePtt()
         return;
     }
     m_pttLatched = true;
-    if (!m_pttToggleLimit.isActive()) {
-        m_pttToggleLimit.setSingleShot(true);
-        m_pttToggleLimit.setInterval(kPttToggleLimitS * 1000);
-        // A member function: Qt::UniqueConnection refuses a lambda, and the
-        // limit was never connected (a tester's log warned at every tap).
-        connect(&m_pttToggleLimit, &QTimer::timeout, this, &MobileEngine::pttToggleLimitReached, Qt::UniqueConnection);
+    // Member functions: Qt::UniqueConnection refuses a lambda, and the limit
+    // was never connected (a tester's log warned at every tap).
+    connect(&m_pttToggleLimit, &QTimer::timeout, this, &MobileEngine::pttToggleLimitReached, Qt::UniqueConnection);
+    connect(&m_pttToggleWarning, &QTimer::timeout, this, &MobileEngine::pttToggleLimitNear, Qt::UniqueConnection);
+    m_pttToggleLimit.setSingleShot(true);
+    m_pttToggleWarning.setSingleShot(true);
+    // The radio's own timeout ends the transmission itself; this timer comes
+    // a little after it, should the radio's word of it be lost.
+    const int limit = pttLimitS();
+    m_pttToggleLimitRunsS = limit;
+    m_pttToggleLimit.start((limit + (pttLimitFromRadio() ? 2 : 0)) * 1000);
+    if (limit >= 2 * kPttLimitWarnS) {
+        m_pttToggleWarning.start((limit - kPttLimitWarnS) * 1000);
     }
-    m_pttToggleLimit.start();
     emit pttToggleChanged();
+}
+
+int MobileEngine::pttLimitS() const
+{
+    const int radio = m_session.radioModel().transmitModel().interlockTimeout() / 1000;
+    return radio > 0 ? radio : kPttToggleLimitS;
+}
+
+bool MobileEngine::pttLimitFromRadio() const
+{
+    return m_session.radioModel().transmitModel().interlockTimeout() >= 1000;
+}
+
+void MobileEngine::pttToggleLimitNear()
+{
+    if (m_pttLatched) {
+        setLastError(tr("PTT stops in %1 seconds.").arg(kPttLimitWarnS));
+    }
+}
+
+// The radio's own Transmit timeout ended a transmission of this app. Nothing
+// told of it: the radio was back in receive, and PTT still looked pressed.
+void MobileEngine::radioTimedOut()
+{
+    const int s = m_session.radioModel().transmitModel().interlockTimeout() / 1000;
+    qCInfo(lcMobile) << "the radio's transmit timeout ended the transmission," << s << "s";
+    if (m_pttHeld) {
+        releasePtt(QStringLiteral("the radio's transmit timeout"));
+    }
+    setLastError(tr("The radio's Transmit timeout (%1 s, Setup › Transmit) ended the transmission.").arg(s));
 }
 
 void MobileEngine::pttToggleLimitReached()
 {
     if (m_pttLatched) {
+        const int s = m_pttToggleLimitRunsS;
         releasePtt(QStringLiteral("toggle time limit"));
-        setLastError(tr("Transmit stopped after %1 minutes (PTT in tap on/off mode).").arg(kPttToggleLimitS / 60));
+        setLastError(s % 60 == 0 ? tr("Transmit stopped after %1 min (PTT in tap on/off mode).").arg(s / 60)
+                                 : tr("Transmit stopped after %1 s (PTT in tap on/off mode).").arg(s));
     }
 }
 
@@ -14909,11 +15021,34 @@ void MobileEngine::setKeyboardOnPage(bool on)
         return;
     }
     m_keyboardOnPage = on;
-    if (!on && m_spacePtt) {
-        m_spacePtt = false;
-        setPtt(false, QStringLiteral("page lost keyboard focus"));
-    }
+    endSpaceElsewhere();
     emit keyboardOnPageChanged();
+}
+
+void MobileEngine::setKeyboardInDrawer(bool on)
+{
+    if (on == m_keyboardInDrawer) {
+        return;
+    }
+    m_keyboardInDrawer = on;
+    endSpaceElsewhere();
+    emit keyboardOnPageChanged();
+}
+
+// The keyboard is neither on the page nor in the Controls drawer: a Space held
+// to talk lets go. Looked at after the change is whole: on its way from one to
+// the other it is a moment in neither.
+void MobileEngine::endSpaceElsewhere()
+{
+    if (!m_spacePtt || m_keyboardOnPage || m_keyboardInDrawer) {
+        return;
+    }
+    QMetaObject::invokeMethod(this, [this] {
+        if (m_spacePtt && !m_keyboardOnPage && !m_keyboardInDrawer) {
+            m_spacePtt = false;
+            setPtt(false, QStringLiteral("page lost keyboard focus"));
+        }
+    }, Qt::QueuedConnection);
 }
 
 void MobileEngine::onSideKey(int keyValue, bool pressed)
@@ -16870,7 +17005,33 @@ void MobileEngine::setAfGain(double gain)
 
 bool MobileEngine::muted() const
 {
-    return m_slice && m_slice->audioMute();
+    return m_slice && sliceMuted(m_slice);
+}
+
+bool MobileEngine::sliceMuted(const SliceModel* s) const
+{
+    return radeActive() && s->sliceId() == m_radeSliceId ? m_radeSpeechMuted : s->audioMute();
+}
+
+void MobileEngine::muteSlice(SliceModel* s, bool muted)
+{
+    if (!radeActive() || s->sliceId() != m_radeSliceId) {
+        s->setAudioMute(muted);
+        return;
+    }
+    if (muted != m_radeSpeechMuted) {
+        m_radeSpeechMuted = muted;
+        setRadeSpeechLevel();
+        emit mutedChanged();
+        emit slicesChanged();
+    }
+}
+
+// As loud as the slice's own volume would play it.
+void MobileEngine::setRadeSpeechLevel()
+{
+    const SliceModel* s = m_session.radioModel().slice(m_radeSliceId);
+    m_radeSpeechLevel->store(m_radeSpeechMuted ? 0.0f : s ? std::clamp(s->audioGain() / 100.0f, 0.0f, 1.0f) : 1.0f);
 }
 
 bool MobileEngine::showDemoRadio() const
@@ -16931,7 +17092,7 @@ void MobileEngine::setBigKnob(bool on)
 void MobileEngine::setMuted(bool muted)
 {
     if (m_slice) {
-        m_slice->setAudioMute(muted);
+        muteSlice(m_slice, muted);
     }
 }
 
