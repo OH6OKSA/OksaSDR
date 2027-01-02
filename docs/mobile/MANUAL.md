@@ -2900,7 +2900,10 @@ Controls* closes the panel (upright, *Close* is at its foot; a tap outside
 it closes it too; thanks Larry Averbeck W9FLA). Where the window has no
 room to pin them (a foldable's inner screen, Split View), the **×** sits
 at the end of the first row of buttons and the panel is a little wider,
-so no row is spent on it. The buttons are all one size, in rows of seven
+so no row is spent on it. A transmission goes on when the controls open
+over the page (since build 283, an idea of Michel Rougié F5GNM), for setting
+*Mic level* while you talk: a PTT to end it is at the panel's foot or beside
+it. The buttons are all one size, in rows of seven
 (7 + 6; one row on a wide panel, 5 + 5 + 3 in an iPad's pinned side
 column): **DSP**, **Audio**, **TX**, **eSSB** (this device's microphone
 processing), **CW**, **View**, **Spots** (since build 204), **Prof**

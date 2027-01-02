@@ -14992,11 +14992,34 @@ void MobileEngine::setKeyboardOnPage(bool on)
         return;
     }
     m_keyboardOnPage = on;
-    if (!on && m_spacePtt) {
-        m_spacePtt = false;
-        setPtt(false, QStringLiteral("page lost keyboard focus"));
-    }
+    endSpaceElsewhere();
     emit keyboardOnPageChanged();
+}
+
+void MobileEngine::setKeyboardInDrawer(bool on)
+{
+    if (on == m_keyboardInDrawer) {
+        return;
+    }
+    m_keyboardInDrawer = on;
+    endSpaceElsewhere();
+    emit keyboardOnPageChanged();
+}
+
+// The keyboard is neither on the page nor in the Controls drawer: a Space held
+// to talk lets go. Looked at after the change is whole: on its way from one to
+// the other it is a moment in neither.
+void MobileEngine::endSpaceElsewhere()
+{
+    if (!m_spacePtt || m_keyboardOnPage || m_keyboardInDrawer) {
+        return;
+    }
+    QMetaObject::invokeMethod(this, [this] {
+        if (m_spacePtt && !m_keyboardOnPage && !m_keyboardInDrawer) {
+            m_spacePtt = false;
+            setPtt(false, QStringLiteral("page lost keyboard focus"));
+        }
+    }, Qt::QueuedConnection);
 }
 
 void MobileEngine::onSideKey(int keyValue, bool pressed)

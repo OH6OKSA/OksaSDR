@@ -1783,6 +1783,11 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         qreal minX = -1;
         QPointF near(-1, -1);
         int holdMs = 1200;
+        // holdname NAME MS go: the plan goes on while the finger is down.
+        const bool holdGo = command == QLatin1String("holdname") && words.size() > 1 && words.constLast() == QLatin1String("go");
+        if (holdGo) {
+            words.removeLast();
+        }
         if (command == QLatin1String("holdname") && words.size() > 1) {
             bool ok = false;
             const int ms = words.constLast().toInt(&ok);
@@ -1949,7 +1954,7 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                         QWindowSystemInterface::flushWindowSystemEvents();
                     }
                 });
-                *delayMs = std::max(*delayMs, holdMs + 400);
+                *delayMs = holdGo ? 300 : std::max(*delayMs, holdMs + 400);
                 return;
             }
             nativeMouse(window, p, g, Qt::NoButton, Qt::LeftButton, QEvent::MouseButtonRelease);

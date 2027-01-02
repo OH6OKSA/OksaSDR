@@ -372,11 +372,14 @@ closes it.
 
 ## Opening Controls ends my transmission. How do I change settings while I transmit?
 
-Pin the panel before you transmit: **Controls** › **Pin Controls**. It then stays
-beside the display on a tablet and a computer, PTT stays on, and you can change
-the tabs and the settings while you talk. When Controls opens over the page, the
-transmission ends on purpose, so that the panel never hides a PTT that is on. On
-a phone the panel always opens over the page.
+Until 1.1 (282) opening Controls over the page ended the transmission on purpose, so
+that the panel never hid a PTT that was on. From 1.1 (283) the transmission goes on:
+open **Controls** while you talk and change, for example, *Mic level* on the **TX**
+tab. A PTT stays in sight to end it, in the panel itself or beside it.
+
+With an older version pin the panel before you transmit: **Controls** › **Pin
+Controls**. It then stays beside the display on a tablet and a computer, and PTT stays
+on.
 
 ## The space bar does not transmit while Controls is open
 

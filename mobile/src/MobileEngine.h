@@ -1114,6 +1114,9 @@ class MobileEngine : public QObject {
     // The tablet page has the keyboard (no dialog, no text entry): only then
     // does Space from GameController key PTT (iOS). Set by OperatePage.
     Q_PROPERTY(bool keyboardOnPage READ keyboardOnPage WRITE setKeyboardOnPage NOTIFY keyboardOnPageChanged)
+    // The Controls drawer has it: a Space already held to talk holds on
+    // (roadmap 600), a new one keys nothing.
+    Q_PROPERTY(bool keyboardInDrawer READ keyboardInDrawer WRITE setKeyboardInDrawer NOTIFY keyboardOnPageChanged)
     Q_PROPERTY(int cwIambicMode READ cwIambicMode WRITE setCwIambicMode NOTIFY cwChanged)
     Q_PROPERTY(bool cwSwapPaddles READ cwSwapPaddles WRITE setCwSwapPaddles NOTIFY cwChanged)
     Q_PROPERTY(int cwSpeed READ cwSpeed WRITE setCwSpeed NOTIFY cwChanged)
@@ -2205,6 +2208,8 @@ public:
     bool nativePaddleSides() const;
     bool keyboardOnPage() const { return m_keyboardOnPage; }
     void setKeyboardOnPage(bool on);
+    bool keyboardInDrawer() const { return m_keyboardInDrawer; }
+    void setKeyboardInDrawer(bool on);
     bool cwSwapPaddles() const;
     void setCwSwapPaddles(bool on);
     // A typed frequency in MHz (0 when it is none): with a decimal point
@@ -3772,6 +3777,9 @@ signals:
     void pttToggleChanged();
     void pttLimitChanged();
     void spaceIsPttChanged();
+    // Space let go, whatever item has the keyboard, or the window lost it
+    // (roadmap 600).
+    void spaceReleased();
     void letterKeysTxChanged();
     void pttKeyChanged();
     void pttButtonChanged();
@@ -5816,7 +5824,9 @@ private:
     // A left or right Control / Option from GameController (SideKey).
     void onSideKey(int key, bool pressed);
     QStringList m_lastBands;
+    void endSpaceElsewhere();
     bool m_keyboardOnPage{false};
+    bool m_keyboardInDrawer{false};
     bool m_spacePtt{false};   // PTT held by Space from GameController
     int m_spaceLogged{0};
     bool m_spaceIsPtt{true};  // Setup › Transmit › Space is PTT (roadmap 209)

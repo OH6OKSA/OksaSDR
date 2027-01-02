@@ -2485,7 +2485,12 @@ Page {
         dragMargin: 0
         onAboutToShow: {
             macrosPanel.close()
-            Engine.setPtt(false, "controls drawer opened")
+            // Roadmap 600 (Michel Rougié F5GNM): the transmission goes on, as
+            // a PTT stays in sight to end it: the drawer's own upright, the
+            // page's beside the side drawer. Where an own layout puts PTT
+            // under the side drawer it ends, as it always did.
+            if (!page.stacked && !page.sidePttClear)
+                Engine.setPtt(false, "controls drawer opened")
             Engine.setCwKey(false, "controls drawer opened")
         }
         onOpened: Engine.controlsDrawerOpen = true
@@ -2878,6 +2883,7 @@ Page {
     // a held PTT must not outlive its button.
     Component.onDestruction: {
         leaving = true
+        Engine.keyboardInDrawer = false
         Engine.keyboardOnPage = false
         Engine.stopTransmit("layout changed")
     }
