@@ -384,7 +384,7 @@ the radio. It is corrected in 1.1 (281). Until you have it, choose something fro
 menu to close it (**Log**, for example, and then its **Close**); on a keyboard Esc
 closes it.
 
-## Opening Controls ends my transmission. How do I change settings while I transmit?
+## Opening Controls ends my transmission. How do I change settings, such as the microphone level, while I transmit?
 
 Until 1.1 (282) opening Controls over the page ended the transmission on purpose, so
 that the panel never hid a PTT that was on. From 1.1 (285) the transmission goes on:
