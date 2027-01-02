@@ -29,6 +29,7 @@ on:
       - 'mobile/shaders/**'
       - 'mobile/fonts/**'
       - 'mobile/linux/**'
+      - 'mobile/tools/build-speech.sh'
       - '.github/workflows/mobile-linux.yml'
 
 permissions:
@@ -63,7 +64,7 @@ jobs:
           build=true
           if [ "$EVENT" = push ]; then
             # The same list as on.push.paths.
-            paths=(src resources third_party cmake CMakeLists.txt scripts/setup/setup-qtkeychain.sh mobile/CMakeLists.txt mobile/src mobile/qml mobile/sounds mobile/midi mobile/layouts mobile/shaders mobile/fonts mobile/linux .github/workflows/mobile-linux.yml)
+            paths=(src resources third_party cmake CMakeLists.txt scripts/setup/setup-qtkeychain.sh mobile/CMakeLists.txt mobile/src mobile/qml mobile/sounds mobile/midi mobile/layouts mobile/shaders mobile/fonts mobile/linux mobile/tools/build-speech.sh .github/workflows/mobile-linux.yml)
             if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
               commits=$(git rev-list "$BEFORE..$GITHUB_SHA" -- "${paths[@]}")
             else
@@ -143,6 +144,19 @@ jobs:
       - name: qtkeychain (the Secret Service backend)
         run: bash scripts/setup/setup-qtkeychain.sh
 
+      # The live translation (roadmap 585): its library, built with the Rust
+      # version the script names from third_party/speech, cached by its source.
+      - name: Restore the live translation's library
+        id: cache-speech
+        uses: actions/cache@v4
+        with:
+          path: third_party/speech/lib/linux
+          key: speech-${{ hashFiles('third_party/speech/**', 'mobile/tools/build-speech.sh') }}-linux-x86_64-ubuntu22.04-v1
+
+      - name: Build the live translation's library
+        if: steps.cache-speech.outputs.cache-hit != 'true'
+        run: mobile/tools/build-speech.sh linux
+
       # Vosk for logging by voice (roadmap 81): libvosk from the release's
       # Linux zip and the small English model, both pinned by SHA-256, with
       # Vosk's licence (Apache 2.0) beside the model.
@@ -203,6 +217,7 @@ jobs:
           cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DOKSASDR_BLUETOOTH=ON \
+            -DOKSASDR_LIVE_TRANSLATION=ON \
             -DCMAKE_INSTALL_PREFIX=/usr \
             -DAETHER_USE_PINNED_QT=OFF \
             -DAETHER_MOBILE=ON \
@@ -212,6 +227,8 @@ jobs:
             -DCMAKE_PREFIX_PATH="$QT_ROOT" 2>&1 | tee configure.log
           grep -q "OksaSDR: secrets in the Secret Service" configure.log \
             || { echo "ERROR: built without qtkeychain: the secrets would go to a file"; exit 1; }
+          grep -q "OksaSDR: live translation: yes" configure.log \
+            || { echo "ERROR: built without the live translation"; exit 1; }
           echo "Shows build ($shown); Linux run ${{ github.run_number }}; $image." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build

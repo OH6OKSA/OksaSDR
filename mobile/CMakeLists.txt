@@ -242,7 +242,9 @@ else()
     endif()
 endif()
 
-# The live translation's pages (roadmap 585), in a build with it only.
+# The live translation's pages (roadmap 585), in a build with it only. The
+# released builds have it (.github/workflows/mobile-*.yml); off here, as it
+# needs Rust to build its library.
 option(OKSASDR_LIVE_TRANSLATION "Live translation of received speech (needs mobile/tools/build-speech.sh)" OFF)
 # A trial of the live translation on a phone of one's own: measures of it in
 # the app's log, its languages from a server at home, and on Android an app
@@ -593,8 +595,8 @@ if(OKSASDR_LIVE_TRANSLATION)
         target_link_libraries(aether-mobile PRIVATE zlibstatic)
     endif()
     if(WIN32)
-        # What the Rust runtime asks of Windows.
-        target_link_libraries(aether-mobile PRIVATE ws2_32 userenv ntdll bcrypt)
+        # What the Rust runtime asks of Windows (rustc --print native-static-libs).
+        target_link_libraries(aether-mobile PRIVATE ntdll userenv ws2_32 dbghelp synchronization)
     endif()
     message(STATUS "OksaSDR: live translation: yes (${_speech})")
 endif()

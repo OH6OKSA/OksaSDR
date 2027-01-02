@@ -29,6 +29,7 @@ on:
       - 'mobile/ios/**'
       - 'mobile/shaders/**'
       - 'mobile/tools/build-dfnr.sh'
+      - 'mobile/tools/build-speech.sh'
       - '.github/workflows/mobile-ios.yml'
 
 permissions:
@@ -72,7 +73,7 @@ jobs:
           build=true
           if [ "$EVENT" = push ]; then
             # The same list as on.push.paths.
-            paths=(src resources third_party cmake CMakeLists.txt mobile/CMakeLists.txt mobile/src mobile/qml mobile/sounds mobile/midi mobile/layouts mobile/ios mobile/shaders .github/workflows/mobile-ios.yml)
+            paths=(src resources third_party cmake CMakeLists.txt mobile/CMakeLists.txt mobile/src mobile/qml mobile/sounds mobile/midi mobile/layouts mobile/ios mobile/shaders mobile/tools/build-speech.sh .github/workflows/mobile-ios.yml)
             if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
               commits=$(git rev-list "$BEFORE..$GITHUB_SHA" -- "${paths[@]}")
             else
@@ -239,6 +240,20 @@ jobs:
           fi
           mobile/tools/build-dfnr.sh ios "$RUNNER_TEMP/dfnr-build"
 
+      # The live translation (roadmap 585): its library, built with the Rust
+      # version the script names from third_party/speech, cached by its source.
+      # The iPad app on a Mac with Apple silicon is this same build.
+      - name: Restore the live translation's library (iOS arm64)
+        id: cache-speech
+        uses: actions/cache@v4
+        with:
+          path: third_party/speech/lib/ios
+          key: speech-${{ hashFiles('third_party/speech/**', 'mobile/tools/build-speech.sh') }}-ios-arm64-${{ env.IOS_DEPLOYMENT_TARGET }}-v1
+
+      - name: Build the live translation's library (iOS arm64)
+        if: steps.cache-speech.outputs.cache-hit != 'true'
+        run: mobile/tools/build-speech.sh ios
+
       # Vosk for logging by voice (roadmap 81): Alphacephei's iOS libvosk as
       # react-native-vosk publishes it (its xcframework's device slice, at a
       # fixed commit; arm64 taken out of it) and the same small English model
@@ -290,6 +305,7 @@ jobs:
           "$QT_IOS/bin/qt-cmake" -S . -B build-ios -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DOKSASDR_BLUETOOTH=ON \
+            -DOKSASDR_LIVE_TRANSLATION=ON \
             -DQT_HOST_PATH="$QT_HOST" \
             -DCMAKE_OSX_DEPLOYMENT_TARGET="$IOS_DEPLOYMENT_TARGET" \
             -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/fftw-ios" \
@@ -319,6 +335,7 @@ jobs:
           if [ "$HAS_SIGNING" = "true" ]; then team="${{ secrets.APPLE_TEAM_ID }}"; fi
           "$QT_IOS/bin/qt-cmake" -S . -B build-xcode -G Xcode \
             -DOKSASDR_BLUETOOTH=ON \
+            -DOKSASDR_LIVE_TRANSLATION=ON \
             -DQT_HOST_PATH="$QT_HOST" \
             -DCMAKE_OSX_DEPLOYMENT_TARGET="$IOS_DEPLOYMENT_TARGET" \
             -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/fftw-ios" \
@@ -330,6 +347,8 @@ jobs:
             -DAETHER_MOBILE_TEAM_ID="$team" \
             -DAETHER_IOS_VOSK_DIR="$RUNNER_TEMP/vosk-ios" \
             2>&1 | tee xcode-configure.log
+          grep -q "OksaSDR: live translation: yes" xcode-configure.log \
+            || { echo "ERROR: built without the live translation"; exit 1; }
       - name: Archive (unsigned check, no upload)
         if: env.UPLOAD != 'true'
         run: |
