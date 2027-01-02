@@ -20,6 +20,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
 
@@ -100,6 +101,7 @@ public class OksaActivity extends QtActivity {
                 window.setStatusBarColor(Color.TRANSPARENT);
                 window.setNavigationBarColor(Color.TRANSPARENT);
             }
+            pageUnderTitleBar(window);
             windowState = bar == Color.TRANSPARENT
                 ? "laid under the bars by Android"
                 : String.format(Locale.ROOT, "not laid under the bars by Android (status bar #%08x), asked for by the app", bar);
@@ -107,6 +109,43 @@ public class OksaActivity extends QtActivity {
             windowState = "under the bars: " + e;
             Log.w(TAG, "window " + windowState);
         }
+    }
+
+    // Roadmap 611 (a phone's desktop mode on an external screen, issue 54):
+    // the same fault from a window's title bar. Android lays the view below
+    // the title bar it draws (DecorView.updateColorViews consumes the caption
+    // bar's inset, whatever setDecorFitsSystemWindows says) unless the app
+    // tells that its own page fills that strip too. Qt gives an expanded
+    // window the whole window's size, the title bar included, at the start
+    // and at every resize (QPlatformScreen::resizeMaximizedWindows), so the
+    // picture sat the title bar's height too high. Told so, Android lays the
+    // view over the whole window and the title bar's height comes to Qt as a
+    // safe area, as a status bar's does. A window without a title bar (every
+    // full screen one) is laid as before.
+    private static void pageUnderTitleBar(Window window) {
+        WindowInsetsController bars = window.getInsetsController();
+        if (bars == null) {
+            return;
+        }
+        final int clear = WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND;
+        bars.setSystemBarsAppearance(clear, clear);
+        // The title bar's text and buttons then stand on the page's own
+        // colour: dark on a light page, as the status bar's, which Qt sets by
+        // the page's look (and sets again when the look is changed). Asked
+        // only when Android lays the window out or draws its views; Qt's own
+        // frames go past this.
+        window.getDecorView().getViewTreeObserver().addOnPreDrawListener(() -> {
+            WindowInsetsController now = window.getInsetsController();
+            if (now != null) {
+                final int look = now.getSystemBarsAppearance();
+                final int dark = WindowInsetsController.APPEARANCE_LIGHT_CAPTION_BARS;
+                final int want = (look & WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS) != 0 ? dark : 0;
+                if ((look & dark) != want) {
+                    now.setSystemBarsAppearance(want, dark);
+                }
+            }
+            return true;
+        });
     }
 
     // The same for a camera cutout on the screen's long side: Android that
