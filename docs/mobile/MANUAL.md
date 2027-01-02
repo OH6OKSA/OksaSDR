@@ -2074,7 +2074,9 @@ played into it.*
 - **Grey** words are what has been heard so far; they change while the station
   still speaks. **White** is the finished sentence. The first words come 2 to
   3 seconds after a sentence begins, and the finished line about 4 seconds
-  after it ends.
+  after it ends. A speaker who never pauses, such as a newsreader, is
+  cut into pieces of up to 20 seconds, and the grey words may stand still
+  meanwhile.
 - The language is at the right end of the box. A press and hold on the box
   opens its settings. A tap on it does nothing, so a tune by tap beside it
   works as ever.
