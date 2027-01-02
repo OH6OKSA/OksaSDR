@@ -173,6 +173,13 @@ SmartLink first. Then tap the slice's receive antenna and choose **FLEX:** and
 the radio's name. It follows your frequency, mode and filter, and is silent
 while you transmit.
 
+## Another FLEX as my receive antenna sounds quieter than my own radio. Why?
+
+That is a fault in 1.1 (285) and older: the other radio's sound is turned down
+twice, about 5 dB at volume 50 and 17 dB at 100. Until the next version turn the
+slice's volume up while you listen through the other radio, and down again when
+you come back to your own antenna. It is corrected in the version after 1.1 (285).
+
 ## The radio says all station slots are in use. What does it mean?
 
 Every program or app that is connected to a FLEX takes a station slot, and
@@ -477,6 +484,18 @@ Windows and Linux. The app's own settings are kept on each device, so a name or 
 choice made on one is not on the other. Settings that are in the radio are the
 same everywhere.
 
+## How do I copy my settings, or my KiwiSDR receivers, to my other devices?
+
+With an app setup. On the device that is right, open Controls › **Prof**, type a name
+under *App setups*, tap **Save** and then **Export**, and put the file for example
+in your own OneDrive, iCloud Drive or Google Drive. On the other device tap **Import**
+in the same place, choose the file, and pick the setup in the list.
+
+A setup brings all of the app's settings, also the display and the panels, so save
+the other device's own settings as a setup first: then you can go back. The file
+holds your passwords as plain text, so keep it to yourself. The KiwiSDR receivers
+alone cannot be copied yet.
+
 ## Where are the radio's profiles?
 
 Controls › **Prof** has the radio's global, TX and mic profiles: choose, save and
@@ -566,6 +585,13 @@ drag the small grip beside the edge.
 Controls › **TX** › **Mic level** sets it, up to +30 dB since build 275. Choose *Mic*
 for the left meter and speak: the peaks should be near −10 dB. *Microphone* on the same
 tab must be *This device* when you speak to the phone, tablet or computer.
+
+## A recorded voice macro sounds broken when I listen to it with RADE on. Is the recording bad?
+
+No, the recording is good. It was a fault in the listening only, in 1.1 (282) and
+older: RADE's own sound and the recording cut each other to pieces. It is corrected
+in 1.1 (285), so take the newest version. With an older one, turn RADE off while you
+listen to the macro.
 
 ## FreeDV is much louder than other modes and the volume does nothing
 
