@@ -2543,7 +2543,10 @@ side), so the row never grows when a slice opens.
   in tuning steps (STEP), so it stops on a round frequency.
 - **Drag a passband edge** (a finger's width around either edge line) to
   set the filter in 10 Hz steps, for any width; the filter list's eight
-  widths stay as they were.
+  widths stay as they were. (Since build 283; before it the drag moved the
+  view or tuned instead.) Where the filter is narrow on the screen, take the
+  small grip beside the edge (‹ or ›): it moves the edge slower than the
+  finger and shows the width meanwhile.
   Holding the finger at either edge keeps tuning, faster nearer the edge.
 - **Drag anywhere else** to move the view; the frequency stays.
 - **Pinch**, or **− / +** (bottom left; in the PTT row on a tablet, a Mac
@@ -2724,7 +2727,8 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
   **3D gain** how far down the colours reach. On an iPad, a Mac, a
   computer or an Android tablet the surface has the desktop's 768
   frequency columns, on a phone 512 to spare its graphics; where the 768
-  run too slowly it goes to 512 first and stays in 3D. In portrait the 3D keeps
+  run too slowly it goes to 512 first and stays in 3D (with several
+  panadapters in view each has 512). In portrait the 3D keeps
   landscape's shape and the waterfall gets the rest of the height. It keeps
   its history while you are in 2D. If the app stopped while the 3D view was
   on, or the 3D view runs too slowly on the device, the app starts or goes
@@ -2742,9 +2746,13 @@ button in the slice row) switches the display to it.
 Linux or Windows computer and a large Android tablet). Each open
 panadapter gets a view of its own where the display has the room: two
 over each other or side by side, three or four in a 2 × 2 grid. The view
-in focus is the full one: the 3D view, zoom, **Band** and the bottom row
-act on it. The others show their own spectrum and waterfall (2D),
-frequency scale, band plan, slices and RF GAIN. A tap on another view puts
+in focus is the full one: zoom, **Band** and the bottom row
+act on it. The others show their own spectrum and waterfall,
+frequency scale, band plan, slices and RF GAIN. Since build 283 **3D** in
+View puts every one of them in 3D (until 282 only the one alone in view
+could be). Where the device cannot keep up, one view at a time goes back to
+2D, only as many as needed and the one in focus last, and the app says so;
+that is kept until you tap **3D** in View again. A tap on another view puts
 it in focus (the slice last active there; a tap on a slice's flag, that
 slice) and tunes nothing. **Controls › View › Pans** (with two or more
 panadapters open) chooses **One** (only the view in focus, as on a phone),
@@ -2796,7 +2804,9 @@ the value types it); SPLIT again (or XIT off there) ends it.
 
 - **PTT** — hold to transmit from the device's microphone; release to stop.
   The radio stays on the air 0.2 seconds more, so that your last word gets
-  out whole (since build 278, thanks Ian Gilchrist VK1HF).
+  out whole (since build 278, thanks Ian Gilchrist VK1HF). Is its end still
+  cut, as it can be on a phone far from the radio: **On the air after PTT is
+  let go** on the TX tab, from 0 to 1 second (since build 283).
   PTT is for voice: with the TX slice in DIGU or DIGL it says so and does
   not key (the radio refuses voice there); switch to USB / LSB, or use the
   FTx tab for FT8 / FT4 and the FreeDV tab for RADE. When the radio refuses transmit, its own reason
@@ -2810,8 +2820,13 @@ the value types it); SPLIT again (or XIT off there) ends it.
   start of the transmission (with **MON** on, the speaker comes back a
   moment after the radio keys, for the monitor). **Tap on / off** (Controls
   → TX → PTT) makes it a switch: tap to transmit, tap again to stop (TX ■
-  while it is on); as a safety it stops by itself after 3 minutes. Space on
-  a keyboard works the same way.
+  while it is on). As a safety it stops by itself after 3 minutes, or after
+  the radio's own **Transmit timeout** when you have set one (Setup ›
+  Transmit, 10 to 600 seconds, 0 = off); the line under the choice tells
+  which. With a limit of a minute or more a note comes half a minute before
+  the end. The radio's timeout ends every transmission, not only this one,
+  and is the same for every program that uses the radio. Space on a keyboard
+  works the same way.
 - **The microphone, open the whole time (since build 221 on an iPhone,
   iPad and Mac, since Android beta 123 on Android and Linux)** — once you
   have allowed the microphone, the app keeps it open the
@@ -3014,7 +3029,10 @@ Controls* closes the panel (upright, *Close* is at its foot; a tap outside
 it closes it too; thanks Larry Averbeck W9FLA). Where the window has no
 room to pin them (a foldable's inner screen, Split View), the **×** sits
 at the end of the first row of buttons and the panel is a little wider,
-so no row is spent on it. The buttons are all one size, in rows of seven
+so no row is spent on it. A transmission goes on when the controls open
+over the page (since build 283, an idea of Michel Rougié F5GNM), for setting
+*Mic level* while you talk: a PTT to end it is at the panel's foot or beside
+it. The buttons are all one size, in rows of seven
 (7 + 6; one row on a wide panel, 5 + 5 + 3 in an iPad's pinned side
 column): **DSP**, **Audio**, **TX**, **eSSB** (this device's microphone
 processing), **CW**, **View**, **Spots** (since build 204), **Prof**
@@ -3282,8 +3300,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   the band, about 14.36 MHz*, since build 267; an idea of Vesa Laulumaa
   OH6HPS), and the display marks it beside the best point (*▶ ≈14.36*);
   the sweep itself transmits only inside the band; the tune power, the frequency,
-  the ATU's memories and its state go back as they were. **Stop** (and
-  PTT) ends it, **Clear** takes the curves off the display, **Save CSV**
+  the ATU's memories and its state go back as they were. The strip goes
+  while another band is in view, and comes back with the measured one.
+  **Stop** (and PTT) ends it, **Clear** takes the curves off the display, **Save CSV**
   shares the points (MHz, the antenna's SWR, with the ATU, and how the
   ATU ended: *tuned*, *bypass* where the antenna needed no match, or
   *failed* where it found none and stayed bypassed (that point then has
@@ -3919,7 +3938,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   decoding on or not, unless RADE, RTTY or PSK uses it there, since build
   243 (Dean Landis II N7VBN); a TX slice in a voice mode keeps its PTT).
   When decoding starts, a receive filter narrower than FT8 / FT4 need opens
-  to the full 3 kHz (FreeDV's 750–2250 Hz stays on the radio as DIGU's own
+  to the full 3 kHz (FreeDV's filter stays on the radio as DIGU's own
   filter, and with it FT8 hears little outside that part). A filter you
   narrow while decoding runs is left as you set it; the signal reports are
   measured against the noise inside the filter, so they stay right with a
@@ -4248,8 +4267,11 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
 
   **RADE digital voice** (FreeDV's Radio Autoencoder, in the app itself, no
   FreeDV waveform needed): *RADE* puts the slice in DIGU (DIGL where the
-  band's voice mode is LSB) with a 750–2250 Hz filter, mutes its ordinary
-  audio and plays the decoded speech instead; the line beside it shows
+  band's voice mode is LSB) with a filter of the version's own width
+  (1000–2000 Hz for V2, since build 283; 750–2250 Hz for V1; the radio's own
+  filter comes back when RADE is turned off), mutes its ordinary
+  audio and plays the decoded speech instead. The speaker's volume and mute
+  work on that speech (idea: Stephen Mitchell K7CB); the line beside it shows
   *Synced* and the SNR when a RADE signal is heard (a meter can show it
   too: SNR in the meter list), and the callsign each
   station sends at the end of its over. Talk with PTT as usual, with
@@ -4270,7 +4292,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   anyway (the radio remembers each band's slice), the app says so: tap the
   speaker on the info panel.
 
-  ![RADE on 14.236 MHz: DIGU with RADE's filter, 750–2250 Hz above the slice line](manual/rade-on.jpg)
+  ![RADE on 14.236 MHz: DIGU with RADE's filter above the slice line](manual/rade-on.jpg)
 
   **Microphone** (since build 276, asked by Stefan DF6VI) shapes your voice
   on its way to RADE, which no EQ of the radio or the eSSB tab reaches.
@@ -5340,6 +5362,29 @@ tab holds.
     POTA and WWFF have one each for all three of their rows. Only this
     display changes, not the spots on the radio.
 
+    **LoTW mark** (GitHub #50; by TnxQSO), off until you choose *Needed
+    DXCC*: a red mark in the top right corner of a needed DXCC spot shows that
+    the station has not uploaded to ARRL's Logbook of the World lately.
+    - **No upload for** decides what lately is: 90 days, 180 days, 1 year
+      (the default) or 2 years before the date of ARRL's list. The mark's
+      colour can be changed like the others.
+    - The box (below) says it in words on every spot while the mark is on,
+      also of a station that does upload: *Last LoTW upload 2026-12-20* or
+      *No LoTW upload found for this call*. Your own call has no such line,
+      and no spot has one while the app cannot use your log or has no list
+      from the last 30 days.
+    - For *SM0ABC/P* there is no mark when only SM0ABC uploads; the box
+      tells it.
+    - The app downloads the list from ARRL (lotw.arrl.org) itself, about
+      2.3 MB, only while **By my log** and the mark are on: at once the first
+      time, then about once a week, also over mobile data. An unchanged list
+      is not downloaded again. The lines under the choice tell the list's
+      date and size, when it was checked and when the next check is;
+      **Update now** asks at once, at most once a minute.
+    - Without a list, or with one more than 30 days old, no spot has the
+      mark, and the lines say why. A new list that does not look whole is
+      not taken, and the one before it stays.
+
     To read what a spot is, **hold** it, or rest the mouse on it (the right
     button does the same as a hold): a box tells its call and frequency,
     what your log knows of it on this band, its park, who spotted it and
@@ -5522,7 +5567,9 @@ tab holds.
   closed. The page says *Muted until 16:19*, and **End the mute** there ends
   it sooner. The alerts come back by themselves, and a station that is still
   spotted then alerts. Your alerts stay as you made them, and each device is
-  muted on its own.
+  muted on its own. On Android an alert's notification has a button of its own,
+  **Mute 2 h** (since build 283): it mutes every alert for two hours without
+  opening OksaSDR, and takes the other alerts' notifications away.
 
   **While the app is open** (since build 279) you choose how an alert comes
   when OksaSDR is in front of you. *On the display* is the pop-up above.
@@ -5633,7 +5680,7 @@ VK1HF and Ed).
 | *No free slice for the transmit side of a split* | All the radio's slices are in use | Close a slice (press and hold its slice button, or Stations…) |
 | *Set the radio's callsign first* / *The DX cluster needs a callsign* | FT8 / FT4, or the DX cluster, needs a callsign | Setup → Radio → Callsign (the DX cluster can also take one under Spots) |
 | *The radio takes transmit audio from its … input* | FT8 / FT4, RADE or a text mode needs this device's microphone | Controls → Audio or TX → **Microphone** → *This device* |
-| *The 3D view was too slow …* / *The app stopped while the 3D view was on …* | The app went back to the 2D waterfall | View → 3D to try again |
+| *The 3D view was too slow …* / *The app stopped while the 3D view was on …* | The app went back to the 2D waterfall, with several panadapters in one of them | View → 3D to try again |
 | Amp: *not reached: Connection refused* or *timed out* | Nothing answers at the amplifier's address and port from this device | Check the address (Radio Setup › Amp) and the port (8080 unless changed on the amplifier); away from home the VPN must be up; on an iPhone, iPad or Mac allow Local Network for OksaSDR |
 | Amp: *Not an RF-KIT amplifier* | Something else answered at that address (a router, another web page) | Check the amplifier's address and port |
 | Amp: *The amplifier did not take it: … (HTTP 409)* | The amplifier refused the change: the function is disabled on it, or it does not allow an antenna change now | Check the amplifier's own display and settings; the tab keeps showing its real state |
@@ -5769,11 +5816,15 @@ by Sloan Davis N3UPS): a small Bluetooth button made for push-to-talk
 programs, which is not a keyboard and does not show in the phone's own
 Bluetooth list: **PTT-Z**, **Focket PTT-Z01** and **PRYME BT-PTT-Z**; since
 build 278 also the PTT of a Bluetooth hand microphone, such as the TIDRADIO
-**TID-MIC-Q2L**. A PTT-Z and a TID-MIC-Q2L are in use on an iPhone. Build 282
-also tries the **Uniwa BM008** and the **Inrico B01** and **B02** (thanks Tim
-Vite K9RZL); nobody has told yet whether their PTT comes over Bluetooth LE,
-which is the only way the app reads. Tap
-**Find** and press the button: the app connects to it and keeps it
+**TID-MIC-Q2L**. A PTT-Z and a TID-MIC-Q2L are in use on an iPhone and on a
+Windows computer. On Windows pair a hand microphone first in the computer's own
+Bluetooth settings: *Find* sees it only after that (thanks Sloan Davis N3UPS). Build 282
+also tries the **Uniwa BM008**, which keys the radio on an Android phone, and the
+**Inrico B01** and **B02**, which nobody has told about yet (thanks Tim Vite
+K9RZL). Tap
+**Find** and press the button about once a second until it is found, up to 45
+seconds (since build 283 the app listens to a microphone it has found for all
+of that time): the app connects to it and keeps it
 (allow Bluetooth, or *Nearby devices* on Android, when the system asks).
 The line shows its name, whether it is connected and its battery, when the
 button tells it.
@@ -5895,34 +5946,36 @@ own devices: leave it off.
 
 ## 13. Android
 
-OksaSDR for Android is in beta. It is the same app as on the iPhone and
-iPad, built from the same code; this section covers what is particular to
+OksaSDR for Android is the same app as on the iPhone and iPad, built from the same code; this section covers what is particular to
 Android.
 
 | Inner screen | Controls open | Outer screen |
 |---|---|---|
 | ![OksaSDR on Android](android-foldable.jpg) | ![Controls panel on Android](android-foldable-controls.jpg) | ![OksaSDR on an Android phone screen](android-phone.jpg) |
 
-**Installing.** Download the newest APK from
-[the latest release](https://github.com/OH6OKSA/OksaSDR/releases/latest) on the phone, open
-it, and allow installing from your browser or file manager when Android
-asks. A newer version installs over the old one and keeps your settings.
+**Installing.** Open [OksaSDR on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr)
+on the device and tap **Install**. If you have OksaSDR from the APK file, tap
+**Update** or **Install** there without removing the old one first: Play's
+version carries the same signature, so it should install over it and keep your
+settings. 1.1 (282) is the last one that is also an APK file.
 
-**New versions.** The app asks GitHub about once a day (and at start)
-whether a newer version is out. When one is, it says *Android build N is out*
+**New versions.** Google Play updates the app it installed. A copy from the
+APK file asks GitHub about once a day (and at start) whether a newer version is
+out. When one is, it says *Android build N is out*
 (the same build number as on the iPhone and iPad, in brackets in the top row):
-**Download** opens the APK in the browser (open it to install over this
-one), **What's new** the release page, **Later** asks no more about that
+**Google Play** opens OksaSDR there (since build 282; tap *Update*), **What's new**
+OksaSDR's own site, [oksasdr.com](https://oksasdr.com), **Later** asks no more about that
 build. A preview has the coming release's number, so its release is offered
 too (*The released Android build N is out*). **Setup › App
-→ New versions** shows the last check and *Download build N*, and turns the
+→ New versions** shows the last check and *Get build N from Google Play*, and turns the
 check off (GitHub then sees nothing from the app). Since build 255 (asked
 by Ian Gilchrist VK1HF) **Check now** beside it asks at once, also with the
 daily check off, and on a touch screen a **pull down on the radio list**
 (the full list and My radios) does the same before connecting: a line at
 the list's top says *Let go to check for a new version*, then the result.
 On the iPhone, iPad and Mac TestFlight updates the app, and an app installed
-from Google Play is updated by Play: neither has *New versions*.
+from Google Play is updated by Play: neither has *New versions*. On Windows
+the Microsoft Store updates the OksaSDR it has installed.
 The Linux AppImage asks the same since build 236 (*Linux build N is out*):
 **Download** gets the new AppImage, which you make executable and start
 in place of the old one (your settings stay).
@@ -6022,7 +6075,22 @@ or the radio keys but your voice does not reach it.
 OksaSDR for Windows is a preview since build 257: the same app as on the
 other devices, from the same code, for 64-bit Windows 10 and 11 (x64).
 
-**Installing.** Download `OksaSDR-windows-….zip` from
+**From the Microsoft Store.** Open
+[OksaSDR in the Microsoft Store](https://apps.microsoft.com/detail/9N8DQQSZ952B)
+and press *Install*: the icon comes to the Start menu, Windows asks nothing
+about an unknown program or the firewall, and the Store updates OksaSDR.
+At the first connection Windows asks *Let OksaSDR access your microphone?*:
+choose **Yes**, it is your voice to your own radio (later: Windows'
+Settings › Privacy & security › Microphone › OksaSDR). **Setup › App → New
+versions → Check now** opens the Store's page, which offers a newer version
+when the Store has one. If you have used the zip, your settings, sign-ins
+and log go on in the Store's OksaSDR; close the zip's OksaSDR first, and
+delete its folder when you no longer need it. *Uninstall* in the Start menu
+removes OksaSDR; your log in Documents\OksaSDR stays, and so do the saved
+sign-ins in the Windows Credential Manager. The rest of this chapter is
+about the zip.
+
+**Installing the zip.** Download `OksaSDR-windows-….zip` from
 [the latest release](https://github.com/OH6OKSA/OksaSDR/releases/latest),
 unpack it (right-click › *Extract All*) and start **OksaSDR.exe** in the
 unpacked folder. Nothing is installed: to remove it, delete the folder.
@@ -6051,7 +6119,7 @@ file in your **Downloads** folder on Windows and Linux, and the app says
 so: *Saved in Downloads: OksaSDR-setup-Home.json*. A name already there
 gets (2), (3) and so on: nothing is written over.
 
-**New versions.** As on Android and Linux the app asks GitHub about once a
+**New versions.** As on Android and Linux the zip's app asks GitHub about once a
 day whether a newer version is out (*Windows build N is out*): **Download**
 gets the new zip; unpack it and start its OksaSDR.exe in place of the old
 one. Your settings stay: they are kept apart from the desktop AetherSDR's,

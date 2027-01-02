@@ -46,6 +46,9 @@ public:
             // never made sends no probe (LocalDiscoveryOptions::families).
             if (wants(QStringLiteral("flex"))) {
                 m_flex = std::make_unique<RadioDiscovery>();
+                if (m_options.flexStaleMs > 0) {
+                    m_flex->setStaleTimeout(m_options.flexStaleMs);
+                }
                 wire(m_flex.get(), QStringLiteral("flex"), QStringLiteral("lan"));
             }
             if (wants(QStringLiteral("hl2"))) {

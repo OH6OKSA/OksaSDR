@@ -635,15 +635,27 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             QWindowSystemInterface::flushWindowSystemEvents();
         }
     } else if (command == QLatin1String("wheel")) {
-        // wheel X,Y,DY: a mouse wheel turned at X,Y (fractions of the window),
-        // DY in eighths of a degree as Qt counts them (120 = one notch away
-        // from the user), through the window system as a real wheel.
+        // wheel X,Y,DY[,ctrl][,pad]: a mouse wheel turned at X,Y (fractions of
+        // the window), DY in eighths of a degree as Qt counts them (120 = one
+        // notch away from the user), through the window system as a real wheel.
+        // ctrl: with Ctrl held down; pad: as Qt gives a mouse's wheel on some
+        // Linux desktops, from a touchpad (pull request 53).
         const QStringList parts = arg.split(QLatin1Char(','));
-        if (window && parts.size() == 3) {
+        if (window && parts.size() >= 3) {
             const QPointF p(parts.at(0).toDouble() * window->width(), parts.at(1).toDouble() * window->height());
             const qreal dpr = window->devicePixelRatio();
-            QWindowSystemInterface::handleWheelEvent(window, p * dpr, window->mapToGlobal(p) * dpr, QPoint(),
-                                                     QPoint(0, parts.at(2).toInt()));
+            static QPointingDevice* pad = nullptr;
+            if (parts.contains(QLatin1String("pad")) && !pad) {
+                pad = new QPointingDevice(QStringLiteral("test touchpad"), 53, QInputDevice::DeviceType::TouchPad,
+                                          QPointingDevice::PointerType::Finger,
+                                          QInputDevice::Capability::Position | QInputDevice::Capability::Scroll, 1, 0);
+                QWindowSystemInterface::registerInputDevice(pad);
+            }
+            QWindowSystemInterface::handleWheelEvent(
+                window, ulong(QDateTime::currentMSecsSinceEpoch() & 0x7fffffff),
+                parts.contains(QLatin1String("pad")) ? pad : QPointingDevice::primaryPointingDevice(), p * dpr,
+                window->mapToGlobal(p) * dpr, QPoint(), QPoint(0, parts.at(2).toInt()),
+                parts.contains(QLatin1String("ctrl")) ? Qt::ControlModifier : Qt::NoModifier);
             QWindowSystemInterface::flushWindowSystemEvents();
         }
     } else if (command == QLatin1String("hintsseen")) {
@@ -1780,6 +1792,11 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         qreal minX = -1;
         QPointF near(-1, -1);
         int holdMs = 1200;
+        // holdname NAME MS go: the plan goes on while the finger is down.
+        const bool holdGo = command == QLatin1String("holdname") && words.size() > 1 && words.constLast() == QLatin1String("go");
+        if (holdGo) {
+            words.removeLast();
+        }
         if (command == QLatin1String("holdname") && words.size() > 1) {
             bool ok = false;
             const int ms = words.constLast().toInt(&ok);
@@ -1946,7 +1963,7 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
                         QWindowSystemInterface::flushWindowSystemEvents();
                     }
                 });
-                *delayMs = std::max(*delayMs, holdMs + 400);
+                *delayMs = holdGo ? 300 : std::max(*delayMs, holdMs + 400);
                 return;
             }
             nativeMouse(window, p, g, Qt::NoButton, Qt::LeftButton, QEvent::MouseButtonRelease);
@@ -2402,6 +2419,10 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
         // micinput MIC|BAL|LINE|ACC|PC: the radio's mic input (143's tests).
         m_engine.setTestMicInput(arg);
         *delayMs = 1200;
+    } else if (command == QLatin1String("dvklisten")) {
+        // dvklisten ID: the macro's Listen (roadmap 612); nothing is sent.
+        m_engine.dvkPreview(arg.toInt());
+        *delayMs = 300;
     } else if (command == QLatin1String("dvkplay")) {
         // dvkplay ID: a voice macro as F1-F12 / the Macros panel start it.
         m_engine.dvkPlay(arg.toInt());
@@ -3081,6 +3102,9 @@ void ShotPlan::run(const QString& command, const QStringList& args, int* delayMs
             m_recordTimer->start(1000 / std::clamp(arg.toInt(), 1, 60));
             qInfo() << "shot-plan: record" << arg << "fps into" << dir;
         }
+    } else if (command == QLatin1String("volume")) {
+        m_engine.setAfGain(arg.toDouble());
+        *delayMs = 800;
     } else if (command == QLatin1String("mute")) {
         // mute on|off: this app's slice audio. A plan run mutes it at the
         // connect ("change nothing on the radio"); an audio test unmutes it

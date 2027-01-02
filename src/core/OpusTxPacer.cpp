@@ -79,6 +79,11 @@ OpusTxPacer::DrainResult OpusTxPacer::takeDue(qint64 nowMs,
     return result;
 }
 
+void OpusTxPacer::giveHeadStart(qint64 nowMs, qint64 leadMs)
+{
+    m_nextSendDeadlineMs = nowMs - leadMs;
+}
+
 void OpusTxPacer::clear()
 {
     m_queue.clear();

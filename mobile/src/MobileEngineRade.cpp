@@ -31,12 +31,36 @@ using namespace AetherSDR;
 namespace AetherSDR::mobile {
 
 namespace {
+// Float samples played at LEVEL (1 = as they are).
+[[maybe_unused]] QByteArray atLevel(QByteArray pcm, float level)
+{
+    if (level < 1.0f) {
+        auto* f = reinterpret_cast<float*>(pcm.data());
+        for (qsizetype i = 0, n = pcm.size() / qsizetype(sizeof(float)); i < n; ++i) {
+            f[i] *= level;
+        }
+    }
+    return pcm;
+}
 
-// RADE's own filter: 750-2250 Hz from the carrier, on either side.
+
+// RADE's own filter, in the middle of 1500 Hz from the carrier, on either
+// side: 750-2250 Hz for V1 (30 carriers, 1500 Hz), 1000-2000 Hz for V2 (14
+// carriers, 875 Hz; its decoder filters to 975 Hz itself, rade_rx_v2.c), so
+// that what is beside the signal does not turn the radio's AGC down
+// (roadmap 571 b, Stefan Netzer DF6VI).
+constexpr int kRadeMidHz = 1500;
+int radeHalfHz(bool v2) { return v2 ? 500 : 750; }
+
+bool isRadeFilter(int lo, int hi, int half)
+{
+    return (std::abs(lo - (kRadeMidHz - half)) <= 20 && std::abs(hi - (kRadeMidHz + half)) <= 20)
+        || (std::abs(lo + kRadeMidHz + half) <= 20 && std::abs(hi + kRadeMidHz - half) <= 20);
+}
+// Either version's.
 bool isRadeFilter(int lo, int hi)
 {
-    return (std::abs(lo - 750) <= 20 && std::abs(hi - 2250) <= 20)
-        || (std::abs(lo + 2250) <= 20 && std::abs(hi + 750) <= 20);
+    return isRadeFilter(lo, hi, radeHalfHz(false)) || isRadeFilter(lo, hi, radeHalfHz(true));
 }
 
 // The band's voice sideband: LSB below 10 MHz (60 m USB), USB above.
@@ -195,23 +219,25 @@ void MobileEngine::activateRade()
     }
     armModeAgc();
     s->setMode(mode);
+    const int half = radeHalfHz(v2);
     if (mode == QLatin1String("DIGL")) {
-        s->setFilterWidth(-2250, -750);
+        s->setFilterWidth(-kRadeMidHz - half, -kRadeMidHz + half);
     } else {
-        s->setFilterWidth(750, 2250);
+        s->setFilterWidth(kRadeMidHz - half, kRadeMidHz + half);
     }
     // The radio answers a mode change with that mode's remembered filter,
     // which can land after ours (from LSB / USB the slice stayed at 3 kHz):
     // RADE's filter again once the mode is in.
-    QTimer::singleShot(1000, this, [this, sliceId] {
+    QTimer::singleShot(1000, this, [this, sliceId, half] {
         SliceModel* sl = m_session.radioModel().slice(sliceId);
-        if (!sl || !radeActive() || m_radeSliceId != sliceId || isRadeFilter(sl->filterLow(), sl->filterHigh())) {
+        if (!sl || !radeActive() || m_radeSliceId != sliceId
+            || isRadeFilter(sl->filterLow(), sl->filterHigh(), half)) {
             return;
         }
         if (sl->mode() == QLatin1String("DIGL")) {
-            sl->setFilterWidth(-2250, -750);
+            sl->setFilterWidth(-kRadeMidHz - half, -kRadeMidHz + half);
         } else if (sl->mode() == QLatin1String("DIGU")) {
-            sl->setFilterWidth(750, 2250);
+            sl->setFilterWidth(kRadeMidHz - half, kRadeMidHz + half);
         } else {
             return;
         }
@@ -418,17 +444,29 @@ void MobileEngine::activateRade()
         const int other = m_radeRxOther.exchange(0);
         const double dbfs = peak > 0 ? 20.0 * std::log10(peak / 32768.0) : -999.0;
         qCInfo(lcMobile).noquote() << QStringLiteral("RADE rx: %1 kB from DAX channel %2 in 10 s, peak %3 dBFS, %4; "
-                                                     "%5 frames of other DAX channels")
+                                                     "%5 frames of other DAX channels; speech at %6 %")
                                           .arg(bytes / 1024).arg(m_radeDaxChannel)
                                           .arg(peak > 0 ? QString::number(dbfs, 'f', 1) : QStringLiteral("-inf"))
                                           .arg(m_radeSynced ? QStringLiteral("synced, SNR %1 dB").arg(qRound(m_radeSnr))
                                                             : QStringLiteral("not synced"))
-                                          .arg(other);
+                                          .arg(other).arg(qRound(m_radeSpeechLevel->load() * 100));
     }));
     m_radeDiagTimer.start();
-    connect(engine, &RADEEngine::rxSpeechReady, m_audio, &AudioEngine::feedDecodedSpeech, Qt::QueuedConnection);
+    // The speaker's volume and mute work on the speech (roadmap 589 e).
+    m_radeSpeechMuted = false;
+    setRadeSpeechLevel();
+    m_radeConnections.append(connect(s, &SliceModel::audioGainChanged, this, [this] { setRadeSpeechLevel(); }));
+    emit mutedChanged();
+    emit slicesChanged();
+    connect(engine, &RADEEngine::rxSpeechReady, m_audio, [audio = m_audio, level = m_radeSpeechLevel, held = m_radeSpeechHeld](const QByteArray& pcm) {
+        if (!held->load() && !audio->ownRecordingPlaying()) {
+            audio->feedDecodedSpeech(atLevel(pcm, level->load()));
+        }
+    }, Qt::QueuedConnection);
     if (m_rxSpeechTestSink) {
-        connect(engine, &RADEEngine::rxSpeechReady, this, m_rxSpeechTestSink, Qt::QueuedConnection);
+        connect(engine, &RADEEngine::rxSpeechReady, this, [sink = m_rxSpeechTestSink, level = m_radeSpeechLevel](const QByteArray& pcm) {
+            sink(atLevel(pcm, level->load()));
+        }, Qt::QueuedConnection);
     }
     m_radeDaxChannel = s->daxChannel();
     rm.acquireDaxChannel(m_radeDaxChannel, PanadapterStream::DaxConsumer::Rade);

@@ -303,6 +303,38 @@ bool testQueuedProvenance()
 }
 } // namespace
 
+// Audio made in the app goes out ahead of its time (roadmap 606), in steps of
+// at most three packets a tick, and keeps that lead: a tick that comes 70 ms
+// late then still finds the radio with audio in store.
+bool testHeadStartIsSentAheadAndKept()
+{
+    PacerFixture pacer;
+    for (int i = 0; i < 12; ++i) {
+        pacer.enqueue(makePacket(static_cast<quint8>(i)));
+    }
+    quint8 count = 0;
+    pacer.giveHeadStart(1000, 120);
+    int sent = 0;
+    int next = 12;
+    qint64 now = 1000;
+    for (int tick = 0; tick < 50; ++tick, now += 10) {
+        const auto due = pacer.takeDue(now, count);
+        if (due.packets.size() > OpusTxPacer::kMaxPacketsPerDrain) {
+            std::printf("head start: a burst of %lld\n", static_cast<long long>(due.packets.size()));
+            return false;
+        }
+        sent += static_cast<int>(due.packets.size());
+        pacer.enqueue(makePacket(static_cast<quint8>(next++ & 0x7F)));
+    }
+    // 50 ticks of 10 ms: 50 packets' time, and the 12 of the head start.
+    if (sent < 61 || sent > 63 || pacer.droppedPackets() != 0) {
+        std::printf("head start: %d packets in 500 ms, %llu dropped\n", sent,
+                    static_cast<unsigned long long>(pacer.droppedPackets()));
+        return false;
+    }
+    return true;
+}
+
 int main()
 {
     if (!testLateTimerCatchesUp()
@@ -311,6 +343,7 @@ int main()
         || !testIdleQueueResumesWithoutDelay()
         || !testDrainedQueueDoesNotBankCatchUp()
         || !testPacingSurvivesProducerDrought()
+        || !testHeadStartIsSentAheadAndKept()
         || !testShortPacketIsNotStamped()
         || !testQueuedProvenance()) {
         return 1;

@@ -64,7 +64,7 @@ Rectangle {
     border.color: Theme.warning
     border.width: 3
     Accessible.role: Accessible.AlertMessage
-    Accessible.name: visible ? qsTr("Spot alert: %1 on %2 MHz, %3").arg(a.call).arg(Number(a.mhz || 0).toFixed(3)).arg(a.why) : ""
+    Accessible.name: visible ? qsTr("Spot alert: %1 on %2 MHz, %3").arg(a.call).arg(Number(a.mhz || 0).toFixed(3)).arg([a.place, a.why].filter(Boolean).join(", ")) : ""
 
     ColumnLayout {
         id: content
@@ -94,7 +94,9 @@ Rectangle {
             }
             Label {
                 Layout.fillWidth: true
-                text: (banner.a.why || "") + (banner.a.spotter ? qsTr(", spotted by %1").arg(banner.a.spotter) : "")
+                // The park or the summit takes the spotter's room: a hunter
+                // looks for the park (Ian Gilchrist VK1HF, 563).
+                text: [banner.a.place, banner.a.why].filter(Boolean).join(", ") + (banner.a.spotter && !banner.a.place ? qsTr(", spotted by %1").arg(banner.a.spotter) : "")
                       + (banner.a.time ? "  " + banner.a.time + " UTC" : "")
                 color: Theme.warning
                 font.pixelSize: Theme.px(14)
@@ -206,7 +208,7 @@ Rectangle {
                 }
                 Label {
                     // On a phone the end is cut: what matters stands first.
-                    text: alertRow.canTune ? (alertRow.modelData.country || "") + "  " + (alertRow.modelData.why || "")
+                    text: alertRow.canTune ? [alertRow.modelData.place || "", alertRow.modelData.country || "", alertRow.modelData.why || ""].filter(Boolean).join("  ")
                                            : qsTr("not reached") + "  " + (alertRow.modelData.country || "")
                     color: Theme.textDim
                     font.pixelSize: Theme.px(13)

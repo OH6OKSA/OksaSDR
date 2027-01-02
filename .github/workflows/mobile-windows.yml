@@ -9,6 +9,11 @@ name: Mobile Windows
 # the scripts/setup/*.ps1 scripts, windeployqt, the app-local MSVC runtime and
 # the payload check). Unsigned: Windows shows SmartScreen at the first start.
 #
+# The Microsoft Store's package is made of the same folder (roadmap 526,
+# mobile/windows/store): an artifact of its own, OksaSDR-windows-...-x64-msix,
+# with the .msix that is given to Partner Center. Unsigned too: the Store signs
+# it, and Windows installs it only from there.
+#
 # Runs on mobile/** and windows/** branches when something that goes into
 # the app changes, and on demand, as mobile-linux.yml does; the zip goes on
 # the release by hand.
@@ -463,6 +468,19 @@ jobs:
           path: pkg/
           if-no-files-found: error
           compression-level: 9
+
+      - name: The Microsoft Store's package
+        run: |
+          .\mobile\windows\store\make-msix.ps1 -AppDir pkg\OksaSDR -OutDir msix | Tee-Object -FilePath msix.log
+          (Get-Content msix.log -Tail 1) >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload the Store's package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.configure.outputs.name }}-msix
+          path: msix/*.msix
+          if-no-files-found: error
+          compression-level: 0
 
       - name: Upload the logs on failure
         if: failure()

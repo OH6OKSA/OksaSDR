@@ -8,6 +8,8 @@ import AetherMobile
 WheelHandler {
     id: kw
     target: null
+    // On Linux Qt can give a mouse's wheel to a touchpad (PanadapterView).
+    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
     // The knob's middle in the item, its radius, and the inside knob's (0: one
     // knob only, no ring).
     property real middleX: 0

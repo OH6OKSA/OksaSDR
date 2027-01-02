@@ -211,6 +211,9 @@ public:
     // cannot starve it); stopping silences it at once. Audio thread.
     Q_INVOKABLE void startLocalPlayback(const QByteArray& floatStereo24k, qint64 startBytes);
     Q_INVOKABLE void stopLocalPlayback();
+    // Whether such a recording, or one replayed through the TX chain, is on
+    // its way to the output. Audio thread.
+    bool ownRecordingPlaying() const { return !m_localPlay.isEmpty() || !m_essbReplay.isEmpty(); }
     // Generated digital-mode audio (FT8/FT4), 24 kHz mono float, sent in the
     // microphone's place after the voice chain (no gate, EQ, compression or
     // mic gain), on its own 24 kHz clock. Ends with txClipFinished;
@@ -1497,6 +1500,8 @@ private:
     double     m_txClipPos{0.0};          // in clip frames
     QByteArray m_txDigitalPlaying;        // float mono, 24 kHz
     qint64     m_txDigitalPos{0};         // frames sent
+    int        m_txDigitalLeadMs{0};      // how far ahead of its time it is sent (roadmap 606)
+    static int txDigitalLeadMs();
     QTimer*    m_txDigitalTimer{nullptr};
     QElapsedTimer m_txDigitalClock;
     void pumpTxDigital();

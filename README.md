@@ -10,7 +10,7 @@
 
 **The site: [oksasdr.com](https://oksasdr.com)**: one button for each device, how the app looks, the videos, help and the shop.
 
-**Get it:** [iPhone, iPad, Mac: join on TestFlight](https://testflight.apple.com/join/NevPHEWt) ([how](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md)) · [Android, on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr), or the newest as [an APK](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [Linux: the AppImage](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [Windows (preview): the zip](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [User manual](docs/mobile/MANUAL.md) · [OksaSDR Users on Facebook](https://www.facebook.com/groups/1468327561855382)
+**Get it:** [iPhone, iPad, Mac: join on TestFlight](https://testflight.apple.com/join/NevPHEWt) ([how](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md)) · [Android, on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr) · [Linux: the AppImage](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [Windows (preview): the zip](https://github.com/OH6OKSA/OksaSDR/releases/latest) · [User manual](docs/mobile/MANUAL.md) · [OksaSDR Users on Facebook](https://www.facebook.com/groups/1468327561855382)
 
 **Stores:** Google Play (Android) since 29 December 2026; coming soon the App Store (iPhone, iPad, Mac) and the Microsoft Store (Windows); for Linux the AppImage stays here on GitHub.
 
@@ -67,11 +67,11 @@ SSTV and RADE.
 
 **[Join the TestFlight test group](https://testflight.apple.com/join/NevPHEWt)** (iPhone, iPad, Mac with Apple silicon): anyone can join with this public link; [what you need and how it works](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md).
 
-**[Linux: download the AppImage](https://github.com/OH6OKSA/OksaSDR/releases/latest)** (x86_64, Ubuntu 22.04 / Linux Mint 21 or newer): the same app on a Linux desktop, on the same release page as the Android APK. After downloading, allow it to run (right-click › *Properties* › *Permissions* › *Allow executing file as program*, or `chmod +x`), then double-click it; from build 236 it tells you when a newer beta is out (Setup › App › New versions). See the [tester guide](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md#linux).
+**[Linux: download the AppImage](https://github.com/OH6OKSA/OksaSDR/releases/latest)** (x86_64, Ubuntu 22.04 / Linux Mint 21 or newer): the same app on a Linux desktop, from the release page. After downloading, allow it to run (right-click › *Properties* › *Permissions* › *Allow executing file as program*, or `chmod +x`), then double-click it; from build 236 it tells you when a newer beta is out (Setup › App › New versions). See the [tester guide](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md#linux).
 
 **[Windows preview: download the zip](https://github.com/OH6OKSA/OksaSDR/releases/latest)** (64-bit Windows 10 and 11, since build 257): the same app on a Windows PC, on the same release page. Unpack it (right-click › *Extract All*) and start *OksaSDR.exe* in the folder; nothing is installed. If SmartScreen says *Windows protected your PC*, *More info › Run anyway* starts it; with Smart App Control on (some new Windows 11 installations) Windows does not start it. [Manual: Windows](docs/mobile/MANUAL.md#14-windows)
 
-**[Android beta: download the APK](https://github.com/OH6OKSA/OksaSDR/releases/latest)** (Android 9 or newer, 64-bit ARM): see the
+**[Android: OksaSDR on Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr)** (Android 9 or newer, 64-bit ARM): see the
 [tester guide](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md#android) for installing it.
 
 **[User manual](docs/mobile/MANUAL.md)** — every function, with screenshots,
@@ -615,12 +615,11 @@ Test your first transmissions at low power or into a dummy load.
   see **[how to join the test group](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md)**.
   You need iPadOS or iOS 18 or newer (or a Mac with Apple silicon) and a FlexRadio: on the same network,
   through SmartLink from anywhere, or over your own VPN.
-- **Android beta.** Download the APK from
-  **[the latest release](https://github.com/OH6OKSA/OksaSDR/releases/latest)** and install it
-  (Android 9 or newer, 64-bit ARM); the
+- **Android.** Install it from
+  **[Google Play](https://play.google.com/store/apps/details?id=fi.oh6oksa.oksasdr)**
+  (Android 9 or newer, 64-bit ARM); Google Play brings the new versions. The
   [tester guide](https://github.com/OH6OKSA/OksaSDR/blob/mobile/oksasdr/docs/mobile/TESTING.md#android)
-  has the steps. From beta 107 the app tells you when a newer beta is out
-  (Setup › App › New versions; it asks GitHub once a day).
+  has the steps.
 - **Linux and Windows betas.** The same release has the Linux AppImage
   (x86_64; Ubuntu 22.04, Linux Mint 21 or newer) and, since beta 148, a
   Windows preview zip (64-bit Windows 10 or 11): the

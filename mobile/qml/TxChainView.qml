@@ -86,7 +86,11 @@ Popup {
         && (Engine.eqTxBands || []).some(function(b) { return Number(b) !== 0 })
     readonly property bool doubleComp: essbActs && !!chain.compOn && Engine.procEnabled
     readonly property bool doubleEq: essbActs && !!chain.eqOn && radioEqShapes
+    // The radio's transmit filter cuts low sounds only when its low edge is
+    // above 0 Hz (roadmap 607, Ian Gilchrist VK1HF: marked as doubled with
+    // the radio's filter starting at 0).
     readonly property bool doubleLowCut: essbActs && !!chain.eqOn && (chain.lowCut || 0) > 0
+        && Engine.txFilterLow > 0
     function stageDouble(k) {
         return k === "comp" ? (doubleComp ? qsTr("×2 with PROC") : "")
              : k === "eq" ? (doubleEq ? qsTr("×2 with TX EQ") : doubleLowCut ? qsTr("low cut ×2") : "")

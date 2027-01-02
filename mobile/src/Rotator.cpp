@@ -23,6 +23,29 @@ Q_LOGGING_CATEGORY(lcRotator, "aether.mobile.rotator")
 namespace AetherSDR::mobile {
 
 namespace {
+// A yes or no from a controller: true / false, 1 / 0 or their words. Qt's own
+// toBool() takes only a real true, so a controller that answers 1 (LU7YS's)
+// was read as one that refuses every turn.
+bool yes(const QJsonValue& v, bool unknown = false)
+{
+    if (v.isBool()) {
+        return v.toBool();
+    }
+    if (v.isDouble()) {
+        return v.toDouble() != 0.0;
+    }
+    if (v.isString()) {
+        const QString t = v.toString().trimmed().toLower();
+        if (t == QLatin1String("1") || t == QLatin1String("true") || t == QLatin1String("on") || t == QLatin1String("yes")) {
+            return true;
+        }
+        if (t == QLatin1String("0") || t == QLatin1String("false") || t == QLatin1String("off") || t == QLatin1String("no")) {
+            return false;
+        }
+    }
+    return unknown;
+}
+
 constexpr int kPollStillMs = 2000;
 constexpr int kPollMovingMs = 500;
 // A controller that keeps the turn alive by our renewals (LU7YS: a command
@@ -431,7 +454,7 @@ void Rotator::sendWeb(const QString& act, double azimuth)
         const QByteArray body = reply->read(kMaxAnswer);
         const QJsonObject answer = QJsonDocument::fromJson(body).object();
         if (act == QLatin1String("stop")) {
-            if (answer.isEmpty() || !answer.value(QStringLiteral("accepted")).toBool(true)) {
+            if (answer.isEmpty() || !yes(answer.value(QStringLiteral("accepted")), true)) {
                 say(tr("The stop was not confirmed. Stop it at the controller."), true);
             }
             return;
@@ -447,7 +470,7 @@ void Rotator::sendWeb(const QString& act, double azimuth)
             return;
         }
         m_missed = 0;
-        if (!answer.value(QStringLiteral("accepted")).toBool()) {
+        if (!yes(answer.value(QStringLiteral("accepted")))) {
             const QString why = answer.value(QStringLiteral("message")).toString(answer.value(QStringLiteral("reason")).toString()).left(160);
             endTurn(why.isEmpty() ? tr("The controller refused the turn.") : tr("The controller refused: %1").arg(why), true);
         }
@@ -477,27 +500,27 @@ void Rotator::readWebStatus(const QByteArray& json)
     const QJsonObject mains = all.value(QStringLiteral("main")).toObject();
     const QJsonObject go = all.value(QStringLiteral("goto")).toObject();
     const QJsonValue az = pos.value(QStringLiteral("az"));
-    if (az.isDouble() && adc.value(QStringLiteral("valid")).toBool(true)) {
+    if (az.isDouble() && yes(adc.value(QStringLiteral("valid")), true)) {
         setHeading(az.toDouble());
     } else {
         m_known = false;
     }
-    setMoving(adc.value(QStringLiteral("moving")).toBool());
+    setMoving(yes(adc.value(QStringLiteral("moving"))));
     m_from = pos.value(QStringLiteral("lim_ccw_az")).toDouble();
     m_to = pos.value(QStringLiteral("lim_cw_az")).toDouble();
-    m_autonomous = mode.value(QStringLiteral("goto_autonomous")).toBool();
+    m_autonomous = yes(mode.value(QStringLiteral("goto_autonomous")));
     // The firmware's words are Spanish; "ninguna" is none.
     const QString fault = state.value(QStringLiteral("fault")).toString().trimmed().left(120);
     m_fault = fault.compare(QLatin1String("ninguna"), Qt::CaseInsensitive) == 0 ? QString() : fault;
     m_blocked.clear();
-    if (!mains.isEmpty() && !mains.value(QStringLiteral("on")).toBool(true)) {
+    if (!mains.isEmpty() && !yes(mains.value(QStringLiteral("on")), true)) {
         m_blocked = tr("The rotator's power is off.");
-    } else if (mode.contains(QStringLiteral("goto_allowed")) && !mode.value(QStringLiteral("goto_allowed")).toBool()
+    } else if (mode.contains(QStringLiteral("goto_allowed")) && !yes(mode.value(QStringLiteral("goto_allowed")))
                && m_target < 0 && !m_moving) {
         const QString why = mode.value(QStringLiteral("goto_block")).toString().trimmed().left(120);
         m_blocked = why.isEmpty() ? tr("The controller does not take a turn now.") : tr("The controller does not take a turn now: %1").arg(why);
     }
-    if (m_target >= 0 && go.value(QStringLiteral("done")).toBool() && m_turnClock.elapsed() > 1000 && !m_moving) {
+    if (m_target >= 0 && yes(go.value(QStringLiteral("done"))) && m_turnClock.elapsed() > 1000 && !m_moving) {
         endTurn(tr("There: %1.").arg(shown(m_heading)), false);
     }
     tell();

@@ -168,6 +168,10 @@ QtObject {
         "spotDxccSwatch": [qsTr("Colour"), qsTr("The colour of a spot you still need.")],
         "spotDxccColour": [qsTr("Colour"), qsTr("The colour of a spot you still need. A tap chooses another one.")],
         "spotDxccColour_dxccMode": [qsTr("Colour"), qsTr("The colour of a country you have on this band, but still need there in the spot's mode: CW, phone or digital. A tap chooses another one.")],
+        "spotDxccColour_lotw": [qsTr("Colour"), qsTr("The colour of the mark on a station with no recent LoTW upload. A tap chooses another one.")],
+        "spotLotwMark": [qsTr("LoTW mark"), qsTr("Needed DXCC: a mark in the top right corner of a needed DXCC spot shows that the station has no recent LoTW upload. Off: no mark, and ARRL's list is not read.")],
+        "spotLotwDays": [qsTr("No upload for"), qsTr("How long ago a station's last upload to LoTW may be before its spot gets the mark.")],
+        "spotLotwUpdate": [qsTr("Update now"), qsTr("Asks ARRL for a new list now. It is downloaded only when it has changed.")],
         "sstvCwId": [qsTr("CW ID"), qsTr("Sends your call in CW after the picture.")],
         "stationStep": [qsTr("Buttons"), qsTr("The buttons it presses, in the order you choose them.")],
         "stationPauseLess": [qsTr("Shorter pause"), qsTr("A shorter pause between the buttons.")],
@@ -1268,7 +1272,8 @@ QtObject {
             "dax": qsTr("The radio sends the sound of a program on a computer in place of the microphone. Leave it off for voice."),
             "mic level": qsTr("How strong your voice goes to the radio. Set it so that your speech peaks near -10 dB on the Mic meter."),
             "hold to talk": qsTr("The radio transmits as long as you hold PTT."),
-            "tap on / off": qsTr("A tap on PTT starts the transmission and another ends it."),
+            "tap on / off": qsTr("A tap on PTT starts the transmission and another ends it. It also ends by itself after the time below."),
+            "on the air after ptt is let go": qsTr("How long the radio still transmits after you let go of PTT, so that the end of your last word gets out. Give it more if the last syllable is cut, as it can be when the radio is far away over the internet."),
             "ptt key": qsTr("A key of your keyboard, or a button that acts as one, as PTT."),
             "split": qsTr("How SPLIT is made: with a second slice you can hear, or with XIT on the same slice."),
             "second slice": qsTr("SPLIT opens a slice for transmitting, so you see and hear both frequencies."),
@@ -1300,7 +1305,7 @@ QtObject {
             "repeater shift": qsTr("How far the repeater's input is from its output.")
         },
         "UpdateOffer": {
-            "what's new": qsTr("Opens the page that tells what has changed."),
+            "what's new": qsTr("Opens OksaSDR's own site, oksasdr.com."),
             "later": qsTr("Asks again after some days.")
         },
         "VoiceButton": {

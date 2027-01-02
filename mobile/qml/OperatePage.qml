@@ -2287,6 +2287,8 @@ Page {
             model: panHost.several ? panHost.pans.filter(id => id !== Engine.shownPanId) : []
             delegate: PanMiniView {
                 required property string modelData
+                required property int index
+                sideIndex: index
                 readonly property int place: panHost.pans.indexOf(modelData)
                 readonly property var slot: panHost.perBlock
                     ? ({ x: 0, y: 0, w: parent ? parent.width : 0, h: parent ? parent.height : 0 })
@@ -2335,8 +2337,7 @@ Page {
             border.width: 2
         }
     }
-    // 3D is one view at a time on the GPU: 2D in each while several show
-    // (Big buttons covers them and draws its own).
+    // Several views show (Big buttons covers them and draws its own).
     Binding {
         target: Engine
         property: "severalPanViews"
@@ -2503,7 +2504,12 @@ Page {
         dragMargin: 0
         onAboutToShow: {
             macrosPanel.close()
-            Engine.setPtt(false, "controls drawer opened")
+            // Roadmap 600 (Michel Rougié F5GNM): the transmission goes on, as
+            // a PTT stays in sight to end it: the drawer's own upright, the
+            // page's beside the side drawer. Where an own layout puts PTT
+            // under the side drawer it ends, as it always did.
+            if (!page.stacked && !page.sidePttClear)
+                Engine.setPtt(false, "controls drawer opened")
             Engine.setCwKey(false, "controls drawer opened")
         }
         onOpened: Engine.controlsDrawerOpen = true
@@ -2896,6 +2902,7 @@ Page {
     // a held PTT must not outlive its button.
     Component.onDestruction: {
         leaving = true
+        Engine.keyboardInDrawer = false
         Engine.keyboardOnPage = false
         Engine.stopTransmit("layout changed")
     }

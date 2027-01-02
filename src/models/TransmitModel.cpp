@@ -222,7 +222,10 @@ void TransmitModel::applyChanges(const TransmitDelta& d)
     if (d.tx2Delay)         m_tx2Delay         = *d.tx2Delay;
     if (d.tx3Delay)         m_tx3Delay         = *d.tx3Delay;
     if (d.txDelay)          m_txDelay          = *d.txDelay;
-    if (d.interlockTimeout) m_interlockTimeout = *d.interlockTimeout;
+    if (d.interlockTimeout && m_interlockTimeout != *d.interlockTimeout) {
+        m_interlockTimeout = *d.interlockTimeout;
+        emit interlockTimeoutChanged(m_interlockTimeout);
+    }
     if (d.accTxReqPolarity) m_accTxReqPolarity = *d.accTxReqPolarity;
     if (d.rcaTxReqPolarity) m_rcaTxReqPolarity = *d.rcaTxReqPolarity;
 

@@ -433,7 +433,8 @@ jobs:
           retention-days: 7
 
   # GitHub Release for testers, from mobile/android/release.env (TAG, TITLE)
-  # and mobile/android/RELEASE_NOTES.md: published once per tag, only from
+  # and mobile/android/RELEASE_NOTES.md: the page the Linux and Windows files
+  # are put on (Android's own come from Google Play). Published once per tag, only from
   # mobile/oksasdr and only with the release key (a throwaway-signed APK
   # could not update an installed one). The newest beta is the repository's
   # Latest release (not a pre-release), so GitHub shows its files at once
@@ -468,23 +469,19 @@ jobs:
             echo "publish=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          { echo "publish=true"; echo "tag=$TAG"; echo "title=$TITLE"; echo "asset=$ASSET"; } >> "$GITHUB_OUTPUT"
-      - name: Download APK
-        if: steps.want.outputs.publish == 'true'
-        uses: actions/download-artifact@v4
-        with:
-          name: OksaSDR-android-${{ github.run_number }}
+          { echo "publish=true"; echo "tag=$TAG"; echo "title=$TITLE"; } >> "$GITHUB_OUTPUT"
       - name: Publish release (Latest)
         if: steps.want.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          mv OksaSDR-android-${{ github.run_number }}.apk "${{ steps.want.outputs.asset }}"
           # The build in the notes, unseen on the page: the app's update check
           # offers a newer build of the same beta number (roadmap 133).
           { cat mobile/android/RELEASE_NOTES.md; printf '\n<!-- android_run: %s -->\n' "${{ github.run_number }}"; } > notes.md
-          gh release create "${{ steps.want.outputs.tag }}" "${{ steps.want.outputs.asset }}" \
+          # No APK on the page since 283 (roadmap 525): Android comes from
+          # Google Play. The signed APK stays this run's artifact.
+          gh release create "${{ steps.want.outputs.tag }}" \
             --latest --target "$GITHUB_SHA" --title "${{ steps.want.outputs.title }}" \
             --notes-file notes.md
-          echo "Published ${{ steps.want.outputs.tag }} with ${{ steps.want.outputs.asset }}." >> "$GITHUB_STEP_SUMMARY"
+          echo "Published ${{ steps.want.outputs.tag }}; its APK is this run's artifact." >> "$GITHUB_STEP_SUMMARY"

@@ -175,6 +175,17 @@ int main()
     check(summitInComment(QStringLiteral("POTA US-1234")).isEmpty() && summitInComment(QStringLiteral("F/DL1ABC 599")).isEmpty()
               && summitInComment(QStringLiteral("59/59 tnx")).isEmpty() && summitInComment(QStringLiteral("UARL-35")).isEmpty(),
           "no summit in a comment");
+    check(parkInComment(QStringLiteral("VKFF-1945 SSB CQ CQ PARKS")) == QLatin1String("VKFF-1945")
+              && parkInComment(QStringLiteral("wwff ohff0123")) == QLatin1String("OHFF-0123")
+              && parkInComment(QStringLiteral("POTA US-1234 CW")) == QLatin1String("US-1234"),
+          "a park in a comment");
+    check(parkInComment(QStringLiteral("IC-7300 100W")).isEmpty() && parkInComment(QStringLiteral("TS-2000 tnx")).isEmpty()
+              && parkInComment(QStringLiteral("SOTA HA/EM-002")).isEmpty() && parkInComment(QStringLiteral("CW up 2")).isEmpty(),
+          "a radio's name is no park");
+    check(placeName(QStringLiteral("VKFF-1945"), {}) == QLatin1String("WWFF VKFF-1945")
+              && placeName(QStringLiteral("AU-1234"), QStringLiteral("VK1/AC-040")) == QLatin1String("POTA AU-1234, SOTA VK1/AC-040")
+              && placeName({}, {}).isEmpty(),
+          "a place as an alert says it");
 
     // Heard from.
     SpotRule near = calls("VK9XY");

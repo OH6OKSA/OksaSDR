@@ -386,6 +386,89 @@ ColumnLayout {
             AppButton { objectName: "spotDxccColourDefault"; text: qsTr("Default"); Layout.fillWidth: true; focusPolicy: Qt.NoFocus; onClicked: needPalette.choose("") }
         }
     }
+    // ---- The LoTW mark (issue 50): only here is ARRL's list fetched ----
+    ColumnLayout {
+        id: lotwRows
+        readonly property var l: Engine.spotLotw
+        visible: !!Engine.spotDxcc.on
+        Layout.fillWidth: true
+        Layout.topMargin: Theme.spacing
+        spacing: Theme.spacing / 2
+        Label { text: qsTr("LoTW mark"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16); Layout.fillWidth: true; wrapMode: Text.WordWrap }
+        RowLayout {
+            Layout.fillWidth: true
+            Repeater {
+                model: [{ on: false, label: qsTr("Off") }, { on: true, label: qsTr("Needed DXCC") }]
+                delegate: AppButton {
+                    required property var modelData
+                    objectName: "spotLotwMark_" + (modelData.on ? "needed" : "off")
+                    Accessible.name: qsTr("%1: %2").arg(qsTr("LoTW mark")).arg(text)
+                    text: modelData.label
+                    checked: !!lotwRows.l.on === modelData.on
+                    focusPolicy: Qt.NoFocus
+                    onClicked: Engine.setSpotLotwOn(modelData.on)
+                }
+            }
+        }
+        ColumnLayout {
+            visible: !!lotwRows.l.on
+            Layout.fillWidth: true
+            spacing: Theme.spacing / 2
+            // The words over the buttons: beside them a phone has no room.
+            Label { text: qsTr("No upload for"); color: Theme.text; font.pixelSize: Theme.px(15); Layout.fillWidth: true; wrapMode: Text.WordWrap }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.maximumWidth: 480
+                Repeater {
+                    model: [{ days: 90, label: qsTr("90 days") }, { days: 180, label: qsTr("180 days") },
+                            { days: 365, label: qsTr("1 year") }, { days: 730, label: qsTr("2 years") }]
+                    delegate: AppButton {
+                        required property var modelData
+                        objectName: "spotLotwDays_" + modelData.days
+                        Accessible.name: qsTr("%1: %2").arg(qsTr("No upload for")).arg(text)
+                        text: modelData.label
+                        fitText: true
+                        checked: lotwRows.l.days === modelData.days
+                        focusPolicy: Qt.NoFocus
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        onClicked: Engine.setSpotLotwDays(modelData.days)
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                SampleRow {
+                    label: qsTr("No recent LoTW upload")
+                    spots: [{ call: "CALL", need: 2, needColor: sampleRows.c.dxcc, lotwMark: true, lotwColor: sampleRows.c.lotw }]
+                }
+                ColourButton { key: "lotw"; label: qsTr("No recent LoTW upload") }
+            }
+            Label {
+                objectName: "spotLotwStatus"
+                Layout.fillWidth: true
+                visible: text.length > 0
+                text: lotwRows.l.status || ""
+                color: Theme.text
+                font.pixelSize: Theme.px(13)
+                wrapMode: Text.WordWrap
+            }
+            AppButton {
+                objectName: "spotLotwUpdate"
+                text: qsTr("Update now")
+                enabled: !!lotwRows.l.canUpdate
+                focusPolicy: Qt.NoFocus
+                onClicked: Engine.spotLotwUpdateNow()
+            }
+        }
+        Label {
+            Layout.fillWidth: true
+            text: qsTr("A mark in the top right corner of a needed DXCC spot shows that the station has no recent LoTW upload.\nWhile this is on, the app downloads ARRL's list about once a week (about 2.3 MB, also over mobile data).")
+            color: Theme.textDim
+            font.pixelSize: Theme.px(12)
+            wrapMode: Text.WordWrap
+        }
+    }
     // ---- RBN and PSK Reporter, Heard me (roadmap 136) ----
     Label { text: qsTr("RBN and PSK Reporter"); Accessible.role: Accessible.Heading; color: Theme.textDim; font.pixelSize: Theme.px(16); Layout.topMargin: Theme.spacing }
     Repeater {

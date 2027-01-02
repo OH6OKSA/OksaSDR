@@ -370,6 +370,8 @@ ColumnLayout {
             // change places before it is lifted.
             property var held: modelData
             objectName: "freedvRow" + index
+            // A right click on a Mac too (RightClick.h, iOS).
+            readonly property bool takesRightClick: true
             Layout.fillWidth: true
             implicitHeight: rows.implicitHeight + 12
             radius: Theme.radius

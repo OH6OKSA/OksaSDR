@@ -115,9 +115,12 @@ private:
     QElapsedTimer m_sinceKept;
     bool m_subscribed{false};
     bool m_ignoreUntilUp{false}; // the press that found the button
+    bool m_listeningOn{false};   // a lone candidate, past its own time
+    int m_otherValues{0};        // not presses, written down since the link
     QTimer m_findTimer;      // the whole search
     QTimer m_candidateTimer; // one candidate without a press
     QTimer m_retryTimer;     // a kept button out of reach
+    QTimer m_linkTimer;      // a kept button's link that does not come up
     int m_retries{0};
 #endif
     bool m_finding{false};

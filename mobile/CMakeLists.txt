@@ -59,6 +59,8 @@ qt_add_executable(aether-mobile
     src/DeskNotes.cpp
     src/DeskNotes.h
     src/DeskWatch.cpp
+    src/StoreCopy.cpp
+    src/StoreCopy.h
     src/MobileEngineDisplayPicture.cpp
     src/MobileEngineSstv.cpp
     src/MobileEngineRade.cpp
@@ -106,6 +108,9 @@ qt_add_executable(aether-mobile
     src/SpotWatch.h
     src/SpotWatch.cpp
     src/MobileEngineSpotDxcc.cpp
+    src/LotwUsers.h
+    src/LotwUsers.cpp
+    src/MobileEngineLotwUsers.cpp
     src/MobileEngineSpotFeeds.cpp
     src/MobileEngineBandConditions.cpp
     src/MobileEngineSpaceWeather.cpp
@@ -740,6 +745,8 @@ if(WIN32)
     target_sources(aether-mobile PRIVATE
         "${CMAKE_CURRENT_BINARY_DIR}/OksaSDR.rc"
         windows/OksaSDR.exe.manifest)
+    # The Store package's start at the sign-in (StoreCopy.cpp).
+    target_link_libraries(aether-mobile PRIVATE runtimeobject)
 endif()
 
 if(ANDROID)
@@ -763,7 +770,10 @@ if(ANDROID)
         # be ignored), and edge to edge is handled (Engine.windowUnderBars).
         QT_ANDROID_TARGET_SDK_VERSION 36
         QT_ANDROID_VERSION_CODE "${_aether_version_code}"
-        QT_ANDROID_VERSION_NAME "${OKSASDR_VERSION}"
+        # As the app and the releases call it: Google Play shows this, and
+        # "1.1" alone did not tell one build from the next (the user and Ian
+        # Gilchrist VK1HF, 2026-12-31).
+        QT_ANDROID_VERSION_NAME "${OKSASDR_VERSION} (${AETHER_MOBILE_BUILD_NUMBER})"
     )
     if(OKSASDR_TRIAL)
         set(_trial_dir "${CMAKE_CURRENT_BINARY_DIR}/android-trial")

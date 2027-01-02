@@ -125,6 +125,7 @@ Page {
     }
     Component.onDestruction: {
         leaving = true
+        Engine.keyboardInDrawer = false
         Engine.keyboardOnPage = false
         Engine.stopTransmit("layout changed")
     }
@@ -938,10 +939,11 @@ Page {
                                              ? page.keyboardCover : 0
         dim: false
         dragMargin: 0
-        // A drawer opening while PTT is held would hide the button.
+        // The transmission goes on (roadmap 600, Michel Rougié F5GNM): the
+        // drawer has a PTT of its own where the page's was. With PTT put away
+        // what keyed it (Space, a Bluetooth button) ends it.
         onAboutToShow: {
             macrosPanel.close()
-            Engine.setPtt(false, "controls drawer opened")
             Engine.setCwKey(false, "controls drawer opened")
         }
         onOpened: Engine.controlsDrawerOpen = true

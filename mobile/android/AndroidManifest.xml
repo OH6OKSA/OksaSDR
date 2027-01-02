@@ -132,6 +132,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- Mute 2 h on an alert's notification. -->
+        <receiver
+            android:name="fi.oh6oksa.oksasdr.MuteReceiver"
+            android:exported="false" />
+
         <service
             android:name="fi.oh6oksa.oksasdr.RadioService"
             android:exported="false"

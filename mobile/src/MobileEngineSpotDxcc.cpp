@@ -42,7 +42,8 @@ namespace AetherSDR::mobile {
 
 namespace {
 // One key, an object in it: {on (By my log), dxcc, dxccBand, dxccMode, other,
-// worked, pota, wwff}, a colour only when chosen.
+// worked, lotw, pota, wwff}, a colour only when chosen; and the LoTW mark
+// (issue 50): lotwMark (on), lotwDays.
 const QString kSpotDxccKey = QStringLiteral("MobileSpotDxcc");
 
 // Dark blue and bright blue (OH6OKSA, 2026-12-26: good defaults).
@@ -54,6 +55,8 @@ const QString kModeColour = QStringLiteral("#4d9fff");
 const QString kOtherColour = QStringLiteral("#c0c4ca");
 // Issue 39: the ring and the dot of a station worked or confirmed on the band.
 const QString kWorkedColour = QStringLiteral("#3ddc84");
+// Issue 50: the corner of a station with no recent upload to LoTW.
+const QString kLotwColour = QStringLiteral("#ff6666");
 // The park programs', as the spots are sent (MobileEnginePota.cpp).
 const QString kPotaColour = QStringLiteral("#ffff00");
 const QString kWwffColour = QStringLiteral("#66ff66");
@@ -252,6 +255,7 @@ QVariantMap MobileEngine::spotDxcc() const
             {QStringLiteral("dxccMode"), colour(QStringLiteral("dxccMode"), kModeColour)},
             {QStringLiteral("other"), colour(QStringLiteral("other"), kOtherColour)},
             {QStringLiteral("worked"), colour(QStringLiteral("worked"), kWorkedColour)},
+            {QStringLiteral("lotw"), colour(QStringLiteral("lotw"), kLotwColour)},
             {QStringLiteral("pota"), colour(QStringLiteral("pota"), kPotaColour)},
             {QStringLiteral("wwff"), colour(QStringLiteral("wwff"), kWwffColour)},
             // Chosen by the user: only then a park spot leaves the colour it
@@ -272,12 +276,60 @@ void MobileEngine::setSpotDxccOn(bool on)
     qCInfo(lcMobile) << "spots: coloured by" << (on ? "my log" : "source");
     emit spotDxccChanged();
     emit spotsChanged();
+    emit spotLotwChanged();
+    updateLotwUsers(on);
+}
+
+// The LoTW mark (issue 50): only with By my log, which tells what is needed.
+bool MobileEngine::spotLotwOn() const
+{
+    const QJsonObject o = saved();
+    return o.value(QStringLiteral("on")).toBool() && o.value(QStringLiteral("lotwMark")).toBool();
+}
+
+void MobileEngine::setSpotLotwOn(bool on)
+{
+    QJsonObject o = saved();
+    if (on == o.value(QStringLiteral("lotwMark")).toBool()) {
+        return;
+    }
+    o.insert(QStringLiteral("lotwMark"), on);
+    save(o);
+    qCInfo(lcMobile) << "spots: LoTW mark" << (on ? "on" : "off");
+    emit spotLotwChanged();
+    emit spotsChanged();
+    updateLotwUsers(on);
+}
+
+namespace {
+const QList<int> kLotwDays{90, 180, 365, 730};
+constexpr int kLotwDaysDefault = 365;
+} // namespace
+
+int MobileEngine::spotLotwDays() const
+{
+    const int days = saved().value(QStringLiteral("lotwDays")).toInt();
+    return kLotwDays.contains(days) ? days : kLotwDaysDefault;
+}
+
+void MobileEngine::setSpotLotwDays(int days)
+{
+    if (!kLotwDays.contains(days) || days == spotLotwDays()) {
+        return;
+    }
+    QJsonObject o = saved();
+    o.insert(QStringLiteral("lotwDays"), days);
+    save(o);
+    qCInfo(lcMobile) << "spots: LoTW mark after" << days << "days without an upload";
+    emit spotLotwChanged();
+    emit spotsChanged();
 }
 
 void MobileEngine::setSpotDxccColour(const QString& key, const QString& colour)
 {
     static const QStringList kKeys = {QStringLiteral("dxcc"), QStringLiteral("dxccBand"), QStringLiteral("dxccMode"),
-                                      QStringLiteral("other"), QStringLiteral("worked"), QStringLiteral("pota"), QStringLiteral("wwff")};
+                                      QStringLiteral("other"), QStringLiteral("worked"), QStringLiteral("lotw"),
+                                      QStringLiteral("pota"), QStringLiteral("wwff")};
     if (!kKeys.contains(key)
         || (!colour.isEmpty() && !QColor(colour).isValid())) {
         return;

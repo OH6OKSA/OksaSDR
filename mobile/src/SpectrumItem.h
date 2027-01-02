@@ -60,6 +60,9 @@ class SpectrumItem : public QQuickItem {
     Q_PROPERTY(double noiseFloorDbm READ noiseFloorDbm NOTIFY traceScaleChanged)
     // Height of the band plan strip at the bottom of the spectrum (0 when no
     // plan is shown): the 3D view ends above it.
+    // A view of a pan not in focus whose trace is a Spectrum3DItem's over it
+    // (roadmap 602); the main display follows the engine's spectrum3DShown.
+    Q_PROPERTY(bool sideView3D READ sideView3D WRITE setSideView3D NOTIFY sideView3DChanged)
     Q_PROPERTY(double bandPlanHeight READ bandPlanHeight NOTIFY bandPlanHeightChanged)
     // Height of the frequency scale along the top of the waterfall: what is
     // laid over the waterfall's top (the CW strip) starts under it.
@@ -96,6 +99,8 @@ public:
     QColor traceColour() const;
     double axisHeight() const { return std::clamp(height() * 0.03, 16.0, 22.0); }
     void setSpectrumFraction(double fraction);
+    bool sideView3D() const { return m_sideView3D; }
+    void setSideView3D(bool on);
     int periodMs() const { return m_periodMs; }
     void setPeriodMs(int ms);
     QVariantList wfPeriods() const { return m_wfPeriods; }
@@ -121,6 +126,7 @@ public:
 signals:
     void wfPeriodsChanged();
     void panIdChanged();
+    void sideView3DChanged();
     void reportsPixelsChanged();
     void engineChanged();
     void spectrumFractionChanged();
@@ -135,8 +141,7 @@ protected:
 
 private:
     // The pan shown: its geometry and RF gain (the focused pan's for the
-    // main display), and whether the 3D view replaces the trace (never in a
-    // view of a pan not in focus, roadmap 269).
+    // main display), and whether the 3D view replaces the trace.
     double centerMhz() const;
     double bandwidthMhz() const;
     float gainDb() const;
@@ -154,6 +159,7 @@ private:
     void movePicture(const QString& toPanId);
     void adoptPicture(const QImage& rows, double lowMhz, double highMhz);
     QString m_panId;
+    bool m_sideView3D{false};
     QString m_pictureOf;
     void onSpectrum(const QVector<float>& binsDbm);
     void onWaterfallRow(const QVector<float>& bins, double lowMhz, double highMhz);

@@ -20,7 +20,7 @@ own computer does that work, without the server). The app connects to a third-pa
 that needs it (SmartLink, QRZ.com, a DX cluster, POTA, WWFF, PSK Reporter, your
 own Wavelog or Cloudlog logbook, Logger32 on your PC, your amplifier, a time
 server for FT8 / FT4, a KiwiSDR, FreeDV Reporter, LoTW, the QRZ Logbook, KC2G's
-MUF map, the space-weather line's sources (IRF Kiruna, NOAA SWPC, KC2G), the
+MUF map, ARRL's list of LoTW users, the space-weather line's sources (IRF Kiruna, NOAA SWPC, KC2G), the
 developer's AI support page when you open it, and on
 Android, Linux and Windows GitHub for new versions; on every device GitHub
 for a language of the live translation you download), as listed
@@ -62,6 +62,14 @@ these services:
   together with a question you ask. It never holds your call, a frequency, the
   radio's name or serial number, or an address. What happens to a question is
   told on the page itself, under *Privacy*.
+- **ARRL's list of LoTW users**, if you turn on *LoTW mark* in Radio Setup ›
+  Spots (off by default, with *By my log* only): the app downloads the whole
+  list of callsigns with their last upload from lotw.arrl.org, about once a
+  week and when you tap Update now, and looks the spots up in it on the
+  device. No callsign and nothing of your log is sent (ARRL's server sees
+  only the device's network address and the app's name and version). The
+  list is kept in the app's cache on the device, also after the mark is
+  turned off, so that it need not be downloaded again.
 - **PSK Reporter's spot feed**, if you turn on *PSK Reporter spots* in
   Radio Setup › Spots: the app subscribes to PSK Reporter's live reports
   (mqtt.pskreporter.info) for the bands you watch and receives them; it
@@ -257,6 +265,8 @@ these services:
   nothing else. Download opens the release in your browser. The iPhone,
   iPad and Mac app does not do this (TestFlight and the App Store update
   it), nor does the app installed from Google Play (Play updates it).
+  The Microsoft Store updates its own copy: that one asks GitHub nothing,
+  and *Check now* opens its page in the Store.
 - **GitHub, for the live translation's languages** (since 1.1 (284)), only
   when you press **Download** beside a language in Radio Setup › Audio: the
   app fetches that language's files from OksaSDR's own release on GitHub.

@@ -121,6 +121,7 @@ void SpotWatch::onClusterSpot(const DxSpot& s)
     w.spotter = s.spotterCall.trimmed().toUpper();
     w.source = w.spotter.endsWith(QLatin1String("-#")) ? QStringLiteral("RBN") : QStringLiteral("Cluster");
     w.summit = summitInComment(s.comment);
+    w.park = parkInComment(s.comment);
     w.mode = SpotModeResolver::extractSpotModeFromComment(s.comment).toUpper();
     if (w.mode.isEmpty()) {
         w.mode = modeByDigitalFrequency(s.freqMhz);

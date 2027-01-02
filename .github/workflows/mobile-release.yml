@@ -5,7 +5,7 @@ name: Mobile release
 # group only (the operator's own devices) and the Android APK stays a run
 # artifact. Once it is tested, run this with the iOS build number and the
 # Mobile Android run number: the same iOS build goes to the TestFlight groups
-# (beta review for external ones) and the same APK is published as the
+# (beta review for external ones) and the page for the Linux and Windows files is made as the
 # release mobile/android/release.env names, with RELEASE_NOTES.md. Then
 # remove mobile/PREVIEW (it starts no build).
 on:
@@ -15,7 +15,7 @@ on:
         description: 'iOS build number (the Mobile iOS engine run number); empty: no iOS'
         required: false
       android_run:
-        description: 'Mobile Android run number whose APK to publish; empty: no Android'
+        description: 'Mobile Android run number the release page is made from; empty: no page'
         required: false
 
 permissions:
@@ -38,7 +38,7 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@v4
-      - name: Publish the tested APK
+      - name: Publish the release page
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_NUMBER: ${{ inputs.android_run }}
@@ -57,13 +57,11 @@ jobs:
             echo "::error::No successful Mobile Android run number $RUN_NUMBER on mobile/oksasdr."
             exit 1
           fi
-          id=$(jq -r .databaseId <<<"$run")
           sha=$(jq -r .headSha <<<"$run")
-          gh run download "$id" --name "OksaSDR-android-$RUN_NUMBER" --dir apk
-          mv "apk/OksaSDR-android-$RUN_NUMBER.apk" "$ASSET"
           # The build in the notes, unseen on the page: the app's update check
           # offers a newer build of the same beta number (roadmap 133).
           { cat mobile/android/RELEASE_NOTES.md; printf '\n<!-- android_run: %s -->\n' "$RUN_NUMBER"; } > notes.md
-          gh release create "$TAG" "$ASSET" --latest --target "$sha" --title "$TITLE" \
+          # No APK on the page since 283 (roadmap 525): Google Play has it.
+          gh release create "$TAG" --latest --target "$sha" --title "$TITLE" \
             --notes-file notes.md
-          echo "Published $TAG with $ASSET from run $RUN_NUMBER (${sha::8})." >> "$GITHUB_STEP_SUMMARY"
+          echo "Published $TAG from run $RUN_NUMBER (${sha::8})." >> "$GITHUB_STEP_SUMMARY"

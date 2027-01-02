@@ -86,7 +86,7 @@ QVariantMap MobileEngine::maestroState() const
             m.insert(QStringLiteral("rit"), s->ritOn());
             m.insert(QStringLiteral("xit"), s->xitOn());
             m.insert(QStringLiteral("locked"), s->isLocked());
-            m.insert(QStringLiteral("mute"), s->audioMute());
+            m.insert(QStringLiteral("mute"), sliceMuted(s));
             m.insert(QStringLiteral("gain"), qRound(s->audioGain()));
             m.insert(QStringLiteral("agcT"), s->agcThreshold());
             m.insert(QStringLiteral("fm"), isFm(s->mode()));
@@ -151,8 +151,8 @@ void MobileEngine::maestroKnob(const QString& letter, const QString& what, int s
     }
     if (what == QLatin1String("af")) {
         s->setAudioGain(std::clamp(s->audioGain() + 2.0f * steps, 0.0f, 100.0f));
-        if (s->audioMute()) {
-            s->setAudioMute(false);  // the Maestro: a level change unmutes
+        if (sliceMuted(s)) {
+            muteSlice(s, false);  // the Maestro: a level change unmutes
         }
     } else if (what == QLatin1String("agc")) {
         if (isFm(s->mode())) {
@@ -229,7 +229,7 @@ void MobileEngine::maestroPress(const QString& letter, const QString& what, bool
     }
     if (what == QLatin1String("af")) {
         if (hold) {
-            s->setAudioMute(!s->audioMute());
+            muteSlice(s, !sliceMuted(s));
             return;
         }
         // Solo: the other slice muted, again unmuted.
@@ -238,12 +238,12 @@ void MobileEngine::maestroPress(const QString& letter, const QString& what, bool
         if (!o) {
             return;
         }
-        if (m_maestroSoloOther == other && o->audioMute()) {
-            o->setAudioMute(false);
+        if (m_maestroSoloOther == other && sliceMuted(o)) {
+            muteSlice(o, false);
             m_maestroSoloOther.clear();
         } else {
-            o->setAudioMute(true);
-            s->setAudioMute(false);
+            muteSlice(o, true);
+            muteSlice(s, false);
             m_maestroSoloOther = other;
         }
     } else if (what == QLatin1String("vfo")) {

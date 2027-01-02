@@ -203,8 +203,8 @@ check(raw(b"GET / HTTP/1.1\r\nX: " + b"y" * 20000 + b"\r\n\r\n") == b"HTTP/1.1 4
 one.spot("SM5ABC", 14023.5, "3Y0J", "CW up 2")
 check(wait(lambda: to(A)), "a call on the list is pushed")
 p = to(A)[0]
-check(p[3]["aps"]["alert"]["title"] == "3Y0J on 20m CW", "title: " + p[3]["aps"]["alert"]["title"])
-check(p[3]["aps"]["alert"]["body"] == "14.0235 MHz. On your list, Antarctica. Spotted by SM5ABC.", "text: " + p[3]["aps"]["alert"]["body"])
+check(p[3]["aps"]["alert"]["title"] == "3Y0J 14.0235 CW", "title: " + p[3]["aps"]["alert"]["title"])
+check(p[3]["aps"]["alert"]["body"] == "20m. On your list, Antarctica", "text: " + p[3]["aps"]["alert"]["body"])
 check(p[2].get("apns-topic") == "fi.example.app" and p[2].get("apns-push-type") == "alert", "Apple's headers")
 check(p[3]["spot"]["call"] == "3Y0J" and p[3]["spot"]["mhz"] == "14.023500", "what the tap reads")
 # The signature is checked by OpenSSL itself, not by our own code.
@@ -238,7 +238,7 @@ one.spot("SM5ABC", 14013.0, "VP8AA", "CW")
 check(wait(lambda: len(to(B)) == 2), "needed countries: the two that fit")
 time.sleep(0.3)
 texts = [p[3]["message"]["data"]["body"] for p in to(B)]
-check(texts == ["14.012 MHz. New on 20m: New Zealand. Spotted by SM5ABC.", texts[-1]] and "A new DXCC: " in texts[1], " | ".join(texts))
+check(texts == ["20m. New on 20m: New Zealand", texts[-1]] and "A new DXCC: " in texts[1], " | ".join(texts))
 check(len(token_asked) == 1 and to(B)[0][2]["authorization"] == "Bearer played", "Google's access is asked for once")
 
 # --- quiet, snooze, test, gone ------------------------------------------------------
@@ -252,8 +252,15 @@ one.spot("SM5ABC", 14062.0, "VK2IO/P", "CW SOTA VK2/HU-093")
 one.spot("SM5ABC", 14285.0, "VK1MCW/P", "SOTA VK1/AC-008 SSB")
 check(wait(lambda: to(D)), "a summit of the association is pushed")
 time.sleep(0.5)
-check([p[3]["aps"]["alert"]["body"] for p in to(D)] == ["14.062 MHz. Summit VK1/AC-040, Australia. Spotted by SM5ABC."],
+check([p[3]["aps"]["alert"]["body"] for p in to(D)] == ["SOTA VK1/AC-040. Australia"],
       "and only it: " + " | ".join(p[3]["aps"]["alert"]["body"] for p in to(D)))
+countries = {"id": "k", "on": True, "what": "countries", "countries": ["VK"]}
+check(ask("PUT", "/v1/device/" + dan, device(D, rules=[countries]), S1)[0] == 200, "a rule for a country")
+had = len(to(D))
+one.spot("VK2HBG", 7135.0, "VK2HBG/P", "VKFF-1945 SSB CQ CQ PARKS")
+check(wait(lambda: len(to(D)) > had), "an activator in the country is pushed")
+check(to(D)[-1][3]["aps"]["alert"]["body"] == "WWFF VKFF-1945. Australia",
+      "with its park: " + to(D)[-1][3]["aps"]["alert"]["body"])
 check(ask("DELETE", "/v1/device/" + dan, None, S1)[0] == 204, "off again")
 
 check(ask("PUT", "/v1/device/" + cat, device(C, rules=[calls], quiet=day, zone="Europe/Helsinki"), S1)[0] == 200, "quiet hours are taken")

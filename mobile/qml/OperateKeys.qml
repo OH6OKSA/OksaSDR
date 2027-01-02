@@ -22,6 +22,37 @@ Item {
     property var drawer
     property var macros
     property bool spacePtt: false
+    // Roadmap 600: the Controls drawer takes the keyboard as it opens, and a
+    // control in it (a slider by the mouse) for a moment, while Space is held
+    // to talk. The transmission goes on; where Space is let go then, the
+    // page's own key event never comes, so the engine tells of every release
+    // of Space, and of the window losing the keyboard.
+    readonly property bool inDrawer: {
+        const w = page ? page.Window.window : null
+        const f = w ? w.activeFocusItem : null
+        if (!f || f.cursorPosition !== undefined || !drawer || !drawer.visible) return false
+        // The drawer's own item, which has the keyboard at first, is around
+        // its content.
+        for (let it = f; it; it = it.parent) if (it === drawer.contentItem || it === drawer.contentItem.parent) return true
+        return false
+    }
+    onInDrawerChanged: if (!inDrawer && spacePtt) Qt.callLater(endSpaceElsewhere)
+    // From the drawer on to a dialog or a text field: let go, as from the page.
+    function endSpaceElsewhere() {
+        if (!keys.spacePtt || keys.inDrawer || (keys.page && keys.page.activeFocus)) return
+        keys.spacePtt = false
+        Engine.setPtt(false, "page lost keyboard focus")
+    }
+    // The same for an iPad's keyboard, whose Space the engine keys itself.
+    Binding { target: Engine; property: "keyboardInDrawer"; value: keys.inDrawer }
+    Connections {
+        target: Engine
+        function onSpaceReleased() {
+            if (!keys.spacePtt) return
+            keys.spacePtt = false
+            Engine.setPtt(false, "space released")
+        }
+    }
     // A Space down that was not PTT: its release lets nothing go.
     property bool spaceNotPtt: false
 
@@ -128,7 +159,7 @@ Item {
     function pageFocusChanged(active) {
         if (!active) paddles.releaseAll()
         if (paddles.active) Engine.logKeyboardPaddles("page keyboard focus " + (active ? "in" : "out"))
-        if (!active && keys.spacePtt) {
+        if (!active && keys.spacePtt && !keys.inDrawer) {
             keys.spacePtt = false
             Engine.setPtt(false, "page lost keyboard focus")
         }

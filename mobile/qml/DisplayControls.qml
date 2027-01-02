@@ -423,9 +423,9 @@ ColumnLayout {
         }
         AppButton {
             objectName: "view3D"
-            // Roadmap 269: kept while several pan views show 2D (3D is one
-            // view at a time on the GPU), back with one view.
-            text: Engine.severalPanViews ? qsTr("3D with one pan") : qsTr("3D")
+            // In every panadapter in view, as far as the device has the power
+            // (roadmap 602); a tap tries it in all of them again.
+            text: qsTr("3D")
             checked: Engine.spectrum3D
             Layout.fillWidth: true
             focusPolicy: Qt.NoFocus

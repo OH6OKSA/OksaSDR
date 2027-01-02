@@ -84,31 +84,14 @@ if [ -n "$ONLY" ] && ! want "${all_shots[@]}"; then
     exit 0
 fi
 TMP="$(mktemp -d)"
-# This machine's own alerts are put aside for the run and come back after it:
-# an alert's banner would lie over the pictures, and one that a run left
-# behind (its delete button under a banner) must not reach the next run.
-alerts() { # keep | back
-    [ "${DRY:-0}" = 0 ] && [ -f "$HOME/.config/OksaSDR/AetherSDR.db" ] || return 0
-    python3 - "$1" "$HOME/.config/OksaSDR/AetherSDR.db" "$TMP/alerts.kept" <<'PY'
-import os, sqlite3, sys
-what, path, kept = sys.argv[1:]
-db = sqlite3.connect(path)
-key = 'MobileAlertRules'
-if what == 'keep':
-    row = db.execute('select value from app_settings where key=?', (key,)).fetchone()
-    with open(kept, 'w', encoding='utf-8') as f:
-        f.write(row[0] if row else '')
-db.execute('delete from app_settings where key=?', (key,))
-if what == 'back' and os.path.exists(kept):
-    with open(kept, encoding='utf-8') as f:
-        value = f.read()
-    if value:
-        db.execute('insert into app_settings(key, value) values(?, ?)', (key, value))
-db.commit()
-PY
+# The pictures' settings (picture-settings.py): Classic with the Real 3D skin,
+# and none of this machine's own alerts; its own choices come back at the end.
+own_settings() { # keep | back
+    [ "${DRY:-0}" = 0 ] || return 0
+    python3 "$ROOT/mobile/tools/picture-settings.py" "$1" "$TMP/settings.kept"
 }
-trap 'alerts back; rm -rf "$TMP"' EXIT
-alerts keep
+trap 'own_settings back; rm -rf "$TMP"' EXIT
+own_settings keep
 
 if [ "$DRY" = 0 ]; then
     cmake --build "$BUILD" --target aether-mobile --parallel "$(nproc)" >/dev/null
@@ -409,14 +392,14 @@ fi
 # open, and the Maestro and both KX3 layouts, in SSB so that PTT shows; Simple,
 # Classic and the slice's frequency put back after.
 if want look-real; then
-    printf 'ready\nwait 4000\nfreq 7.145\nmode LSB\nspan 120\nlook real\nwait %s\ndrawer TX\nwait 1500\nshot look-real\nclose\nlook simple\nmode USB\nfreq 14.250\nwait 1500\n' "$FILL" \
+    printf 'ready\nwait 4000\nfreq 7.145\nmode LSB\nspan 120\nlook real\nwait %s\ndrawer TX\nwait 1500\nshot look-real\nclose\nmode USB\nfreq 14.250\nwait 1500\n' "$FILL" \
         | plan look-real 1366x1024 "${src[@]}" --controls hidden
 fi
 for layout in maestro:layoutMaestro kx3:layoutKx3 kx3plain:layoutKx3Plain; do
     if want "look-real-${layout%%:*}"; then
         {
             printf 'ready\nwait 4000\nfreq 7.145\nmode LSB\nspan 120\nlook real\ndrawer View\nwait 1500\ntapname %s\nwait 2000\nclose\nwait %s\nshot look-real-%s\n' "${layout#*:}" "$FILL" "${layout%%:*}"
-            printf 'drawer View\nwait 1500\nshowname layoutEdit\ntapname layoutEdit\nwait 1500\ntapname layoutDelete\nwait 800\ntapname layoutDeleteYes\nwait 1500\nclose\nlook simple\nmode USB\nfreq 14.250\nwait 1500\n'
+            printf 'drawer View\nwait 1500\nshowname layoutEdit\ntapname layoutEdit\nwait 1500\ntapname layoutDelete\nwait 800\ntapname layoutDeleteYes\nwait 1500\nclose\nmode USB\nfreq 14.250\nwait 1500\n'
         } | plan "look-real-${layout%%:*}" 1366x1024 "${src[@]}" --controls hidden
     fi
 done

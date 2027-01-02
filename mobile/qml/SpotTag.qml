@@ -133,4 +133,34 @@ Item {
             border.width: 1.5
         }
     }
+    // Issue 50: on the other corner, a station that has not uploaded to LoTW
+    // lately, on a needed DXCC. The same dark edge. Turned rectangles, cut to
+    // the corner: a Shape left copies of itself outside a scrolled page where
+    // Qt draws without the graphics card.
+    component Corner: Item {
+        id: corner
+        property color fill
+        height: width
+        clip: true
+        Rectangle {
+            // Its lower edge on the diagonal, the rest of it over that.
+            width: corner.width * 1.5
+            height: corner.width
+            y: -height
+            transformOrigin: Item.BottomLeft
+            rotation: 45
+            antialiasing: true
+            color: corner.fill
+        }
+    }
+    Loader {
+        active: !!tag.spot.lotwMark
+        x: parent.width - 10
+        y: -1
+        sourceComponent: Corner {
+            width: 11
+            fill: tag.ground
+            Corner { x: 3; y: 1; width: 7; fill: tag.spot.lotwColor || "transparent" }
+        }
+    }
 }

@@ -4,7 +4,7 @@ import AetherMobile
 
 // Roadmap 269: a panadapter not in focus, in a view of its own beside the
 // focused one on a large screen (OperatePage's panHost arranges them,
-// PanLayout.js). Its own spectrum and waterfall (2D), frequency scale and
+// PanLayout.js). Its own spectrum (2D or 3D) and waterfall, frequency scale and
 // band plan strip, a dBm scale, its slices' passbands and flags and its RF
 // GAIN. A tap puts it in focus (the slice last active on it; a tap on a
 // slice's flag, that slice) and tunes nothing; everything else (zoom, Band,
@@ -18,6 +18,10 @@ Rectangle {
     // Width of the right meter above (from the page), as the main display's
     // RF GAIN label.
     property real rfLabelWidth: 0
+    // Roadmap 602: its place among the views not in focus. The first ones
+    // are 3D with the main display, as many as this device has the power for.
+    property int sideIndex: 0
+    readonly property bool is3D: !otherRadio && Engine.spectrum3DShown && sideIndex < Engine.sideViews3D
     readonly property var info: {
         const list = Engine.panViews
         for (let i = 0; i < list.length; ++i) {
@@ -48,12 +52,36 @@ Rectangle {
         engine: Engine
         // That radio's own shown one: the whole engine's frames, not a side pan's.
         panId: view.otherRadio ? "" : view.panId
+        sideView3D: view.is3D
         // The main display's 2D split (PanadapterView), so the views'
         // spectrum and waterfall meet at the same height.
         readonly property real minFraction: Math.min(0.5, (bandPlanHeight + 40) / Math.max(1, height))
         readonly property real maxFraction: Math.max(minFraction, 1 - (Theme.touchTarget + 16) / Math.max(1, height))
         spectrumFraction: Math.max(minFraction, Math.min(maxFraction,
-            Engine.spectrumSplit > 0 ? Engine.spectrumSplit / 100 : 0.4))
+            Engine.spectrumSplit > 0 ? Engine.spectrumSplit / 100 : autoFraction))
+        readonly property real autoFraction: view.is3D
+            ? Math.min(0.5, (Math.max(width * 0.158, Theme.touchTarget * 2) + bandPlanHeight) / Math.max(1, height))
+            : 0.4
+    }
+
+    // The 3D trace over it, as the main display's (PanadapterView). Made only
+    // where it is shown: a view that stays 2D costs nothing.
+    Loader {
+        id: surface3D
+        readonly property real floor: spectrum.noiseFloorDbm - Engine.spectrum3DFloorDepth
+        readonly property real span: Math.max(10, Math.min(120, Engine.traceRangeDb))
+        active: view.is3D
+        visible: !Engine.bigButtons
+        width: parent.width
+        height: Math.round(parent.height * spectrum.spectrumFraction - spectrum.bandPlanHeight)
+        sourceComponent: Spectrum3DItem {
+            objectName: "panView3D"
+            engine: Engine
+            panId: view.panId
+            floorDbm: surface3D.floor
+            rangeDb: surface3D.span
+            colorGain: Engine.spectrum3DGain
+        }
     }
 
     // The dBm scale at the left of the spectrum, read only (the focused
@@ -61,9 +89,9 @@ Rectangle {
     Item {
         id: scaleStrip
         width: 40
-        height: parent.height * spectrum.spectrumFraction
-        readonly property real topDbm: spectrum.traceTopDbm
-        readonly property real bottomDbm: spectrum.traceBottomDbm
+        height: parent.height * spectrum.spectrumFraction - (view.is3D ? spectrum.bandPlanHeight : 0)
+        readonly property real topDbm: view.is3D ? surface3D.floor + surface3D.span : spectrum.traceTopDbm
+        readonly property real bottomDbm: view.is3D ? surface3D.floor : spectrum.traceBottomDbm
         readonly property real range: Math.max(1, topDbm - bottomDbm)
         readonly property int step: {
             for (const st of [10, 20, 30, 50, 100]) {
@@ -113,8 +141,12 @@ Rectangle {
                 visible: mark.modelData.filterHigh > mark.modelData.filterLow
                 x: mark.lineX + mark.modelData.filterLow / 1e6 * mark.pxPerMhz
                 width: Math.max(2, (mark.modelData.filterHigh - mark.modelData.filterLow) / 1e6 * mark.pxPerMhz)
-                height: parent.height
+                // In 3D the surface itself darkens the passband; the edges go
+                // through the waterfall only, as on the main display.
+                y: view.is3D ? parent.height * spectrum.spectrumFraction : 0
+                height: parent.height - y
                 Rectangle {
+                    visible: !view.is3D
                     width: parent.width
                     height: parent.height * spectrum.spectrumFraction
                     color: Theme.passband

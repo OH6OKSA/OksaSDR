@@ -40,12 +40,21 @@ public class AlertReceiver extends BroadcastReceiver {
     private static final String ANSWER = "com.google.android.c2dm.intent.REGISTRATION";
     private static final String PUSH = "com.google.android.c2dm.intent.RECEIVE";
 
-    // The app's own code is loaded and the two below are registered
+    // The app's own code is loaded and the three below are registered
     // (src/PushNotes.cpp).
     private static volatile boolean appUp = false;
 
     private static native void address(String token, String why);
     private static native void arrived(String title, String body, String link);
+    private static native void muted(long until);
+
+    // An alert's Mute 2 h (MuteReceiver), to the app when it runs: it tells
+    // the sender and says it in Setup. Else the app finds it at its start.
+    static void tellMuted(long until) {
+        if (appUp) {
+            muted(until);
+        }
+    }
 
     public static void setAppUp(boolean up) {
         appUp = up;
@@ -230,6 +239,11 @@ public class AlertReceiver extends BroadcastReceiver {
         String body = intent.getStringExtra("body");
         if (title == null || body == null) {
             return;   // not the sender's own form
+        }
+        // Muted from a notification while the app was closed: the sender does
+        // not know it yet.
+        if (System.currentTimeMillis() < Platform.alertsMutedUntil(context)) {
+            return;
         }
         String link = link(intent);
         if (appUp && OksaActivity.inFront() && !link.isEmpty()) {

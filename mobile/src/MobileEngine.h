@@ -1,5 +1,6 @@
 #pragma once
 
+#include "LotwUsers.h"
 #include "MercuryLux.h"
 
 #include "models/BandPlanManager.h"
@@ -172,8 +173,12 @@ class MobileEngine : public QObject {
     Q_PROPERTY(double textScale READ textScale NOTIFY textScaleChanged)
     Q_PROPERTY(double systemTextScale READ systemTextScaleValue NOTIFY textScaleChanged)
     // PTT as a switch (tap on, tap off) instead of hold-to-talk; remembered.
-    // A latched transmission stops by itself after kPttToggleLimitS.
     Q_PROPERTY(bool pttToggle READ pttToggle WRITE setPttToggle NOTIFY pttToggleChanged)
+    // A latched transmission stops by itself after pttLimitS seconds: the
+    // radio's own Transmit timeout when that is set (pttLimitFromRadio), else
+    // three minutes (roadmap 601).
+    Q_PROPERTY(int pttLimitS READ pttLimitS NOTIFY pttLimitChanged)
+    Q_PROPERTY(bool pttLimitFromRadio READ pttLimitFromRadio NOTIFY pttLimitChanged)
     // A learned PTT key (roadmap 121): any key a button sends, or a key
     // combination (modifiers with a key, or modifiers alone), held = PTT;
     // 0 = none (Space stays PTT either way). Learning takes the next key or
@@ -195,6 +200,9 @@ class MobileEngine : public QObject {
     // The tablet page's own-layout editor is open: the PTT key keys nothing.
     Q_PROPERTY(bool layoutEditing READ layoutEditing WRITE setLayoutEditing NOTIFY layoutEditingChanged)
     Q_PROPERTY(bool pttLatched READ pttLatched NOTIFY pttToggleChanged)
+    // How long the radio stays on the air after PTT is let go, in ms
+    // (roadmap 591 b): 0 to 1000, 200 until it is set.
+    Q_PROPERTY(int pttTailMs READ pttTailMs WRITE setPttTailMs NOTIFY pttToggleChanged)
     // Transmit lock (Larry Averbeck: a mistaken touch on PTT or the CW
     // paddles keyed the radio). On, nothing transmits in standby (SB);
     // holding PTT, KEY, TUNE or CQ for a second arms it (OA) for five
@@ -293,6 +301,9 @@ class MobileEngine : public QObject {
     // app's beta, updateBeta a newer one found (0: none), updateOffered while
     // it is not dismissed, updateStatus the last read in a line.
     Q_PROPERTY(bool updateCheckBuilt READ updateCheckBuilt CONSTANT)
+    // Windows from the Microsoft Store (roadmap 526): its page there, which
+    // Check now opens instead of asking GitHub. Empty in every other copy.
+    Q_PROPERTY(QString updateStorePage READ updateStorePage CONSTANT)
     // Android: whether battery optimization leaves OksaSDR alone
     // (Unrestricted); read at start and each time the app comes back, as it
     // is set in the system's App info page (openBatterySettings, Setup › App
@@ -840,7 +851,10 @@ class MobileEngine : public QObject {
     // not hunted: the strip at its foot), mark (issue 39: 1 worked, 2
     // confirmed on the band) with markColor, faint (its text and outline),
     // worked (as mark, for the words: 0 not worked, -1 say nothing), kind
-    // (spotSourceKind)}; empty while showSpots is off.
+    // (spotSourceKind), and with the LoTW mark on (issue 50) lotw ("recent",
+    // "old", "none" or "home", the call's upload to LoTW; else empty) with
+    // lotwDate and lotwHome, lotwMark (the corner) with lotwColor}; empty
+    // while showSpots is off.
     Q_PROPERTY(QVariantList spots READ spots NOTIFY spotsChanged)
     Q_PROPERTY(bool showSpots READ showSpots WRITE setShowSpots NOTIFY spotsChanged)
     // Spot filters (remembered): modes "all", "cw", "phone" or "digital"
@@ -853,10 +867,14 @@ class MobileEngine : public QObject {
     // "other" (SmartSDR's, another program's). showSpots is any of them.
     Q_PROPERTY(QStringList spotSources READ spotSources NOTIFY spotsChanged)
     // Roadmap 555 (issue 33): what the spots' colours tell: {on (By my log;
-    // else By source), dxcc, dxccBand, dxccMode, other, worked, pota and wwff
+    // else By source), dxcc, dxccBand, dxccMode, other, worked, lotw, pota and wwff
     // (their colours, #rrggbb), potaOwn and wwffOwn (chosen, not the default), wait
     // (why the app cannot tell a needed DXCC now, empty when it can)}.
     Q_PROPERTY(QVariantMap spotDxcc READ spotDxcc NOTIFY spotDxccChanged)
+    // Issue 50: the LoTW mark on a needed DXCC: {on (with By my log), days (no
+    // upload for so many: 90, 180, 365 or 730), canUpdate, status (of ARRL's
+    // list, in words)}.
+    Q_PROPERTY(QVariantMap spotLotw READ spotLotw NOTIFY spotLotwChanged)
     // How many of the radio's spots each source has now (cluster, pota,
     // wwff, other), whatever is shown: a 0 tells a chosen source brings
     // nothing (the user, build 201's preview).
@@ -994,8 +1012,9 @@ class MobileEngine : public QObject {
     // slice's), the one the main display, the bottom row, Band and the chips
     // act on. panViews: each pan's {id, centerMhz, bandwidthMhz, rfGain} for
     // the views not in focus (read only there). severalPanViews: set by the
-    // tablet page while two or more views show (3D is one view at a time on
-    // the GPU: spectrum3DShown is then off). panSideBySide: two pans side by
+    // tablet page while two or more views show. sideViews3D: how many of the
+    // views not in focus may be 3D too (roadmap 602): all of them until this
+    // device turned out too slow for that many. panSideBySide: two pans side by
     // side instead of over each other (Controls › View). panOneView: one view
     // even with several pans, as before (the user's choice, 2026-12-18:
     // foldables and large screens alike; the fit rule still applies).
@@ -1004,6 +1023,7 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QVariantList panViews READ panViews NOTIFY panViewsChanged)
     Q_PROPERTY(bool severalPanViews READ severalPanViews WRITE setSeveralPanViews NOTIFY displayLevelsChanged)
     Q_PROPERTY(bool spectrum3DShown READ spectrum3DShown NOTIFY displayLevelsChanged)
+    Q_PROPERTY(int sideViews3D READ sideViews3D NOTIFY displayLevelsChanged)
     Q_PROPERTY(bool panSideBySide READ panSideBySide WRITE setPanSideBySide NOTIFY displayLevelsChanged)
     Q_PROPERTY(bool panOneView READ panOneView WRITE setPanOneView NOTIFY displayLevelsChanged)
     Q_PROPERTY(bool cwMode READ cwMode NOTIFY modeChanged)
@@ -1099,6 +1119,9 @@ class MobileEngine : public QObject {
     // The tablet page has the keyboard (no dialog, no text entry): only then
     // does Space from GameController key PTT (iOS). Set by OperatePage.
     Q_PROPERTY(bool keyboardOnPage READ keyboardOnPage WRITE setKeyboardOnPage NOTIFY keyboardOnPageChanged)
+    // The Controls drawer has it: a Space already held to talk holds on
+    // (roadmap 600), a new one keys nothing.
+    Q_PROPERTY(bool keyboardInDrawer READ keyboardInDrawer WRITE setKeyboardInDrawer NOTIFY keyboardOnPageChanged)
     Q_PROPERTY(int cwIambicMode READ cwIambicMode WRITE setCwIambicMode NOTIFY cwChanged)
     Q_PROPERTY(bool cwSwapPaddles READ cwSwapPaddles WRITE setCwSwapPaddles NOTIFY cwChanged)
     Q_PROPERTY(int cwSpeed READ cwSpeed WRITE setCwSpeed NOTIFY cwChanged)
@@ -1457,8 +1480,14 @@ public:
     bool realLook() const;
     void setRealLook(bool on);
     bool pttToggle() const;
+    static constexpr int kPttTailMs = 200;      // OH6OKSA's choice, 2026-12-28
+    static constexpr int kPttTailMaxMs = 1000;  // and 2027-01-02
+    int pttTailMs() const;
+    void setPttTailMs(int ms);
     void setPttToggle(bool on);
     bool pttLatched() const { return m_pttLatched; }
+    int pttLimitS() const;
+    bool pttLimitFromRadio() const;
     // Toggle-mode PTT: keys when not transmitting, unkeys when it is.
     Q_INVOKABLE void togglePtt();
     // Roadmap 455 (the user's Maestro C layout, as the Maestro's user guide,
@@ -1807,6 +1836,7 @@ public:
     Q_INVOKABLE void dismissSetupSuggestion();
     QString appVersion() const;
     bool updateCheckBuilt() const;
+    QString updateStorePage() const;
     QObject* workspace() const;
     bool updateCheck() const;
     void setUpdateCheck(bool on);
@@ -1853,6 +1883,10 @@ public:
     void setAfGain(double gain);
     bool muted() const;
     void setMuted(bool muted);
+    // While FreeDV runs its slice is muted (the modem's own sound): mute and
+    // the volume are then the decoded speech's (roadmap 589 e).
+    bool sliceMuted(const SliceModel* s) const;
+    void muteSlice(SliceModel* s, bool muted);
     double sMeterDbm() const { return m_sMeterDbm; }
     QString sMeterText() const;
     double panCenterMhz() const;
@@ -2117,7 +2151,9 @@ public:
     QVariantList panViews() const;
     bool severalPanViews() const { return m_severalPanViews; }
     void setSeveralPanViews(bool on);
-    bool spectrum3DShown() const { return spectrum3D() && !m_severalPanViews; }
+    bool spectrum3DShown() const { return spectrum3D(); }
+    static constexpr int kMaxSideViews3D = 7;
+    int sideViews3D() const { return spectrum3D() ? displayInt("Mobile3DSideViews", kMaxSideViews3D) : 0; }
     bool panSideBySide() const { return displayInt("MobilePanSideBySide", 0) != 0; }
     void setPanSideBySide(bool on) { setDisplayInt("MobilePanSideBySide", on ? 1 : 0); }
     bool panOneView() const { return displayInt("MobilePanOneView", 0) != 0; }
@@ -2177,6 +2213,8 @@ public:
     bool nativePaddleSides() const;
     bool keyboardOnPage() const { return m_keyboardOnPage; }
     void setKeyboardOnPage(bool on);
+    bool keyboardInDrawer() const { return m_keyboardInDrawer; }
+    void setKeyboardInDrawer(bool on);
     bool cwSwapPaddles() const;
     void setCwSwapPaddles(bool on);
     // A typed frequency in MHz (0 when it is none): with a decimal point
@@ -2825,6 +2863,10 @@ public:
     Q_INVOKABLE void setSpotDxccOn(bool on);
     // key dxcc, dxccBand or other; an empty colour puts the default back.
     Q_INVOKABLE void setSpotDxccColour(const QString& key, const QString& colour);
+    QVariantMap spotLotw() const;
+    Q_INVOKABLE void setSpotLotwOn(bool on);
+    Q_INVOKABLE void setSpotLotwDays(int days);
+    Q_INVOKABLE void spotLotwUpdateNow();
     QVariantMap spotAlertSettings() const;
     Q_INVOKABLE void setSpotAlertSetting(const QString& key, const QVariant& value);
     QVariantList alertRules() const;
@@ -2840,6 +2882,7 @@ public:
     // Roadmap 563 e: no alert at all for so many minutes, in the app, behind
     // others and closed; 0 ends it.
     Q_INVOKABLE void muteAlerts(int minutes);
+    void muteAlertsUntil(qint64 untilMs);
     // Whether the radio tunes there, its transverters counted (583, 584).
     Q_INVOKABLE bool radioReaches(double mhz) const;
     // The tests: an alert on that station (ShotPlan, "alert CALL MHZ MODE WHY").
@@ -3170,7 +3213,13 @@ public:
     int traceRangeDb() const { return displayInt("MobileTraceRange", 90); }
     void setTraceRangeDb(int v) { setDisplayInt("MobileTraceRange", std::clamp(v, 20, 150)); }
     bool spectrum3D() const { return displayInt("MobileSpectrum3D", 0) != 0; }
-    void setSpectrum3D(bool on) { setDisplayInt("MobileSpectrum3D", on ? 1 : 0); }
+    void setSpectrum3D(bool on)
+    {
+        if (on) {
+            setDisplayInt("Mobile3DSideViews", kMaxSideViews3D); // in every panadapter again
+        }
+        setDisplayInt("MobileSpectrum3D", on ? 1 : 0);
+    }
     bool noiseFloorLine() const { return displayInt("MobileNoiseFloorLine", 0) != 0; }
     // The trace colours offered: each bright on the dark display and apart
     // from the waterfall's blues, the transmit red and the slice markers.
@@ -3738,7 +3787,11 @@ signals:
     void realLookChanged();
     void textScaleChanged();
     void pttToggleChanged();
+    void pttLimitChanged();
     void spaceIsPttChanged();
+    // Space let go, whatever item has the keyboard, or the window lost it
+    // (roadmap 600).
+    void spaceReleased();
     void letterKeysTxChanged();
     void pttKeyChanged();
     void pttButtonChanged();
@@ -3914,6 +3967,7 @@ signals:
     void txChainChanged();
     void spotsChanged();
     void spotDxccChanged();
+    void spotLotwChanged();
     void dxClusterChanged();
     void dxClusterStatusChanged();
     void dxSpotStatusChanged();
@@ -3975,6 +4029,9 @@ signals:
     void displayWanted(QQuickItem* slot);
     void panIdsChanged();
     void shownPanChanged();
+    // Roadmap 602: a view went from 3D to 2D as too slow; the others are
+    // judged anew after a while.
+    void views3DChanged();
     // A profile load reshaping the radio: the GUI thread busy for a while.
     void radioReshaping();
 
@@ -4017,6 +4074,7 @@ private:
     QStringList m_panIds;
     QString m_shownPanId;
     bool m_severalPanViews{false};
+    QElapsedTimer m_3DDropped; // the last step down from 3D
     // The slice last active on each pan (focusPan).
     QHash<QString, int> m_lastSliceOnPan;
     void updatePanIds();
@@ -4054,7 +4112,6 @@ private:
     // Roadmap 591: PTT let go by the operator, but the radio stays on the
     // air until the end of the voice has come out of it.
     bool startPttTail(const QString& reason);
-    int pttTailMs() const;
     void duckReceive(bool on, const char* why);
     void wireSmartLink();
     void wireCw();
@@ -4926,6 +4983,14 @@ private:
     // there, and not the operator's choice (roadmap 529).
     bool m_radeDaxLeftOn{false};
     int m_radeDaxChannel{0};
+    bool m_radeSpeechMuted{false};
+    // How loud the decoded speech plays, 0-1: read by the audio thread.
+    std::shared_ptr<std::atomic<float>> m_radeSpeechLevel{std::make_shared<std::atomic<float>>(1.0f)};
+    // True while a voice macro is listened to (roadmap 612): it goes to the
+    // output by the decoded speech's way, and RADE's own, or its silence
+    // between stations, cut it to pieces.
+    std::shared_ptr<std::atomic<bool>> m_radeSpeechHeld{std::make_shared<std::atomic<bool>>(false)};
+    void setRadeSpeechLevel();
     TransmitModel::PttRelease m_radePttRelease;
     quint64 m_radeEooRequestId{0};
     bool m_radeEooPending{false};
@@ -5060,6 +5125,29 @@ private:
     int spotWorked(const QString& rawCall, const QString& band) const;
     static bool spotColourIsSources(const QString& kind, const QString& colour);
     void spotDxccLogMoved();
+    // Issue 50: ARRL's list of LoTW users, the first engine's for both.
+    bool spotLotwOn() const;
+    int spotLotwDays() const;
+    void setupLotwUsers();
+    void updateLotwUsers(bool byUser = false);
+    void readLotwUsersFile();
+    void fetchLotwUsers();
+    void lotwUsersAsked(const LotwListTry& before, LotwListTry::Outcome outcome);
+    void announceLotwUsers();
+    bool lotwUsersUsable() const;
+    bool lotwUsersPause() const;
+    std::shared_ptr<const LotwUsers> lotwUsersForSpots() const;
+    std::shared_ptr<const LotwUsers> m_lotwUsers;
+    QNetworkAccessManager* m_lotwUsersNet{nullptr};
+    QPointer<QNetworkReply> m_lotwUsersReply;
+    QTimer m_lotwUsersTimer;
+    QElapsedTimer m_lotwUsersAsked;
+    int m_lotwUsersGeneration{0};
+    bool m_lotwUsersBusy{false};     // the file, a download or its check
+    bool m_lotwUsersRead{false};     // the file has been tried
+    bool m_lotwUsersMayAsk{false};   // the start is over
+    bool m_lotwUsersAsk{false};      // the user turned it on
+    bool m_lotwUsersShown{false};    // usable, as last announced
     bool spotAlertsActive() const;
     QString spotAlertReason(const WatchedSpot& spot);
     // Roadmap 136: a busy feed's spot onto the radio or not (once a call and
@@ -5437,6 +5525,8 @@ private:
     void applyCallInfo(const CallsignInfo& info);
     void startLookup(const QString& call);
     void pttToggleLimitReached();
+    void pttToggleLimitNear();
+    void radioTimedOut();
     void txArmTick();
     void syncDigiAudioLater();
     int m_dvkRecordSlot{0};
@@ -5480,6 +5570,8 @@ private:
     QTimer m_txChainSaveTimer;
     bool m_pttLatched{false};
     QTimer m_pttToggleLimit;
+    QTimer m_pttToggleWarning;   // half a minute before it
+    int m_pttToggleLimitRunsS{0};
     QTimer m_pttTail;
     QString m_pttTailReason;
     // Transmit lock: armed until (ms since the epoch; 0 = standby), the
@@ -5756,7 +5848,9 @@ private:
     // A left or right Control / Option from GameController (SideKey).
     void onSideKey(int key, bool pressed);
     QStringList m_lastBands;
+    void endSpaceElsewhere();
     bool m_keyboardOnPage{false};
+    bool m_keyboardInDrawer{false};
     bool m_spacePtt{false};   // PTT held by Space from GameController
     int m_spaceLogged{0};
     bool m_spaceIsPtt{true};  // Setup › Transmit › Space is PTT (roadmap 209)
