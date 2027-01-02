@@ -72,6 +72,8 @@ bool deviceBound(const QString& key)
         QStringLiteral("MobileQrzLogPending"), QStringLiteral("MobileSharedAdifPending"),
         QStringLiteral("MobileOnlineLogReadFrom"), QStringLiteral("MobileOnlineLogReadIds"),
         QStringLiteral("MobileQrzLogReadId"),
+        // When this device asks ARRL for its list next (issue 50).
+        QStringLiteral("MobileLotwUsers"),
         // The radio this device used last (roadmap 189): a setup taken to
         // another device, or back to an older one, does not change it.
         QStringLiteral("MobileLastRadio"),
@@ -357,6 +359,7 @@ QVariantMap MobileEngine::applyAppSetup(const QString& name)
         qrzLogCheck();
     }
     announceAllProperties();
+    updateLotwUsers();
     qCInfo(lcMobile).noquote() << QStringLiteral("app setup \"%1\" applied: %2 settings changed%3")
                                       .arg(name).arg(changed)
                                       .arg(later.isEmpty() ? QString() : QStringLiteral(", at the next start: ") + later.join(QStringLiteral(", ")));

@@ -1475,6 +1475,7 @@ MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
     if (!m_first) {
         setupQrzLog();
         setupLotw();
+        setupLotwUsers();
         setupSharedAdif();
         setupLogger32();
     }
@@ -13269,6 +13270,8 @@ QVariantList MobileEngine::spots() const
     // Roadmap 555: asked once, not for each spot.
     const QVariantMap dxcc = spotDxcc();
     const bool showNeed = dxcc.value(QStringLiteral("on")).toBool() && dxcc.value(QStringLiteral("wait")).toString().isEmpty();
+    const std::shared_ptr<const LotwUsers> lotwUsers = showNeed ? lotwUsersForSpots() : nullptr;
+    const int lotwDays = spotLotwDays();
     for (const SpotData& s : m_session.radioModel().spotModel().spots()) {
         if (maxAgeMs > 0 && s.addedMs > 0 && now - s.addedMs > maxAgeMs) {
             continue;
@@ -13374,6 +13377,17 @@ QVariantList MobileEngine::spots() const
         // have it: worked, but not confirmed yet.
         const int worked = showNeed ? spotWorked(s.callsign, band) : -1;
         const int mark = worked > 0 && (need > 0 || (ofSource && !hasBackground && !parkKind && !newPark)) ? worked : 0;
+        // Issue 50: how likely LoTW is to confirm a contact, told of every
+        // station but this one, marked only on a DXCC needed.
+        QString lotw;
+        LotwUsers::Answer upload;
+        if (lotwUsers && !spotIsOwnCall(s.callsign)) {
+            upload = lotwUsers->judge(s.callsign, lotwDays);
+            lotw = upload.upload == LotwUsers::Upload::Recent ? QStringLiteral("recent")
+                : upload.upload == LotwUsers::Upload::Old ? QStringLiteral("old")
+                : upload.upload == LotwUsers::Upload::Home ? QStringLiteral("home") : QStringLiteral("none");
+        }
+        const bool lotwMark = need > 0 && (lotw == QLatin1String("old") || lotw == QLatin1String("none"));
         out << QVariantMap{{QStringLiteral("index"), s.index}, {QStringLiteral("call"), s.callsign},
                            {QStringLiteral("freq"), s.rxFreqMhz}, {QStringLiteral("mode"), s.mode},
                            {QStringLiteral("comment"), s.comment}, {QStringLiteral("spotter"), s.spotterCallsign},
@@ -13396,6 +13410,9 @@ QVariantList MobileEngine::spots() const
                            {QStringLiteral("faint"), mark > 0 && status == 0},
                            // In words: a park's spot tells it only with its mark.
                            {QStringLiteral("worked"), parkKind && mark == 0 ? -1 : worked},
+                           {QStringLiteral("lotw"), lotw}, {QStringLiteral("lotwDate"), upload.last.toString(Qt::ISODate)},
+                           {QStringLiteral("lotwHome"), upload.home}, {QStringLiteral("lotwMark"), lotwMark},
+                           {QStringLiteral("lotwColor"), lotwMark ? dxcc.value(QStringLiteral("lotw")).toString() : QString()},
                            {QStringLiteral("kind"), kind}};
     }
     return out;

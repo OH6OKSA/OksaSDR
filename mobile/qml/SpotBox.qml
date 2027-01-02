@@ -42,6 +42,12 @@ Popup {
         // The station, not its DXCC. Not beside a needed DXCC, where it could
         // be read as the DXCC's; a worked station still says so there.
         else if (s.worked === 0 && !(s.need > 0)) out.push(qsTr("Station not worked on this band"))
+        // Issue 50: the very call's upload, as a certificate is for one call.
+        if (s.lotw === "home")
+            out.push((s.lotwDate ? qsTr("Last LoTW upload %1 for %2, but %3 uploads").arg(s.lotwDate) : qsTr("No LoTW upload found for %1, but %2 uploads"))
+                     .arg(s.call).arg(s.lotwHome))
+        else if (s.lotw === "none") out.push(qsTr("No LoTW upload found for this call"))
+        else if (s.lotw) out.push(qsTr("Last LoTW upload %1").arg(s.lotwDate))
         if (s.park) out.push((s.newPark ? qsTr("Park %1, not hunted yet") : qsTr("Park %1, hunted")).arg(s.park))
         return out
     }
