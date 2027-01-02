@@ -40,6 +40,7 @@ only way to have it all.
 | **SSTV pictures** | Every usual mode received and kept, your pictures or a camera photo sent from F1–F8 with your call on them | MMSSTV |
 | **CW** | Keyer for paddles or a straight key, memories, a decoder | a keyer program |
 | **Digital voice** | RADE with FreeDV Reporter | the FreeDV program |
+| **Other languages** | Live translation: received speech in 36 languages as English text over the waterfall, on the device itself without the internet (since 1.1 (284)) | |
 | **Log** | Its own log with QRZ.com lookups, contest mode for every mode with the exchange, dupes and a Cabrillo file, the QRZ Logbook, Wavelog / Cloudlog, LoTW confirmations and the confirmed DXCC count, ADIF, a shared ADIF file for a desktop logger, entry by voice | a logging program |
 | **Find stations** | DX cluster, POTA and WWFF, the Reverse Beacon Network and PSK Reporter, alerts for the calls and DXCC you need; a tap on a spot tunes and answers | a cluster client, the POTA site |
 | **Amplifier and tuner** | Elecraft KPA1500, KPA500 / KAT500, RF-KIT RF2K-S, 4O3A Power Genius XL and Tuner Genius XL: readings on the meters, control and tune | each device's own app |
@@ -451,6 +452,11 @@ radio interface, with no computer running alongside.
   transmit with PTT as usual, report to FreeDV Reporter (qso.freedv.org)
   and see who is on it, on this band or all bands, with a tap to tune
   there.
+- **Live translation** (since 1.1 (284), Controls › Audio): what a station
+  says in one of 36 languages as English text over the waterfall, while it
+  speaks. It works on the device itself, without the internet; you download
+  only the languages you want. A strong, clear station reads well, a medium one
+  gives the subject, a weak one is left out.
 - **Log** tab: quick QSO logging with QRZ.com lookup (or the country from
   the prefix), worked-before and dupe check, POTA / WWFF references, the
   calls the CW decoder heard offered for the Call field, **Spot** to the DX
@@ -597,8 +603,8 @@ Test your first transmissions at low power or into a dummy load.
 | ✅ In daily use by testers | Receive and voice transmit, also with Bluetooth headsets and in the background; the home network, SmartLink and your own VPN (OpenVPN, WireGuard, Tailscale; also over 5G); FT8 / FT4 with QSOs logged on the air, Answer CQ and several slices decoding at once; CW with memories and paddles; the log with QRZ.com, Wavelog / Cloudlog and LoTW; spots, POTA and alerts; the Macros panel and the voice keyer; Big buttons; the iPad app on a Mac; several devices on one radio (multiFLEX) |
 | ✅ Used on the air | RTTY (sent at 10 W and decoded by RBN skimmers across Europe), PSK31 (a QSO at 25 W), SSTV (Martin M2 pictures received from France, Robot 36 sent at 10 W), RADE (on qso.freedv.org), a QO-100 station, a wired USB-C headset on Android |
 | ✅ Confirmed by owners on their own devices | Elecraft KPA1500 (readings, Tune), Elecraft KPA500 and KAT500, RF-KIT RF2K-S (readings), 4O3A Power Genius XL and Tuner Genius XL, a CTR2 MIDI controller, VoiceOver on a Mac (a screen-reader user's own improvements are in the app) |
-| ✅ Checked on the developer's FLEX-6600M and devices | SmartSDR's Radio Setup pages written and read back; amplifier keying and the TX band settings; the transmit lock; PTT keys and held F-keys; eSSB processing measured with a test tone; CW keying on time at 30 WPM; own layouts; the light theme; App setups; LAN discovery on iOS and Android |
-| 🧪 Built in, waiting for an owner's report | RF2K-S control (Operate / Standby, antenna) on a real amplifier; APD on a FLEX-8000 or Aurora; USB cables other than CAT; a self-spot to pota.app and a spot to a public DX cluster sent for real |
+| ✅ Checked on the developer's FLEX-6600M and devices | SmartSDR's Radio Setup pages written and read back; amplifier keying and the TX band settings; the transmit lock; PTT keys and held F-keys; eSSB processing measured with a test tone; CW keying on time at 30 WPM; own layouts; the light theme; App setups; LAN discovery on iOS and Android; live translation of received German on an Android phone |
+| 🧪 Built in, waiting for an owner's report | RF2K-S control (Operate / Standby, antenna) on a real amplifier; APD on a FLEX-8000 or Aurora; USB cables other than CAT; a self-spot to pota.app and a spot to a public DX cluster sent for real; live translation on other devices than an Android phone |
 
 **Next:** see the [roadmap](mobile/ROADMAP.md).
 

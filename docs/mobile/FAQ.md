@@ -562,7 +562,57 @@ account in the app only reads your confirmations.
 
 The app's buttons and texts are in English only. The
 [AI support](https://oksasdr.oksa.fi/support) understands questions and answers
-in many languages.
+in many languages. What a station says in another language the app can write in
+English: see the next question.
+
+## Can OksaSDR translate what a station says in another language?
+
+Yes, since 1.1 (284): **Live translation** writes received speech in 36
+languages as English text over the waterfall, while the station speaks. Open
+Controls › Audio › **Live translation** › **Choose a language…**, press
+**Download** beside the language, then tap the language in Controls › Audio.
+**Off** or the **×** in the text box ends it. It is into English only, for the
+voice modes, and for receiving only: it does not translate what you say. A strong,
+clear station reads well, a medium one gives the subject, and a weak one is left
+out.
+
+## Which languages can the live translation read, and how much do they take?
+
+Afrikaans, Arabic, Bulgarian, Chinese, Croatian, Czech, Danish, Dutch, Estonian,
+French, German, Greek, Hebrew, Hindi, Hungarian, Indonesian, Italian, Japanese,
+Korean, Latvian, Lithuanian, Norwegian, Persian, Polish, Portuguese, Romanian,
+Russian, Serbian, Slovak, Slovenian, Spanish, Swedish, Thai, Turkish, Ukrainian and
+Vietnamese. The first one is a download of 46 to 74 MB. The next one is 13 to 24 MB
+when it shares a part with one you have, as Italian and Spanish do. **Remove** in
+Radio Setup › Audio frees the room again.
+
+## Does the live translation need the internet, or send what I hear to someone?
+
+No. It works on your own device, without the internet; only the download of a
+language needs it. What the radio receives is not kept and not sent anywhere. The
+speech and translation models were kept small so that a phone can run them.
+
+## Why does the live translation write and not speak?
+
+So that you go on hearing the station itself. A spoken translation would cover
+it, and the next words with it. The text stays beside the sound, and *Show the
+original words too* (Radio Setup › Audio) adds what was heard in the station's own
+language.
+
+## The live translation shows nothing, or wrong words. What should I check?
+
+- The language: it must be the one the station speaks. A wrong one can write
+  sentences that nobody said.
+- The tuning: the right sideband, and the voice at its natural pitch.
+- The signal: *Speech, but too unclear to write* means it hears speech but is too
+  unsure of the words.
+- The mode: it works in USB, LSB, AM, SAM, DSB, FM, NFM and DFM.
+- The sound: Controls › Audio › **Sound from** must be *This device*.
+- Two slices: it reads all the speech this device plays. Mute the other slice. A
+  slice that is muted is not read.
+- Big buttons does not show it; every other view with the waterfall does.
+
+Callsigns and names are its weakest point: take them by ear.
 
 ## What does OksaSDR send about me? Does the developer see my log?
 

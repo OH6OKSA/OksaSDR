@@ -21,7 +21,7 @@ QtObject {
         "panadapter": [qsTr("Spectrum and waterfall"), qsTr("The signals around your frequency. A tap tunes there, a drag moves the view, and a pinch zooms.")],
         "captionBox": [qsTr("Live translation"), qsTr("What the station says, as English text. White: a finished sentence; grey: the words so far. It is a machine's reading: weak signals bring mistakes, and what is too unsure is left out. The × turns it off, a press and hold opens its settings.")],
         "captionOff": [qsTr("×"), qsTr("Turns the live translation off. Controls › Audio turns it on again.")],
-        "translate": [qsTr("Live translation"), qsTr("The language the other station speaks, of those on this device: its speech is written as English text over the waterfall. Off: nothing runs and nothing is read.")],
+        "translate": [qsTr("Live translation"), qsTr("The language the other station speaks, of those on this device: its speech is written as English text over the waterfall. Choose the right one: a wrong one can write what nobody said. Off: nothing runs and nothing is read.")],
         "translateGet": [qsTr("Choose a language"), qsTr("Opens Setup › Audio, where the languages are with their sizes.")],
         "translateOriginals": [qsTr("Original words"), qsTr("Shows what was heard in the station's own language above each English line.")],
         "translateGrowing": [qsTr("Words while spoken"), qsTr("On: the words come in grey while the station still speaks, and change until the sentence ends. Off: only finished sentences, and less work for the battery.")],

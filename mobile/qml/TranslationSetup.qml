@@ -174,4 +174,5 @@ ColumnLayout {
             }
         }
     }
+    Note { text: qsTr("Made with open models: TinyASR (Apache 2.0) and Silero VAD (MIT) hear the speech, Mozilla's Firefox translation models (MPL 2.0) translate it. All of them run on this device.") }
 }

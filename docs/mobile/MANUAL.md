@@ -13,6 +13,7 @@ button (top row) opens this page. OksaSDR's own site is
 
 - [Getting started: what each mode needs](#getting-started-what-each-mode-needs)
 - [Operating by mode](#operating-by-mode): [SSB](#ssb-voice-usb-and-lsb), [CW](#cw), [AM and SAM](#am-and-sam), [FM and repeaters](#fm-nfm-dfm-and-repeaters), [FT8 / FT4](#ft8-and-ft4-digu), [RTTY](#rtty), [PSK31 / PSK63](#psk31-and-psk63-digu), [Olivia](#olivia-digu), [JS8](#js8-digu), [SSTV](#sstv-slow-scan-tv-pictures), [RADE](#rade-digital-voice-freedv), [in every mode](#in-every-mode)
+- [Live translation](#live-translation): a station's speech in another language as English text
 - [1. Connecting](#1-connecting)
 - [2. The main screen](#2-the-main-screen)
 - [3. Frequency, mode and the info panel](#3-frequency-mode-and-the-info-panel)
@@ -144,6 +145,8 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    ANF, NRL, ANFL and the rest the radio has; tap one for its level). **BC**
    cancels steady carriers. RF gain, squelch, RIT and XIT are on the DSP
    tab; a notch (TNF) by holding a finger on the display.
+4. A station speaks a language you do not know: [Live
+   translation](#live-translation) writes it in English over the waterfall.
 
 **Transmit**
 1. Set **RF power** and **Mic level** on the TX tab: with Mic on the left
@@ -256,6 +259,9 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
 2. Tune by a tap on the carrier; the step buttons move by the step.
 3. Transmit with PTT as in SSB. The **carrier** level is on the TX tab in
    AM, SAM and DSB, with the mic level and power.
+4. A broadcast or a station in another language: [Live
+   translation](#live-translation) writes it in English. A strong broadcast
+   station is the easiest one to read.
 
 ### FM, NFM, DFM and repeaters
 
@@ -274,6 +280,8 @@ What has to be set up first is in [Getting started](#getting-started-what-each-m
    its frequency. The radio transmits on the frequency moved by the offset
    and sends the tone; receive stays on the frequency shown.
 5. Talk with PTT as in SSB.
+6. [Live translation](#live-translation) works on FM too, and a full-strength
+   repeater is easy for it to read.
 
 ### FT8 and FT4 (DIGU)
 
@@ -1309,7 +1317,10 @@ that names the Global profile loaded (smaller type for a long name). A
 tap opens **Global profile**: the profile list (a choice loads it at
 once, as on the Prof tab), **Save as…**, **Save**, **Delete** and
 **Close**, the Prof tab's Global profile part on its own, for an operator
-who changes the radio's whole setup by profile. Nothing lies over the waterfall: its buttons are
+who changes the radio's whole setup by profile. *Live translation* (since
+1.1 (284)) is not on Classic as a block: there its text comes over the foot of
+the waterfall, and **+ Add › Live translation** gives it a place of its own
+instead ([Live translation](#live-translation)). Nothing else lies over the waterfall: its buttons are
 the last four blocks, each moved or left out on its own (a pinch zooms
 too, so − + may go), which a new layout places where Classic has them, on PTT's
 row, so a new layout starts exactly as Classic looks. **B/S** acts as on
@@ -2018,6 +2029,122 @@ While another FLEX is the slice's antenna:
   Reporter reports what this radio's antenna hears.
 - After a lost connection the slice listens through it again by itself.
   After your own Disconnect it starts on its own antenna.
+
+### Live translation
+
+Writes what a station says in another language as English text over the
+waterfall, while it speaks: 36 languages, into English only (since 1.1
+(284)). It is off until you turn it on.
+
+It works on the device itself. The speech and translation models were kept
+small so that a phone can run them without the internet, and nothing you hear
+is sent anywhere. It is text and not a voice on purpose: you go on hearing the
+station itself, and read beside it.
+
+| Phone upright | Phone on its side |
+|---|---|
+| ![Live translation on a phone](manual/translate-phone.jpg) | ![Live translation on a phone on its side](manual/translate-phone-side.jpg) |
+
+![Live translation on an iPad](manual/translate-tablet.jpg)
+
+*The pictures: the app's demo radio, with Spanish speech made by a computer
+played into it.*
+
+**Turn it on**
+
+1. **Get the language**: Controls › Audio › **Live translation** ›
+   **Choose a language…** opens Radio Setup › Audio. Under **Languages**
+   press **Download** beside the language the station speaks. The first one is
+   46 to 74 MB. Some languages share a part (Spanish, Italian and Portuguese,
+   for example): the next one of them is 13 to 24 MB. The size is beside each
+   name. Nothing is downloaded before you press, and after it the translation
+   works without the internet. Keep OksaSDR in view until the download is
+   ready: a phone stops it when you go to another app.
+2. **Turn it on**: Controls › Audio › Live translation shows **Off** and the
+   languages on this device; tap the one the station speaks. It stays on, also
+   the next time you open the app, until you tap **Off** or the **×** in the
+   text box.
+3. **Tune the station well**, as for your own ears: the right sideband and the
+   voice at its natural pitch. The text follows the slice you have in use.
+
+![Controls › Audio: Live translation](manual/translate-controls.jpg)
+
+**What you see**
+
+- **Grey** words are what has been heard so far; they change while the station
+  still speaks. **White** is the finished sentence. The first words come 2 to
+  3 seconds after a sentence begins, and the finished line about 4 seconds
+  after it ends.
+- The language is at the right end of the box. A press and hold on the box
+  opens its settings. A tap on it does nothing, so a tune by tap beside it
+  works as ever.
+- The box is over the foot of the waterfall, never over the frequency scale.
+  In a low waterfall it has fewer lines. Big buttons does not show it. In an
+  [own layout](#own-layouts) it can be a block of its own: **+ Add › Live
+  translation**.
+- The lines go away when you tune to another station (500 Hz or more), change
+  the mode or the slice, or after 2 minutes.
+
+**How well it reads**
+
+| The station | What you get |
+|---|---|
+| Strong and clear | Most of what is said, with a wrong word here and there |
+| Medium, some noise or fading | The subject and about half of the sentences |
+| Weak, or under other stations | Nothing: what is too unsure is left out, and the box says *Speech, but too unclear to write* |
+
+In our tests Arabic, Korean, Italian, Japanese and Spanish stood noise best,
+and Dutch, Ukrainian, French and German least.
+
+It is a machine's reading, so check what matters by ear. Names, callsigns and
+spelled letters are its weakest point: never log a call from it. Choose the
+right language: a wrong one can write sentences that nobody said. It reads all
+the speech this device plays from the radio, so with two slices heard at once
+mute the one you do not want translated. When the slice listens through a
+[KiwiSDR](#listening-through-a-kiwisdr) or [another
+FLEX](#listening-through-another-flex-of-yours), it reads that one.
+
+**When it works.** In the voice modes (USB, LSB, AM, SAM, DSB, FM, NFM and
+DFM) with the sound on this device (Controls › Audio › Sound from), for
+receiving only: it waits while you transmit. It rests while the app is in the
+background or the text is not in view, so the sound can go on without it. It
+takes about 100 to 160 MB of memory while it is on, and on the one phone
+measured it took 5 to 10 % more battery than listening without it. Off,
+nothing of it runs.
+
+**Its settings**: Radio Setup › Audio › **Live translation**
+
+- **Show the original words too**: what was heard, in the station's own
+  language, above each English line. Good for learning, and for seeing where a
+  mistake came from.
+- **Show words while they are spoken**: *Off* shows only the finished
+  sentences and saves some battery.
+- **Lines**: at most 2, 3 or 5.
+- **Text colours**: **English**, **Spoken now** and **Original**, each in the
+  colour you choose.
+- **Languages**: **Download**, **Cancel** while it loads, **Remove** to free
+  the room. One language takes 57 to 97 MB on the device.
+
+![Radio Setup › Audio: Live translation](manual/setup-translation.jpg)
+
+| You see | What it means |
+|---|---|
+| *Starting…*, *Listening…* | It is getting ready; it waits for speech |
+| *Speech, but too unclear to write* | It hears speech but is too unsure of the words |
+| *Paused while transmitting* | It goes on when you let go of PTT |
+| *The sound is on the radio, not on this device* | Controls › Audio › Sound from › **This device** |
+| *Device too slow: some speech left out* | The device cannot keep up. Turn **Show words while they are spoken** off |
+| *No answer from the server*, *The download was cut off* | Check the network and press **Download** again: a file that came whole is not fetched twice |
+| *The downloaded file is damaged* | Press **Download** again |
+| *There is not enough free space on this device* | Free some room: a download needs 150 to 220 MB for a moment |
+
+The languages: Afrikaans, Arabic, Bulgarian, Chinese, Croatian, Czech, Danish,
+Dutch, Estonian, French, German, Greek, Hebrew, Hindi, Hungarian, Indonesian,
+Italian, Japanese, Korean, Latvian, Lithuanian, Norwegian, Persian, Polish,
+Portuguese, Romanian, Russian, Serbian, Slovak, Slovenian, Spanish, Swedish,
+Thai, Turkish, Ukrainian and Vietnamese. Others, Finnish among them, are not
+there. On an iPhone, iPad and Mac the system may remove a downloaded language
+when the storage is nearly full; download it again then.
 
 ### Two radios at once
 
@@ -2934,7 +3061,11 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   thanks Sebastian Schumann DG5CST; not in FM), squelch (where the radio has it: not in CW, the digital modes, RTTY or DFM, whose data an audio squelch would cut; − / + and the level beside the slider), and **TNF** (the radio's notch filters on/off, kept when off; *+ TNF*
   opens a new notch in the middle of the passband to set and *Add*; see
   [Panadapter and waterfall](#5-panadapter-and-waterfall)).
-- **Audio** — **Receive audio**: *Auto* uses Opus (compressed, made for
+- **Audio** — **Live translation** first (since 1.1 (284)): *Off* and the
+  languages on this device; the one you tap is written as English text over
+  the waterfall while the station speaks. **Choose a language…** opens its
+  settings and the languages to download; all of it in [Live
+  translation](#live-translation). **Receive audio**: *Auto* uses Opus (compressed, made for
   the internet) over SmartLink, through a VPN or when the radio is on
   another network than this device (a router's VPN to a remote station
   among them), and uncompressed audio only on the radio's own network; *Opus* or *Uncompressed* fix
@@ -4678,7 +4809,11 @@ tab holds.
   device routes its audio itself. With *System default* the sound and the
   microphone follow the desktop's default when it changes while the app
   runs (a Bluetooth speaker switched on later, for example; since build
-  245 / Linux beta 137); a device chosen here stays.
+  245 / Linux beta 137); a device chosen here stays. At the top of
+  the page **Live translation** (since 1.1 (284)): the original words too,
+  words while they are spoken, 2, 3 or 5 lines, the text's colours and the
+  **Languages** with **Download** and **Remove** ([Live
+  translation](#live-translation)).
 - **RX** — what the radio's receiver is set to, as SmartSDR's Receive and
   Filters pages:
   - **Frequency calibration** — the radio measures a steady carrier of known
