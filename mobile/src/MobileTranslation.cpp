@@ -23,9 +23,6 @@ const QString kFalse = QStringLiteral("False");
 
 #ifdef OKSASDR_TRIAL
 const QString kAddressKey = QStringLiteral("MobileTranslateAddress");
-#ifndef OKSASDR_SPEECH_ADDRESS
-#define OKSASDR_SPEECH_ADDRESS ""
-#endif
 
 // A server at home or in the VPN as "http://192.168.1.2:9007", else "".
 // Without a port it is the build's own.

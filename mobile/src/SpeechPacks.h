@@ -48,9 +48,6 @@ public:
     static void setAddress(const QString& url);
 #endif
 
-    // The sources and licences, for the app's own licence page.
-    static QStringList credits();
-
 signals:
     void changed();
     void done(const QString& code);
@@ -62,6 +59,7 @@ private:
         qint64 total = 0;
         qint64 before = 0;   // bytes of the files already fetched
         qint64 now = 0;
+        bool full = false;   // the disk
         QNetworkReply* reply = nullptr;
         int serial = 0;
     };

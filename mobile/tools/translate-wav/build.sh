@@ -12,7 +12,7 @@ MOC="$(pkg-config --variable=libexecdir Qt6Core)/moc"
 for h in LiveTranslation SpeechPacks; do
     "$MOC" "$ROOT/mobile/src/$h.h" -o "$OUT/moc_$h.cpp"
 done
-${CXX:-g++} -std=c++20 -O2 -g -Wall -Wextra -Wno-sfinae-incomplete -fPIC ${EXTRA_CXXFLAGS:-} $(pkg-config --cflags Qt6Core Qt6Network zlib) \
+${CXX:-g++} -std=c++20 -O2 -g -Wall -Wextra -Wno-sfinae-incomplete -fPIC -DOKSASDR_SPEECH_ADDRESS='""' ${EXTRA_CXXFLAGS:-} $(pkg-config --cflags Qt6Core Qt6Network zlib) \
     -I"$ROOT/src" -I"$ROOT/mobile/src" -I"$ROOT/third_party/speech/include" -isystem "$ROOT/third_party/r8brain" \
     main.cpp "$ROOT/mobile/src/LiveTranslation.cpp" "$ROOT/mobile/src/SpeechPacks.cpp" \
     "$OUT/moc_LiveTranslation.cpp" "$OUT/moc_SpeechPacks.cpp" \

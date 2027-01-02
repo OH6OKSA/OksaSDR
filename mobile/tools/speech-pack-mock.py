@@ -8,6 +8,8 @@ OKSASDR_SPEECH_URL=http://127.0.0.1:47585/CASE makes the app fetch from here. CA
   slow     the same at 4 MB/s
   missing  404
   cut      the connection closes half way
+  stall    half way nothing more comes, and the connection stays open
+  moved    sent on to another address, as GitHub does with a release's files
   damaged  one byte is wrong
   long     more bytes than there should be
   page     a sign-in page of a hotel's network instead of the file
@@ -46,6 +48,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_error(404)
             return
         case, d = m[1], original(m[2])
+        if case == "moved":
+            self.send_response(302)
+            self.send_header("Location", f"http://127.0.0.1:{PORT}/ok/{m[2]}.gz")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if case == "damaged":
             d = d[: len(d) // 2] + bytes([d[len(d) // 2] ^ 1]) + d[len(d) // 2 + 1:]
         elif case == "long":
@@ -55,13 +63,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Length", str(len(d)))
         self.end_headers()
-        if case == "cut":
+        if case in ("cut", "stall"):
             d = d[: len(d) // 2]
         try:
             for i in range(0, len(d), 1 << 18):
                 self.wfile.write(d[i: i + (1 << 18)])
                 if case == "slow":
                     time.sleep(1 / 16)
+            if case == "stall":
+                self.wfile.flush()
+                time.sleep(60)
         except OSError:
             pass   # the app cancelled
         self.close_connection = True

@@ -580,13 +580,16 @@ if(OKSASDR_LIVE_TRANSLATION)
     endif()
     target_include_directories(aether-mobile PRIVATE "${OKSASDR_SPEECH_DIR}/include")
     target_compile_definitions(aether-mobile PRIVATE OKSASDR_LIVE_TRANSLATION=1)
-    # Where the languages are downloaded from (SpeechPacks.cpp): a trial
-    # build's own server. Empty: nowhere yet.
-    set(OKSASDR_SPEECH_ADDRESS "" CACHE STRING "Address of the live translation's language files")
-    if(OKSASDR_SPEECH_ADDRESS)
-        set_property(SOURCE src/SpeechPacks.cpp src/MobileTranslation.cpp APPEND PROPERTY COMPILE_DEFINITIONS
-            "OKSASDR_SPEECH_ADDRESS=\"${OKSASDR_SPEECH_ADDRESS}\"")
+    # Where the languages are downloaded from (SpeechPacks.cpp): the files of a
+    # release of ours made for them (mobile/tools/speech-pack-release.py, which
+    # reads the address here). A trial build gives its own.
+    set(OKSASDR_SPEECH_ADDRESS "https://github.com/OH6OKSA/OksaSDR/releases/download/speech-1"
+        CACHE STRING "Address of the live translation's language files")
+    if(NOT OKSASDR_SPEECH_ADDRESS)
+        message(FATAL_ERROR "OKSASDR_LIVE_TRANSLATION: OKSASDR_SPEECH_ADDRESS is empty; no language could be downloaded")
     endif()
+    set_property(SOURCE src/SpeechPacks.cpp src/MobileTranslation.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+        "OKSASDR_SPEECH_ADDRESS=\"${OKSASDR_SPEECH_ADDRESS}\"")
     target_link_libraries(aether-mobile PRIVATE "${OKSASDR_SPEECH_LIB}")
     # The language packs are gzip files: the same zlib the core has.
     if(USE_SYSTEM_ZLIB)
@@ -598,7 +601,7 @@ if(OKSASDR_LIVE_TRANSLATION)
         # What the Rust runtime asks of Windows (rustc --print native-static-libs).
         target_link_libraries(aether-mobile PRIVATE ntdll userenv ws2_32 dbghelp synchronization)
     endif()
-    message(STATUS "OksaSDR: live translation: yes (${_speech})")
+    message(STATUS "OksaSDR: live translation: yes (${_speech}), its languages from ${OKSASDR_SPEECH_ADDRESS}")
 endif()
 
 target_link_libraries(aether-mobile PRIVATE

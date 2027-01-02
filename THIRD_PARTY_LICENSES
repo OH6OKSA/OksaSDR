@@ -784,12 +784,13 @@ third_party/ft8_lib/LICENSE.
 33. TinyASR and fxtranslate — live translation (OksaSDR mobile app)
 -------------------------------------------------------------------------------
 Bundled at third_party/speech/, changed (every change is marked "OksaSDR" in
-the source), and linked only into a build made with OKSASDR_LIVE_TRANSLATION
-(off by default). tinyasr turns speech into text; fxtranslate, with its copies
-of gemmology and xsimd, turns the text into English. The full license texts
-are in third_party/speech/tinyasr/LICENSE, third_party/speech/fxtranslate/LICENSE
-and third_party/speech/fxtranslate/vendor/*/LICENSE. The build also links the
-Rust crates libc and memmap2 (MIT OR Apache-2.0).
+the source), and linked into a build made with OKSASDR_LIVE_TRANSLATION: the
+released versions are, since 1.1 (284). tinyasr turns speech into text;
+fxtranslate, with its copies of gemmology and xsimd, turns the text into
+English. The full license texts are in third_party/speech/tinyasr/LICENSE,
+third_party/speech/fxtranslate/LICENSE and
+third_party/speech/fxtranslate/vendor/*/LICENSE. The build also links the Rust
+crates libc and memmap2 (MIT OR Apache-2.0).
 
   Copyright: tinyasr: its authors (github.com/dkaraush)
              fxtranslate: its authors (github.com/gregtatum)
@@ -805,8 +806,11 @@ Rust crates libc and memmap2 (MIT OR Apache-2.0).
 34. Models of the live translation (download-on-demand, OksaSDR mobile app)
 -------------------------------------------------------------------------------
 Model weights only; NOT bundled in the app. Downloaded when the user picks a
-language, SHA-256-verified, kept unpacked in the app's own folder. The voice
-detector is Silero VAD (entry 22).
+language, SHA-256-verified, kept unpacked in the app's own folder. They come,
+as their makers published them, from a release of OksaSDR's own on GitHub
+(https://github.com/OH6OKSA/OksaSDR/releases/tag/speech-1), where the licence
+texts are beside them and SOURCES.txt tells each file's origin and checksum.
+The voice detector is Silero VAD (entry 22).
 
   TinyASR models (speech to text):    Telegram Messenger, Apache-2.0
              https://huggingface.co/TelegramMessenger/TinyASR

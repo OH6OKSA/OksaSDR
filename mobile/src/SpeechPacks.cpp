@@ -38,12 +38,8 @@ struct Language {
 
 constexpr const char* kVoice = "vad.onnx";
 
-// The one address all the files come from, each as NAME.gz. It points nowhere:
-// where the files are kept is not decided (roadmap 585), and until it is, a
-// download says so. A trial build gets its own from CMake.
-#ifndef OKSASDR_SPEECH_ADDRESS
-#define OKSASDR_SPEECH_ADDRESS ""
-#endif
+// The one address all the files come from, each as NAME.gz (CMakeLists.txt): a
+// release of our own. Empty, a download says so.
 constexpr const char* kAddress = OKSASDR_SPEECH_ADDRESS;
 
 const QString kCut = QStringLiteral("The download was cut off. Try again.");
@@ -161,15 +157,15 @@ QString unpackFile(const QString& from, const QString& to, const PackFile& f)
         why = kNoRoom;
     }
     out.close();
-    if (why.isEmpty()) {
+    if (why.isEmpty() && QFileInfo(to).size() != f.size) {
         QFile::remove(to);
         if (!QFile::rename(part, to)) {
             why = kNotSaved;
         }
     }
-    if (!why.isEmpty()) {
-        QFile::remove(part);
-    }
+    // Left when it failed, or when another language's download brought the
+    // same file first: that one may be in use, and Windows does not replace it.
+    QFile::remove(part);
     return why;
 }
 
@@ -375,6 +371,7 @@ void SpeechPacks::next(const QString& code)
     QNetworkReply* reply = m_net->get(request);
     job.reply = reply;
     job.now = 0;
+    job.full = false;
     const bool folder = url.isLocalFile();   // a trial's: no server's answer to look at
     connect(reply, &QNetworkReply::readyRead, this, [this, code, reply, out, hash, f, folder] {
         if (!folder && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 200) {
@@ -385,7 +382,9 @@ void SpeechPacks::next(const QString& code)
         Job& j = m_jobs[code];
         const int was = int(100 * (j.before + j.now) / std::max<qint64>(1, j.total));
         j.now += d.size();
-        if (j.now > f->packed || out->write(d) != d.size()) {
+        // A disk that fills takes a part of it and calls that no error.
+        j.full = j.now <= f->packed && out->write(d) != d.size();
+        if (j.full || j.now > f->packed) {
             reply->abort();
             return;
         }
@@ -395,9 +394,9 @@ void SpeechPacks::next(const QString& code)
     });
     connect(reply, &QNetworkReply::finished, this, [this, code, reply, out, hash, f, name, part, serial, folder] {
         reply->deleteLater();
-        const bool wrote = out->error() == QFileDevice::NoError && out->flush();
-        out->close();
         Job& j = m_jobs[code];
+        const bool wrote = !j.full && out->error() == QFileDevice::NoError && out->flush();
+        out->close();
         j.reply = nullptr;
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         QString why;
@@ -538,14 +537,6 @@ LiveTranslation::Setup SpeechPacks::setup(const QString& code) const
         }
     }
     return s;
-}
-
-QStringList SpeechPacks::credits()
-{
-    return {QStringLiteral("Speech recognition: TinyASR by Telegram, Apache License 2.0"),
-            QStringLiteral("Voice detection: Silero VAD, MIT License"),
-            QStringLiteral("Translation: the Firefox translation models by Mozilla, Mozilla Public License 2.0"),
-            QStringLiteral("Translation engine: fxtranslate by Greg Tatum, Mozilla Public License 2.0")};
 }
 
 } // namespace AetherSDR::mobile

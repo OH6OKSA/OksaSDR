@@ -4,6 +4,8 @@
 //   mobile/tools/build-speech.sh linux
 //   python3 mobile/tools/speech-pack-mock.py CACHE &
 //   mobile/tests/live_translation_test.sh DIR SPANISH.wav CACHE   (16 kHz, 16 bits, mono)
+// With "all" after them also every language: downloaded, started and removed
+// (CACHE then needs every file: speech-pack-mock.py CACHE --fetch all).
 #include "../src/MobileTranslation.h"
 
 #include <QCoreApplication>
@@ -14,6 +16,7 @@
 #include <QFileInfo>
 #include <QHash>
 #include <QRandomGenerator>
+#include <QStorageInfo>
 #include <QTimer>
 
 #include <malloc.h>
@@ -85,7 +88,7 @@ void downloads(const QString& dir, const QString& cache)
     int done = 0;
     QObject::connect(&p, &SpeechPacks::failed, &p, [&](const QString&, const QString& why) { reason = why; });
     QObject::connect(&p, &SpeechPacks::done, &p, [&](const QString&) { ++done; });
-    for (const char* c : {"missing", "cut", "damaged", "long", "page"}) {
+    for (const char* c : {"missing", "cut", "stall", "damaged", "long", "page"}) {
         server(c);
         reason.clear();
         p.download(es);
@@ -109,11 +112,12 @@ void downloads(const QString& dir, const QString& cache)
         check(reason == QLatin1String("There is no place to download it from yet.") && p.used() == 0 && leftovers(dir) == 0,
               QStringLiteral("address \"%1\": \"%2\"").arg(QLatin1String(a), reason));
     }
-    // A folder of this computer: the test server's own, filled by now.
-    server("ok");
+    // Sent on to another address, as GitHub does. It fills the folder too.
+    server("moved");
     p.download(es);
-    until([&] { return p.has(es); });
+    check(until([&] { return p.has(es); }), QStringLiteral("sent on to another address"));
     p.remove(es);
+    // A folder of this computer: the test server's own.
     qputenv("OKSASDR_SPEECH_URL", cache.toLocal8Bit());
     done = 0;
     p.download(es);
@@ -165,8 +169,11 @@ void downloads(const QString& dir, const QString& cache)
         p.download(es);
         p.cancel(es);
     }
-    until([] { return false; }, 1.5);   // what was being unpacked ends
-    check(!p.has(es) && p.used() == 0 && leftovers(dir) == 0, QStringLiteral("cancelled at eight moments: nothing left behind"));
+    const auto none = [&] { return !p.has(es) && p.used() == 0 && leftovers(dir) == 0; };
+    until([] { return false; }, 1.5);
+    until(none, 20);   // what was being unpacked ends
+    until([] { return false; }, 0.5);
+    check(none(), QStringLiteral("cancelled at eight moments: nothing left behind"));
 
     // Two that share the recogniser, at the same time.
     done = 0;
@@ -565,17 +572,94 @@ void inTheApp(const QString& dir, const QString& wav)
     }
     check(!words && !said.isEmpty(), QStringLiteral("the log: %1").arg(said.mid(0, 4).join(QStringLiteral(" | "))));
 }
+
+// A disk with no room, and one that fills in the middle: DIR is on a small one
+// of its own (the .sh makes it).
+void noRoom(const QString& dir)
+{
+    QDir(dir).removeRecursively();
+    const QString es = QStringLiteral("es");
+    SpeechPacks p(dir);
+    QString reason;
+    QObject::connect(&p, &SpeechPacks::failed, &p, [&](const QString&, const QString& why) { reason = why; });
+    const auto fill = [&dir](qint64 leave) {
+        QFile f(QFileInfo(dir).path() + QStringLiteral("/filler"));
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Append)) {
+            return;
+        }
+        const QByteArray mb(1 << 20, 'x');
+        while (QStorageInfo(QFileInfo(dir).path()).bytesAvailable() > leave && f.write(mb) == mb.size() && f.flush()) {
+        }
+    };
+    const QString told = QStringLiteral("There is not enough free space on this device.");
+    // In the download itself, and in unpacking the first file (35 MB to 39).
+    for (const qint64 leave : {5'000'000, 30'000'000}) {
+        server("slow");
+        reason.clear();
+        p.download(es);
+        until([&] { return row(p, es).value(QStringLiteral("progress")).toDouble() > 0.2; }, 20);
+        fill(leave);
+        until([&] { return !reason.isEmpty(); });
+        check(reason == told && !p.has(es) && leftovers(dir) == 0,
+              QStringLiteral("the disk fills in the middle, %1 MB left: \"%2\"").arg(leave / 1000000).arg(reason));
+        QFile::remove(QFileInfo(dir).path() + QStringLiteral("/filler"));
+    }
+    fill(100'000'000);
+    reason.clear();
+    server("ok");
+    p.download(es);
+    check(reason == told && leftovers(dir) == 0, QStringLiteral("no room at the start: \"%1\"").arg(reason));
+    QFile::remove(QFileInfo(dir).path() + QStringLiteral("/filler"));
+    p.download(es);
+    check(until([&] { return p.has(es); }) && leftovers(dir) == 0, QStringLiteral("room again: downloaded"));
+}
+
+// Every language of the list: downloaded, started and removed.
+void everyLanguage(const QString& dir)
+{
+    QDir(dir).removeRecursively();
+    SpeechPacks p(dir);
+    server("moved");
+    QStringList bad;
+    const QVariantList all = p.languages();
+    for (const QVariant& v : all) {
+        const QString code = v.toMap().value(QStringLiteral("code")).toString();
+        p.download(code);
+        until([&] { return p.has(code) || !row(p, code).value(QStringLiteral("error")).toString().isEmpty(); });
+        const double mb = double(row(p, code).value(QStringLiteral("used")).toLongLong()) / 1e6;
+        LiveTranslation t;
+        Heard h;
+        listen(t, h);
+        t.start(p.setup(code));
+        const bool ok = until([&] { return h.ready == 1 || !h.failed.isEmpty(); }, 60) && h.ready == 1;
+        std::printf("     %s %s: %.0f MB %s\n", qPrintable(code), qPrintable(v.toMap().value(QStringLiteral("name")).toString()), mb,
+                    ok ? "starts" : qPrintable(row(p, code).value(QStringLiteral("error")).toString() + h.failed));
+        if (!ok) {
+            bad << code;
+        }
+    }
+    check(all.size() == 36 && bad.isEmpty(), QStringLiteral("every language downloads and starts (%1)").arg(all.size()));
+    const double whole = double(p.used()) / 1e6;
+    for (const QVariant& v : all) {
+        p.remove(v.toMap().value(QStringLiteral("code")).toString());
+    }
+    check(p.used() == 0, QStringLiteral("all %1 MB of them removed: the folder is empty").arg(whole, 0, 'f', 0));
+}
 } // namespace
 
 int main(int argc, char** argv)
 {
     QCoreApplication app(argc, argv);
     if (argc != 3 && argc != 4) {
-        std::printf("live_translation_test DIR SPANISH.wav [CACHE]\n");
+        std::printf("live_translation_test DIR SPANISH.wav|noroom|all [CACHE]\n");
         return 2;
     }
     const QString dir = QString::fromLocal8Bit(argv[1]);
-    if (argc == 4) {
+    if (qstrcmp(argv[2], "noroom") == 0) {
+        noRoom(dir);
+    } else if (qstrcmp(argv[2], "all") == 0) {
+        everyLanguage(dir);
+    } else if (argc == 4) {
         downloads(dir, QString::fromLocal8Bit(argv[3]));
         translation(dir, QString::fromLocal8Bit(argv[2]));
     } else {
