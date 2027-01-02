@@ -75,7 +75,8 @@ Popup {
     contentItem: PanelContent {
         panel: chooser
         title: Engine.filterPresets.length === 0 ? qsTr("DSP")
-               : Engine.rade ? qsTr("%1 filter: RADE uses 750–2250 Hz; widths centre on it").arg(Engine.mode)
+               : Engine.rade ? qsTr("%1 filter: RADE %2 uses %3 Hz; widths centre on it").arg(Engine.mode)
+                                 .arg(Engine.radeVersion).arg(Engine.radeVersion === "V2" ? "1000–2000" : "750–2250")
                              : qsTr("%1 filter").arg(Engine.mode)
         // The four columns' width less Close's: the RADE line wraps rather
         // than widening the panel.

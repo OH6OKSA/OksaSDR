@@ -3805,7 +3805,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   decoding on or not, unless RADE, RTTY or PSK uses it there, since build
   243 (Dean Landis II N7VBN); a TX slice in a voice mode keeps its PTT).
   When decoding starts, a receive filter narrower than FT8 / FT4 need opens
-  to the full 3 kHz (FreeDV's 750–2250 Hz stays on the radio as DIGU's own
+  to the full 3 kHz (FreeDV's filter stays on the radio as DIGU's own
   filter, and with it FT8 hears little outside that part). A filter you
   narrow while decoding runs is left as you set it; the signal reports are
   measured against the noise inside the filter, so they stay right with a
@@ -4134,7 +4134,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
 
   **RADE digital voice** (FreeDV's Radio Autoencoder, in the app itself, no
   FreeDV waveform needed): *RADE* puts the slice in DIGU (DIGL where the
-  band's voice mode is LSB) with a 750–2250 Hz filter, mutes its ordinary
+  band's voice mode is LSB) with a filter of the version's own width
+  (1000–2000 Hz for V2, since build 283; 750–2250 Hz for V1; the radio's own
+  filter comes back when RADE is turned off), mutes its ordinary
   audio and plays the decoded speech instead. The speaker's volume and mute
   work on that speech (idea: Stephen Mitchell K7CB); the line beside it shows
   *Synced* and the SNR when a RADE signal is heard (a meter can show it
@@ -4157,7 +4159,7 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   anyway (the radio remembers each band's slice), the app says so: tap the
   speaker on the info panel.
 
-  ![RADE on 14.236 MHz: DIGU with RADE's filter, 750–2250 Hz above the slice line](manual/rade-on.jpg)
+  ![RADE on 14.236 MHz: DIGU with RADE's filter above the slice line](manual/rade-on.jpg)
 
   **Microphone** (since build 276, asked by Stefan DF6VI) shapes your voice
   on its way to RADE, which no EQ of the radio or the eSSB tab reaches.

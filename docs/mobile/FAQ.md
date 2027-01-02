@@ -523,12 +523,12 @@ too loud is the first thing to check.
 ## How wide a receive filter does RADE need, and how do I change it?
 
 RADE V2 needs about 820 Hz and V1 about 1500 Hz, both in the middle of 1500 Hz.
-**RADE** sets 750 to 2250 Hz each time you turn it on, which is right for both.
-For a narrower one with V2 tap the filter width by the frequency and choose
-**1k**: that gives 1000 to 2000 Hz. 800 Hz would cut a little from the signal's
-edges. Any other width: drag an edge of the shaded filter band in the
-panadapter. That works only when the band is wide enough on the screen, so zoom
-in with **+** first.
+From 1.1 (283) **RADE** sets the version's own width each time you turn it on: 1000
+to 2000 Hz for V2 and 750 to 2250 Hz for V1. Until 1.1 (282) it sets 750 to 2250 Hz
+for both; for V2 tap the filter width by the frequency and choose **1k**, which gives
+1000 to 2000 Hz. 800 Hz would cut a little from the signal's edges. Any other width: drag an edge of the shaded
+filter band in the panadapter (from 1.1 (283); before it the drag moved the view or
+tuned instead). Where the band is narrow on the screen, zoom in with **+** first.
 
 ## My FreeDV RADE audio is too low. How do I raise it?
 

@@ -44,11 +44,23 @@ namespace {
 }
 
 
-// RADE's own filter: 750-2250 Hz from the carrier, on either side.
+// RADE's own filter, in the middle of 1500 Hz from the carrier, on either
+// side: 750-2250 Hz for V1 (30 carriers, 1500 Hz), 1000-2000 Hz for V2 (14
+// carriers, 875 Hz; its decoder filters to 975 Hz itself, rade_rx_v2.c), so
+// that what is beside the signal does not turn the radio's AGC down
+// (roadmap 571 b, Stefan Netzer DF6VI).
+constexpr int kRadeMidHz = 1500;
+int radeHalfHz(bool v2) { return v2 ? 500 : 750; }
+
+bool isRadeFilter(int lo, int hi, int half)
+{
+    return (std::abs(lo - (kRadeMidHz - half)) <= 20 && std::abs(hi - (kRadeMidHz + half)) <= 20)
+        || (std::abs(lo + kRadeMidHz + half) <= 20 && std::abs(hi + kRadeMidHz - half) <= 20);
+}
+// Either version's.
 bool isRadeFilter(int lo, int hi)
 {
-    return (std::abs(lo - 750) <= 20 && std::abs(hi - 2250) <= 20)
-        || (std::abs(lo + 2250) <= 20 && std::abs(hi + 750) <= 20);
+    return isRadeFilter(lo, hi, radeHalfHz(false)) || isRadeFilter(lo, hi, radeHalfHz(true));
 }
 
 // The band's voice sideband: LSB below 10 MHz (60 m USB), USB above.
@@ -207,23 +219,25 @@ void MobileEngine::activateRade()
     }
     armModeAgc();
     s->setMode(mode);
+    const int half = radeHalfHz(v2);
     if (mode == QLatin1String("DIGL")) {
-        s->setFilterWidth(-2250, -750);
+        s->setFilterWidth(-kRadeMidHz - half, -kRadeMidHz + half);
     } else {
-        s->setFilterWidth(750, 2250);
+        s->setFilterWidth(kRadeMidHz - half, kRadeMidHz + half);
     }
     // The radio answers a mode change with that mode's remembered filter,
     // which can land after ours (from LSB / USB the slice stayed at 3 kHz):
     // RADE's filter again once the mode is in.
-    QTimer::singleShot(1000, this, [this, sliceId] {
+    QTimer::singleShot(1000, this, [this, sliceId, half] {
         SliceModel* sl = m_session.radioModel().slice(sliceId);
-        if (!sl || !radeActive() || m_radeSliceId != sliceId || isRadeFilter(sl->filterLow(), sl->filterHigh())) {
+        if (!sl || !radeActive() || m_radeSliceId != sliceId
+            || isRadeFilter(sl->filterLow(), sl->filterHigh(), half)) {
             return;
         }
         if (sl->mode() == QLatin1String("DIGL")) {
-            sl->setFilterWidth(-2250, -750);
+            sl->setFilterWidth(-kRadeMidHz - half, -kRadeMidHz + half);
         } else if (sl->mode() == QLatin1String("DIGU")) {
-            sl->setFilterWidth(750, 2250);
+            sl->setFilterWidth(kRadeMidHz - half, kRadeMidHz + half);
         } else {
             return;
         }
