@@ -10,6 +10,9 @@
 #include "RadioListModel.h"
 #include "SpotRules.h"
 #include "SpotWatch.h"
+#include "TxDeadman.h"
+#include "WatchPtt.h"
+#include "WatchSound.h"
 
 #include "core/RfkitProtocol.h"
 #include "core/TxCoordinator.h"
@@ -1478,6 +1481,7 @@ public:
     static constexpr int kPttTailMs = 200;      // OH6OKSA's choice, 2026-12-28
     static constexpr int kPttTailMaxMs = 1000;  // and 2027-01-02
     int pttTailMs() const;
+    int pttTailNowMs() const;
     void setPttTailMs(int ms);
     void setPttToggle(bool on);
     bool pttLatched() const { return m_pttLatched; }
@@ -2770,6 +2774,17 @@ public:
     // Roadmap 593: a resting mouse shows what a control does (WhatIsThis),
     // on by default.
     Q_PROPERTY(bool mouseHints READ mouseHints WRITE setMouseHints NOTIFY mouseHintsChanged)
+    // OksaSDR on the user's watch (roadmap 531): a remote control of this
+    // app. possible: this device can have one; fault: why it does not work.
+    Q_PROPERTY(bool watchPossible READ watchPossible CONSTANT)
+    Q_PROPERTY(bool watchOn READ watchOn WRITE setWatchOn NOTIFY watchChanged)
+    Q_PROPERTY(QString watchStatus READ watchStatus NOTIFY watchChanged)
+    // PTT on it: 0 off (at first), 1 Hold to talk, 2 Tap on / off, as here; with
+    // its own microphone or the one in use here.
+    Q_PROPERTY(int watchPtt READ watchPtt WRITE setWatchPtt NOTIFY watchChanged)
+    Q_PROPERTY(bool watchMic READ watchMic WRITE setWatchMic NOTIFY watchChanged)
+    Q_PROPERTY(bool watchEar READ watchEar WRITE setWatchEar NOTIFY watchChanged)
+    Q_PROPERTY(bool watchPlays READ watchPlays NOTIFY watchChanged)
     // Roadmap 495 (Larry Averbeck): an amplifier's and a tuner's state on a
     // meter's name by colour alone (on at first), or with OPER / STBY too.
     Q_PROPERTY(bool meterStateColourOnly READ meterStateColourOnly WRITE setMeterStateColourOnly NOTIFY meterStateColourOnlyChanged)
@@ -2782,6 +2797,17 @@ public:
     void setEssbRecZeroW(bool on);
     bool hapticsOn() const;
     bool mouseHints() const;
+    bool watchPossible() const;
+    bool watchOn() const;
+    void setWatchOn(bool on);
+    QString watchStatus() const;
+    int watchPtt() const;
+    void setWatchPtt(int how);
+    bool watchMic() const;
+    void setWatchMic(bool on);
+    bool watchEar() const;          // Listen on: Watch
+    void setWatchEar(bool on);
+    bool watchPlays() const { return m_watchPlays; }    // the receive sound is there now
     void setMouseHints(bool on);
     bool meterStateColourOnly() const;
     void setMeterStateColourOnly(bool on);
@@ -3761,6 +3787,7 @@ signals:
     void rotatorChanged();
     void rotatorsChanged();
     void rotatorOfferChanged();
+    void watchChanged();
     void usageChanged();
     void ampMakersChanged();
     void kpaChanged();
@@ -4339,8 +4366,10 @@ private:
         std::atomic<qint64> firstMs{0};
         std::atomic<qint64> lastMs{0};
         std::atomic<qint64> maxGapMs{0};
+        std::atomic<bool> shut{false};   // TxDeadman's: no more sound of this over
         void reset()
         {
+            shut = false;
             packets = 0;
             fenced = 0;
             bytes = 0;
@@ -5348,6 +5377,21 @@ private:
     QSet<QString> m_spotTestCalls;
     void releasePttKey(const QString& why);
     void setupPttButton();
+    // The watch (roadmap 531), MobileEngineWatch.cpp.
+    void setupWatch();
+    void openWatchLink();
+    void watchSaid(const QByteArray& line);
+    QString watchPttRefusal() const;
+    SliceModel* txSlice() const;
+    void takeWatchOrder(WatchPtt::Order order);
+    void guardWatchPtt();
+    void armWatchDeadman();
+    void watchGone();
+    void lookAfterWatchEar();
+    void endWatchVoice();
+    bool watchTalksWithoutMe() const;
+    void tellWatchWhy(const QString& why);
+    void tellTheWatch();
     BlePttButton* pttButtonObject();
     void onPttButtonChanged();
     void pttButtonPressed(bool pressed);
@@ -6027,6 +6071,25 @@ private:
     bool m_pttKeyHeld{false};
     // The combination's own key went down with PTT: its release is taken.
     bool m_pttKeyMainDown{false};
+    QTimer* m_watchTell{nullptr};       // runs only while the watch's app is in view
+    QElapsedTimer m_watchHeard;
+    QStringList m_watchBands, m_watchModes;
+    int m_watchFault{0};
+    bool m_watchThere{false}, m_watchLists{true};
+    std::unique_ptr<WatchPtt> m_watchPtt;
+    TxDeadman m_watchDeadman;            // the same over's end if this thread stands still
+    WatchEar m_watchEar;                // which speaker plays
+    QTimer* m_watchEarGuard{nullptr};   // runs only while the watch says that it can play
+    bool m_watchPlays{false};
+    QTimer* m_watchGuard{nullptr};      // runs only while the watch transmits
+    bool m_watchOnAir{false};           // the radio has said so in this over
+    qint64 m_watchOffAt{0};             // and since when it has said it no more
+    QElapsedTimer m_watchReleased;
+    bool m_watchVoice{false};           // the watch's microphone in place of this device's
+    int m_watchPieceMs{40};             // and how long its pieces are
+    qint64 m_watchVoiceAt{0};           // and when the newest one came
+    QString m_watchWhy;                 // told to the watch for a while
+    QElapsedTimer m_watchWhyAt;
     BlePttButton* m_pttButton{nullptr}; // made when one is looked for or kept
     QString m_pttButtonBefore;          // in use before another one was looked for
     QString m_pttButtonNote;            // how that search ended, for a moment

@@ -5762,6 +5762,91 @@ finer than a finger, for zero-beating. A drag that starts elsewhere moves
 the view, as a finger's does, and a tap outside an open menu closes it
 (both since build 278, thanks Vesa Laulumaa OH6HPS).
 
+### OksaSDR on a watch
+
+An Apple Watch or a Wear OS watch works as a remote control of the OksaSDR
+on the phone it is paired with (asked by Scott Stanford W5SLS and Sebastian
+Schumann DG5CST). The phone keeps the connection to the radio; the watch
+alone reaches no radio. Turn it on in Setup › App › **Watch**, connect the
+phone to the radio and open OksaSDR on the watch.
+
+- **Apple Watch:** the watch's app comes inside OksaSDR for the iPhone and
+  needs watchOS 11 or newer. With TestFlight, open OksaSDR in TestFlight on
+  the iPhone: the button that installs it on the watch is under *Information*.
+- **Wear OS:** the watch's app is made but not out yet. If you have such a
+  watch and would like to try it, write to oh6oksa@gmail.com.
+
+![Radio Setup › App › Watch](manual/setup-watch.jpg)
+
+On the watch:
+
+- **Frequency:** turn the crown. The underlined digit is the one it changes;
+  tap the frequency for the next step (10 Hz, 100 Hz, 1 kHz, 10 kHz).
+- **Band, mode, mute:** the three keys under the frequency.
+- **S meter:** the arc on the watch's rim and the reading above the
+  frequency; while the radio transmits, the power and the SWR.
+- **PTT:** off until you choose it at **PTT on the watch** in the same place,
+  with the same two ways as on the phone (Controls → TX → PTT), but a choice
+  of its own:
+  - *Hold to talk:* the radio transmits while your finger is on the lower part
+    of the watch.
+  - *Tap on / off:* a short tap on the lower part starts the transmission. The
+    next tap, anywhere on the watch, ends it. While it is on the watch shows
+    *On air ■*.
+
+  The lower part turns red and says *On air* only when the radio itself says
+  that it transmits.
+- **Talk into:** *Phone* or *Watch*, which microphone is used. The phone's
+  works only while OksaSDR is open on the phone; with the watch's the phone
+  may be in your pocket. With the radio's own microphone chosen as the input
+  that one is used, and the watch only keys.
+- **Listen on:** *Phone* or *Watch*, where the radio's sound comes from. With
+  *Watch* it comes from the watch's own speaker, or from headphones connected
+  to the watch, while OksaSDR is open on the watch, and the phone is silent. The
+  watch's **Mute** mutes it there, and the watch is silent while you transmit.
+  The sound comes a little later than on the phone, and it uses more of the
+  watch's battery. When the watch cannot play it, for example when you leave
+  OksaSDR on a Wear OS watch or the watch is too far away, the sound comes back
+  to the phone within about two seconds. An Apple Watch may refuse to play from
+  its speaker while it charges.
+
+**The transmission ends by itself**, whichever way you started it:
+
+- at once when you open another app or the watch face on the watch;
+- within about a second and a half when the connection between the watch and the phone
+  drops, or the phone no longer hears the watch for another reason, for
+  example an empty battery in the watch;
+- when the microphone gives no sound any more, when the radio stops, and when
+  somebody presses PTT on the phone;
+- after three minutes. The watch shows *Stops in … s* for the last half minute
+  and vibrates at 30 and at 10 seconds.
+
+It never starts again by itself: lift your finger and press again, or tap
+again. A tap within a second of the end does nothing, so a tap meant to end
+the transmission cannot start a new one.
+
+**When you lower your wrist,** *Hold to talk* ends. With *Tap on / off* the
+transmission goes on as long as you can see *On air* on the watch, dimmed or
+not:
+
+| | The screen dimmed (wrist down) | The screen dark (always-on display off) |
+|---|---|---|
+| Wear OS | goes on | ends |
+| Apple Watch, *Talk into: Watch* | goes on, but usually two minutes at most: then the watch goes back to its clock | ends |
+| Apple Watch, the phone's or the radio's microphone | may end at any moment: the watch puts apps to sleep that do not record | ends |
+
+A palm on the screen dims a Wear OS watch, and the transmission goes on. On an
+Apple Watch it closes the app, and the transmission ends.
+
+On a dimmed screen the first tap may only light it. If the watch still says
+*On air*, tap again.
+
+With the wrist down an Apple Watch may not vibrate before the time limit; the
+phone ends the transmission all the same.
+
+The transmit lock and the phone's other limits hold the watch as they hold PTT
+on the phone, and the watch tells why when a press does not transmit.
+
 ## 12. Asking for help and reporting a problem
 
 **Ask the support** (since build 278) opens our AI support page

@@ -27,6 +27,7 @@ on:
       - 'mobile/midi/**'
       - 'mobile/sounds/**'
       - 'mobile/ios/**'
+      - 'mobile/watch/apple/**'
       - 'mobile/shaders/**'
       - 'mobile/tools/build-dfnr.sh'
       - '.github/workflows/mobile-ios.yml'
@@ -72,7 +73,7 @@ jobs:
           build=true
           if [ "$EVENT" = push ]; then
             # The same list as on.push.paths.
-            paths=(src resources third_party cmake CMakeLists.txt mobile/CMakeLists.txt mobile/src mobile/qml mobile/sounds mobile/midi mobile/layouts mobile/ios mobile/shaders .github/workflows/mobile-ios.yml)
+            paths=(src resources third_party cmake CMakeLists.txt mobile/CMakeLists.txt mobile/src mobile/qml mobile/sounds mobile/midi mobile/layouts mobile/ios mobile/watch/apple mobile/shaders .github/workflows/mobile-ios.yml)
             if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
               commits=$(git rev-list "$BEFORE..$GITHUB_SHA" -- "${paths[@]}")
             else
@@ -330,6 +331,24 @@ jobs:
             -DAETHER_MOBILE_TEAM_ID="$team" \
             -DAETHER_IOS_VOSK_DIR="$RUNNER_TEMP/vosk-ios" \
             2>&1 | tee xcode-configure.log
+      # The Apple Watch app (roadmap 531): Swift, a small project of its own.
+      - name: Apple Watch app
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          xcodebuild -showsdks | grep watchos > /dev/null || xcodebuild -downloadPlatform watchOS
+          # Xcode makes the watch's icon with the simulator of its own watchOS.
+          # A release candidate stands on the runner without one (Xcode 27.3,
+          # 30 Dec 2026): get it, or build with the newest finished Xcode.
+          if ! mobile/watch/apple/build.sh device "$RUNNER_TEMP/watch"; then
+            echo "::warning::The Apple Watch app did not build as it is: once more with the simulator of this watchOS"
+            if ! { xcodebuild -downloadPlatform watchOS && mobile/watch/apple/build.sh device "$RUNNER_TEMP/watch"; }; then
+              xc="$(ls -d /Applications/Xcode_27*.app | grep -viE 'beta|candidate' | sort -V | tail -1)"
+              echo "::warning::The Apple Watch app is built with $(basename "$xc")"
+              DEVELOPER_DIR="$xc/Contents/Developer" mobile/watch/apple/build.sh device "$RUNNER_TEMP/watch"
+            fi
+          fi
       - name: Archive (unsigned check, no upload)
         if: env.UPLOAD != 'true'
         run: |
@@ -340,6 +359,10 @@ jobs:
             CODE_SIGNING_ALLOWED=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
             2>&1 | tee xcode-archive.log | grep -E "error:|warning: .*(aether-mobile|OksaSDR)|ARCHIVE" || true
           test -d "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/OksaSDR.app"
+          # The watch app (roadmap 531) into the iPhone app, where Xcode's own
+          # "Embed Watch Content" puts it, before anything is signed.
+          mkdir -p "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/OksaSDR.app/Watch"
+          ditto "$RUNNER_TEMP/watch/OksaWatch.app" "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/OksaSDR.app/Watch/OksaWatch.app"
           # The same ad hoc signing with the entitlements as an upload build's
           # (roadmap 165), so a run on another branch shows it works.
           bash mobile/tools/ios-entitlements.sh "$RUNNER_TEMP/aether-mobile.xcarchive" \
@@ -373,6 +396,12 @@ jobs:
             CODE_SIGNING_ALLOWED=NO DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
             2>&1 | tee xcode-archive.log | grep -E "error:|ARCHIVE" || true
           test -d "$RUNNER_TEMP/aether-mobile.xcarchive"
+          # The watch app (roadmap 531) into the iPhone app, where Xcode's own
+          # "Embed Watch Content" puts it, before anything is signed.
+          mkdir -p "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/OksaSDR.app/Watch"
+          ditto "$RUNNER_TEMP/watch/OksaWatch.app" "$RUNNER_TEMP/aether-mobile.xcarchive/Products/Applications/OksaSDR.app/Watch/OksaWatch.app"
+          mkdir -p "$RUNNER_TEMP/aether-mobile.xcarchive/dSYMs"
+          find "$RUNNER_TEMP/watch" -name 'OksaWatch.app.dSYM' -type d -exec cp -R {} "$RUNNER_TEMP/aether-mobile.xcarchive/dSYMs/" \;
           # The entitlements (Multicast Networking, roadmap 165) into the
           # archived app's signature: the export keeps what that carries.
           bash mobile/tools/ios-entitlements.sh "$RUNNER_TEMP/aether-mobile.xcarchive" \
@@ -407,6 +436,11 @@ jobs:
               echo "Signed with Multicast Networking (LAN discovery)." >> "$GITHUB_STEP_SUMMARY"
             else
               echo "::warning::The uploaded build lacks Multicast Networking: iOS LAN discovery will not work (roadmap 165)."
+            fi
+            if grep -q "OksaWatch.app" distribution-summary.txt; then
+              echo "With the Apple Watch app." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::The uploaded build has no Apple Watch app (roadmap 531)."
             fi
             if grep -q "aps-environment" distribution-summary.txt; then
               echo "Signed with Push Notifications (OksaSDR Alert)." >> "$GITHUB_STEP_SUMMARY"

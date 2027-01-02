@@ -547,6 +547,138 @@ ColumnLayout {
             onClicked: Engine.mouseHints = !Engine.mouseHints
         }
     }
+    // OksaSDR on the watch (roadmap 531). PTT on it is off until turned on here.
+    RowLayout {
+        visible: Engine.watchPossible
+        Layout.fillWidth: true
+        Label { text: qsTr("Watch"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+        AppButton {
+            objectName: "watchOn"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("Watch")).arg(text)
+            text: Engine.watchOn ? qsTr("On") : qsTr("Off")
+            checked: Engine.watchOn
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.watchOn = !Engine.watchOn
+        }
+    }
+    Label {
+        objectName: "watchNote"
+        visible: Engine.watchPossible
+        Layout.fillWidth: true
+        text: Engine.watchOn ? Engine.watchStatus
+                             : qsTr("OksaSDR on your watch: the frequency by the crown, the band, the mode, the S meter, mute and, when you turn it on, PTT.")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(13)
+        wrapMode: Text.WordWrap
+    }
+    // The words and the model of Controls › TX › PTT, a choice of its own: a
+    // finger covers the watch, so the phone's choice need not suit it.
+    Label {
+        visible: Engine.watchOn
+        Layout.fillWidth: true
+        text: qsTr("PTT on the watch")
+        color: Theme.textDim
+        font.pixelSize: Theme.px(15)
+        wrapMode: Text.Wrap
+    }
+    RowLayout {
+        visible: Engine.watchOn
+        Layout.fillWidth: true
+        AppButton {
+            objectName: "watchPttOff"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("PTT on the watch")).arg(text)
+            text: qsTr("Off")
+            checked: Engine.watchPtt === 0
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.watchPtt = 0
+        }
+        AppButton {
+            objectName: "watchPttHold"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("PTT on the watch")).arg(text)
+            text: qsTr("Hold to talk")
+            checked: Engine.watchPtt === 1
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.watchPtt = 1
+        }
+        AppButton {
+            objectName: "watchPttTap"
+            Accessible.name: qsTr("%1: %2").arg(qsTr("PTT on the watch")).arg(text)
+            text: qsTr("Tap on / off")
+            checked: Engine.watchPtt === 2
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.watchPtt = 2
+        }
+        Item { Layout.fillWidth: true }
+    }
+    Label {
+        objectName: "watchPttNote"
+        visible: Engine.watchOn
+        Layout.fillWidth: true
+        text: Engine.watchPtt === 0 ? qsTr("The watch cannot transmit.")
+              : (Engine.watchPtt === 1 ? qsTr("The radio transmits while you hold PTT on the watch.")
+                                       : qsTr("A tap on PTT on the watch starts the transmission and another ends it. It ends also when you leave OksaSDR on the watch."))
+                + " " + qsTr("It stops by itself about a second and a half after the watch is no longer heard, and after three minutes; the watch warns half a minute before.")
+                + " " + (Engine.watchMic ? qsTr("The phone may be in your pocket.") : qsTr("The phone's microphone works only while OksaSDR is open on the phone."))
+        color: Theme.textDim
+        font.pixelSize: Theme.px(13)
+        wrapMode: Text.WordWrap
+    }
+    RowLayout {
+        visible: Engine.watchOn && Engine.watchPtt > 0
+        Layout.fillWidth: true
+        Label { text: qsTr("Talk into"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+        AppButton {
+            objectName: "watchMicPhone"
+            text: qsTr("Phone")
+            checked: !Engine.watchMic
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.watchMic = false
+        }
+        AppButton {
+            objectName: "watchMicWatch"
+            text: qsTr("Watch")
+            checked: Engine.watchMic
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.watchMic = true
+        }
+    }
+    // With the radio's own microphone in use there is nothing to choose between.
+    Label {
+        objectName: "watchMicNote"
+        visible: Engine.watchOn && Engine.watchPtt > 0 && text !== ""
+        Layout.fillWidth: true
+        text: Engine.pttLine
+        color: Theme.textDim
+        font.pixelSize: Theme.px(13)
+        wrapMode: Text.WordWrap
+    }
+    RowLayout {
+        visible: Engine.watchOn
+        Layout.fillWidth: true
+        Label { text: qsTr("Listen on"); color: Theme.textDim; font.pixelSize: Theme.px(15); Layout.fillWidth: true }
+        AppButton {
+            objectName: "watchEarPhone"
+            text: qsTr("Phone")
+            checked: !Engine.watchEar
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.watchEar = false
+        }
+        AppButton {
+            objectName: "watchEarWatch"
+            text: qsTr("Watch")
+            checked: Engine.watchEar
+            Layout.preferredWidth: Math.max(Theme.buttonWidth, implicitWidth)
+            focusPolicy: Qt.NoFocus
+            onClicked: Engine.watchEar = true
+        }
+    }
     // Battery optimization on Android (roadmap 98 / 333): Google Play allows
     // a ham radio app no dialog asking the exemption, so Settings opens
     // OksaSDR's App info page, where the operator sets Unrestricted.

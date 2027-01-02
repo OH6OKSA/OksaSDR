@@ -37,6 +37,7 @@
 #include "TxCaptureHealthTracker.h"
 #include "SpectralNR.h"
 #include "OpusTxPacer.h"
+#include "LiveVoiceBuffer.h"
 
 class QMediaDevices;
 class QThread;
@@ -194,6 +195,11 @@ public:
     Q_INVOKABLE void stopTxClipRecording();
     Q_INVOKABLE void playTxClip(const QByteArray& floatMono, int sampleRate);
     Q_INVOKABLE void stopTxClip();
+    // Voice from somewhere else in the microphone's place while transmitting
+    // (OksaSDR, roadmap 531: the watch's microphone), int16 mono at RATE;
+    // 0 = this device's microphone again. Audio thread.
+    Q_INVOKABLE void setTxLiveVoice(int rate);
+    Q_INVOKABLE void feedTxLiveVoice(const QByteArray& int16Mono);
     // The eSSB recorder (OksaSDR, roadmap 450). Recording keeps both the
     // canonical mic signal (float mono at the capture rate, as a voice clip)
     // and what the voice chain made of it (float mono, 24 kHz: the audio on
@@ -300,6 +306,11 @@ public:
     // the band noise out at the start of every transmission. Apart from the
     // operator's mute, so it never shows as one.
     void setRxDucked(bool ducked);
+    // OksaSDR's watch plays the receive audio: the tap gets every mixed chunk
+    // that goes to the output device (stereo float32 at the device's rate, on
+    // this object's thread), and the device itself is silent, but keeps
+    // running, or a phone would put the app to sleep. An empty tap ends both.
+    void setRxAway(std::function<void(const QByteArray& chunk, int sampleRate)> tap);
     bool isRxDucked() const    { return m_rxDucked.load(); }
     // A local playback heard alone (OksaSDR, roadmap 450: the eSSB
     // recordings): the receive sources keep draining at their real-time
@@ -1051,6 +1062,8 @@ signals:
 
 private slots:
     void onTxAudioReady();
+    void processTxMicBlock(QByteArray data);
+    void tickTxLiveVoice();
     // CW-sidetone record pump tick (#2539): while the radio is keyed for CW,
     // render the local sidetone and feed it to the QSO recorder.
     void onCwRecordPump();
@@ -1390,6 +1403,8 @@ private:
     std::atomic<int>   m_rxBufferCapMs{100}; // RX buffer cap in ms (#1505; default lowered 200->100 for #3193)
     std::atomic<bool>  m_muted{false};
     std::atomic<bool>  m_rxDucked{false};
+    std::atomic<bool>  m_rxAway{false};
+    std::function<void(const QByteArray&, int)> m_rxAwayTap;
     // RX sink device rate (negotiated via AudioFormatNegotiator). Audio is
     // resampled from the 24k canonical rate up to this when they differ (#3306).
     // Atomic: written from startRxStream() (GUI thread) and read from the RX
@@ -1483,6 +1498,11 @@ private:
     int        m_txClipMaxFrames{0};
     QByteArray m_txClipRecorded;          // float mono at m_txInputRate
     QByteArray m_txClipPlaying;           // float mono
+    LiveVoiceBuffer m_txLiveVoice;        // audio thread, as the four below
+    QTimer*    m_txLiveTimer{nullptr};    // its own pace, for when no microphone gives one
+    QElapsedTimer m_txLiveClock;
+    qint64     m_txLiveFrames{0};
+    qint64     m_txDeviceLastMs{0};       // the device microphone's last block
     // The eSSB recorder (audio thread).
     bool       m_essbRecording{false};
     int        m_essbMaxRawFrames{0};

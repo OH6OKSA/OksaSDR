@@ -1066,6 +1066,7 @@ MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
         setupFlexControl();
         setupPttKey();
         setupPttButton();
+        setupWatch();
         setupKeyMap();
         setupDocumentPicker();
         setupSpotAlerts();
@@ -1803,7 +1804,9 @@ MobileEngine::MobileEngine(MobileEngine* first, QObject* parent)
                 m_ftxMomentTimer.stop();
                 digiHalt();
             }
-            stopTransmit(QStringLiteral("application inactive"), true, true);
+            if (!watchTalksWithoutMe()) {
+                stopTransmit(QStringLiteral("application inactive"), true, true);
+            }
             // Roadmap 242: the system may end the app in the background
             // without a disconnect (Ranjith's iPhone): the slice as it is
             // now is kept for the next start.
@@ -4342,7 +4345,7 @@ void MobileEngine::wireTxPacketSink()
         [ps, stats = m_txSendStats](const QByteArray& packet, const TxCoordinator::Context& context) {
             const qint64 now = TxCoordinator::monotonicMs();
             const TxCoordinator::Dispatch dispatch = context.beginDispatch(now);
-            if (dispatch) {
+            if (dispatch && !stats->shut) {
                 ps->sendToRadio(packet);
                 const qint64 last = stats->lastMs.exchange(now);
                 if (last > 0) {
@@ -6758,6 +6761,7 @@ void MobileEngine::setPtt(bool down, const QString& reason)
         if (!m_digiKeying && !m_macroKeying) {
             // Pressed again before the last over had ended: it goes on.
             m_pttTail.stop();
+            m_watchDeadman.disarm();   // it may have been the watch's
             qCInfo(lcMobile) << "PTT pressed again within the end of the over: on the air still";
             return;
         }
@@ -6878,7 +6882,9 @@ void MobileEngine::setPtt(bool down, const QString& reason)
     if (!m_digiKeying) {
         duckReceive(true, "microphone keyed");
     }
-    startDeviceMicrophoneCapture();
+    if (!m_watchVoice) {   // the watch's microphone: this device's is not needed
+        startDeviceMicrophoneCapture();
+    }
     m_pttInput = m_session.radioModel().localTxController()->capture(TxController::Activity::Mox);
     m_pttHeld = true;
     // Roadmap 319 b: the microphone's audio goes to the radio from here on,
@@ -6939,6 +6945,12 @@ void MobileEngine::setPttTailMs(int ms)
     }
 }
 
+// This over's: the watch's voice waits longer on its way (roadmap 531).
+int MobileEngine::pttTailNowMs() const
+{
+    return pttTailMs() + (m_watchVoice ? LiveVoiceBuffer::startMs(m_watchPieceMs) + 80 : 0);
+}
+
 bool MobileEngine::startPttTail(const QString& reason)
 {
     if (m_pttTail.isActive()) {
@@ -6949,7 +6961,7 @@ bool MobileEngine::startPttTail(const QString& reason)
     // lock, a time limit) stops at once. RADE has an end of its own.
     const bool operatorEnds = reason == QLatin1String("operator release") || reason == QLatin1String("toggled off")
         || reason == QLatin1String("MOX off") || reason == QLatin1String("shot plan") || reason.endsWith(QLatin1String("released"));
-    if (!m_pttHeld || !operatorEnds || pttTailMs() <= 0 || m_digiKeying || m_macroKeying || m_txPlaybackOn || radeActive()
+    if (!m_pttHeld || !operatorEnds || pttTailNowMs() <= 0 || m_digiKeying || m_macroKeying || m_txPlaybackOn || radeActive()
         || m_voiceState == QLatin1String("playback") || !m_connected || !radioTransmitting() || cwMode()
         || m_session.radioModel().transmitModel().micSelection() != kDeviceMicSelection) {
         return false;
@@ -6959,18 +6971,21 @@ bool MobileEngine::startPttTail(const QString& reason)
         m_pttTail.setSingleShot(true);
         connect(&m_pttTail, &QTimer::timeout, this, [this] { releasePtt(m_pttTailReason); });
     }
-    m_pttTail.start(pttTailMs());
-    qCInfo(lcMobile).noquote() << QStringLiteral("PTT let go (%1): on the air %2 ms more for the end of the voice").arg(reason).arg(pttTailMs());
+    m_pttTail.start(pttTailNowMs());
+    qCInfo(lcMobile).noquote() << QStringLiteral("PTT let go (%1): on the air %2 ms more for the end of the voice").arg(reason).arg(pttTailNowMs());
     return true;
 }
 
 void MobileEngine::releasePtt(const QString& reason)
 {
     m_pttTail.stop();
+    m_watchDeadman.disarm();
+    m_txSendStats->shut = false;
     if (!m_pttHeld) {
         return;
     }
     m_pttHeld = false;
+    endWatchVoice();   // the next over may be another microphone's
     // Unkeyed from elsewhere (a release, the transmit lock, a disconnect):
     // TX Playback ends with it.
     if (m_txPlaybackOn) {
@@ -14321,6 +14336,12 @@ void MobileEngine::togglePtt()
         return;
     }
     if (m_pttTail.isActive()) {
+        if (!m_pttLatched) {
+            // The last moment of an over that was not tapped on here (the
+            // watch, a key): gone on with, it would have no time limit.
+            releasePtt(m_pttTailReason);
+            return;
+        }
         m_pttTail.stop();
         qCInfo(lcMobile) << "PTT tapped again within the end of the over: on the air still";
         return;

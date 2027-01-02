@@ -305,6 +305,18 @@ record yourself and the eSSB Recordings A–D (since build 258), which stay
 on the device. iOS and Android ask for
 microphone permission first.
 
+OksaSDR on a watch: with Setup › App › **Watch** on, the phone's app sends the
+frequency, the band, the mode, the meters and the radio's name to the OksaSDR
+on the watch it is paired with, straight over Bluetooth (on an Apple Watch
+through Apple's own connection between the iPhone and the watch). With **Talk
+into** *Watch*, the watch's microphone is open only while you transmit with
+PTT on the watch (while you hold it, or from the tap that turns it on to the
+one that turns it off, also with the watch's screen dimmed), and for a
+fraction of a second after it so that the last word is not cut; its audio goes
+to the phone and from there to your radio. The watch stores none of it, and
+nothing goes to anyone else. The watch asks for the microphone permission
+first.
+
 Receive recordings (since build 267): while the info row's record dot
 records in the radio and *Keep a copy here* is on, the app writes the
 receive audio it plays to a WAV file on this device. The files stay on the

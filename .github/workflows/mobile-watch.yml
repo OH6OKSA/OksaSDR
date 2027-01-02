@@ -1,0 +1,54 @@
+name: Apple Watch app
+
+# Compiles the Apple Watch app by itself (roadmap 531) and takes its pictures
+# in the simulator with a made-up radio: minutes, not the iPhone app's hour.
+# It signs and uploads nothing; mobile-ios.yml puts the app into the iPhone app.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['mobile/**']
+    paths:
+      - 'mobile/watch/apple/**'
+      - '.github/workflows/mobile-watch.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  apple-watch:
+    # A check of the code and pictures, nothing that is released: the ordinary
+    # free Macs (Xcode 26, watchOS 26 with its simulators) do, as the few with
+    # Xcode 27 are needed by the iPhone app and were not to be had (30 Dec 2026).
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      BUNDLE_ID: ${{ vars.AETHER_MOBILE_BUNDLE_ID || 'com.aethersdr.mobile' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          xc="$(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)"
+          sudo xcode-select -s "$xc"
+          xcodebuild -version
+          xcodebuild -showsdks | grep watchos > /dev/null || xcodebuild -downloadPlatform watchOS
+      - name: The watch's own part of PTT
+        run: SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" mobile/watch/apple/try/talk.sh "$(dirname "$(xcrun -f swiftc)")"
+      # Each of these tells its own faults: one run shows them all.
+      - name: For a watch
+        if: ${{ !cancelled() }}
+        run: mobile/watch/apple/build.sh device "$RUNNER_TEMP/device"
+      - name: Pictures in the simulator
+        if: ${{ !cancelled() }}
+        run: |
+          mobile/watch/apple/build.sh simulator "$RUNNER_TEMP/simulator"
+          xcrun simctl list runtimes | grep watchOS > /dev/null || xcodebuild -downloadPlatform watchOS
+          mobile/watch/apple/pictures.sh "$RUNNER_TEMP/simulator/OksaWatch.app" watch-pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apple-watch
+          path: |
+            watch-pictures
+            ${{ runner.temp }}/device/*.log
+            ${{ runner.temp }}/simulator/*.log
+          if-no-files-found: ignore
