@@ -5636,6 +5636,9 @@ private:
     // the frequency the slice stayed on.
     bool spotTuneRefused(const SpotData& spot, double mhz, double slackMhz);
     int m_spotAnswerSeq{0};
+    // Issue 56: an answer or FT8 / FT4 call still on its way from an earlier
+    // tap is not sent.
+    void cancelSpotAnswer();
     // DX cluster: its spots go to the radio ("spot add", as the desktop),
     // deduplicated per call within 1 kHz and sent at most RbnRateLimit a
     // second; the radio shows them to every client and brings them back

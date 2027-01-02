@@ -2214,7 +2214,7 @@ and Linux:
 |---|---|
 | **freq** | the frequency in MHz with a decimal point. The only part that is needed |
 | **mode** | CW, SSB, USB, LSB, AM, FM, FT8, FT4, RTTY, PSK31, DIGU and so on. SSB takes the band's sideband. Without it the mode stays |
-| **call** | the station, for the *Log* tab's Call |
+| **call** | the station, for the *Log* tab's Call. Your own call changes nothing there |
 | **ref** | its POTA or WWFF park, for the log |
 | **slice** | the slice to move, by its letter: `slice=B` (since build 276; asked by Tyler Akerman K0OTC). Without it the slice in use moves |
 
@@ -5508,6 +5508,10 @@ tab holds.
     app says why (since build 276; found from an issue by Manoj Ramawarrier
     VU2CPL): one the radio does not reach (2 m or 70 cm without a
     transverter in Setup › XVTR), or any other while the slice is locked.
+    **A spot of your own call** (the radio's or the DX cluster's callsign,
+    also with /P or a prefix) is only tuned to, whatever *A tap on a spot*
+    says: the tap sends nothing and calls nobody, and the call worked and
+    the Log tab stay as they were.
   - **Spot alerts: Setup › Alert** opens the alerts, which have a tab of
     their own since build 275 (*Alert* below).
 

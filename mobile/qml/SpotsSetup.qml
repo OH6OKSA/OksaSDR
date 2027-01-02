@@ -556,7 +556,7 @@ ColumnLayout {
     Label {
         objectName: "spotTapHint"
         Layout.fillWidth: true
-        text: qsTr("Tune: the tap tunes to the station and makes its call the one worked ({HIS}, the Log tab's Call). Answer: once on the station it also sends your answer: CW memory M2, in RTTY and PSK the Answer macro. In FT8 and FT4 Answer calls the station (when its signal is heard), and Tune leaves its CQ row for you to tap. The transmit lock (SB) keeps it to Tune.")
+        text: qsTr("Tune: the tap tunes to the station and makes its call the one worked ({HIS}, the Log tab's Call). Answer: once on the station it also sends your answer: CW memory M2, in RTTY and PSK the Answer macro. In FT8 and FT4 Answer calls the station (when its signal is heard), and Tune leaves its CQ row for you to tap. The transmit lock (SB) keeps it to Tune. A spot of your own call is only tuned to: the tap sends nothing, and the call worked stays.")
         color: Theme.textDim
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
