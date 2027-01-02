@@ -4,7 +4,7 @@
 #include <QMetaObject>
 
 #ifdef Q_OS_ANDROID
-#include "AndroidJni.h"
+#include "../android/AndroidJni.h"
 
 #include <QJniEnvironment>
 #include <QtDebug>
