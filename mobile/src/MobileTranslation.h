@@ -62,6 +62,8 @@ public:
         bool here = true;           // the received sound comes to this device
         bool front = true;          // the app is in front
         int slice = -1;
+        // The slice's own receiver, when it is not this radio: a KiwiSDR or another FLEX.
+        QPointer<QObject> receiver;
         QString mode;
         double mhz = 0.0;
     };
@@ -103,6 +105,7 @@ public:
     Q_INVOKABLE void view(bool inSight);
 
     void setScene(const Scene& scene);
+    QObject* receiver() const { return m_scene.receiver; }
     // Received audio; only while wantsAudio().
     bool wantsAudio() const { return m_running; }
     void feed(const float* samples, int frames, int channels, int rate);

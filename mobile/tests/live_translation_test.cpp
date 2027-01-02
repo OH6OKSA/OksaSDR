@@ -506,6 +506,22 @@ void inTheApp(const QString& dir, const QString& wav)
     }
     check(t.lines().isEmpty(), QStringLiteral("small steps add up to another station"));
 
+    // The slice listens through a KiwiSDR or another FLEX, then not.
+    {
+        QObject kiwi;
+        int taps = 0;
+        const auto tapped = QObject::connect(&t, &MobileTranslation::wantsAudioChanged, &t, [&](bool wants) { taps += wants ? 1 : 0; });
+        play(t, 0, 5);
+        s.receiver = &kiwi;
+        t.setScene(s);
+        check(taps == 1 && t.wantsAudio() && t.receiver() == &kiwi && t.lines().isEmpty(), QStringLiteral("another receiver: its sound is asked for, the lines go"));
+        t.setScene(s);
+        s.receiver.clear();
+        t.setScene(s);
+        check(taps == 2 && t.wantsAudio() && !t.receiver(), QStringLiteral("and this radio's again"));
+        QObject::disconnect(tapped);
+    }
+
     // The mode, the sound on the radio, the app away, no view, disconnected.
     s.voice = false;
     s.mode = QStringLiteral("CW");

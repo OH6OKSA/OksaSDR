@@ -1,15 +1,18 @@
 // Roadmap 585 (the user: other languages into English, on the device): the
 // live translation's place in the engine. MobileTranslation has the feature;
 // here it is told what the radio is at and given the received sound: what the
-// speaker gets (RadioModel::rxDemodAudioReady), tapped only while a language
+// speaker gets (RadioModel::rxDemodAudioReady; from the KiwiSDR or the other
+// FLEX the slice listens through, when it does), tapped only while a language
 // is on and its text is in view. Receive only; the sound and the words are
 // neither kept, logged nor sent.
 //
 // In the build only with the CMake switch OKSASDR_LIVE_TRANSLATION.
+#include "FlexReceiver.h"
 #include "MobileEngine.h"
 #include "MobileTranslation.h"
 
 #include "core/AppSettings.h"
+#include "core/KiwiSdrClient.h"
 #include "core/PcmFrame.h"
 #include "core/Resampler.h"
 #include "models/RadioModel.h"
@@ -78,8 +81,9 @@ void MobileEngine::setupTranslation()
     connect(m_translation, &MobileTranslation::log, this,
             [](const QString& what) { qCInfo(lcMobile).noquote() << "live translation:" << what; });
     for (const auto what : {&MobileEngine::connectionStateChanged, &MobileEngine::frequencyChanged, &MobileEngine::modeChanged,
-                            &MobileEngine::slicesChanged, &MobileEngine::transmittingChanged, &MobileEngine::audioRouteChanged,
-                            &MobileEngine::displayActiveChanged, &MobileEngine::meterSelectionChanged /* previewTx */}) {
+                            &MobileEngine::slicesChanged, &MobileEngine::kiwiChanged, &MobileEngine::transmittingChanged,
+                            &MobileEngine::audioRouteChanged, &MobileEngine::displayActiveChanged,
+                            &MobileEngine::meterSelectionChanged /* previewTx */}) {
         connect(this, what, this, &MobileEngine::updateTranslation);
     }
     connect(m_translation, &MobileTranslation::wantsAudioChanged, this, [this](bool wants) {
@@ -87,7 +91,7 @@ void MobileEngine::setupTranslation()
         if (!wants) {
             return;
         }
-        m_translationConn = connect(&m_session.radioModel(), &RadioModel::rxDemodAudioReady, this, [this](const PcmFrame& frame) {
+        const auto hear = [this](const PcmFrame& frame) {
             const PcmFormat& f = frame.stream().format;
             if (m_translationTest.isEmpty()) {
                 m_translation->feed(frame.samples().constData(), int(frame.frameCount()), f.channels(), f.sampleRateHz);
@@ -101,7 +105,21 @@ void MobileEngine::setupTranslation()
                 m_translationTest.clear();
                 qCInfo(lcMobile) << "live translation: the test sound ended";
             }
-        });
+        };
+        // Through another receiver the radio's own sound of the slice is
+        // silent, and the slice's mute is the app's.
+        const auto hearOther = [this, hear](const PcmFrame& frame) {
+            if (m_kiwiSlice && !m_kiwiSlice->audioMute()) {
+                hear(frame);
+            }
+        };
+        if (auto* kiwi = qobject_cast<KiwiSdrClient*>(m_translation->receiver())) {
+            m_translationConn = connect(kiwi, &KiwiSdrClient::pcmFrameReady, this, hearOther);
+        } else if (auto* flex = qobject_cast<FlexReceiver*>(m_translation->receiver())) {
+            m_translationConn = connect(flex, &FlexReceiver::pcm, this, hearOther);
+        } else {
+            m_translationConn = connect(&m_session.radioModel(), &RadioModel::rxDemodAudioReady, this, hear);
+        }
     });
     updateTranslation();
 }
@@ -120,6 +138,7 @@ void MobileEngine::updateTranslation()
         s.mode = m_slice->mode();
         s.voice = kVoice.contains(s.mode) && !radeActive();
         s.mhz = m_slice->frequency();
+        s.receiver = m_kiwiSlice == m_slice ? m_kiwiTrial.data() : nullptr;
     }
     m_translation->setScene(s);
 }

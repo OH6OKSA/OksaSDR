@@ -404,7 +404,8 @@ void MobileTranslation::setScene(const Scene& s)
     if (language().isEmpty()) {
         return;
     }
-    const bool another = s.slice != was.slice || s.mode != was.mode || std::abs(s.mhz - was.mhz) >= kMovedMhz;
+    const bool otherSound = s.receiver != was.receiver;
+    const bool another = otherSound || s.slice != was.slice || s.mode != was.mode || std::abs(s.mhz - was.mhz) >= kMovedMhz;
     if (another) {
         // Another station: what the one before said goes, and the sentence
         // being heard with it.
@@ -422,7 +423,11 @@ void MobileTranslation::setScene(const Scene& s)
         }
         m_txEnded = s.transmitting ? -1 : m_clock.elapsed();
     }
+    const bool ran = m_running;
     evaluate();
+    if (otherSound && ran && m_running) {
+        emit wantsAudioChanged(true);   // from there now
+    }
     if (shown() != shownWas) {
         emit changed();
     }

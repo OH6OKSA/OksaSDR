@@ -143,6 +143,7 @@ public:
         if (rate != m_inRate) {
             m_in.clear();
             m_inRate = rate;
+            m_breakAt = std::min<qsizetype>(m_breakAt, 0);   // what it waited for is gone
         }
         const size_t at = m_in.size();
         m_in.resize(at + size_t(frames));
