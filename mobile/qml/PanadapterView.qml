@@ -397,8 +397,83 @@ Rectangle {
                 }
             }
         }
-        EdgeHandle { high: false }
-        EdgeHandle { high: true }
+        EdgeHandle { objectName: "filterEdgeLow"; high: false }
+        EdgeHandle { objectName: "filterEdgeHigh"; high: true }
+
+        // Roadmap 603: where the passband is too narrow for its edges to be
+        // taken hold of (a wide span, a phone, several panadapters in view),
+        // a grip beside each edge sets it. A pixel is then hundreds of Hz, so
+        // the edge moves slower than the finger, at most 50 Hz a pixel, and
+        // the width is shown meanwhile.
+        component EdgeGrip: Item {
+            id: grip
+            property bool high: false
+            readonly property bool active: gripDrag.active
+            visible: (passband.width < 60 || active) && Engine.connectionState === "connected"
+                     && !(panArea.digiMode && Engine.digi.sliceActive)
+            containmentMask: CoverMask { owner: grip }
+            width: 34
+            height: 56
+            x: high ? passband.width : -width
+            // In the spectrum's lower part, over the tag of the slice line.
+            y: Math.max(0, panArea.height * spectrum.spectrumFraction - spectrum.bandPlanHeight - 24 - height)
+            z: 6
+            property int startLow: 0
+            property int startHigh: 0
+            Rectangle {
+                x: grip.high ? 4 : parent.width - width - 4
+                anchors.verticalCenter: parent.verticalCenter
+                width: 14
+                height: 30
+                radius: 4
+                color: grip.active ? Theme.passband : Theme.dark.surfaceRaised
+                opacity: 0.92
+                border.width: 1
+                border.color: Theme.passband
+                Text {
+                    anchors.centerIn: parent
+                    text: grip.high ? "\u203a" : "\u2039"
+                    color: grip.active ? Theme.dark.surface : Theme.passband
+                    font.pixelSize: 18
+                    font.bold: true
+                }
+            }
+            Label {
+                visible: grip.active
+                anchors.bottom: parent.top
+                anchors.bottomMargin: 6
+                x: Math.max(4 - passband.x - grip.x,
+                            Math.min(panArea.width - 4 - width - passband.x - grip.x, (parent.width - width) / 2))
+                text: qsTr("%1 Hz (%2 to %3)").arg(Engine.filterHigh - Engine.filterLow).arg(Engine.filterLow).arg(Engine.filterHigh)
+                color: Theme.dark.text
+                font.pixelSize: 15
+                font.bold: true
+                padding: 5
+                background: Rectangle { color: Theme.dark.surfaceRaised; radius: 4; border.color: Theme.passband }
+            }
+            // A tap here tunes nothing (overlayHit).
+            DragHandler {
+                id: gripDrag
+                target: null
+                yAxis.enabled: false
+                grabPermissions: PointerHandler.CanTakeOverFromAnything
+                onActiveChanged: {
+                    if (active) {
+                        grip.startLow = Engine.filterLow
+                        grip.startHigh = Engine.filterHigh
+                    }
+                }
+                onTranslationChanged: {
+                    if (!active) return
+                    const perPixel = Math.min(50, 1e6 / passband.pxPerMhz)
+                    const hz = Math.round(translation.x * perPixel / 10) * 10
+                    if (grip.high) Engine.setFilterEdges(grip.startLow, grip.startHigh + hz)
+                    else Engine.setFilterEdges(grip.startLow + hz, grip.startHigh)
+                }
+            }
+        }
+        EdgeGrip { id: gripLow; objectName: "filterGripLow"; high: false }
+        EdgeGrip { id: gripHigh; objectName: "filterGripHigh"; high: true }
     }
 
     // The other slices on this pan: dim markers with their letter; a tap
@@ -1933,12 +2008,15 @@ Rectangle {
         const mid = passband.x + passband.width / 2
         return passband.visible && Math.abs(x - mid) <= half && !(panArea.digiMode && Engine.digi.sliceActive)
     }
-    // Whether (x, y) is on something with its own tap (a spot, a notch,
-    // another slice's marker): the display's tap and hold leave it to that.
+    // Whether (x, y) is on something of its own (a spot, a notch, another
+    // slice's marker, a grip of the filter): the display's tap and hold leave
+    // it to that.
     function overlayHit(x, y) {
         const bw = Engine.panBandwidthMhz
         if (!(bw > 0)) return false
         if (spotAt(x, y)) return true
+        for (const g of [gripLow, gripHigh])
+            if (g.visible && g.contains(panArea.mapToItem(g, x, y))) return true
         for (const n of shownTnfs) {
             const cx = (n.freq - Engine.panCenterMhz) / bw * panArea.width + panArea.width / 2
             if (Math.abs(x - cx) <= Math.max(16, n.width / 1e6 / bw * panArea.width / 2)) return true
