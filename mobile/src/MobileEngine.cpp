@@ -8935,7 +8935,7 @@ void MobileEngine::setSeveralPanViews(bool on)
         return;
     }
     m_severalPanViews = on;
-    qCInfo(lcMobile) << "pan views:" << (on ? "several (2D in each)" : "one");
+    qCInfo(lcMobile) << "pan views:" << (on ? "several" : "one") << (spectrum3D() ? "3D" : "2D");
     emit displayLevelsChanged();
 }
 
@@ -11452,7 +11452,6 @@ QVariantMap MobileEngine::callInfoMap(const CallsignInfo& info) const
 
 void MobileEngine::update3DGuard()
 {
-    // Not while several pan views show (roadmap 269: 2D in each then).
     const int running = spectrum3DShown() && qApp->applicationState() == Qt::ApplicationActive ? 1 : 0;
     AppSettings& settings = AppSettings::instance();
     if (settings.value(QStringLiteral("Mobile3DRunning"), 0).toInt() != running) {
@@ -11464,6 +11463,23 @@ void MobileEngine::update3DGuard()
 void MobileEngine::disable3DTooSlow()
 {
     if (!spectrum3D()) {
+        return;
+    }
+    // Every view reports the same slow frames: one step for them together.
+    if (m_3DDropped.isValid() && m_3DDropped.elapsed() < 10000) {
+        return;
+    }
+    m_3DDropped.start();
+    // Several panadapters in view (roadmap 602): one of them to 2D at a
+    // time, only as many as needed, the chosen one last. Kept over a start,
+    // until 3D is turned on again in View.
+    const int side3D = m_severalPanViews ? std::min<int>(sideViews3D(), int(m_panViewWidths.size())) : 0;
+    if (side3D > 0) {
+        qCInfo(lcMobile) << "3D view too slow in" << side3D + 1 << "panadapters: 3D in" << side3D;
+        setDisplayInt("Mobile3DSideViews", side3D - 1);
+        emit views3DChanged();
+        setLastError(tr("The 3D view was too slow in %1 panadapters on this device: one of them shows 2D now. "
+                        "Turn 3D on again in View to try it in all.").arg(side3D + 1));
         return;
     }
     setSpectrum3D(false);

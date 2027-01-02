@@ -2269,6 +2269,8 @@ Page {
             model: panHost.several ? panHost.pans.filter(id => id !== Engine.shownPanId) : []
             delegate: PanMiniView {
                 required property string modelData
+                required property int index
+                sideIndex: index
                 readonly property int place: panHost.pans.indexOf(modelData)
                 readonly property var slot: panHost.perBlock
                     ? ({ x: 0, y: 0, w: parent ? parent.width : 0, h: parent ? parent.height : 0 })
@@ -2317,8 +2319,7 @@ Page {
             border.width: 2
         }
     }
-    // 3D is one view at a time on the GPU: 2D in each while several show
-    // (Big buttons covers them and draws its own).
+    // Several views show (Big buttons covers them and draws its own).
     Binding {
         target: Engine
         property: "severalPanViews"

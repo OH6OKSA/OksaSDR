@@ -1007,8 +1007,9 @@ class MobileEngine : public QObject {
     // slice's), the one the main display, the bottom row, Band and the chips
     // act on. panViews: each pan's {id, centerMhz, bandwidthMhz, rfGain} for
     // the views not in focus (read only there). severalPanViews: set by the
-    // tablet page while two or more views show (3D is one view at a time on
-    // the GPU: spectrum3DShown is then off). panSideBySide: two pans side by
+    // tablet page while two or more views show. sideViews3D: how many of the
+    // views not in focus may be 3D too (roadmap 602): all of them until this
+    // device turned out too slow for that many. panSideBySide: two pans side by
     // side instead of over each other (Controls › View). panOneView: one view
     // even with several pans, as before (the user's choice, 2026-12-18:
     // foldables and large screens alike; the fit rule still applies).
@@ -1017,6 +1018,7 @@ class MobileEngine : public QObject {
     Q_PROPERTY(QVariantList panViews READ panViews NOTIFY panViewsChanged)
     Q_PROPERTY(bool severalPanViews READ severalPanViews WRITE setSeveralPanViews NOTIFY displayLevelsChanged)
     Q_PROPERTY(bool spectrum3DShown READ spectrum3DShown NOTIFY displayLevelsChanged)
+    Q_PROPERTY(int sideViews3D READ sideViews3D NOTIFY displayLevelsChanged)
     Q_PROPERTY(bool panSideBySide READ panSideBySide WRITE setPanSideBySide NOTIFY displayLevelsChanged)
     Q_PROPERTY(bool panOneView READ panOneView WRITE setPanOneView NOTIFY displayLevelsChanged)
     Q_PROPERTY(bool cwMode READ cwMode NOTIFY modeChanged)
@@ -2141,7 +2143,9 @@ public:
     QVariantList panViews() const;
     bool severalPanViews() const { return m_severalPanViews; }
     void setSeveralPanViews(bool on);
-    bool spectrum3DShown() const { return spectrum3D() && !m_severalPanViews; }
+    bool spectrum3DShown() const { return spectrum3D(); }
+    static constexpr int kMaxSideViews3D = 7;
+    int sideViews3D() const { return spectrum3D() ? displayInt("Mobile3DSideViews", kMaxSideViews3D) : 0; }
     bool panSideBySide() const { return displayInt("MobilePanSideBySide", 0) != 0; }
     void setPanSideBySide(bool on) { setDisplayInt("MobilePanSideBySide", on ? 1 : 0); }
     bool panOneView() const { return displayInt("MobilePanOneView", 0) != 0; }
@@ -3198,7 +3202,13 @@ public:
     int traceRangeDb() const { return displayInt("MobileTraceRange", 90); }
     void setTraceRangeDb(int v) { setDisplayInt("MobileTraceRange", std::clamp(v, 20, 150)); }
     bool spectrum3D() const { return displayInt("MobileSpectrum3D", 0) != 0; }
-    void setSpectrum3D(bool on) { setDisplayInt("MobileSpectrum3D", on ? 1 : 0); }
+    void setSpectrum3D(bool on)
+    {
+        if (on) {
+            setDisplayInt("Mobile3DSideViews", kMaxSideViews3D); // in every panadapter again
+        }
+        setDisplayInt("MobileSpectrum3D", on ? 1 : 0);
+    }
     bool noiseFloorLine() const { return displayInt("MobileNoiseFloorLine", 0) != 0; }
     // The trace colours offered: each bright on the dark display and apart
     // from the waterfall's blues, the transmit red and the slice markers.
@@ -3999,6 +4009,9 @@ signals:
     void displayWanted(QQuickItem* slot);
     void panIdsChanged();
     void shownPanChanged();
+    // Roadmap 602: a view went from 3D to 2D as too slow; the others are
+    // judged anew after a while.
+    void views3DChanged();
     // A profile load reshaping the radio: the GUI thread busy for a while.
     void radioReshaping();
 
@@ -4041,6 +4054,7 @@ private:
     QStringList m_panIds;
     QString m_shownPanId;
     bool m_severalPanViews{false};
+    QElapsedTimer m_3DDropped; // the last step down from 3D
     // The slice last active on each pan (focusPan).
     QHash<QString, int> m_lastSliceOnPan;
     void updatePanIds();

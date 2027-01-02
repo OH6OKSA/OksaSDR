@@ -358,7 +358,18 @@ float SpectrumItem::gainDb() const
 
 bool SpectrumItem::show3D() const
 {
-    return m_engine && m_panId.isEmpty() && m_engine->spectrum3DShown();
+    return m_engine && (m_panId.isEmpty() ? m_engine->spectrum3DShown() : m_sideView3D);
+}
+
+void SpectrumItem::setSideView3D(bool on)
+{
+    if (on != m_sideView3D) {
+        m_sideView3D = on;
+        emit sideView3DChanged();
+        stripChanged();
+        m_traceDirty = true;
+        update();
+    }
 }
 
 void SpectrumItem::updateViewPixels()

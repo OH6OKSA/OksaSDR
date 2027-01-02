@@ -2597,7 +2597,8 @@ stacked trace and sets the levels. They work as on the desktop AetherSDR:
   **3D gain** how far down the colours reach. On an iPad, a Mac, a
   computer or an Android tablet the surface has the desktop's 768
   frequency columns, on a phone 512 to spare its graphics; where the 768
-  run too slowly it goes to 512 first and stays in 3D. In portrait the 3D keeps
+  run too slowly it goes to 512 first and stays in 3D (with several
+  panadapters in view each has 512). In portrait the 3D keeps
   landscape's shape and the waterfall gets the rest of the height. It keeps
   its history while you are in 2D. If the app stopped while the 3D view was
   on, or the 3D view runs too slowly on the device, the app starts or goes
@@ -2615,9 +2616,13 @@ button in the slice row) switches the display to it.
 Linux or Windows computer and a large Android tablet). Each open
 panadapter gets a view of its own where the display has the room: two
 over each other or side by side, three or four in a 2 × 2 grid. The view
-in focus is the full one: the 3D view, zoom, **Band** and the bottom row
-act on it. The others show their own spectrum and waterfall (2D),
-frequency scale, band plan, slices and RF GAIN. A tap on another view puts
+in focus is the full one: zoom, **Band** and the bottom row
+act on it. The others show their own spectrum and waterfall,
+frequency scale, band plan, slices and RF GAIN. Since build 283 **3D** in
+View puts every one of them in 3D (until 282 only the one alone in view
+could be). Where the device cannot keep up, one view at a time goes back to
+2D, only as many as needed and the one in focus last, and the app says so;
+that is kept until you tap **3D** in View again. A tap on another view puts
 it in focus (the slice last active there; a tap on a slice's flag, that
 slice) and tunes nothing. **Controls › View › Pans** (with two or more
 panadapters open) chooses **One** (only the view in focus, as on a phone),
@@ -5529,7 +5534,7 @@ VK1HF and Ed).
 | *No free slice for the transmit side of a split* | All the radio's slices are in use | Close a slice (press and hold its slice button, or Stations…) |
 | *Set the radio's callsign first* / *The DX cluster needs a callsign* | FT8 / FT4, or the DX cluster, needs a callsign | Setup → Radio → Callsign (the DX cluster can also take one under Spots) |
 | *The radio takes transmit audio from its … input* | FT8 / FT4, RADE or a text mode needs this device's microphone | Controls → Audio or TX → **Microphone** → *This device* |
-| *The 3D view was too slow …* / *The app stopped while the 3D view was on …* | The app went back to the 2D waterfall | View → 3D to try again |
+| *The 3D view was too slow …* / *The app stopped while the 3D view was on …* | The app went back to the 2D waterfall, with several panadapters in one of them | View → 3D to try again |
 | Amp: *not reached: Connection refused* or *timed out* | Nothing answers at the amplifier's address and port from this device | Check the address (Radio Setup › Amp) and the port (8080 unless changed on the amplifier); away from home the VPN must be up; on an iPhone, iPad or Mac allow Local Network for OksaSDR |
 | Amp: *Not an RF-KIT amplifier* | Something else answered at that address (a router, another web page) | Check the amplifier's address and port |
 | Amp: *The amplifier did not take it: … (HTTP 409)* | The amplifier refused the change: the function is disabled on it, or it does not allow an antenna change now | Check the amplifier's own display and settings; the tab keeps showing its real state |

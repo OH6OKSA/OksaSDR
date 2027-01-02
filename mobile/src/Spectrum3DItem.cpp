@@ -41,6 +41,8 @@ constexpr float kLightTemporalAlpha = 0.80f;
 // come from the trace at this interval.
 constexpr qint64 kFftRowFallbackAfterMs = 400;
 constexpr qint64 kFftRowIntervalMs = 100;
+// A panadapter's rows wait this long for the view that takes it.
+constexpr qint64 kLeftHistoryMs = 3000;
 // Row-span ease per frame (SpectrumWidget's kRowSpanAlpha).
 constexpr float kRowSpanAlpha = 0.12f;
 // Uniform block of dss_mesh.{vert,frag}: 28 scalars through bgFill, eight
@@ -212,6 +214,9 @@ private:
     bool m_paletteDirty{true};
 };
 
+QList<Spectrum3DItem*> Spectrum3DItem::s_items;
+QList<Spectrum3DItem::History> Spectrum3DItem::s_leftHistories;
+
 Spectrum3DItem::Spectrum3DItem(QQuickItem* parent)
     : QQuickRhiItem(parent)
 {
@@ -231,11 +236,13 @@ Spectrum3DItem::Spectrum3DItem(QQuickItem* parent)
     // 512 or 768) overrides, for the render tool's phone-sized windows.
     const QScreen* screen = QGuiApplication::primaryScreen();
     const QSize screenSize = screen ? screen->size() : QSize();
+    s_items.append(this);
     m_cols = std::min(screenSize.width(), screenSize.height()) >= 600 ? kMaxCols : kPhoneCols;
     const int forced = qEnvironmentVariableIntValue("AETHER_3D_COLS");
     if (forced == kMaxCols || forced == kPhoneCols) {
         m_cols = forced;
     }
+    m_deviceCols = m_cols;
     qCInfo(lcSpectrum3D) << "3D view:" << m_cols << "columns, screen" << screenSize.width() << "x"
                          << screenSize.height() << (forced == m_cols ? "(AETHER_3D_COLS)" : "");
     // AETHER_3D_SLOW_AFTER_MS (development): report the GPU too slow once
@@ -255,6 +262,21 @@ Spectrum3DItem::Spectrum3DItem(QQuickItem* parent)
         holdSlowJudgement();
     });
     connect(this, &QQuickItem::windowChanged, this, &Spectrum3DItem::watchFrames);
+}
+
+Spectrum3DItem::~Spectrum3DItem()
+{
+    s_items.removeAll(this);
+    // A view that goes leaves its rows for the one that takes its panadapter.
+    if (!m_panId.isEmpty() && !m_historyOf.isEmpty() && m_count > 0) {
+        const QString id = m_historyOf;
+        erase_if(s_leftHistories, [&](const History& h) { return h.panId == id; });
+        s_leftHistories.append(history());
+        QTimer::singleShot(kLeftHistoryMs + 100, qGuiApp, [] {
+            const qint64 now = QDateTime::currentMSecsSinceEpoch();
+            erase_if(s_leftHistories, [now](const History& h) { return now - h.atMs > kLeftHistoryMs; });
+        });
+    }
 }
 
 // Each frame of the item's window timed on the thread that draws it: from
@@ -293,14 +315,164 @@ void Spectrum3DItem::setEngine(MobileEngine* engine)
     }
     m_engine = engine;
     if (m_engine) {
-        connect(m_engine, &MobileEngine::spectrumFrame, this, &Spectrum3DItem::onSpectrum);
-        connect(m_engine, &MobileEngine::waterfallRow, this, &Spectrum3DItem::onWaterfallRow);
-        connect(m_engine, &MobileEngine::connectionStateChanged, this, &Spectrum3DItem::clearHistory);
-        connect(m_engine, &MobileEngine::slicesChanged, this, &Spectrum3DItem::requestFrame);
-        connect(m_engine, &MobileEngine::filterChanged, this, &Spectrum3DItem::requestFrame);
-        connect(m_engine, &MobileEngine::radioReshaping, this, &Spectrum3DItem::holdSlowJudgement);
+        connectEngine();
+        chooseColumns();
+        moveHistory(m_panId.isEmpty() ? m_engine->shownPanId() : m_panId);
     }
     emit engineChanged();
+}
+
+void Spectrum3DItem::setPanId(const QString& panId)
+{
+    if (panId == m_panId) {
+        return;
+    }
+    const bool kindChanged = m_panId.isEmpty() != panId.isEmpty();
+    m_panId = panId;
+    if (m_engine) {
+        if (kindChanged) {
+            disconnect(m_engine, nullptr, this, nullptr);
+            connectEngine();
+        }
+        chooseColumns();
+        moveHistory(m_panId.isEmpty() ? m_engine->shownPanId() : m_panId);
+        requestFrame();
+    }
+    emit panIdChanged();
+}
+
+double Spectrum3DItem::viewCenterMhz() const
+{
+    return !m_engine ? 0.0 : m_panId.isEmpty() ? m_engine->panCenterMhz() : m_engine->panCenterMhzOf(m_panId);
+}
+
+double Spectrum3DItem::viewBandwidthMhz() const
+{
+    return !m_engine ? 0.0 : m_panId.isEmpty() ? m_engine->panBandwidthMhz() : m_engine->panBandwidthMhzOf(m_panId);
+}
+
+void Spectrum3DItem::connectEngine()
+{
+    if (m_panId.isEmpty()) {
+        connect(m_engine, &MobileEngine::spectrumFrame, this, &Spectrum3DItem::onSpectrum);
+        connect(m_engine, &MobileEngine::waterfallRow, this, &Spectrum3DItem::onWaterfallRow);
+        // Before the new pan's geometry, as SpectrumItem.
+        connect(m_engine, &MobileEngine::shownPanChanged, this, [this] { moveHistory(m_engine->shownPanId()); });
+    } else {
+        connect(m_engine, &MobileEngine::panSpectrumFrame, this, [this](const QString& id, const QVector<float>& bins) {
+            if (id == m_panId) {
+                onSpectrum(bins);
+            }
+        });
+        connect(m_engine, &MobileEngine::panWaterfallRow, this,
+                [this](const QString& id, const QVector<float>& bins, double lowMhz, double highMhz) {
+                    if (id == m_panId) {
+                        onWaterfallRow(bins, lowMhz, highMhz);
+                    }
+                });
+    }
+    connect(m_engine, &MobileEngine::displayLevelsChanged, this, &Spectrum3DItem::chooseColumns);
+    connect(m_engine, &MobileEngine::views3DChanged, this, &Spectrum3DItem::holdSlowJudgement);
+    connect(m_engine, &MobileEngine::connectionStateChanged, this, &Spectrum3DItem::clearHistory);
+    connect(m_engine, &MobileEngine::slicesChanged, this, &Spectrum3DItem::requestFrame);
+    connect(m_engine, &MobileEngine::filterChanged, this, &Spectrum3DItem::requestFrame);
+    connect(m_engine, &MobileEngine::radioReshaping, this, &Spectrum3DItem::holdSlowJudgement);
+}
+
+void Spectrum3DItem::chooseColumns()
+{
+    const bool several = !m_panId.isEmpty() || (m_engine && m_engine->severalPanViews());
+    const int cols = several ? std::min(m_deviceCols, kPhoneCols) : m_deviceCols;
+    if (cols == m_cols) {
+        return;
+    }
+    const History kept = history();
+    m_cols = cols;
+    adoptHistory(kept);
+    holdSlowJudgement();
+}
+
+Spectrum3DItem::History Spectrum3DItem::history() const
+{
+    History h;
+    h.panId = m_historyOf;
+    h.cols = m_cols;
+    h.atMs = QDateTime::currentMSecsSinceEpoch();
+    h.rows.reserve(std::size_t(m_count) * m_cols);
+    h.supplemental.reserve(std::size_t(m_count) * m_cols);
+    h.coverage.reserve(std::size_t(m_count) * m_cols);
+    for (int age = 0; age < m_count; ++age) {
+        const int ring = (m_head + age) % kRows;
+        h.rows.insert(h.rows.end(), m_rows[ring].begin(), m_rows[ring].begin() + m_cols);
+        h.supplemental.insert(h.supplemental.end(), m_supplemental[ring].begin(), m_supplemental[ring].begin() + m_cols);
+        h.coverage.insert(h.coverage.end(), m_supplementalCoverage[ring].begin(), m_supplementalCoverage[ring].begin() + m_cols);
+        h.frames.push_back({m_rowCenterMhz[ring], m_rowBandwidthMhz[ring], m_supplementalCenterMhz[ring],
+                            m_supplementalBandwidthMhz[ring]});
+    }
+    return h;
+}
+
+void Spectrum3DItem::adoptHistory(const History& h)
+{
+    clearHistory();
+    const int count = std::min<int>(int(h.frames.size()), kRows);
+    for (int age = 0; age < count; ++age) {
+        const int ring = (m_head + age) % kRows;
+        const std::size_t from = std::size_t(age) * h.cols;
+        for (int c = 0; c < m_cols; ++c) {
+            // The nearest column of the other width: 768 and 512 are close.
+            const std::size_t at = from + std::size_t(h.cols == m_cols ? c : (c * 2 + 1) * h.cols / (m_cols * 2));
+            m_rows[ring][c] = h.rows[at];
+            m_supplemental[ring][c] = h.supplemental[at];
+            m_supplementalCoverage[ring][c] = h.coverage[at];
+        }
+        m_rowCenterMhz[ring] = h.frames[age][0];
+        m_rowBandwidthMhz[ring] = h.frames[age][1];
+        m_supplementalCenterMhz[ring] = h.frames[age][2];
+        m_supplementalBandwidthMhz[ring] = h.frames[age][3];
+    }
+    m_count = count;
+    m_rowGeneration += kRows; // every row anew to the GPU
+}
+
+void Spectrum3DItem::moveHistory(const QString& toPanId)
+{
+    const QString from = m_historyOf;
+    if (from == toPanId) {
+        return;
+    }
+    m_historyOf = toPanId;
+    // One view alone keeps its rows: each has its own frequencies.
+    bool others = !m_panId.isEmpty() || (m_engine && m_engine->severalPanViews());
+    for (const Spectrum3DItem* item : std::as_const(s_items)) {
+        others = others || (item != this && !item->m_panId.isEmpty());
+    }
+    if (!others) {
+        return;
+    }
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    erase_if(s_leftHistories, [&](const History& h) { return now - h.atMs > kLeftHistoryMs || h.panId == from; });
+    if (!from.isEmpty() && m_count > 0) {
+        History left = history();
+        left.panId = from;
+        s_leftHistories.append(std::move(left));
+    }
+    if (toPanId.isEmpty()) {
+        return;
+    }
+    for (const Spectrum3DItem* item : std::as_const(s_items)) {
+        if (item != this && item->m_engine == m_engine && item->m_historyOf == toPanId && item->m_count > 0) {
+            adoptHistory(item->history());
+            return;
+        }
+    }
+    for (const History& h : std::as_const(s_leftHistories)) {
+        if (h.panId == toPanId) {
+            adoptHistory(h);
+            return;
+        }
+    }
+    clearHistory(); // a new panadapter: not the other one's rows
 }
 
 void Spectrum3DItem::setFloorDbm(double v)
@@ -385,12 +557,13 @@ QSGNode* Spectrum3DItem::updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData* 
 
 void Spectrum3DItem::onSpectrum(const QVector<float>& binsDbm)
 {
-    if (binsDbm.isEmpty() || !m_engine || m_engine->panBandwidthMhz() <= 0.0) {
+    const double width = viewBandwidthMhz();
+    if (binsDbm.isEmpty() || width <= 0.0) {
         return;
     }
     m_fft = binsDbm;
-    m_fftCenterMhz = m_engine->panCenterMhz();
-    m_fftBandwidthMhz = m_engine->panBandwidthMhz();
+    m_fftCenterMhz = viewCenterMhz();
+    m_fftBandwidthMhz = width;
     // No waterfall lines (transmitting, or a backend without them): rows from
     // the trace, so the surface keeps moving.
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
@@ -498,9 +671,8 @@ void Spectrum3DItem::onGpuTooSlow(qint64 frameMs)
         // First the phone's 512 columns, the 3D view kept (for this run).
         qCWarning(lcSpectrum3D) << "3D view too slow at" << m_cols << "columns (frames" << frameMs
                                 << "ms behind the data): 512 columns";
-        m_cols = kPhoneCols;
-        clearHistory();
-        holdSlowJudgement();
+        m_deviceCols = kPhoneCols;
+        chooseColumns();
         return;
     }
     qCWarning(lcSpectrum3D) << "3D view too slow on this GPU (frames" << frameMs
@@ -532,8 +704,9 @@ void Spectrum3DItem::tick()
     if (scrollProgressRows() >= 1.0f) {
         bool spanSettled = true;
         if (m_engine && m_count > 0) {
-            const double target = m_supplementalBandwidthMhz[m_head] > m_engine->panBandwidthMhz()
-                ? std::min(m_supplementalBandwidthMhz[m_head] / m_engine->panBandwidthMhz(),
+            const double width = viewBandwidthMhz();
+            const double target = width > 0.0 && m_supplementalBandwidthMhz[m_head] > width
+                ? std::min(m_supplementalBandwidthMhz[m_head] / width,
                            static_cast<double>(kMaxRowSpanFactor))
                 : 1.0;
             spanSettled = std::abs(target - m_rowSpanFactor) < 0.002;
@@ -601,7 +774,11 @@ void Spectrum3DRenderer::synchronize(QQuickRhiItem* rhiItem)
         // for 3D keeps rows waiting frame after frame; a pause in the data
         // (SmartLink sends in bursts, the app was in the background) does
         // not count, as no row was waiting.
-        constexpr qint64 kSlowFrameMs = 500;
+        // With several views (roadmap 602) the whole page is to stay quick,
+        // not only alive: a step down already at frames of a tenth of a
+        // second.
+        const bool several = item->m_engine && item->m_engine->severalPanViews();
+        const qint64 kSlowFrameMs = several ? 200 : 500;
         const qint64 now = std::chrono::duration_cast<std::chrono::milliseconds>(
                                std::chrono::steady_clock::now().time_since_epoch())
                                .count();
@@ -620,7 +797,7 @@ void Spectrum3DRenderer::synchronize(QQuickRhiItem* rhiItem)
         // The frame before this one as the GPU had it (watchFrames).
         // AETHER_3D_DRAW_MS (development): that time given, to test the
         // judgement where every frame is slow (a VM's software GPU) or none.
-        constexpr int kSlowDrawMs = 250;
+        const int kSlowDrawMs = several ? 100 : 250;
         static const int forcedDrawMs = qEnvironmentVariableIntValue("AETHER_3D_DRAW_MS");
         const int drew = forcedDrawMs > 0 ? forcedDrawMs : item->m_frameDrawMs.load();
         if (qEnvironmentVariableIsSet("AETHER_3D_WAIT_LOG") && waited > 0) {
@@ -632,6 +809,7 @@ void Spectrum3DRenderer::synchronize(QQuickRhiItem* rhiItem)
         // frames wait for a busy GUI thread then, not for the GPU.
         if (!item->m_appActive || now < item->m_judgeAfterMs) {
             m_slowFrames = 0;
+            m_reportedSlow = false; // judged anew after a step down
         } else if (now < m_warmUpUntilMs) {
             // still warming up
         } else if (waited > kSlowFrameMs && waited < 30000 && drew > kSlowDrawMs) {
@@ -675,8 +853,8 @@ void Spectrum3DRenderer::synchronize(QQuickRhiItem* rhiItem)
 
     // The near rows widen over the side wedges as far as the tile reaches,
     // eased so a zoom or stream switch cannot snap the silhouette.
-    const double targetBandwidth = item->m_engine ? item->m_engine->panBandwidthMhz() : 0.0;
-    const double targetCenter = item->m_engine ? item->m_engine->panCenterMhz() : 0.0;
+    const double targetBandwidth = item->viewBandwidthMhz();
+    const double targetCenter = item->viewCenterMhz();
     float spanTarget = 1.0f;
     if (targetBandwidth > 0.0) {
         for (int age = 0; age < std::min(item->m_count, Spectrum3DItem::kVisibleRows); ++age) {
@@ -740,10 +918,10 @@ void Spectrum3DRenderer::synchronize(QQuickRhiItem* rhiItem)
         const float margin = (rowSpan - 1.0f) * 0.5f;
         const auto unit = [&](double mhz) { return static_cast<float>((mhz - start) / targetBandwidth); };
         const QVariantList slices = item->m_engine->slices();
-        QString activePan;
+        QString activePan = item->m_panId;
         for (const QVariant& v : slices) {
             const QVariantMap s = v.toMap();
-            if (s.value(QStringLiteral("active")).toBool()) {
+            if (item->m_panId.isEmpty() && s.value(QStringLiteral("active")).toBool()) {
                 activePan = s.value(QStringLiteral("panId")).toString();
             }
         }
