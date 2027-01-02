@@ -4689,8 +4689,10 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
 
   **4O3A Power Genius XL and Tuner Genius XL.** A PGXL or TGXL connected to
   the radio shows on the Amp tab by itself: the radio reports it and relays
-  its state, power, SWR and Operate / Standby (over SmartLink too), and
-  this device also reads it directly at its address (the PGXL's port 9008,
+  its state, power, SWR and Operate / Standby. Over SmartLink its state and
+  Operate / Standby come too, but at a station with both devices their power
+  and SWR did not (January 2027): the meters are then empty. This device
+  also reads it directly at its address (the PGXL's port 9008,
   the TGXL's 9010; on the same network or your VPN) for more. A line under
   each name says how it is read. The tuner comes first, then the
   amplifier (asked by Hanno Vogels DK3HV: the tuner is used far more).
@@ -4968,8 +4970,8 @@ tab holds.
   VPN: TCP port 9008 (PGXL) or 9010 (TGXL) forwarded to the device in the
   station's router, the station's public address or DDNS name entered as
   the Address, and the Remote code set (the device then asks for it).
-  SmartLink carries only what the radio relays (state, power, SWR,
-  Operate / Standby).
+  SmartLink carries only what the radio relays: the state and Operate /
+  Standby, the power and SWR not at every station.
   **4O3A Antenna Genius**: the radio does not report one, so it is read
   at the **Address** set here (its own, TCP 9007; on the station's network
   or a VPN), with its state, name and version; **Control the antenna

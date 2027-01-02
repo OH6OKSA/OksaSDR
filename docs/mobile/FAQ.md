@@ -497,6 +497,12 @@ notification keeps the sound alive, and set Setup › App › **Battery** to
 not swipe it away. If headphones are connected to two devices, the other one
 may take the sound. If it still stops, send the log right after it happened.
 
+## In FT8 a card with the station's details (Who is it?) opens. Can I turn it off?
+
+Not yet; the wish is noted. The card opens when you **press and hold** a decode, or
+click it with the mouse's right button. A **short tap** calls the station and opens no
+card. If the card is open, tap beside it: it closes and nothing is sent.
+
 ## FT8 decodes nothing and there is no sound either, although the app is connected. What helps?
 
 When both are missing at the same time, try restarting the radio: Setup › **Radio** ›
