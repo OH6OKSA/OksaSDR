@@ -477,6 +477,15 @@ notification keeps the sound alive, and set Setup › App › **Battery** to
 not swipe it away. If headphones are connected to two devices, the other one
 may take the sound. If it still stops, send the log right after it happened.
 
+## FT8 decodes nothing and there is no sound either, although the app is connected. What helps?
+
+When both are missing at the same time, try restarting the radio: Setup › **Radio** ›
+**Restart the radio…**, or the radio's own power button. Then connect again. This has
+brought both back for a user whose display still worked. Restarting ends the connection of every
+program that uses the radio. If only the sound is missing and FT8 still
+decodes, look at the speaker on the info panel: a red one means that the slice
+is muted. If the fault comes back, send the log right after it happened.
+
 ## The panadapter or waterfall is black or very slow after I return to the app. What can I do?
 
 Update first: builds 276 and 277 corrected this. If it still happens, choose
