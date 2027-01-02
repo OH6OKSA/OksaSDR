@@ -36,6 +36,15 @@ int BlePttButton::pressOf(const QByteArray& value)
     return value.at(0) == 0x01 ? 1 : value.at(0) == 0x00 ? 0 : -1;
 }
 
+#ifdef HAVE_BLE_PTT
+namespace {
+// A kept button's link that has not come up in this time is given up and the
+// button is looked for instead (roadmap 567 h): Android waits for half a
+// minute and then says only "Unknown Error".
+constexpr int kLinkMs = 12000;
+} // namespace
+#endif
+
 BlePttButton::BlePttButton(QObject* parent) : QObject(parent)
 {
 #ifdef HAVE_BLE_PTT
@@ -47,12 +56,23 @@ BlePttButton::BlePttButton(QObject* parent) : QObject(parent)
         endFind(State::NotFound);
     });
     connect(&m_candidateTimer, &QTimer::timeout, this, [this] {
-        // This one did not answer, or nobody pressed it: the next.
-        qCInfo(lcMobile).noquote() << "PTT button: no press from" << m_current.name();
+        // Linked, but nobody has pressed it yet: listened to for as long as
+        // no other is near, while the others are looked for (roadmap 567 g,
+        // Tim Vite K9RZL: his microphone was let go after 12 s of the 45).
+        if (m_subscribed) {
+            qCInfo(lcMobile).noquote() << "PTT button: no press yet from" << m_current.name() << "- still listening, and looking for others";
+            m_listeningOn = true;
+            startSearch();
+            return;
+        }
+        // This one did not answer: the next.
+        qCInfo(lcMobile).noquote() << "PTT button: no answer from" << m_current.name();
         dropLink();
         nextCandidate();
     });
     connect(&m_retryTimer, &QTimer::timeout, this, &BlePttButton::connectKept);
+    m_linkTimer.setSingleShot(true);
+    connect(&m_linkTimer, &QTimer::timeout, this, [this] { onLinkEnded(QStringLiteral("no answer in %1 s").arg(kLinkMs / 1000)); });
 #endif
 }
 
@@ -313,7 +333,7 @@ void BlePttButton::startSearch()
         connect(m_agent, &QBluetoothDeviceDiscoveryAgent::deviceUpdated, this,
                 [this](const QBluetoothDeviceInfo& info, QBluetoothDeviceInfo::Fields) { onDevice(info); });
         connect(m_agent, &QBluetoothDeviceDiscoveryAgent::finished, this, [this] {
-            if (m_link) {
+            if (m_link && !m_listeningOn) {
                 return;
             }
             if (m_finding) {
@@ -324,6 +344,9 @@ void BlePttButton::startSearch()
         });
         connect(m_agent, &QBluetoothDeviceDiscoveryAgent::errorOccurred, this, [this](QBluetoothDeviceDiscoveryAgent::Error error) {
             qCInfo(lcMobile).noquote() << "PTT button: Bluetooth search:" << m_agent->errorString();
+            if (m_listeningOn) {
+                return;   // the one linked is listened to all the same
+            }
             const State why = error == QBluetoothDeviceDiscoveryAgent::MissingPermissionsError ? State::Denied : State::Off;
             if (m_finding) {
                 endFind(why);
@@ -346,7 +369,7 @@ void BlePttButton::stopSearch()
 
 void BlePttButton::onDevice(const QBluetoothDeviceInfo& info)
 {
-    if (m_link) {
+    if (m_link && !m_listeningOn) {
         return;
     }
     if (!m_finding) {
@@ -358,6 +381,12 @@ void BlePttButton::onDevice(const QBluetoothDeviceInfo& info)
     }
     if (!looksLikeButton(info) || m_skip.contains(idOf(info)) || m_tried.value(idOf(info)) >= kTries) {
         return;
+    }
+    if (m_listeningOn) {
+        if (idOf(info) == idOf(m_current)) {
+            return;
+        }
+        dropLink();
     }
     connectTo(info);
 }
@@ -387,12 +416,19 @@ void BlePttButton::connectTo(const QBluetoothDeviceInfo& info)
     m_current = info;
     m_subscribed = false;
     m_ignoreUntilUp = false;
+    m_otherValues = 0;
     if (m_finding) {
         ++m_tried[idOf(info)];
         m_candidateTimer.start(kCandidateMs);
         qCInfo(lcMobile).noquote() << "PTT button: trying" << info.name();
-    } else if (m_state != State::Waiting) {
-        setState(State::Connecting);
+    } else {
+        m_linkTimer.start(kLinkMs);
+        if (m_retries > 0) {
+            qCInfo(lcMobile).noquote() << "PTT button: trying" << m_name << "again, try" << m_retries;
+        }
+        if (m_state != State::Waiting) {
+            setState(State::Connecting);
+        }
     }
     m_link = QLowEnergyController::createCentral(info, this);
     connect(m_link, &QLowEnergyController::connected, this, [this] { m_link->discoverServices(); });
@@ -550,6 +586,10 @@ void BlePttButton::onSubscribed()
         return;
     }
     m_subscribed = true;
+    m_linkTimer.stop();
+    if (m_finding) {
+        qCInfo(lcMobile).noquote() << "PTT button: listening to" << m_current.name();
+    }
     if (!m_finding) {
         m_retries = 0;
         qCInfo(lcMobile).noquote() << "PTT button: connected," << m_name;
@@ -584,9 +624,8 @@ void BlePttButton::onValue(const QByteArray& value)
     if (press < 0) {
         // Not a press as these buttons are known to send it. Written down
         // (a few times only), so that a log tells what another make sends.
-        static int written = 0;
-        if (written < 12) {
-            ++written;
+        if (m_otherValues < (m_finding ? 40 : 12)) {
+            ++m_otherValues;
             qCInfo(lcMobile).noquote() << "PTT button: not a press," << value.size() << "bytes:" << value.left(16).toHex(' ');
         }
         return;
@@ -613,6 +652,8 @@ void BlePttButton::onValue(const QByteArray& value)
 void BlePttButton::dropLink()
 {
     m_candidateTimer.stop();
+    m_linkTimer.stop();
+    m_listeningOn = false;
     m_subscribed = false;
     m_service = nullptr; // children of the link
     m_batteryService = nullptr;
@@ -636,7 +677,7 @@ void BlePttButton::onLinkEnded(const QString& why)
     }
     const bool held = m_pressed;
     const bool was = m_state == State::Connected;
-    if (was || m_finding || m_retries == 0) {
+    if (was || m_finding || m_retries < 12) {
         qCInfo(lcMobile).noquote() << "PTT button: link ended:" << why << (held ? "(while held)" : "");
     }
     if (held) {
@@ -664,10 +705,15 @@ void BlePttButton::retryLater()
     if (!found() || !m_inFront || m_link) {
         return;
     }
-#if !defined(Q_OS_ANDROID) && !defined(Q_OS_MACOS) && !defined(Q_OS_IOS)
-    // Windows and Linux connect only to a device they have just heard:
-    // every second try listens for it.
+#if !defined(Q_OS_MACOS) && !defined(Q_OS_IOS)
+    // Windows and Linux connect only to a device they have just heard, and
+    // on Android a microphone that had gone did not answer a direct link for
+    // a minute (roadmap 567 h, Tim Vite K9RZL's BM008): every second try
+    // listens for it.
     if (m_retries % 2 == 1) {
+        if (m_retries < 12) {
+            qCInfo(lcMobile).noquote() << "PTT button: looking for" << m_name;
+        }
         ++m_retries;
         startSearch();
         return;

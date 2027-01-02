@@ -5680,10 +5680,12 @@ build 278 also the PTT of a Bluetooth hand microphone, such as the TIDRADIO
 **TID-MIC-Q2L**. A PTT-Z and a TID-MIC-Q2L are in use on an iPhone and on a
 Windows computer. On Windows pair a hand microphone first in the computer's own
 Bluetooth settings: *Find* sees it only after that (thanks Sloan Davis N3UPS). Build 282
-also tries the **Uniwa BM008** and the **Inrico B01** and **B02** (thanks Tim
-Vite K9RZL); nobody has told yet whether their PTT comes over Bluetooth LE,
-which is the only way the app reads. Tap
-**Find** and press the button: the app connects to it and keeps it
+also tries the **Uniwa BM008**, which keys the radio on an Android phone, and the
+**Inrico B01** and **B02**, which nobody has told about yet (thanks Tim Vite
+K9RZL). Tap
+**Find** and press the button about once a second until it is found, up to 45
+seconds (since build 283 the app listens to a microphone it has found for all
+of that time): the app connects to it and keeps it
 (allow Bluetooth, or *Nearby devices* on Android, when the system asks).
 The line shows its name, whether it is connected and its battery, when the
 button tells it.

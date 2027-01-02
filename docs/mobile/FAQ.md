@@ -615,12 +615,15 @@ the radio, press it a few times and send the log.
 Not found: switch the microphone off and on, open Setup › **Transmit** › **PTT
 button** › **Find**, and at once press the PTT about once a second until the
 search ends, up to 45 seconds. A Uniwa BM008 was found this way on an Android
-phone and keys the radio.
+phone and keys the radio. Since 1.1 (283) the app listens to a microphone it has
+found for the whole 45 seconds; before, it gave up after 12.
 
 Stops after a while: with that microphone the link of the PTT can end by itself
-in 1.1 (282) although its sound goes on. Switch the microphone off and on, and
-the button works again in about ten seconds without a new search. The fault is
-known and is being worked on.
+although its sound goes on. Switch the microphone off and on, and the button works
+again in about ten seconds without a new search. Since 1.1 (283) the app also
+looks for the microphone again in another way when the link does not come back at
+once. Nobody has told yet whether that is enough: if it still stops, send the log
+soon after, as it now tells the reason of every try.
 
 ## Can I keep two Bluetooth PTT buttons, or a button and a hand microphone?
 
