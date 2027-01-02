@@ -25,6 +25,7 @@ import android.content.ComponentName;
 import android.content.pm.ResolveInfo;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.graphics.drawable.Icon;
 import android.media.AudioDeviceInfo;
 import android.media.AudioFormat;
 import android.media.AudioManager;
@@ -43,6 +44,7 @@ import android.os.ParcelFileDescriptor;
 import android.os.ParcelUuid;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.service.notification.StatusBarNotification;
 import android.speech.RecognitionListener;
 import android.speech.RecognitionService;
 import android.speech.RecognitionSupport;
@@ -206,18 +208,58 @@ public final class Platform {
         int id = 2000 + (int) (System.currentTimeMillis() / 100 % 1000000);
         PendingIntent tap = PendingIntent.getActivity(context, id, open,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification notification = new Notification.Builder(context, front ? FRONT_CHANNEL : ALERT_CHANNEL)
+        Notification.Builder builder = new Notification.Builder(context, front ? FRONT_CHANNEL : ALERT_CHANNEL)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setSmallIcon(mark(context))
+                .setColor(0xFF3F6FB5)
                 .setContentIntent(tap)
-                .setAutoCancel(true)
-                .build();
+                .setAutoCancel(true);
+        // An alert of a spot (the station's own words have no link).
+        if (link != null && !link.isEmpty()) {
+            PendingIntent mute = PendingIntent.getBroadcast(context, 0, new Intent(context, MuteReceiver.class),
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            builder.addAction(new Notification.Action.Builder((Icon) null, "Mute 2 h", mute).build());
+        }
         try {
-            nm.notify(id, notification);
+            nm.notify(id, builder.build());
         } catch (SecurityException e) {
             android.util.Log.w("OksaSDR", "spot alert: no permission to notify: " + e);
+        }
+    }
+
+    // The app's mark (res/drawable/ic_notification.xml).
+    private static int mark(Context context) {
+        int id = context.getResources().getIdentifier("ic_notification", "drawable", context.getPackageName());
+        return id != 0 ? id : android.R.drawable.ic_dialog_info;
+    }
+
+    // Until when the operator has muted the alerts, in ms since 1970: kept
+    // here too, as an alert comes and its Mute 2 h is tapped also while the
+    // app is closed and its own settings are not open.
+    private static SharedPreferences alertPrefs(Context context) {
+        return context.getSharedPreferences("alerts", Context.MODE_PRIVATE);
+    }
+
+    public static long alertsMutedUntil(Context context) {
+        return alertPrefs(context).getLong("mutedUntil", -1);   // -1: never told
+    }
+
+    public static void setAlertsMutedUntil(Context context, long ms) {
+        alertPrefs(context).edit().putLong("mutedUntil", ms).apply();
+    }
+
+    // Every alert's notification away, the station's own words left.
+    static void clearAlerts(Context context) {
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) {
+            return;
+        }
+        for (StatusBarNotification n : nm.getActiveNotifications()) {
+            if (n.getNotification().actions != null) {
+                nm.cancel(n.getId());
+            }
         }
     }
 

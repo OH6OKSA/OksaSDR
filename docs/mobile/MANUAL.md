@@ -2417,7 +2417,9 @@ side), so the row never grows when a slice opens.
 - **Drag a passband edge** (a finger's width around either edge line) to
   set the filter in 10 Hz steps, for any width; the filter list's eight
   widths stay as they were. (Since build 283; before it the drag moved the
-  view or tuned instead.)
+  view or tuned instead.) Where the filter is narrow on the screen, take the
+  small grip beside the edge (‹ or ›): it moves the edge slower than the
+  finger and shows the width meanwhile.
   Holding the finger at either edge keeps tuning, faster nearer the edge.
 - **Drag anywhere else** to move the view; the frequency stays.
 - **Pinch**, or **− / +** (bottom left; in the PTT row on a tablet, a Mac
@@ -5430,7 +5432,9 @@ tab holds.
   closed. The page says *Muted until 16:19*, and **End the mute** there ends
   it sooner. The alerts come back by themselves, and a station that is still
   spotted then alerts. Your alerts stay as you made them, and each device is
-  muted on its own.
+  muted on its own. On Android an alert's notification has a button of its own,
+  **Mute 2 h** (since build 283): it mutes every alert for two hours without
+  opening OksaSDR, and takes the other alerts' notifications away.
 
   **While the app is open** (since build 279) you choose how an alert comes
   when OksaSDR is in front of you. *On the display* is the pop-up above.

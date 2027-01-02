@@ -359,6 +359,10 @@ void MobileEngine::loadAlertRules()
     connect(&m_session.radioModel(), &RadioModel::infoChanged, this, readSoon);
     connect(this, &MobileEngine::connectionStateChanged, this, readSoon);
     m_alertMutedUntilMs = settings.value(kMutedKey).toString().toLongLong();
+    // Muted from a notification while the app was closed (Android).
+    if (const qint64 kept = keptAlertsMuted(); kept >= 0) {
+        m_alertMutedUntilMs = kept;
+    }
     m_alertMuteTimer.setSingleShot(true);
     connect(&m_alertMuteTimer, &QTimer::timeout, this, &MobileEngine::showMuteEnd);
     showMuteEnd();
@@ -748,13 +752,20 @@ void MobileEngine::showMuteEnd()
 void MobileEngine::muteAlerts(int minutes)
 {
     minutes = std::clamp(minutes, 0, kMuteMaxMin);
-    m_alertMutedUntilMs = minutes > 0 ? QDateTime::currentMSecsSinceEpoch() + minutes * 60000LL : 0;
+    muteAlertsUntil(minutes > 0 ? QDateTime::currentMSecsSinceEpoch() + minutes * 60000LL : 0);
+}
+
+void MobileEngine::muteAlertsUntil(qint64 untilMs)
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    m_alertMutedUntilMs = untilMs > now ? std::min(untilMs, now + kMuteMaxMin * 60000LL) : 0;
     m_alertMuteTimer.stop();
+    keepAlertsMuted(m_alertMutedUntilMs);
     AppSettings& settings = AppSettings::instance();
     settings.setValue(kMutedKey, QString::number(m_alertMutedUntilMs));
     settings.save();
-    qCInfo(lcMobile) << "alerts: muted for" << minutes << "min";
-    if (minutes > 0) {
+    qCInfo(lcMobile) << "alerts: muted for" << (m_alertMutedUntilMs > 0 ? qRound((m_alertMutedUntilMs - now) / 60000.0) : 0) << "min";
+    if (m_alertMutedUntilMs > 0) {
         dismissAllSpotAlerts();
         if (m_connected) {
             setLastError(tr("Alerts muted until %1. Setup › Alert ends it sooner.").arg(mutedUntilText(m_alertMutedUntilMs)));

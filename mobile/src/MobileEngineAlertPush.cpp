@@ -71,6 +71,10 @@ void MobileEngine::setupAlertPush()
             qCInfo(lcMobile) << "alert: a notification tapped";
             openLink(link);
         },
+        .muted = [this](qint64 untilMs) {
+            qCInfo(lcMobile) << "alerts: muted from a notification";
+            muteAlertsUntil(untilMs);
+        },
     });
     if (!alertClosedPossible()) {
         return;

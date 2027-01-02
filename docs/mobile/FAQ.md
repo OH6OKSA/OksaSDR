@@ -288,7 +288,9 @@ Since 1.1 (281): tap the bell with a line on an alert, or open Setup › **Alert
 **Mute for…**, and choose 10 or 30 minutes or 1, 2, 6, 12 or 24 hours. Nothing then
 comes on the display, as a notification or while the app is closed, and the alerts
 come back by themselves. **End the mute** on the same page ends it sooner. Each
-device is muted on its own. For every night use **Quiet hours** there.
+device is muted on its own. For every night use **Quiet hours** there. On Android
+the alert's notification has a button **Mute 2 h** of its own since 1.1 (283), so
+OksaSDR need not be opened.
 
 ## Can an alert come as a notification instead of the pop-up while I use the app?
 
@@ -538,7 +540,7 @@ for both; for V2 tap the filter width by the frequency and choose **1k**, which 
 1000 to 2000 Hz. 800 Hz would cut a little from the signal's edges. Any other width:
 drag an edge of the shaded filter band in the panadapter (from 1.1 (283); before it
 the drag moved the view or tuned instead). Where the band is narrow on the screen,
-zoom in with **+** first.
+drag the small grip beside the edge.
 
 ## My FreeDV RADE audio is too low. How do I raise it?
 

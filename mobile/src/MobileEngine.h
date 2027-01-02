@@ -2877,6 +2877,7 @@ public:
     // Roadmap 563 e: no alert at all for so many minutes, in the app, behind
     // others and closed; 0 ends it.
     Q_INVOKABLE void muteAlerts(int minutes);
+    void muteAlertsUntil(qint64 untilMs);
     // Whether the radio tunes there, its transverters counted (583, 584).
     Q_INVOKABLE bool radioReaches(double mhz) const;
     // The tests: an alert on that station (ShotPlan, "alert CALL MHZ MODE WHY").
