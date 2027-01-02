@@ -173,8 +173,12 @@ class MobileEngine : public QObject {
     Q_PROPERTY(double textScale READ textScale NOTIFY textScaleChanged)
     Q_PROPERTY(double systemTextScale READ systemTextScaleValue NOTIFY textScaleChanged)
     // PTT as a switch (tap on, tap off) instead of hold-to-talk; remembered.
-    // A latched transmission stops by itself after kPttToggleLimitS.
     Q_PROPERTY(bool pttToggle READ pttToggle WRITE setPttToggle NOTIFY pttToggleChanged)
+    // A latched transmission stops by itself after pttLimitS seconds: the
+    // radio's own Transmit timeout when that is set (pttLimitFromRadio), else
+    // three minutes (roadmap 601).
+    Q_PROPERTY(int pttLimitS READ pttLimitS NOTIFY pttLimitChanged)
+    Q_PROPERTY(bool pttLimitFromRadio READ pttLimitFromRadio NOTIFY pttLimitChanged)
     // A learned PTT key (roadmap 121): any key a button sends, or a key
     // combination (modifiers with a key, or modifiers alone), held = PTT;
     // 0 = none (Space stays PTT either way). Learning takes the next key or
@@ -1465,6 +1469,8 @@ public:
     bool pttToggle() const;
     void setPttToggle(bool on);
     bool pttLatched() const { return m_pttLatched; }
+    int pttLimitS() const;
+    bool pttLimitFromRadio() const;
     // Toggle-mode PTT: keys when not transmitting, unkeys when it is.
     Q_INVOKABLE void togglePtt();
     // Roadmap 455 (the user's Maestro C layout, as the Maestro's user guide,
@@ -3747,6 +3753,7 @@ signals:
     void realLookChanged();
     void textScaleChanged();
     void pttToggleChanged();
+    void pttLimitChanged();
     void spaceIsPttChanged();
     void letterKeysTxChanged();
     void pttKeyChanged();
@@ -5466,6 +5473,8 @@ private:
     void applyCallInfo(const CallsignInfo& info);
     void startLookup(const QString& call);
     void pttToggleLimitReached();
+    void pttToggleLimitNear();
+    void radioTimedOut();
     void txArmTick();
     void syncDigiAudioLater();
     int m_dvkRecordSlot{0};
@@ -5509,6 +5518,8 @@ private:
     QTimer m_txChainSaveTimer;
     bool m_pttLatched{false};
     QTimer m_pttToggleLimit;
+    QTimer m_pttToggleWarning;   // half a minute before it
+    int m_pttToggleLimitRunsS{0};
     QTimer m_pttTail;
     QString m_pttTailReason;
     // Transmit lock: armed until (ms since the epoch; 0 = standby), the

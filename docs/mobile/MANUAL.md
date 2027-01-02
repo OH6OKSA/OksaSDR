@@ -2683,8 +2683,13 @@ the value types it); SPLIT again (or XIT off there) ends it.
   start of the transmission (with **MON** on, the speaker comes back a
   moment after the radio keys, for the monitor). **Tap on / off** (Controls
   → TX → PTT) makes it a switch: tap to transmit, tap again to stop (TX ■
-  while it is on); as a safety it stops by itself after 3 minutes. Space on
-  a keyboard works the same way.
+  while it is on). As a safety it stops by itself after 3 minutes, or after
+  the radio's own **Transmit timeout** when you have set one (Setup ›
+  Transmit, 10 to 600 seconds, 0 = off); the line under the choice tells
+  which. With a limit of a minute or more a note comes half a minute before
+  the end. The radio's timeout ends every transmission, not only this one,
+  and is the same for every program that uses the radio. Space on a keyboard
+  works the same way.
 - **The microphone, open the whole time (since build 221 on an iPhone,
   iPad and Mac, since Android beta 123 on Android and Linux)** — once you
   have allowed the microphone, the app keeps it open the

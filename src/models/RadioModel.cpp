@@ -11862,6 +11862,9 @@ void RadioModel::onStatusReceived(const QString& object,
             const bool radioTx = (state == "TRANSMITTING");
             m_radioTransmitting = radioTx;
             emit radioTransmittingChanged(radioTx);
+            if (state == QLatin1String("TIMEOUT") && m_txClientHandle != 0 && m_txClientHandle == clientHandle()) {
+                emit transmitTimedOut();
+            }
 
             // Hardware PTT (mic, ACC, RCA TXREQ) and VOX key the radio without
             // setTransmit(), so they count as owned-TX paths alongside CW key, CWX and tune

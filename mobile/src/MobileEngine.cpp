@@ -4087,6 +4087,8 @@ void MobileEngine::wireTransmit()
     connect(&rm.transmitModel(), &TransmitModel::stateChanged, this, &MobileEngine::checkTxFlags);
     connect(&rm.transmitModel(), &TransmitModel::tuneChanged, this, &MobileEngine::checkTxFlags);
     connect(&rm.transmitModel(), &TransmitModel::moxChanged, this, &MobileEngine::checkTxFlags);
+    connect(&rm.transmitModel(), &TransmitModel::interlockTimeoutChanged, this, &MobileEngine::pttLimitChanged);
+    connect(&rm, &RadioModel::transmitTimedOut, this, &MobileEngine::radioTimedOut);
     connect(&rm.transmitModel(), &TransmitModel::transmittingChanged, this, &MobileEngine::checkTxFlags);
     connect(FramePacer::instance(), &FramePacer::tick, this, &MobileEngine::onFrameTick);
     // Tune, ATU and radio-side TX audio state.
@@ -6979,6 +6981,7 @@ void MobileEngine::releasePtt(const QString& reason)
     if (m_pttLatched) {
         m_pttLatched = false;
         m_pttToggleLimit.stop();
+        m_pttToggleWarning.stop();
         emit pttToggleChanged();
     }
     m_pttInput.stop();
@@ -14263,7 +14266,9 @@ void MobileEngine::applyColorScheme()
 }
 
 namespace {
+// Without a timeout of the radio's own (roadmap 601).
 constexpr int kPttToggleLimitS = 180;
+constexpr int kPttLimitWarnS = 30;
 }
 
 bool MobileEngine::pttToggle() const
@@ -14313,22 +14318,60 @@ void MobileEngine::togglePtt()
         return;
     }
     m_pttLatched = true;
-    if (!m_pttToggleLimit.isActive()) {
-        m_pttToggleLimit.setSingleShot(true);
-        m_pttToggleLimit.setInterval(kPttToggleLimitS * 1000);
-        // A member function: Qt::UniqueConnection refuses a lambda, and the
-        // limit was never connected (a tester's log warned at every tap).
-        connect(&m_pttToggleLimit, &QTimer::timeout, this, &MobileEngine::pttToggleLimitReached, Qt::UniqueConnection);
+    // Member functions: Qt::UniqueConnection refuses a lambda, and the limit
+    // was never connected (a tester's log warned at every tap).
+    connect(&m_pttToggleLimit, &QTimer::timeout, this, &MobileEngine::pttToggleLimitReached, Qt::UniqueConnection);
+    connect(&m_pttToggleWarning, &QTimer::timeout, this, &MobileEngine::pttToggleLimitNear, Qt::UniqueConnection);
+    m_pttToggleLimit.setSingleShot(true);
+    m_pttToggleWarning.setSingleShot(true);
+    // The radio's own timeout ends the transmission itself; this timer comes
+    // a little after it, should the radio's word of it be lost.
+    const int limit = pttLimitS();
+    m_pttToggleLimitRunsS = limit;
+    m_pttToggleLimit.start((limit + (pttLimitFromRadio() ? 2 : 0)) * 1000);
+    if (limit >= 2 * kPttLimitWarnS) {
+        m_pttToggleWarning.start((limit - kPttLimitWarnS) * 1000);
     }
-    m_pttToggleLimit.start();
     emit pttToggleChanged();
+}
+
+int MobileEngine::pttLimitS() const
+{
+    const int radio = m_session.radioModel().transmitModel().interlockTimeout() / 1000;
+    return radio > 0 ? radio : kPttToggleLimitS;
+}
+
+bool MobileEngine::pttLimitFromRadio() const
+{
+    return m_session.radioModel().transmitModel().interlockTimeout() >= 1000;
+}
+
+void MobileEngine::pttToggleLimitNear()
+{
+    if (m_pttLatched) {
+        setLastError(tr("PTT stops in %1 seconds.").arg(kPttLimitWarnS));
+    }
+}
+
+// The radio's own Transmit timeout ended a transmission of this app. Nothing
+// told of it: the radio was back in receive, and PTT still looked pressed.
+void MobileEngine::radioTimedOut()
+{
+    const int s = m_session.radioModel().transmitModel().interlockTimeout() / 1000;
+    qCInfo(lcMobile) << "the radio's transmit timeout ended the transmission," << s << "s";
+    if (m_pttHeld) {
+        releasePtt(QStringLiteral("the radio's transmit timeout"));
+    }
+    setLastError(tr("The radio's Transmit timeout (%1 s, Setup › Transmit) ended the transmission.").arg(s));
 }
 
 void MobileEngine::pttToggleLimitReached()
 {
     if (m_pttLatched) {
+        const int s = m_pttToggleLimitRunsS;
         releasePtt(QStringLiteral("toggle time limit"));
-        setLastError(tr("Transmit stopped after %1 minutes (PTT in tap on/off mode).").arg(kPttToggleLimitS / 60));
+        setLastError(s % 60 == 0 ? tr("Transmit stopped after %1 min (PTT in tap on/off mode).").arg(s / 60)
+                                 : tr("Transmit stopped after %1 s (PTT in tap on/off mode).").arg(s));
     }
 }
 

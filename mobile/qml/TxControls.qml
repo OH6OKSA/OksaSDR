@@ -555,7 +555,7 @@ ColumnLayout {
     }
 
     // PTT: hold to talk, or tap on / tap off (a latched transmission stops
-    // by itself after 3 minutes).
+    // by itself: the line under the choice, roadmap 601).
     RowLayout {
         Layout.fillWidth: true
         visible: !Engine.cwMode
@@ -576,6 +576,19 @@ ColumnLayout {
             Layout.fillWidth: true
             onClicked: Engine.pttToggle = true
         }
+    }
+    Label {
+        objectName: "pttLimitNote"
+        readonly property int s: Engine.pttLimitS
+        readonly property string time: s % 60 === 0 ? qsTr("%1 min").arg(s / 60) : qsTr("%1 s").arg(s)
+        visible: !Engine.cwMode && Engine.pttToggle
+        Layout.fillWidth: true
+        text: Engine.pttLimitFromRadio
+              ? qsTr("Transmit stops by itself after %1: the radio's Transmit timeout (Setup › Transmit).").arg(time)
+              : qsTr("Transmit stops by itself after %1. Another time: Transmit timeout in Setup › Transmit.").arg(time)
+        color: Theme.textDim
+        font.pixelSize: Theme.px(12)
+        wrapMode: Text.WordWrap
     }
 
     // The learned PTT key is set seldom: Setup › Transmit (roadmap 131), its
