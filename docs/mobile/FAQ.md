@@ -533,6 +533,17 @@ Controls › **TX** › **Mic level** sets it, up to +30 dB since build 275. Cho
 for the left meter and speak: the peaks should be near −10 dB. *Microphone* on the same
 tab must be *This device* when you speak to the phone, tablet or computer.
 
+## FreeDV is much louder than other modes and the volume does nothing
+
+That is a fault in 1.1 (282) and older: while FreeDV is on, the decoded speech
+always plays at full level, and the volume and mute of OksaSDR do nothing to it.
+It will be corrected in the next version, which is not out yet. Until then, on a
+Windows computer: with FreeDV on, right-click the speaker icon on the taskbar, open the
+**Volume mixer** and turn down OksaSDR alone until FreeDV is comfortable. Then, in the
+other modes, raise the volume in OksaSDR to match, for example from 25 to 60. Other
+programs stay as they are. On a phone or tablet use the volume keys, on a Mac or
+Linux computer the volume of the system.
+
 ## How do I see only the FreeDV stations that are active now?
 
 Since 1.1 (278): Controls › **FreeDV** › **Stations** › **Now**. The list then has only
@@ -595,6 +606,18 @@ work the same way when their name has *MIC* or *PTT* in it, and 1.1 (282) also
 tries the Uniwa BM008 and the Inrico B01 and B02. A microphone whose PTT comes only
 over the older Bluetooth serial link does not work yet. If yours does not key
 the radio, press it a few times and send the log.
+
+## The PTT of my Bluetooth hand microphone is not found, or stops working after a while. What helps?
+
+Not found: switch the microphone off and on, open Setup › **Transmit** › **PTT
+button** › **Find**, and at once press the PTT about once a second until the
+search ends, up to 45 seconds. A Uniwa BM008 was found this way on an Android
+phone and keys the radio.
+
+Stops after a while: with that microphone the link of the PTT can end by itself
+in 1.1 (282) although its sound goes on. Switch the microphone off and on, and
+the button works again in about ten seconds without a new search. The fault is
+known and is being worked on.
 
 ## Can I keep two Bluetooth PTT buttons, or a button and a hand microphone?
 
