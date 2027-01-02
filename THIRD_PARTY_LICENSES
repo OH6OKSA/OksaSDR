@@ -785,7 +785,7 @@ third_party/ft8_lib/LICENSE.
 -------------------------------------------------------------------------------
 Bundled at third_party/speech/, changed (every change is marked "OksaSDR" in
 the source), and linked into a build made with OKSASDR_LIVE_TRANSLATION: the
-released versions are, since 1.1 (284). tinyasr turns speech into text;
+released versions are, since 1.1 (283). tinyasr turns speech into text;
 fxtranslate, with its copies of gemmology and xsimd, turns the text into
 English. The full license texts are in third_party/speech/tinyasr/LICENSE,
 third_party/speech/fxtranslate/LICENSE and
