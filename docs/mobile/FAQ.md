@@ -1,6 +1,6 @@
 # OksaSDR: questions and answers
 
-Questions that users have asked, with short answers for version 1.1 (282).
+Questions that users have asked, with short answers for version 1.1 (285).
 The [user manual](MANUAL.md) tells every function in full, and the
 [testers' guide](TESTING.md) how to install the app. The
 [AI support](https://oksasdr.oksa.fi/support) reads all three.
@@ -73,19 +73,20 @@ Open [OksaSDR on Google Play](https://play.google.com/store/apps/details?id=fi.o
 on the device and tap **Update** or **Install**. Do not remove the old one first:
 Google Play's version carries the same signature, so it should install over it
 and keep your settings and your log. 1.1 (282) of December 2026 is the last one
-that is also an APK file. From the next version on the Android versions come only from
+that is also an APK file. From 1.1 (285) on the Android versions come only from
 Google Play.
 
 ## On my Android tablet the top of OksaSDR is hidden behind the status bar
 
 It is a fault of OksaSDR 1.1 (282) and older on some tablets with Android 15 or 16:
 the whole picture sits too high, its top row is behind the status bar, and taps miss
-the buttons. The cause is found, and the next version, which is not out yet, should
-correct it. Until then tap a little below what you see, by about the height of the
+the buttons. 1.1 (285) should correct it, so take the newest version from Google Play.
+It was corrected on a simulated tablet and not yet seen on a real one: if yours still
+does it, please tell the tablet's maker and model with the support page's **Feedback**
+button. The same was wrong in Android's desktop mode, and 1.1 (285) corrects it there
+too. With an older version tap a little below what you see, by about the height of the
 status bar and the navigation buttons together: on a 13 inch tablet that is nearly
-2 cm. On the start page a tap on the blue **Demo** button opens **Log**. If yours does
-the same, please tell the tablet's maker and model with the support page's **Feedback**
-button.
+2 cm.
 
 ## How do I join the TestFlight test on iPhone, iPad or Mac?
 
@@ -214,9 +215,9 @@ Heron do not tell their limits to the app, so there the whole compass is light.
 
 In 1.1 (282) and older this can be a fault of OksaSDR: a controller with a web
 interface that answers 1 and 0, and not true and false, was read as one that
-refuses every turn. It will be corrected in the next version, which is not out yet. If your controller does refuse,
-for example because its power is off or it stands at a limit, the panel tells why
-when the controller gives the reason.
+refuses every turn. It is corrected in 1.1 (285), so take the newest version. If your
+controller does refuse, for example because its power is off or it stands at a limit,
+the panel tells why when the controller gives the reason.
 
 ## Which rotator does OksaSDR support, and what must be on in PstRotator?
 
@@ -563,7 +564,7 @@ tab must be *This device* when you speak to the phone, tablet or computer.
 
 That is a fault in 1.1 (282) and older: while FreeDV is on, the decoded speech
 always plays at full level, and the volume and mute of OksaSDR do nothing to it.
-It will be corrected in the next version, which is not out yet. Until then, on a
+It is corrected in 1.1 (285), so take the newest version. With an older one, on a
 Windows computer: with FreeDV on, right-click the speaker icon on the taskbar, open the
 **Volume mixer** and turn down OksaSDR alone until FreeDV is comfortable. Then, in the
 other modes, raise the volume in OksaSDR to match, for example from 25 to 60. Other
@@ -598,7 +599,8 @@ go through to the station under it and move the radio. That is corrected in
 
 ## A right click on a FreeDV station does nothing on my Mac
 
-That is a fault in 1.1 (282) and older, and will be corrected in the next version, which is not out yet. Until then,
+That is a fault in 1.1 (282) and older, and it is corrected in 1.1 (285), so take the
+newest version. With an older one
 press and hold the mouse button on the station: the same box opens, with **Tune
 there**, **Request QSY to** and, for a station on your frequency, **Log**. On
 Windows and Linux the right click works.
