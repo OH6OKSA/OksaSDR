@@ -11,6 +11,9 @@ ${CXX:-g++} -std=c++20 -O1 -Wall -Wextra -Wno-sfinae-incomplete -fPIC $(pkg-conf
     receive_only_test.cpp -o "$out/receive_only_test" $(pkg-config --libs Qt6Core)
 "$out/receive_only_test"
 ${CXX:-g++} -std=c++20 -O1 -Wall -Wextra -Wno-sfinae-incomplete -fPIC $(pkg-config --cflags Qt6Core) \
+    own_call_test.cpp -o "$out/own_call_test" $(pkg-config --libs Qt6Core)
+"$out/own_call_test"
+${CXX:-g++} -std=c++20 -O1 -Wall -Wextra -Wno-sfinae-incomplete -fPIC $(pkg-config --cflags Qt6Core) \
     cty_test.cpp ../../src/core/CtyDatParser.cpp -o "$out/cty_test" $(pkg-config --libs Qt6Core)
 "$out/cty_test"
 ${CXX:-g++} -std=c++20 -O1 -Wall -Wextra -Wno-sfinae-incomplete -fPIC $(pkg-config --cflags Qt6Core) \

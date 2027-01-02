@@ -113,6 +113,7 @@ qt_add_executable(aether-mobile
     src/LotwUsers.h
     src/LotwUsers.cpp
     src/MobileEngineLotwUsers.cpp
+    src/OwnCall.h
     src/MobileEngineSpotFeeds.cpp
     src/MobileEngineBandConditions.cpp
     src/MobileEngineSpaceWeather.cpp

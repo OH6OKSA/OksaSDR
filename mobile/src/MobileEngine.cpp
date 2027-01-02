@@ -13870,6 +13870,9 @@ QString MobileEngine::spotNamedMode(const SpotData& spot)
 
 void MobileEngine::noteSpotCall(const SpotData& spot)
 {
+    if (spotIsOwnCall(spot.callsign)) {
+        return;   // issue 56: the Log tab keeps the station it has
+    }
     static const QRegularExpression refRe(QStringLiteral("^[A-Z0-9]{1,6}-[0-9]{4,5}$"));
     QString sig;
     QString ref;
@@ -13952,6 +13955,13 @@ void MobileEngine::tuneToSpotData(const SpotData& spot)
     if (!m_connected || !m_slice) {
         return;
     }
+    // Issue 56: a spot of the own call only tunes, whatever a tap on a spot
+    // does. Before the refusal below: a tap the slice cannot follow ends an
+    // earlier tap's answer too.
+    const bool own = spotIsOwnCall(spot.callsign);
+    if (own) {
+        cancelSpotAnswer();
+    }
     QString mode = m_slice->mode();
     QString named = spotNamedMode(spot);
     // Roadmap 586 (TnxQSO, GitHub issue 38): a spot that names no mode on an
@@ -14004,13 +14014,14 @@ void MobileEngine::tuneToSpotData(const SpotData& spot)
         // Roadmap 330 (Kent Winrich K9EZ): with Setup › Spots › A tap on a
         // spot on Tune, an FT8 / FT4 spot only tunes and marks the station
         // too, as a CW, RTTY or PSK one does; its CQ row is there to tap.
-        if (spotTapAnswers() && !guessed) {
+        if (spotTapAnswers() && !guessed && !own) {
             m_digiSpotCall = spot.callsign.trimmed().toUpper();
             m_digiSpotCallMs = QDateTime::currentMSecsSinceEpoch();
         } else {
             m_digiSpotCall.clear();
             qCInfo(lcMobile).noquote() << "tune to" << ftProto << "spot" << spot.callsign
-                                       << (guessed ? ": the mode by its frequency, the station not called"
+                                       << (own ? ": the own call, only tuned"
+                                           : guessed ? ": the mode by its frequency, the station not called"
                                                    : ": a tap tunes only (Setup › Spots), the station not called");
         }
         setDigiProtocol(ftProto);
@@ -14111,11 +14122,15 @@ void MobileEngine::tuneToSpotData(const SpotData& spot)
 // call, the answer to a CQ), in RTTY and PSK the Digi tab's Answer macro
 // (F2 unless renamed). The transmit lock (SB) holds it: then the tap only
 // tunes and sets the call. A later tap, or another call picked meanwhile,
-// takes its place.
+// takes its place. The own call is never answered (issue 56).
 void MobileEngine::answerSpot(const QString& call, bool cw, int delayMs, double dialMhz)
 {
     const QString c = call.trimmed().toUpper();
     if (c.isEmpty()) {
+        return;
+    }
+    if (spotIsOwnCall(c)) {
+        qCInfo(lcMobile).noquote() << "spot answer:" << c << "is the own call, only tuned";
         return;
     }
     setWorkedCall(c);
@@ -14169,6 +14184,12 @@ void MobileEngine::answerSpot(const QString& call, bool cw, int delayMs, double 
                                    << "macro (F" + QString::number(index + 1) + ")";
         sendTextMacro(index);
     });
+}
+
+void MobileEngine::cancelSpotAnswer()
+{
+    ++m_spotAnswerSeq;
+    m_digiSpotCall.clear();
 }
 
 // Roadmap 138: every session's end in the log with its cause. Asked for (the

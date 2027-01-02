@@ -273,7 +273,9 @@ void MobileEngine::tuneLink(const LinkTune& link, bool again)
             if (!link.mode.isEmpty() && m_slice->mode() != link.mode && m_slice->modeList().contains(link.mode)) {
                 setMode(link.mode);
             }
-            if (!link.call.isEmpty()) {
+            if (spotIsOwnCall(link.call)) {
+                cancelSpotAnswer();   // issue 56: as a tap on a spot of it
+            } else if (!link.call.isEmpty()) {
                 setWorkedCall(link.call);
             }
             tuneTo(link.mhz);

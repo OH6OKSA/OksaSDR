@@ -18,6 +18,7 @@
 #include "MobileEngine.h"
 
 #include "AdifDxcc.h"
+#include "OwnCall.h"
 #include "QsoLog.h"
 
 #include "core/AppSettings.h"
@@ -422,17 +423,12 @@ bool MobileEngine::spotColourIsSources(const QString& kind, const QString& colou
     return std::any_of(own.cbegin(), own.cend(), [&c](const QString& o) { return QColor(o).rgb() == c.rgb(); });
 }
 
-// This station's own call, also as OH0/CALL or CALL/P.
+// This station's own call, also as OH0/CALL or CALL/P, and also when the
+// radio's or the cluster's has one (isOwnCall()).
 bool MobileEngine::spotIsOwnCall(const QString& rawCall) const
 {
     const QString call = plainCall(rawCall);
-    const QStringList parts = call.split(QLatin1Char('/'));
-    for (const QString& mine : {plainCall(dxCallsign()), plainCall(m_session.radioModel().callsign())}) {
-        if (!mine.isEmpty() && (call == mine || parts.contains(mine))) {
-            return true;
-        }
-    }
-    return false;
+    return isOwnCall(call, plainCall(dxCallsign())) || isOwnCall(call, plainCall(m_session.radioModel().callsign()));
 }
 
 // Issue 39: 2 this very call confirmed on the band, 1 worked on it, 0 neither
