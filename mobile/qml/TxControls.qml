@@ -590,6 +590,29 @@ ColumnLayout {
         font.pixelSize: Theme.px(12)
         wrapMode: Text.WordWrap
     }
+    // Roadmap 591 b (Ian Gilchrist VK1HF): the voice is on its way for a
+    // while after it is spoken, the longer the farther the radio is.
+    Label {
+        visible: pttTailSlider.visible
+        Layout.fillWidth: true
+        text: qsTr("On the air after PTT is let go  %1 s").arg(Engine.pttTailMs / 1000)
+        color: Theme.textDim
+        font.pixelSize: Theme.px(15)
+        wrapMode: Text.WordWrap
+    }
+    FineSlider {
+        id: pttTailSlider
+        objectName: "pttTail"
+        visible: !Engine.cwMode && Engine.transmitAvailable
+        accessibleName: qsTr("On the air after PTT is let go")
+        valueText: qsTr("%1 s").arg(Engine.pttTailMs / 1000)
+        Layout.fillWidth: true
+        from: 0
+        to: 1000
+        stepSize: 50
+        value: Engine.pttTailMs
+        onMoved: (v) => Engine.pttTailMs = Math.round(v)
+    }
 
     // The learned PTT key is set seldom: Setup › Transmit (roadmap 131), its
     // first part.

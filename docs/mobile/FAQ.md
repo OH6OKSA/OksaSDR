@@ -670,9 +670,10 @@ is sent only with a question.
 
 ## The end of my transmission is cut off. What can I do?
 
-Update to 1.1 (278): the app sends two tenths of a second more after you let go of
-PTT, so that the last word gets out whole. In older builds hold PTT a moment longer
-after your last word.
+The app sends two tenths of a second more after you let go of PTT (since 1.1 (278)).
+Over the internet that can be too short. From 1.1 (283) you can set the time: Controls ›
+**TX** › **On the air after PTT is let go**, from 0 to 1 second; try 0.4 first. In older
+builds hold PTT a moment longer after your last word.
 
 ## How do I report a fault or send the log?
 

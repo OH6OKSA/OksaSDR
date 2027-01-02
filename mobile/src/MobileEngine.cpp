@@ -6912,24 +6912,29 @@ void MobileEngine::duckReceive(bool on, const char* why)
     QMetaObject::invokeMethod(m_audio, [audio = m_audio, on] { audio->setRxDucked(on); }, Qt::QueuedConnection);
 }
 
-namespace {
-// How long an over goes on after PTT is let go (OH6OKSA's choice, 2026-12-28).
-constexpr int kPttTailMs = 200;
-} // namespace
-
 // The end of the voice is on its way for a while after it is spoken: the
 // microphone's buffer, the Opus packets, the radio's own buffer. "xmit 0"
 // passes it, and the last syllable was missing on the air (roadmap 591, Ian
 // Gilchrist VK1HF, heard on a web receiver) and came out at the start of the
 // next over. Measured: 0.25 s from the microphone to the transmitter, 0.18 s
-// from the release to its stop.
+// from the release to its stop. A phone far from the radio needs more
+// (591 b: a tester's Android over the internet), so the time is a setting.
 int MobileEngine::pttTailMs() const
 {
     static const int forced = qEnvironmentVariableIntValue("OKSASDR_TEST_PTT_TAIL");
     if (qEnvironmentVariableIsSet("OKSASDR_TEST_PTT_TAIL")) {
         return forced;
     }
-    return kPttTailMs;
+    return std::clamp(displayInt("MobilePttTailMs", kPttTailMs), 0, kPttTailMaxMs);
+}
+
+void MobileEngine::setPttTailMs(int ms)
+{
+    ms = std::clamp(ms, 0, kPttTailMaxMs);
+    if (ms != pttTailMs()) {
+        setDisplayInt("MobilePttTailMs", ms);
+        emit pttToggleChanged();
+    }
 }
 
 bool MobileEngine::startPttTail(const QString& reason)

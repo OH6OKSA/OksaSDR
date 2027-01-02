@@ -200,6 +200,9 @@ class MobileEngine : public QObject {
     // The tablet page's own-layout editor is open: the PTT key keys nothing.
     Q_PROPERTY(bool layoutEditing READ layoutEditing WRITE setLayoutEditing NOTIFY layoutEditingChanged)
     Q_PROPERTY(bool pttLatched READ pttLatched NOTIFY pttToggleChanged)
+    // How long the radio stays on the air after PTT is let go, in ms
+    // (roadmap 591 b): 0 to 1000, 200 until it is set.
+    Q_PROPERTY(int pttTailMs READ pttTailMs WRITE setPttTailMs NOTIFY pttToggleChanged)
     // Transmit lock (Larry Averbeck: a mistaken touch on PTT or the CW
     // paddles keyed the radio). On, nothing transmits in standby (SB);
     // holding PTT, KEY, TUNE or CQ for a second arms it (OA) for five
@@ -1467,6 +1470,10 @@ public:
     bool realLook() const;
     void setRealLook(bool on);
     bool pttToggle() const;
+    static constexpr int kPttTailMs = 200;      // OH6OKSA's choice, 2026-12-28
+    static constexpr int kPttTailMaxMs = 1000;  // and 2027-01-02
+    int pttTailMs() const;
+    void setPttTailMs(int ms);
     void setPttToggle(bool on);
     bool pttLatched() const { return m_pttLatched; }
     int pttLimitS() const;
@@ -4071,7 +4078,6 @@ private:
     // Roadmap 591: PTT let go by the operator, but the radio stays on the
     // air until the end of the voice has come out of it.
     bool startPttTail(const QString& reason);
-    int pttTailMs() const;
     void duckReceive(bool on, const char* why);
     void wireSmartLink();
     void wireCw();
