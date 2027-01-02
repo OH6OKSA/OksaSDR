@@ -3163,8 +3163,9 @@ or a 4O3A Power Genius XL or Tuner Genius XL connected to the radio, an
   the band, about 14.36 MHz*, since build 267; an idea of Vesa Laulumaa
   OH6HPS), and the display marks it beside the best point (*▶ ≈14.36*);
   the sweep itself transmits only inside the band; the tune power, the frequency,
-  the ATU's memories and its state go back as they were. **Stop** (and
-  PTT) ends it, **Clear** takes the curves off the display, **Save CSV**
+  the ATU's memories and its state go back as they were. The strip goes
+  while another band is in view, and comes back with the measured one.
+  **Stop** (and PTT) ends it, **Clear** takes the curves off the display, **Save CSV**
   shares the points (MHz, the antenna's SWR, with the ATU, and how the
   ATU ended: *tuned*, *bypass* where the antenna needed no match, or
   *failed* where it found none and stayed bypassed (that point then has

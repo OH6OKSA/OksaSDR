@@ -980,7 +980,16 @@ Rectangle {
         id: sweepCanvas
         objectName: "swrSweepCurves"
         readonly property var sw: Engine.swrSweep
-        visible: !!sw.shown && ((sw.ant || []).length > 0 || (sw.atu || []).length > 0)
+        // The measured part's ends; the strip goes when none of it is in view
+        // (another band, roadmap 604: an empty dark strip stayed there).
+        readonly property var ends: {
+            const f = (sw.ant || []).concat(sw.atu || []).map(p => p[0])
+            return f.length > 0 ? [Math.min.apply(null, f), Math.max.apply(null, f)] : []
+        }
+        readonly property bool inView: ends.length === 2 && Engine.panBandwidthMhz > 0
+                                       && ends[1] >= Engine.panCenterMhz - Engine.panBandwidthMhz / 2
+                                       && ends[0] <= Engine.panCenterMhz + Engine.panBandwidthMhz / 2
+        visible: !!sw.shown && inView
         readonly property real wfTop: parent.height * spectrum.spectrumFraction + spectrum.axisHeight
         readonly property real stripH: Math.round(Math.min(Theme.px(120), Math.max(Theme.px(76), (parent.height - wfTop) * 0.34)))
         readonly property real stripBottom: panArea.buttonsBelow ? parent.height : zoomRow.y - 4
@@ -1024,8 +1033,7 @@ Rectangle {
                 ctx.fillRect(0, 0, width, 1)
             }
             const ant = sw.ant || [], atu = sw.atu || []
-            const all = ant.concat(atu)
-            const lo = Math.min.apply(null, all.map(p => p[0])), hi = Math.max.apply(null, all.map(p => p[0]))
+            const lo = ends[0], hi = ends[1]
             ctx.lineWidth = 1
             ctx.font = Math.round(Theme.px(11)) + "px sans-serif"
             // The strip is low: SWR 2 and the top only.
