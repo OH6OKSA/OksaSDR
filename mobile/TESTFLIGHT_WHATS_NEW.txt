@@ -19,7 +19,7 @@ GETTING STARTED
 
 NEW IN 285
 - Apple Watch (watchOS 11 or newer): in TestFlight open OksaSDR > Information and install it on the watch. Then Setup > App > Watch on the iPhone. PTT on the watch is off until you turn it on there. [TX]
-- Live translation, 36 languages into English: Controls > Audio > Live translation > get a language, then turn it on. A clear station reads well, a weak one is left out.
+- Live translation, 36 languages into English: Controls > Audio > Live translation > Choose a language > Download, then tap the language. A clear station reads well, a weak one is left out.
 - 3D: Controls > View > 3D, with several panadapters too. A device that cannot keep up puts one at a time back to 2D.
 - PTT held or locked: open Controls, the transmission goes on. [TX]
 - Receive filter: drag either edge line in the panadapter; it goes in 10 Hz steps. A notch can be dragged along the spectrum.
